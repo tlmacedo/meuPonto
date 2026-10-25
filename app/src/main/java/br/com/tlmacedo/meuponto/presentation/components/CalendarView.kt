@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +13,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -19,24 +23,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
-import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
-import br.com.tlmacedo.meuponto.presentation.theme.Error
-import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
-import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
-import br.com.tlmacedo.meuponto.presentation.theme.Success
-import br.com.tlmacedo.meuponto.presentation.theme.Warning
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -59,6 +57,10 @@ fun CalendarView(
      * mantém o padrão (false) e seu visual não muda.
      */
     mostrarTipoFeriado: Boolean = false,
+    /** Dias indexados por data; quem desenha vários meses passa o mesmo mapa para não refazê-lo por mês. */
+    diasPorData: Map<LocalDate, InfoDiaHistorico>? = null,
+    /** Largura/altura de cada célula: 0.8 no telefone; mais larga em telas grandes. */
+    proporcaoCelula: Float = 0.8f,
     onDateClick: (LocalDate) -> Unit = {}
 ) {
     val firstDayOfMonth = yearMonth.atDay(1)
@@ -95,7 +97,8 @@ fun CalendarView(
             }
         }
 
-        val calendarDays = remember(yearMonth, diasHistorico) {
+        val porData = diasPorData ?: remember(diasHistorico) { diasHistorico.associateBy { it.data } }
+        val calendarDays = remember(yearMonth, porData) {
             val list = mutableListOf<CalendarDayData>()
 
             val prevMonth = yearMonth.minusMonths(1)
@@ -103,7 +106,7 @@ fun CalendarView(
 
             for (i in firstDayOfWeek - 1 downTo 0) {
                 val date = prevMonth.atDay(daysInPrevMonth - i)
-                val info = diasHistorico.find { it.data == date }
+                val info = porData[date]
                 list.add(CalendarDayData.OtherMonth(date, info))
             }
 
@@ -111,7 +114,7 @@ fun CalendarView(
 
             for (day in 1..daysInMonth) {
                 val date = yearMonth.atDay(day)
-                val info = diasHistorico.find { it.data == date }
+                val info = porData[date]
                 list.add(CalendarDayData.CurrentMonth(date, info))
             }
 
@@ -120,24 +123,22 @@ fun CalendarView(
 
             for (day in 1..remaining) {
                 val date = nextMonth.atDay(day)
-                val info = diasHistorico.find { it.data == date }
+                val info = porData[date]
                 list.add(CalendarDayData.OtherMonth(date, info))
             }
 
             list
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Sem espaço entre os slots: o slot inteiro é o alvo de toque e o respiro é o recuo da célula.
+        Column {
             calendarDays.chunked(7).forEach { week ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth()) {
                     week.forEach { dayData ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .aspectRatio(0.8f)
+                                .aspectRatio(proporcaoCelula)
                         ) {
                             val info = dayData.info
 
@@ -243,50 +244,66 @@ sealed class CalendarDayData {
 }
 
 
+/**
+ * Legenda das marcas da célula: hoje (borda azul), pendência (ponto de aviso), feriado/ausência
+ * (superfície destacada) e saldo do dia (verde/vermelho). Sem emojis: só as marcas reais da grade.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CalendarLegend(mostrarTipoFeriado: Boolean = false) {
-    val itemFeriado = if (mostrarTipoFeriado) {
-        listOf(
-            LegendItem("Nacional", TipoFeriado.NACIONAL.emoji, PurpleFeriado),
-            LegendItem("Estadual", TipoFeriado.ESTADUAL.emoji, PurpleFeriado),
-            LegendItem("Municipal", TipoFeriado.MUNICIPAL.emoji, PurpleFeriado),
-            LegendItem("Facultativo", TipoFeriado.FACULTATIVO.emoji, PurpleFeriado),
-            LegendItem("Ponte", TipoFeriado.PONTE.emoji, PurpleFeriado)
-        )
-    } else {
-        listOf(LegendItem("Feriado", "🎉", PurpleFeriado))
-    }
-
-    val items = listOf(
-        LegendItem("Completo", "✅", Success),
-        LegendItem("Férias", "🏖️", Info)
-    ) + itemFeriado + listOf(
-        LegendItem("Descanso", "🛋️", PurpleFeriado),
-        LegendItem("Falta", "❌", Error),
-        LegendItem("F. Justificada", "📝", Warning)
-    )
-
+    val cores = MaterialTheme.colorScheme
     FlowRow(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items.forEach { item ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            ) {
-                Text(text = item.emoji, fontSize = 12.sp)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = item.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        ItemLegenda("Hoje") {
+            Box(
+                Modifier
+                    .size(14.dp)
+                    .border(2.dp, cores.primary, MaterialTheme.shapes.extraSmall)
+            )
         }
+        ItemLegenda("Pendência") {
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(corDePendencia())
+            )
+        }
+        ItemLegenda(if (mostrarTipoFeriado) "Feriado (com o tipo) ou ausência" else "Feriado ou ausência") {
+            Box(
+                Modifier
+                    .size(14.dp)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(cores.surfaceContainerHighest)
+                    .border(1.dp, cores.outlineVariant, MaterialTheme.shapes.extraSmall)
+            )
+        }
+        ItemLegenda("Saldo do dia") {
+            Text("+", style = MaterialTheme.typography.labelMedium, color = saldoColor(1))
+            Text("/", style = MaterialTheme.typography.labelMedium, color = cores.onSurfaceVariant)
+            Text("−", style = MaterialTheme.typography.labelMedium, color = saldoColor(-1))
+        }
+    }
+}
+
+@Composable
+private fun ItemLegenda(rotulo: String, marca: @Composable () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 8.dp)
+    ) {
+        marca()
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = rotulo,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

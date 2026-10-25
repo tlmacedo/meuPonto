@@ -1,49 +1,62 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/CalendarDia.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
-import androidx.compose.ui.graphics.compositeOver
-import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
-import br.com.tlmacedo.meuponto.presentation.theme.Error
-import br.com.tlmacedo.meuponto.presentation.theme.Info
-import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaMediumGray
-import br.com.tlmacedo.meuponto.presentation.theme.Success
-import br.com.tlmacedo.meuponto.presentation.theme.Warning
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Escala máxima de fonte dentro da grade: acima disso o Histórico já cai para a Lista. */
+private const val ESCALA_FONTE_MAXIMA_CELULA = 1.15f
 
 /**
- * Célula de um dia do calendário do Histórico (extraída de CalendarView.kt) e as cores de status e
- * ausência usadas por ela.
+ * Célula de um dia do calendário (direção A). O slot inteiro é o alvo de toque (a grade não tem
+ * espaço entre slots; o respiro visual é o recuo de 2dp da superfície), para chegar a 48dp de
+ * largura a 360dp. Mostra horas trabalhadas, saldo do dia (verde/vermelho) e a marca de pendência
+ * (ponto em cor de aviso); feriado e ausência viram superfície destacada com rótulo curto.
+ * O leitor de tela lê uma frase única do dia, sem os elementos soltos.
  */
 @Composable
 internal fun CalendarDay(
@@ -56,211 +69,227 @@ internal fun CalendarDay(
     mostrarTipoFeriado: Boolean = false,
     onClick: () -> Unit
 ) {
-    val isToday = date == LocalDate.now()
-    val finalMuted = if (!isCurrentMonth) true else if (highlightOnlySpecials) false else isMuted
-    val contentAlpha = if (!isCurrentMonth) 0.15f else if (finalMuted) 0.3f else 1f
-
-    // Degraus tonais (sem sombra): o dia é uma superfície mais clara que o fundo da grade;
-    // fim de semana e dias esmaecidos ficam rebaixados. Destaques são compostos sobre a base opaca.
     val cores = MaterialTheme.colorScheme
-    val base = cores.surfaceContainerHigh
-    val rebaixado = cores.surfaceContainerLow
+    val isToday = date == LocalDate.now()
+    val esmaecido = isCurrentMonth && !highlightOnlySpecials && isMuted
+    val mostrarConteudo = isCurrentMonth && infoDia != null && (!highlightOnlySpecials || isSpecial)
+    val especial = infoDia != null && (infoDia.temFeriado || infoDia.ausenciaPrincipal != null)
     val fimDeSemana = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
-    val backgroundColor = when {
-        !isCurrentMonth -> Color.Transparent
-        finalMuted -> rebaixado
-        isToday && !highlightOnlySpecials -> cores.primary.copy(alpha = 0.24f).compositeOver(base)
-        infoDia?.temFeriado == true -> PurpleFeriado.copy(alpha = 0.32f).compositeOver(base)
-        infoDia?.ausenciaPrincipal != null ->
-            getAbsenceColor(infoDia.ausenciaPrincipal!!).copy(alpha = 0.30f).compositeOver(base)
-        fimDeSemana && !highlightOnlySpecials -> cores.error.copy(alpha = 0.07f).compositeOver(rebaixado)
-        else -> base
-    }
+    val hoje = isToday && isCurrentMonth && !esmaecido && !highlightOnlySpecials
+    val pendente = mostrarConteudo && !highlightOnlySpecials && infoDia?.let(::temPendencia) == true
 
-    val forma = RoundedCornerShape(10.dp)
-    val hoje = isToday && isCurrentMonth && !finalMuted && !highlightOnlySpecials
-    val corBorda = when {
-        hoje -> MaterialTheme.colorScheme.primary
-        isCurrentMonth -> MaterialTheme.colorScheme.outline.copy(alpha = if (finalMuted) 0.22f else 0.42f)
+    // Degraus tonais (sem sombra e sem cor de marca): o dia é uma superfície mais clara que o fundo;
+    // fim de semana fica rebaixado; feriado/ausência ganham o degrau mais alto.
+    val fundo = when {
+        !isCurrentMonth -> Color.Transparent
+        esmaecido -> cores.surfaceContainerLow
+        mostrarConteudo && especial -> cores.surfaceContainerHighest
+        fimDeSemana -> cores.surfaceContainerLow
+        else -> cores.surfaceContainerHigh
+    }
+    val borda = when {
+        hoje -> cores.primary
+        isCurrentMonth -> cores.outlineVariant
         else -> Color.Transparent
     }
+    val forma = MaterialTheme.shapes.extraSmall
+    val descricao = if (isCurrentMonth) descreverDia(date, infoDia, hoje, pendente, mostrarConteudo) else ""
 
-    // Grade densa: limita a escala de fonte para o conteúdo nunca vazar da célula.
-    val densidade = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
-            densidade.density,
-            densidade.fontScale.coerceAtMost(1.15f)
-        )
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(forma)
-                .background(backgroundColor)
-                .border(if (hoje) 2.dp else 1.dp, corBorda, forma)
-                .clickable(enabled = isCurrentMonth, onClick = onClick, role = Role.Button)
-                .padding(horizontal = 4.dp, vertical = 3.dp)
-                .alpha(contentAlpha),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            // Faixa do topo: número do dia à esquerda, marcador de status à direita, sem se sobrepor ao conteúdo.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = date.dayOfMonth.toString(),
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = if (isToday && isCurrentMonth) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isCurrentMonth) 0.9f else 0.3f),
-                    modifier = Modifier.weight(1f)
-                )
-                if (isCurrentMonth && infoDia != null && (!highlightOnlySpecials || isSpecial)) {
-                    val emojiExibido = if (mostrarTipoFeriado && infoDia.feriado != null) {
-                        infoDia.feriado!!.tipo.emoji
-                    } else {
-                        infoDia.emoji
-                    }
-                    Text(text = emojiExibido, fontSize = 11.sp, lineHeight = 14.sp)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                if (isCurrentMonth) {
+                    Modifier
+                        .clickable(onClick = onClick, role = Role.Button, onClickLabel = "Abrir dia")
+                        .clearAndSetSemantics {
+                            contentDescription = descricao
+                            role = Role.Button
+                            onClick(label = "Abrir dia") { onClick(); true }
+                        }
+                } else {
+                    Modifier.clearAndSetSemantics { }
                 }
-            }
-
-            if (isCurrentMonth && infoDia != null && (!highlightOnlySpecials || isSpecial)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    when {
-                        infoDia.pontos.isNotEmpty() && !highlightOnlySpecials -> {
-                            Text(
-                                text = infoDia.horasTrabalhadasFormatadas,
-                                style = MaterialTheme.typography.labelSmall.tabular(),
-                                fontSize = 11.sp,
-                                lineHeight = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = getStatusColor(infoDia.statusDia),
-                                maxLines = 1
-                            )
-                            if (infoDia.saldoDiaMinutos != 0) {
-                                Text(
-                                    text = infoDia.saldoDiaFormatado,
-                                    style = MaterialTheme.typography.labelSmall.tabular(),
-                                    fontSize = 9.sp,
-                                    lineHeight = 11.sp,
-                                    color = if (infoDia.saldoDiaMinutos > 0) Success else Error,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                        infoDia.ausenciaPrincipal != null -> {
-                            val principal = infoDia.ausenciaPrincipal!!
-                            Text(
-                                text = principal.tipo.descricao,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = getAbsenceColor(principal),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        infoDia.temFeriado -> {
-                            Text(
-                                text = infoDia.feriado?.nome ?: "Feriado",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = PurpleFeriado,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (mostrarTipoFeriado) {
-                                infoDia.feriado?.tipo?.let { tipo ->
-                                    Text(
-                                        text = tipo.descricao,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 7.sp,
-                                        textAlign = TextAlign.Center,
-                                        lineHeight = 8.sp,
-                                        color = PurpleFeriado.copy(alpha = 0.75f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-
-                        infoDia.isDescanso && !highlightOnlySpecials -> {
-                            Text(
-                                text = "Descanso",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
-                                color = PurpleFeriado.copy(alpha = 0.9f),
-                                maxLines = 1
-                            )
-                        }
+            )
+            .padding(2.dp)
+    ) {
+        // Grade densa: limita a escala de fonte para o conteúdo nunca vazar da célula.
+        val densidade = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(
+                densidade.density,
+                densidade.fontScale.coerceAtMost(ESCALA_FONTE_MAXIMA_CELULA)
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(forma)
+                    .background(fundo)
+                    .border(if (hoje) 2.dp else 1.dp, borda, forma)
+                    .padding(horizontal = 3.dp, vertical = 3.dp)
+                    .alpha(if (!isCurrentMonth) 0.3f else if (esmaecido) 0.38f else 1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                // Faixa do topo: número do dia e, à direita, a marca de pendência.
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = date.dayOfMonth.toString(),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (hoje) FontWeight.Bold else FontWeight.Medium,
+                        color = when {
+                            hoje -> cores.primary
+                            isCurrentMonth -> cores.onSurface
+                            else -> cores.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (pendente) {
+                        Box(
+                            Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(corDePendencia())
+                        )
                     }
+                }
+
+                if (mostrarConteudo && infoDia != null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        ConteudoDoDia(infoDia, highlightOnlySpecials, mostrarTipoFeriado)
+                    }
+                } else {
+                    Spacer(Modifier.weight(1f))
                 }
             }
         }
     }
 }
 
-internal fun getStatusColor(status: StatusDiaResumo): Color {
-    return when (status) {
-        StatusDiaResumo.DESCANSO,
-        StatusDiaResumo.FOLGA -> PurpleFeriado
+@Composable
+private fun ConteudoDoDia(infoDia: InfoDiaHistorico, highlightOnlySpecials: Boolean, mostrarTipoFeriado: Boolean) {
+    val cores = MaterialTheme.colorScheme
+    when {
+        infoDia.pontos.isNotEmpty() && !highlightOnlySpecials -> {
+            Text(
+                text = infoDia.horasTrabalhadasFormatadas,
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                fontWeight = FontWeight.SemiBold,
+                color = cores.onSurface,
+                maxLines = 1,
+                softWrap = false
+            )
+            if (infoDia.saldoDiaMinutos != 0) {
+                Text(
+                    text = infoDia.saldoDiaFormatado,
+                    style = MaterialTheme.typography.labelSmall.tabular(),
+                    color = saldoColor(infoDia.saldoDiaMinutos),
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+        }
 
-        StatusDiaResumo.POSITIVO -> Success
-        StatusDiaResumo.NEUTRO -> Success
-        StatusDiaResumo.ABONADO -> Info
-        StatusDiaResumo.SEM_REGISTRO -> SidiaMediumGray
-        StatusDiaResumo.NEGATIVO -> Warning
-        StatusDiaResumo.FALTA -> Error
+        infoDia.ausenciaPrincipal != null -> RotuloDoDia(
+            texto = rotuloCurtoAusencia(infoDia.ausenciaPrincipal!!),
+            cor = corDaAusencia(infoDia.ausenciaPrincipal!!)
+        )
 
-        StatusDiaResumo.BLOQUEADO -> Error
-        StatusDiaResumo.PENDENTE_JUSTIFICATIVA -> Warning
+        infoDia.temFeriado -> {
+            RotuloDoDia(texto = "Feriado", cor = cores.onSurfaceVariant)
+            if (mostrarTipoFeriado) {
+                infoDia.feriado?.tipo?.let { RotuloDoDia(texto = it.descricao, cor = cores.onSurfaceVariant) }
+            }
+        }
 
-        StatusDiaResumo.COMPLETO,
-        StatusDiaResumo.INCOMPLETO,
-        StatusDiaResumo.EM_ANDAMENTO,
-        StatusDiaResumo.FUTURO,
-        StatusDiaResumo.COM_INFORMACOES,
-        StatusDiaResumo.DESCANSO_TRABALHADO -> SidiaMediumGray
+        infoDia.isDescanso && !highlightOnlySpecials -> RotuloDoDia(texto = "Folga", cor = cores.onSurfaceVariant)
     }
 }
 
-internal fun getAbsenceColor(ausencia: Ausencia): Color {
-    return when (ausencia.tipo) {
-        TipoAusencia.Ferias -> Info
-
-        TipoAusencia.Feriado.Oficial,
-        TipoAusencia.Feriado.DiaPonte,
-        TipoAusencia.Feriado.Facultativo -> PurpleFeriado
-
-        TipoAusencia.Atestado,
-        TipoAusencia.Falta.Justificada,
-        TipoAusencia.DayOff -> Warning
-
-        TipoAusencia.Falta.Injustificada -> Error
-
-        TipoAusencia.Declaracao,
-        TipoAusencia.Abono,
-        TipoAusencia.CompensacaoBanco,
-        TipoAusencia.Treinamento,
-        TipoAusencia.Folga -> Color.Gray
+@Composable
+private fun RotuloDoDia(texto: String, cor: Color) {
+    // Sem espaçamento extra entre letras; em célula estreita o rótulo desce um degrau para a palavra
+    // ("Feriado") não quebrar no meio.
+    BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val base = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)
+        val estilo = if (maxWidth < LARGURA_ROTULO_CONFORTAVEL) base.copy(fontSize = base.fontSize * 0.85f) else base
+        Text(
+            text = texto,
+            style = estilo,
+            textAlign = TextAlign.Center,
+            color = cor,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
+
+/** Largura útil a partir da qual o rótulo da célula usa o labelSmall inteiro. */
+private val LARGURA_ROTULO_CONFORTAVEL = 40.dp
+
+/**
+ * Cor das marcas de pendência e aviso do Histórico. O `warningColor()` do tema claro padrão resolve
+ * para um cinza (tertiary), sem sinal de aviso; o `warningAccent` tem contraste nos dois temas.
+ */
+@Composable
+internal fun corDePendencia(): Color = MaterialTheme.appColors.warningAccent
+
+/** Pendência do dia: inconsistência ou pendência registrada (mesma regra do texto da lista). */
+private fun temPendencia(infoDia: InfoDiaHistorico): Boolean =
+    infoDia.temProblemas || infoDia.pendenciaDia != null
+
+/** Rótulo curto da ausência para caber na célula; o texto completo fica no painel e no leitor de tela. */
+internal fun rotuloCurtoAusencia(ausencia: Ausencia): String = when (ausencia.tipo) {
+    TipoAusencia.Ferias -> "Férias"
+    TipoAusencia.Feriado.Oficial,
+    TipoAusencia.Feriado.DiaPonte,
+    TipoAusencia.Feriado.Facultativo -> "Feriado"
+    TipoAusencia.Atestado -> "Atestado"
+    TipoAusencia.Falta.Justificada -> "Falta just."
+    TipoAusencia.Falta.Injustificada -> "Falta"
+    TipoAusencia.DayOff -> if (ausencia.tipoFolga == TipoFolga.DAY_OFF) "Day-off" else "Folga"
+    TipoAusencia.Declaracao -> "Declaração"
+    TipoAusencia.Abono -> "Abono"
+    TipoAusencia.CompensacaoBanco -> "Compensação"
+    TipoAusencia.Treinamento -> "Treino"
+    TipoAusencia.Folga -> "Folga"
+}
+
+/** Cor do rótulo da ausência: falta injustificada em erro, as que pedem atenção em aviso; o resto neutro. */
+@Composable
+private fun corDaAusencia(ausencia: Ausencia): Color = when (ausencia.tipo) {
+    TipoAusencia.Falta.Injustificada -> MaterialTheme.colorScheme.error
+    TipoAusencia.Falta.Justificada,
+    TipoAusencia.Atestado -> corDePendencia()
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+private val FORMATO_DIA_FALADO = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale.forLanguageTag("pt-BR"))
+
+/** Frase lida pelo leitor de tela para a célula (ex.: "segunda-feira, 5 de outubro, 3h55 trabalhadas…"). */
+internal fun descreverDia(
+    date: LocalDate,
+    infoDia: InfoDiaHistorico?,
+    hoje: Boolean,
+    pendente: Boolean,
+    mostrarConteudo: Boolean
+): String = buildList {
+    add(date.format(FORMATO_DIA_FALADO))
+    if (hoje) add("hoje")
+    if (mostrarConteudo && infoDia != null) {
+        if (infoDia.pontos.isNotEmpty()) {
+            add("${infoDia.horasTrabalhadasFormatadas} trabalhadas")
+            if (infoDia.saldoDiaMinutos != 0) add("saldo ${infoDia.saldoDiaFormatado}")
+        }
+        infoDia.feriado?.let { add("feriado ${it.nome}") }
+        infoDia.ausenciaPrincipal?.let { add(it.tipo.descricao) }
+    }
+    if (pendente) add("com pendência")
+}.joinToString(", ")

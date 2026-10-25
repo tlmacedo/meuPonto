@@ -19,6 +19,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
@@ -38,18 +41,22 @@ data class RolagemSolicitada(val data: LocalDate, val id: Long)
  */
 internal fun LazyListScope.itensCalendarioContinuo(
     uiState: HistoryUiState,
+    diasPorData: Map<LocalDate, InfoDiaHistorico>,
     onDateClick: (LocalDate) -> Unit
 ) {
     items(
         items = uiState.mesesCarregados,
         key = { mes -> mes.toString() }
     ) { mes ->
+        // Título do mês neutro: o azul fica para o dia de hoje (acento único).
         Text(
             text = mes.atDay(1).format(DateFormatters.MES_ANO).replaceFirstChar { it.uppercase() },
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .padding(vertical = 12.dp)
+                .semantics { heading() }
         )
 
         // Sem períodos ativos: nenhum dia fica esmaecido, a rolagem é contínua entre os meses.
@@ -58,10 +65,11 @@ internal fun LazyListScope.itensCalendarioContinuo(
             diasHistorico = uiState.diasHistorico,
             filtrosAtivos = uiState.filtrosAtivos,
             showLegend = false,
+            diasPorData = diasPorData,
             onDateClick = onDateClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .sangriaGradeCalendario()
         )
 
         Spacer(Modifier.height(24.dp))
@@ -71,6 +79,21 @@ internal fun LazyListScope.itensCalendarioContinuo(
         Spacer(Modifier.height(16.dp))
         CalendarLegend()
     }
+}
+
+/**
+ * Quanto a grade avança sobre o padding lateral da tela (16dp no telefone): com 12dp de margem real,
+ * os 7 slots (alvos de toque) ficam com 48dp de largura a 360dp. A superfície visível de cada dia tem
+ * 2dp de recuo, então a borda da grade fica a 14dp da tela.
+ */
+internal val SANGRIA_GRADE_CALENDARIO = 4.dp
+
+/** Alarga o conteúdo em [SANGRIA_GRADE_CALENDARIO] de cada lado, sobre o padding do pai. */
+internal fun Modifier.sangriaGradeCalendario(): Modifier = layout { medivel, restricoes ->
+    val extra = SANGRIA_GRADE_CALENDARIO.roundToPx()
+    val largura = restricoes.maxWidth + 2 * extra
+    val colocavel = medivel.measure(restricoes.copy(minWidth = largura, maxWidth = largura))
+    layout(restricoes.maxWidth, colocavel.height) { colocavel.place(-extra, 0) }
 }
 
 /** Dia que uma chave de item representa: mês (`2026-10`) vira o dia representativo; dia (`2026-10-05`) é ele mesmo. */

@@ -30,11 +30,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
-import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 
@@ -64,7 +64,8 @@ internal fun HistoryResumoCabecalho(
         border = BorderStroke(1.dp, cores.outline.copy(alpha = 0.14f)),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 8.dp)
+            // O ThemedScaffold já dá o padding lateral da tela.
+            .padding(vertical = 8.dp)
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -99,7 +100,7 @@ internal fun HistoryResumoCabecalho(
                 Triple(
                     "Pendências",
                     pendencias.toString(),
-                    if (pendencias > 0) warningColor() else cores.onSurfaceVariant
+                    if (pendencias > 0) corDePendencia() else cores.onSurfaceVariant
                 )
             )
             // Lado a lado só quando os três valores cabem na largura com a fonte atual (a largura

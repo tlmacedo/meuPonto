@@ -239,6 +239,9 @@ private fun HistoryContentEfetivo(
         uiState.registrosFiltrados
     }
 
+    // Um índice por data para toda a janela: os blocos de mês não refazem a busca a cada recomposição.
+    val diasPorData = remember(uiState.diasHistorico) { uiState.diasHistorico.associateBy { it.data } }
+
     val quantidadeResultadosFiltrados = remember(registrosFiltrados) {
         registrosFiltrados.size
     }
@@ -398,7 +401,7 @@ private fun HistoryContentEfetivo(
                     }
 
                     uiState.visualizacaoCalendario ->
-                        itensCalendarioContinuo(uiState, onDateClick = onAbrirDia)
+                        itensCalendarioContinuo(uiState, diasPorData, onDateClick = onAbrirDia)
 
                     registrosFiltrados.isEmpty() -> {
                         item {
