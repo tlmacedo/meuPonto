@@ -19,7 +19,6 @@ import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
-import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -77,7 +76,6 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -169,8 +167,6 @@ class HomeViewModel @Inject constructor(
     private val _uiEvent = MutableSharedFlow<HomeUiEvent>()
     val uiEvent: SharedFlow<HomeUiEvent> = _uiEvent.asSharedFlow()
 
-    private var pontosCollectionJob: Job? = null
-
     private val compartilhado = HomeEstadoCompartilhado()
     private var pontoIdPendenteDestaque by compartilhado::pontoIdPendenteDestaque
     private var usuarioLogado by compartilhado::usuarioLogado
@@ -207,11 +203,33 @@ class HomeViewModel @Inject constructor(
         recarregarAjustesSaldoDoDiaAtual = { ajustes.recarregarAjustesSaldoDoDiaAtual() }
     )
 
+    private val carga = HomeCargaDoDia(
+        _uiState = _uiState,
+        viewModelScope = viewModelScope,
+        calcularPrevisaoPontosUseCase = calcularPrevisaoPontosUseCase,
+        determinarProximoTipoPontoUseCase = determinarProximoTipoPontoUseCase,
+        obterEmpregoAtivoUseCase = obterEmpregoAtivoUseCase,
+        listarEmpregosUseCase = listarEmpregosUseCase,
+        configuracaoEmpregoRepository = configuracaoEmpregoRepository,
+        obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
+        comprovanteImageStorage = comprovanteImageStorage,
+        pontoRepository = pontoRepository,
+        authRepository = authRepository,
+        syncPontoStatusWithWearUseCase = syncPontoStatusWithWearUseCase,
+        validarIntegridadeDiaUseCase = validarIntegridadeDiaUseCase,
+        listarPendenciasPontoUseCase = listarPendenciasPontoUseCase,
+        resolverFotoPontoUseCase = resolverFotoPontoUseCase,
+        compartilhado = compartilhado,
+        carregarBancoHoras = { saldo.carregarBancoHoras() },
+        carregarFechamentoCicloAnterior = { ciclo.carregarFechamentoCicloAnterior() },
+        verificarCicloBancoHoras = { ciclo.verificarCicloBancoHoras() }
+    )
+
     init {
-        carregarUsuarioLogado()
-        carregarEmpregoAtivo()
-        carregarEmpregos()
-        carregarPontosDoDia()
+        carga.carregarUsuarioLogado()
+        carga.carregarEmpregoAtivo()
+        carga.carregarEmpregos()
+        carga.carregarPontosDoDia()
         saldo.carregarBancoHoras()
         ajustes.observarAjustesSaldoDoDia()
         observarMudancasAusenciasDoEmprego()
@@ -252,9 +270,9 @@ class HomeViewModel @Inject constructor(
 
                 feriadoRepository.excluir(feriado)
 
-                carregarPontosDoDia()
+                carga.carregarPontosDoDia()
                 saldo.carregarBancoHoras()
-                atualizarWidget()
+                carga.atualizarWidget()
 
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Feriado excluído"))
             }.onFailure { erro ->
@@ -319,10 +337,10 @@ class HomeViewModel @Inject constructor(
                                 )
                             }
 
-                            carregarPontosDoDia()
+                            carga.carregarPontosDoDia()
                             saldo.carregarBancoHoras()
                             ajustes.recarregarAjustesSaldoDoDiaAtual()
-                            atualizarWidget()
+                            carga.atualizarWidget()
                         }
                 }
         }
@@ -460,7 +478,7 @@ class HomeViewModel @Inject constructor(
 
     fun onAction(action: HomeAction) {
         when (action) {
-            is HomeAction.RecarregarConfiguracaoEmprego -> recarregarConfiguracaoEmprego()
+            is HomeAction.RecarregarConfiguracaoEmprego -> carga.recarregarConfiguracaoEmprego()
             is HomeAction.RegistrarPontoAgora -> abrirRegistrarPontoModal(
                 LocalDateTime.of(
                     _uiState.value.dataSelecionada,
@@ -565,7 +583,7 @@ class HomeViewModel @Inject constructor(
             is HomeAction.AtualizarHora -> atualizarHora()
             is HomeAction.LimparErro -> limparErro()
             is HomeAction.SetErroInline -> _uiState.update { it.copy(erro = action.mensagem) }
-            is HomeAction.RecarregarDados -> recarregarDados()
+            is HomeAction.RecarregarDados -> carga.recarregarDados()
             is HomeAction.MostrarMensagem -> {
                 viewModelScope.launch {
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem(action.mensagem))
@@ -698,18 +716,6 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(ausenciaComDocumentosAbertos = action.ausencia) }
             HomeAction.FecharDocumentosFerias ->
                 _uiState.update { it.copy(ausenciaComDocumentosAbertos = null) }
-        }
-    }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // RECARREGAR CONFIGURAÇÃO (quando volta de outras telas)
-    // ══════════════════════════════════════════════════════════════════════
-    private fun recarregarConfiguracaoEmprego() {
-        val empregoId = _uiState.value.empregoAtivo?.id ?: return
-        viewModelScope.launch {
-            val configuracao = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
-            _uiState.update { it.copy(configuracaoEmprego = configuracao) }
-            Timber.d("Configuração recarregada: fotoObrigatoria=${configuracao?.fotoObrigatoria}")
         }
     }
 
@@ -915,9 +921,9 @@ class HomeViewModel @Inject constructor(
 
                 _uiState.update { it.copy(edicaoModal = null) }
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto atualizado com sucesso"))
-                carregarPontosDoDia()
+                carga.carregarPontosDoDia()
                 saldo.carregarBancoHoras()
-                atualizarWidget()
+                carga.atualizarWidget()
 
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar edição")
@@ -965,9 +971,9 @@ class HomeViewModel @Inject constructor(
                     is ExcluirPontoUseCase.Resultado.Sucesso -> {
                         _uiState.update { it.copy(exclusaoModal = null) }
                         _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto excluído com sucesso"))
-                        carregarPontosDoDia()
+                        carga.carregarPontosDoDia()
                         saldo.carregarBancoHoras()
-                        atualizarWidget()
+                        carga.atualizarWidget()
                     }
 
                     is ExcluirPontoUseCase.Resultado.Erro -> {
@@ -1082,7 +1088,7 @@ class HomeViewModel @Inject constructor(
                 )
 
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Foto editada e salva com sucesso"))
-                carregarPontosDoDia()
+                carga.carregarPontosDoDia()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao atualizar foto editada")
                 _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao salvar edição da foto"))
@@ -1435,7 +1441,7 @@ class HomeViewModel @Inject constructor(
                 }
             }
             _uiEvent.emit(HomeUiEvent.MostrarMensagem("Registrados $registrados pontos com sucesso.${if (erros > 0) " $erros ignorados por divergência de dados." else ""}"))
-            carregarPontosDoDia()
+            carga.carregarPontosDoDia()
             saldo.carregarBancoHoras()
 
             // Reagenda notificações com base no horário real do último ponto registrado
@@ -1748,9 +1754,9 @@ class HomeViewModel @Inject constructor(
                         _uiEvent.emit(HomeUiEvent.SolicitarReview)
                     }
 
-                    carregarPontosDoDia()
+                    carga.carregarPontosDoDia()
                     saldo.carregarBancoHoras()
-                    atualizarWidget()
+                    carga.atualizarWidget()
 
                     // Reagenda notificações com base no horário real registrado
                     if (modalState.dataHora.toLocalDate() == LocalDate.now()) {
@@ -1843,190 +1849,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun carregarUsuarioLogado() {
-        viewModelScope.launch {
-            authRepository.observarUsuarioLogado().collect { usuario ->
-                usuarioLogado = usuario
-            }
-        }
-    }
-
-    private fun carregarEmpregoAtivo() {
-        viewModelScope.launch {
-            obterEmpregoAtivoUseCase.observar().collect { emprego ->
-                val empregoAnterior = _uiState.value.empregoAtivo
-                _uiState.update { it.copy(empregoAtivo = emprego) }
-
-                if (emprego != null) {
-                    if (empregoAnterior?.id != emprego.id) {
-                        carregarConfiguracaoEmprego(emprego.id)
-                        carregarPontosDoDia()
-                        saldo.carregarBancoHoras()
-                        ciclo.carregarFechamentoCicloAnterior()
-                        ciclo.verificarCicloBancoHoras()
-                    }
-                    // Carrega pendências sempre que o emprego ativo mudar (ou periodicamente)
-                    carregarPendenciasGerais(emprego.id)
-                }
-            }
-        }
-    }
-
-    private fun carregarConfiguracaoEmprego(empregoId: Long) {
-        viewModelScope.launch {
-            val configuracao = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
-            _uiState.update { it.copy(configuracaoEmprego = configuracao) }
-        }
-    }
-
-    private fun carregarEmpregos() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingEmpregos = true) }
-            listarEmpregosUseCase.observarAtivos().collect { empregosComResumo ->
-                _uiState.update {
-                    it.copy(
-                        empregosDisponiveis = empregosComResumo.map { er -> er.emprego },
-                        isLoadingEmpregos = false
-                    )
-                }
-            }
-        }
-    }
-
-    private fun carregarPontosDoDia() {
-        Timber.i("evento=home_estado_fluxo_inicio func=carregarPontosDoDia")
-        pontosCollectionJob?.cancel()
-
-        val data = _uiState.value.dataSelecionada
-        val empregoId = _uiState.value.empregoAtivo?.id ?: return
-
-        pontosCollectionJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-
-            obterResumoDiaCompletoUseCase.observar(empregoId, data).collect { resumoCompleto ->
-                val proximoTipo = determinarProximoTipoPontoUseCase(resumoCompleto.pontos)
-
-                val previsao = if (data == LocalDate.now()) {
-                    resumoCompleto.contextoJornadaDia?.let { contexto ->
-                        calcularPrevisaoPontosUseCase(
-                            pontosRegistrados = resumoCompleto.pontos,
-                            contextoJornadaDia = contexto
-                        )
-                    }
-                } else null
-
-                _uiState.update {
-                    it.copy(
-                        pontosHoje = resumoCompleto.pontos,
-                        resumoDia = resumoCompleto.resumoDia,
-                        resumoDiaCompleto = resumoCompleto,
-                        feriadosDoDia = resumoCompleto.feriadosDoDia,
-                        ausenciasDoDia = resumoCompleto.ausencias,
-                        ausenciaDoDia = resumoCompleto.ausenciaPrincipal,
-                        metadataFerias = resumoCompleto.metadataFerias,
-                        versaoJornadaAtual = null,
-                        proximoTipo = proximoTipo,
-                        previsaoPontos = previsao,
-                        isLoading = false
-                    )
-                }
-
-                pontoIdPendenteDestaque?.let { pendenteId ->
-                    pontoIdPendenteDestaque = null
-                    val intervalo = resumoCompleto.intervalos.firstOrNull {
-                        it.entrada.id == pendenteId || it.saida?.id == pendenteId
-                    }
-                    if (intervalo != null) {
-                        Timber.i(
-                            "evento=home_busca_destacar_item_resolvido func=carregarPontosDoDia pontoId=%d itemKey=intervalo-%d",
-                            pendenteId,
-                            intervalo.entrada.id
-                        )
-                        _uiState.update {
-                            it.copy(itemKeyParaDestacar = "intervalo-${intervalo.entrada.id}")
-                        }
-                    } else {
-                        Timber.w(
-                            "evento=home_busca_destacar_item_nao_encontrado func=carregarPontosDoDia pontoId=%d data=%s",
-                            pendenteId,
-                            resumoCompleto.data
-                        )
-                    }
-                }
-
-                // Reconciliar fotos: detecta arquivos novos no disco E limpa paths obsoletos
-                viewModelScope.launch {
-                    resumoCompleto.pontos.forEach { ponto ->
-                        resolverFotoPontoUseCase(ponto)
-                    }
-                }
-
-                // Sincronizar com Wear OS sempre que os pontos do dia mudarem
-                if (data == LocalDate.now()) {
-                    syncPontoStatusWithWearUseCase()
-                }
-                verificarInconsistencias(empregoId, resumoCompleto)
-            }
-        }
-    }
-
-    private suspend fun verificarInconsistencias(
-        empregoId: Long,
-        resumoCompleto: br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
-    ) {
-        val configuracao = _uiState.value.configuracaoEmprego
-        val pontosAnteriores = if (resumoCompleto.pontos.isNotEmpty()) {
-            pontoRepository.buscarPorEmpregoEData(empregoId, resumoCompleto.data.minusDays(1))
-        } else emptyList()
-
-        val pendencia = validarIntegridadeDiaUseCase(
-            resumo = resumoCompleto,
-            configuracaoEmprego = configuracao,
-            pontosAnteriores = pontosAnteriores
-        )
-
-        _uiState.update {
-            it.copy(
-                pendenciaDiaSelecionado = pendencia,
-                pendenciasGerais = reconciliarPendenciasGeraisHome(
-                    atuais = it.pendenciasGerais,
-                    pendenciaAtualizada = pendencia,
-                    dataAtualizada = resumoCompleto.data
-                ),
-                // InconsistênciaHoje continua apenas para o popup de 'Hoje'
-                inconsistenciaHoje = if (resumoCompleto.isHoje) pendencia else it.inconsistenciaHoje
-            )
-        }
-    }
-
-    private fun carregarPendenciasGerais(empregoId: Long) {
-        viewModelScope.launch {
-            try {
-                // Carrega pendências dos últimos 30 dias até hoje
-                val dataFim = LocalDate.now()
-                val dataInicio = dataFim.minusDays(30)
-
-                val resultado = listarPendenciasPontoUseCase(empregoId, dataInicio, dataFim)
-
-                // Consolida todas as pendências (BLOQUEADOS, PENDENTES e INFORMATIVOS)
-                val todas = (resultado.bloqueados + resultado.pendentes + resultado.informativos)
-                    .distinctBy { it.data }
-                    .sortedByDescending { it.data }
-
-                _uiState.update { it.copy(pendenciasGerais = todas) }
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao carregar pendências gerais")
-            }
-        }
-    }
-
     fun dismissarPopupInconsistencia() {
         _uiState.update { it.copy(inconsistenciaPopupDismissed = true) }
-    }
-
-    private fun recarregarDados() {
-        carregarPontosDoDia()
-        saldo.carregarBancoHoras()
     }
 
     private fun iniciarRelogioAtualizado() {
@@ -2117,7 +1941,7 @@ class HomeViewModel @Inject constructor(
                 isLoading = true
             )
         }
-        carregarPontosDoDia()
+        carga.carregarPontosDoDia()
         saldo.carregarBancoHoras()
         ciclo.carregarFechamentoCicloAnterior()
     }
@@ -2125,7 +1949,7 @@ class HomeViewModel @Inject constructor(
     /**
      * CHM-20260808-DEC2531B: preview leve de um dia vizinho para o carrossel de swipe da Home.
      *
-     * Diferente de carregarPontosDoDia() (que observa um Flow contínuo via
+     * Diferente de carga.carregarPontosDoDia() (que observa um Flow contínuo via
      * obterResumoDiaCompletoUseCase.observar(...) e atualiza pontosCollectionJob/_uiState),
      * esta função faz uma leitura pontual (obterResumoDiaCompletoUseCase(...), operator invoke
      * suspend) sem afetar o job de observação do dia oficialmente selecionado nem o _uiState.
@@ -2201,8 +2025,8 @@ class HomeViewModel @Inject constructor(
                 is TrocarEmpregoAtivoUseCase.Resultado.Sucesso -> {
                     fecharSeletorEmprego()
                     _uiEvent.emit(HomeUiEvent.EmpregoTrocado(emprego.nome))
-                    carregarConfiguracaoEmprego(emprego.id)
-                    recarregarDados()
+                    carga.carregarConfiguracaoEmprego(emprego.id)
+                    carga.recarregarDados()
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.NaoEncontrado -> {
@@ -2474,14 +2298,6 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(showDatePicker = false) }
     }
 
-    private fun atualizarWidget() {
-        val request =
-            androidx.work.OneTimeWorkRequestBuilder<br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateWorker>()
-                .build()
-        // O WorkManager usa o contexto da aplicação para agendar a tarefa de atualização do widget
-        androidx.work.WorkManager.getInstance(comprovanteImageStorage.appContext).enqueue(request)
-    }
-
     private fun adicionarImagemAusenciaCamera(ausencia: Ausencia) {
         _uiState.update {
             it.copy(ausenciaParaAdicionarImagem = ausencia, showCameraCapture = true)
@@ -2558,7 +2374,7 @@ class HomeViewModel @Inject constructor(
                     entityId = ausencia.id,
                     relativePath = relativePath
                 )
-                carregarPontosDoDia()
+                carga.carregarPontosDoDia()
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Comprovante salvo com sucesso."))
             } else {
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao salvar comprovante."))
@@ -2635,7 +2451,7 @@ class HomeViewModel @Inject constructor(
                 }
 
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Comprovante removido com sucesso."))
-                carregarPontosDoDia()
+                carga.carregarPontosDoDia()
             } catch (e: Exception) {
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao remover comprovante."))
             }
@@ -2710,7 +2526,7 @@ class HomeViewModel @Inject constructor(
                         it.copy(ausenciaParaExcluir = null, documentosDaAusenciaParaExcluir = 0)
                     }
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ausência excluída com sucesso."))
-                    carregarPontosDoDia()
+                    carga.carregarPontosDoDia()
                 }
 
                 is ResultadoExcluirAusencia.Erro -> {
@@ -2749,29 +2565,4 @@ class HomeViewModel @Inject constructor(
             partes.joinToString(" • ")
         }
     }
-}
-
-/**
- * Mantém a lista geral de pendências sincronizada com a validação mais recente
- * do dia selecionado.
- *
- * A Home usa pendenciasGerais para exibir alertas de dias anteriores. Quando uma
- * pendência é justificada no próprio dia, pendenciaDiaSelecionado passa a ser INFO,
- * mas pendenciasGerais pode continuar com a versão antiga bloqueante/pendente.
- * Esta reconciliação substitui a entrada da mesma data pela versão atualizada.
- */
-internal fun reconciliarPendenciasGeraisHome(
-    atuais: List<PendenciaDia>,
-    pendenciaAtualizada: PendenciaDia?,
-    dataAtualizada: LocalDate
-): List<PendenciaDia> {
-    val semDataAtualizada = atuais.filterNot { it.data == dataAtualizada }
-
-    return if (pendenciaAtualizada != null) {
-        (semDataAtualizada + pendenciaAtualizada)
-    } else {
-        semDataAtualizada
-    }
-        .distinctBy { it.data }
-        .sortedByDescending { it.data }
 }
