@@ -48,8 +48,13 @@ internal class HistoryCarga(
     /** Saldo inicial por mês, reaproveitado entre cargas e invalidado quando os dados mudam. */
     private val saldosIniciais = HistorySaldoInicialCache(saldoCalculador, hoje)
 
-    /** Última impressão digital dos dados que influem no saldo, por emprego (vale entre cargas). */
-    private val impressaoPorEmprego = ConcurrentHashMap<Long, Int>()
+    /**
+     * Última impressão digital dos dados que influem no saldo, por emprego e por fluxo (janela ou
+     * mês de RH): os dois fluxos observam feriados de formas diferentes (todos x ativos), então
+     * comparar a impressão de um com a do outro esvaziaria o cache sem mudança real. O cache em si
+     * é compartilhado, pois o saldo inicial de uma data é o mesmo nos dois.
+     */
+    private val impressaoPorFluxo = ConcurrentHashMap<Pair<Long, Boolean>, Int>()
 
     /** Descarta o cache de saldos (ex.: o emprego ativo emitiu de novo). */
     fun invalidarSaldos() = saldosIniciais.invalidar()
@@ -68,9 +73,9 @@ internal class HistoryCarga(
      * Compara a impressão dos dados com a última vista para o emprego (mesmo em outra carga ou
      * depois de trocar de emprego e voltar) e esvazia o cache quando mudou.
      */
-    private fun invalidarSeMudou(empregoId: Long, dados: List<Any?>) {
+    private fun invalidarSeMudou(empregoId: Long, daJanela: Boolean, dados: List<Any?>) {
         val impressao = dados.hashCode()
-        val anterior = impressaoPorEmprego.put(empregoId, impressao)
+        val anterior = impressaoPorFluxo.put(empregoId to daJanela, impressao)
         if (anterior != null && anterior != impressao) saldosIniciais.invalidar()
     }
 
@@ -101,7 +106,7 @@ internal class HistoryCarga(
                 ajusteSaldoRepository.observarPorEmprego(empregoId),
                 sinaisDoSaldo(empregoId)
             ) { pontos, ausencias, feriados, ajustes, sinais ->
-                invalidarSeMudou(empregoId, listOf(ausencias, feriados, ajustes, sinais))
+                invalidarSeMudou(empregoId, DA_JANELA, listOf(ausencias, feriados, ajustes, sinais))
                 val saldoPorMes = meses.associateWith { saldosIniciais.obter(empregoId, it.atDay(1)) }
                 val pontosResolvidos = resolverFotos(pontos)
                 val porMes = meses.map { mes ->
@@ -160,7 +165,7 @@ internal class HistoryCarga(
                 ajusteSaldoRepository.observarPorEmprego(empregoId),
                 sinaisDoSaldo(empregoId)
             ) { pontos, ausencias, feriados, ajustes, sinais ->
-                invalidarSeMudou(empregoId, listOf(ausencias, feriados, ajustes, sinais))
+                invalidarSeMudou(empregoId, !DA_JANELA, listOf(ausencias, feriados, ajustes, sinais))
                 val saldoInicial = saldosIniciais.obter(empregoId, dataInicio)
                 // Resolver foto paths ausentes do banco via filesystem (idempotente)
                 val pontosResolvidos = resolverFotos(pontos)
@@ -183,3 +188,5 @@ internal class HistoryCarga(
         )
     }
 }
+
+private const val DA_JANELA = true

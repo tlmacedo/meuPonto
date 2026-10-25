@@ -48,6 +48,14 @@ class HistoryCargaInvalidacaoTest {
         horaConsiderada = LocalTime.of(8, 0)
     )
 
+    private val feriadoInativo = br.com.tlmacedo.meuponto.domain.model.feriado.Feriado(
+        id = 1L,
+        nome = "Feriado desativado",
+        tipo = br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado.NACIONAL,
+        diaMes = java.time.MonthDay.of(11, 15),
+        ativo = false
+    )
+
     private val carga: HistoryCarga = run {
         val ponto = mockk<PontoRepository>(relaxed = true)
         every { ponto.observarPorEmpregoEPeriodo(any(), any(), any()) } returns flowOf(emptyList())
@@ -55,7 +63,9 @@ class HistoryCargaInvalidacaoTest {
         val ausencia = mockk<AusenciaRepository>(relaxed = true)
         every { ausencia.observarAtivasPorEmprego(any()) } returns flowOf(emptyList())
         val feriados = mockk<FeriadoRepository>(relaxed = true)
-        every { feriados.observarTodos() } returns flowOf(emptyList())
+        // Um feriado inativo: a janela (observarTodos) o vê, o mês de RH (observarTodosAtivos) não.
+        every { feriados.observarTodos() } returns flowOf(listOf(feriadoInativo))
+        every { feriados.observarTodosAtivos() } returns flowOf(emptyList())
         val ajustes = mockk<AjusteSaldoRepository>(relaxed = true)
         every { ajustes.observarPorEmprego(any()) } returns flowOf(emptyList())
         val versaoRepo = mockk<VersaoJornadaRepository>(relaxed = true)
@@ -131,5 +141,34 @@ class HistoryCargaInvalidacaoTest {
         primeiraEmissao()
 
         assertEquals(antes * 2, chamadasBanco)
+    }
+
+    private suspend fun emissaoDoMesRh() =
+        carga.observar(1L, mockk(relaxed = true), null, inicio, fim).first()
+
+    @Test
+    fun `janela e mes de RH com feriado inativo nao esvaziam o cache um do outro`() = runTest {
+        primeiraEmissao()
+        emissaoDoMesRh()
+        val antes = chamadasBanco
+
+        repeat(3) {
+            primeiraEmissao()
+            emissaoDoMesRh()
+        }
+
+        assertEquals(antes, chamadasBanco)
+    }
+
+    @Test
+    fun `com os dois fluxos ponto fora da janela ainda invalida`() = runTest {
+        primeiraEmissao()
+        emissaoDoMesRh()
+        val antes = chamadasBanco
+
+        todosPontos.value = listOf(pontoAntigo())
+        primeiraEmissao()
+
+        assertEquals(true, chamadasBanco > antes)
     }
 }
