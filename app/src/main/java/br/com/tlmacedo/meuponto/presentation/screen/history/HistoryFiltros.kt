@@ -1,21 +1,16 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryFiltros.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSheet
@@ -33,8 +27,7 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
-import br.com.tlmacedo.meuponto.presentation.theme.Amber
-import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
+import br.com.tlmacedo.meuponto.util.pluralizar
 
 @Composable
 internal fun HistoryFilterBottomSheet(
@@ -43,6 +36,8 @@ internal fun HistoryFilterBottomSheet(
     onDismiss: () -> Unit,
     onApply: (Set<FiltroHistorico>) -> Unit,
     onClear: () -> Unit,
+    /** Intervalo do mês de RH à vista (`dd/MM a dd/MM`): as contagens dos chips são dele. */
+    intervaloMesRh: String? = null,
 ) {
     var draft by remember(filtrosAtivos) { mutableStateOf(filtrosAtivos) }
 
@@ -58,7 +53,13 @@ internal fun HistoryFilterBottomSheet(
             val sectionOptions = options.filter { it.section == section }
             if (sectionOptions.isEmpty()) return@forEach
 
-            AppFilterSection(title = section.title) {
+            // As contagens vêm do resumo do mês de RH; o filtro vale para todos os meses carregados.
+            val subtitulo = if (section == HistoryFilterSection.PRINCIPAIS && intervaloMesRh != null) {
+                "Números do mês de RH à vista ($intervaloMesRh); o filtro vale para todos os meses."
+            } else {
+                null
+            }
+            AppFilterSection(title = section.title, subtitle = subtitulo) {
                 AppFilterChipFlow {
                     sectionOptions.forEach { option ->
                         AppFilterChip(
@@ -86,6 +87,10 @@ internal fun HistoryFilterBottomSheet(
     }
 }
 
+/**
+ * Faixa fixa com o filtro ativo e quantos dias ele mostra; o "x" (alvo de 48dp) limpa os filtros.
+ * A quantidade fica em texto neutro: verde é só para saldo positivo.
+ */
 @Composable
 internal fun FiltroAtivoIndicator(
     filtros: Set<FiltroHistorico>,
@@ -97,42 +102,31 @@ internal fun FiltroAtivoIndicator(
         selected = true,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(vertical = 4.dp)
     ) {
         Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .clickable(role = Role.Button) { onLimparFiltro() },
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(
                     text = if (filtros.size == 1) "Filtro: ${filtros.first().descricao}" else "${filtros.size} filtros ativos",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Spacer(Modifier.width(8.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondary
-                ) {
-                    Text(
-                        text = quantidadeResultados.toString(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSecondary,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                    )
-
-                }
+                Text(
+                    text = pluralizar(quantidadeResultados, "dia carregado", "dias carregados"),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onLimparFiltro) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Limpar filtros",
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }
@@ -163,7 +157,7 @@ private val historyFilterSections = listOf(
     HistoryFilterSection.ESPECIAIS,
 )
 
-@Composable
+/** Opções da folha de filtros com as contagens do resumo; função pura (a tela guarda o resultado). */
 internal fun buildHistoryFilterOptions(
     resumoPeriodo: ResumoPeriodo,
     filtrosAtivos: Set<FiltroHistorico>,
@@ -212,7 +206,7 @@ internal fun buildHistoryFilterOptions(
         FiltroHistorico.QUALQUER_AUSENCIA,
         "Ausências",
         "📋",
-        0,
+        resumoPeriodo.diasAusenciaTotal,
         FiltroHistorico.QUALQUER_AUSENCIA in filtrosAtivos,
         HistoryFilterSection.PRINCIPAIS
     ),
@@ -223,7 +217,6 @@ internal fun buildHistoryFilterOptions(
         count = resumoPeriodo.diasComProblemas,
         isSelected = FiltroHistorico.COM_PROBLEMAS in filtrosAtivos,
         section = HistoryFilterSection.PRINCIPAIS,
-        backgroundColor = Amber.copy(alpha = 0.1f),
     ),
     HistoryFilterOption(
         FiltroHistorico.DECLARACOES,
@@ -248,7 +241,6 @@ internal fun buildHistoryFilterOptions(
         count = resumoPeriodo.diasFaltas,
         isSelected = FiltroHistorico.FALTAS in filtrosAtivos,
         section = HistoryFilterSection.AUSENCIAS,
-        backgroundColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.65f),
     ),
     HistoryFilterOption(
         FiltroHistorico.FERIAS,
@@ -289,7 +281,6 @@ internal fun buildHistoryFilterOptions(
         count = resumoPeriodo.diasFuturos,
         isSelected = FiltroHistorico.FUTUROS in filtrosAtivos,
         section = HistoryFilterSection.ESPECIAIS,
-        backgroundColor = PurpleFeriado.copy(alpha = 0.1f),
     )
 )
 

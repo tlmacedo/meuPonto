@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
 /**
  * Estrutura reutilizável para filtros em bottom sheet.
@@ -121,27 +122,45 @@ fun AppFilterBottomSheet(
                 thickness = DividerDefaults.Thickness
             )
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 18.dp, bottom = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = onClear,
-                    enabled = clearEnabled,
-                    modifier = Modifier.weight(0.42f)
+            // Fonte grande: os botões empilham com a largura toda (Aplicar, a ação principal, primeiro),
+            // para "Limpar" não quebrar no meio da palavra.
+            if (LocalAdaptiveInfo.current.isLargeFont) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 18.dp, bottom = 28.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(clearText)
+                    Button(onClick = onApply, enabled = applyEnabled, modifier = Modifier.fillMaxWidth()) {
+                        Text(applyText, maxLines = 1)
+                    }
+                    OutlinedButton(onClick = onClear, enabled = clearEnabled, modifier = Modifier.fillMaxWidth()) {
+                        Text(clearText, maxLines = 1)
+                    }
                 }
-
-                Button(
-                    onClick = onApply,
-                    enabled = applyEnabled,
-                    modifier = Modifier.weight(0.58f)
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 18.dp, bottom = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(applyText)
+                    OutlinedButton(
+                        onClick = onClear,
+                        enabled = clearEnabled,
+                        modifier = Modifier.weight(0.42f)
+                    ) {
+                        Text(clearText, maxLines = 1, softWrap = false)
+                    }
+
+                    Button(
+                        onClick = onApply,
+                        enabled = applyEnabled,
+                        modifier = Modifier.weight(0.58f)
+                    ) {
+                        Text(applyText, maxLines = 1, softWrap = false)
+                    }
                 }
             }
         }

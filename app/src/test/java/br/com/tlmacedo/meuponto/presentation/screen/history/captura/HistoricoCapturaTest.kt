@@ -26,6 +26,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryFilterBottomS
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
 import br.com.tlmacedo.meuponto.presentation.screen.history.RolagemSolicitada
 import br.com.tlmacedo.meuponto.presentation.screen.history.buildHistoryFilterOptions
+import br.com.tlmacedo.meuponto.presentation.screen.history.rotuloIntervalo
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeConfig
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.RelogioCongeladoRule
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -154,7 +155,8 @@ class HistoricoCapturaTest {
             options = buildHistoryFilterOptions(estado.resumoPeriodo, ativos),
             onDismiss = {},
             onApply = {},
-            onClear = {}
+            onClear = {},
+            intervaloMesRh = estado.mesRhVisivel.rotuloIntervalo()
         )
     }
 

@@ -253,7 +253,9 @@ private fun HistoryContentEfetivo(
 
     val listState = rememberLazyListState()
 
-    val filterOptions = buildHistoryFilterOptions(uiState.resumoPeriodo, uiState.filtrosAtivos)
+    val filterOptions = remember(uiState.resumoPeriodo, uiState.filtrosAtivos) {
+        buildHistoryFilterOptions(uiState.resumoPeriodo, uiState.filtrosAtivos)
+    }
 
     if (showHistoryFilters) {
         HistoryFilterBottomSheet(
@@ -273,6 +275,7 @@ private fun HistoryContentEfetivo(
                 onLimparFiltros()
                 showHistoryFilters = false
             },
+            intervaloMesRh = uiState.mesRhVisivel.rotuloIntervalo(),
         )
     }
 
