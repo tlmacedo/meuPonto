@@ -75,9 +75,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 import javax.inject.Inject
-import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -193,6 +191,22 @@ class HomeViewModel @Inject constructor(
         carregarBancoHoras = { saldo.carregarBancoHoras() }
     )
 
+    private val ciclo = HomeCicloBancoHoras(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        uiState = uiState,
+        verificarCicloPendenteUseCase = verificarCicloPendenteUseCase,
+        fecharCicloUseCase = fecharCicloUseCase,
+        gerenciarCicloBancoHorasUseCase = gerenciarCicloBancoHorasUseCase,
+        inicializarCiclosRetroativosUseCase = inicializarCiclosRetroativosUseCase,
+        recalcularSaldosFechamentosBancoUseCase = recalcularSaldosFechamentosBancoUseCase,
+        bancoHorasPreferences = bancoHorasPreferences,
+        fechamentoPeriodoRepository = fechamentoPeriodoRepository,
+        carregarBancoHoras = { saldo.carregarBancoHoras() },
+        recarregarAjustesSaldoDoDiaAtual = { ajustes.recarregarAjustesSaldoDoDiaAtual() }
+    )
+
     init {
         carregarUsuarioLogado()
         carregarEmpregoAtivo()
@@ -204,7 +218,7 @@ class HomeViewModel @Inject constructor(
         observarContadorFerias()
         observarContagemDocumentosFerias()
         observarFinalizacaoResumoDiaCalculado()
-        observarGarantiaZeramentosAutomaticosBancoHoras()
+        ciclo.observarGarantiaZeramentosAutomaticosBancoHoras()
         iniciarRelogioAtualizado()
         observarSyncStatus()
         dispararSyncQueueWorkerSeNecessario()
@@ -377,42 +391,6 @@ class HomeViewModel @Inject constructor(
                             )
                         }
                     }
-                }
-        }
-    }
-
-    private fun observarGarantiaZeramentosAutomaticosBancoHoras() {
-        viewModelScope.launch {
-            uiState
-                .map { state -> state.empregoAtivo?.id }
-                .distinctUntilChanged()
-                .collectLatest { empregoId ->
-                    if (empregoId == null || empregoId <= 0L) {
-                        return@collectLatest
-                    }
-
-                    runCatching {
-                        gerenciarCicloBancoHorasUseCase(empregoId)
-                    }
-
-                    // Correção retroativa única (CHM-20260811-FC61133A): unifica o motor de
-                    // cálculo dos saldos já salvos em fechamentos antigos, que podiam divergir
-                    // do valor exibido no card por terem sido gravados com um motor mais simples.
-                    if (!bancoHorasPreferences.recalculoSaldosFechamentoV1Executado) {
-                        runCatching {
-                            recalcularSaldosFechamentosBancoUseCase(empregoId)
-                        }
-                        bancoHorasPreferences.recalculoSaldosFechamentoV1Executado = true
-                    }
-
-                    ajustes.recarregarAjustesSaldoDoDiaAtual()
-                    saldo.carregarBancoHoras()
-                    // Recalcula estadoCiclo após o fechamento automático rodar em background.
-                    // Isso NÃO esconde o card sozinho: VerificarCicloPendenteUseCase agora reporta
-                    // "Pendente" enquanto houver um FechamentoPeriodo não reconhecido pelo usuário,
-                    // então o banner some apenas quando o usuário clicar em "Fechar Ciclo".
-                    Timber.d("evento=home_ciclo_estado_recalculo_apos_fechamento_automatico empregoId=$empregoId")
-                    verificarCicloBancoHoras()
                 }
         }
     }
@@ -602,11 +580,11 @@ class HomeViewModel @Inject constructor(
             is HomeAction.NavegarParaEditarEmprego -> navegarParaEditarEmprego()
             is HomeAction.AbrirMenuEmprego -> abrirMenuEmprego()
             is HomeAction.FecharMenuEmprego -> fecharMenuEmprego()
-            is HomeAction.AbrirDialogFechamentoCiclo -> abrirDialogFechamentoCiclo()
-            is HomeAction.FecharDialogFechamentoCiclo -> fecharDialogFechamentoCiclo()
-            is HomeAction.ConfirmarFechamentoCiclo -> confirmarFechamentoCiclo()
-            is HomeAction.NavegarParaHistoricoCiclos -> navegarParaHistoricoCiclos()
-            is HomeAction.NavegarParaGraficosDoCiclo -> navegarParaGraficosDoCiclo()
+            is HomeAction.AbrirDialogFechamentoCiclo -> ciclo.abrirDialogFechamentoCiclo()
+            is HomeAction.FecharDialogFechamentoCiclo -> ciclo.fecharDialogFechamentoCiclo()
+            is HomeAction.ConfirmarFechamentoCiclo -> ciclo.confirmarFechamentoCiclo()
+            is HomeAction.NavegarParaHistoricoCiclos -> ciclo.navegarParaHistoricoCiclos()
+            is HomeAction.NavegarParaGraficosDoCiclo -> ciclo.navegarParaGraficosDoCiclo()
             is HomeAction.NavegarParaEditarJornada -> navegarParaEditarJornada()
 
             // NOVO MODAL DE REGISTRO
@@ -1842,166 +1820,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun verificarCicloBancoHoras() {
-        viewModelScope.launch {
-            val empregoId = _uiState.value.empregoAtivo?.id
-            Timber.d("verificarCicloBancoHoras - empregoId: $empregoId")
-
-            if (empregoId == null) {
-                Timber.d("empregoId é null, retornando")
-                return@launch
-            }
-
-            // Inicializar ciclos retroativos
-            val resultadoInit = inicializarCiclosRetroativosUseCase(empregoId)
-            Timber.d("inicializarCiclos resultado: $resultadoInit")
-
-            // Verificar estado do ciclo atual
-            val resultado = verificarCicloPendenteUseCase(empregoId)
-            Timber.d("verificarCicloPendente resultado: $resultado")
-
-            when (resultado) {
-                is VerificarCicloPendenteUseCase.Resultado.CicloPendente -> {
-                    Timber.d("CICLO PENDENTE detectado!")
-                    _uiState.update {
-                        it.copy(
-                            estadoCiclo = EstadoCiclo.Pendente(
-                                ciclo = resultado.ciclo,
-                                diasAposVencimento = resultado.diasAposVencimento
-                            )
-                        )
-                    }
-                }
-
-                is VerificarCicloPendenteUseCase.Resultado.CicloProximoDoFim -> {
-                    _uiState.update {
-                        it.copy(
-                            estadoCiclo = EstadoCiclo.ProximoDoFim(
-                                ciclo = resultado.ciclo,
-                                diasRestantes = resultado.diasRestantes
-                            )
-                        )
-                    }
-                }
-
-                is VerificarCicloPendenteUseCase.Resultado.CicloEmAndamento -> {
-                    _uiState.update {
-                        it.copy(
-                            estadoCiclo = EstadoCiclo.EmAndamento(
-                                ciclo = resultado.ciclo,
-                                diasRestantes = resultado.diasRestantes
-                            )
-                        )
-                    }
-                }
-
-                is VerificarCicloPendenteUseCase.Resultado.SemVersaoJornada,
-                is VerificarCicloPendenteUseCase.Resultado.BancoNaoHabilitado,
-                is VerificarCicloPendenteUseCase.Resultado.CicloNaoConfigurado -> {
-                    _uiState.update { it.copy(estadoCiclo = EstadoCiclo.Nenhum) }
-                }
-            }
-        }
-    }
-
-    private fun abrirDialogFechamentoCiclo() {
-        _uiState.update { it.copy(showFechamentoCicloDialog = true) }
-    }
-
-    private fun fecharDialogFechamentoCiclo() {
-        _uiState.update { it.copy(showFechamentoCicloDialog = false) }
-    }
-
-    private fun confirmarFechamentoCiclo() {
-        viewModelScope.launch {
-            val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
-
-            _uiState.update { it.copy(isLoading = true, showFechamentoCicloDialog = false) }
-
-            when (val resultado = fecharCicloUseCase.fecharCiclosPendentes(empregoId)) {
-                is FecharCicloUseCase.ResultadoMultiplo.Sucesso -> {
-                    val qtd = resultado.ciclosFechados.size
-                    val saldoTotal = resultado.ciclosFechados.sumOf { it.saldoAtualMinutos }
-
-                    _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem(
-                            if (qtd == 1) {
-                                "Ciclo fechado. Saldo zerado: ${formatarMinutos(saldoTotal)}"
-                            } else {
-                                "$qtd ciclos fechados. Saldo total zerado: ${
-                                    formatarMinutos(
-                                        saldoTotal
-                                    )
-                                }"
-                            }
-                        )
-                    )
-
-                    resultado.novoCiclo?.let { novoCiclo ->
-                        _uiState.update {
-                            it.copy(
-                                estadoCiclo = EstadoCiclo.EmAndamento(
-                                    ciclo = novoCiclo,
-                                    diasRestantes = ChronoUnit.DAYS
-                                        .between(LocalDate.now(), novoCiclo.dataFim).toInt()
-                                )
-                            )
-                        }
-                    }
-
-                    saldo.carregarBancoHoras()
-                }
-
-                is FecharCicloUseCase.ResultadoMultiplo.Reconhecido -> {
-                    // O fechamento automático já tinha fechado este ciclo em segundo plano;
-                    // este clique só reconhece/confirma, fazendo o banner sumir da Home.
-                    _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem(
-                            "Ciclo fechado. Saldo zerado: " +
-                                    formatarMinutos(resultado.cicloReconhecido.saldoAtualMinutos)
-                        )
-                    )
-                    Timber.d("evento=home_ciclo_reconhecido_manualmente empregoId=$empregoId")
-                    verificarCicloBancoHoras()
-                    saldo.carregarBancoHoras()
-                }
-
-                is FecharCicloUseCase.ResultadoMultiplo.NenhumPendente -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Nenhum ciclo pendente"))
-                }
-
-                is FecharCicloUseCase.ResultadoMultiplo.Erro -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.mensagem))
-                }
-            }
-
-            _uiState.update { it.copy(isLoading = false) }
-        }
-    }
-
-    private fun navegarParaHistoricoCiclos() {
-        viewModelScope.launch {
-            _uiEvent.emit(HomeUiEvent.NavegarParaHistoricoCiclos)
-        }
-    }
-
-    private fun navegarParaGraficosDoCiclo() {
-        viewModelScope.launch {
-            val dataReferencia = (_uiState.value.estadoCiclo as? EstadoCiclo.Pendente)
-                ?.ciclo?.dataFim
-                ?: LocalDate.now()
-            _uiEvent.emit(HomeUiEvent.NavegarParaGraficos(dataReferencia.toString()))
-        }
-    }
-
-    private fun formatarMinutos(minutos: Int): String {
-        val sinal = if (minutos >= 0) "+" else "-"
-        val total = abs(minutos)
-        val horas = total / 60
-        val mins = total % 60
-        return "$sinal${String.format("%02d:%02d", horas, mins)}"
-    }
-
     private fun abrirMenuEmprego() {
         _uiState.update { it.copy(showEmpregoMenu = true) }
     }
@@ -2044,8 +1862,8 @@ class HomeViewModel @Inject constructor(
                         carregarConfiguracaoEmprego(emprego.id)
                         carregarPontosDoDia()
                         saldo.carregarBancoHoras()
-                        carregarFechamentoCicloAnterior()
-                        verificarCicloBancoHoras()
+                        ciclo.carregarFechamentoCicloAnterior()
+                        ciclo.verificarCicloBancoHoras()
                     }
                     // Carrega pendências sempre que o emprego ativo mudar (ou periodicamente)
                     carregarPendenciasGerais(emprego.id)
@@ -2206,24 +2024,6 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(inconsistenciaPopupDismissed = true) }
     }
 
-    private fun carregarFechamentoCicloAnterior() {
-        viewModelScope.launch {
-            val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
-            val dataSelecionada = _uiState.value.dataSelecionada
-
-            val fechamento = fechamentoPeriodoRepository.buscarUltimoFechamentoBancoAteData(
-                empregoId = empregoId,
-                ateData = dataSelecionada.plusDays(1)
-            )
-
-            val fechamentoRelevante = fechamento?.takeIf {
-                it.dataFimPeriodo.plusDays(1) == dataSelecionada
-            }
-
-            _uiState.update { it.copy(fechamentoCicloAnterior = fechamentoRelevante) }
-        }
-    }
-
     private fun recarregarDados() {
         carregarPontosDoDia()
         saldo.carregarBancoHoras()
@@ -2319,7 +2119,7 @@ class HomeViewModel @Inject constructor(
         }
         carregarPontosDoDia()
         saldo.carregarBancoHoras()
-        carregarFechamentoCicloAnterior()
+        ciclo.carregarFechamentoCicloAnterior()
     }
 
     /**
