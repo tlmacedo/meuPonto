@@ -215,7 +215,7 @@ class ImpressaoDigitalDadosBackup internal constructor(
         /**
          * Tabelas cujo conteúdo é dado do usuário e vai no backup: pontos, ausências,
          * ajustes de saldo, fechamentos, eventos de banco de horas, férias (configuração
-         * e períodos aquisitivos), cargos e ajustes salariais, jornada/horários,
+         * e períodos aquisitivos, além dos documentos de férias), cargos e ajustes salariais, jornada/horários,
          * empregos, configurações (emprego, notificações, pontes), feriados, marcadores,
          * fotos de comprovante e usuário.
          */
