@@ -60,7 +60,9 @@ internal class HistoryCarga(
             combine(
                 pontoRepository.observarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim),
                 ausenciaRepository.observarAtivasPorEmprego(empregoId),
-                feriadoRepository.observarTodosAtivos(),
+                // Todos (inclusive inativos): a lista precisa deles para reativação.
+                // MontarDiasHistoricoUseCase já descarta inativos ao montar os dias.
+                feriadoRepository.observarTodos(),
                 ajusteSaldoRepository.observarPorEmprego(empregoId)
             ) { pontos, ausencias, feriados, ajustes ->
                 val pontosResolvidos = resolverFotos(pontos)

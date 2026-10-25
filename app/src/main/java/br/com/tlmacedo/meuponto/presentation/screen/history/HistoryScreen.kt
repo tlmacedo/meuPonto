@@ -11,20 +11,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,10 +32,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -124,6 +114,10 @@ fun HistoryScreen(
         onToggleVisualizacao = viewModel::toggleVisualizacao,
         onLimparFiltros = viewModel::limparFiltros,
         onExportar = viewModel::exportarParaCsv,
+        onImportarFeriados = viewModel::abrirDialogoImportacao,
+        onConfirmarImportacao = viewModel::importarFeriadosNacionais,
+        onFecharDialogoImportacao = viewModel::fecharDialogoImportacao,
+        onAlternarFeriado = viewModel::alternarFeriadoAtivo,
         onDismissDragTip = viewModel::dispensarDicaArrastarResumo,
         rolagemSolicitada = rolagem,
         snackbarHostState = snackbarHostState
@@ -154,6 +148,10 @@ fun HistoryContent(
     onExportar: () -> Unit,
     onDismissDragTip: () -> Unit,
     modifier: Modifier = Modifier,
+    onImportarFeriados: () -> Unit = {},
+    onConfirmarImportacao: () -> Unit = {},
+    onFecharDialogoImportacao: () -> Unit = {},
+    onAlternarFeriado: (Feriado) -> Unit = {},
     rolagemSolicitada: RolagemSolicitada? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
@@ -188,6 +186,10 @@ fun HistoryContent(
         onLimparFiltros = onLimparFiltros,
         onExportar = onExportar,
         onDismissDragTip = onDismissDragTip,
+        onImportarFeriados = onImportarFeriados,
+        onConfirmarImportacao = onConfirmarImportacao,
+        onFecharDialogoImportacao = onFecharDialogoImportacao,
+        onAlternarFeriado = onAlternarFeriado,
         modifier = modifier,
         rolagemSolicitada = rolagemSolicitada,
         snackbarHostState = snackbarHostState
@@ -218,11 +220,14 @@ private fun HistoryContentEfetivo(
     onLimparFiltros: () -> Unit,
     onExportar: () -> Unit,
     onDismissDragTip: () -> Unit,
+    onImportarFeriados: () -> Unit,
+    onConfirmarImportacao: () -> Unit,
+    onFecharDialogoImportacao: () -> Unit,
+    onAlternarFeriado: (Feriado) -> Unit,
     modifier: Modifier,
     rolagemSolicitada: RolagemSolicitada?,
     snackbarHostState: SnackbarHostState
 ) {
-    var showFabMenu by remember { mutableStateOf(false) }
     var showHistoryFilters by rememberSaveable { mutableStateOf(false) }
 
     val registrosFiltrados = remember(
@@ -264,6 +269,8 @@ private fun HistoryContentEfetivo(
         )
     }
 
+    HistoryImportacaoFeriadosHost(uiState, onConfirmarImportacao, onFecharDialogoImportacao)
+
     HistoryPainelDiaHost(
         uiState = uiState,
         onFechar = onFecharDia,
@@ -281,74 +288,24 @@ private fun HistoryContentEfetivo(
                 logo = uiState.logoEmprego,
                 showBackButton = true,
                 onBackClick = onNavigateBack,
-                overflowActions = buildList {
-                    add(
-                        if (listaForcada) {
-                            // Lista forçada pela fonte/largura: o calendário não está disponível e
-                            // o item não toca na preferência salva.
-                            TopBarOverflowAction(
-                                label = "Calendário indisponível com fonte grande",
-                                icon = Icons.Default.ViewModule,
-                                onClick = {},
-                                enabled = false
-                            )
-                        } else {
-                            TopBarOverflowAction(
-                                label = if (uiState.visualizacaoCalendario) "Ver Lista" else "Ver Calendário",
-                                icon = if (uiState.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
-                                onClick = onToggleVisualizacao
-                            )
-                        }
-                    )
-                    add(
-                        TopBarOverflowAction(
-                            label = "Ir para hoje",
-                            icon = Icons.Default.Today,
-                            onClick = onIrParaHoje
-                        )
-                    )
-                    if (uiState.hasRegistros) {
-                        add(
-                            TopBarOverflowAction(
-                                label = "Exportar CSV",
-                                icon = Icons.Default.Share,
-                                onClick = onExportar,
-                                enabled = !uiState.isExporting
-                            )
-                        )
-                    }
-                }
+                overflowActions = acoesMenuHistory(
+                    visualizacaoCalendario = uiState.visualizacaoCalendario,
+                    listaForcada = listaForcada,
+                    hasRegistros = uiState.hasRegistros,
+                    isExporting = uiState.isExporting,
+                    onToggleVisualizacao = onToggleVisualizacao,
+                    onIrParaHoje = onIrParaHoje,
+                    onImportarFeriados = onImportarFeriados,
+                    onExportar = onExportar,
+                    onNavigateToGraficos = onNavigateToGraficos
+                )
             )
         },
         floatingActionButton = {
-            Box {
-                FloatingActionButton(
-                    onClick = { showFabMenu = true },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Adicionar")
-                }
-                DropdownMenu(
-                    expanded = showFabMenu,
-                    onDismissRequest = { showFabMenu = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Nova Ausência") },
-                        onClick = {
-                            showFabMenu = false
-                            onNovaAusencia(LocalDate.now())
-                        },
-                        leadingIcon = { Icon(Icons.Default.History, null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Novo Feriado") },
-                        onClick = {
-                            showFabMenu = false
-                            onNovoFeriado(LocalDate.now())
-                        },
-                        leadingIcon = { Icon(Icons.Default.Today, null) }
-                    )
+            HistoryFab { opcao ->
+                when (opcao) {
+                    OpcaoFabHistory.NOVA_AUSENCIA -> onNovaAusencia(LocalDate.now())
+                    OpcaoFabHistory.NOVO_FERIADO -> onNovoFeriado(LocalDate.now())
                 }
             }
         },
@@ -467,11 +424,19 @@ private fun HistoryContentEfetivo(
                             items = registrosFiltrados,
                             key = { it.data.toString() }
                         ) { infoDia ->
-                            DiaCard(
+                            DiaListaComFeriado(
                                 infoDia = infoDia,
                                 onAbrirDia = { onAbrirDia(infoDia.data) },
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                                onAlternarFeriado = onAlternarFeriado
                             )
+                        }
+                        if (uiState.filtrosAtivos.isEmpty()) {
+                            items(
+                                items = feriadosInativosNoPeriodo(uiState),
+                                key = { (feriado, data) -> "feriado-inativo-${feriado.id}-$data" }
+                            ) { (feriado, _) ->
+                                FeriadoInativoItem(feriado, onEditarFeriado, onAlternarFeriado)
+                            }
                         }
                     }
                 }

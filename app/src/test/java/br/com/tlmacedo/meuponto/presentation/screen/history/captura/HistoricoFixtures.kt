@@ -156,6 +156,20 @@ object HistoricoFixtures {
 
     fun lista() = base().copy(visualizacaoCalendario = false)
 
+    /** Lista só com o feriado do dia 12 (controle de ativar/desativar) e um feriado inativo no fim. */
+    fun listaComFeriados(): HistoryUiState {
+        val inativo = Feriado(
+            id = 2L, nome = "Dia de Finados (desativado)", tipo = TipoFeriado.NACIONAL,
+            recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = LocalDate.of(2026, 10, 20),
+            anoReferencia = 2026, ativo = false
+        )
+        return lista().copy(
+            diasHistorico = listOf(diaFeriado(12)),
+            todosFeriados = listOf(inativo),
+            resumoPeriodo = RESUMO.copy(quantidadeFeriados = 1)
+        )
+    }
+
     fun vazio() = base().copy(diasHistorico = emptyList())
 
     fun carregando() = base().copy(diasHistorico = emptyList(), isLoading = true)

@@ -14,6 +14,8 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.usecase.feriado.ImportarFeriadosNacionaisUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ResolverFotoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ExportarRelatorioCsvUseCase
@@ -59,11 +61,13 @@ class HistoryViewModel @Inject constructor(
     gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
     exportarRelatorioCsvUseCase: ExportarRelatorioCsvUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
+    importarFeriadosNacionaisUseCase: ImportarFeriadosNacionaisUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val saldoCalculador = HistorySaldoCalculador(calcularBancoHorasUseCase)
     private val exportador = HistoryExportador(gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase)
+    private val gestorFeriados = HistoryFeriadosGestor(feriadoRepository, importarFeriadosNacionaisUseCase)
     private val carga = HistoryCarga(
         pontoRepository, ausenciaRepository, feriadoRepository, ajusteSaldoRepository,
         resolverFotoPontoUseCase, montarDiasHistoricoUseCase, saldoCalculador
@@ -442,6 +446,28 @@ class HistoryViewModel @Inject constructor(
         }
     }
 
+    fun abrirDialogoImportacao() = _uiState.update { it.copy(mostrarDialogoImportacao = true) }
+
+    fun fecharDialogoImportacao() = _uiState.update { it.copy(mostrarDialogoImportacao = false) }
+
+    /** Importa os feriados nacionais; a lista se atualiza sozinha e o resultado vai ao snackbar. */
+    fun importarFeriadosNacionais() {
+        if (_uiState.value.importacaoEmAndamento) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(importacaoEmAndamento = true) }
+            val mensagem = gestorFeriados.importarNacionais()
+            _uiState.update { it.copy(importacaoEmAndamento = false, mostrarDialogoImportacao = false) }
+            _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagem))
+        }
+    }
+
+    /** Ativa/desativa um feriado; só avisa o usuário quando der erro. */
+    fun alternarFeriadoAtivo(feriado: Feriado) {
+        viewModelScope.launch {
+            gestorFeriados.alternarAtivo(feriado)?.let { _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(it)) }
+        }
+    }
+
     fun limparCsvExportado() = _uiState.update { it.copy(csvParaExportar = null) }
 
     fun recarregar() = carregarConfiguracaoEHistorico()
@@ -462,6 +488,10 @@ class HistoryViewModel @Inject constructor(
             HistoryAction.Exportar -> exportarParaCsv()
             HistoryAction.IrParaHoje -> irParaHoje()
             is HistoryAction.IrParaMes -> irParaMes(action.ano, action.mes)
+            HistoryAction.ImportarFeriados -> abrirDialogoImportacao()
+            HistoryAction.ConfirmarImportacaoFeriados -> importarFeriadosNacionais()
+            HistoryAction.FecharDialogoImportacao -> fecharDialogoImportacao()
+            is HistoryAction.AlternarFeriadoAtivo -> alternarFeriadoAtivo(action.feriado)
         }
     }
 }

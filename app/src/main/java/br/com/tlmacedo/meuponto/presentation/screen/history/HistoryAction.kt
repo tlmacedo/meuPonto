@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryAction.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import java.time.LocalDate
 
 /**
@@ -22,4 +23,8 @@ sealed interface HistoryAction {
     data object Exportar : HistoryAction
     data object IrParaHoje : HistoryAction
     data class IrParaMes(val ano: Int, val mes: Int) : HistoryAction
+    data object ImportarFeriados : HistoryAction
+    data object ConfirmarImportacaoFeriados : HistoryAction
+    data object FecharDialogoImportacao : HistoryAction
+    data class AlternarFeriadoAtivo(val feriado: Feriado) : HistoryAction
 }

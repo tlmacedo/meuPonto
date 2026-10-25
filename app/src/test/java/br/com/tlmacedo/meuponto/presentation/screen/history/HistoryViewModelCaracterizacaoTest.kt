@@ -88,6 +88,7 @@ class HistoryViewModelCaracterizacaoTest {
         every { pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } returns flowOf(emptyList())
         every { ausenciaRepository.observarAtivasPorEmprego(any()) } returns flowOf(emptyList())
         every { feriadoRepository.observarTodosAtivos() } returns flowOf(emptyList())
+        every { feriadoRepository.observarTodos() } returns flowOf(emptyList())
         every { ajusteSaldoRepository.observarPorEmprego(any()) } returns flowOf(emptyList())
         coEvery { versaoJornadaRepository.buscarVigente(any()) } returns null
         coEvery { calcularBancoHorasUseCase.calcularBancoHistoricoAteData(any(), any()) } returns 0
@@ -121,6 +122,7 @@ class HistoryViewModelCaracterizacaoTest {
             gerarResumoPeriodoUseCase,
             exportarRelatorioCsvUseCase,
             resolverFotoPontoUseCase,
+            mockk<br.com.tlmacedo.meuponto.domain.usecase.feriado.ImportarFeriadosNacionaisUseCase>(relaxed = true),
             SavedStateHandle()
         )
         testDispatcher.scheduler.advanceUntilIdle()

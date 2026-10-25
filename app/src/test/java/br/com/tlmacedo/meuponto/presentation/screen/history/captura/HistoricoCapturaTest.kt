@@ -135,6 +135,8 @@ class HistoricoCapturaTest {
     @Test fun calendario_tabletPaisagem() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TABLET_PAISAGEM)
     @Test fun lista_telefone() = capturar("lista", HistoricoFixtures.lista(), HomeConfig.TELEFONE)
     @Test fun lista_escuro() = capturar("lista", HistoricoFixtures.lista(), HomeConfig.TELEFONE, "dark")
+    @Test fun listaFeriados_telefone() = capturar("lista_feriados", HistoricoFixtures.listaComFeriados(), HomeConfig.TELEFONE)
+    @Test fun listaFeriados_escuro() = capturar("lista_feriados", HistoricoFixtures.listaComFeriados(), HomeConfig.TELEFONE, "dark")
     @Test fun lista_tabletPaisagem() = capturar("lista", HistoricoFixtures.lista(), HomeConfig.TABLET_PAISAGEM)
 
     // Fonte 2x a 360dp: resumo expandido, como o app abre por padrão.

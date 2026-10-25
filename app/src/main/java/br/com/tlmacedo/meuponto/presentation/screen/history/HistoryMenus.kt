@@ -1,0 +1,114 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryMenus.kt
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.ViewModule
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
+
+/** Opções do menu do botão flutuante (+). */
+internal enum class OpcaoFabHistory(val rotulo: String, val icone: ImageVector) {
+    NOVA_AUSENCIA("Nova Ausência", Icons.Default.History),
+    NOVO_FERIADO("Novo Feriado", Icons.Default.Today)
+}
+
+/** Botão flutuante com o menu de Nova Ausência / Novo Feriado. */
+@Composable
+internal fun HistoryFab(onEscolher: (OpcaoFabHistory) -> Unit) {
+    var aberto by remember { mutableStateOf(false) }
+    Box {
+        FloatingActionButton(
+            onClick = { aberto = true },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Adicionar")
+        }
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+            OpcaoFabHistory.entries.forEach { opcao ->
+                DropdownMenuItem(
+                    text = { Text(opcao.rotulo) },
+                    onClick = {
+                        aberto = false
+                        onEscolher(opcao)
+                    },
+                    leadingIcon = { Icon(opcao.icone, null) }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Itens do menu (overflow) da barra superior: visão, hoje, importar feriados, exportar CSV
+ * (mês de RH visível) e gráficos.
+ */
+internal fun acoesMenuHistory(
+    visualizacaoCalendario: Boolean,
+    listaForcada: Boolean,
+    hasRegistros: Boolean,
+    isExporting: Boolean,
+    onToggleVisualizacao: () -> Unit,
+    onIrParaHoje: () -> Unit,
+    onImportarFeriados: () -> Unit,
+    onExportar: () -> Unit,
+    onNavigateToGraficos: () -> Unit
+): List<TopBarOverflowAction> = buildList {
+    add(
+        if (listaForcada) {
+            // Lista forçada pela fonte/largura: o calendário não está disponível e
+            // o item não toca na preferência salva.
+            TopBarOverflowAction(
+                label = "Calendário indisponível com fonte grande",
+                icon = Icons.Default.ViewModule,
+                onClick = {},
+                enabled = false
+            )
+        } else {
+            TopBarOverflowAction(
+                label = if (visualizacaoCalendario) "Ver Lista" else "Ver Calendário",
+                icon = if (visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
+                onClick = onToggleVisualizacao
+            )
+        }
+    )
+    add(TopBarOverflowAction(label = "Ir para hoje", icon = Icons.Default.Today, onClick = onIrParaHoje))
+    add(
+        TopBarOverflowAction(
+            label = "Importar feriados",
+            icon = Icons.Default.CloudDownload,
+            onClick = onImportarFeriados
+        )
+    )
+    if (hasRegistros) {
+        add(
+            TopBarOverflowAction(
+                label = "Exportar CSV",
+                icon = Icons.Default.Share,
+                onClick = onExportar,
+                enabled = !isExporting
+            )
+        )
+    }
+    add(TopBarOverflowAction(label = "Gráficos", icon = Icons.Default.BarChart, onClick = onNavigateToGraficos))
+}
