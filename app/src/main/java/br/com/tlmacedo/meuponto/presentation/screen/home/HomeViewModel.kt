@@ -22,8 +22,8 @@ import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
-import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
@@ -37,6 +37,7 @@ import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProximaFeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
@@ -69,6 +70,14 @@ import br.com.tlmacedo.meuponto.worker.CloudImageSyncScheduler
 import br.com.tlmacedo.meuponto.worker.CloudSyncQueueWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
+import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -78,24 +87,13 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao.ResultadoExcluirAusencia
 import timber.log.Timber
-import java.io.File
-import java.time.Duration
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.temporal.ChronoUnit
-import javax.inject.Inject
-import kotlin.math.abs
 
 /**
  * ViewModel da tela Home.
@@ -174,20 +172,23 @@ class HomeViewModel @Inject constructor(
     val uiEvent: SharedFlow<HomeUiEvent> = _uiEvent.asSharedFlow()
 
     private var pontosCollectionJob: Job? = null
-    private var bancoHorasCollectionJob: Job? = null
-    private var versaoJornadaCollectionJob: Job? = null
 
-    /** Ponto cujo turno (intervalo) precisa ser resolvido após carregar uiState.intervalos, para destacar sem abrir modal (busca da Home). */
-    private var pontoIdPendenteDestaque: Long? = null
+    private val compartilhado = HomeEstadoCompartilhado()
+    private var pontoIdPendenteDestaque by compartilhado::pontoIdPendenteDestaque
+    private var usuarioLogado by compartilhado::usuarioLogado
 
-    private var usuarioLogado: Usuario? = null
+    private val saldo = HomeSaldoBancoHoras(
+        _uiState = _uiState,
+        viewModelScope = viewModelScope,
+        calcularBancoHorasUseCase = calcularBancoHorasUseCase
+    )
 
     init {
         carregarUsuarioLogado()
         carregarEmpregoAtivo()
         carregarEmpregos()
         carregarPontosDoDia()
-        carregarBancoHoras()
+        saldo.carregarBancoHoras()
         observarAjustesSaldoDoDia()
         observarMudancasAusenciasDoEmprego()
         observarContadorFerias()
@@ -228,7 +229,7 @@ class HomeViewModel @Inject constructor(
                 feriadoRepository.excluir(feriado)
 
                 carregarPontosDoDia()
-                carregarBancoHoras()
+                saldo.carregarBancoHoras()
                 atualizarWidget()
 
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Feriado excluído"))
@@ -295,7 +296,7 @@ class HomeViewModel @Inject constructor(
                             }
 
                             carregarPontosDoDia()
-                            carregarBancoHoras()
+                            saldo.carregarBancoHoras()
                             recarregarAjustesSaldoDoDiaAtual()
                             atualizarWidget()
                         }
@@ -336,7 +337,6 @@ class HomeViewModel @Inject constructor(
                 }
         }
     }
-
 
     /**
      * Garante que o placeholder "--h --min" saia da tela assim que o resumo
@@ -396,7 +396,7 @@ class HomeViewModel @Inject constructor(
                     }
 
                     recarregarAjustesSaldoDoDiaAtual()
-                    carregarBancoHoras()
+                    saldo.carregarBancoHoras()
                     // Recalcula estadoCiclo após o fechamento automático rodar em background.
                     // Isso NÃO esconde o card sozinho: VerificarCicloPendenteUseCase agora reporta
                     // "Pendente" enquanto houver um FechamentoPeriodo não reconhecido pelo usuário,
@@ -445,7 +445,7 @@ class HomeViewModel @Inject constructor(
             )
 
             recarregarAjustesSaldoDoDiaAtual()
-            carregarBancoHoras()
+            saldo.carregarBancoHoras()
         }
     }
 
@@ -456,7 +456,7 @@ class HomeViewModel @Inject constructor(
             ajusteSaldoRepository.excluirPorId(ajuste.id)
 
             recarregarAjustesSaldoDoDiaAtual()
-            carregarBancoHoras()
+            saldo.carregarBancoHoras()
         }
     }
 
@@ -533,7 +533,7 @@ class HomeViewModel @Inject constructor(
                         it.copy(mostrarDialogNovoAjusteSaldo = false, novoAjusteSalvando = false)
                     }
                     recarregarAjustesSaldoDoDiaAtual()
-                    carregarBancoHoras()
+                    saldo.carregarBancoHoras()
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ajuste de saldo registrado"))
                 }
 
@@ -857,10 +857,6 @@ class HomeViewModel @Inject constructor(
     }
 
     // ══════════════════════════════════════════════════════════════════════
-    // MODAIS DE PONTO
-    // ══════════════════════════════════════════════════════════════════════
-
-    // ══════════════════════════════════════════════════════════════════════
     // RECARREGAR CONFIGURAÇÃO (quando volta de outras telas)
     // ══════════════════════════════════════════════════════════════════════
     private fun recarregarConfiguracaoEmprego() {
@@ -871,8 +867,6 @@ class HomeViewModel @Inject constructor(
             Timber.d("Configuração recarregada: fotoObrigatoria=${configuracao?.fotoObrigatoria}")
         }
     }
-
-    // ── EDIÇÃO ──────────────────────────────────────────────────────────────
 
     private fun abrirEdicaoModal(ponto: Ponto) {
         val indice = _uiState.value.getIndicePonto(ponto.id)
@@ -1077,7 +1071,7 @@ class HomeViewModel @Inject constructor(
                 _uiState.update { it.copy(edicaoModal = null) }
                 _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto atualizado com sucesso"))
                 carregarPontosDoDia()
-                carregarBancoHoras()
+                saldo.carregarBancoHoras()
                 atualizarWidget()
 
             } catch (e: Exception) {
@@ -1091,8 +1085,6 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
-
-    // ── EXCLUSÃO ────────────────────────────────────────────────────────────
 
     private fun abrirExclusaoModal(ponto: Ponto) {
         val indice = _uiState.value.getIndicePonto(ponto.id)
@@ -1129,7 +1121,7 @@ class HomeViewModel @Inject constructor(
                         _uiState.update { it.copy(exclusaoModal = null) }
                         _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto excluído com sucesso"))
                         carregarPontosDoDia()
-                        carregarBancoHoras()
+                        saldo.carregarBancoHoras()
                         atualizarWidget()
                     }
 
@@ -1167,8 +1159,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // ── LOCALIZAÇÃO ─────────────────────────────────────────────────────────
-
     private fun abrirLocalizacaoModal(ponto: Ponto) {
         val indice = _uiState.value.getIndicePonto(ponto.id)
         _uiState.update {
@@ -1184,8 +1174,6 @@ class HomeViewModel @Inject constructor(
     private fun fecharLocalizacaoModal() {
         _uiState.update { it.copy(localizacaoModal = null) }
     }
-
-    // ── FOTO ────────────────────────────────────────────────────────────────
 
     private fun abrirFotoModal(ponto: Ponto) {
         val indice = _uiState.value.getIndicePonto(ponto.id)
@@ -1256,8 +1244,6 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
-
-    // ── NOVO MODAL DE REGISTRO (UNIFICADO) ──────────────────────────────────
 
     private fun abrirRegistrarPontoModal(dataHora: LocalDateTime) {
         viewModelScope.launch {
@@ -1605,7 +1591,7 @@ class HomeViewModel @Inject constructor(
             }
             _uiEvent.emit(HomeUiEvent.MostrarMensagem("Registrados $registrados pontos com sucesso.${if (erros > 0) " $erros ignorados por divergência de dados." else ""}"))
             carregarPontosDoDia()
-            carregarBancoHoras()
+            saldo.carregarBancoHoras()
 
             // Reagenda notificações com base no horário real do último ponto registrado
             if (registrados > 0 && dataSelecionada == LocalDate.now()) {
@@ -1918,7 +1904,7 @@ class HomeViewModel @Inject constructor(
                     }
 
                     carregarPontosDoDia()
-                    carregarBancoHoras()
+                    saldo.carregarBancoHoras()
                     atualizarWidget()
 
                     // Reagenda notificações com base no horário real registrado
@@ -1988,10 +1974,6 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // CICLO DE BANCO DE HORAS
-    // ══════════════════════════════════════════════════════════════════════
 
     private fun verificarCicloBancoHoras() {
         viewModelScope.launch {
@@ -2100,7 +2082,7 @@ class HomeViewModel @Inject constructor(
                         }
                     }
 
-                    carregarBancoHoras()
+                    saldo.carregarBancoHoras()
                 }
 
                 is FecharCicloUseCase.ResultadoMultiplo.Reconhecido -> {
@@ -2114,7 +2096,7 @@ class HomeViewModel @Inject constructor(
                     )
                     Timber.d("evento=home_ciclo_reconhecido_manualmente empregoId=$empregoId")
                     verificarCicloBancoHoras()
-                    carregarBancoHoras()
+                    saldo.carregarBancoHoras()
                 }
 
                 is FecharCicloUseCase.ResultadoMultiplo.NenhumPendente -> {
@@ -2153,10 +2135,6 @@ class HomeViewModel @Inject constructor(
         return "$sinal${String.format("%02d:%02d", horas, mins)}"
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // MENU DE EMPREGO
-    // ══════════════════════════════════════════════════════════════════════
-
     private fun abrirMenuEmprego() {
         _uiState.update { it.copy(showEmpregoMenu = true) }
     }
@@ -2180,10 +2158,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // CARREGAMENTO DE DADOS
-    // ══════════════════════════════════════════════════════════════════════
-
     private fun carregarUsuarioLogado() {
         viewModelScope.launch {
             authRepository.observarUsuarioLogado().collect { usuario ->
@@ -2202,7 +2176,7 @@ class HomeViewModel @Inject constructor(
                     if (empregoAnterior?.id != emprego.id) {
                         carregarConfiguracaoEmprego(emprego.id)
                         carregarPontosDoDia()
-                        carregarBancoHoras()
+                        saldo.carregarBancoHoras()
                         carregarFechamentoCicloAnterior()
                         verificarCicloBancoHoras()
                     }
@@ -2365,82 +2339,6 @@ class HomeViewModel @Inject constructor(
         _uiState.update { it.copy(inconsistenciaPopupDismissed = true) }
     }
 
-
-    private fun Throwable.isCancelamentoCoroutine(): Boolean {
-        if (this is CancellationException) return true
-        return generateSequence(this) { it.cause }
-            .any { throwable ->
-                throwable is CancellationException ||
-                        throwable::class.qualifiedName?.contains("JobCancellationException") == true ||
-                        throwable.message?.contains(
-                            "StandaloneCoroutine was cancelled",
-                            ignoreCase = true
-                        ) == true ||
-                        throwable.message?.contains(
-                            "Job was cancelled",
-                            ignoreCase = true
-                        ) == true ||
-                        throwable.message?.contains("was cancelled", ignoreCase = true) == true
-            }
-    }
-
-    private fun carregarBancoHoras() {
-        _uiState.update { it.copy(isBancoHorasCalculando = true) }
-
-        bancoHorasCollectionJob?.cancel()
-
-        val empregoId = _uiState.value.empregoAtivo?.id ?: return
-        val dataSelecionada = _uiState.value.dataSelecionada
-
-        bancoHorasCollectionJob = viewModelScope.launch {
-            try {
-                val saldoBancoCicloAteData = calcularBancoHorasDoCicloAteData(
-                    empregoId = empregoId,
-                    dataReferencia = dataSelecionada
-                )
-
-                val saldoBancoCicloAteOntem = calcularBancoHorasDoCicloAteData(
-                    empregoId = empregoId,
-                    dataReferencia = dataSelecionada.minusDays(1)
-                )
-
-                _uiState.update {
-                    it.copy(
-                        bancoHoras = BancoHoras(
-                            saldoTotal = Duration.ofMinutes(saldoBancoCicloAteData.toLong())
-                        ),
-                        // Regra da Home:
-                        // banco visual com turno aberto = soma do ciclo até ontem + saldo visual de hoje.
-                        bancoHorasDiaAnteriorMinutos = saldoBancoCicloAteOntem,
-                        isBancoHorasCalculando = false
-                    )
-                }
-            } catch (e: CancellationException) {
-                // Cancelamento de coroutine é esperado quando a Home recarrega/troca de data.
-                // Não deve virar erro fatal nem poluir o Logcat como crash.
-                throw e
-            } catch (e: Exception) {
-                if (e.isCancelamentoCoroutine()) {
-                    Timber.d("Cálculo do banco de horas do ciclo cancelado pela navegação/recarga da Home.")
-                    return@launch
-                }
-
-                Timber.e(e, "Erro ao calcular banco de horas do ciclo atual")
-                _uiState.update {
-                    it.copy(
-                        bancoHorasDiaAnteriorMinutos = null,
-                        isBancoHorasCalculando = false
-                    )
-                }
-            }
-        }
-    }
-
-    private suspend fun calcularBancoHorasDoCicloAteData(
-        empregoId: Long,
-        dataReferencia: LocalDate
-    ): Int = calcularBancoHorasUseCase.calcularBancoHistoricoAteData(empregoId, dataReferencia)
-
     private fun carregarFechamentoCicloAnterior() {
         viewModelScope.launch {
             val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
@@ -2461,12 +2359,8 @@ class HomeViewModel @Inject constructor(
 
     private fun recarregarDados() {
         carregarPontosDoDia()
-        carregarBancoHoras()
+        saldo.carregarBancoHoras()
     }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // RELÓGIO
-    // ══════════════════════════════════════════════════════════════════════
 
     private fun iniciarRelogioAtualizado() {
         viewModelScope.launch {
@@ -2502,10 +2396,6 @@ class HomeViewModel @Inject constructor(
     private fun atualizarHora() {
         _uiState.update { it.copy(horaAtual = LocalTime.now()) }
     }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // NAVEGAÇÃO POR DATA
-    // ══════════════════════════════════════════════════════════════════════
 
     private fun navegarDiaAnterior() {
         val novaData = _uiState.value.dataSelecionada.minusDays(1)
@@ -2561,7 +2451,7 @@ class HomeViewModel @Inject constructor(
             )
         }
         carregarPontosDoDia()
-        carregarBancoHoras()
+        saldo.carregarBancoHoras()
         carregarFechamentoCicloAnterior()
     }
 
@@ -2618,10 +2508,6 @@ class HomeViewModel @Inject constructor(
         selecionarData(data)
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // SELEÇÃO DE EMPREGO
-    // ══════════════════════════════════════════════════════════════════════
-
     private fun abrirSeletorEmprego() {
         _uiState.update { it.copy(showEmpregoSelector = true) }
     }
@@ -2667,10 +2553,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // REGISTRO DE PONTO
-    // ══════════════════════════════════════════════════════════════════════
-
     private fun abrirTimePicker() {
         _uiState.update { it.copy(showTimePickerDialog = true) }
     }
@@ -2699,10 +2581,6 @@ class HomeViewModel @Inject constructor(
 
         abrirRegistrarPontoModal(dataHora)
     }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // FOTO DE COMPROVANTE
-    // ══════════════════════════════════════════════════════════════════════
 
     fun criarCameraUri(): Uri? {
         return try {
@@ -2886,10 +2764,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // NAVEGAÇÃO
-    // ══════════════════════════════════════════════════════════════════════
-
     private fun navegarParaEdicao(pontoId: Long) {
         viewModelScope.launch {
             _uiEvent.emit(HomeUiEvent.NavegarParaEditarPonto(pontoId))
@@ -2921,17 +2795,9 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // ══════════════════════════════════════════════════════════════════════
-    // UTILIDADES
-    // ══════════════════════════════════════════════════════════════════════
-
     private fun limparErro() {
         _uiState.update { it.copy(erro = null) }
     }
-
-    // ══════════════════════════════════════════════════════════════════════
-    // DATE PICKER
-    // ══════════════════════════════════════════════════════════════════════
 
     private fun abrirDatePicker() {
         _uiState.update { it.copy(showDatePicker = true) }
@@ -3242,4 +3108,3 @@ internal fun reconciliarPendenciasGeraisHome(
         .distinctBy { it.data }
         .sortedByDescending { it.data }
 }
-
