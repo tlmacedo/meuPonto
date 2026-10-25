@@ -29,7 +29,6 @@ screen/history/HistoryViewModel.kt:536
 screen/home/HomeAvisos.kt:555
 screen/home/HomeScreen.kt:991
 screen/home/HomeUiState.kt:1000
-screen/home/HomeViewModel.kt:3245
 screen/lixeira/LixeiraScreen.kt:948
 screen/onboarding/OnboardingScreen.kt:3003
 screen/onboarding/OnboardingViewModel.kt:929
