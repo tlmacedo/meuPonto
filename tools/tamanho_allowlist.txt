@@ -10,7 +10,7 @@ components/ProximoPontoCard.kt:569
 components/RegistrarPontoModal.kt:984
 components/TimePickerDialog.kt:754
 components/input/TimeCompactField.kt:636
-navigation/MeuPontoNavHost.kt:1065
+navigation/MeuPontoNavHost.kt:1059
 screen/auditoria/AuditoriaScreen.kt:973
 screen/ausencias/form/AusenciaFormScreen.kt:1528
 screen/ausencias/form/AusenciaFormViewModel.kt:899
