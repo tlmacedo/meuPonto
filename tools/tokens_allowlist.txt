@@ -1,5 +1,4 @@
 components/AusenciaBanner.kt:10
-components/CalendarDia.kt:1
 components/CicloBanner.kt:2
 components/DateNavigator.kt:1
 components/DurationInputField.kt:4
@@ -35,8 +34,6 @@ screen/chamado/list/ChamadoListItem.kt:5
 screen/chamado/list/ChamadoListScreen.kt:7
 screen/graficos/GraficosComponents.kt:6
 screen/historicociclos/HistoricoCiclosScreen.kt:5
-screen/history/HistoryDiaCard.kt:1
-screen/history/HistoryDiaDetalhes.kt:5
 screen/history/HistoryDiaSecoes.kt:4
 screen/history/HistoryDialogs.kt:2
 screen/history/HistoryProgressoMeta.kt:4
