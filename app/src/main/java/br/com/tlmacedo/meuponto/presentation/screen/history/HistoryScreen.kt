@@ -2,12 +2,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 //import androidx.compose.ui.layout.positionInParent
-import br.com.tlmacedo.meuponto.util.pluralizar
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,7 +21,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.staggeredgrid.items
@@ -37,10 +32,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.HistoryToggleOff
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
@@ -49,8 +41,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -118,8 +108,6 @@ import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import java.io.File
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
 import androidx.compose.material.icons.outlined.Warning as WarningIcon
 
 @Composable
@@ -666,222 +654,7 @@ private fun ResumoPrincipalItem(
     }
 }
 
-@Composable
-private fun DiaCard(
-    infoDia: InfoDiaHistorico,
-    isExpandido: Boolean,
-    saldoBancoAcumulado: Int?,
-    onToggleExpansao: () -> Unit,
-    onNavigateToDay: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val resumoCompleto = infoDia.resumoCompleto
-    val resumo = resumoCompleto.resumoDia
-    val statusColor = getStatusColor(resumo.status)
-
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = RoundedCornerShape(12.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { onToggleExpansao() }
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            val adaptive = LocalAdaptiveInfo.current
-            val ladoEsquerdo: @Composable (Modifier) -> Unit = { mod ->
-                Row(verticalAlignment = Alignment.Top, modifier = mod) {
-                    Text(infoDia.emoji, style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Column {
-                        Text(
-                            resumo.data.format(DateFormatters.DATA),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            buildString {
-                                append(
-                                    resumo.data.dayOfWeek.getDisplayName(
-                                        TextStyle.FULL,
-                                        Locale.forLanguageTag("pt-BR")
-                                    ).replaceFirstChar { it.uppercase() })
-                                if (infoDia.pontos.isNotEmpty()) {
-                                    append(" (${resumo.jornadaPrevistaMinutos.minutosParaDuracaoCompacta()})")
-                                }
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        infoDia.descricaoCurta?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.Medium,
-                                color = statusColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-
-            val ladoDireito: @Composable (Alignment.Horizontal) -> Unit = { alinhamento ->
-                Row(verticalAlignment = Alignment.Top) {
-                    Column(
-                        horizontalAlignment = alinhamento,
-                        modifier = Modifier.widthIn(max = 160.dp)
-                    ) {
-                        if (infoDia.pontos.isNotEmpty()) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (infoDia.isAutoFilled) {
-                                    Icon(
-                                        imageVector = Icons.Default.HistoryToggleOff,
-                                        contentDescription = "Ponto automático",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                }
-                                Text(
-                                    /*
-                                     * Quando há declaração/ausência abonada no dia,
-                                     * o total exibido no cabeçalho deve refletir o
-                                     * total computado para a jornada.
-                                     */
-                                    if (infoDia.temDeclaracaoAbonada) {
-                                        infoDia.totalComputadoHistoricoMinutos.minutosParaDuracaoCompacta()
-                                    } else {
-                                        resumoCompleto.horasTrabalhadasMinutos.minutosParaDuracaoCompacta()
-                                    },
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = statusColor,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                            Text(
-                                if (infoDia.temDeclaracaoAbonada) {
-                                    infoDia.labelComAusenciaParcial
-                                } else {
-                                    pluralizar(infoDia.intervalos.size, "turno", "turnos")
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        } else {
-                            val textoSemRegistro = textoHistoricoSemRegistro(infoDia)
-                            if (textoSemRegistro.isNotBlank()) {
-                                Text(
-                                    textoSemRegistro,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(4.dp))
-                    InconsistenciaBadge(pendenciaDia = pendenciaHistorico(infoDia))
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Icon(
-                        if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = if (isExpandido) "Recolher" else "Expandir",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            if (adaptive.isLargeFont) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    ladoEsquerdo(Modifier.fillMaxWidth())
-                    Spacer(modifier = Modifier.height(6.dp))
-                    ladoDireito(Alignment.Start)
-                }
-            } else {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ladoEsquerdo(Modifier.weight(1f))
-                    ladoDireito(Alignment.End)
-                }
-            }
-
-            AnimatedVisibility(
-                visible = isExpandido,
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                Column(modifier = Modifier.padding(top = 12.dp)) {
-                    val pendencia = pendenciaHistorico(infoDia)
-                    val inconsistenciasLegado = inconsistenciasLegadoHistorico(infoDia)
-                    if (pendencia != null) {
-                        InconsistenciasSection(pendencia)
-                        Spacer(Modifier.height(8.dp))
-                    } else if (inconsistenciasLegado.isNotEmpty()) {
-                        InconsistenciasSectionLegacy(inconsistenciasLegado)
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    infoDia.feriado?.let { FeriadoInfoSection(it); Spacer(Modifier.height(8.dp)) }
-                    infoDia.ausenciaPrincipal?.let {
-                        AusenciaInfoSection(it); Spacer(
-                        Modifier.height(
-                            8.dp
-                        )
-                    )
-                    }
-                    if (infoDia.declaracoes.isNotEmpty()) {
-                        DeclaracoesSection(
-                            declaracoes = infoDia.declaracoes,
-                            minutosAlemJornada = resumoCompleto.minutosAbonadoAlemJornada
-                        )
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    if (infoDia.intervalos.isNotEmpty()) TurnosSection(infoDia.intervalos)
-                    if (infoDia.temIntervalo) {
-                        Spacer(Modifier.height(8.dp))
-                        IntervaloSection(resumoCompleto)
-                    }
-                    if (infoDia.jornadaCompleta || resumo.isJornadaZerada || infoDia.isSemJornada) {
-                        Spacer(Modifier.height(8.dp)); SaldosSection(
-                            resumoCompleto,
-                            saldoBancoAcumulado
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Surface(
-                        onClick = onNavigateToDay,
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            "Ver detalhes do dia",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun textoHistoricoSemRegistro(infoDia: InfoDiaHistorico): String {
+internal fun textoHistoricoSemRegistro(infoDia: InfoDiaHistorico): String {
     /*
      * Regras visuais do Histórico:
      * - futuro sem registro não mostra nada;
@@ -895,7 +668,7 @@ private fun textoHistoricoSemRegistro(infoDia: InfoDiaHistorico): String {
     }
 }
 
-private fun pendenciaHistorico(infoDia: InfoDiaHistorico): PendenciaDia? {
+internal fun pendenciaHistorico(infoDia: InfoDiaHistorico): PendenciaDia? {
     val pendencia = infoDia.pendenciaDia ?: return null
     if (!infoDia.jornadaCompletaComAbono) return pendencia
 
@@ -914,7 +687,7 @@ private fun pendenciaHistorico(infoDia: InfoDiaHistorico): PendenciaDia? {
     }
 }
 
-private fun inconsistenciasLegadoHistorico(infoDia: InfoDiaHistorico): List<String> {
+internal fun inconsistenciasLegadoHistorico(infoDia: InfoDiaHistorico): List<String> {
     val inconsistencias = infoDia.resumoDia.listaInconsistencias
     if (!infoDia.jornadaCompletaComAbono) return inconsistencias
 
@@ -935,7 +708,7 @@ private fun inconsistenciaCobertaPorAusenciaParcial(descricao: String): Boolean 
 
 
 @Composable
-private fun InconsistenciaBadge(pendenciaDia: PendenciaDia?) {
+internal fun InconsistenciaBadge(pendenciaDia: PendenciaDia?) {
     if (pendenciaDia == null) return
     val (icon, tint) = when (pendenciaDia.status) {
         StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error to MaterialTheme.colorScheme.error
@@ -952,7 +725,7 @@ private fun InconsistenciaBadge(pendenciaDia: PendenciaDia?) {
 }
 
 @Composable
-private fun InconsistenciasSection(pendencia: PendenciaDia) {
+internal fun InconsistenciasSection(pendencia: PendenciaDia) {
     val ordenadas = pendencia.inconsistencias.sortedBy { it.inconsistencia.severidade.ordinal }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ordenadas.forEach { detectada ->
@@ -971,7 +744,7 @@ private fun InconsistenciasSection(pendencia: PendenciaDia) {
 }
 
 @Composable
-private fun InconsistenciasSectionLegacy(inconsistencias: List<String>) {
+internal fun InconsistenciasSectionLegacy(inconsistencias: List<String>) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1013,7 +786,7 @@ private fun InconsistenciasSectionLegacy(inconsistencias: List<String>) {
 }
 
 @Composable
-private fun FeriadoInfoSection(feriado: Feriado) {
+internal fun FeriadoInfoSection(feriado: Feriado) {
     Surface(
         shape = RoundedCornerShape(8.dp),
         color = PurpleFeriado.copy(alpha = 0.1f),
@@ -1040,7 +813,7 @@ private fun FeriadoInfoSection(feriado: Feriado) {
 }
 
 @Composable
-private fun AusenciaInfoSection(ausencia: Ausencia) {
+internal fun AusenciaInfoSection(ausencia: Ausencia) {
     val corFundo = when (ausencia.tipo) {
         TipoAusencia.Ferias -> Cyan.copy(alpha = 0.1f)
         TipoAusencia.Atestado -> Rose.copy(alpha = 0.1f)
@@ -1085,7 +858,7 @@ private fun AusenciaInfoSection(ausencia: Ausencia) {
 }
 
 @Composable
-private fun DeclaracoesSection(
+internal fun DeclaracoesSection(
     declaracoes: List<Ausencia>,
     minutosAlemJornada: Int = 0
 ) {
@@ -1186,7 +959,7 @@ private fun DeclaracoesSection(
 }
 
 @Composable
-private fun TurnosSection(intervalos: List<IntervaloPonto>) {
+internal fun TurnosSection(intervalos: List<IntervaloPonto>) {
     val timeFormatter = remember { DateFormatters.HORA }
     Surface(
         shape = RoundedCornerShape(8.dp),
@@ -1219,7 +992,7 @@ private fun TurnosSection(intervalos: List<IntervaloPonto>) {
 }
 
 @Composable
-private fun IntervaloSection(
+internal fun IntervaloSection(
     resumoCompleto: ResumoDiaCompleto
 ) {
     val resumo = resumoCompleto.resumoDia
@@ -1281,7 +1054,7 @@ private fun IntervaloSection(
 }
 
 @Composable
-private fun SaldosSection(
+internal fun SaldosSection(
     resumoCompleto: ResumoDiaCompleto,
     saldoBancoAcumulado: Int? = null
 ) {
@@ -1323,7 +1096,7 @@ private fun SaldosSection(
 }
 
 @Composable
-private fun getStatusColor(status: StatusDiaResumo): Color {
+internal fun getStatusColor(status: StatusDiaResumo): Color {
     return when (status) {
         StatusDiaResumo.SEM_REGISTRO -> MaterialTheme.colorScheme.onSurfaceVariant
 
