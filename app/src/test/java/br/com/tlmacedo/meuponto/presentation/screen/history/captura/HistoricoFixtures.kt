@@ -7,9 +7,11 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.history.ResumoPeriodo
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -44,7 +46,7 @@ object HistoricoFixtures {
             jornadaPrevistaMinutos = 480,
         )
         return InfoDiaHistorico(
-            resumoCompleto = br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto(
+            resumoCompleto = ResumoDiaCompleto(
                 data = data,
                 resumoDia = resumo,
                 pontos = horas.mapIndexed { i, h -> ponto(dia * 10L + i, data, h) },
@@ -60,7 +62,7 @@ object HistoricoFixtures {
             data = data, entrada = horas[0], saidaAlmoco = horas[1], jornadaPrevistaMinutos = 480,
         )
         return InfoDiaHistorico(
-            resumoCompleto = br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto(
+            resumoCompleto = ResumoDiaCompleto(
                 data = data,
                 resumoDia = resumo,
                 pontos = horas.mapIndexed { i, h -> ponto(dia * 10L + i, data, h) },
@@ -110,9 +112,47 @@ object HistoricoFixtures {
         periodosSelecionados = listOf(PERIODO),
         periodosDisponiveis = listOf(PERIODO.periodoAnterior(), PERIODO),
         isLoading = false,
+        // Resumo recolhido por padrão: expandido ele ocupa a tela inteira e esconde calendário e lista.
+        resumoExpandido = false,
+        saldoInicialPeriodo = 90,
+        saldosAcumuladosPorDia = SALDOS_ACUMULADOS,
+        resumoPeriodo = RESUMO,
+    )
+
+    // Saldos acumulados do banco de horas (minutos) por dia com registro.
+    private val SALDOS_ACUMULADOS: Map<LocalDate, Int> = mapOf(
+        LocalDate.of(2026, 10, 1) to 90,
+        LocalDate.of(2026, 10, 2) to 90,
+        LocalDate.of(2026, 10, 5) to -90,
+        LocalDate.of(2026, 10, 6) to -90,
+        LocalDate.of(2026, 10, 7) to -90,
+        LocalDate.of(2026, 10, 8) to -90,
+        LocalDate.of(2026, 10, 9) to -90,
+        LocalDate.of(2026, 10, 10) to -330,
+    )
+
+    private val RESUMO = ResumoPeriodo(
+        totalMinutosTrabalhados = 3120,
+        saldoPeriodoMinutos = -420,
+        diasCompletos = 5,
+        diasIncompletos = 2,
+        diasUteis = 22,
+        totalHorasUteisMinutos = 22 * 480,
+        diasTrabalhados = 7,
+        diasAusenciaTotal = 1,
+        diasFaltaJustificada = 1,
+        diasFaltas = 1,
+        quantidadeFeriados = 1,
+        diasFeriado = 1,
+        nomesFeriados = listOf("Nossa Senhora Aparecida"),
+        totalMinutosTolerancia = 12,
+        totalDiasPeriodo = 31,
     )
 
     fun calendario() = base().copy(visualizacaoCalendario = true)
+
+    /** Mesma visão com o resumo do período expandido (como o app abre por padrão). */
+    fun comResumoExpandido(estado: HistoryUiState) = estado.copy(resumoExpandido = true)
 
     fun lista() = base().copy(visualizacaoCalendario = false)
 

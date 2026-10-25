@@ -7,21 +7,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
-import androidx.lifecycle.ViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import br.com.tlmacedo.meuponto.presentation.components.ads.AdsViewModel
-import io.mockk.every
-import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
+import br.com.tlmacedo.meuponto.presentation.components.ads.AdsViewModel
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryContent
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeConfig
@@ -29,6 +26,9 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.captura.RelogioCongelad
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import com.github.takahirom.roborazzi.captureRoboImage
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -71,9 +71,14 @@ class HistoricoCapturaTest {
         }
     }
 
-    private fun capturar(nome: String, estado: HistoryUiState, config: HomeConfig, tema: String = "light") {
+    /**
+     * Nome do arquivo: `<cenario>_<variação>`, onde a variação é o rótulo da configuração
+     * (telefone, fonte2x, tablet_paisagem) ou "escuro" quando o tema é escuro.
+     */
+    private fun capturar(cenario: String, estado: HistoryUiState, config: HomeConfig, tema: String = "light") {
         RuntimeEnvironment.setQualifiers(config.qualifiers)
         RuntimeEnvironment.setFontScale(config.fonte)
+        val variacao = if (tema == "dark") "escuro" else config.rotulo
         composeRule.setContent {
             MeuPontoTheme(temaForcado = tema) {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides donoSemHilt) {
@@ -84,7 +89,7 @@ class HistoricoCapturaTest {
                 }
             }
         }
-        composeRule.onRoot().captureRoboImage("$DIRETORIO/$nome.png")
+        composeRule.onRoot().captureRoboImage("$DIRETORIO/${cenario}_$variacao.png")
     }
 
     @Composable
@@ -122,34 +127,35 @@ class HistoricoCapturaTest {
         }
     }
 
-    private fun todas(cenario: String, estado: HistoryUiState, config: HomeConfig) =
-        capturar("${cenario}_${config.rotulo}", estado, config)
+    // Calendário e lista com o resumo recolhido: mostram o calendário/DiaCards (claro, escuro, tablet).
+    @Test fun calendario_telefone() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TELEFONE)
+    @Test fun calendario_escuro() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TELEFONE, "dark")
+    @Test fun calendario_tabletPaisagem() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TABLET_PAISAGEM)
+    @Test fun lista_telefone() = capturar("lista", HistoricoFixtures.lista(), HomeConfig.TELEFONE)
+    @Test fun lista_escuro() = capturar("lista", HistoricoFixtures.lista(), HomeConfig.TELEFONE, "dark")
+    @Test fun lista_tabletPaisagem() = capturar("lista", HistoricoFixtures.lista(), HomeConfig.TABLET_PAISAGEM)
 
-    // --- calendário ---
-    @Test fun calendario_claro() = todas("calendario", HistoricoFixtures.calendario(), HomeConfig.TELEFONE)
-    @Test fun calendario_escuro() =
-        capturar("calendario_escuro", HistoricoFixtures.calendario(), HomeConfig.TELEFONE, tema = "dark")
-    @Test fun calendario_fonte2x() = todas("calendario", HistoricoFixtures.calendario(), HomeConfig.FONTE_GRANDE)
-    @Test fun calendario_tabletPaisagem() = todas("calendario", HistoricoFixtures.calendario(), HomeConfig.TABLET_PAISAGEM)
+    // Fonte 2x a 360dp: resumo expandido, como o app abre por padrão.
+    @Test fun calendario_fonte2x() =
+        capturar("calendario", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.calendario()), HomeConfig.FONTE_GRANDE)
+    @Test fun lista_fonte2x() =
+        capturar("lista", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.lista()), HomeConfig.FONTE_GRANDE)
 
-    // --- lista ---
-    @Test fun lista_claro() = todas("lista", HistoricoFixtures.lista(), HomeConfig.TELEFONE)
-    @Test fun lista_escuro() = capturar("lista_escuro", HistoricoFixtures.lista(), HomeConfig.TELEFONE, tema = "dark")
-    @Test fun lista_fonte2x() = todas("lista", HistoricoFixtures.lista(), HomeConfig.FONTE_GRANDE)
-    @Test fun lista_tabletPaisagem() = todas("lista", HistoricoFixtures.lista(), HomeConfig.TABLET_PAISAGEM)
+    // Resumo expandido no telefone (claro e escuro), um por visão.
+    @Test fun calendarioResumoExpandido_telefone() =
+        capturar("calendario_resumo_expandido", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.calendario()), HomeConfig.TELEFONE)
+    @Test fun listaResumoExpandido_escuro() =
+        capturar("lista_resumo_expandido", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.lista()), HomeConfig.TELEFONE, "dark")
 
-    // --- vazio ---
-    @Test fun vazio_claro() = todas("vazio", HistoricoFixtures.vazio(), HomeConfig.TELEFONE)
-    @Test fun vazio_escuro() = capturar("vazio_escuro", HistoricoFixtures.vazio(), HomeConfig.TELEFONE, tema = "dark")
-    @Test fun vazio_fonte2x() = todas("vazio", HistoricoFixtures.vazio(), HomeConfig.FONTE_GRANDE)
-    @Test fun vazio_tabletPaisagem() = todas("vazio", HistoricoFixtures.vazio(), HomeConfig.TABLET_PAISAGEM)
-
-    // --- carregando ---
-    @Test fun carregando_claro() = todas("carregando", HistoricoFixtures.carregando(), HomeConfig.TELEFONE)
-    @Test fun carregando_escuro() =
-        capturar("carregando_escuro", HistoricoFixtures.carregando(), HomeConfig.TELEFONE, tema = "dark")
-    @Test fun carregando_fonte2x() = todas("carregando", HistoricoFixtures.carregando(), HomeConfig.FONTE_GRANDE)
-    @Test fun carregando_tabletPaisagem() = todas("carregando", HistoricoFixtures.carregando(), HomeConfig.TABLET_PAISAGEM)
+    // --- vazio e carregando (o resumo recolhido deixa o estado vazio/carregando visível) ---
+    @Test fun vazio_telefone() = capturar("vazio", HistoricoFixtures.vazio(), HomeConfig.TELEFONE)
+    @Test fun vazio_escuro() = capturar("vazio", HistoricoFixtures.vazio(), HomeConfig.TELEFONE, "dark")
+    @Test fun vazio_fonte2x() = capturar("vazio", HistoricoFixtures.vazio(), HomeConfig.FONTE_GRANDE)
+    @Test fun vazio_tabletPaisagem() = capturar("vazio", HistoricoFixtures.vazio(), HomeConfig.TABLET_PAISAGEM)
+    @Test fun carregando_telefone() = capturar("carregando", HistoricoFixtures.carregando(), HomeConfig.TELEFONE)
+    @Test fun carregando_escuro() = capturar("carregando", HistoricoFixtures.carregando(), HomeConfig.TELEFONE, "dark")
+    @Test fun carregando_fonte2x() = capturar("carregando", HistoricoFixtures.carregando(), HomeConfig.FONTE_GRANDE)
+    @Test fun carregando_tabletPaisagem() = capturar("carregando", HistoricoFixtures.carregando(), HomeConfig.TABLET_PAISAGEM)
 
     companion object {
         const val DIRETORIO = "src/test/snapshots/historico"
