@@ -319,9 +319,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateToIniciosCiclo = { empregoId ->
                 navController.navigate(MeuPontoDestinations.iniciosCiclo(empregoId))
             },
-            onNavigateToCalendarioGeral = {
-                navController.navigate(MeuPontoDestinations.CALENDARIO_BASE)
-            },
             onNavigateToAparencia = {
                 navController.navigate(MeuPontoDestinations.APARENCIA)
             },
@@ -862,29 +859,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 navController.navigate(MeuPontoDestinations.homeComData(data.toString())) {
                     launchSingleTop = true
                 }
-            }
-        )
-    }
-
-    // ===== CALENDÁRIO (unificado: feriados + ausências + grade) =====
-
-    composable(MeuPontoDestinations.CALENDARIO_BASE) {
-        br.com.tlmacedo.meuponto.presentation.screen.calendario.CalendarioScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToDia = { data ->
-                navController.navigate(MeuPontoDestinations.homeComData(data.toString()))
-            },
-            onNovoFeriado = { data ->
-                navController.navigate(MeuPontoDestinations.novoFeriado(data = data.toString()))
-            },
-            onNovaAusencia = { data ->
-                navController.navigate(MeuPontoDestinations.novaAusencia(data = data.toString()))
-            },
-            onEditarFeriado = { feriadoId ->
-                navController.navigate(MeuPontoDestinations.editarFeriado(feriadoId))
-            },
-            onEditarAusencia = { ausenciaId ->
-                navController.navigate(MeuPontoDestinations.editarAusencia(ausenciaId))
             }
         )
     }

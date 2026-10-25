@@ -121,7 +121,6 @@ fun SettingsMainScreen(
     onNavigateToEmpregoSettings: (Long) -> Unit,
     onNavigateToEmpregoSearchTarget: (Long, String) -> Unit,
     onNavigateToIniciosCiclo: (Long) -> Unit,
-    onNavigateToCalendarioGeral: () -> Unit,
     onNavigateToAparencia: () -> Unit,
     onNavigateToNotificacoes: () -> Unit,
     onNavigateToPrivacidade: () -> Unit,
@@ -176,7 +175,6 @@ fun SettingsMainScreen(
         onNavigateToEmpregoSettings = onNavigateToEmpregoSettings,
         onNavigateToEmpregoSearchTarget = onNavigateToEmpregoSearchTarget,
         onNavigateToIniciosCiclo = onNavigateToIniciosCiclo,
-        onNavigateToCalendarioGeral = onNavigateToCalendarioGeral,
         onNavigateToAparencia = onNavigateToAparencia,
         onNavigateToNotificacoes = onNavigateToNotificacoes,
         onNavigateToPrivacidade = onNavigateToPrivacidade,
@@ -222,7 +220,6 @@ fun SettingsMainContent(
     onNavigateToEmpregoSettings: (Long) -> Unit,
     onNavigateToEmpregoSearchTarget: (Long, String) -> Unit,
     onNavigateToIniciosCiclo: (Long) -> Unit,
-    onNavigateToCalendarioGeral: () -> Unit,
     onNavigateToAparencia: () -> Unit,
     onNavigateToNotificacoes: () -> Unit,
     onNavigateToPrivacidade: () -> Unit,
@@ -277,7 +274,6 @@ fun SettingsMainContent(
         onNavigateToOpcoesRegistroSearchTarget = { target ->
             uiState.empregoAtualId?.let { onNavigateToOpcoesRegistroSearchTarget(it, target) }
         },
-        onNavigateToCalendarioGeral = onNavigateToCalendarioGeral,
         onNavigateToIniciosCiclo = onNavigateToIniciosCiclo,
         onNavigateToRelatorios = onNavigateToRelatorios,
         onNavigateToGraficos = onNavigateToGraficos,
@@ -446,12 +442,6 @@ fun SettingsMainContent(
                             subtitle = "Resumo do período, filtros e dias registrados",
                             icon = Icons.Outlined.History,
                             onClick = onNavigateToHistorico
-                        )
-                        SettingsNavigationItem(
-                            title = "Calendário",
-                            subtitle = "Feriados, ausências e dias letivos em um só lugar",
-                            icon = Icons.Outlined.CalendarMonth,
-                            onClick = onNavigateToCalendarioGeral
                         )
                         SettingsNavigationItem(
                             title = "Eventos de saldo",
@@ -1013,7 +1003,6 @@ private fun buildSettingsSearchResults(
     onNavigateToEmpregoSearchTarget: (String) -> Unit,
     onNavigateToOpcoesRegistro: (Long) -> Unit,
     onNavigateToOpcoesRegistroSearchTarget: (String) -> Unit,
-    onNavigateToCalendarioGeral: () -> Unit,
     onNavigateToIniciosCiclo: (Long) -> Unit,
     onNavigateToRelatorios: () -> Unit,
     onNavigateToGraficos: () -> Unit,
@@ -1254,21 +1243,11 @@ private fun buildSettingsSearchResults(
             subtitle = "Resumo do período, filtros e dias registrados",
             group = "Calendário",
             icon = Icons.Outlined.History,
-            keywords = listOf("histórico", "historico", "calendário", "calendario", "dias", "registros", "período", "periodo"),
-            onClick = onNavigateToHistorico
-        )
-    )
-    add(
-        SettingsSearchResult(
-            title = "Calendário",
-            subtitle = "Feriados, ausências e dias letivos em um só lugar",
-            group = "Calendário",
-            icon = Icons.Outlined.CalendarMonth,
             keywords = listOf(
-                "feriado", "feriados", "ausência", "ausencia", "falta",
-                "afastamento", "férias", "ferias", "abono", "calendário", "calendario"
+                "histórico", "historico", "calendário", "calendario", "dias", "registros", "período", "periodo",
+                "feriado", "feriados", "ausência", "ausencia", "falta", "afastamento", "férias", "ferias", "abono"
             ),
-            onClick = onNavigateToCalendarioGeral
+            onClick = onNavigateToHistorico
         )
     )
     add(
