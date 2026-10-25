@@ -78,7 +78,7 @@ internal fun acoesMenuHistory(
             // Lista forçada pela fonte/largura: o calendário não está disponível e
             // o item não toca na preferência salva.
             TopBarOverflowAction(
-                label = "Calendário indisponível com fonte grande",
+                label = "Calendário indisponível nesta tela",
                 icon = Icons.Default.ViewModule,
                 onClick = {},
                 enabled = false

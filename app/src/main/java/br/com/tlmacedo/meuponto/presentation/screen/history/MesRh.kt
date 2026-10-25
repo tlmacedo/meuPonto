@@ -6,8 +6,8 @@ import java.time.YearMonth
 
 /**
  * Mês de RH que contém [data]: vai do dia [diaInicio] (no mês da data ou no anterior) até o dia
- * anterior ao início do mês seguinte. Quando [diaInicio] é maior que o mês, usa o último dia dele
- * (ex.: início 31 em fevereiro vale 28). Com [diaInicio] igual a 1 é o mês civil.
+ * anterior ao início do mês seguinte. O dia de início é limitado a 1..28, como em [PeriodoHistorico]
+ * (ex.: início 31 vale 28). Com [diaInicio] igual a 1 é o mês civil.
  */
 fun mesRhDoDia(data: LocalDate, diaInicio: Int): PeriodoHistorico {
     val inicioNoMesDaData = inicioDoMesRh(YearMonth.from(data), diaInicio)
@@ -25,4 +25,4 @@ fun mesRhDoDia(data: LocalDate, diaInicio: Int): PeriodoHistorico {
 }
 
 private fun inicioDoMesRh(mes: YearMonth, diaInicio: Int): LocalDate =
-    mes.atDay(diaInicio.coerceIn(1, mes.lengthOfMonth()))
+    mes.atDay(diaInicio.coerceIn(1, 28))

@@ -33,7 +33,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Prova a visão efetiva do Histórico: com preferência Calendário, fonte grande mostra a Lista
- * (o menu oferece "Ver Calendário"); com fonte normal mantém o Calendário. O seletor continua
+ * (o menu mostra o item desabilitado "Calendário indisponível nesta tela", texto neutro que vale
+ * também para largura < 360 dp); com fonte normal mantém o Calendário. O seletor continua
  * disponível em ambos os casos.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -85,7 +86,7 @@ class HistoryVisaoEfetivaTest {
     @Test
     fun `fonte 2x com preferencia calendario mostra a lista e o item fica desabilitado`() {
         exibir(2.0f)
-        val item = composeRule.onNodeWithText("Calendário indisponível com fonte grande")
+        val item = composeRule.onNodeWithText("Calendário indisponível nesta tela")
         item.assertIsDisplayed()
         item.assertIsNotEnabled()
         item.performClick()

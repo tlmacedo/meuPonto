@@ -47,9 +47,9 @@ class MesRhTest {
     }
 
     @Test
-    fun `dia de inicio maior que o mes e ajustado ao ultimo dia do mes`() {
+    fun `dia de inicio acima de 28 e ajustado a 28 como no PeriodoRH`() {
         assertEquals(
-            LocalDate.parse("2026-02-28") to LocalDate.parse("2026-03-30"),
+            LocalDate.parse("2026-02-28") to LocalDate.parse("2026-03-27"),
             mes("2026-03-10", 31)
         )
     }

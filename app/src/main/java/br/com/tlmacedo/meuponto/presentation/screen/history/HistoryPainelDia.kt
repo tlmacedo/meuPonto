@@ -58,7 +58,7 @@ private fun AcaoDoDia.rotulo(): String = when (this) {
     is AcaoDoDia.CorrigirPonto -> "Corrigir ponto"
     is AcaoDoDia.EditarFeriado -> "Editar feriado"
     is AcaoDoDia.EditarAusencia -> "Editar ausência"
-    is AcaoDoDia.Registrar -> "Registrar"
+    is AcaoDoDia.Registrar -> "Registrar ponto neste dia"
 }
 
 /**
