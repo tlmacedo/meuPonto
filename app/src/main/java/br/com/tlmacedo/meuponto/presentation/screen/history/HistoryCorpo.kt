@@ -1,9 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryCorpo.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -11,7 +13,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
@@ -58,118 +63,128 @@ internal fun HistoryCorpo(
     // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
     val mostrarRodape = !uiState.visualizacaoCalendario && uiState.filtrosAtivos.isNotEmpty() && filtroEsgotado
 
-    Column(modifier = modifier.fillMaxSize()) {
-        // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista, filtro ativo e aviso de mês vazio.
-        if (mostrarResumo) {
-            val mesRh = uiState.mesRhVisivel
-            HistoryResumoCabecalho(
-                nomeMes = mesRh.nomeDoMes(),
-                intervalo = mesRh.rotuloIntervalo(),
-                previsao = mesRh.isFuturo,
-                trabalhadoMinutos = uiState.totalMinutosTrabalhados,
-                saldoMinutos = uiState.saldoTotalMinutos,
-                pendencias = uiState.diasComProblemas,
-                onAbrirDetalhes = onAbrirDetalhes
-            )
-        }
-        if (uiState.filtrosAtivos.isNotEmpty()) {
-            FiltroAtivoIndicator(
-                filtros = uiState.filtrosAtivos,
-                quantidadeResultados = quantidadeResultadosFiltrados,
-                onLimparFiltro = onLimparFiltros
-            )
-        }
-        if (mostrarAvisoMesVazio) HistoryAvisoMesSemPontos()
-
-        if (uiState.visualizacaoCalendario) {
-            EfeitosRolagemContinua(
-                listState = listState,
-                chaveMaisAntiga = uiState.mesMaisAntigoCarregado.toString(),
-                chaveMaisRecente = uiState.mesMaisRecenteCarregado.toString(),
-                carregando = uiState.carregandoJanela,
-                onDefinirDiaVisivel = onDefinirDiaVisivel,
-                onCarregarMesAnterior = onCarregarMesAnterior,
-                onCarregarProximoMes = onCarregarProximoMes
-            )
-        } else {
-            // Na lista os dias vão do mais recente (topo) ao mais antigo (fim).
-            EfeitosRolagemContinua(
-                listState = listState,
-                chaveMaisAntiga = registrosFiltrados.lastOrNull()?.data?.toString(),
-                chaveMaisRecente = registrosFiltrados.firstOrNull()?.data?.toString(),
-                maisAntigoNoTopo = false,
-                carregando = uiState.carregandoJanela,
-                geracao = uiState.geracaoCarregarMais,
-                onLimiteAtingido = onFiltroEsgotado,
-                onDefinirDiaVisivel = onDefinirDiaVisivel,
-                onCarregarMesAnterior = onCarregarMesAnterior,
-                onCarregarProximoMes = onCarregarProximoMes
-            )
-        }
-
-        EfeitoRolagemSolicitada(
-            listState = listState,
-            rolagem = rolagemSolicitada,
-            listaPronta = !uiState.isLoading
-        ) { data ->
-            // Resumo e filtro ficam fora da lista: o índice do dia/mês é a própria posição.
-            if (uiState.visualizacaoCalendario) {
-                uiState.mesesCarregados.indexOf(YearMonth.from(data))
-            } else {
-                // Lista em ordem decrescente: o primeiro dia que não é posterior a [data].
-                registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
+    val adaptive = LocalAdaptiveInfo.current
+    // Tablet: o conteúdo fica centralizado com a largura de lista (720dp) e as células ficam mais
+    // largas que altas, para caber o mês inteiro na altura da tela em paisagem.
+    val proporcaoCelula = if (adaptive.isCompactWidth) PROPORCAO_CELULA_TELEFONE else PROPORCAO_CELULA_TABLET
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(modifier = Modifier.widthIn(max = adaptive.contentMaxWidth(TipoConteudo.Lista)).fillMaxSize()) {
+            // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista, filtro ativo e aviso de mês vazio.
+            if (mostrarResumo) {
+                val mesRh = uiState.mesRhVisivel
+                HistoryResumoCabecalho(
+                    nomeMes = mesRh.nomeDoMes(),
+                    intervalo = mesRh.rotuloIntervalo(),
+                    previsao = mesRh.isFuturo,
+                    trabalhadoMinutos = uiState.totalMinutosTrabalhados,
+                    saldoMinutos = uiState.saldoTotalMinutos,
+                    pendencias = uiState.diasComProblemas,
+                    onAbrirDetalhes = onAbrirDetalhes
+                )
             }
-        }
+            if (uiState.filtrosAtivos.isNotEmpty()) {
+                FiltroAtivoIndicator(
+                    filtros = uiState.filtrosAtivos,
+                    quantidadeResultados = quantidadeResultadosFiltrados,
+                    onLimparFiltro = onLimparFiltros
+                )
+            }
+            if (mostrarAvisoMesVazio) HistoryAvisoMesSemPontos()
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f),
-            // Respiro no fim para o botão flutuante não cobrir a legenda nem o último dia.
-            contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
-        ) {
-            when {
-                uiState.isLoading -> {
-                    items(5) {
-                        HistoryShimmerItem()
-                    }
+            if (uiState.visualizacaoCalendario) {
+                EfeitosRolagemContinua(
+                    listState = listState,
+                    chaveMaisAntiga = uiState.mesMaisAntigoCarregado.toString(),
+                    chaveMaisRecente = uiState.mesMaisRecenteCarregado.toString(),
+                    carregando = uiState.carregandoJanela,
+                    onDefinirDiaVisivel = onDefinirDiaVisivel,
+                    onCarregarMesAnterior = onCarregarMesAnterior,
+                    onCarregarProximoMes = onCarregarProximoMes
+                )
+            } else {
+                // Na lista os dias vão do mais recente (topo) ao mais antigo (fim).
+                EfeitosRolagemContinua(
+                    listState = listState,
+                    chaveMaisAntiga = registrosFiltrados.lastOrNull()?.data?.toString(),
+                    chaveMaisRecente = registrosFiltrados.firstOrNull()?.data?.toString(),
+                    maisAntigoNoTopo = false,
+                    carregando = uiState.carregandoJanela,
+                    geracao = uiState.geracaoCarregarMais,
+                    onLimiteAtingido = onFiltroEsgotado,
+                    onDefinirDiaVisivel = onDefinirDiaVisivel,
+                    onCarregarMesAnterior = onCarregarMesAnterior,
+                    onCarregarProximoMes = onCarregarProximoMes
+                )
+            }
+
+            EfeitoRolagemSolicitada(
+                listState = listState,
+                rolagem = rolagemSolicitada,
+                listaPronta = !uiState.isLoading
+            ) { data ->
+                // Resumo e filtro ficam fora da lista: o índice do dia/mês é a própria posição.
+                if (uiState.visualizacaoCalendario) {
+                    uiState.mesesCarregados.indexOf(YearMonth.from(data))
+                } else {
+                    // Lista em ordem decrescente: o primeiro dia que não é posterior a [data].
+                    registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
                 }
+            }
 
-                uiState.visualizacaoCalendario ->
-                    itensCalendarioContinuo(uiState, diasPorData, onDateClick = onAbrirDia)
-
-                registrosFiltrados.isEmpty() -> {
-                    item {
-                        EmptyState(
-                            title = if (uiState.filtrosAtivos.isNotEmpty()) "Nenhum resultado" else "Sem registros",
-                            message = if (uiState.filtrosAtivos.isNotEmpty()) "Não há dias com os filtros selecionados" else "Nenhum ponto registrado neste período",
-                            icon = Icons.Outlined.CalendarMonth
-                        )
-                    }
-                    if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(onCarregarMais) }
-                }
-
-                else -> {
-                    items(
-                        items = registrosFiltrados,
-                        key = { it.data.toString() }
-                    ) { infoDia ->
-                        DiaListaComFeriado(
-                            infoDia = infoDia,
-                            onAbrirDia = { onAbrirDia(infoDia.data) },
-                            onAlternarFeriado = onAlternarFeriado
-                        )
-                    }
-                    if (uiState.filtrosAtivos.isEmpty()) {
-                        items(
-                            items = feriadosInativosNoPeriodo(uiState),
-                            key = { (feriado, data) -> "feriado-inativo-${feriado.id}-$data" }
-                        ) { (feriado, _) ->
-                            FeriadoInativoItem(feriado, onEditarFeriado, onAlternarFeriado)
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f),
+                // Respiro no fim para o botão flutuante não cobrir a legenda nem o último dia.
+                contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
+            ) {
+                when {
+                    uiState.isLoading -> {
+                        items(5) {
+                            HistoryShimmerItem()
                         }
                     }
-                    if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(onCarregarMais) }
+
+                    uiState.visualizacaoCalendario ->
+                        itensCalendarioContinuo(uiState, diasPorData, proporcaoCelula, onDateClick = onAbrirDia)
+
+                    registrosFiltrados.isEmpty() -> {
+                        item {
+                            EmptyState(
+                                title = if (uiState.filtrosAtivos.isNotEmpty()) "Nenhum resultado" else "Sem registros",
+                                message = if (uiState.filtrosAtivos.isNotEmpty()) "Não há dias com os filtros selecionados" else "Nenhum ponto registrado neste período",
+                                icon = Icons.Outlined.CalendarMonth
+                            )
+                        }
+                        if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(onCarregarMais) }
+                    }
+
+                    else -> {
+                        items(
+                            items = registrosFiltrados,
+                            key = { it.data.toString() }
+                        ) { infoDia ->
+                            DiaListaComFeriado(
+                                infoDia = infoDia,
+                                onAbrirDia = { onAbrirDia(infoDia.data) },
+                                onAlternarFeriado = onAlternarFeriado
+                            )
+                        }
+                        if (uiState.filtrosAtivos.isEmpty()) {
+                            items(
+                                items = feriadosInativosNoPeriodo(uiState),
+                                key = { (feriado, data) -> "feriado-inativo-${feriado.id}-$data" }
+                            ) { (feriado, _) ->
+                                FeriadoInativoItem(feriado, onEditarFeriado, onAlternarFeriado)
+                            }
+                        }
+                        if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(onCarregarMais) }
+                    }
                 }
             }
         }
     }
 }
+
+/** Largura/altura da célula do calendário no telefone e em telas largas. */
+private const val PROPORCAO_CELULA_TELEFONE = 0.8f
+private const val PROPORCAO_CELULA_TABLET = 1.25f

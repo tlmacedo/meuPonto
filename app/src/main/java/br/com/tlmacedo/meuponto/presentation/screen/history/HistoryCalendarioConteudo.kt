@@ -42,6 +42,7 @@ data class RolagemSolicitada(val data: LocalDate, val id: Long)
 internal fun LazyListScope.itensCalendarioContinuo(
     uiState: HistoryUiState,
     diasPorData: Map<LocalDate, InfoDiaHistorico>,
+    proporcaoCelula: Float,
     onDateClick: (LocalDate) -> Unit
 ) {
     items(
@@ -66,6 +67,7 @@ internal fun LazyListScope.itensCalendarioContinuo(
             filtrosAtivos = uiState.filtrosAtivos,
             showLegend = false,
             diasPorData = diasPorData,
+            proporcaoCelula = proporcaoCelula,
             onDateClick = onDateClick,
             modifier = Modifier
                 .fillMaxWidth()

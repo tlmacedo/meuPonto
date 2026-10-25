@@ -71,9 +71,11 @@ internal fun acoesMenuHistory(
     onIrParaHoje: () -> Unit,
     onImportarFeriados: () -> Unit,
     onExportar: () -> Unit,
-    onNavigateToGraficos: () -> Unit
+    onNavigateToGraficos: () -> Unit,
+    /** Falso quando a barra já mostra "Hoje" e a troca de visão como ícones (tablet). */
+    incluirAtalhos: Boolean = true
 ): List<TopBarOverflowAction> = buildList {
-    add(
+    if (incluirAtalhos) add(
         if (listaForcada) {
             // Lista forçada pela fonte/largura: o calendário não está disponível e
             // o item não toca na preferência salva.
@@ -91,7 +93,9 @@ internal fun acoesMenuHistory(
             )
         }
     )
-    add(TopBarOverflowAction(label = "Ir para hoje", icon = Icons.Default.Today, onClick = onIrParaHoje))
+    if (incluirAtalhos) {
+        add(TopBarOverflowAction(label = "Ir para hoje", icon = Icons.Default.Today, onClick = onIrParaHoje))
+    }
     add(
         TopBarOverflowAction(
             label = "Importar feriados",

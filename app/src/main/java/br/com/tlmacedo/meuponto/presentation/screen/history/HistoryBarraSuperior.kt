@@ -3,7 +3,10 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -24,11 +27,16 @@ internal fun HistoryBarraSuperior(
     onAbrirFiltros: () -> Unit,
     overflowActions: List<TopBarOverflowAction>,
     /** Falso nos estados sem conteúdo (sem emprego, erro de carga): não há o que filtrar. */
-    mostrarFiltro: Boolean = true
+    mostrarFiltro: Boolean = true,
+    /** Tablet: "Hoje" e a troca de visão ficam à vista como ícones (fora do menu de 3 pontos). */
+    atalhos: AtalhosBarraHistory? = null
 ) {
     val quantidadeFiltros = uiState.filtrosAtivos.size
-    val acoes: (@Composable RowScope.() -> Unit)? = if (!mostrarFiltro) null else {
-        { BotaoFiltros(quantidadeFiltros, onAbrirFiltros) }
+    val acoes: (@Composable RowScope.() -> Unit)? = if (!mostrarFiltro && atalhos == null) null else {
+        {
+            atalhos?.let { BotoesAtalho(it) }
+            if (mostrarFiltro) BotaoFiltros(quantidadeFiltros, onAbrirFiltros)
+        }
     }
     MeuPontoTopBar(
         title = "Histórico",
@@ -39,6 +47,32 @@ internal fun HistoryBarraSuperior(
         actions = acoes,
         overflowActions = overflowActions
     )
+}
+
+/** Atalhos da barra no tablet: ir para hoje e alternar Calendário/Lista. */
+internal data class AtalhosBarraHistory(
+    val visualizacaoCalendario: Boolean,
+    val listaForcada: Boolean,
+    val onIrParaHoje: () -> Unit,
+    val onToggleVisualizacao: () -> Unit
+)
+
+@Composable
+private fun BotoesAtalho(atalhos: AtalhosBarraHistory) {
+    IconButton(onClick = atalhos.onIrParaHoje) {
+        Icon(Icons.Default.Today, contentDescription = "Ir para hoje")
+    }
+    // Com a Lista forçada pela fonte/largura o atalho fica desabilitado (Ruling 12), sem gravar preferência.
+    IconButton(onClick = atalhos.onToggleVisualizacao, enabled = !atalhos.listaForcada) {
+        Icon(
+            imageVector = if (atalhos.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
+            contentDescription = when {
+                atalhos.listaForcada -> "Calendário indisponível nesta tela"
+                atalhos.visualizacaoCalendario -> "Ver Lista"
+                else -> "Ver Calendário"
+            }
+        )
+    }
 }
 
 /** Botão de filtros com a quantidade de filtros ativos no selo e na descrição falada. */

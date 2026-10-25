@@ -23,6 +23,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -299,6 +300,8 @@ private fun HistoryContentEfetivo(
         onEditarAusencia = onEditarAusencia
     )
 
+    // Fora do telefone há largura para "Hoje" e Calendário/Lista como ícones na barra.
+    val atalhosNaBarra = !LocalAdaptiveInfo.current.isCompactWidth
     ThemedScaffold(
         showAdBanner = true,
         topBar = {
@@ -307,6 +310,11 @@ private fun HistoryContentEfetivo(
                 onNavigateBack = onNavigateBack,
                 onAbrirFiltros = { showHistoryFilters = true },
                 mostrarFiltro = !uiState.semEmprego && (uiState.erroCarga == null || uiState.hasRegistros),
+                atalhos = if (atalhosNaBarra) {
+                    AtalhosBarraHistory(uiState.visualizacaoCalendario, listaForcada, onIrParaHoje, onToggleVisualizacao)
+                } else {
+                    null
+                },
                 overflowActions = acoesMenuHistory(
                     visualizacaoCalendario = uiState.visualizacaoCalendario,
                     listaForcada = listaForcada,
@@ -316,7 +324,8 @@ private fun HistoryContentEfetivo(
                     onIrParaHoje = onIrParaHoje,
                     onImportarFeriados = onImportarFeriados,
                     onExportar = onExportar,
-                    onNavigateToGraficos = onNavigateToGraficos
+                    onNavigateToGraficos = onNavigateToGraficos,
+                    incluirAtalhos = !atalhosNaBarra
                 )
             )
         },
