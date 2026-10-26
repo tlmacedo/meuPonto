@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
-import br.com.tlmacedo.meuponto.presentation.components.temPendencia
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -49,7 +48,7 @@ internal fun DiaCard(
     val corStatus = when {
         infoDia.ausenciaPrincipal?.tipo == TipoAusencia.Falta.Injustificada ->
             MaterialTheme.colorScheme.error
-        temPendencia(infoDia) -> corDePendencia()
+        infoDia.temMarcaDePendencia() -> corDePendencia()
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 

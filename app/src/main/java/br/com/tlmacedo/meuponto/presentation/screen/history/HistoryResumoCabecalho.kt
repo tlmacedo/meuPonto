@@ -119,6 +119,7 @@ internal fun HistoryResumoCabecalho(
                         if (numerosEmDia) saldoMinutos.minutosParaSaldoFormatado() else semValor,
                         if (numerosEmDia) saldoColor(saldoMinutos) else cores.onSurfaceVariant
                     ),
+                    // Conta só saldo negativo e falta; divergências de integridade marcam o dia na grade.
                     Triple(
                         "Pendências",
                         if (numerosEmDia) pendencias.toString() else semValor,
@@ -225,6 +226,13 @@ internal fun HistoryResumoDetalhesFolha(
                     text = "Mês de RH · ${mesRh.rotuloIntervalo()}",
                     style = MaterialTheme.typography.bodyMedium.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Pendências: dias com saldo negativo ou falta. Divergências (batidas, " +
+                        "comprovante, local) marcam o dia no calendário.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp)
                 )
             }
             Spacer(Modifier.height(8.dp))

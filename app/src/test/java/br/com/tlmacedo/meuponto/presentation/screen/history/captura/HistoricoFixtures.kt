@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history.captura
 
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
+import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -71,6 +74,21 @@ object HistoricoFixtures {
         )
     }
 
+    /**
+     * Dia completo (saldo zero) com divergência de integridade (comprovante ausente): acende a marca
+     * de pendência na grade, mas não entra nas "Pendências" do cabeçalho (Task 11b, fix round 2).
+     */
+    private fun diaComDivergencia(dia: Int): InfoDiaHistorico {
+        val completo = diaCompleto(dia)
+        return completo.copy(
+            pendenciaDia = PendenciaDia(
+                data = completo.data,
+                inconsistencias = listOf(InconsistenciaDetectada(Inconsistencia.COMPROVANTE_AUSENTE)),
+                quantidadePontos = 4,
+            )
+        )
+    }
+
     private fun diaAusencia(dia: Int): InfoDiaHistorico {
         val data = LocalDate.of(2026, 10, dia)
         val ausencia = Ausencia(
@@ -101,7 +119,7 @@ object HistoricoFixtures {
 
     private fun mes(): List<InfoDiaHistorico> = listOf(
         diaCompleto(1), diaCompleto(2), diaIncompleto(5), diaAusencia(6), diaCompleto(7),
-        diaCompleto(8), diaCompleto(9), diaIncompleto(10), diaFeriado(12),
+        diaCompleto(8), diaComDivergencia(9), diaIncompleto(10), diaFeriado(12),
         diaFuturo(13), diaFuturo(14), diaFuturo(15),
     )
 

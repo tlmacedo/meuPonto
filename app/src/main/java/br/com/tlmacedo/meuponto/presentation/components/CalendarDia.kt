@@ -41,6 +41,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.history.temMarcaDePendencia
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
@@ -56,7 +57,8 @@ private const val ESCALA_FONTE_MAXIMA_CELULA = 1.15f
  * Célula de um dia do calendário (direção A). O slot inteiro é o alvo de toque (a grade não tem
  * espaço entre slots; o respiro visual é o recuo de 2dp da superfície), para chegar a 48dp de
  * largura a 360dp. Mostra horas trabalhadas, saldo do dia (verde/vermelho) e a marca de pendência
- * (ponto em cor de aviso, mesmo critério das "Pendências" do cabeçalho); feriado e ausência viram
+ * (ponto em cor de aviso, regra única [temMarcaDePendencia]: saldo negativo, falta ou divergência de
+ * integridade); feriado e ausência viram
  * superfície destacada com rótulo curto. Com [highlightOnlySpecials] (tela de Ausências) a superfície
  * ganha a cor do tipo (feriado, férias, atestado/falta justificada, falta) e o feriado mostra o nome.
  * O leitor de tela lê uma frase única do dia, sem os elementos soltos; [rotuloAcao] diz o que o toque faz.
@@ -79,7 +81,7 @@ internal fun CalendarDay(
     val especial = infoDia != null && (infoDia.temFeriado || infoDia.ausenciaPrincipal != null)
     val fimDeSemana = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
     val hoje = isToday && isCurrentMonth && !esmaecido && !highlightOnlySpecials
-    val pendente = mostrarConteudo && !highlightOnlySpecials && infoDia?.let(::temPendencia) == true
+    val pendente = mostrarConteudo && !highlightOnlySpecials && infoDia?.temMarcaDePendencia() == true
 
     // Degraus tonais (sem sombra e sem cor de marca): o dia é uma superfície mais clara que o fundo;
     // fim de semana fica rebaixado; feriado/ausência ganham o degrau mais alto.
@@ -253,11 +255,6 @@ private val LARGURA_ROTULO_APERTADA = 38.dp
 @Composable
 internal fun corDePendencia(): Color = MaterialTheme.appColors.warningAccent
 
-/**
- * Pendência do dia: o mesmo critério (`temProblemas`: saldo negativo ou falta) que conta as
- * "Pendências" do cabeçalho do mês, para o ponto da célula e o número sempre baterem.
- */
-internal fun temPendencia(infoDia: InfoDiaHistorico): Boolean = infoDia.temProblemas
 
 /** Rótulo curto da ausência para caber na célula; o texto completo fica no painel e no leitor de tela. */
 internal fun rotuloCurtoAusencia(ausencia: Ausencia): String = when (ausencia.tipo) {

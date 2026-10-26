@@ -100,7 +100,7 @@ internal fun HistoryPainelDia(
                 modifier = Modifier.semantics { heading() }
             )
             val status = info?.descricaoCurta ?: "Sem registros neste dia"
-            val pendente = info != null && (info.temProblemas || info.pendenciaDia != null)
+            val pendente = info?.temMarcaDePendencia() == true
             Text(
                 status,
                 style = MaterialTheme.typography.bodyMedium,

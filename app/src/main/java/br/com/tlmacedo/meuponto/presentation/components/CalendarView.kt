@@ -277,7 +277,8 @@ fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico) {
                             .border(2.dp, cores.primary, MaterialTheme.shapes.extraSmall)
                     )
                 }
-                ItemLegenda("Pendência") {
+                // A marca acende também para divergência de integridade; o número do cabeçalho não.
+                ItemLegenda("Pendência ou divergência") {
                     Box(
                         Modifier
                             .size(8.dp)

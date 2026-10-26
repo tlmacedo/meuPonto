@@ -55,7 +55,8 @@ internal fun HistoryFilterBottomSheet(
 
             // As contagens vêm do resumo do mês de RH; o filtro vale para todos os meses carregados.
             val subtitulo = if (section == HistoryFilterSection.PRINCIPAIS && intervaloMesRh != null) {
-                "Números do mês de RH à vista ($intervaloMesRh); o filtro vale para todos os meses."
+                "Números do mês de RH à vista ($intervaloMesRh); o filtro vale para todos os meses. " +
+                    "\"Ajustes pendentes\" conta saldo negativo e falta."
             } else {
                 null
             }
