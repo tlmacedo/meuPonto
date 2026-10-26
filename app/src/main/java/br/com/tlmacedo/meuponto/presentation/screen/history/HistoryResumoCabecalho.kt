@@ -228,6 +228,16 @@ internal fun HistoryResumoDetalhesFolha(
                 )
             }
             Spacer(Modifier.height(8.dp))
+            // Resumo ainda de outro mês de RH (Ruling 10): nada de números sob o título do mês novo.
+            if (!uiState.resumoEmDia) {
+                Text(
+                    text = "Atualizando o resumo deste mês…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                )
+                return@Column
+            }
             ResumoMes(
                 resumoPeriodo = uiState.resumoPeriodo,
                 saldoInicialPeriodo = uiState.saldoInicialPeriodo,

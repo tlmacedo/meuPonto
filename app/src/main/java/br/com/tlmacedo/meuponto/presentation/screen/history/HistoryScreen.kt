@@ -254,8 +254,9 @@ private fun HistoryContentEfetivo(
 
     val listState = rememberLazyListState()
 
-    val filterOptions = remember(uiState.resumoPeriodo, uiState.filtrosAtivos) {
-        buildHistoryFilterOptions(uiState.resumoPeriodo, uiState.filtrosAtivos)
+    val resumoEmDia = uiState.resumoEmDia
+    val filterOptions = remember(uiState.resumoPeriodo, uiState.filtrosAtivos, resumoEmDia) {
+        buildHistoryFilterOptions(uiState.resumoPeriodo, uiState.filtrosAtivos, comContagem = resumoEmDia)
     }
 
     if (showHistoryFilters) {

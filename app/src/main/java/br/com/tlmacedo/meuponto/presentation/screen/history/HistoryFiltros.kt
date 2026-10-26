@@ -161,6 +161,17 @@ private val historyFilterSections = listOf(
 internal fun buildHistoryFilterOptions(
     resumoPeriodo: ResumoPeriodo,
     filtrosAtivos: Set<FiltroHistorico>,
+    /** Falso enquanto o resumo não é o do mês de RH à vista: os chips ficam sem número (Ruling 10). */
+    comContagem: Boolean = true,
+): List<HistoryFilterOption> = if (!comContagem) {
+    opcoesFiltro(resumoPeriodo, filtrosAtivos).map { it.copy(count = 0) }
+} else {
+    opcoesFiltro(resumoPeriodo, filtrosAtivos)
+}
+
+private fun opcoesFiltro(
+    resumoPeriodo: ResumoPeriodo,
+    filtrosAtivos: Set<FiltroHistorico>,
 ): List<HistoryFilterOption> = listOf(
     HistoryFilterOption(
         filtro = FiltroHistorico.TODOS,
