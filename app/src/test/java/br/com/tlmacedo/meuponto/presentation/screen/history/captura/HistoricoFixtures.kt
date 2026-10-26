@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history.captura
 
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
@@ -41,6 +43,15 @@ object HistoricoFixtures {
         updatedAt = 0L,
     )
 
+    /**
+     * Horário de dia útil (8h), como o MontarDiasHistorico preenche no app. Sem ele todo dia vira
+     * "Folga semanal" (carga 0) e a descrição nunca é nula, o que escondeu a regressão do painel
+     * ("Sem registros neste dia" em dia útil com pontos; Task 11b, fix round 3).
+     */
+    private fun horarioUtil(data: LocalDate) = HorarioDiaSemana(
+        empregoId = 1L, diaSemana = DiaSemana.fromDayOfWeek(data.dayOfWeek), cargaHorariaMinutos = 480,
+    )
+
     /** Dia com os quatro registros (entrada, saída/volta do almoço e saída): jornada completa. */
     private fun diaCompleto(dia: Int): InfoDiaHistorico {
         val data = LocalDate.of(2026, 10, dia)
@@ -54,6 +65,7 @@ object HistoricoFixtures {
                 data = data,
                 resumoDia = resumo,
                 pontos = horas.mapIndexed { i, h -> ponto(dia * 10L + i, data, h) },
+                horarioDiaSemana = horarioUtil(data),
             ),
         )
     }
@@ -70,6 +82,7 @@ object HistoricoFixtures {
                 data = data,
                 resumoDia = resumo,
                 pontos = horas.mapIndexed { i, h -> ponto(dia * 10L + i, data, h) },
+                horarioDiaSemana = horarioUtil(data),
             ),
         )
     }
@@ -114,7 +127,15 @@ object HistoricoFixtures {
 
     private fun diaFuturo(dia: Int): InfoDiaHistorico {
         val data = LocalDate.of(2026, 10, dia)
-        return InfoDiaHistorico(resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480))
+        return InfoDiaHistorico(
+            resumoCompleto = ResumoDiaCompleto(
+                data = data,
+                resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480),
+                horarioDiaSemana = horarioUtil(data),
+                jornadaConsideradaMinutosCalculada = 480,
+                saldoDiaMinutosCalculado = -480,
+            ),
+        )
     }
 
     private fun mes(): List<InfoDiaHistorico> = listOf(

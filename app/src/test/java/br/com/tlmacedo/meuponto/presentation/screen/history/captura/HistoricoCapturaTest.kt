@@ -217,6 +217,12 @@ class HistoricoCapturaTest {
     @Test fun painelDia_fonte2x() = capturar("painel_dia", comPainel(HistoricoFixtures.lista()), HomeConfig.FONTE_GRANDE)
     @Test fun painelDia_tabletPaisagem() = capturar("painel_dia", comPainel(HistoricoFixtures.calendario()), HomeConfig.TABLET_PAISAGEM)
 
+    // Fix round 3: dia útil completo (subtítulo "Jornada completa") e dia futuro (só "Previsto").
+    @Test fun painelDiaCompleto_telefone() =
+        capturar("painel_dia_completo", HistoricoFixtures.calendario().copy(diaAberto = java.time.LocalDate.of(2026, 10, 7)), HomeConfig.TELEFONE)
+    @Test fun painelDiaFuturo_telefone() =
+        capturar("painel_dia_futuro", HistoricoFixtures.calendario().copy(diaAberto = java.time.LocalDate.of(2026, 10, 14)), HomeConfig.TELEFONE)
+
     @Test fun painelDiaAcoes_telefone() = capturar("painel_dia_acoes", HistoricoFixtures.painelComVariasAcoes(), HomeConfig.TELEFONE)
 
     // Folha de filtros aberta (Onda 1B, Task 11a): capturas novas, sem alterar as existentes.

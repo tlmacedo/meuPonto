@@ -30,6 +30,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.util.DateFormatters
+import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -99,7 +100,7 @@ internal fun HistoryPainelDia(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() }
             )
-            val status = info?.descricaoCurta ?: "Sem registros neste dia"
+            val status = subtituloDoPainel(info)
             val pendente = info?.temMarcaDePendencia() == true
             Text(
                 status,
@@ -133,6 +134,12 @@ internal fun HistoryPainelDia(
 /** Horas trabalhadas e saldo do dia lado a lado (empilhados com fonte grande). */
 @Composable
 private fun NumerosDoDia(info: InfoDiaHistorico) {
+    // Dia futuro ainda não aconteceu: mostra a jornada prevista, não um saldo negativo de "falta".
+    if (info.resumoCompleto.isFuturo && info.pontos.isEmpty()) {
+        NumeroDoDia("Previsto", jornadaPrevistaDoDia(info).minutosParaDuracaoCompacta(),
+            MaterialTheme.colorScheme.onSurface, Modifier)
+        return
+    }
     val numeros: @Composable (Modifier) -> Unit = { modificador ->
         NumeroDoDia("Trabalhado", info.horasTrabalhadasMinutos.minutosParaDuracaoCompacta(),
             MaterialTheme.colorScheme.onSurface, modificador)
@@ -199,3 +206,27 @@ internal fun HistoryPainelDiaHost(
         onDismiss = onFechar
     )
 }
+
+/**
+ * Subtítulo do painel do dia. [InfoDiaHistorico.descricaoCurta] é nula num dia útil normal (sem
+ * feriado, ausência, folga ou pendência), então o dia com pontos ganha a própria descrição; só o dia
+ * sem nenhum ponto diz "Sem registros neste dia" (o futuro diz "Dia futuro").
+ */
+internal fun subtituloDoPainel(info: InfoDiaHistorico?): String {
+    info?.descricaoCurta?.let { return it }
+    return when {
+        info == null -> "Sem registros neste dia"
+        info.pontos.isNotEmpty() -> {
+            val turnos = pluralizar(info.intervalos.size.coerceAtLeast(1), "turno", "turnos")
+            if (info.jornadaCompleta) "Jornada completa · $turnos" else "Em andamento · $turnos"
+        }
+        info.resumoCompleto.isFuturo -> "Dia futuro"
+        else -> "Sem registros neste dia"
+    }
+}
+
+/** Jornada prevista do dia (minutos): a considerada no cálculo, ou a do horário do dia da semana. */
+internal fun jornadaPrevistaDoDia(info: InfoDiaHistorico): Int =
+    info.resumoCompleto.jornadaConsideradaMinutosCalculada
+        ?: info.resumoCompleto.horarioDiaSemana?.cargaHorariaMinutos
+        ?: info.resumoDia.jornadaPrevistaMinutos
