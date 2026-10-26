@@ -13,7 +13,6 @@ navigation/MeuPontoNavHost.kt:1033
 screen/auditoria/AuditoriaScreen.kt:973
 screen/ausencias/form/AusenciaFormScreen.kt:1528
 screen/ausencias/form/AusenciaFormViewModel.kt:899
-screen/ausencias/list/AusenciasScreen.kt:536
 screen/camera/CameraCaptureScreen.kt:592
 screen/chamado/detail/ChamadoDetailScreen.kt:2047
 screen/chamado/detail/ChamadoDetailViewModel.kt:589

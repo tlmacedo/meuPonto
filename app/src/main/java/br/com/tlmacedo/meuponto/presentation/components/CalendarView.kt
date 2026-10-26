@@ -25,10 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
@@ -41,6 +43,12 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
+/**
+ * Grade de um mês (semanas de domingo a sábado) usada pelo Histórico e pela tela de Ausências.
+ * Cada dia é um [CalendarDay]; com [highlightOnlySpecials] só feriados e ausências ganham conteúdo
+ * (realçados pela cor do tipo), sem horas nem saldo. A legenda é desenhada à parte por quem chama
+ * ([CalendarLegend] com o [ModoLegenda] da grade), salvo com [showLegend].
+ */
 @Composable
 fun CalendarView(
     yearMonth: YearMonth,
@@ -50,13 +58,8 @@ fun CalendarView(
     filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     showLegend: Boolean = false,
     highlightOnlySpecials: Boolean = false,
-    /**
-     * Quando true, mostra o emoji e o rótulo específicos do tipo do feriado
-     * (nacional, estadual, municipal, ponto facultativo, ponte) em vez do
-     * emoji genérico de feriado. Usado pela tela Calendário; o Histórico
-     * mantém o padrão (false) e seu visual não muda.
-     */
-    mostrarTipoFeriado: Boolean = false,
+    /** O que o toque no dia faz, lido pelo leitor de tela ("Abrir dia" no Histórico, "Nova ausência" em Ausências). */
+    rotuloAcao: String = "Abrir dia",
     /** Dias indexados por data; quem desenha vários meses passa o mesmo mapa para não refazê-lo por mês. */
     diasPorData: Map<LocalDate, InfoDiaHistorico>? = null,
     /** Largura/altura de cada célula: 0.8 no telefone; mais larga em telas grandes. */
@@ -210,7 +213,7 @@ fun CalendarView(
                                 isCurrentMonth = dayData is CalendarDayData.CurrentMonth,
                                 highlightOnlySpecials = highlightOnlySpecials,
                                 isSpecial = shouldHighlight,
-                                mostrarTipoFeriado = mostrarTipoFeriado,
+                                rotuloAcao = rotuloAcao,
                                 onClick = { onDateClick(dayData.date) }
                             )
                         }
@@ -221,7 +224,7 @@ fun CalendarView(
 
         if (showLegend) {
             Spacer(modifier = Modifier.height(16.dp))
-            CalendarLegend(mostrarTipoFeriado = mostrarTipoFeriado)
+            CalendarLegend(if (highlightOnlySpecials) ModoLegenda.SoEspeciais else ModoLegenda.Historico)
             // Respiro para o botão flutuante não cobrir a legenda ao rolar até o fim.
             Spacer(modifier = Modifier.height(72.dp))
         }
@@ -244,13 +247,19 @@ sealed class CalendarDayData {
 }
 
 
-/**
- * Legenda das marcas da célula: hoje (borda azul), pendência (ponto de aviso), feriado/ausência
- * (superfície destacada) e saldo do dia (verde/vermelho). Sem emojis: só as marcas reais da grade.
- */
+/** Qual grade a legenda descreve. */
+enum class ModoLegenda {
+    /** Histórico: hoje, pendência e saldo do dia (feriado/ausência já têm rótulo na célula). */
+    Historico,
+
+    /** Ausências (`highlightOnlySpecials`): só os tipos realçados por cor. */
+    SoEspeciais
+}
+
+/** Legenda das marcas reais da grade, sem emojis; cada [modo] lista só o que aquela grade mostra. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalendarLegend(mostrarTipoFeriado: Boolean = false) {
+fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico) {
     val cores = MaterialTheme.colorScheme
     FlowRow(
         modifier = Modifier
@@ -259,35 +268,53 @@ fun CalendarLegend(mostrarTipoFeriado: Boolean = false) {
         horizontalArrangement = Arrangement.Center,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        ItemLegenda("Hoje") {
-            Box(
-                Modifier
-                    .size(14.dp)
-                    .border(2.dp, cores.primary, MaterialTheme.shapes.extraSmall)
-            )
+        when (modo) {
+            ModoLegenda.Historico -> {
+                ItemLegenda("Hoje") {
+                    Box(
+                        Modifier
+                            .size(14.dp)
+                            .border(2.dp, cores.primary, MaterialTheme.shapes.extraSmall)
+                    )
+                }
+                ItemLegenda("Pendência") {
+                    Box(
+                        Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(corDePendencia())
+                    )
+                }
+                ItemLegenda("Saldo do dia") {
+                    Text("+", style = MaterialTheme.typography.labelMedium, color = saldoColor(1))
+                    Text("/", style = MaterialTheme.typography.labelMedium, color = cores.onSurfaceVariant)
+                    Text("−", style = MaterialTheme.typography.labelMedium, color = saldoColor(-1))
+                }
+            }
+
+            ModoLegenda.SoEspeciais -> {
+                AmostraTipo("Feriado", MaterialTheme.appColors.purple)
+                AmostraTipo("Férias", corDoTipoDeAusencia(TipoAusencia.Ferias))
+                AmostraTipo("Atestado / falta just. / day-off", corDoTipoDeAusencia(TipoAusencia.Atestado))
+                AmostraTipo("Falta", corDoTipoDeAusencia(TipoAusencia.Falta.Injustificada))
+                AmostraTipo("Outras", corDoTipoDeAusencia(TipoAusencia.Folga))
+            }
         }
-        ItemLegenda("Pendência") {
-            Box(
-                Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(corDePendencia())
-            )
-        }
-        ItemLegenda(if (mostrarTipoFeriado) "Feriado (com o tipo) ou ausência" else "Feriado ou ausência") {
-            Box(
-                Modifier
-                    .size(14.dp)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(cores.surfaceContainerHighest)
-                    .border(1.dp, cores.outlineVariant, MaterialTheme.shapes.extraSmall)
-            )
-        }
-        ItemLegenda("Saldo do dia") {
-            Text("+", style = MaterialTheme.typography.labelMedium, color = saldoColor(1))
-            Text("/", style = MaterialTheme.typography.labelMedium, color = cores.onSurfaceVariant)
-            Text("−", style = MaterialTheme.typography.labelMedium, color = saldoColor(-1))
-        }
+    }
+}
+
+/** Amostra com o mesmo realce da célula (cor do tipo sobre a superfície do dia) e contorno. */
+@Composable
+private fun AmostraTipo(rotulo: String, cor: Color) {
+    val cores = MaterialTheme.colorScheme
+    ItemLegenda(rotulo) {
+        Box(
+            Modifier
+                .size(14.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(cor.copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(cores.surfaceContainerHigh))
+                .border(1.dp, cor, MaterialTheme.shapes.extraSmall)
+        )
     }
 }
 

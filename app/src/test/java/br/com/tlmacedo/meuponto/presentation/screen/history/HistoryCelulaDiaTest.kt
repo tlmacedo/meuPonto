@@ -5,12 +5,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
+import br.com.tlmacedo.meuponto.presentation.components.ModoLegenda
 import br.com.tlmacedo.meuponto.presentation.components.descreverDia
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import org.junit.Assert.assertEquals
@@ -62,5 +74,76 @@ class HistoryCelulaDiaTest {
             descreverDia(data, info, hoje = true, pendente = true, mostrarConteudo = true)
         )
         assertEquals("segunda-feira, 5 de outubro", descreverDia(data, null, hoje = false, pendente = false, mostrarConteudo = false))
+    }
+
+    // --- Task 11b, fix round 1 ---
+
+    private var tocado: LocalDate? = null
+
+    private fun comporGradeDaTela() {
+        composeRule.setContent {
+            MeuPontoTheme {
+                Box(Modifier.padding(horizontal = 16.dp).testTag("tela")) {
+                    CalendarView(
+                        yearMonth = YearMonth.of(2026, 10),
+                        diasHistorico = emptyList(),
+                        onDateClick = { tocado = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .sangriaGradeCalendario()
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a 360dp o slot tem exatamente 48dp`() {
+        comporGradeDaTela()
+        composeRule.onNodeWithContentDescription("segunda-feira, 5 de outubro")
+            .assertWidthIsEqualTo(48.dp)
+    }
+
+    /** Toques nos 4dp de sangria (fora do padding do pai) chegam ao domingo e ao sábado da borda. */
+    @Test
+    fun `toque na sangria lateral abre o dia da borda`() {
+        comporGradeDaTela()
+        val domingo = composeRule.onNodeWithContentDescription("domingo, 4 de outubro")
+        val sabado = composeRule.onNodeWithContentDescription("sábado, 10 de outubro")
+
+        domingo.performTouchInput { click(Offset(with(density) { 1.dp.toPx() }, centerY)) }
+        assertEquals(LocalDate.of(2026, 10, 4), tocado)
+
+        sabado.performTouchInput { click(Offset(width - with(density) { 1.dp.toPx() }, centerY)) }
+        assertEquals(LocalDate.of(2026, 10, 10), tocado)
+    }
+
+    @Test
+    fun `em Ausencias o toque anuncia Nova ausencia`() {
+        composeRule.setContent {
+            MeuPontoTheme {
+                CalendarView(
+                    yearMonth = YearMonth.of(2026, 10),
+                    diasHistorico = emptyList(),
+                    highlightOnlySpecials = true,
+                    rotuloAcao = "Nova ausência"
+                )
+            }
+        }
+        composeRule.onNodeWithContentDescription("segunda-feira, 5 de outubro")
+            .assert(SemanticsMatcher("rótulo Nova ausência") {
+                it.config.getOrNull(SemanticsActions.OnClick)?.label == "Nova ausência"
+            })
+    }
+
+    @Test
+    fun `legenda de Ausencias so lista os tipos realcados`() {
+        composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.SoEspeciais) } }
+
+        composeRule.onNodeWithText("Férias").assertExists()
+        composeRule.onNodeWithText("Feriado").assertExists()
+        composeRule.onNodeWithText("Pendência").assertDoesNotExist()
+        composeRule.onNodeWithText("Hoje").assertDoesNotExist()
+        composeRule.onNodeWithText("Saldo do dia").assertDoesNotExist()
     }
 }

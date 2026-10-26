@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -55,8 +56,10 @@ private const val ESCALA_FONTE_MAXIMA_CELULA = 1.15f
  * Célula de um dia do calendário (direção A). O slot inteiro é o alvo de toque (a grade não tem
  * espaço entre slots; o respiro visual é o recuo de 2dp da superfície), para chegar a 48dp de
  * largura a 360dp. Mostra horas trabalhadas, saldo do dia (verde/vermelho) e a marca de pendência
- * (ponto em cor de aviso); feriado e ausência viram superfície destacada com rótulo curto.
- * O leitor de tela lê uma frase única do dia, sem os elementos soltos.
+ * (ponto em cor de aviso, mesmo critério das "Pendências" do cabeçalho); feriado e ausência viram
+ * superfície destacada com rótulo curto. Com [highlightOnlySpecials] (tela de Ausências) a superfície
+ * ganha a cor do tipo (feriado, férias, atestado/falta justificada, falta) e o feriado mostra o nome.
+ * O leitor de tela lê uma frase única do dia, sem os elementos soltos; [rotuloAcao] diz o que o toque faz.
  */
 @Composable
 internal fun CalendarDay(
@@ -66,7 +69,7 @@ internal fun CalendarDay(
     isCurrentMonth: Boolean,
     highlightOnlySpecials: Boolean,
     isSpecial: Boolean,
-    mostrarTipoFeriado: Boolean = false,
+    rotuloAcao: String = "Abrir dia",
     onClick: () -> Unit
 ) {
     val cores = MaterialTheme.colorScheme
@@ -83,6 +86,8 @@ internal fun CalendarDay(
     val fundo = when {
         !isCurrentMonth -> Color.Transparent
         esmaecido -> cores.surfaceContainerLow
+        mostrarConteudo && especial && highlightOnlySpecials ->
+            corDoEspecial(infoDia!!).copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(cores.surfaceContainerHigh)
         mostrarConteudo && especial -> cores.surfaceContainerHighest
         fimDeSemana -> cores.surfaceContainerLow
         else -> cores.surfaceContainerHigh
@@ -101,11 +106,11 @@ internal fun CalendarDay(
             .then(
                 if (isCurrentMonth) {
                     Modifier
-                        .clickable(onClick = onClick, role = Role.Button, onClickLabel = "Abrir dia")
+                        .clickable(onClick = onClick, role = Role.Button, onClickLabel = rotuloAcao)
                         .clearAndSetSemantics {
                             contentDescription = descricao
                             role = Role.Button
-                            onClick(label = "Abrir dia") { onClick(); true }
+                            onClick(label = rotuloAcao) { onClick(); true }
                         }
                 } else {
                     Modifier.clearAndSetSemantics { }
@@ -163,7 +168,7 @@ internal fun CalendarDay(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        ConteudoDoDia(infoDia, highlightOnlySpecials, mostrarTipoFeriado)
+                        ConteudoDoDia(infoDia, highlightOnlySpecials)
                     }
                 } else {
                     Spacer(Modifier.weight(1f))
@@ -174,7 +179,7 @@ internal fun CalendarDay(
 }
 
 @Composable
-private fun ConteudoDoDia(infoDia: InfoDiaHistorico, highlightOnlySpecials: Boolean, mostrarTipoFeriado: Boolean) {
+private fun ConteudoDoDia(infoDia: InfoDiaHistorico, highlightOnlySpecials: Boolean) {
     val cores = MaterialTheme.colorScheme
     when {
         infoDia.pontos.isNotEmpty() && !highlightOnlySpecials -> {
@@ -197,17 +202,17 @@ private fun ConteudoDoDia(infoDia: InfoDiaHistorico, highlightOnlySpecials: Bool
             }
         }
 
+        // Em Ausências a cor do tipo já está no fundo: o rótulo fica em onSurface para ter contraste.
         infoDia.ausenciaPrincipal != null -> RotuloDoDia(
             texto = rotuloCurtoAusencia(infoDia.ausenciaPrincipal!!),
-            cor = corDaAusencia(infoDia.ausenciaPrincipal!!)
+            cor = if (highlightOnlySpecials) cores.onSurface else corDaAusencia(infoDia.ausenciaPrincipal!!)
         )
 
-        infoDia.temFeriado -> {
-            RotuloDoDia(texto = "Feriado", cor = cores.onSurfaceVariant)
-            if (mostrarTipoFeriado) {
-                infoDia.feriado?.tipo?.let { RotuloDoDia(texto = it.descricao, cor = cores.onSurfaceVariant) }
-            }
-        }
+        // Em Ausências o nome do feriado importa (é a tela de gerenciá-los); no Histórico basta "Feriado".
+        infoDia.temFeriado -> RotuloDoDia(
+            texto = if (highlightOnlySpecials) infoDia.feriado?.nome ?: "Feriado" else "Feriado",
+            cor = if (highlightOnlySpecials) cores.onSurface else cores.onSurfaceVariant
+        )
 
         infoDia.isDescanso && !highlightOnlySpecials -> RotuloDoDia(texto = "Folga", cor = cores.onSurfaceVariant)
     }
@@ -219,7 +224,11 @@ private fun RotuloDoDia(texto: String, cor: Color) {
     // ("Feriado") não quebrar no meio.
     BoxWithConstraints(contentAlignment = Alignment.Center) {
         val base = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp)
-        val estilo = if (maxWidth < LARGURA_ROTULO_CONFORTAVEL) base.copy(fontSize = base.fontSize * 0.85f) else base
+        val estilo = when {
+            maxWidth < LARGURA_ROTULO_APERTADA -> base.copy(fontSize = base.fontSize * 0.8f)
+            maxWidth < LARGURA_ROTULO_CONFORTAVEL -> base.copy(fontSize = base.fontSize * 0.85f)
+            else -> base
+        }
         Text(
             text = texto,
             style = estilo,
@@ -234,6 +243,9 @@ private fun RotuloDoDia(texto: String, cor: Color) {
 /** Largura útil a partir da qual o rótulo da célula usa o labelSmall inteiro. */
 private val LARGURA_ROTULO_CONFORTAVEL = 40.dp
 
+/** Abaixo desta largura útil o rótulo desce mais um degrau ("Atestado" inteiro na grade de Ausências). */
+private val LARGURA_ROTULO_APERTADA = 38.dp
+
 /**
  * Cor das marcas de pendência e aviso do Histórico. O `warningColor()` do tema claro padrão resolve
  * para um cinza (tertiary), sem sinal de aviso; o `warningAccent` tem contraste nos dois temas.
@@ -241,9 +253,11 @@ private val LARGURA_ROTULO_CONFORTAVEL = 40.dp
 @Composable
 internal fun corDePendencia(): Color = MaterialTheme.appColors.warningAccent
 
-/** Pendência do dia: inconsistência ou pendência registrada (mesma regra do texto da lista). */
-private fun temPendencia(infoDia: InfoDiaHistorico): Boolean =
-    infoDia.temProblemas || infoDia.pendenciaDia != null
+/**
+ * Pendência do dia: o mesmo critério (`temProblemas`: saldo negativo ou falta) que conta as
+ * "Pendências" do cabeçalho do mês, para o ponto da célula e o número sempre baterem.
+ */
+internal fun temPendencia(infoDia: InfoDiaHistorico): Boolean = infoDia.temProblemas
 
 /** Rótulo curto da ausência para caber na célula; o texto completo fica no painel e no leitor de tela. */
 internal fun rotuloCurtoAusencia(ausencia: Ausencia): String = when (ausencia.tipo) {
@@ -269,6 +283,33 @@ private fun corDaAusencia(ausencia: Ausencia): Color = when (ausencia.tipo) {
     TipoAusencia.Falta.Justificada,
     TipoAusencia.Atestado -> corDePendencia()
     else -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+/** Opacidade do realce por tipo na tela de Ausências (sobre a superfície do dia). */
+internal const val ALFA_REALCE_ESPECIAL = 0.28f
+
+/** Cor do tipo do dia especial na tela de Ausências; todas vêm dos tokens do tema (claro/escuro). */
+@Composable
+internal fun corDoEspecial(infoDia: InfoDiaHistorico): Color {
+    val ausencia = infoDia.ausenciaPrincipal
+    return when {
+        ausencia != null -> corDoTipoDeAusencia(ausencia.tipo)
+        infoDia.temFeriado -> MaterialTheme.appColors.purple
+        else -> MaterialTheme.colorScheme.outline
+    }
+}
+
+@Composable
+internal fun corDoTipoDeAusencia(tipo: TipoAusencia): Color = when (tipo) {
+    TipoAusencia.Ferias -> MaterialTheme.appColors.info
+    TipoAusencia.Feriado.Oficial,
+    TipoAusencia.Feriado.DiaPonte,
+    TipoAusencia.Feriado.Facultativo -> MaterialTheme.appColors.purple
+    TipoAusencia.Atestado,
+    TipoAusencia.Falta.Justificada,
+    TipoAusencia.DayOff -> MaterialTheme.appColors.warning
+    TipoAusencia.Falta.Injustificada -> MaterialTheme.colorScheme.error
+    else -> MaterialTheme.colorScheme.outline
 }
 
 private val FORMATO_DIA_FALADO = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale.forLanguageTag("pt-BR"))
