@@ -220,9 +220,9 @@ class HistoryViewModel @Inject constructor(
                 // Sem configuração lida, "Tentar de novo" precisa refazer este fluxo, não só a janela.
                 empregoIdAtual = null
                 _uiState.update {
-                    it.copy(errorMessage = e.message, isLoading = false, erroCarga = mensagemDeErroDeCarga(e))
+                    it.copy(errorMessage = mensagemDeErroDeCarga(e), isLoading = false, erroCarga = mensagemDeErroDeCarga(e))
                 }
-                e.message?.let { _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(it)) }
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDeCarga(e)))
             }
         }
     }
@@ -269,14 +269,14 @@ class HistoryViewModel @Inject constructor(
                 // Falha encerra a carga em voo: sem isso a rolagem ficaria esperando para sempre.
                 _uiState.update {
                     it.copy(
-                        errorMessage = e.message,
+                        errorMessage = mensagemDeErroDeCarga(e),
                         erroCarga = mensagemDeErroDeCarga(e),
                         isLoading = false,
                         janelaRecebidaAntigo = estado.mesMaisAntigoCarregado,
                         janelaRecebidaRecente = estado.mesMaisRecenteCarregado
                     )
                 }
-                e.message?.let { _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(it)) }
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDeCarga(e)))
             }
         }
     }
@@ -307,8 +307,8 @@ class HistoryViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao calcular o resumo do mês de RH")
-                _uiState.update { it.copy(errorMessage = e.message) }
-                e.message?.let { _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(it)) }
+                _uiState.update { it.copy(errorMessage = mensagemDeErroDeCarga(e)) }
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDeCarga(e)))
             }
         }
     }

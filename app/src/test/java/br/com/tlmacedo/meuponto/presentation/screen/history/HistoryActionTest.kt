@@ -230,8 +230,11 @@ class HistoryActionTest {
         val (eventos, coleta) = coletarEventos(viewModel)
         coleta.cancel()
 
-        assertTrue(eventos.contains(HistoryUiEvent.MostrarMensagem("falha de leitura")))
-        assertEquals("falha de leitura", viewModel.uiState.value.errorMessage)
+        // Alterado de propósito na Task 11b (fix I3): o usuário vê texto fixo em pt-BR; o técnico vai só ao log.
+        val esperado = "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho."
+        assertTrue(eventos.contains(HistoryUiEvent.MostrarMensagem(esperado)))
+        assertEquals(esperado, viewModel.uiState.value.errorMessage)
+        assertFalse(eventos.any { it is HistoryUiEvent.MostrarMensagem && "falha de leitura" in it.texto })
         assertFalse(viewModel.uiState.value.isLoading)
     }
 
