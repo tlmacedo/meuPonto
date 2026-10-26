@@ -51,18 +51,14 @@ internal fun HistoryCorpo(
     modifier: Modifier = Modifier
 ) {
     val mostrarResumo = uiState.hasRegistros && !uiState.isLoading
-    val mesRhAtual = uiState.mesRhVisivel
-    // Mês de RH à vista sem nenhum ponto (e que já começou): aviso fixo; a lista vazia já tem o próprio estado.
-    val mesSemPontos = remember(uiState.diasHistorico, mesRhAtual) {
-        !mesRhAtual.isFuturo && uiState.diasHistorico.none {
-            !it.data.isBefore(mesRhAtual.dataInicio) && !it.data.isAfter(mesRhAtual.dataFim) && it.pontos.isNotEmpty()
-        }
+    // Meses do calendário com algum ponto: o aviso "Nenhum ponto" vai dentro do bloco de cada mês sem
+    // pontos (depende só dos dados, não do mês à vista, para a área acima da lista não mudar de altura).
+    val mesesComPontos = remember(uiState.diasHistorico) {
+        uiState.diasHistorico.filter { it.pontos.isNotEmpty() }.mapTo(HashSet()) { YearMonth.from(it.data) }
     }
     val feriadosInativos = remember(uiState.todosFeriados, uiState.mesMaisAntigoCarregado, uiState.mesMaisRecenteCarregado) {
         feriadosInativosNoPeriodo(uiState)
     }
-    // Só no calendário: é nele que tocar num dia vazio leva a registrar o ponto.
-    val mostrarAvisoMesVazio = uiState.visualizacaoCalendario && !uiState.isLoading && mesSemPontos
     // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
     val mostrarRodape = !uiState.visualizacaoCalendario && uiState.filtrosAtivos.isNotEmpty() && filtroEsgotado
 
@@ -85,6 +81,7 @@ internal fun HistoryCorpo(
                     pendencias = uiState.diasComProblemas,
                     metaMinutos = uiState.resumoPeriodo.totalHorasUteisMinutos,
                     diasUteis = uiState.resumoPeriodo.diasUteis,
+                    totalDias = uiState.resumoPeriodo.totalDiasPeriodo,
                     onAbrirDetalhes = onAbrirDetalhes
                 )
             }
@@ -95,7 +92,6 @@ internal fun HistoryCorpo(
                     onLimparFiltro = onLimparFiltros
                 )
             }
-            if (mostrarAvisoMesVazio) HistoryAvisoMesSemPontos()
 
             if (uiState.visualizacaoCalendario) {
                 EfeitosRolagemContinua(
@@ -151,7 +147,7 @@ internal fun HistoryCorpo(
                     }
 
                     uiState.visualizacaoCalendario ->
-                        itensCalendarioContinuo(uiState, diasPorData, proporcaoCelula, onDateClick = onAbrirDia)
+                        itensCalendarioContinuo(uiState, diasPorData, mesesComPontos, proporcaoCelula, onDateClick = onAbrirDia)
 
                     registrosFiltrados.isEmpty() -> {
                         item {

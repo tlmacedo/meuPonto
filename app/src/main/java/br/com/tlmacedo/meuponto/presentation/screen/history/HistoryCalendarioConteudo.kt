@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -42,6 +43,7 @@ data class RolagemSolicitada(val data: LocalDate, val id: Long)
 internal fun LazyListScope.itensCalendarioContinuo(
     uiState: HistoryUiState,
     diasPorData: Map<LocalDate, InfoDiaHistorico>,
+    mesesComPontos: Set<YearMonth>,
     proporcaoCelula: Float,
     onDateClick: (LocalDate) -> Unit
 ) {
@@ -59,6 +61,9 @@ internal fun LazyListScope.itensCalendarioContinuo(
                 .padding(vertical = 12.dp)
                 .semantics { heading() }
         )
+
+        // Mês já começado sem nenhum ponto: aviso no próprio bloco (a grade continua tocável).
+        if (mes <= YearMonth.now() && mes !in mesesComPontos) HistoryAvisoMesSemPontos(mes)
 
         // Sem períodos ativos: nenhum dia fica esmaecido, a rolagem é contínua entre os meses.
         CalendarView(
@@ -119,6 +124,9 @@ private data class VisibilidadeDaLista(
  */
 internal const val MAX_CARGAS_SEM_NOVIDADE = 12
 
+/** Distância do topo da lista à linha que decide o dia (mês) à vista. */
+internal val DISTANCIA_REFERENCIA_DIA = 96.dp
+
 /**
  * Liga a rolagem à janela contínua: informa o dia à vista e pede mais meses nas pontas.
  *
@@ -155,13 +163,14 @@ internal fun EfeitosRolagemContinua(
     val carregarProximo by rememberUpdatedState(onCarregarProximoMes)
     val limiteAtingido by rememberUpdatedState(onLimiteAtingido)
     var usuarioRolou by remember { mutableStateOf(false) }
+    val referenciaPx = with(LocalDensity.current) { DISTANCIA_REFERENCIA_DIA.roundToPx() }
 
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.first { it }
         usuarioRolou = true
     }
 
-    LaunchedEffect(listState, geracao) {
+    LaunchedEffect(listState, geracao, referenciaPx) {
         val antigaSemNovidade = LimiteSemNovidade()
         val recenteSemNovidade = LimiteSemNovidade()
         snapshotFlow {
@@ -169,9 +178,11 @@ internal fun EfeitosRolagemContinua(
             val visiveis = layout.visibleItemsInfo
             val chaves = visiveis.mapNotNull { it.key as? String }
             val primeira = visiveis.firstOrNull()?.key as? String
-            // O dia à vista é o do item sob o primeiro quarto da tela, não o que mal aparece no topo
-            // (ex.: a última semana do mês anterior): é ele que o cabeçalho fixo descreve.
-            val referencia = layout.viewportStartOffset + (layout.viewportEndOffset - layout.viewportStartOffset) / 4
+            // O dia à vista é o do item sob uma linha a distância FIXA do topo da lista, não o que mal
+            // aparece no topo (ex.: a última semana do mês anterior). Fixa, e não proporcional à altura
+            // da lista: se a área acima da lista mudar de altura com o mês, a linha não anda e o mês à
+            // vista não oscila.
+            val referencia = layout.viewportStartOffset + referenciaPx
             val chaveDoDia = visiveis.firstOrNull { it.offset + it.size > referencia && it.key is String }?.key as? String
             // Ponta que insere itens ACIMA: só dispara quando ela é o primeiro item visível. Assim
             // a âncora da rolagem é a própria ponta e o item novo entra fora da tela; sem isso o

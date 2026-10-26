@@ -2,6 +2,8 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -218,6 +220,52 @@ class HistoryRolagemContinuaTest {
         chegarCargas(3)
 
         assertTrue("nova geração não voltou a carregar", chamadasFiltro > antesDaNovaGeracao)
+    }
+
+    /**
+     * A área fixa acima da lista pode mudar de altura conforme o mês à vista (Task 11b, fix I1). Com
+     * a tela parada, o dia informado não pode alternar entre dois meses: no máximo uma chamada e depois
+     * estável. Aqui a área tem 0dp para outubro e 300dp para novembro, e a fronteira entre os blocos
+     * fica a 160dp do topo da lista.
+     */
+    @Test
+    fun `dia a vista nao oscila quando a area fixa muda de altura com o mes`() {
+        var dia by mutableStateOf<LocalDate?>(null)
+        var chamadas = 0
+        val meses = listOf(base.minusMonths(1), base, base.plusMonths(1), base.plusMonths(2))
+        composeRule.setContent {
+            listState = rememberLazyListState()
+            EfeitosRolagemContinua(
+                listState = listState,
+                chaveMaisAntiga = meses.first().toString(),
+                chaveMaisRecente = meses.last().toString(),
+                onDefinirDiaVisivel = {
+                    chamadas++
+                    dia = it
+                },
+                onCarregarMesAnterior = {},
+                onCarregarProximoMes = {}
+            )
+            Column(Modifier.fillMaxSize()) {
+                val alturaArea = if (dia?.let(YearMonth::from) == base.plusMonths(1)) 300.dp else 0.dp
+                Box(Modifier.fillMaxWidth().height(alturaArea))
+                LazyColumn(state = listState, modifier = Modifier.weight(1f).testTag("lista")) {
+                    items(meses, key = { it.toString() }) { Box(Modifier.fillMaxWidth().height(400.dp)) }
+                }
+            }
+        }
+        composeRule.onNodeWithTag("lista").performTouchInput { swipeUp() }
+        composeRule.waitForIdle()
+        val deslocamento = with(composeRule.density) { 240.dp.roundToPx() }
+        composeRule.runOnIdle { runBlocking { listState.scrollToItem(1, deslocamento) } }
+        composeRule.mainClock.advanceTimeBy(500)
+        composeRule.waitForIdle()
+
+        chamadas = 0
+        composeRule.mainClock.advanceTimeBy(2000)
+        composeRule.waitForIdle()
+
+        assertTrue("o dia à vista oscilou: $chamadas chamadas com a tela parada", chamadas <= 1)
     }
 
     /**

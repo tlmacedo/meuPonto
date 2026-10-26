@@ -68,14 +68,14 @@ internal fun HistoryEstadoErro(
     }
 }
 
-/** Aviso fixo quando o mês de RH à vista não tem nenhum ponto (a grade continua tocável). */
+/** Aviso no bloco de um mês do calendário já começado sem nenhum ponto (a grade continua tocável). */
 @Composable
-internal fun HistoryAvisoMesSemPontos(modifier: Modifier = Modifier) {
+internal fun HistoryAvisoMesSemPontos(mes: YearMonth, modifier: Modifier = Modifier) {
     AlertaInlineCard(
         tipo = TipoAlertaInline.INFO,
-        titulo = "Nenhum ponto neste mês de RH",
+        titulo = "Nenhum ponto em " + mes.atDay(1).format(DateFormatters.MES_ANO).replaceFirstChar { it.lowercase() },
         mensagem = "Toque num dia para registrar o ponto.",
-        modifier = modifier.padding(vertical = 4.dp)
+        modifier = modifier.padding(bottom = 8.dp)
     )
 }
 

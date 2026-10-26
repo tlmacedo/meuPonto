@@ -56,6 +56,7 @@ internal fun HistoryResumoCabecalho(
     pendencias: Int,
     metaMinutos: Int,
     diasUteis: Int,
+    totalDias: Int,
     onAbrirDetalhes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -79,14 +80,17 @@ internal fun HistoryResumoCabecalho(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = cores.onSurface,
-                        maxLines = 2,
+                        // Uma linha só: o cabeçalho tem a mesma altura em qualquer mês.
+                        maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { heading() }
                     )
                     Text(
                         text = if (previsao) "$intervalo · previsão" else intervalo,
                         style = MaterialTheme.typography.labelMedium.tabular(),
-                        color = cores.onSurfaceVariant
+                        color = cores.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
                 Spacer(Modifier.width(8.dp))
@@ -103,7 +107,9 @@ internal fun HistoryResumoCabecalho(
             val metricas = if (previsao) {
                 listOf(
                     Triple("Previsto", if (numerosEmDia) metaMinutos.minutosParaDuracaoCompacta() else semValor, cores.onSurface),
-                    Triple("Dias úteis", if (numerosEmDia) diasUteis.toString() else semValor, cores.onSurface)
+                    Triple("Dias úteis", if (numerosEmDia) diasUteis.toString() else semValor, cores.onSurface),
+                    // Três números também na previsão: o cabeçalho não muda de altura entre os meses.
+                    Triple("Dias", if (numerosEmDia) totalDias.toString() else semValor, cores.onSurface)
                 )
             } else {
                 listOf(
