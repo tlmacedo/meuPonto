@@ -22,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
+import br.com.tlmacedo.meuponto.presentation.components.temPendencia
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -42,7 +45,13 @@ internal fun DiaCard(
 ) {
     val resumoCompleto = infoDia.resumoCompleto
     val resumo = resumoCompleto.resumoDia
-    val statusColor = getStatusColor(resumo.status)
+    // Direção A (como a grade): texto neutro; só a pendência (aviso) e a falta (erro) ganham cor.
+    val corStatus = when {
+        infoDia.ausenciaPrincipal?.tipo == TipoAusencia.Falta.Injustificada ->
+            MaterialTheme.colorScheme.error
+        temPendencia(infoDia) -> corDePendencia()
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -56,8 +65,6 @@ internal fun DiaCard(
             val adaptive = LocalAdaptiveInfo.current
             val ladoEsquerdo: @Composable (Modifier) -> Unit = { mod ->
                 Row(verticalAlignment = Alignment.Top, modifier = mod) {
-                    Text(infoDia.emoji, style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
                             resumo.data.format(DateFormatters.DATA),
@@ -87,7 +94,7 @@ internal fun DiaCard(
                                 it,
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
-                                color = statusColor,
+                                color = corStatus,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -125,8 +132,8 @@ internal fun DiaCard(
                                         resumoCompleto.horasTrabalhadasMinutos.minutosParaDuracaoCompacta()
                                     },
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = statusColor,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     softWrap = false
                                 )

@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -60,7 +60,8 @@ internal data class AtalhosBarraHistory(
 @Composable
 private fun BotoesAtalho(atalhos: AtalhosBarraHistory) {
     IconButton(onClick = atalhos.onIrParaHoje) {
-        Icon(Icons.Default.Today, contentDescription = "Ir para hoje")
+        // Alvo (e não calendário) para não confundir com o ícone de "Ver Calendário" ao lado.
+        Icon(Icons.Default.MyLocation, contentDescription = "Ir para hoje")
     }
     // Com a Lista forçada pela fonte/largura o atalho fica desabilitado (Ruling 12), sem gravar preferência.
     IconButton(onClick = atalhos.onToggleVisualizacao, enabled = !atalhos.listaForcada) {

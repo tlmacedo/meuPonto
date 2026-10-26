@@ -27,10 +27,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
-import br.com.tlmacedo.meuponto.presentation.theme.Info
-import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
@@ -329,34 +326,5 @@ internal fun DiaDetalhesCorpo(
             Spacer(Modifier.height(8.dp))
             SaldosSection(resumoCompleto, saldoBancoAcumulado, mostrarSaldoDoDia)
         }
-    }
-}
-
-@Composable
-internal fun getStatusColor(status: StatusDiaResumo): Color {
-    return when (status) {
-        StatusDiaResumo.SEM_REGISTRO -> MaterialTheme.colorScheme.onSurfaceVariant
-
-        StatusDiaResumo.FOLGA,
-        StatusDiaResumo.DESCANSO -> PurpleFeriado
-
-        StatusDiaResumo.ABONADO -> Info
-
-        StatusDiaResumo.FALTA -> MaterialTheme.colorScheme.error
-
-        StatusDiaResumo.POSITIVO -> saldoColor(1)
-
-        StatusDiaResumo.NEGATIVO -> warningColor()
-
-        StatusDiaResumo.NEUTRO -> MaterialTheme.colorScheme.onSurfaceVariant
-
-        StatusDiaResumo.COMPLETO,
-        StatusDiaResumo.INCOMPLETO,
-        StatusDiaResumo.EM_ANDAMENTO,
-        StatusDiaResumo.FUTURO,
-        StatusDiaResumo.COM_INFORMACOES,
-        StatusDiaResumo.PENDENTE_JUSTIFICATIVA,
-        StatusDiaResumo.BLOQUEADO,
-        StatusDiaResumo.DESCANSO_TRABALHADO -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 }
