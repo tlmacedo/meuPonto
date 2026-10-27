@@ -11,8 +11,9 @@ import java.io.File
 import java.io.IOException
 
 /**
- * Grava o CSV no cache e abre o compartilhamento do sistema. Falha de gravação ou ausência de app
- * para compartilhar vai ao log e avisa o usuário por [onErro], com texto fixo.
+ * Grava o CSV no cache e abre o compartilhamento do sistema. Falha de gravação, arquivo fora do
+ * `file_paths` do provider, permissão negada ou ausência de app para compartilhar vai ao log e avisa
+ * o usuário por [onErro], com texto fixo (nenhuma delas pode derrubar o coletor de eventos).
  */
 internal fun compartilharCsv(
     context: Context,
@@ -43,6 +44,13 @@ internal fun compartilharCsv(
         onErro(MENSAGEM_ERRO_COMPARTILHAR_CSV)
     } catch (e: ActivityNotFoundException) {
         Timber.e(e, "Nenhum app para compartilhar o CSV")
+        onErro(MENSAGEM_ERRO_COMPARTILHAR_CSV)
+    } catch (e: IllegalArgumentException) {
+        // FileProvider.getUriForFile: arquivo fora das pastas declaradas em file_paths ou provider ausente.
+        Timber.e(e, "FileProvider não cobre o CSV a compartilhar")
+        onErro(MENSAGEM_ERRO_COMPARTILHAR_CSV)
+    } catch (e: SecurityException) {
+        Timber.e(e, "Permissão negada ao abrir o compartilhamento do CSV")
         onErro(MENSAGEM_ERRO_COMPARTILHAR_CSV)
     }
 }
