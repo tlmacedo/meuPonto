@@ -236,6 +236,8 @@ private fun RotuloDoDia(texto: String, cor: Color) {
             style = estilo,
             textAlign = TextAlign.Center,
             color = cor,
+            // Palavra única nunca quebra no meio: se não couber, termina em reticências.
+            softWrap = ' ' in texto,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -256,6 +258,9 @@ private val LARGURA_ROTULO_APERTADA = 38.dp
 internal fun corDePendencia(): Color = MaterialTheme.appColors.warningAccent
 
 
+/** Maior palavra (em caracteres) que cabe numa célula de ~44dp sem quebrar no meio ("Atestado"). */
+internal const val MAX_CHARS_PALAVRA_ROTULO = 8
+
 /** Rótulo curto da ausência para caber na célula; o texto completo fica no painel e no leitor de tela. */
 internal fun rotuloCurtoAusencia(ausencia: Ausencia): String = when (ausencia.tipo) {
     TipoAusencia.Ferias -> "Férias"
@@ -266,9 +271,9 @@ internal fun rotuloCurtoAusencia(ausencia: Ausencia): String = when (ausencia.ti
     TipoAusencia.Falta.Justificada -> "Falta just."
     TipoAusencia.Falta.Injustificada -> "Falta"
     TipoAusencia.DayOff -> if (ausencia.tipoFolga == TipoFolga.DAY_OFF) "Day-off" else "Folga"
-    TipoAusencia.Declaracao -> "Declaração"
+    TipoAusencia.Declaracao -> "Declar."
     TipoAusencia.Abono -> "Abono"
-    TipoAusencia.CompensacaoBanco -> "Compensação"
+    TipoAusencia.CompensacaoBanco -> "Comp."
     TipoAusencia.Treinamento -> "Treino"
     TipoAusencia.Folga -> "Folga"
 }

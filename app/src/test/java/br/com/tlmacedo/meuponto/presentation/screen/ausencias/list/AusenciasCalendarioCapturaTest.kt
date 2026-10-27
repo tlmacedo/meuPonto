@@ -67,6 +67,7 @@ class AusenciasCalendarioCapturaTest {
             ausencia(12, TipoAusencia.Falta.Justificada, 7) +
             ausencia(13, TipoAusencia.Falta.Injustificada, 8) +
             ausencia(14, TipoAusencia.Folga, 9) +
+            ausencia(15, TipoAusencia.CompensacaoBanco, 14, 15) +
             InfoDiaHistorico(resumoDia = ResumoDia(data = data), feriado = feriado)
     }
 
