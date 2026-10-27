@@ -106,7 +106,13 @@ internal fun DiaCard(
                 Row(verticalAlignment = Alignment.Top) {
                     Column(
                         horizontalAlignment = alinhamento,
-                        modifier = Modifier.widthIn(max = 160.dp)
+                        // Fonte grande: o texto usa o espaço que sobra até o selo e a seta (sem teto de
+                        // 160dp) e pode quebrar em 2 linhas; fonte normal mantém o teto e 1 linha.
+                        modifier = if (adaptive.isLargeFont) {
+                            Modifier.weight(1f, fill = false)
+                        } else {
+                            Modifier.widthIn(max = 160.dp)
+                        }
                     ) {
                         if (infoDia.pontos.isNotEmpty()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -155,7 +161,7 @@ internal fun DiaCard(
                                     textoSemRegistro,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = if (adaptive.isLargeFont) 2 else 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
