@@ -195,6 +195,8 @@ class HistoryViewModel @Inject constructor(
 
                     // Qualquer emissão do emprego ativo pode mudar o saldo (jornada, banco de horas).
                     carga.invalidarSaldos()
+                    val trocouDeEmprego = empregoIdAtual != null && empregoIdAtual != empregoId
+                    if (trocouDeEmprego) descartarDadosDoEmpregoAnterior()
                     empregoIdAtual = empregoId
                     empregoAtual = emprego
                     configuracaoAtual = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
@@ -225,6 +227,14 @@ class HistoryViewModel @Inject constructor(
                 _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDeCarga(e)))
             }
         }
+    }
+
+    /** Troca de emprego: cargas em voo são do emprego anterior e seus dados não podem ficar na tela. */
+    private fun descartarDadosDoEmpregoAnterior() {
+        carregarJob?.cancel()
+        resumoJob?.cancel()
+        diasDoMesRh = emptyList()
+        _uiState.update { it.paraNovoEmprego() }
     }
 
     /** Lê a janela de meses carregada e o mês de RH visível (resumo do cabeçalho). */

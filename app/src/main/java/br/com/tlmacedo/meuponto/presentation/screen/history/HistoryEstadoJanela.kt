@@ -50,3 +50,30 @@ internal fun HistoryUiState.comLimiteDoEmprego(emprego: Emprego, hoje: LocalDate
 /** Ao ir para [dia], o mês é levado ao limite quando for anterior a ele. */
 internal fun HistoryUiState.diaDentroDoLimite(dia: LocalDate): LocalDate =
     if (YearMonth.from(dia) < mesMaisAntigoPermitido) diaRepresentativo(mesMaisAntigoPermitido) else dia
+
+/**
+ * Estado ao trocar o emprego ativo: descarta tudo o que pertencia ao emprego anterior (dias, saldos,
+ * resumo, painel do dia, erro), volta a janela para a inicial e marca carregando. O limite de admissão
+ * do novo emprego é aplicado em seguida por [comLimiteDoEmprego]. Preferências do usuário ficam.
+ */
+internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate = LocalDate.now()): HistoryUiState {
+    val inicial = HistoryUiState()
+    return copy(
+        diasHistorico = emptyList(),
+        saldosAcumuladosPorDia = emptyMap(),
+        todasAusencias = emptyList(),
+        todosFeriados = emptyList(),
+        saldoInicialPeriodo = 0,
+        resumoPeriodo = ResumoPeriodo(),
+        periodoDoResumo = null,
+        diaAberto = null,
+        diaVisivel = hoje,
+        mesMaisAntigoCarregado = inicial.mesMaisAntigoCarregado,
+        mesMaisRecenteCarregado = inicial.mesMaisRecenteCarregado,
+        janelaRecebidaAntigo = inicial.janelaRecebidaAntigo,
+        janelaRecebidaRecente = inicial.janelaRecebidaRecente,
+        isLoading = true,
+        errorMessage = null,
+        erroCarga = null
+    )
+}
