@@ -280,6 +280,18 @@ class HistoricoCapturaTest {
         composeRule.onNodeWithText("Limpar filtros").assertExists()
     }
 
+    // Com falha de carga, o filtro sem dia não pode afirmar "Nenhum resultado": só o banner com retry.
+    @Test fun filtroSemResultadoComErro_telefone() =
+        capturar("filtro_sem_resultado_erro", HistoricoFixtures.listaFiltroSemResultadoComErro(), HomeConfig.TELEFONE)
+
+    @Test fun filtroSemResultadoComErro_mostraSoOBannerDeErro() {
+        capturar("", HistoricoFixtures.listaFiltroSemResultadoComErro(), HomeConfig.TELEFONE, gravarImagem = false)
+        composeRule.onNodeWithText("Tentar de novo").assertExists()
+        composeRule.onNodeWithText("Nenhum resultado").assertDoesNotExist()
+        composeRule.onNodeWithText("Limpar filtros").assertDoesNotExist()
+        composeRule.onNodeWithText("Nenhum dia neste filtro nos meses carregados").assertDoesNotExist()
+    }
+
     companion object {
         const val DIRETORIO = "src/test/snapshots/historico"
         val LARGURA_MAXIMA_APP = 840.dp

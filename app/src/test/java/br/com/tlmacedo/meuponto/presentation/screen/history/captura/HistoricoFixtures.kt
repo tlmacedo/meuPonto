@@ -313,5 +313,10 @@ object HistoricoFixtures {
         janelaRecebidaRecente = YearMonth.of(2026, 10),
     )
 
+    /** Filtro sem nenhum dia na janela e falha de carga ao mesmo tempo: só o banner de erro, sem "Nenhum resultado". */
+    fun listaFiltroSemResultadoComErro() = listaFiltroSemResultado().copy(
+        erroCarga = "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.",
+    )
+
     fun carregando() = base().copy(diasHistorico = emptyList(), isLoading = true)
 }

@@ -170,21 +170,22 @@ internal fun HistoryCorpo(
                     }
 
                     registrosFiltrados.isEmpty() -> {
-                        item {
+                        // Com falha de carga o banner de erro (com retry) é o único aviso: "Nenhum resultado" seria falso.
+                        if (uiState.erroCarga == null) item {
                             EmptyState(
                                 title = if (uiState.filtrosAtivos.isNotEmpty()) "Nenhum resultado" else "Sem registros",
                                 message = if (uiState.filtrosAtivos.isNotEmpty()) "Não há dias com os filtros selecionados" else "Nenhum ponto registrado neste período",
                                 icon = Icons.Outlined.CalendarMonth
                             )
                         }
-                        if (uiState.filtrosAtivos.isNotEmpty()) {
+                        if (uiState.filtrosAtivos.isNotEmpty() && uiState.erroCarga == null) {
                             item(key = "limpar-filtros") {
                                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                     TextButton(onClick = onLimparFiltros) { Text("Limpar filtros") }
                                 }
                             }
                         }
-                        if (mostrarRodape) {
+                        if (mostrarRodape && uiState.erroCarga == null) {
                             item(key = "rodape-filtro") {
                                 HistoryRodapeFiltroEsgotado(uiState.mesMaisAntigoCarregado, onCarregarMais, semNenhumDia = filtroSemDia)
                             }
