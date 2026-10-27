@@ -264,6 +264,22 @@ object HistoricoFixtures {
     )
 
     /** Lista filtrada por Feriados (1 dia) cuja rolagem bateu o limite: rodapé "Carregar mais" (Task 11b). */
+    /** Chegou ao limite da admissão (05/10/2026): o mês anterior é o último carregável e mostra o aviso de início. */
+    private fun noInicioDoHistorico(estado: HistoryUiState) = estado.copy(
+        mesMaisAntigoCarregado = YearMonth.of(2026, 9),
+        janelaRecebidaAntigo = YearMonth.of(2026, 9),
+        mesMaisAntigoPermitido = YearMonth.of(2026, 9),
+        dataAdmissao = LocalDate.of(2026, 10, 5)
+    )
+
+    fun calendarioInicioHistorico() = noInicioDoHistorico(calendario())
+
+    /** Poucos dias, para o aviso (no fim da lista) caber na tela da captura. */
+    fun listaInicioHistorico() = noInicioDoHistorico(lista()).let { it.copy(diasHistorico = it.diasHistorico.take(3)) }
+
+    /** Fonte grande cai na lista; poucos dias para o aviso do fim aparecer. */
+    fun calendarioInicioHistoricoFonteGrande() = listaInicioHistorico().copy(visualizacaoCalendario = true)
+
     fun listaFiltroEsgotado() = lista().copy(filtrosAtivos = setOf(FiltroHistorico.FERIADOS))
 
     fun carregando() = base().copy(diasHistorico = emptyList(), isLoading = true)

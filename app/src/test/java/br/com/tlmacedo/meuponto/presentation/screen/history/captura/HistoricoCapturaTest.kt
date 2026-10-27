@@ -247,4 +247,18 @@ class HistoricoCapturaTest {
         const val DIRETORIO = "src/test/snapshots/historico"
         val LARGURA_MAXIMA_APP = 840.dp
     }
+
+    // Limite da admissão: aviso "Início do seu histórico" no topo do calendário e no fim da lista.
+    @Test fun inicioHistoricoCalendario_telefone() =
+        capturar("inicio_historico_calendario", HistoricoFixtures.calendarioInicioHistorico(), HomeConfig.TELEFONE)
+    @Test fun inicioHistoricoCalendario_escuro() =
+        capturar("inicio_historico_calendario", HistoricoFixtures.calendarioInicioHistorico(), HomeConfig.TELEFONE, "dark")
+    @Test fun inicioHistoricoCalendario_fonte2x() =
+        capturar("inicio_historico_calendario", HistoricoFixtures.calendarioInicioHistoricoFonteGrande(), HomeConfig.FONTE_GRANDE)
+    @Test fun inicioHistoricoLista_telefone() =
+        capturar("inicio_historico_lista", HistoricoFixtures.listaInicioHistorico(), HomeConfig.TELEFONE)
+    @Test fun inicioHistoricoLista_escuro() =
+        capturar("inicio_historico_lista", HistoricoFixtures.listaInicioHistorico(), HomeConfig.TELEFONE, "dark")
+    @Test fun inicioHistoricoLista_fonte2x() =
+        capturar("inicio_historico_lista", HistoricoFixtures.listaInicioHistorico(), HomeConfig.FONTE_GRANDE)
 }
