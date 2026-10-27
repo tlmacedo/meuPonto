@@ -85,6 +85,7 @@ class HistoryViewModel @Inject constructor(
 
     private var carregarJob: Job? = null
     private var resumoJob: Job? = null
+    private var observacaoJob: Job? = null
     private var diasDoMesRh: List<InfoDiaHistorico> = emptyList()
     private var empregoIdAtual: Long? = null
     private var empregoAtual: Emprego? = null
@@ -151,7 +152,9 @@ class HistoryViewModel @Inject constructor(
         _uiState.update { it.copy(filtrosAtivos = emptySet()) }
 
     private fun carregarConfiguracaoEHistorico() {
-        viewModelScope.launch {
+        // Um único coletor do emprego ativo: recarregar não pode deixar o anterior vivo.
+        observacaoJob?.cancel()
+        observacaoJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             try {
@@ -187,8 +190,13 @@ class HistoryViewModel @Inject constructor(
                     carregarHistorico()
                 }
 
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar configuração e histórico")
+                // A coleta acabou: cargas em voo não têm mais quem as renove nem mostre o erro.
+                carregarJob?.cancel()
+                resumoJob?.cancel()
                 // Sem configuração lida, "Tentar de novo" precisa refazer este fluxo, não só a janela.
                 empregoIdAtual = null
                 val mensagem = mensagemDeErroDeCarga(e)
@@ -397,6 +405,10 @@ class HistoryViewModel @Inject constructor(
                     _uiState.value.mesRhVisivel.descricaoCurta.replace("/", "_")
                 }.csv"
                 _uiEvent.trySend(HistoryUiEvent.CompartilharCsv(csv, nomeArquivo))
+            } catch (e: CancellationException) {
+                // O botão não pode ficar preso em "exportando" e o cancelamento não é erro do usuário.
+                _uiState.update { it.copy(isExporting = false) }
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao exportar CSV")
                 _uiState.update { it.copy(errorMessage = MENSAGEM_ERRO_CSV, isExporting = false) }
