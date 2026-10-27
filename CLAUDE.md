@@ -66,6 +66,13 @@ tools/zerar_db_test.sh                   # zera o banco de testes
 
 ## Regras de trabalho (aprendidas)
 
+- **Correções indicadas pelo dono nunca se perdem nem entram sozinhas no PR corrente.** Toda correção ou ajuste que o dono
+  apontar (ex.: algo visto no aparelho) é registrada em `docs/superpowers/plans/plano-correcoes.md` (local) com ID,
+  descrição, origem, plano de destino e status (`Pendente` → `Implementada` → `Revisada` → `OK`), e, se for relevante,
+  numa issue do GitHub. Ela vai para o plano futuro compatível (o mais próximo em módulo/funcionalidade) ou, se não houver,
+  para o plano de correções, e é implementada assim que possível **entre um PR e outro**. Só vira `OK` depois de
+  implementada **e revisada**. Só entra no plano e no PR correntes se o dono pedir expressamente para fazer logo.
+  Correção que altera regra de cálculo passa por brainstorming → spec → plano antes de implementar.
 - **Aparelho do usuário = app do dia a dia com dados reais.** Nunca desinstalar nem rodar testes instrumentados
   sem backup antes; instalar sempre *por cima* (`adb install -r`). Fluxo seguro: force-stop → `adb exec-out run-as
   <pkg> tar -cf - databases files` → instalar → logcat → conferir `PRAGMA user_version`. Perfis extras (users 10/150)

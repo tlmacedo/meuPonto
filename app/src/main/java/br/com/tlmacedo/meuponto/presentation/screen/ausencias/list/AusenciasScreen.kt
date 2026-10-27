@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -57,9 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.R
-import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
-import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
+import br.com.tlmacedo.meuponto.presentation.screen.history.ESPACO_FIM_COM_FAB
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSummaryCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -69,8 +67,6 @@ import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.Ausenci
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Tela de listagem de ausências.
@@ -280,45 +276,13 @@ fun AusenciasScreen(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 80.dp)
+                            contentPadding = PaddingValues(bottom = ESPACO_FIM_COM_FAB)
                         ) {
-                            itemsIndexed(months, key = { _, month -> month.monthValue }) { _, month ->
-                                val locale = Locale.forLanguageTag("pt-BR")
-                                val formatter =
-                                    DateTimeFormatter.ofPattern("MMMM 'de' yyyy", locale)
-                                val title =
-                                    month.atDay(1).format(formatter)
-                                        .replaceFirstChar { it.uppercase() }
-
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Black,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(
-                                        horizontal = 16.dp,
-                                        vertical = 12.dp
-                                    )
-                                )
-
-                                CalendarView(
-                                    yearMonth = month,
-                                    diasHistorico = uiState.diasHistorico,
-                                    highlightOnlySpecials = true,
-                                    showLegend = false,
-                                    onDateClick = { data -> onNovaAusenciaComData(data.toString()) },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp)
-                                )
-
-                                Spacer(Modifier.height(24.dp))
-                            }
-
-                            item {
-                                Spacer(Modifier.height(16.dp))
-                                CalendarLegend()
-                            }
+                            itensCalendarioAusencias(
+                                meses = months,
+                                diasHistorico = uiState.diasHistorico,
+                                onNovaAusencia = { data -> onNovaAusenciaComData(data.toString()) }
+                            )
                         }
                     }
 
@@ -346,7 +310,7 @@ fun AusenciasScreen(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = 8.dp,
-                                bottom = 88.dp // Espaço para o FAB
+                                bottom = ESPACO_FIM_COM_FAB
                             ),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {

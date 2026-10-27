@@ -24,6 +24,9 @@ import androidx.compose.ui.unit.dp
  */
 enum class TipoConteudo { Formulario, Lista, Painel }
 
+/** A partir desta escala de fonte o app trata a fonte como "muito grande". */
+const val FONT_SCALE_MUITO_GRANDE = 1.6f
+
 @Immutable
 data class AdaptiveInfo(
     val widthClass: WindowWidthSizeClass,
@@ -38,7 +41,7 @@ data class AdaptiveInfo(
     val isShortHeight: Boolean =
         screenHeightDp < 700 || heightClass == WindowHeightSizeClass.Compact
     val isLargeFont: Boolean = fontScale >= 1.3f
-    val isVeryLargeFont: Boolean = fontScale >= 1.6f
+    val isVeryLargeFont: Boolean = fontScale >= FONT_SCALE_MUITO_GRANDE
     val isHugeFont: Boolean = fontScale >= 2.0f
     val isCompactHeight: Boolean = heightClass == WindowHeightSizeClass.Compact
     val isCompactLayout: Boolean = isCompactWidth || isShortHeight

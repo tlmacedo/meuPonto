@@ -19,7 +19,6 @@ object MeuPontoDestinations {
     const val HOME = "home?data={data}"
     const val HISTORY_BASE = "history"
     const val HISTORY = "history?filtro={filtro}"
-    const val CALENDARIO_BASE = "calendario"
     const val HISTORICO_CICLOS = "historico_ciclos"
     const val GRAFICOS_BASE = "graficos"
     const val GRAFICOS = "graficos?data={data}"

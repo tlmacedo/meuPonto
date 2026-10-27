@@ -1,21 +1,31 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
-import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import java.time.YearMonth
+
+/** Meses anteriores ao mês atual na janela inicial do Histórico (o futuro cresce pela rolagem). */
+const val MESES_ANTERIORES_INICIAIS: Long = 2
+
+/** Até quantos anos à frente do mês atual a janela pode avançar. */
+const val LIMITE_FUTURO_ANOS: Long = 1
+
+/**
+ * Dia que representa um mês de calendário na rolagem: hoje, se for o mês atual; senão o dia 15.
+ * Usado para decidir o mês de RH exibido no cabeçalho quando o bloco de um mês está à vista.
+ */
+fun diaRepresentativo(mes: YearMonth): LocalDate =
+    if (mes == YearMonth.now()) LocalDate.now() else mes.atDay(15)
 
 /**
  * Filtros disponíveis para a tela de histórico.
@@ -34,19 +44,20 @@ enum class FiltroHistorico(
     INCOMPLETOS("Incompletos"),
     COM_PROBLEMAS("Ajustes pendentes"),
 
+    // Antigas camadas do Calendário: agora chips da mesma barra de filtros
+    FERIADOS("Feriados", "🎉"),
+    // Qualquer ausência, sem discriminar subtipo
+    QUALQUER_AUSENCIA("Ausências", "📋"),
+
     // Filtros secundários (acionados pelo resumo)
     FUTUROS("Futuros", "🔮", true),
     DESCANSO("Folga semanal", "🛋️", true),
-    FERIADOS("Feriados", "🎉", true),
     FERIAS("Férias", "🏖️", true),
     FOLGAS("Folgas", "😴", true),
     DAY_OFF("Day-off", "🎁", true),
     ATESTADOS("Atestados", "🏥", true),
     DECLARACOES("Declarações", "📄", true),
     FALTAS("Faltas", "❌", true),
-
-    // Qualquer ausência, sem discriminar subtipo (usado pelo chip "Ausências" do Calendário)
-    QUALQUER_AUSENCIA("Ausências", "📋", true),
 
     // Modos de visualização (mantidos para compatibilidade se usados como filtro)
     LISTA("Lista", "📝"),
@@ -57,125 +68,6 @@ enum class FiltroHistorico(
         val principais: List<FiltroHistorico>
             get() = entries.filter { !it.isSecundario && it != LISTA && it != CALENDARIO }
     }
-}
-
-enum class ResumoPeriodoCardItem(val titulo: String) {
-    DIAS_UTEIS("Dias úteis"),
-    TRABALHADO("Trabalhado"),
-    META("Meta"),
-    SALDO("Saldo"),
-    AUSENCIAS("Ausências"),
-    DESCANSO("Descanso"),
-    TOLERANCIAS("Tolerâncias"),
-    SALDO_INICIAL("Saldo inicial"),
-    BANCO_HORAS("Banco de horas")
-}
-
-enum class ResumoPeriodoPreset(val titulo: String, val itens: Set<ResumoPeriodoCardItem>) {
-    ESSENCIAL(
-        "Essencial",
-        setOf(
-            ResumoPeriodoCardItem.TRABALHADO,
-            ResumoPeriodoCardItem.SALDO,
-            ResumoPeriodoCardItem.BANCO_HORAS
-        )
-    ),
-    COMPLETO("Completo", ResumoPeriodoCardItem.entries.toSet()),
-    FINANCEIRO(
-        "Financeiro",
-        setOf(
-            ResumoPeriodoCardItem.SALDO,
-            ResumoPeriodoCardItem.TOLERANCIAS,
-            ResumoPeriodoCardItem.SALDO_INICIAL,
-            ResumoPeriodoCardItem.BANCO_HORAS
-        )
-    )
-}
-
-/**
- * Representa um período de exibição no histórico.
- */
-data class PeriodoHistorico(
-    val dataInicio: LocalDate,
-    val dataFim: LocalDate,
-    val diaInicioFechamento: Int = 1
-) {
-    val descricaoFormatada: String
-        get() = if (diaInicioFechamento == 1) {
-            dataInicio.format(DateFormatters.MES_ANO).replaceFirstChar { it.uppercase() }
-        } else {
-            "${dataInicio.format(DateFormatters.DATA)} a ${dataFim.format(DateFormatters.DATA)}"
-        }
-
-    val descricaoCurta: String
-        get() {
-            val locale = Locale.forLanguageTag("pt-BR")
-            return if (diaInicioFechamento == 1) {
-                val formatter = DateTimeFormatter.ofPattern("MMM/yyyy", locale)
-                dataInicio.format(formatter).replaceFirstChar { it.uppercase() }
-            } else {
-                "${dataInicio.format(DateFormatters.DATA_CURTA)}-${dataFim.format(DateFormatters.DATA_CURTA)}"
-            }
-        }
-
-    /** Total de dias no período completo (incluindo futuros) */
-    val totalDias: Int
-        get() = (dataFim.toEpochDay() - dataInicio.toEpochDay() + 1).toInt()
-
-    /**
-     * Total de dias até hoje (excluindo dias futuros).
-     * Para períodos passados, retorna o total de dias.
-     * Para períodos futuros, retorna 0.
-     * Para o período atual, retorna apenas os dias até hoje.
-     */
-    val totalDiasAteHoje: Int
-        get() {
-            val hoje = LocalDate.now()
-            return when {
-                dataInicio.isAfter(hoje) -> 0
-                dataFim.isBefore(hoje) || dataFim == hoje -> totalDias
-                else -> (hoje.toEpochDay() - dataInicio.toEpochDay() + 1).toInt()
-            }
-        }
-
-    val contemHoje: Boolean
-        get() {
-            val hoje = LocalDate.now()
-            return !hoje.isBefore(dataInicio) && !hoje.isAfter(dataFim)
-        }
-
-    val isFuturo: Boolean get() = dataInicio.isAfter(LocalDate.now())
-    val isPassado: Boolean get() = dataFim.isBefore(LocalDate.now())
-
-    companion object {
-        fun fromMesCalendario(dataReferencia: LocalDate): PeriodoHistorico {
-            return PeriodoHistorico(
-                dataInicio = dataReferencia.withDayOfMonth(1),
-                dataFim = dataReferencia.withDayOfMonth(dataReferencia.lengthOfMonth()),
-                diaInicioFechamento = 1
-            )
-        }
-
-        fun fromPeriodoRH(dataReferencia: LocalDate, diaInicioFechamento: Int): PeriodoHistorico {
-            val diaFechamento = diaInicioFechamento.coerceIn(1, 28)
-            if (diaFechamento == 1) return fromMesCalendario(dataReferencia)
-
-            val dataInicio = if (dataReferencia.dayOfMonth >= diaFechamento) {
-                dataReferencia.withDayOfMonth(diaFechamento)
-            } else {
-                dataReferencia.minusMonths(1).withDayOfMonth(diaFechamento)
-            }
-            val dataFim = dataInicio.plusMonths(1).minusDays(1)
-
-            return PeriodoHistorico(dataInicio, dataFim, diaFechamento)
-        }
-
-        fun periodoAtual(diaInicioFechamento: Int = 1) =
-            fromPeriodoRH(LocalDate.now(), diaInicioFechamento)
-    }
-
-    fun periodoAnterior() = fromPeriodoRH(dataInicio.minusDays(1), diaInicioFechamento)
-    fun proximoPeriodo() = fromPeriodoRH(dataFim.plusDays(1), diaInicioFechamento)
 }
 
 /**
@@ -441,132 +333,6 @@ data class InfoDiaHistorico(
 }
 
 /**
- * Resumo consolidado do período para exibição.
- *
- * @updated 7.8.0 - Adicionado diasFuturos e cálculo de dias úteis
- */
-data class ResumoPeriodo(
-    val totalMinutosTrabalhados: Int = 0,
-    val saldoPeriodoMinutos: Int = 0,
-    val diasCompletos: Int = 0,
-    val diasIncompletos: Int = 0,
-    val diasComProblemas: Int = 0,
-    val diasUteis: Int = 0,
-    val totalHorasUteisMinutos: Int = 0,
-    val diasTrabalhados: Int = 0,
-    val diasAusenciaTotal: Int = 0,
-    val quantidadeFaltas: Int = 0,
-    val totalMinutosAusenciaAbonada: Int = 0,
-    val totalMinutosAusenciaNaoAbonada: Int = 0,
-    val totalMinutosAtestado: Int = 0,
-    val totalMinutosFaltaJustificada: Int = 0,
-    val totalMinutosDayOff: Int = 0,
-    val diasDescansoTotal: Int = 0,
-    val quantidadeFerias: Int = 0,
-    val quantidadeFeriados: Int = 0,
-    val diasFolgasSemanaisTotal: Int = 0,
-    val diasDescanso: Int = 0,
-    val diasFeriado: Int = 0,
-    val diasFerias: Int = 0,
-    val diasFolga: Int = 0,
-    val diasFolgaDayOff: Int = 0,
-    val diasFolgaCompensacao: Int = 0,
-    val diasAtestado: Int = 0,
-    val diasFaltaJustificada: Int = 0,
-    val diasFaltaInjustificada: Int = 0,
-    val diasFaltas: Int = 0,
-    val diasFeriasFeriadosDescanso: Int = 0,
-    val totalMinutosAbonados: Int = 0,
-    val totalMinutosTolerancia: Int = 0,
-    val totalMinutosDeclaracoesAtestadosFaltas: Int = 0,
-    val totalDiasPeriodo: Int = 0,
-    val totalAjustesMinutos: Int = 0,
-    val quantidadeDeclaracoes: Int = 0,
-    val totalMinutosDeclaracoes: Int = 0,
-    val quantidadeAtestados: Int = 0,
-    val nomesFeriados: List<String> = emptyList(),
-
-    /**
-     * Eventos que alteram diretamente o saldo do banco de horas no período.
-     *
-     * Ex: SALDO_INICIAL, ZERAR_BANCO, MANUAL, CORRECAO, MIGRACAO.
-     */
-    val eventosSaldo: List<AjusteSaldo> = emptyList(),
-
-    // Previsão de dias futuros
-    val diasDescansoFuturo: Int = 0,
-    val diasFeriadoFuturo: Int = 0,
-    val diasFeriasFuturo: Int = 0,
-    val diasFolgaFuturo: Int = 0,
-    val diasFuturos: Int = 0
-) {
-    val totalDiasAusencia: Int
-        get() = diasFerias + diasFolga + diasAtestado + diasFaltaJustificada + diasFaltaInjustificada
-
-    val totalMinutosAusenciasTotal: Int
-        get() = totalMinutosDeclaracoes + totalMinutosAtestado + totalMinutosFaltaJustificada + totalMinutosDayOff
-
-    val totalDiasDescanso: Int
-        get() = diasFerias + diasFeriado + diasDescanso
-
-    val temAusencias: Boolean get() = diasAusenciaTotal > 0
-    val temTempoAbonado: Boolean get() = totalMinutosAbonados > 0
-    val temToleranciaAplicada: Boolean get() = totalMinutosTolerancia > 0
-    val temDeclaracoes: Boolean get() = quantidadeDeclaracoes > 0
-    val temAtestados: Boolean get() = quantidadeAtestados > 0
-    val temDiasFuturos: Boolean get() = diasFuturos > 0
-
-    /** Total de faltas e atestados formatado */
-    val ausenciasDescricao: String
-        get() = buildString {
-            val parts = mutableListOf<String>()
-            if (quantidadeFaltas > 0) parts.add("$quantidadeFaltas Faltas")
-            if (quantidadeAtestados > 0) parts.add("$quantidadeAtestados Atestados")
-            append(parts.joinToString("/ "))
-        }
-
-    /** Descanso (Férias + Feriados) formatado */
-    val descansoDescricao: String
-        get() = buildString {
-            val parts = mutableListOf<String>()
-            if (quantidadeFerias > 0) parts.add("$quantidadeFerias Férias")
-            if (quantidadeFeriados > 0) parts.add("$quantidadeFeriados Feriado")
-            append(parts.joinToString("/ "))
-        }
-
-    /** Progresso da meta do período em porcentagem */
-    val progressoMeta: Float
-        get() = if (totalHorasUteisMinutos > 0) {
-            val numerador =
-                totalMinutosTrabalhados + (totalMinutosAusenciaAbonada - totalMinutosAusenciaNaoAbonada)
-            (numerador.toFloat() / totalHorasUteisMinutos.toFloat()).coerceIn(0f, 1f)
-        } else 0f
-
-    val porcentagemMeta: String
-        get() = String.format(Locale.forLanguageTag("pt-BR"), "%.2f%%", progressoMeta * 100)
-
-    /** Total de dias de faltas (justificadas + injustificadas) */
-    val totalDiasFaltas: Int get() = diasFaltaJustificada + diasFaltaInjustificada
-
-    /** Total de descansos (passado + futuro) */
-    val totalDescanso: Int get() = diasDescanso + diasDescansoFuturo
-
-    /** Total de feriados (passado + futuro) */
-    val totalFeriados: Int get() = diasFeriado + diasFeriadoFuturo
-
-    /** Total de férias (passado + futuro) */
-    val totalFerias: Int get() = diasFerias + diasFeriasFuturo
-
-    /** Total de folgas (passado + futuro, exceto day-off) */
-    val totalFolgas: Int get() = diasFolgaCompensacao + diasFolgaFuturo
-
-    /** Indica se há previsão de dias futuros */
-    val temPrevisaoFutura: Boolean
-        get() = diasDescansoFuturo > 0 || diasFeriadoFuturo > 0 ||
-                diasFeriasFuturo > 0 || diasFolgaFuturo > 0
-}
-
-/**
  * Estado da interface da tela de Histórico.
  */
 data class HistoryUiState(
@@ -574,17 +340,26 @@ data class HistoryUiState(
     val apelidoEmprego: String? = null,
     val logoEmprego: String? = null,
     val diasHistorico: List<InfoDiaHistorico> = emptyList(),
-    val periodoSelecionado: PeriodoHistorico = PeriodoHistorico.periodoAtual(),
-    val periodosSelecionados: List<PeriodoHistorico> = listOf(periodoSelecionado),
-    val periodosDisponiveis: List<PeriodoHistorico> = emptyList(),
-    val showPeriodoSelector: Boolean = false,
+    /** Janela contínua de meses carregados (rolagem contínua do Histórico). */
+    val mesMaisAntigoCarregado: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
+    val mesMaisRecenteCarregado: YearMonth = YearMonth.now(),
+    /** Janela cujos dados já chegaram; difere da pedida acima enquanto a carga está em voo. */
+    val janelaRecebidaAntigo: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
+    val janelaRecebidaRecente: YearMonth = YearMonth.now(),
+/** Mês mais antigo que a rolagem pode carregar (ver [mesMaisAntigoPermitido]); recalculado a cada emprego ativo. */
+val mesMaisAntigoPermitido: YearMonth = mesMaisAntigoPermitido(null, LocalDate.now()),
+/** Admissão do emprego ativo; só serve ao aviso de início do histórico. */
+val dataAdmissao: LocalDate? = null,
+    /** Dia que está à vista na rolagem; define o mês de RH do cabeçalho. */
+    val diaVisivel: LocalDate = LocalDate.now(),
     val diaInicioFechamento: Int = 1,
     val filtroAtivo: FiltroHistorico = FiltroHistorico.TODOS,
     val isLoading: Boolean = false,
     val isExporting: Boolean = false,
     val csvParaExportar: String? = null,
     val errorMessage: String? = null,
-    val diasExpandidos: List<LocalDate> = emptyList(),
+    /** Dia aberto no painel inferior (toque no calendário ou no cartão da lista); nulo = fechado. */
+    val diaAberto: LocalDate? = null,
     val resumoExpandido: Boolean = true,
     val resumoPeriodoItensVisiveis: Set<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toSet(),
     val resumoPeriodoOrdemItens: List<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toList(),
@@ -595,24 +370,29 @@ data class HistoryUiState(
     val resumoPeriodo: ResumoPeriodo = ResumoPeriodo(),
     val todasAusencias: List<Ausencia> = emptyList(),
     val todosFeriados: List<Feriado> = emptyList<Feriado>(),
-    val showResumoDragTip: Boolean = false
+    val showResumoDragTip: Boolean = false,
+    val mostrarDialogoImportacao: Boolean = false,
+    val importacaoEmAndamento: Boolean = false,
+    /** Não há emprego ativo: a tela orienta a cadastrar/ativar um. */
+    val semEmprego: Boolean = false,
+    /** Falha ao carregar os dias (a tela mostra o estado de erro com "Tentar de novo" se não há dados). */
+    val erroCarga: String? = null,
+    /** Sobe a cada "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade. */
+    val geracaoCarregarMais: Int = 0,
+    /** Mês de RH a que [resumoPeriodo] se refere; difere de [mesRhVisivel] enquanto o novo resumo não chega. */
+    val periodoDoResumo: PeriodoHistorico? = null,
+    /** O resumo do mês de RH visível falhou ao carregar: o cabeçalho oferece "Tentar de novo" em vez de "Atualizando…". */
+    val erroResumo: Boolean = false
 ) {
     val hasRegistros: Boolean get() = diasHistorico.isNotEmpty()
 
     val totalDiasComRegistro: Int
         get() = diasHistorico.count { it.pontos.isNotEmpty() }
 
-    /** Aplica o filtro ativo e restrição de período à lista de dias */
+    /** Aplica os filtros ativos à lista de dias (a janela de meses já delimita o que é carregado). */
     val registrosFiltrados: List<InfoDiaHistorico>
         get() {
-            // Se não for calendário, filtra estritamente pelo período selecionado
-            val base = if (visualizacaoCalendario) {
-                diasHistorico
-            } else {
-                diasHistorico.filter { dia ->
-                    periodosSelecionados.any { p -> dia.data in p.dataInicio..p.dataFim }
-                }
-            }
+            val base = diasHistorico
 
             return base.filter { dia ->
                 if (filtrosAtivos.isEmpty()) return@filter true
@@ -646,40 +426,36 @@ data class HistoryUiState(
     val diasComProblemas: Int get() = resumoPeriodo.diasComProblemas
     val diasCompletos: Int get() = resumoPeriodo.diasCompletos
 
-    /** Só permite avançar se o período selecionado não for o atual ou futuro */
-    val podeIrProximoPeriodo: Boolean get() = !isPeriodoAtual && !periodosSelecionados.any { it.isFuturo }
+    /** Verdadeiro quando [resumoPeriodo] já é o do mês de RH à vista (o cabeçalho pode mostrar os números). */
+    val resumoEmDia: Boolean get() = periodoDoResumo == mesRhVisivel
 
-    val isPeriodoAtual: Boolean get() = periodosSelecionados.any { it.contemHoje }
+    /** Mês de RH que contém o [diaVisivel]; o resumo do cabeçalho e a exportação usam este intervalo. */
+    val mesRhVisivel: PeriodoHistorico
+        get() = mesRhDoDia(diaVisivel, diaInicioFechamento)
+
+    /** Meses da janela, do mais antigo ao mais recente. */
+    val mesesCarregados: List<YearMonth>
+        get() = generateSequence(mesMaisAntigoCarregado) { it.plusMonths(1) }
+            .takeWhile { it <= mesMaisRecenteCarregado }
+            .toList()
+
+    /** Verdadeiro enquanto a janela pedida ainda não chegou: a rolagem não pede outro mês. */
+    val carregandoJanela: Boolean
+        get() = janelaRecebidaAntigo != mesMaisAntigoCarregado || janelaRecebidaRecente != mesMaisRecenteCarregado
+
+    /** Só avança a janela até um ano à frente do mês atual. */
+    val podeAvancarMes: Boolean
+        get() = mesMaisRecenteCarregado < YearMonth.now().plusYears(LIMITE_FUTURO_ANOS)
+
+    /** Simétrico a [podeAvancarMes]: a janela não volta além do limite da admissão. */
+    val podeVoltarMes: Boolean
+        get() = mesMaisAntigoCarregado > mesMaisAntigoPermitido
+
     val usaPeriodoRHCustomizado: Boolean get() = diaInicioFechamento != 1
-
-    val periodoDescricao: String
-        get() = when {
-            periodosSelecionados.isEmpty() -> "Nenhum período"
-            periodosSelecionados.size == 1 -> periodosSelecionados.first().descricaoFormatada
-            else -> {
-                val minData = periodosSelecionados.minOf { it.dataInicio }
-                val maxData = periodosSelecionados.maxOf { it.dataFim }
-                "${minData.format(DateFormatters.DATA)} a ${maxData.format(DateFormatters.DATA)}"
-            }
-        }
-
-    val periodoSubtitulo: String?
-        get() = if (usaPeriodoRHCustomizado) "Período RH: dia $diaInicioFechamento" else null
 
     /** Saldo acumulado total (anterior + período) */
     val saldoAcumuladoTotal: Int
         get() = saldoInicialPeriodo + resumoPeriodo.saldoPeriodoMinutos
-
-    val dataMaisAntiga: LocalDate? get() = periodosSelecionados.minOfOrNull { it.dataInicio }
-    val dataMaisRecente: LocalDate? get() = periodosSelecionados.maxOfOrNull { it.dataFim }
-
-    /** Saldo acumulado do dia mais antigo selecionado */
-    val saldoDiaMaisAntigo: Int
-        get() = dataMaisAntiga?.let { saldosAcumuladosPorDia[it] } ?: saldoInicialPeriodo
-
-    /** Saldo acumulado do dia mais recente selecionado */
-    val saldoDiaMaisRecente: Int
-        get() = dataMaisRecente?.let { saldosAcumuladosPorDia[it] } ?: saldoAcumuladoTotal
 
     fun saldoAcumuladoAte(data: LocalDate): Int =
         saldosAcumuladosPorDia[data] ?: saldoInicialPeriodo
