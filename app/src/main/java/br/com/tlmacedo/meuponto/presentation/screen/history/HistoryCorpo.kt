@@ -28,8 +28,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * Corpo do Histórico com conteúdo: área fixa (cabeçalho do mês de RH, filtro ativo, aviso de mês sem
- * pontos) e a rolagem contínua (calendário ou lista), com o rodapé "Carregar mais" da lista filtrada.
+ * Corpo do Histórico com conteúdo: área fixa (cabeçalho do mês de RH e filtro ativo) e a rolagem contínua (calendário ou lista), com o rodapé "Carregar mais" da lista filtrada.
  * Extraído do HistoryScreen (Task 11b) para mantê-lo só como montagem da tela.
  */
 @Composable
@@ -77,7 +76,8 @@ internal fun HistoryCorpo(
     val proporcaoCelula = if (adaptive.isCompactWidth) PROPORCAO_CELULA_TELEFONE else PROPORCAO_CELULA_TABLET
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.widthIn(max = adaptive.contentMaxWidth(TipoConteudo.Lista)).fillMaxSize()) {
-            // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista, filtro ativo e aviso de mês vazio.
+            // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista e filtro ativo.
+            // O aviso de mês sem pontos fica dentro do bloco de cada mês, na rolagem.
             if (mostrarResumo) {
                 val mesRh = uiState.mesRhVisivel
                 HistoryResumoCabecalho(

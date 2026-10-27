@@ -340,7 +340,7 @@ data class HistoryUiState(
     val apelidoEmprego: String? = null,
     val logoEmprego: String? = null,
     val diasHistorico: List<InfoDiaHistorico> = emptyList(),
-    /** Janela contínua de meses carregados (mesmo mecanismo do Calendário). */
+    /** Janela contínua de meses carregados (rolagem contínua do Histórico). */
     val mesMaisAntigoCarregado: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
     val mesMaisRecenteCarregado: YearMonth = YearMonth.now(),
     /** Janela cujos dados já chegaram; difere da pedida acima enquanto a carga está em voo. */

@@ -50,7 +50,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Escala máxima de fonte dentro da grade: acima disso o Histórico já cai para a Lista. */
+/**
+ * Teto da escala de fonte dentro da célula da grade (1.15f): a fonte maior que isso não cresce na célula.
+ * A queda do Histórico para a Lista ocorre antes, a partir de FONT_SCALE_MUITO_GRANDE (1.6f), via deveForcarLista.
+ */
 private const val ESCALA_FONTE_MAXIMA_CELULA = 1.15f
 
 /**
