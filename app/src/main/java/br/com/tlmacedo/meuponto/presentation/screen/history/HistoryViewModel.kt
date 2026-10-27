@@ -396,8 +396,10 @@ class HistoryViewModel @Inject constructor(
             try {
                 val csv = exportador.gerarCsv(_uiState.value, empregoIdAtual, diasDoMesRh)
                 if (csv == null) {
-                    // Sem emprego para consultar o resumo: nada a exportar, e o botão não pode ficar preso.
+                    // Sem emprego para consultar o resumo: nada a exportar. O botão não pode ficar preso
+                    // e o usuário precisa saber que nada foi gerado.
                     _uiState.update { it.copy(isExporting = false) }
+                    _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_CSV_INDISPONIVEL))
                     return@launch
                 }
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }

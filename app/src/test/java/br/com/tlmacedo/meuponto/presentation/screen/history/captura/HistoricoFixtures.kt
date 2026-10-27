@@ -270,7 +270,7 @@ object HistoricoFixtures {
     /** Falha de carga sem dados na tela (Task 11b): estado de erro com "Tentar de novo". */
     fun erro() = base().copy(
         diasHistorico = emptyList(),
-        erroCarga = "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho.",
+        erroCarga = "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.",
     )
 
     /** Falha ao ampliar a janela com dias já na tela (review do PR #100): faixa de erro com "Tentar de novo". */

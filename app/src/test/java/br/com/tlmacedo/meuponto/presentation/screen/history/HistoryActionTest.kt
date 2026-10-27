@@ -232,7 +232,7 @@ class HistoryActionTest {
         coleta.cancel()
 
         // Alterado de propósito na Task 11b (fix I3): o usuário vê texto fixo em pt-BR; o técnico vai só ao log.
-        val esperado = "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho."
+        val esperado = "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app."
         assertTrue(eventos.contains(HistoryUiEvent.MostrarMensagem(esperado)))
         // A falha também derruba o resumo do mês de RH, que grava o próprio texto em errorMessage.
         assertEquals(esperado, viewModel.uiState.value.erroCarga)
@@ -296,7 +296,7 @@ class HistoryActionTest {
     }
 
     @Test
-    fun `exportar sem emprego ativo nao emite evento e nao deixa a exportacao presa`() {
+    fun `exportar sem emprego ativo avisa que nao ha CSV e nao deixa a exportacao presa`() {
         every { obterEmpregoAtivoUseCase.observar() } returns flowOf(null)
         val viewModel = criarViewModel()
         val (eventos, coleta) = coletarEventos(viewModel)
@@ -304,7 +304,11 @@ class HistoryActionTest {
         viewModel.executar(HistoryAction.Exportar)
         coleta.cancel()
 
-        assertTrue(eventos.isEmpty())
+        // Alterado de propósito (review do PR #100, item F): CSV nulo agora avisa o usuário.
+        assertEquals(
+            listOf<HistoryUiEvent>(HistoryUiEvent.MostrarMensagem("Não foi possível gerar o CSV neste momento.")),
+            eventos
+        )
         assertFalse(viewModel.uiState.value.isExporting)
         assertEquals(null, viewModel.uiState.value.csvParaExportar)
     }
@@ -342,7 +346,7 @@ class HistoryActionTest {
             IllegalStateException("falha de leitura")
         val viewModel = criarViewModel()
         assertEquals(
-            "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho.",
+            "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.",
             viewModel.uiState.value.erroCarga
         )
 

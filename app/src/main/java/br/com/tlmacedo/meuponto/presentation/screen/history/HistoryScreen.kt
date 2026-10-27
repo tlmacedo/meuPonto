@@ -58,13 +58,18 @@ fun HistoryScreen(
                     }
 
                     is HistoryUiEvent.CompartilharCsv -> {
-                        compartilharCsv(
-                            context = context,
-                            evento = evento,
-                            assunto = "Relatório de Ponto - " +
-                                viewModel.uiState.value.mesRhVisivel.descricaoFormatada
-                        )
-                        viewModel.limparCsvExportado()
+                        try {
+                            compartilharCsv(
+                                context = context,
+                                evento = evento,
+                                assunto = "Relatório de Ponto - " +
+                                    viewModel.uiState.value.mesRhVisivel.descricaoFormatada,
+                                onErro = { texto -> launch { snackbarHostState.showSnackbar(texto) } }
+                            )
+                        } finally {
+                            // Mesmo se o compartilhamento falhar, o CSV pendente não pode ficar no estado.
+                            viewModel.limparCsvExportado()
+                        }
                     }
 
                     is HistoryUiEvent.RolarParaData ->

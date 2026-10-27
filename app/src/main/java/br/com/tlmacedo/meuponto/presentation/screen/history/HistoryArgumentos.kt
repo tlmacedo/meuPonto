@@ -21,8 +21,8 @@ internal fun interpretarArgumentoFiltro(valor: String?): ArgumentoFiltroHistory?
     if (valor == null || valor == "{${MeuPontoDestinations.ARG_FILTRO}}") return null
     val filtro = try {
         FiltroHistorico.valueOf(valor)
-    } catch (e: Exception) {
-        Timber.e(e, "Filtro inválido recebido: $valor")
+    } catch (e: IllegalArgumentException) {
+        Timber.w(e, "Filtro inválido recebido: $valor")
         return null
     }
     return when (filtro) {
@@ -38,10 +38,16 @@ internal fun interpretarArgumentoFiltro(valor: String?): ArgumentoFiltroHistory?
  */
 @Suppress("UNUSED_PARAMETER")
 internal fun mensagemDeErroDeCarga(erro: Throwable): String =
-    "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho."
+    "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app."
 
 /** Texto fixo quando a exportação do CSV falha (a causa técnica vai só para o log). */
 internal const val MENSAGEM_ERRO_CSV = "Não foi possível gerar o CSV. Tente novamente."
+
+/** Texto fixo quando não há emprego ou janela que cubra o mês para gerar o CSV. */
+internal const val MENSAGEM_CSV_INDISPONIVEL = "Não foi possível gerar o CSV neste momento."
+
+/** Texto fixo quando gravar ou abrir o compartilhamento do CSV falha (a causa técnica vai só para o log). */
+internal const val MENSAGEM_ERRO_COMPARTILHAR_CSV = "Não foi possível compartilhar o CSV. Tente novamente."
 
 /** Texto fixo quando o feriado não pôde ser ativado/desativado (a causa técnica vai só para o log). */
 internal const val MENSAGEM_ERRO_FERIADO = "Não foi possível atualizar o feriado. Tente novamente."
