@@ -227,6 +227,20 @@ class HistoricoCapturaTest {
     @Test fun semEmprego_fonte2x() = capturar("sem_emprego", HistoricoFixtures.semEmprego(), HomeConfig.FONTE_GRANDE)
     @Test fun erro_telefone() = capturar("erro", HistoricoFixtures.erro(), HomeConfig.TELEFONE)
     @Test fun erro_escuro() = capturar("erro", HistoricoFixtures.erro(), HomeConfig.TELEFONE, "dark")
+    // Falha de carga com dias na tela (review do PR #100, item A): faixa de erro com "Tentar de novo".
+    @Test fun erroComRegistros_telefone() = capturar("erro_com_registros", HistoricoFixtures.erroComRegistros(), HomeConfig.TELEFONE)
+    @Test fun erroComRegistros_escuro() =
+        capturar("erro_com_registros", HistoricoFixtures.erroComRegistros(), HomeConfig.TELEFONE, "dark")
+    @Test fun erroComRegistros_fonte2x() =
+        capturar("erro_com_registros", HistoricoFixtures.erroComRegistros(), HomeConfig.FONTE_GRANDE)
+
+    @Test fun erroComRegistros_ofereceTentarDeNovoENaoAvisaMesSemPontos() {
+        val semPontos = HistoricoFixtures.erroComRegistros().let { it.copy(diasHistorico = it.diasHistorico.filter { d -> d.pontos.isEmpty() }) }
+        capturar("", semPontos, HomeConfig.TELEFONE, gravarImagem = false)
+        composeRule.onNodeWithText("Tentar de novo").assertExists()
+        composeRule.onNodeWithText("Toque num dia para registrar o ponto.").assertDoesNotExist()
+    }
+
     @Test fun rodapeFiltro_telefone() =
         capturar("rodape_filtro", HistoricoFixtures.listaFiltroEsgotado(), HomeConfig.TELEFONE, filtroEsgotado = true)
     @Test fun rodapeFiltro_fonte2x() =

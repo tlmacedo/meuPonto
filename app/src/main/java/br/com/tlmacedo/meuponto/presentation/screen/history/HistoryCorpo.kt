@@ -47,6 +47,7 @@ internal fun HistoryCorpo(
     onCarregarMesAnterior: () -> Unit,
     onCarregarProximoMes: () -> Unit,
     onCarregarMais: () -> Unit,
+    onTentarDeNovo: () -> Unit,
     onAbrirDia: (LocalDate) -> Unit,
     onAlternarFeriado: (Feriado) -> Unit,
     onEditarFeriado: (Long) -> Unit,
@@ -94,6 +95,10 @@ internal fun HistoryCorpo(
                     onAbrirDetalhes = onAbrirDetalhes
                 )
             }
+            // Falha ao ampliar a janela com dias já na tela: a lista fica como estava e o erro oferece retry.
+            if (uiState.erroCarga != null && uiState.hasRegistros) {
+                HistoryErroCargaParcial(mensagem = uiState.erroCarga, onTentarDeNovo = onTentarDeNovo)
+            }
             if (uiState.filtrosAtivos.isNotEmpty()) {
                 FiltroAtivoIndicator(
                     filtros = uiState.filtrosAtivos,
@@ -107,7 +112,7 @@ internal fun HistoryCorpo(
                     listState = listState,
                     chaveMaisAntiga = uiState.mesMaisAntigoCarregado.toString(),
                     chaveMaisRecente = uiState.mesMaisRecenteCarregado.toString(),
-                    carregando = uiState.carregandoJanela,
+                    carregando = uiState.pedidosAutomaticosPausados,
                     onDefinirDiaVisivel = onDefinirDiaVisivel,
                     onCarregarMesAnterior = onCarregarMesAnterior,
                     onCarregarProximoMes = onCarregarProximoMes
@@ -119,7 +124,7 @@ internal fun HistoryCorpo(
                     chaveMaisAntiga = registrosFiltrados.lastOrNull()?.data?.toString(),
                     chaveMaisRecente = registrosFiltrados.firstOrNull()?.data?.toString(),
                     maisAntigoNoTopo = false,
-                    carregando = uiState.carregandoJanela,
+                    carregando = uiState.pedidosAutomaticosPausados,
                     geracao = uiState.geracaoCarregarMais,
                     onLimiteAtingido = onFiltroEsgotado,
                     onDefinirDiaVisivel = onDefinirDiaVisivel,

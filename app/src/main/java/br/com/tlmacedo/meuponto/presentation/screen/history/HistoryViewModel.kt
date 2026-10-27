@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -77,6 +76,10 @@ class HistoryViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(HistoryUiState())
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
+    private val preferenciasObservador = HistoryPreferenciasObservador(
+        preferenciasRepository, viewModelScope, { transformar -> _uiState.update(transformar) }, { visualizacaoDefinidaPorArgumento }
+    )
+
     private val _uiEvent = Channel<HistoryUiEvent>(Channel.BUFFERED)
     val uiEvent: Flow<HistoryUiEvent> = _uiEvent.receiveAsFlow()
 
@@ -89,7 +92,7 @@ class HistoryViewModel @Inject constructor(
     private var visualizacaoDefinidaPorArgumento: Boolean = false
 
     init {
-        observarPreferenciaVisualizacaoHistorico()
+        preferenciasObservador.iniciar()
 
         // Aplica a visão ou o filtro inicial pedido pela navegação.
         when (val argumento = interpretarArgumentoFiltro(savedStateHandle.get<String>(MeuPontoDestinations.ARG_FILTRO))) {
@@ -107,39 +110,6 @@ class HistoryViewModel @Inject constructor(
             null -> Unit
         }
         carregarConfiguracaoEHistorico()
-        observarPreferenciasResumoPeriodo()
-    }
-
-    private fun observarPreferenciaVisualizacaoHistorico() {
-        viewModelScope.launch {
-            preferenciasRepository.observarHistoricoVisualizacaoCalendario().collect { calendario ->
-                if (!visualizacaoDefinidaPorArgumento) {
-                    _uiState.update { state ->
-                        state.copy(visualizacaoCalendario = calendario)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun observarPreferenciasResumoPeriodo() {
-        viewModelScope.launch {
-            combine(
-                preferenciasRepository.observarResumoPeriodoItensVisiveis(),
-                preferenciasRepository.observarResumoPeriodoOrdemItens(),
-                preferenciasRepository.observarDicaArrastarResumoVista()
-            ) { visibles, order, dicaVista ->
-                Triple(visibles, order, dicaVista)
-            }.collect { (keys, orderKeys, dicaVista) ->
-                _uiState.update {
-                    it.copy(
-                        resumoPeriodoItensVisiveis = itensResumoDasPreferencias(keys),
-                        resumoPeriodoOrdemItens = ordemResumoDasPreferencias(orderKeys),
-                        showResumoDragTip = !dicaVista
-                    )
-                }
-            }
-        }
     }
 
     fun dispensarDicaArrastarResumo() {
@@ -221,12 +191,16 @@ class HistoryViewModel @Inject constructor(
                 Timber.e(e, "Erro ao carregar configuração e histórico")
                 // Sem configuração lida, "Tentar de novo" precisa refazer este fluxo, não só a janela.
                 empregoIdAtual = null
-                _uiState.update {
-                    it.copy(errorMessage = mensagemDeErroDeCarga(e), isLoading = false, erroCarga = mensagemDeErroDeCarga(e))
-                }
-                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDeCarga(e)))
+                val mensagem = mensagemDeErroDeCarga(e)
+                publicarErroDeCarga(mensagem) { it.comErroDeCarga(mensagem) }
             }
         }
+    }
+
+    /** Único ponto que publica uma falha de carga: atualiza o estado e avisa o usuário pelo snackbar. */
+    private fun publicarErroDeCarga(mensagem: String, transformar: (HistoryUiState) -> HistoryUiState) {
+        _uiState.update(transformar)
+        _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagem))
     }
 
     /** Troca de emprego: cargas em voo são do emprego anterior e seus dados não podem ficar na tela. */
@@ -268,12 +242,8 @@ class HistoryViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar histórico")
                 // Falha encerra a carga em voo: sem isso a rolagem ficaria esperando para sempre.
-                _uiState.update {
-                    it.comErroDaJanela(
-                        mensagemDeErroDeCarga(e), estado.mesMaisAntigoCarregado, estado.mesMaisRecenteCarregado
-                    )
-                }
-                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDeCarga(e)))
+                val mensagem = mensagemDeErroDeCarga(e)
+                publicarErroDeCarga(mensagem) { it.comErroDaJanela(mensagem) }
             }
         }
     }
@@ -312,7 +282,8 @@ class HistoryViewModel @Inject constructor(
 
     fun carregarMesAnterior() {
         // No limite da admissão a rolagem para trás simplesmente para: nada é pedido ao banco.
-        if (!_uiState.value.podeVoltarMes) return
+        // Com falha de carga pendente a rolagem não repete o pedido sozinha: só "Tentar de novo".
+        if (!_uiState.value.podeVoltarMes || _uiState.value.erroCarga != null) return
         _uiState.update { it.copy(mesMaisAntigoCarregado = it.mesMaisAntigoCarregado.minusMonths(1)) }
         carregarJanela()
     }
@@ -320,7 +291,8 @@ class HistoryViewModel @Inject constructor(
     /** "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade e pede o mês anterior. */
     fun carregarMaisComFiltro() {
         if (!_uiState.value.podeVoltarMes) return
-        _uiState.update { it.copy(geracaoCarregarMais = it.geracaoCarregarMais + 1) }
+        // Ação explícita do usuário: libera o pedido mesmo depois de uma falha de carga.
+        _uiState.update { it.copy(geracaoCarregarMais = it.geracaoCarregarMais + 1, erroCarga = null) }
         carregarMesAnterior()
     }
 
@@ -331,7 +303,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     fun carregarProximoMes() {
-        if (!_uiState.value.podeAvancarMes) return
+        if (!_uiState.value.podeAvancarMes || _uiState.value.erroCarga != null) return
         _uiState.update { it.copy(mesMaisRecenteCarregado = it.mesMaisRecenteCarregado.plusMonths(1)) }
         carregarJanela()
     }

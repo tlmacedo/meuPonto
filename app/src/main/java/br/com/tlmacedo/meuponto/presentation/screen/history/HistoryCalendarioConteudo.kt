@@ -62,8 +62,9 @@ internal fun LazyListScope.itensCalendarioContinuo(
                 .semantics { heading() }
         )
 
-        // Mês já começado sem nenhum ponto: aviso no próprio bloco (a grade continua tocável).
-        if (mes <= YearMonth.now() && mes !in mesesComPontos) HistoryAvisoMesSemPontos(mes)
+        // Mês já começado sem nenhum ponto: aviso no próprio bloco (a grade continua tocável). Com falha
+        // de carga pendente "sem pontos" pode ser só ausência de dados: o aviso não vale.
+        if (uiState.erroCarga == null && mes <= YearMonth.now() && mes !in mesesComPontos) HistoryAvisoMesSemPontos(mes)
 
         // Sem períodos ativos: nenhum dia fica esmaecido, a rolagem é contínua entre os meses.
         CalendarView(

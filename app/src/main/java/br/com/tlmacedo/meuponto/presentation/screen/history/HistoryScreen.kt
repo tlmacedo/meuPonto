@@ -366,6 +366,7 @@ private fun HistoryContentEfetivo(
                 onCarregarMesAnterior = onCarregarMesAnterior,
                 onCarregarProximoMes = onCarregarProximoMes,
                 onCarregarMais = onCarregarMais,
+                onTentarDeNovo = onTentarDeNovo,
                 onAbrirDia = onAbrirDia,
                 onAlternarFeriado = onAlternarFeriado,
                 onEditarFeriado = onEditarFeriado,

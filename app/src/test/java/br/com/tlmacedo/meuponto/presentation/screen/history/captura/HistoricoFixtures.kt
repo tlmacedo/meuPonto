@@ -273,6 +273,11 @@ object HistoricoFixtures {
         erroCarga = "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho.",
     )
 
+    /** Falha ao ampliar a janela com dias já na tela (review do PR #100): faixa de erro com "Tentar de novo". */
+    fun erroComRegistros() = calendario().copy(
+        erroCarga = "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.",
+    )
+
     /** Lista filtrada por Feriados (1 dia) cuja rolagem bateu o limite: rodapé "Carregar mais" (Task 11b). */
     /** Chegou ao limite da admissão (05/10/2026): o mês anterior é o último carregável e mostra o aviso de início. */
     private fun noInicioDoHistorico(estado: HistoryUiState) = estado.copy(

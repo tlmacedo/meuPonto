@@ -44,4 +44,10 @@ class HistoryFiltroSemDiaTest {
         val calendario = semResultado.copy(visualizacaoCalendario = true)
         assertFalse(calendario.filtroSemDiaNaJanela(calendario.registrosFiltrados))
     }
+
+    @Test
+    fun `com falha de carga pendente nao diz que o filtro nao tem dia`() {
+        val comErro = semResultado.copy(erroCarga = "falhou")
+        assertFalse(comErro.filtroSemDiaNaJanela(comErro.registrosFiltrados))
+    }
 }

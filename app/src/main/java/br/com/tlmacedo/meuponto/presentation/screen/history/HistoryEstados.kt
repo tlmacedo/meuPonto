@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -65,6 +67,48 @@ internal fun HistoryEstadoErro(
     ) {
         Button(onClick = onTentarDeNovo) {
             Text("Tentar de novo")
+        }
+    }
+}
+
+/**
+ * Falha ao carregar mais meses com dias já na tela: faixa fixa acima da rolagem, com a mensagem e
+ * "Tentar de novo" (a rolagem não repete o pedido sozinha enquanto o erro estiver ali).
+ */
+@Composable
+internal fun HistoryErroCargaParcial(
+    mensagem: String,
+    onTentarDeNovo: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        // Mensagem em cima e ação embaixo: com fonte 2x a ação ao lado espremia o texto numa coluna fina.
+        Column(modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    imageVector = Icons.Outlined.CloudOff,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+                Text(
+                    text = mensagem,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 10.dp, end = 8.dp)
+                )
+            }
+            TextButton(onClick = onTentarDeNovo, modifier = Modifier.align(Alignment.End)) {
+                Text("Tentar de novo")
+            }
         }
     }
 }

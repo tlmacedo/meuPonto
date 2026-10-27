@@ -21,18 +21,36 @@ internal fun HistoryUiState.comDadosDaJanela(
     erroCarga = null
 )
 
-/** Falha encerra a carga em voo: sem marcar a janela como recebida a rolagem ficaria esperando para sempre. */
-internal fun HistoryUiState.comErroDaJanela(
-    mensagem: String,
-    antigo: YearMonth,
-    recente: YearMonth
-): HistoryUiState = copy(
+/** Estado depois de uma falha de carga: guarda a mensagem (tela de erro e snackbar) e encerra o carregando. */
+internal fun HistoryUiState.comErroDeCarga(mensagem: String): HistoryUiState = copy(
     errorMessage = mensagem,
     erroCarga = mensagem,
-    isLoading = false,
-    janelaRecebidaAntigo = antigo,
-    janelaRecebidaRecente = recente
+    isLoading = false
 )
+
+/**
+ * A rolagem não pede mais meses sozinha: há uma carga em voo ou uma falha pendente (só o usuário,
+ * com "Tentar de novo" ou "Carregar mais", retoma os pedidos).
+ */
+internal val HistoryUiState.pedidosAutomaticosPausados: Boolean
+    get() = carregandoJanela || erroCarga != null
+
+/**
+ * Falha ao carregar a janela pedida: desfaz a ampliação, voltando à última janela cujos dados
+ * chegaram (respeitando o limite da admissão), para não exibir meses sem dados como se estivessem
+ * vazios. Com a janela de volta ao que foi recebido a rolagem não fica esperando a carga que falhou;
+ * o [erroCarga] permanece e bloqueia novos pedidos automáticos até o usuário agir.
+ */
+internal fun HistoryUiState.comErroDaJanela(mensagem: String): HistoryUiState {
+    val antigo = maxOf(janelaRecebidaAntigo, mesMaisAntigoPermitido)
+    val recente = maxOf(janelaRecebidaRecente, antigo)
+    return comErroDeCarga(mensagem).copy(
+        mesMaisAntigoCarregado = antigo,
+        mesMaisRecenteCarregado = recente,
+        janelaRecebidaAntigo = antigo,
+        janelaRecebidaRecente = recente
+    )
+}
 
 /**
  * Aplica ao estado a admissão do [emprego] ativo: recalcula o limite da rolagem para trás e, se a
