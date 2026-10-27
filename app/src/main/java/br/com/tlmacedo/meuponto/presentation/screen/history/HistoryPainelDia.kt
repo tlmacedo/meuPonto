@@ -46,7 +46,8 @@ sealed interface AcaoDoDia {
 
 /**
  * Botões do painel do dia, em ordem fixa: corrigir ponto (se há pontos), editar feriado (só se
- * ativo), uma edição por ausência e, com o dia vazio, registrar. [data] cobre o dia que não está
+ * ativo), uma edição por ausência e, com o dia sem pontos, registrar (por último, ação secundária:
+ * trabalhar em feriado ou ausência é válido). [data] cobre o dia que não está
  * na janela carregada ([info] nulo); por padrão vem de [info].
  */
 fun acoesDoDia(
@@ -59,8 +60,9 @@ fun acoesDoDia(
         if (info != null && info.pontos.isNotEmpty()) add(AcaoDoDia.CorrigirPonto(info.data))
         if (feriado != null && feriado.ativo) add(AcaoDoDia.EditarFeriado(feriado.id))
         ausencias.forEach { add(AcaoDoDia.EditarAusencia(it.id)) }
+        if ((info == null || info.pontos.isEmpty()) && data != null) add(AcaoDoDia.Registrar(data))
     }
-    return if (acoes.isEmpty() && data != null) listOf(AcaoDoDia.Registrar(data)) else acoes
+    return acoes
 }
 
 private fun AcaoDoDia.rotulo(): String = when (this) {

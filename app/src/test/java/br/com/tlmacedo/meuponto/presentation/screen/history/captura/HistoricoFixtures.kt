@@ -248,6 +248,16 @@ object HistoricoFixtures {
         )
     }
 
+    /** Dia sem pontos com feriado ativo e ausência: editar feriado/ausência e, por último, registrar ponto. */
+    fun painelSemPontosComFeriadoEAusencia(): HistoryUiState {
+        val base = diaAusencia(6).resumoCompleto
+        val dia = InfoDiaHistorico(resumoCompleto = base.copy(feriado = diaFeriado(12).feriado))
+        return calendario().copy(
+            diasHistorico = mes().map { if (it.data == dia.data) dia else it },
+            diaAberto = dia.data,
+        )
+    }
+
     /** Sem emprego ativo (Task 11b): estado de orientação, sem cabeçalho nem FAB. */
     fun semEmprego() = base().copy(
         nomeEmprego = null,

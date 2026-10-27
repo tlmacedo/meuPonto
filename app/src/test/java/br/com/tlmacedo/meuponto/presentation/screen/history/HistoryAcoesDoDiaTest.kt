@@ -87,4 +87,42 @@ class HistoryAcoesDoDiaTest {
         val i = info(feriado = f)
         assertEquals(listOf(AcaoDoDia.CorrigirPonto(dia)), acoesDoDia(i, f, i.ausencias))
     }
+
+    @Test
+    fun `dia sem pontos com feriado ativo oferece editar feriado e registrar por ultimo`() {
+        val f = feriado(7L)
+        val i = info(comPontos = false, feriado = f)
+        assertEquals(listOf(AcaoDoDia.EditarFeriado(7L), AcaoDoDia.Registrar(dia)), acoesDoDia(i, f, i.ausencias))
+    }
+
+    @Test
+    fun `dia sem pontos com feriado e ausencias oferece registrar depois de todas as edicoes`() {
+        val f = feriado(7L)
+        val i = info(comPontos = false, feriado = f, ausencias = listOf(ausencia(11L), ausencia(12L)))
+        assertEquals(
+            listOf(
+                AcaoDoDia.EditarFeriado(7L),
+                AcaoDoDia.EditarAusencia(11L),
+                AcaoDoDia.EditarAusencia(12L),
+                AcaoDoDia.Registrar(dia),
+            ),
+            acoesDoDia(i, f, i.ausencias),
+        )
+    }
+
+    @Test
+    fun `dia sem pontos com feriado inativo oferece so registrar`() {
+        val f = feriado(7L, ativo = false)
+        val i = info(comPontos = false, feriado = f)
+        assertEquals(listOf(AcaoDoDia.Registrar(dia)), acoesDoDia(i, f, i.ausencias))
+    }
+
+    @Test
+    fun `dia com pontos e ausencia nao oferece registrar`() {
+        val i = info(ausencias = listOf(ausencia(11L)))
+        assertEquals(
+            listOf(AcaoDoDia.CorrigirPonto(dia), AcaoDoDia.EditarAusencia(11L)),
+            acoesDoDia(i, i.feriado, i.ausencias),
+        )
+    }
 }

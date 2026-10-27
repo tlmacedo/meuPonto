@@ -211,6 +211,9 @@ class HistoricoCapturaTest {
 
     @Test fun painelDiaAcoes_telefone() = capturar("painel_dia_acoes", HistoricoFixtures.painelComVariasAcoes(), HomeConfig.TELEFONE)
 
+    @Test fun painelDiaSemPontosEspecial_telefone() =
+        capturar("painel_dia_sem_pontos_especial", HistoricoFixtures.painelSemPontosComFeriadoEAusencia(), HomeConfig.TELEFONE)
+
     // Folha de filtros aberta (Onda 1B, Task 11a): capturas novas, sem alterar as existentes.
     @Test fun filtrosFolha_telefone() =
         capturar("filtros_folha", HistoricoFixtures.lista(), HomeConfig.TELEFONE, folhaFiltros = true)
