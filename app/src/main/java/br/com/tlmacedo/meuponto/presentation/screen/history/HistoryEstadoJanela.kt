@@ -88,6 +88,7 @@ internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate = LocalDate.now()): 
         saldoInicialPeriodo = 0,
         resumoPeriodo = ResumoPeriodo(),
         periodoDoResumo = null,
+        erroResumo = false,
         diaAberto = null,
         diaVisivel = hoje,
         mesMaisAntigoCarregado = inicial.mesMaisAntigoCarregado,

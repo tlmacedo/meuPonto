@@ -257,6 +257,8 @@ class HistoryViewModel @Inject constructor(
         val empregoId = empregoIdAtual ?: return
         val emprego = empregoAtual ?: return
         val mesRh = _uiState.value.mesRhVisivel
+        // Novo pedido (troca de mês, retry): o erro do pedido anterior não vale mais.
+        _uiState.update { it.copy(erroResumo = false) }
         resumoJob = viewModelScope.launch {
             try {
                 carga.observar(empregoId, emprego, configuracaoAtual, mesRh.dataInicio, mesRh.dataFim)
@@ -266,7 +268,8 @@ class HistoryViewModel @Inject constructor(
                             it.copy(
                                 saldoInicialPeriodo = dados.saldoInicial,
                                 resumoPeriodo = dados.resultado.resumoPeriodo,
-                                periodoDoResumo = mesRh
+                                periodoDoResumo = mesRh,
+                                erroResumo = false
                             )
                         }
                     }
@@ -274,7 +277,7 @@ class HistoryViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao calcular o resumo do mês de RH")
-                _uiState.update { it.copy(errorMessage = mensagemDeErroDoResumo(e)) }
+                _uiState.update { it.copy(errorMessage = mensagemDeErroDoResumo(e), erroResumo = true) }
                 _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDoResumo(e)))
             }
         }
@@ -295,6 +298,9 @@ class HistoryViewModel @Inject constructor(
         _uiState.update { it.copy(geracaoCarregarMais = it.geracaoCarregarMais + 1, erroCarga = null) }
         carregarMesAnterior()
     }
+
+    /** "Tentar de novo" do resumo do mês de RH. */
+    fun tentarResumoDeNovo() = carregarResumoMesRh()
 
     /** "Tentar de novo" do estado de erro: relê a janela ou, se nem o emprego chegou, a configuração. */
     fun tentarDeNovo() {
@@ -446,6 +452,7 @@ class HistoryViewModel @Inject constructor(
             is HistoryAction.AlternarFeriadoAtivo -> alternarFeriadoAtivo(action.feriado)
             HistoryAction.CarregarMais -> carregarMaisComFiltro()
             HistoryAction.TentarDeNovo -> tentarDeNovo()
+            HistoryAction.TentarResumoDeNovo -> tentarResumoDeNovo()
         }
     }
 }

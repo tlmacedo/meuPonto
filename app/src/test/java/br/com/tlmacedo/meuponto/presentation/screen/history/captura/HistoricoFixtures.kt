@@ -278,6 +278,12 @@ object HistoricoFixtures {
         erroCarga = "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.",
     )
 
+    /** Resumo do mês de RH visível falhou (review do PR #100, item B): o resumo ainda é de setembro. */
+    fun erroNoResumo() = calendario().copy(
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), 1),
+        erroResumo = true,
+    )
+
     /** Lista filtrada por Feriados (1 dia) cuja rolagem bateu o limite: rodapé "Carregar mais" (Task 11b). */
     /** Chegou ao limite da admissão (05/10/2026): o mês anterior é o último carregável e mostra o aviso de início. */
     private fun noInicioDoHistorico(estado: HistoryUiState) = estado.copy(

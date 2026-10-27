@@ -28,4 +28,6 @@ sealed interface HistoryAction {
     data class AlternarFeriadoAtivo(val feriado: Feriado) : HistoryAction
     data object CarregarMais : HistoryAction
     data object TentarDeNovo : HistoryAction
+    /** "Tentar de novo" do resumo do mês de RH (cabeçalho e folha de detalhes). */
+    data object TentarResumoDeNovo : HistoryAction
 }

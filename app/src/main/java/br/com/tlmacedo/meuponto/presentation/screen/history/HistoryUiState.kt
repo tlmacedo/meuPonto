@@ -380,7 +380,9 @@ val dataAdmissao: LocalDate? = null,
     /** Sobe a cada "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade. */
     val geracaoCarregarMais: Int = 0,
     /** Mês de RH a que [resumoPeriodo] se refere; difere de [mesRhVisivel] enquanto o novo resumo não chega. */
-    val periodoDoResumo: PeriodoHistorico? = null
+    val periodoDoResumo: PeriodoHistorico? = null,
+    /** O resumo do mês de RH visível falhou ao carregar: o cabeçalho oferece "Tentar de novo" em vez de "Atualizando…". */
+    val erroResumo: Boolean = false
 ) {
     val hasRegistros: Boolean get() = diasHistorico.isNotEmpty()
 

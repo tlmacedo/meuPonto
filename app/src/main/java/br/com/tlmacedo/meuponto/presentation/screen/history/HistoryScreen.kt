@@ -106,6 +106,7 @@ fun HistoryScreen(
         onAlternarFeriado = viewModel::alternarFeriadoAtivo,
         onCarregarMais = viewModel::carregarMaisComFiltro,
         onTentarDeNovo = viewModel::tentarDeNovo,
+        onTentarResumoDeNovo = viewModel::tentarResumoDeNovo,
         onDismissDragTip = viewModel::dispensarDicaArrastarResumo,
         rolagemSolicitada = rolagem,
         snackbarHostState = snackbarHostState
@@ -142,6 +143,7 @@ fun HistoryContent(
     onAlternarFeriado: (Feriado) -> Unit = {},
     onCarregarMais: () -> Unit = {},
     onTentarDeNovo: () -> Unit = {},
+    onTentarResumoDeNovo: () -> Unit = {},
     rolagemSolicitada: RolagemSolicitada? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** Abre a folha de detalhes do resumo já na composição (capturas de tela). */
@@ -186,6 +188,7 @@ fun HistoryContent(
         onAlternarFeriado = onAlternarFeriado,
         onCarregarMais = onCarregarMais,
         onTentarDeNovo = onTentarDeNovo,
+        onTentarResumoDeNovo = onTentarResumoDeNovo,
         modifier = modifier,
         rolagemSolicitada = rolagemSolicitada,
         snackbarHostState = snackbarHostState,
@@ -224,6 +227,7 @@ private fun HistoryContentEfetivo(
     onAlternarFeriado: (Feriado) -> Unit,
     onCarregarMais: () -> Unit,
     onTentarDeNovo: () -> Unit,
+    onTentarResumoDeNovo: () -> Unit,
     modifier: Modifier,
     rolagemSolicitada: RolagemSolicitada?,
     snackbarHostState: SnackbarHostState,
@@ -287,6 +291,7 @@ private fun HistoryContentEfetivo(
             onSaveItems = onSaveResumoPeriodoItems,
             onNavigateToGraficos = onNavigateToGraficos,
             onDismissDragTip = onDismissDragTip,
+            onTentarResumoDeNovo = onTentarResumoDeNovo,
             onFechar = { detalhesResumoAbertos = false }
         )
     }
@@ -367,6 +372,7 @@ private fun HistoryContentEfetivo(
                 onCarregarProximoMes = onCarregarProximoMes,
                 onCarregarMais = onCarregarMais,
                 onTentarDeNovo = onTentarDeNovo,
+                onTentarResumoDeNovo = onTentarResumoDeNovo,
                 onAbrirDia = onAbrirDia,
                 onAlternarFeriado = onAlternarFeriado,
                 onEditarFeriado = onEditarFeriado,

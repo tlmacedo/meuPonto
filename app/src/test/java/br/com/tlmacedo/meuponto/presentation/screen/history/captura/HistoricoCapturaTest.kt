@@ -241,6 +241,18 @@ class HistoricoCapturaTest {
         composeRule.onNodeWithText("Toque num dia para registrar o ponto.").assertDoesNotExist()
     }
 
+    // Falha no resumo do mês de RH (review do PR #100, item B): cabeçalho com erro e "Tentar de novo".
+    @Test fun erroResumo_telefone() = capturar("erro_resumo", HistoricoFixtures.erroNoResumo(), HomeConfig.TELEFONE)
+    @Test fun erroResumo_escuro() = capturar("erro_resumo", HistoricoFixtures.erroNoResumo(), HomeConfig.TELEFONE, "dark")
+    @Test fun erroResumo_fonte2x() = capturar("erro_resumo", HistoricoFixtures.erroNoResumo(), HomeConfig.FONTE_GRANDE)
+
+    @Test fun erroResumo_cabecalhoEFolhaOferecemTentarDeNovoEnaoDizemAtualizando() {
+        capturar("", HistoricoFixtures.erroNoResumo(), HomeConfig.TELEFONE, gravarImagem = false)
+        composeRule.onNodeWithText("Não foi possível carregar o resumo deste mês.").assertExists()
+        composeRule.onNodeWithText("Tentar de novo").assertExists()
+        composeRule.onNodeWithText("Atualizando o resumo deste mês…").assertDoesNotExist()
+    }
+
     @Test fun rodapeFiltro_telefone() =
         capturar("rodape_filtro", HistoricoFixtures.listaFiltroEsgotado(), HomeConfig.TELEFONE, filtroEsgotado = true)
     @Test fun rodapeFiltro_fonte2x() =

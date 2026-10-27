@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,7 +59,10 @@ internal fun HistoryResumoCabecalho(
     diasUteis: Int,
     totalDias: Int,
     onAbrirDetalhes: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** O resumo do mês falhou ao carregar: no lugar dos números, a mensagem e "Tentar de novo". */
+    erroResumo: Boolean = false,
+    onTentarResumoDeNovo: () -> Unit = {}
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val cores = MaterialTheme.colorScheme
@@ -127,6 +131,10 @@ internal fun HistoryResumoCabecalho(
                     )
                 )
             }
+            if (erroResumo && !numerosEmDia) {
+                HistoryResumoErro(onTentarDeNovo = onTentarResumoDeNovo)
+                return@Column
+            }
             // Lado a lado só quando os três valores cabem na largura com a fonte atual (a largura
             // necessária cresce com a escala da fonte); senão, uma linha por número.
             BoxWithConstraints {
@@ -146,6 +154,19 @@ internal fun HistoryResumoCabecalho(
                 }
             }
         }
+    }
+}
+
+/** Falha ao carregar o resumo do mês de RH: mensagem e ação, no cabeçalho e na folha de detalhes. */
+@Composable
+internal fun HistoryResumoErro(onTentarDeNovo: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "Não foi possível carregar o resumo deste mês.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error
+        )
+        TextButton(onClick = onTentarDeNovo, modifier = Modifier.align(Alignment.End)) { Text("Tentar de novo") }
     }
 }
 
@@ -206,7 +227,8 @@ internal fun HistoryResumoDetalhesFolha(
     onSaveItems: (Set<ResumoPeriodoCardItem>, List<ResumoPeriodoCardItem>) -> Unit,
     onNavigateToGraficos: () -> Unit,
     onDismissDragTip: () -> Unit,
-    onFechar: () -> Unit
+    onFechar: () -> Unit,
+    onTentarResumoDeNovo: () -> Unit = {}
 ) {
     val mesRh = uiState.mesRhVisivel
     ThemedModalBottomSheet(onDismissRequest = onFechar) {
@@ -237,6 +259,13 @@ internal fun HistoryResumoDetalhesFolha(
             }
             Spacer(Modifier.height(8.dp))
             // Resumo ainda de outro mês de RH (Ruling 10): nada de números sob o título do mês novo.
+            if (!uiState.resumoEmDia && uiState.erroResumo) {
+                HistoryResumoErro(
+                    onTentarDeNovo = onTentarResumoDeNovo,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                )
+                return@Column
+            }
             if (!uiState.resumoEmDia) {
                 Text(
                     text = "Atualizando o resumo deste mês…",
