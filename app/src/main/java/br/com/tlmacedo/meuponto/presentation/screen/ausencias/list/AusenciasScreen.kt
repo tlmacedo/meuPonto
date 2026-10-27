@@ -57,6 +57,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
+import br.com.tlmacedo.meuponto.presentation.screen.history.ESPACO_FIM_COM_FAB
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSummaryCard
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -275,7 +276,7 @@ fun AusenciasScreen(
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 80.dp)
+                            contentPadding = PaddingValues(bottom = ESPACO_FIM_COM_FAB)
                         ) {
                             itensCalendarioAusencias(
                                 meses = months,
@@ -309,7 +310,7 @@ fun AusenciasScreen(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = 8.dp,
-                                bottom = 88.dp // Espaço para o FAB
+                                bottom = ESPACO_FIM_COM_FAB
                             ),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {

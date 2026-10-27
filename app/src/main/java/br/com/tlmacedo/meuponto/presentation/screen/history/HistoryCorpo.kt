@@ -137,7 +137,7 @@ internal fun HistoryCorpo(
                 state = listState,
                 modifier = Modifier.weight(1f),
                 // Respiro no fim para o botão flutuante não cobrir a legenda nem o último dia.
-                contentPadding = PaddingValues(top = 4.dp, bottom = 88.dp)
+                contentPadding = PaddingValues(top = 4.dp, bottom = ESPACO_FIM_COM_FAB)
             ) {
                 when {
                     uiState.isLoading -> {

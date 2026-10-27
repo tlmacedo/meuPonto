@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 
 /** Opções do menu do botão flutuante (+). */
@@ -30,6 +31,12 @@ internal enum class OpcaoFabHistory(val rotulo: String, val icone: ImageVector) 
     NOVA_AUSENCIA("Nova Ausência", Icons.Default.History),
     NOVO_FERIADO("Novo Feriado", Icons.Default.Today)
 }
+
+/**
+ * Espaço reservado no fim de listas e calendários para o botão flutuante não cobrir o último item
+ * nem a legenda: FAB (56dp) + margem do Scaffold (16dp) + folga de 40dp para o item ficar tocável.
+ */
+internal val ESPACO_FIM_COM_FAB = 112.dp
 
 /** Botão flutuante com o menu de Nova Ausência / Novo Feriado. */
 @Composable
