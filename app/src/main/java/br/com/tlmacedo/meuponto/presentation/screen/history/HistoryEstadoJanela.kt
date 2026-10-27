@@ -40,10 +40,14 @@ internal fun HistoryUiState.comErroDaJanela(
  */
 internal fun HistoryUiState.comLimiteDoEmprego(emprego: Emprego, hoje: LocalDate = LocalDate.now()): HistoryUiState {
     val limite = mesMaisAntigoPermitido(emprego.dataInicioTrabalho, hoje)
+    // Janela inteira antes do limite (admissão alterada para depois da janela já saltada para o passado):
+    // reposiciona a janela no próprio limite, para nunca ficar invertida (antigo > recente).
+    val recente = maxOf(mesMaisRecenteCarregado, limite)
     return copy(
         dataAdmissao = emprego.dataInicioTrabalho,
         mesMaisAntigoPermitido = limite,
-        mesMaisAntigoCarregado = maxOf(mesMaisAntigoCarregado, limite)
+        mesMaisAntigoCarregado = maxOf(mesMaisAntigoCarregado, limite),
+        mesMaisRecenteCarregado = recente
     )
 }
 
