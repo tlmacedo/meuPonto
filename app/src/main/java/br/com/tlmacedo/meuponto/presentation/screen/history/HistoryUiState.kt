@@ -346,6 +346,10 @@ data class HistoryUiState(
     /** Janela cujos dados já chegaram; difere da pedida acima enquanto a carga está em voo. */
     val janelaRecebidaAntigo: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
     val janelaRecebidaRecente: YearMonth = YearMonth.now(),
+/** Mês mais antigo que a rolagem pode carregar (ver [mesMaisAntigoPermitido]); recalculado a cada emprego ativo. */
+val mesMaisAntigoPermitido: YearMonth = mesMaisAntigoPermitido(null, LocalDate.now()),
+/** Admissão do emprego ativo; só serve ao aviso de início do histórico. */
+val dataAdmissao: LocalDate? = null,
     /** Dia que está à vista na rolagem; define o mês de RH do cabeçalho. */
     val diaVisivel: LocalDate = LocalDate.now(),
     val diaInicioFechamento: Int = 1,
@@ -440,6 +444,10 @@ data class HistoryUiState(
     /** Só avança a janela até um ano à frente do mês atual. */
     val podeAvancarMes: Boolean
         get() = mesMaisRecenteCarregado < YearMonth.now().plusYears(LIMITE_FUTURO_ANOS)
+
+    /** Simétrico a [podeAvancarMes]: a janela não volta além do limite da admissão. */
+    val podeVoltarMes: Boolean
+        get() = mesMaisAntigoCarregado > mesMaisAntigoPermitido
 
     val usaPeriodoRHCustomizado: Boolean get() = diaInicioFechamento != 1
 

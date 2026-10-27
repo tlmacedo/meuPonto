@@ -61,6 +61,7 @@ class HistoryViewModelFeriadosTest {
     private val empregoFake = mockk<Emprego>(relaxed = true) {
         every { id } returns 1L
         every { nome } returns "Emprego Teste"
+        every { dataInicioTrabalho } returns null
     }
 
     @Before

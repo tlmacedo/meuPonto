@@ -17,9 +17,13 @@ internal data class JanelaMeses(val maisAntigo: YearMonth, val maisRecente: Year
 /**
  * Janela que passa a incluir [alvo]: se ele já está dentro, nada muda; se está a até
  * [LIMITE_SALTO_MESES] de uma ponta, a janela cresce até ele; mais longe que isso, ela vira uma
- * janela de 3 meses ao redor do alvo (limitada a [ultimoPermitido] no futuro), continua contígua.
+ * janela de 3 meses ao redor do alvo (limitada a [ultimoPermitido] no futuro e a [primeiroPermitido] no passado), continua contígua.
  */
-internal fun JanelaMeses.incluindo(alvo: YearMonth, ultimoPermitido: YearMonth): JanelaMeses {
+internal fun JanelaMeses.incluindo(
+    alvo: YearMonth,
+    ultimoPermitido: YearMonth,
+    primeiroPermitido: YearMonth? = null
+): JanelaMeses {
     val distancia = when {
         alvo < maisAntigo -> ChronoUnit.MONTHS.between(alvo, maisAntigo)
         alvo > maisRecente -> ChronoUnit.MONTHS.between(maisRecente, alvo)
@@ -29,6 +33,6 @@ internal fun JanelaMeses.incluindo(alvo: YearMonth, ultimoPermitido: YearMonth):
         distancia == 0L -> this
         distancia <= LIMITE_SALTO_MESES ->
             JanelaMeses(minOf(maisAntigo, alvo), maxOf(maisRecente, alvo))
-        else -> JanelaMeses(alvo.minusMonths(1), maxOf(alvo, minOf(alvo.plusMonths(1), ultimoPermitido)))
+        else -> JanelaMeses(maxOf(alvo.minusMonths(1), primeiroPermitido ?: alvo.minusMonths(1)), maxOf(alvo, minOf(alvo.plusMonths(1), ultimoPermitido)))
     }
 }

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.util.DateFormatters
+import java.time.LocalDate
 import java.time.YearMonth
 
 /** Sem emprego ativo: não há dias a mostrar; orienta onde cadastrar ou ativar um emprego. */
@@ -108,6 +109,23 @@ internal fun HistoryRodapeFiltroEsgotado(
         )
         TextButton(onClick = onCarregarMais) { Text("Carregar mais") }
     }
+}
+
+/**
+ * Aviso discreto de que a rolagem chegou ao começo do histórico (limite da admissão); no calendário
+ * fica acima do mês mais antigo e na lista, depois do dia mais antigo.
+ */
+@Composable
+internal fun HistoryInicioDoHistorico(admissao: LocalDate?, modifier: Modifier = Modifier) {
+    Text(
+        text = rotuloInicioHistorico(admissao),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    )
 }
 
 /** Molde dos estados de tela inteira: ícone, título, mensagem e ação opcional, centralizados. */

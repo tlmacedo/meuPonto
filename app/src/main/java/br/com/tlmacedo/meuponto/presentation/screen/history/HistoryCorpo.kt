@@ -60,7 +60,10 @@ internal fun HistoryCorpo(
         feriadosInativosNoPeriodo(uiState)
     }
     // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
-    val mostrarRodape = !uiState.visualizacaoCalendario && uiState.filtrosAtivos.isNotEmpty() && filtroEsgotado
+    // No limite da admissão não há mais o que carregar: o aviso de início do histórico toma o lugar do "Carregar mais".
+    val mostrarRodape = !uiState.visualizacaoCalendario && uiState.filtrosAtivos.isNotEmpty() && filtroEsgotado &&
+        uiState.podeVoltarMes
+    val noInicioDoHistorico = !uiState.podeVoltarMes
 
     val adaptive = LocalAdaptiveInfo.current
     // Tablet: o conteúdo fica centralizado com a largura de lista (720dp) e as células ficam mais
@@ -126,7 +129,8 @@ internal fun HistoryCorpo(
             ) { data ->
                 // Resumo e filtro ficam fora da lista: o índice do dia/mês é a própria posição.
                 if (uiState.visualizacaoCalendario) {
-                    uiState.mesesCarregados.indexOf(YearMonth.from(data))
+                    // O aviso de início do histórico ocupa o primeiro item do calendário.
+                    uiState.mesesCarregados.indexOf(YearMonth.from(data)).let { if (it >= 0 && noInicioDoHistorico) it + 1 else it }
                 } else {
                     // Lista em ordem decrescente: o primeiro dia que não é posterior a [data].
                     registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
@@ -146,8 +150,10 @@ internal fun HistoryCorpo(
                         }
                     }
 
-                    uiState.visualizacaoCalendario ->
+                    uiState.visualizacaoCalendario -> {
+                        if (noInicioDoHistorico) item(key = "inicio-historico") { HistoryInicioDoHistorico(uiState.dataAdmissao) }
                         itensCalendarioContinuo(uiState, diasPorData, mesesComPontos, proporcaoCelula, onDateClick = onAbrirDia)
+                    }
 
                     registrosFiltrados.isEmpty() -> {
                         item {
@@ -158,6 +164,7 @@ internal fun HistoryCorpo(
                             )
                         }
                         if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(uiState.mesMaisAntigoCarregado, onCarregarMais) }
+                        if (noInicioDoHistorico) item(key = "inicio-historico") { HistoryInicioDoHistorico(uiState.dataAdmissao) }
                     }
 
                     else -> {
@@ -180,6 +187,7 @@ internal fun HistoryCorpo(
                             }
                         }
                         if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(uiState.mesMaisAntigoCarregado, onCarregarMais) }
+                        if (noInicioDoHistorico) item(key = "inicio-historico") { HistoryInicioDoHistorico(uiState.dataAdmissao) }
                     }
                 }
             }

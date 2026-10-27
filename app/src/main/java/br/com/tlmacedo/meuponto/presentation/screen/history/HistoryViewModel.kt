@@ -203,7 +203,7 @@ class HistoryViewModel @Inject constructor(
                     val diaInicio = versaoVigente?.diaInicioFechamentoRH ?: 1
 
                     _uiState.update { state ->
-                        state.copy(
+                        state.comLimiteDoEmprego(emprego).copy(
                             nomeEmprego = emprego.nome,
                             apelidoEmprego = emprego.apelido,
                             logoEmprego = emprego.logo,
@@ -249,17 +249,8 @@ class HistoryViewModel @Inject constructor(
                     estado.mesMaisAntigoCarregado.atDay(1),
                     estado.mesMaisRecenteCarregado.atEndOfMonth()
                 ).collect { dados ->
-                    _uiState.update { state ->
-                        state.copy(
-                            diasHistorico = dados.resultado.diasHistorico,
-                            saldosAcumuladosPorDia = dados.resultado.saldosAcumulados,
-                            todasAusencias = dados.resultado.todasAusencias,
-                            todosFeriados = dados.resultado.todosFeriados,
-                            janelaRecebidaAntigo = estado.mesMaisAntigoCarregado,
-                            janelaRecebidaRecente = estado.mesMaisRecenteCarregado,
-                            isLoading = false,
-                            erroCarga = null
-                        )
+                    _uiState.update {
+                        it.comDadosDaJanela(dados, estado.mesMaisAntigoCarregado, estado.mesMaisRecenteCarregado)
                     }
                 }
             } catch (e: CancellationException) {
@@ -268,12 +259,8 @@ class HistoryViewModel @Inject constructor(
                 Timber.e(e, "Erro ao carregar histórico")
                 // Falha encerra a carga em voo: sem isso a rolagem ficaria esperando para sempre.
                 _uiState.update {
-                    it.copy(
-                        errorMessage = mensagemDeErroDeCarga(e),
-                        erroCarga = mensagemDeErroDeCarga(e),
-                        isLoading = false,
-                        janelaRecebidaAntigo = estado.mesMaisAntigoCarregado,
-                        janelaRecebidaRecente = estado.mesMaisRecenteCarregado
+                    it.comErroDaJanela(
+                        mensagemDeErroDeCarga(e), estado.mesMaisAntigoCarregado, estado.mesMaisRecenteCarregado
                     )
                 }
                 _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDeCarga(e)))
@@ -314,12 +301,15 @@ class HistoryViewModel @Inject constructor(
     }
 
     fun carregarMesAnterior() {
+        // No limite da admissão a rolagem para trás simplesmente para: nada é pedido ao banco.
+        if (!_uiState.value.podeVoltarMes) return
         _uiState.update { it.copy(mesMaisAntigoCarregado = it.mesMaisAntigoCarregado.minusMonths(1)) }
         carregarJanela()
     }
 
     /** "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade e pede o mês anterior. */
     fun carregarMaisComFiltro() {
+        if (!_uiState.value.podeVoltarMes) return
         _uiState.update { it.copy(geracaoCarregarMais = it.geracaoCarregarMais + 1) }
         carregarMesAnterior()
     }
@@ -352,10 +342,12 @@ class HistoryViewModel @Inject constructor(
     }
 
     /** Garante o mês de [dia] na janela, torna-o o dia visível e pede à tela para rolar até ele. */
-    private fun irParaDia(dia: LocalDate) {
+    private fun irParaDia(diaPedido: LocalDate) {
         val antes = _uiState.value
-        val janela = JanelaMeses(antes.mesMaisAntigoCarregado, antes.mesMaisRecenteCarregado)
-            .incluindo(YearMonth.from(dia), YearMonth.now().plusYears(LIMITE_FUTURO_ANOS))
+        val dia = antes.diaDentroDoLimite(diaPedido)
+        val janela = JanelaMeses(antes.mesMaisAntigoCarregado, antes.mesMaisRecenteCarregado).incluindo(
+            YearMonth.from(dia), YearMonth.now().plusYears(LIMITE_FUTURO_ANOS), antes.mesMaisAntigoPermitido
+        )
         _uiState.update {
             it.copy(
                 mesMaisAntigoCarregado = janela.maisAntigo,
