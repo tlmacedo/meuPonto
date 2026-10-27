@@ -11,15 +11,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
-import br.com.tlmacedo.meuponto.presentation.components.ads.AdsViewModel
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryContent
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryFilterBottomSheet
@@ -32,9 +29,6 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.captura.RelogioCongelad
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import com.github.takahirom.roborazzi.captureRoboImage
-import io.mockk.every
-import io.mockk.mockk
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -64,18 +58,7 @@ class HistoricoCapturaTest {
      * Este dono já traz um AdsViewModel falso no store; sem HasDefaultViewModelProviderFactory o
      * hiltViewModel() cai no store e devolve o falso. Anúncios ficam desligados em debug.
      */
-    private val donoSemHilt: ViewModelStoreOwner = object : ViewModelStoreOwner {
-        override val viewModelStore = ViewModelStore().also { store ->
-            val falso = mockk<AdsViewModel>(relaxed = true) {
-                every { podeExibirAnuncios } returns MutableStateFlow(false)
-            }
-            val fabrica = object : ViewModelProvider.Factory {
-                @Suppress("UNCHECKED_CAST")
-                override fun <T : ViewModel> create(modelClass: Class<T>): T = falso as T
-            }
-            ViewModelProvider(store, fabrica)[AdsViewModel::class.java]
-        }
-    }
+    private val donoSemHilt: ViewModelStoreOwner = donoDeViewModelsSemHilt()
 
     /**
      * Nome do arquivo: `<cenario>_<variação>`, onde a variação é o rótulo da configuração
@@ -89,7 +72,9 @@ class HistoricoCapturaTest {
         folhaFiltros: Boolean = false,
         detalhesResumo: Boolean = false,
         rolarAte: java.time.LocalDate? = null,
-        filtroEsgotado: Boolean = false
+        filtroEsgotado: Boolean = false,
+        // Falso nos testes que só inspecionam a árvore semântica (sem imagem de referência).
+        gravarImagem: Boolean = true
     ) {
         RuntimeEnvironment.setQualifiers(config.qualifiers)
         RuntimeEnvironment.setFontScale(config.fonte)
@@ -107,6 +92,7 @@ class HistoricoCapturaTest {
             }
         }
         // As folhas (filtros, detalhes do resumo) são janelas de diálogo: a captura é da janela delas.
+        if (!gravarImagem) return
         val alvo = if (folhaFiltros || detalhesResumo) composeRule.onNode(isDialog()) else composeRule.onRoot()
         alvo.captureRoboImage("$DIRETORIO/${cenario}_$variacao.png")
     }
@@ -242,6 +228,28 @@ class HistoricoCapturaTest {
         capturar("rodape_filtro", HistoricoFixtures.listaFiltroEsgotado(), HomeConfig.TELEFONE, filtroEsgotado = true)
     @Test fun rodapeFiltro_fonte2x() =
         capturar("rodape_filtro", HistoricoFixtures.listaFiltroEsgotado(), HomeConfig.FONTE_GRANDE, filtroEsgotado = true)
+
+    // Filtro sem nenhum dia na janela carregada (correção do code-review): rodapé "Carregar mais" e "Limpar filtros".
+    @Test fun filtroSemResultado_telefone() =
+        capturar("filtro_sem_resultado", HistoricoFixtures.listaFiltroSemResultado(), HomeConfig.TELEFONE)
+    @Test fun filtroSemResultado_escuro() =
+        capturar("filtro_sem_resultado", HistoricoFixtures.listaFiltroSemResultado(), HomeConfig.TELEFONE, "dark")
+    @Test fun filtroSemResultado_fonte2x() =
+        capturar("filtro_sem_resultado", HistoricoFixtures.listaFiltroSemResultado(), HomeConfig.FONTE_GRANDE)
+
+    @Test fun filtroSemResultado_ofereceCarregarMaisELimparFiltros() {
+        capturar("", HistoricoFixtures.listaFiltroSemResultado(), HomeConfig.TELEFONE, gravarImagem = false)
+        composeRule.onNodeWithText("Nenhum dia neste filtro nos meses carregados").assertExists()
+        composeRule.onNodeWithText("Carregar mais").assertExists()
+        composeRule.onNodeWithText("Limpar filtros").assertExists()
+    }
+
+    @Test fun filtroSemResultado_noLimiteDaAdmissaoNaoOfereceCarregarMais() {
+        val noLimite = HistoricoFixtures.listaFiltroSemResultado().let { it.copy(mesMaisAntigoPermitido = it.mesMaisAntigoCarregado) }
+        capturar("", noLimite, HomeConfig.TELEFONE, gravarImagem = false)
+        composeRule.onNodeWithText("Carregar mais").assertDoesNotExist()
+        composeRule.onNodeWithText("Limpar filtros").assertExists()
+    }
 
     companion object {
         const val DIRETORIO = "src/test/snapshots/historico"

@@ -185,6 +185,20 @@ class HistoryViewModelLimiteAdmissaoTest {
     }
 
     @Test
+    fun `carregarMaisComFiltro avanca a janela em um mes e reinicia a geracao`() {
+        val viewModel = criarViewModel(admissaoHa(12))
+        val antes = viewModel.uiState.value
+        assertTrue(antes.podeVoltarMes)
+
+        viewModel.carregarMaisComFiltro()
+        avancar()
+
+        val depois = viewModel.uiState.value
+        assertEquals(antes.mesMaisAntigoCarregado.minusMonths(1), depois.mesMaisAntigoCarregado)
+        assertEquals(antes.geracaoCarregarMais + 1, depois.geracaoCarregarMais)
+    }
+
+    @Test
     fun `trocar de emprego com outra admissao recalcula o limite`() {
         val primeira = admissaoHa(3)
         val viewModel = criarViewModel(primeira)

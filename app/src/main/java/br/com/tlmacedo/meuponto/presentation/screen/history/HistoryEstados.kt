@@ -90,7 +90,9 @@ internal fun HistoryAvisoMesSemPontos(mes: YearMonth, modifier: Modifier = Modif
 internal fun HistoryRodapeFiltroEsgotado(
     mesMaisAntigo: YearMonth,
     onCarregarMais: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Filtro sem nenhum dia na janela carregada (lista vazia): o texto não cita um mês-limite. */
+    semNenhumDia: Boolean = false
 ) {
     FlowRow(
         modifier = modifier
@@ -101,8 +103,12 @@ internal fun HistoryRodapeFiltroEsgotado(
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Nenhum dia anterior neste filtro até " +
-                mesMaisAntigo.atDay(1).format(DateFormatters.MES_ANO).replaceFirstChar { it.lowercase() },
+            text = if (semNenhumDia) {
+                "Nenhum dia neste filtro nos meses carregados"
+            } else {
+                "Nenhum dia anterior neste filtro até " +
+                    mesMaisAntigo.atDay(1).format(DateFormatters.MES_ANO).replaceFirstChar { it.lowercase() }
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

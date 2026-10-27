@@ -5,12 +5,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,8 +64,11 @@ internal fun HistoryCorpo(
     }
     // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
     // No limite da admissão não há mais o que carregar: o aviso de início do histórico toma o lugar do "Carregar mais".
-    val mostrarRodape = !uiState.visualizacaoCalendario && uiState.filtrosAtivos.isNotEmpty() && filtroEsgotado &&
-        uiState.podeVoltarMes
+    // Filtro que não casa nenhum dia da janela: sem pontas na lista a rolagem nunca pede carga, então o
+    // "Carregar mais" aparece de imediato (só por ação do usuário, sem carga automática em laço).
+    val filtroSemDia = uiState.filtroSemDiaNaJanela(registrosFiltrados)
+    val mostrarRodape = !uiState.visualizacaoCalendario && uiState.filtrosAtivos.isNotEmpty() &&
+        (filtroEsgotado || filtroSemDia) && uiState.podeVoltarMes
     val noInicioDoHistorico = !uiState.podeVoltarMes
 
     val adaptive = LocalAdaptiveInfo.current
@@ -163,7 +169,18 @@ internal fun HistoryCorpo(
                                 icon = Icons.Outlined.CalendarMonth
                             )
                         }
-                        if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(uiState.mesMaisAntigoCarregado, onCarregarMais) }
+                        if (uiState.filtrosAtivos.isNotEmpty()) {
+                            item(key = "limpar-filtros") {
+                                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                    TextButton(onClick = onLimparFiltros) { Text("Limpar filtros") }
+                                }
+                            }
+                        }
+                        if (mostrarRodape) {
+                            item(key = "rodape-filtro") {
+                                HistoryRodapeFiltroEsgotado(uiState.mesMaisAntigoCarregado, onCarregarMais, semNenhumDia = filtroSemDia)
+                            }
+                        }
                         if (noInicioDoHistorico) item(key = "inicio-historico") { HistoryInicioDoHistorico(uiState.dataAdmissao) }
                     }
 

@@ -282,5 +282,15 @@ object HistoricoFixtures {
 
     fun listaFiltroEsgotado() = lista().copy(filtrosAtivos = setOf(FiltroHistorico.FERIADOS))
 
+    /** Lista com filtro de Feriados que não casa nenhum dia da janela (sem o feriado do dia 12); há meses anteriores a carregar. */
+    fun listaFiltroSemResultado() = lista().copy(
+        filtrosAtivos = setOf(FiltroHistorico.FERIADOS),
+        diasHistorico = mes().filter { it.data.dayOfMonth != 12 },
+        mesMaisAntigoPermitido = YearMonth.of(2025, 1),
+        // Janela assentada (sem carga em voo): só o mês de outubro foi recebido.
+        janelaRecebidaAntigo = YearMonth.of(2026, 10),
+        janelaRecebidaRecente = YearMonth.of(2026, 10),
+    )
+
     fun carregando() = base().copy(diasHistorico = emptyList(), isLoading = true)
 }
