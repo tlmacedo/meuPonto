@@ -304,8 +304,8 @@ class HistoryViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao calcular o resumo do mês de RH")
-                _uiState.update { it.copy(errorMessage = mensagemDeErroDeCarga(e)) }
-                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDeCarga(e)))
+                _uiState.update { it.copy(errorMessage = mensagemDeErroDoResumo(e)) }
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDoResumo(e)))
             }
         }
     }
@@ -421,13 +421,8 @@ class HistoryViewModel @Inject constructor(
                 _uiEvent.trySend(HistoryUiEvent.CompartilharCsv(csv, nomeArquivo))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao exportar CSV")
-                _uiState.update {
-                    it.copy(
-                        errorMessage = "Erro ao gerar CSV: ${e.message}",
-                        isExporting = false
-                    )
-                }
-                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem("Erro ao gerar CSV: ${e.message}"))
+                _uiState.update { it.copy(errorMessage = MENSAGEM_ERRO_CSV, isExporting = false) }
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV))
             }
         }
     }

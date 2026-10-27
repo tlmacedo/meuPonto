@@ -333,7 +333,7 @@ class HistoryViewModelCaracterizacaoTest {
         viewModel.exportarParaCsv()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals("Erro ao gerar CSV: boom", viewModel.uiState.value.errorMessage)
+        assertEquals("Não foi possível gerar o CSV. Tente novamente.", viewModel.uiState.value.errorMessage)
         assertNull(viewModel.uiState.value.csvParaExportar)
         assertFalse(viewModel.uiState.value.isExporting)
     }

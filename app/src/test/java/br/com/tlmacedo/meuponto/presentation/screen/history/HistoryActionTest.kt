@@ -234,7 +234,9 @@ class HistoryActionTest {
         // Alterado de propósito na Task 11b (fix I3): o usuário vê texto fixo em pt-BR; o técnico vai só ao log.
         val esperado = "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho."
         assertTrue(eventos.contains(HistoryUiEvent.MostrarMensagem(esperado)))
-        assertEquals(esperado, viewModel.uiState.value.errorMessage)
+        // A falha também derruba o resumo do mês de RH, que grava o próprio texto em errorMessage.
+        assertEquals(esperado, viewModel.uiState.value.erroCarga)
+        assertTrue(eventos.contains(HistoryUiEvent.MostrarMensagem("Não foi possível carregar o resumo deste mês.")))
         assertFalse(eventos.any { it is HistoryUiEvent.MostrarMensagem && "falha de leitura" in it.texto })
         assertFalse(viewModel.uiState.value.isLoading)
     }
@@ -287,7 +289,7 @@ class HistoryActionTest {
         coleta.cancel()
 
         assertEquals(
-            listOf<HistoryUiEvent>(HistoryUiEvent.MostrarMensagem("Erro ao gerar CSV: boom")),
+            listOf<HistoryUiEvent>(HistoryUiEvent.MostrarMensagem("Não foi possível gerar o CSV. Tente novamente.")),
             eventos
         )
         assertFalse(viewModel.uiState.value.isExporting)

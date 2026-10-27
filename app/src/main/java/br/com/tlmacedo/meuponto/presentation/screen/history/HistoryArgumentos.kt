@@ -40,6 +40,17 @@ internal fun interpretarArgumentoFiltro(valor: String?): ArgumentoFiltroHistory?
 internal fun mensagemDeErroDeCarga(erro: Throwable): String =
     "Não foi possível carregar os seus dias. Seus registros continuam salvos no aparelho."
 
+/** Texto fixo quando a exportação do CSV falha (a causa técnica vai só para o log). */
+internal const val MENSAGEM_ERRO_CSV = "Não foi possível gerar o CSV. Tente novamente."
+
+/** Texto fixo quando o feriado não pôde ser ativado/desativado (a causa técnica vai só para o log). */
+internal const val MENSAGEM_ERRO_FERIADO = "Não foi possível atualizar o feriado. Tente novamente."
+
+/** Texto do erro ao calcular o resumo do mês de RH; a mensagem técnica da exceção vai só para o log. */
+@Suppress("UNUSED_PARAMETER")
+internal fun mensagemDeErroDoResumo(erro: Throwable): String =
+    "Não foi possível carregar o resumo deste mês."
+
 /** Itens do resumo salvos nas preferências (nomes); vazio ou inválido volta a "todos". */
 internal fun itensResumoDasPreferencias(chaves: Collection<String>): Set<ResumoPeriodoCardItem> =
     chaves.mapNotNull { chave -> ResumoPeriodoCardItem.entries.firstOrNull { it.name == chave } }

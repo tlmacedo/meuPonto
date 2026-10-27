@@ -230,4 +230,18 @@ class HistoryViewModelTrocaEmpregoTest {
         assertEquals(inicial, viewModel.uiState.value.mesMaisAntigoCarregado)
         assertEquals(YearMonth.now(), viewModel.uiState.value.mesMaisRecenteCarregado)
     }
+
+    @Test
+    fun `falha no resumo do mes de RH usa texto especifico sem a causa tecnica`() {
+        montagemDoEmprego(1L, null, 111)
+        val viewModel = criarViewModel(emprego(1L))
+        // A janela observa todos os feriados; só o resumo do mês de RH observa os ativos e falha.
+        every { feriadoRepository.observarTodosAtivos() } returns
+            kotlinx.coroutines.flow.flow { throw IllegalStateException("detalhe tecnico") }
+
+        viewModel.carregarHistorico()
+        avancar()
+
+        assertEquals("Não foi possível carregar o resumo deste mês.", viewModel.uiState.value.errorMessage)
+    }
 }

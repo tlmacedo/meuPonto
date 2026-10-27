@@ -57,7 +57,7 @@ internal class HistoryFeriadosGestor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Erro ao atualizar feriado")
-            "Erro ao atualizar: ${e.message}"
+            MENSAGEM_ERRO_FERIADO
         }
 }
 

@@ -33,6 +33,10 @@ internal fun JanelaMeses.incluindo(
         distancia == 0L -> this
         distancia <= LIMITE_SALTO_MESES ->
             JanelaMeses(minOf(maisAntigo, alvo), maxOf(maisRecente, alvo))
-        else -> JanelaMeses(maxOf(alvo.minusMonths(1), primeiroPermitido ?: alvo.minusMonths(1)), maxOf(alvo, minOf(alvo.plusMonths(1), ultimoPermitido)))
+        else -> {
+            val inicio = maxOf(alvo.minusMonths(1), primeiroPermitido ?: alvo.minusMonths(1))
+            val fim = maxOf(alvo, minOf(alvo.plusMonths(1), ultimoPermitido))
+            JanelaMeses(inicio, fim)
+        }
     }
 }

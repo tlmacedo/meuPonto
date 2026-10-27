@@ -161,6 +161,22 @@ class HistoryViewModelFeriadosTest {
     }
 
     @Test
+    fun `falha ao atualizar feriado mostra texto fixo sem a causa tecnica`() {
+        coEvery { feriadoRepository.atualizar(any()) } throws IllegalStateException("db trancado")
+        val viewModel = criarViewModel()
+        val feriado = Feriado(
+            id = 7L, nome = "Feriado Teste", tipo = TipoFeriado.NACIONAL,
+            diaMes = MonthDay.of(11, 15), ativo = true
+        )
+
+        val mensagens = coletarMensagens(viewModel) {
+            viewModel.onAction(HistoryAction.AlternarFeriadoAtivo(feriado))
+        }
+
+        assertEquals(listOf("Não foi possível atualizar o feriado. Tente novamente."), mensagens)
+    }
+
+    @Test
     fun `importarFeriadosNacionais sem conexao informa o usuario`() {
         coEvery { importarFeriadosNacionaisUseCase(forcarReimportacao = true) } returns
             ImportarFeriadosNacionaisUseCase.Resultado.SemConexao
