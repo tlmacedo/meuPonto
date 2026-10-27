@@ -135,9 +135,12 @@ internal fun HistoryPainelDia(
 @Composable
 private fun NumerosDoDia(info: InfoDiaHistorico) {
     // Dia futuro ainda não aconteceu: mostra a jornada prevista, não um saldo negativo de "falta".
+    // Sem jornada a prever (feriado, ausência, folga), não mostra número algum: o subtítulo já explica.
     if (info.resumoCompleto.isFuturo && info.pontos.isEmpty()) {
-        NumeroDoDia("Previsto", jornadaPrevistaDoDia(info).minutosParaDuracaoCompacta(),
-            MaterialTheme.colorScheme.onSurface, Modifier)
+        previstoDoPainel(info)?.let { previsto ->
+            NumeroDoDia("Previsto", previsto.minutosParaDuracaoCompacta(),
+                MaterialTheme.colorScheme.onSurface, Modifier)
+        }
         return
     }
     val numeros: @Composable (Modifier) -> Unit = { modificador ->
@@ -218,7 +221,13 @@ internal fun subtituloDoPainel(info: InfoDiaHistorico?): String {
         info == null -> "Sem registros neste dia"
         info.pontos.isNotEmpty() -> {
             val turnos = pluralizar(info.intervalos.size.coerceAtLeast(1), "turno", "turnos")
-            if (info.jornadaCompleta) "Jornada completa · $turnos" else "Em andamento · $turnos"
+            when {
+                info.jornadaCompleta -> "Jornada completa · $turnos"
+                // "Em andamento" só vale para hoje; dia passado incompleto sem inconsistência marcada
+                // fica com o texto neutro, sem afirmar nada além do que foi registrado.
+                info.resumoCompleto.isHoje -> "Em andamento · $turnos"
+                else -> "$turnos ${if (info.intervalos.size.coerceAtLeast(1) == 1) "registrado" else "registrados"}"
+            }
         }
         info.resumoCompleto.isFuturo -> "Dia futuro"
         else -> "Sem registros neste dia"
@@ -230,3 +239,13 @@ internal fun jornadaPrevistaDoDia(info: InfoDiaHistorico): Int =
     info.resumoCompleto.jornadaConsideradaMinutosCalculada
         ?: info.resumoCompleto.horarioDiaSemana?.cargaHorariaMinutos
         ?: info.resumoDia.jornadaPrevistaMinutos
+
+/**
+ * Jornada prevista a exibir no painel de um dia futuro sem pontos, ou nulo quando não há o que
+ * prever: dia com feriado, ausência ou folga semanal, ou jornada de 0 minuto.
+ */
+internal fun previstoDoPainel(info: InfoDiaHistorico): Int? {
+    if (!info.resumoCompleto.isFuturo || info.pontos.isNotEmpty()) return null
+    if (info.temFeriado || info.temAusencia || info.isFolgaSemanal) return null
+    return jornadaPrevistaDoDia(info).takeIf { it > 0 }
+}

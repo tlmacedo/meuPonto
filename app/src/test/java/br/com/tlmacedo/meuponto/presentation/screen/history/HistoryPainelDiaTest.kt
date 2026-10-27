@@ -9,10 +9,17 @@ import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
+import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,5 +105,94 @@ class HistoryPainelDiaTest {
         composeRule.onNode(hasText("Previsto") and hasAnyAncestor(isDialog())).assertExists()
         composeRule.onNodeWithText("-08h 00min", substring = true).assertDoesNotExist()
         composeRule.onNodeWithText("Saldo do dia").assertDoesNotExist()
+    }
+
+    private val hoje = LocalDate.now()
+
+    private fun ausenciaEm(data: LocalDate) = Ausencia(
+        id = 5L, empregoId = 1L, tipo = TipoAusencia.Ferias, dataInicio = data, dataFim = data
+    )
+
+    private fun feriadoEm(data: LocalDate) = Feriado(
+        id = 7L, nome = "Feriado teste", tipo = TipoFeriado.NACIONAL,
+        recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = data, anoReferencia = data.year
+    )
+
+    /** Dia com um único ponto (jornada incompleta, sem inconsistência marcada). */
+    private fun diaComUmPonto(data: LocalDate, ausencia: Ausencia? = null) = InfoDiaHistorico(
+        resumoCompleto = ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480),
+            pontos = listOf(ponto(data, LocalTime.of(8, 0))),
+            ausencias = listOfNotNull(ausencia),
+            horarioDiaSemana = horario(data),
+            jornadaConsideradaMinutosCalculada = 480
+        )
+    )
+
+    private fun diaFuturoCom(ausencia: Ausencia? = null, feriado: Feriado? = null, jornada: Int = 480) =
+        InfoDiaHistorico(
+            resumoCompleto = ResumoDiaCompleto(
+                data = futuro,
+                resumoDia = ResumoDia(data = futuro, jornadaPrevistaMinutos = jornada),
+                ausencias = listOfNotNull(ausencia),
+                feriado = feriado,
+                horarioDiaSemana = horario(futuro),
+                jornadaConsideradaMinutosCalculada = jornada
+            )
+        )
+
+    @Test
+    fun `hoje com pontos impares diz Em andamento`() {
+        assertEquals("Em andamento · 1 turno", subtituloDoPainel(diaComUmPonto(hoje)))
+    }
+
+    @Test
+    fun `dia futuro sem ausencia diz Dia futuro`() {
+        assertEquals("Dia futuro", subtituloDoPainel(diaUtilFuturo()))
+    }
+
+    @Test
+    fun `ausencia com pontos prevalece no subtitulo`() {
+        val info = diaComUmPonto(passado, ausenciaEm(passado))
+        assertEquals(info.descricaoCurta, subtituloDoPainel(info))
+        assertNotEquals("Em andamento · 1 turno", subtituloDoPainel(info))
+    }
+
+    @Test
+    fun `futuro com ausencia mostra a ausencia e nao Dia futuro`() {
+        val info = diaFuturoCom(ausencia = ausenciaEm(futuro))
+        assertEquals(info.descricaoCurta, subtituloDoPainel(info))
+        assertNotEquals("Dia futuro", subtituloDoPainel(info))
+    }
+
+    @Test
+    fun `dia passado incompleto sem inconsistencia usa texto neutro e nao Em andamento`() {
+        val subtitulo = subtituloDoPainel(diaComUmPonto(passado))
+        assertNotEquals("Em andamento · 1 turno", subtitulo)
+        assertEquals("1 turno registrado", subtitulo)
+    }
+
+    @Test
+    fun `previsto so existe no futuro util sem ausencia feriado e com valor positivo`() {
+        assertEquals(480, previstoDoPainel(diaUtilFuturo()))
+        assertNull(previstoDoPainel(diaFuturoCom(ausencia = ausenciaEm(futuro))))
+        assertNull(previstoDoPainel(diaFuturoCom(feriado = feriadoEm(futuro))))
+        assertNull(previstoDoPainel(diaFuturoCom(jornada = 0)))
+        assertNull(previstoDoPainel(diaUtilCompleto()))
+    }
+
+    @Test
+    fun `painel de futuro com feriado nao mostra Previsto 00h 00min`() {
+        val info = diaFuturoCom(feriado = feriadoEm(futuro), jornada = 0)
+        composeRule.setContent {
+            MeuPontoTheme {
+                HistoryPainelDia(futuro, info, saldoAcumulado = 0, acoes = emptyList(), onAcao = {}, onDismiss = {})
+            }
+        }
+
+        composeRule.onNodeWithText("Previsto").assertDoesNotExist()
+        composeRule.onAllNodes(hasText("Feriado teste", substring = true) and hasAnyAncestor(isDialog()))
+            .fetchSemanticsNodes().let { assertTrue("feriado ausente", it.isNotEmpty()) }
     }
 }
