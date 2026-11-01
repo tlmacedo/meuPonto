@@ -27,6 +27,7 @@ enum class Tom(val rotulo: String) {
 class Robo {
     private val instr = InstrumentationRegistry.getInstrumentation()
     val device: UiDevice = UiDevice.getInstance(instr)
+    val contexto get() = instr.context
     private val densidade = instr.context.resources.displayMetrics.density
     private val pastaTelas: File =
         (instr.context.getExternalFilesDir("telas") ?: instr.context.filesDir).apply { mkdirs() }
