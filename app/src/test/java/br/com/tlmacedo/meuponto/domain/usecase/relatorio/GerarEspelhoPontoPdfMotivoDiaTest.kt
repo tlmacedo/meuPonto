@@ -25,7 +25,8 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
         pontos: List<Ponto> = emptyList(),
         ausencias: List<Ausencia> = emptyList(),
         feriado: Feriado? = null,
-        tipoAusencia: TipoAusencia? = null
+        tipoAusencia: TipoAusencia? = null,
+        descricaoDiaEspecial: String? = null
     ) = ResumoDiaCompleto(
         data = data,
         resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = cargaMinutos),
@@ -33,6 +34,7 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
         ausencias = ausencias,
         feriado = feriado,
         tipoAusencia = tipoAusencia,
+        descricaoDiaEspecial = descricaoDiaEspecial,
         horarioDiaSemana = HorarioDiaSemana(
             empregoId = 1L,
             diaSemana = DiaSemana.SEGUNDA,
@@ -92,13 +94,41 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
     }
 
     @Test
-    fun `folga semanal tem prioridade sobre Sem registro`() {
-        // Tipo de classificacao DESCANSO (sem feriado/ferias no dia) com jornada de 480 min:
-        // o dia ainda e "util sem registro"; so a ordem do when faz o selo de folga vencer.
-        val folga = dia(480, tipoAusencia = TipoAusencia.Feriado.Oficial)
-        assertThat(folga.isSemRegistroEmDiaUtil).isTrue()
+    fun `falta injustificada mostra o proprio selo e nao Sem registro`() {
+        val ausencia = Ausencia(empregoId = 1L, tipo = TipoAusencia.Falta.Injustificada, dataInicio = data)
 
-        assertThat(motivoDiaEspelho(folga)).isEqualTo("FOLGA SEMANAL")
+        val resultado = motivoDiaEspelho(
+            dia(480, ausencias = listOf(ausencia), tipoAusencia = TipoAusencia.Falta.Injustificada)
+        )
+
+        assertThat(resultado).isEqualTo("FALTA INJUSTIFICADA")
+    }
+
+    @Test
+    fun `compensacao de banco sem ponto nao mostra Sem registro`() {
+        val ausencia = Ausencia(empregoId = 1L, tipo = TipoAusencia.CompensacaoBanco, dataInicio = data)
+
+        val resultado = motivoDiaEspelho(
+            dia(
+                480,
+                ausencias = listOf(ausencia),
+                tipoAusencia = TipoAusencia.CompensacaoBanco,
+                descricaoDiaEspecial = "Compensação de banco"
+            )
+        )
+
+        assertThat(resultado).isEqualTo("Compensação de banco")
+    }
+
+    @Test
+    fun `declaracao sem ponto nao mostra Sem registro`() {
+        val ausencia = Ausencia(empregoId = 1L, tipo = TipoAusencia.Declaracao, dataInicio = data)
+
+        val resultado = motivoDiaEspelho(
+            dia(480, ausencias = listOf(ausencia), tipoAusencia = TipoAusencia.Declaracao)
+        )
+
+        assertThat(resultado).isNotEqualTo("Sem registro")
     }
 
     private fun diaNaData(data: LocalDate) = ResumoDiaCompleto(

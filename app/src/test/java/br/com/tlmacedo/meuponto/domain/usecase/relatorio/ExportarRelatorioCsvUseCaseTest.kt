@@ -4,6 +4,8 @@ import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -122,5 +124,44 @@ class ExportarRelatorioCsvUseCaseTest {
         val csv = useCase(criarResumo(listOf(dia)))
 
         assertThat(csv).doesNotContain("Sem registro")
+    }
+
+    private fun criarDiaUtilComAusencia(tipo: TipoAusencia) = criarDiaUtil().copy(
+        ausencias = listOf(Ausencia(empregoId = 1L, tipo = tipo, dataInicio = segundaUtil)),
+        tipoAusencia = tipo,
+        descricaoDiaEspecial = tipo.descricao
+    )
+
+    @Test
+    fun `declaracao sem ponto nao sai como Sem registro`() {
+        val csv = useCase(criarResumo(listOf(criarDiaUtilComAusencia(TipoAusencia.Declaracao))))
+
+        assertThat(csv).doesNotContain("Sem registro")
+    }
+
+    @Test
+    fun `falta injustificada mantem a ocorrencia propria`() {
+        val csv = useCase(criarResumo(listOf(criarDiaUtilComAusencia(TipoAusencia.Falta.Injustificada))))
+
+        val linha = csv.lines().first { it.startsWith("03/08/2026") }
+        assertThat(linha).doesNotContain("Sem registro")
+        assertThat(linha).endsWith(";" + TipoAusencia.Falta.Injustificada.descricao)
+    }
+
+    @Test
+    fun `dia sem registro tem saldo do dia neutro`() {
+        val colunas = useCase(criarResumo(listOf(criarDiaUtil()))).lines()
+            .first { it.startsWith("03/08/2026") }.split(";")
+
+        // Colunas: ... Saldo do dia (8), Saldo banco (9), Ocorrência (10).
+        assertThat(colunas[8]).isEqualTo("+00h 00min")
+    }
+
+    @Test
+    fun `dia sem registro tem saldo de banco neutro`() {
+        val colunas = useCase(criarResumo(listOf(criarDiaUtil()))).lines()
+            .first { it.startsWith("03/08/2026") }.split(";")
+
+        assertThat(colunas[9]).isEqualTo("+00h 00min")
     }
 }
