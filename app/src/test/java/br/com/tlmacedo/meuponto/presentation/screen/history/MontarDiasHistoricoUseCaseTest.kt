@@ -2,6 +2,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import io.mockk.coEvery
 import io.mockk.every
@@ -216,6 +218,7 @@ class MontarDiasHistoricoUseCaseTest {
                 data = dataChamada,
                 resumoDia = ResumoDia(data = dataChamada),
                 pontos = if (dataChamada in saldos) listOf(pontoDoDia(dataChamada)) else emptyList(),
+                ausencias = secondArg<List<Ausencia>>(),
                 saldoDiaMinutosCalculado = saldos[dataChamada] ?: saldoCalculadoDiaVazio
             )
         }
@@ -355,6 +358,38 @@ class MontarDiasHistoricoUseCaseTest {
                 dias[0] to 130, dias[1] to 130, dias[2] to 130, dias[3] to 120,
                 dias[4] to 120, dias[5] to 120, dias[6] to 120
             ),
+            resultado.saldosAcumulados
+        )
+    }
+
+    @Test
+    fun `falta injustificada reduz o acumulado e dias vazios mantem o saldo`() = runTest {
+        val dias = (0L..3L).map { LocalDate.of(2026, 3, 2).plusDays(it) }
+        val falta = Ausencia(
+            empregoId = 1L,
+            tipo = TipoAusencia.Falta.Injustificada,
+            dataInicio = dias[1],
+            dataFim = dias[1]
+        )
+        estubarSaldoPorData(mapOf(dias[0] to 30, dias[1] to -480), saldoCalculadoDiaVazio = -480)
+
+        val resultado = useCase(
+            empregoId = 1L,
+            emprego = empregoFake(),
+            configuracaoEmprego = null,
+            dataInicio = dias.first(),
+            dataFim = dias.last(),
+            periodosSelecionados = listOf(PeriodoHistorico(dias.first(), dias.last())),
+            pontos = emptyList(),
+            ausencias = listOf(falta),
+            feriados = emptyList(),
+            ajustes = emptyList(),
+            saldoInicialPeriodo = 100
+        )
+
+        // 100 + 30 = 130; a falta debita 480 (-350); os dias vazios seguintes não mudam nada.
+        assertEquals(
+            mapOf(dias[0] to 130, dias[1] to -350, dias[2] to -350, dias[3] to -350),
             resultado.saldosAcumulados
         )
     }
