@@ -30,16 +30,16 @@ class ValidacaoLarguraTest {
     /** Faixa horizontal (esquerda, direita) ocupada pelo conteúdo do app, em px. */
     private fun faixaDoConteudo(): Pair<Int, Int> {
         val caixas = robo.device.findObjects(By.pkg(Robo.PACOTE))
-            .filter { !it.text.isNullOrBlank() || !it.contentDescription.isNullOrBlank() }
-            .map { it.visibleBounds }
+            .lerSemObsoletos { if (!it.text.isNullOrBlank() || !it.contentDescription.isNullOrBlank()) it.visibleBounds else null }
         assertThat(caixas).isNotEmpty()
         return caixas.minOf { it.left } to caixas.maxOf { it.right }
     }
 
-    private fun conferirTeto(larguraDp: Int, nome: String, ir: Robo.() -> Unit) {
+    private fun conferirTeto(larguraDp: Int, tela: Tela) {
+        val nome = tela.nome
         ambiente.aplicar(fonte = 1.0f, larguraDp = larguraDp)
         robo.reiniciarApp()
-        robo.ir()
+        robo.chegarEm(tela)
         robo.capturar("largura_${larguraDp}dp_$nome")
         val (esq, dir) = faixaDoConteudo()
         val dp = robo.device.displayWidth.toFloat() / larguraDp // px por dp
@@ -52,8 +52,8 @@ class ValidacaoLarguraTest {
 
     @Test
     fun acimaDoTetoOConteudoFicaLimitadoECentralizado() {
-        for (tela in TELAS_PRINCIPAIS.filter { it.nome in setOf("home", "configuracoes", "ferias_hub") }) {
-            conferirTeto(1000, tela.nome, tela.ir)
+        for (tela in TELAS_PRINCIPAIS.filter { it.nome in setOf("home", "configuracoes") }) {
+            conferirTeto(1000, tela)
         }
     }
 

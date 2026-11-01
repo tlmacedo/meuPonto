@@ -144,7 +144,16 @@ class Robo {
 
     fun aguardar(seletor: BySelector, tempoMs: Long = ESPERA_MS): UiObject2 =
         device.wait(Until.findObject(seletor), tempoMs)
-            ?: error("Elemento não encontrado: $seletor\n${resumoTela()}")
+            ?: run {
+                salvarEvidenciaDaFalha()
+                error("Elemento não encontrado: $seletor\n${resumoTela()}")
+            }
+
+    /** Guarda a tela e a hierarquia do momento da falha (a última falha sobrescreve a anterior). */
+    private fun salvarEvidenciaDaFalha() {
+        runCatching { device.takeScreenshot(File(pastaTelas, "falha.png")) }
+        runCatching { device.dumpWindowHierarchy(File(pastaTelas, "falha_hierarquia.xml")) }
+    }
 
     fun existe(seletor: BySelector, tempoMs: Long = 3_000): Boolean =
         device.wait(Until.hasObject(seletor), tempoMs) == true
@@ -172,7 +181,7 @@ class Robo {
     }
 
     private fun resumoTela(): String =
-        device.findObjects(By.pkg(PACOTE)).mapNotNull { it.text ?: it.contentDescription }.take(40).joinToString(" | ")
+        device.findObjects(By.pkg(PACOTE)).mapNotNull { runCatching { it.text ?: it.contentDescription }.getOrNull() }.take(40).joinToString(" | ")
 
     private fun distancia(a: Int, b: Int) =
         abs(Color.red(a) - Color.red(b)) + abs(Color.green(a) - Color.green(b)) + abs(Color.blue(a) - Color.blue(b))
