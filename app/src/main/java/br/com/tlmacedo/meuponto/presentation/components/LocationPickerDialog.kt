@@ -231,7 +231,7 @@ fun LocationPickerDialog(
                         ) {
                             localizacaoSelecionada?.let { loc ->
                                 Marker(
-                                    state = MarkerState(position = LatLng(loc.latitude, loc.longitude)),
+                                    state = remember(loc) { MarkerState(position = LatLng(loc.latitude, loc.longitude)) },
                                     title = "Local selecionado",
                                     snippet = loc.enderecoOuCoordenadas
                                 )

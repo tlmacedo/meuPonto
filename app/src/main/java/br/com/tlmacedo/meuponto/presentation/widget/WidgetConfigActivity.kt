@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -498,8 +499,7 @@ private fun PreviaWidget(
     corFim: Int,
     ajusteFonte: Int
 ) {
-    val context = LocalContext.current
-    val fontScale = context.resources.configuration.fontScale
+    val fontScale = LocalConfiguration.current.fontScale
     val fator = calcularFatorPreviewFonte(fontScale)
     val tituloSp = (11 * fator + ajusteFonte).coerceAtLeast(6f)
     val valorSp = faixaAutosizeValor(ajusteFonte).maxSp.toFloat()
