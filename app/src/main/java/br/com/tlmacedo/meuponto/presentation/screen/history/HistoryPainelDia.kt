@@ -170,8 +170,7 @@ private fun NumerosDoDia(info: InfoDiaHistorico) {
 
 /** Falso para dia útil passado sem ponto e sem ausência: o saldo do dia seria um "+00h00" sem significado. */
 internal fun mostrarSaldoDoPainel(info: InfoDiaHistorico): Boolean {
-    val resumo = info.resumoCompleto
-    return !(resumo.isSemRegistroEmDiaUtil && !resumo.isFuturo && !resumo.isHoje)
+    return !info.resumoCompleto.isSemRegistroPassadoEmDiaUtil
 }
 
 @Composable

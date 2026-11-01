@@ -95,4 +95,32 @@ class ExportarRelatorioCsvUseCaseTest {
 
         assertThat(csv).doesNotContain("Sem registro")
     }
+
+    private fun criarDiaUtilNaData(data: LocalDate) = ResumoDiaCompleto(
+        data = data,
+        resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480),
+        horarioDiaSemana = HorarioDiaSemana(
+            empregoId = 1L,
+            diaSemana = DiaSemana.fromJavaDayOfWeek(data.dayOfWeek),
+            cargaHorariaMinutos = 480
+        )
+    )
+
+    @Test
+    fun `dia util futuro sem registro nao sai como Sem registro`() {
+        val dia = criarDiaUtilNaData(LocalDate.now().plusDays(3))
+
+        val csv = useCase(criarResumo(listOf(dia)))
+
+        assertThat(csv).doesNotContain("Sem registro")
+    }
+
+    @Test
+    fun `hoje util sem ponto nao sai como Sem registro`() {
+        val dia = criarDiaUtilNaData(LocalDate.now())
+
+        val csv = useCase(criarResumo(listOf(dia)))
+
+        assertThat(csv).doesNotContain("Sem registro")
+    }
 }

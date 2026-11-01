@@ -100,4 +100,24 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
 
         assertThat(motivoDiaEspelho(folga)).isEqualTo("FOLGA SEMANAL")
     }
+
+    private fun diaNaData(data: LocalDate) = ResumoDiaCompleto(
+        data = data,
+        resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480),
+        horarioDiaSemana = HorarioDiaSemana(
+            empregoId = 1L,
+            diaSemana = DiaSemana.fromJavaDayOfWeek(data.dayOfWeek),
+            cargaHorariaMinutos = 480
+        )
+    )
+
+    @Test
+    fun `hoje util sem ponto nao mostra Sem registro`() {
+        assertThat(motivoDiaEspelho(diaNaData(LocalDate.now()))).isNotEqualTo("Sem registro")
+    }
+
+    @Test
+    fun `dia util futuro mostra o selo de dia futuro`() {
+        assertThat(motivoDiaEspelho(diaNaData(LocalDate.now().plusDays(3)))).isEqualTo("DIA FUTURO")
+    }
 }

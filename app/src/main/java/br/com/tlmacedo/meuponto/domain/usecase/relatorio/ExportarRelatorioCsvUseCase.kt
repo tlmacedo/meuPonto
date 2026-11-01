@@ -169,7 +169,7 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
         val consideradoTotal = dia.totalComputadoMinutos.minutosParaHoraMinuto()
         val saldo = dia.saldoDiaMinutos.minutosParaSaldoFormatado()
         val saldoBanco = saldoBancoMinutos.minutosParaSaldoFormatado()
-        val ocorrencia = if (dia.isSemRegistroEmDiaUtil) {
+        val ocorrencia = if (dia.isSemRegistroPassadoEmDiaUtil) {
             TEXTO_SEM_REGISTRO
         } else {
             dia.descricaoDiaEspecial ?: ""

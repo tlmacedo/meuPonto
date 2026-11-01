@@ -154,6 +154,14 @@ data class ResumoDiaCompleto(
     val isSemRegistroEmDiaUtil: Boolean
         get() = isSemRegistro && isDiaUtil
 
+    /**
+     * Dia útil sem ponto e sem ausência que já passou: a pendência só nasce no dia seguinte.
+     * Hoje sem ponto é neutro e dia futuro não é "sem registro". Predicado único usado pelo
+     * painel do histórico, pelo CSV e pelo espelho de ponto (PDF).
+     */
+    val isSemRegistroPassadoEmDiaUtil: Boolean
+        get() = isSemRegistroEmDiaUtil && !isFuturo && !isHoje
+
     val jornadaCompleta: Boolean
         get() = pontos.size >= 4
 

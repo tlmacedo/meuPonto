@@ -994,7 +994,7 @@ internal fun motivoDiaEspelho(dia: ResumoDiaCompleto): String? {
             "FERIADO ${feriado.nome}"
         }
         dia.isDescanso || dia.cargaHorariaEfetivaMinutos == 0 -> "FOLGA SEMANAL"
-        dia.isSemRegistroEmDiaUtil -> TEXTO_SEM_REGISTRO
+        dia.isSemRegistroPassadoEmDiaUtil -> TEXTO_SEM_REGISTRO
         else -> dia.descricaoDiaEspecial
     }
 }
