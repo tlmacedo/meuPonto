@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.EventoBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.FotoComprovante
+import br.com.tlmacedo.meuponto.domain.model.JustificativaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
@@ -35,7 +36,9 @@ data class ExportacaoDadosDto(
     val periodosAquisitivos: List<PeriodoAquisitivoExportDto> = emptyList(),
     val configuracoesFerias: List<ConfiguracaoFeriasExportDto> = emptyList(),
     // Documentos das férias: só metadados (sem binário e sem caminho interno)
-    val documentosFerias: List<DocumentoFeriasExportDto> = emptyList()
+    val documentosFerias: List<DocumentoFeriasExportDto> = emptyList(),
+    // Justificativas de dia sem ponto: opcional com padrão vazio para ler exportações antigas
+    val justificativasDia: List<JustificativaDiaExportDto> = emptyList()
 )
 
 @Serializable
@@ -140,6 +143,15 @@ data class DocumentoFeriasExportDto(
     val arquivoNome: String,
     val mimeType: String,
     val tamanhoBytes: Long,
+    val criadoEm: String
+)
+
+/** Justificativa de um dia útil sem ponto (o dia vale 0h em vez de falta). */
+@Serializable
+data class JustificativaDiaExportDto(
+    val empregoId: Long,
+    val data: String,
+    val motivo: String,
     val criadoEm: String
 )
 
@@ -365,5 +377,12 @@ fun DocumentoFerias.toExportDto() = DocumentoFeriasExportDto(
     arquivoNome = arquivoPath.substringAfterLast('/').substringAfterLast('\\'),
     mimeType = mimeType,
     tamanhoBytes = tamanhoBytes,
+    criadoEm = criadoEm.toString()
+)
+
+fun JustificativaDia.toExportDto() = JustificativaDiaExportDto(
+    empregoId = empregoId,
+    data = data.toString(),
+    motivo = motivo,
     criadoEm = criadoEm.toString()
 )

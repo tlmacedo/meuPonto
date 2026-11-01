@@ -1,0 +1,121 @@
+package br.com.tlmacedo.meuponto.data.repository
+
+import android.content.Context
+import androidx.room.Room
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_76_77
+import com.google.common.truth.Truth.assertThat
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * Prova a restauração de um backup completo feito na versão 76 do banco (sem a tabela
+ * `justificativas_dia`) em um app na versão 77: o `.db` v76 é zipado no formato do backup,
+ * importado por [BackupRepositoryImpl.importarBanco] e aberto pelo Room com a migração 76→77.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class BackupJustificativasDiaTest {
+
+    private lateinit var context: Context
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        MeuPontoDatabase::class.java,
+        emptyList(),
+        FrameworkSQLiteOpenHelperFactory()
+    )
+
+    private fun repo() = BackupRepositoryImpl(
+        context = context,
+        database = mockk(relaxed = true),
+        checkpointManager = mockk(relaxed = true),
+        preferencesDataStore = mockk(relaxed = true),
+        preferencesRepository = mockk(relaxed = true)
+    )
+
+    @Before
+    fun setup() {
+        context = ApplicationProvider.getApplicationContext()
+    }
+
+    @After
+    fun limpar() {
+        context.deleteDatabase(MeuPontoDatabase.DATABASE_NAME)
+        context.deleteDatabase("backup-v76-origem")
+    }
+
+    /** Cria um banco real na versão 76, com dados antigos, e devolve os bytes do arquivo `.db`. */
+    private fun bytesDeBancoV76(): ByteArray {
+        helper.createDatabase("backup-v76-origem", 76).use { db ->
+            db.execSQL(
+                "INSERT INTO empregos (id, nome, ativo, arquivado, ordem, criadoEm, atualizadoEm) " +
+                    "VALUES (1, 'Empresa antiga', 1, 0, 0, '2026-01-01T00:00:00', '2026-01-01T00:00:00')"
+            )
+            db.execSQL(
+                "INSERT INTO pontos (id, empregoId, dataHora, data, hora, horaConsiderada, isEditadoManualmente, " +
+                    "foto_origem, nsr_auto_filled, hora_auto_filled, data_auto_filled, origem_registro, criadoEm, atualizadoEm, " +
+                    "is_deleted, updated_at) VALUES (1, 1, '2026-10-01T08:00:00', '2026-10-01', '08:00:00', '08:00:00', 0, " +
+                    "0, 0, 0, 0, 'MANUAL', '2026-10-01T08:00:00', '2026-10-01T08:00:00', 0, 0)"
+            )
+        }
+        return context.getDatabasePath("backup-v76-origem").readBytes()
+    }
+
+    private fun zipDeBackup(banco: ByteArray): ByteArray {
+        val manifesto = "backup_type=meuponto_full_zip\nversion=1\n" +
+            "database=${MeuPontoDatabase.DATABASE_NAME}\n"
+        val out = ByteArrayOutputStream()
+        ZipOutputStream(out).use {
+            it.putNextEntry(ZipEntry("manifest/backup_manifest.txt")); it.write(manifesto.toByteArray()); it.closeEntry()
+            it.putNextEntry(ZipEntry("database/${MeuPontoDatabase.DATABASE_NAME}")); it.write(banco); it.closeEntry()
+        }
+        return out.toByteArray()
+    }
+
+    @Test
+    fun `backup v76 restaurado abre em 77 com justificativas_dia vazia e dados antigos intactos`() = runTest {
+        val zip = zipDeBackup(bytesDeBancoV76())
+        // Aparelho com banco atual (v77) qualquer, que o backup vai substituir
+        File(context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).path).apply { parentFile?.mkdirs() }
+
+        repo().importarBanco(ByteArrayInputStream(zip)).getOrThrow()
+
+        val room = Room.databaseBuilder(context, MeuPontoDatabase::class.java, MeuPontoDatabase.DATABASE_NAME)
+            .addMigrations(MIGRATION_76_77)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val sqlite = room.openHelper.writableDatabase
+            assertThat(sqlite.version).isEqualTo(77)
+            sqlite.query("SELECT COUNT(*) FROM justificativas_dia").use {
+                it.moveToFirst(); assertThat(it.getInt(0)).isEqualTo(0)
+            }
+            sqlite.query("SELECT nome FROM empregos WHERE id = 1").use {
+                assertThat(it.moveToFirst()).isTrue(); assertThat(it.getString(0)).isEqualTo("Empresa antiga")
+            }
+            sqlite.query("SELECT COUNT(*) FROM pontos").use {
+                it.moveToFirst(); assertThat(it.getInt(0)).isEqualTo(1)
+            }
+        } finally {
+            room.close()
+        }
+    }
+}

@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.privacidade
 
 import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.JustificativaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -18,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import com.google.common.truth.Truth.assertThat
@@ -46,6 +48,7 @@ class ExportarDadosUseCaseTest {
     private lateinit var periodoAquisitivoRepository: PeriodoAquisitivoRepository
     private lateinit var configuracaoFeriasRepository: ConfiguracaoFeriasRepository
     private lateinit var documentoFeriasRepository: DocumentoFeriasRepository
+    private lateinit var justificativaDiaRepository: JustificativaDiaRepository
     private lateinit var useCase: ExportarDadosUseCase
 
     @Before
@@ -60,6 +63,8 @@ class ExportarDadosUseCaseTest {
         periodoAquisitivoRepository = mockk()
         configuracaoFeriasRepository = mockk()
         documentoFeriasRepository = mockk()
+        justificativaDiaRepository = mockk()
+        coEvery { justificativaDiaRepository.listarTodas() } returns emptyList()
         coEvery { documentoFeriasRepository.listarTodos() } returns emptyList()
         coEvery { periodoAquisitivoRepository.listarTodos() } returns emptyList()
         coEvery { configuracaoFeriasRepository.listarTodas() } returns emptyList()
@@ -74,7 +79,8 @@ class ExportarDadosUseCaseTest {
             ajusteSaldoRepository,
             periodoAquisitivoRepository,
             configuracaoFeriasRepository,
-            documentoFeriasRepository
+            documentoFeriasRepository,
+            justificativaDiaRepository
         )
     }
 
@@ -235,6 +241,7 @@ class ExportarDadosUseCaseTest {
         assertThat(d.periodosAquisitivos).isEmpty()
         assertThat(d.configuracoesFerias).isEmpty()
         assertThat(d.documentosFerias).isEmpty()
+        assertThat(d.justificativasDia).isEmpty()
     }
 
     private fun prepararBasico() {
@@ -292,5 +299,39 @@ class ExportarDadosUseCaseTest {
 
         assertThat(texto).contains("\"documentosFerias\"")
         assertThat(Json.decodeFromString(ExportacaoDadosDto.serializer(), texto).documentosFerias).isEmpty()
+    }
+
+    @Test
+    fun `executar exporta as justificativas de dia com data e motivo`() = runTest {
+        prepararBasico()
+        coEvery { justificativaDiaRepository.listarTodas() } returns listOf(
+            JustificativaDia(
+                empregoId = 1, data = LocalDate.of(2026, 10, 5), motivo = "Consulta médica",
+                criadoEm = LocalDateTime.of(2026, 10, 18, 9, 0)
+            )
+        )
+
+        val stream = ByteArrayOutputStream()
+        assertThat(useCase.executar(stream).isSuccess).isTrue()
+        val texto = stream.toString(Charsets.UTF_8.name())
+        val d = Json.decodeFromString(ExportacaoDadosDto.serializer(), texto)
+
+        val j = d.justificativasDia.single()
+        assertThat(j.empregoId).isEqualTo(1L)
+        assertThat(j.data).isEqualTo("2026-10-05")
+        assertThat(j.motivo).isEqualTo("Consulta médica")
+        assertThat(j.criadoEm).isEqualTo("2026-10-18T09:00")
+    }
+
+    @Test
+    fun `executar sem justificativas exporta a lista vazia`() = runTest {
+        prepararBasico()
+
+        val stream = ByteArrayOutputStream()
+        assertThat(useCase.executar(stream).isSuccess).isTrue()
+        val texto = stream.toString(Charsets.UTF_8.name())
+
+        assertThat(texto).contains("\"justificativasDia\"")
+        assertThat(Json.decodeFromString(ExportacaoDadosDto.serializer(), texto).justificativasDia).isEmpty()
     }
 }

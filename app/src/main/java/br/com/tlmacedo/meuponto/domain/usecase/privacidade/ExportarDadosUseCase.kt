@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
@@ -28,7 +29,7 @@ import javax.inject.Inject
  * de linha, etc.) é escapado corretamente. Também cobre todas as entidades pessoais do app, não
  * só pontos e empregos: ausências, configurações por emprego, metadados de fotos/comprovantes,
  * eventos de banco de horas, ajustes de saldo manuais e, para férias, os ciclos
- * (períodos aquisitivos), a configuração por emprego e os metadados dos documentos anexados.
+ * (períodos aquisitivos), a configuração por emprego os metadados dos documentos anexados e as justificativas de dia sem ponto.
  */
 class ExportarDadosUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
@@ -40,7 +41,8 @@ class ExportarDadosUseCase @Inject constructor(
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val periodoAquisitivoRepository: PeriodoAquisitivoRepository,
     private val configuracaoFeriasRepository: ConfiguracaoFeriasRepository,
-    private val documentoFeriasRepository: DocumentoFeriasRepository
+    private val documentoFeriasRepository: DocumentoFeriasRepository,
+    private val justificativaDiaRepository: JustificativaDiaRepository
 ) {
     private val json = Json {
         prettyPrint = true
@@ -69,7 +71,8 @@ class ExportarDadosUseCase @Inject constructor(
                 .map { it.toExportDto() },
             periodosAquisitivos = periodoAquisitivoRepository.listarTodos().map { it.toExportDto() },
             configuracoesFerias = configuracaoFeriasRepository.listarTodas().map { it.toExportDto() },
-            documentosFerias = documentoFeriasRepository.listarTodos().map { it.toExportDto() }
+            documentosFerias = documentoFeriasRepository.listarTodos().map { it.toExportDto() },
+            justificativasDia = justificativaDiaRepository.listarTodas().map { it.toExportDto() }
         )
 
         val texto = json.encodeToString(ExportacaoDadosDto.serializer(), dto)
