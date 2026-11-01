@@ -182,8 +182,23 @@ class MontarDiasHistoricoUseCaseTest {
             every { id } returns 1L
         }
 
-    /** Estuba o branch sem jornada para devolver um resumo com o saldo definido por data. */
-    private fun estubarSaldoPorData(saldos: Map<LocalDate, Int>) {
+    /** Ponto mínimo, só para marcar que o dia tem registro (dia sem ponto e sem ausência tem saldo 0). */
+    private fun pontoDoDia(data: LocalDate) =
+        br.com.tlmacedo.meuponto.domain.model.Ponto(
+            empregoId = 1L,
+            dataHora = data.atTime(8, 0),
+            horaConsiderada = java.time.LocalTime.of(8, 0)
+        )
+
+    /**
+     * Estuba o branch sem jornada para devolver um resumo com o saldo definido por data.
+     * Datas do mapa recebem um ponto (dia com registro); as demais ficam sem ponto e sem
+     * ausência e trazem [saldoCalculadoDiaVazio], que o resumo deve ignorar (saldo 0).
+     */
+    private fun estubarSaldoPorData(
+        saldos: Map<LocalDate, Int>,
+        saldoCalculadoDiaVazio: Int = 0
+    ) {
         every {
             obterResumoDiaCompletoUseCase.invokeComDados(
                 data = any(),
@@ -200,7 +215,8 @@ class MontarDiasHistoricoUseCaseTest {
             ResumoDiaCompleto(
                 data = dataChamada,
                 resumoDia = ResumoDia(data = dataChamada),
-                saldoDiaMinutosCalculado = saldos[dataChamada] ?: 0
+                pontos = if (dataChamada in saldos) listOf(pontoDoDia(dataChamada)) else emptyList(),
+                saldoDiaMinutosCalculado = saldos[dataChamada] ?: saldoCalculadoDiaVazio
             )
         }
     }
@@ -306,5 +322,40 @@ class MontarDiasHistoricoUseCaseTest {
         )
 
         assertEquals(mapOf(f1 to 120, f2 to 120), resultado.saldosAcumulados)
+    }
+
+    @Test
+    fun `dias uteis sem registro nao alteram o saldo acumulado`() = runTest {
+        // Sete dias corridos passados (seg a dom); só d1 e d4 têm ponto.
+        val dias = (0L..6L).map { LocalDate.of(2026, 3, 2).plusDays(it) }
+        val d1 = dias[0]
+        val d4 = dias[3]
+        // Os cinco dias vazios chegam com -480 (jornada) do cálculo antigo: o resumo
+        // deve ignorá-los e o acumulado não pode ter nenhum débito de jornada.
+        estubarSaldoPorData(mapOf(d1 to 30, d4 to -10), saldoCalculadoDiaVazio = -480)
+
+        val resultado = useCase(
+            empregoId = 1L,
+            emprego = empregoFake(),
+            configuracaoEmprego = null,
+            dataInicio = dias.first(),
+            dataFim = dias.last(),
+            periodosSelecionados = listOf(PeriodoHistorico(dias.first(), dias.last())),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriados = emptyList(),
+            ajustes = emptyList(),
+            saldoInicialPeriodo = 100
+        )
+
+        // 100 + 30 - 10 = 120; dias vazios mantêm o saldo do dia anterior.
+        assertEquals(120, resultado.saldosAcumulados[dias.last()])
+        assertEquals(
+            mapOf(
+                dias[0] to 130, dias[1] to 130, dias[2] to 130, dias[3] to 120,
+                dias[4] to 120, dias[5] to 120, dias[6] to 120
+            ),
+            resultado.saldosAcumulados
+        )
     }
 }
