@@ -167,14 +167,73 @@ class ObterResumoDiaCompletoUseCaseTest {
     }
 
     @Test
-    fun `dia normal sem registro deve ter saldo negativo e sem ponto`() {
-        // invokeComDados calcula saldo aritmético puro: 0 trabalhado - 480 jornada = -480.
-        // O gate deveContabilizarSaldo de CalcularBancoHorasUseCase é quem decide ignorar o dia.
+    fun `dia util passado sem registro tem saldo zero e e sem registro`() {
+        // Regra de produto: dia sem ponto e sem ausência não gera horas nem falta
+        // automática; o saldo do dia é neutro (0), não o saldo aritmético (-480).
         val resultado = invocar()
 
         assertEquals(0, resultado.horasTrabalhadasMinutos)
-        assertEquals(-JORNADA_MINUTOS, resultado.saldoDiaMinutos)
+        assertEquals(0, resultado.saldoDiaMinutos)
+        assertTrue(resultado.isSemRegistro)
         assertFalse(resultado.temPontos)
+    }
+
+    @Test
+    fun `dia util passado sem registro com contexto de jornada e sem registro em dia util`() {
+        val resultado = useCase.invokeComDados(
+            data = DATA,
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS,
+            contextoJornadaDia = contextoJornada()
+        )
+
+        assertTrue(resultado.isSemRegistroEmDiaUtil)
+        assertEquals(0, resultado.saldoDiaMinutos)
+    }
+
+    @Test
+    fun `dia futuro sem registro tem saldo zero`() {
+        val resultado = useCase.invokeComDados(
+            data = LocalDate.now().plusDays(30),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS
+        )
+
+        assertEquals(0, resultado.saldoDiaMinutos)
+    }
+
+    @Test
+    fun `feriado sem ponto nao e sem registro em dia util`() {
+        val resultado = useCase.invokeComDados(
+            data = DATA,
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriados = listOf(mockk(relaxed = true)),
+            cargaHorariaBasePadrao = JORNADA_MINUTOS,
+            contextoJornadaDia = contextoJornada()
+        )
+
+        assertEquals(0, resultado.saldoDiaMinutos)
+        assertFalse(resultado.isSemRegistroEmDiaUtil)
+    }
+
+    @Test
+    fun `declaracao sem ponto nao e dia sem registro`() {
+        val declaracao = Ausencia.criarDeclaracao(
+            empregoId = 1L,
+            data = DATA,
+            horaInicio = LocalTime.of(10, 0),
+            duracaoDeclaracaoMinutos = 120,
+            duracaoAbonoMinutos = 120,
+            motivo = "Declaração médica"
+        )
+
+        val resultado = invocar(ausencias = listOf(declaracao))
+
+        assertFalse(resultado.isSemRegistro)
+        assertEquals(120 - JORNADA_MINUTOS, resultado.saldoDiaMinutos)
     }
 
     @Test

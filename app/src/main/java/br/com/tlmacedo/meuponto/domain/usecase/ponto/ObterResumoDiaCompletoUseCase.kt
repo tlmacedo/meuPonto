@@ -117,14 +117,12 @@ data class ResumoDiaCompleto(
         get() {
             /*
              * Regra de produto:
-             * o dia corrente sem nenhum ponto registrado ainda não deve entrar
-             * no cálculo de saldo. Antes da primeira batida, o usuário ainda não
-             * iniciou a jornada; portanto Home, Histórico, Pendências e alertas
-             * não devem exibir saldo negativo desse dia.
-             *
-             * Dias passados sem registro continuam sendo calculados normalmente.
+             * dia sem ponto e sem ausência não gera horas nem falta automática;
+             * o saldo do dia é 0. O app o trata como inconsistência a resolver
+             * (PR 2), e não como débito. Isso cobre também o dia corrente antes
+             * da primeira batida e dias futuros.
              */
-            if (isHojeSemPontoRegistrado) return 0
+            if (isSemRegistro) return 0
 
             return saldoDiaMinutosCalculado
                 ?: (minutosComputaveisJornada - cargaHorariaEfetivaMinutos)
@@ -147,6 +145,14 @@ data class ResumoDiaCompleto(
 
     val isHojeSemPontoRegistrado: Boolean
         get() = isHoje && pontos.isEmpty() && !isDiaEspecial
+
+    /** Dia sem nenhum ponto e sem nenhuma ausência (inclui declarações). */
+    val isSemRegistro: Boolean
+        get() = pontos.isEmpty() && ausencias.isEmpty()
+
+    /** Dia sem registro que deveria ter jornada (útil: sem feriado, férias e com carga prevista). */
+    val isSemRegistroEmDiaUtil: Boolean
+        get() = isSemRegistro && isDiaUtil
 
     val jornadaCompleta: Boolean
         get() = pontos.size >= 4
