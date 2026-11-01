@@ -20,7 +20,7 @@ import javax.inject.Inject
 /**
  * Monta, dia a dia, a lista de [InfoDiaHistorico] de um período — combinando pontos,
  * ausências, feriados e ajustes de saldo. Extraído do antigo método privado
- * `HistoryViewModel.processarDadosPeriodos` para ser reaproveitado pela tela Calendário.
+ * `HistoryViewModel.processarDadosPeriodos` para ser reaproveitado; o único consumidor atual é o Histórico.
  */
 class MontarDiasHistoricoUseCase @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,

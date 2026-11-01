@@ -268,6 +268,9 @@ android {
             all {
                 // Permite ao MockK interceptar java.time (congelar o relógio nas capturas).
                 it.jvmArgs("--add-opens=java.base/java.time=ALL-UNNAMED")
+                // A suíte (≈1.800 testes, com Robolectric/Roborazzi) estoura o heap padrão de
+                // 512 MB do worker de testes (OutOfMemoryError esporádico); 2 GB resolve.
+                it.maxHeapSize = "2g"
             }
         }
     }
@@ -457,8 +460,17 @@ val checkTokens by tasks.registering(Exec::class) {
     commandLine("bash", rootProject.file("tools/check_tokens.sh").absolutePath)
 }
 
+// Catraca de tamanho: barra arquivos .kt de presentation/ acima do limite fora da allowlist ou que cresçam.
+// Mesma ligação do checkTokens: só no `check`.
+val checkTamanhoArquivos by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Barra .kt de presentation/ acima do limite de linhas (tools/check_tamanho_arquivos.sh)."
+    commandLine("bash", rootProject.file("tools/check_tamanho_arquivos.sh").absolutePath)
+}
+
 tasks.named("check") {
     dependsOn(checkTokens)
+    dependsOn(checkTamanhoArquivos)
     dependsOn("verifyRoborazziDebug")
 }
 

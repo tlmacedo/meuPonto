@@ -1,0 +1,322 @@
+package br.com.tlmacedo.meuponto.presentation.screen.history.captura
+
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
+import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
+import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
+import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.history.ResumoPeriodo
+import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.YearMonth
+
+/**
+ * Estados fixos do Histórico para as capturas. Reutiliza a data do relógio congelado da Home
+ * ([HomeFixtures.DATA], segunda 12/10/2026): outubro/2026 com dias completos, incompleto,
+ * ausência, feriado (hoje) e dias futuros.
+ */
+object HistoricoFixtures {
+    private val HOJE: LocalDate = HomeFixtures.DATA
+    private val CRIADO_EM: LocalDateTime = HOJE.atStartOfDay()
+
+    private fun ponto(id: Long, data: LocalDate, hora: LocalTime) = Ponto(
+        id = id,
+        empregoId = 1L,
+        dataHora = data.atTime(hora),
+        horaConsiderada = hora,
+        criadoEm = CRIADO_EM,
+        atualizadoEm = CRIADO_EM,
+        updatedAt = 0L,
+    )
+
+    /**
+     * Horário de dia útil (8h), como o MontarDiasHistorico preenche no app. Sem ele todo dia vira
+     * "Folga semanal" (carga 0) e a descrição nunca é nula, o que escondeu a regressão do painel
+     * ("Sem registros neste dia" em dia útil com pontos; Task 11b, fix round 3).
+     */
+    private fun horarioUtil(data: LocalDate) = HorarioDiaSemana(
+        empregoId = 1L, diaSemana = DiaSemana.fromDayOfWeek(data.dayOfWeek), cargaHorariaMinutos = 480,
+    )
+
+    /** Dia com os quatro registros (entrada, saída/volta do almoço e saída): jornada completa. */
+    private fun diaCompleto(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        val horas = listOf(LocalTime.of(8, 0), LocalTime.of(12, 0), LocalTime.of(13, 0), LocalTime.of(17, 0))
+        val resumo = ResumoDia(
+            data = data, entrada = horas[0], saidaAlmoco = horas[1], voltaAlmoco = horas[2], saida = horas[3],
+            jornadaPrevistaMinutos = 480,
+        )
+        return InfoDiaHistorico(
+            resumoCompleto = ResumoDiaCompleto(
+                data = data,
+                resumoDia = resumo,
+                pontos = horas.mapIndexed { i, h -> ponto(dia * 10L + i, data, h) },
+                horarioDiaSemana = horarioUtil(data),
+            ),
+        )
+    }
+
+    /** Dia com apenas entrada e saída do almoço: jornada incompleta. */
+    private fun diaIncompleto(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        val horas = listOf(LocalTime.of(8, 5), LocalTime.of(12, 0))
+        val resumo = ResumoDia(
+            data = data, entrada = horas[0], saidaAlmoco = horas[1], jornadaPrevistaMinutos = 480,
+        )
+        return InfoDiaHistorico(
+            resumoCompleto = ResumoDiaCompleto(
+                data = data,
+                resumoDia = resumo,
+                pontos = horas.mapIndexed { i, h -> ponto(dia * 10L + i, data, h) },
+                horarioDiaSemana = horarioUtil(data),
+            ),
+        )
+    }
+
+    /**
+     * Dia completo (saldo zero) com divergência de integridade (comprovante ausente): acende a marca
+     * de pendência na grade, mas não entra nas "Pendências" do cabeçalho (Task 11b, fix round 2).
+     */
+    private fun diaComDivergencia(dia: Int): InfoDiaHistorico {
+        val completo = diaCompleto(dia)
+        return completo.copy(
+            pendenciaDia = PendenciaDia(
+                data = completo.data,
+                inconsistencias = listOf(InconsistenciaDetectada(Inconsistencia.COMPROVANTE_AUSENTE)),
+                quantidadePontos = 4,
+            )
+        )
+    }
+
+    private fun diaAusencia(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        val ausencia = Ausencia(
+            id = 20L, empregoId = 1L, tipo = TipoAusencia.Falta.Justificada,
+            dataInicio = data, dataFim = data, descricao = "Consulta médica",
+            criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        return InfoDiaHistorico(
+            resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480, tipoAusencia = ausencia.tipo),
+            ausencias = listOf(ausencia),
+        )
+    }
+
+    private fun diaFeriado(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        val feriado = Feriado(
+            id = 1L, nome = "Nossa Senhora Aparecida", tipo = TipoFeriado.NACIONAL,
+            recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = data, anoReferencia = data.year,
+            criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        return InfoDiaHistorico(resumoDia = ResumoDia(data = data), feriado = feriado)
+    }
+
+    private fun diaFuturo(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        return InfoDiaHistorico(
+            resumoCompleto = ResumoDiaCompleto(
+                data = data,
+                resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480),
+                horarioDiaSemana = horarioUtil(data),
+                jornadaConsideradaMinutosCalculada = 480,
+                saldoDiaMinutosCalculado = -480,
+            ),
+        )
+    }
+
+    private fun mes(): List<InfoDiaHistorico> = listOf(
+        diaCompleto(1), diaCompleto(2), diaIncompleto(5), diaAusencia(6), diaCompleto(7),
+        diaCompleto(8), diaComDivergencia(9), diaIncompleto(10), diaFeriado(12),
+        diaFuturo(13), diaFuturo(14), diaFuturo(15),
+    )
+
+    private fun base() = HistoryUiState(
+        // Resumo já carregado para o mês de RH de HOJE (outubro/2026, início no dia 1).
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), 1),
+        nomeEmprego = "SIDIA",
+        apelidoEmprego = "SIDIA",
+        diasHistorico = mes(),
+        // Janela com um só mês (outubro/2026), como o período único de antes.
+        mesMaisAntigoCarregado = YearMonth.of(2026, 10),
+        mesMaisRecenteCarregado = YearMonth.of(2026, 10),
+        diaVisivel = HOJE,
+        isLoading = false,
+        // Resumo recolhido por padrão: expandido ele ocupa a tela inteira e esconde calendário e lista.
+        resumoExpandido = false,
+        saldoInicialPeriodo = 90,
+        saldosAcumuladosPorDia = SALDOS_ACUMULADOS,
+        resumoPeriodo = RESUMO,
+    )
+
+    // Saldos acumulados do banco de horas (minutos) por dia com registro.
+    private val SALDOS_ACUMULADOS: Map<LocalDate, Int> = mapOf(
+        LocalDate.of(2026, 10, 1) to 90,
+        LocalDate.of(2026, 10, 2) to 90,
+        LocalDate.of(2026, 10, 5) to -90,
+        LocalDate.of(2026, 10, 6) to -90,
+        LocalDate.of(2026, 10, 7) to -90,
+        LocalDate.of(2026, 10, 8) to -90,
+        LocalDate.of(2026, 10, 9) to -90,
+        LocalDate.of(2026, 10, 10) to -330,
+    )
+
+    private val RESUMO = ResumoPeriodo(
+        totalMinutosTrabalhados = 3120,
+        saldoPeriodoMinutos = -420,
+        diasCompletos = 5,
+        diasIncompletos = 2,
+        // Dias 5 e 10 (incompletos, saldo negativo): os mesmos que a célula marca com o ponto de pendência.
+        diasComProblemas = 2,
+        diasUteis = 22,
+        totalHorasUteisMinutos = 22 * 480,
+        diasTrabalhados = 7,
+        diasAusenciaTotal = 1,
+        diasFaltaJustificada = 1,
+        diasFaltas = 1,
+        quantidadeFeriados = 1,
+        diasFeriado = 1,
+        nomesFeriados = listOf("Nossa Senhora Aparecida"),
+        totalMinutosTolerancia = 12,
+        totalDiasPeriodo = 31,
+    )
+
+    fun calendario() = base().copy(visualizacaoCalendario = true)
+
+    /** Mesma visão com o resumo do período expandido (como o app abre por padrão). */
+    fun comResumoExpandido(estado: HistoryUiState) = estado.copy(resumoExpandido = true)
+
+    fun lista() = base().copy(visualizacaoCalendario = false)
+
+    /**
+     * Calendário com janela de setembro a novembro, mês de RH a partir do dia 11 e o dia à vista em
+     * 15/11 (rolado para baixo): o cabeçalho fixo deve descrever 11/11 a 10/12, não setembro.
+     */
+    fun janelaRolada() = calendario().copy(
+        mesMaisAntigoCarregado = YearMonth.of(2026, 9),
+        mesMaisRecenteCarregado = YearMonth.of(2026, 11),
+        janelaRecebidaAntigo = YearMonth.of(2026, 9),
+        janelaRecebidaRecente = YearMonth.of(2026, 11),
+        diaInicioFechamento = 11,
+        diaVisivel = LocalDate.of(2026, 11, 15),
+        // Resumo do mês de RH à vista (11/11 a 10/12, ainda não começado): só a meta prevista.
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 11, 11), LocalDate.of(2026, 12, 10), 11),
+        resumoPeriodo = ResumoPeriodo(diasUteis = 21, totalHorasUteisMinutos = 21 * 480, totalDiasPeriodo = 30),
+    )
+
+    /** Lista só com o feriado do dia 12 (controle de ativar/desativar) e um feriado inativo no fim. */
+    fun listaComFeriados(): HistoryUiState {
+        val inativo = Feriado(
+            id = 2L, nome = "Dia de Finados (desativado)", tipo = TipoFeriado.NACIONAL,
+            recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = LocalDate.of(2026, 10, 20),
+            anoReferencia = 2026, ativo = false
+        )
+        return lista().copy(
+            diasHistorico = listOf(diaFeriado(12)),
+            todosFeriados = listOf(inativo),
+            resumoPeriodo = RESUMO.copy(quantidadeFeriados = 1)
+        )
+    }
+
+    fun vazio() = base().copy(diasHistorico = emptyList())
+
+    /**
+     * Painel do dia com várias ações (Task 11b): dia 12 com pontos, feriado e ausência, para mostrar
+     * "Corrigir ponto" em destaque e as edições como botões secundários.
+     */
+    fun painelComVariasAcoes(): HistoryUiState {
+        val base = diaCompleto(12).resumoCompleto
+        val dia = InfoDiaHistorico(
+            resumoCompleto = base.copy(feriado = diaFeriado(12).feriado, ausencias = diaAusencia(6).ausencias)
+        )
+        return calendario().copy(
+            diasHistorico = mes().map { if (it.data == dia.data) dia else it },
+            diaAberto = dia.data,
+        )
+    }
+
+    /** Dia sem pontos com feriado ativo e ausência: editar feriado/ausência e, por último, registrar ponto. */
+    fun painelSemPontosComFeriadoEAusencia(): HistoryUiState {
+        val base = diaAusencia(6).resumoCompleto
+        val dia = InfoDiaHistorico(resumoCompleto = base.copy(feriado = diaFeriado(12).feriado))
+        return calendario().copy(
+            diasHistorico = mes().map { if (it.data == dia.data) dia else it },
+            diaAberto = dia.data,
+        )
+    }
+
+    /** Sem emprego ativo (Task 11b): estado de orientação, sem cabeçalho nem FAB. */
+    fun semEmprego() = base().copy(
+        nomeEmprego = null,
+        apelidoEmprego = null,
+        diasHistorico = emptyList(),
+        resumoPeriodo = ResumoPeriodo(),
+        semEmprego = true,
+    )
+
+    /** Falha de carga sem dados na tela (Task 11b): estado de erro com "Tentar de novo". */
+    fun erro() = base().copy(
+        diasHistorico = emptyList(),
+        erroCarga = "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.",
+    )
+
+    /** Falha ao ampliar a janela com dias já na tela (review do PR #100): faixa de erro com "Tentar de novo". */
+    fun erroComRegistros() = calendario().copy(
+        erroCarga = "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.",
+    )
+
+    /** Resumo do mês de RH visível falhou (review do PR #100, item B): o resumo ainda é de setembro. */
+    fun erroNoResumo() = calendario().copy(
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30), 1),
+        erroResumo = true,
+    )
+
+    /** Lista filtrada por Feriados (1 dia) cuja rolagem bateu o limite: rodapé "Carregar mais" (Task 11b). */
+    /** Chegou ao limite da admissão (05/10/2026): o mês anterior é o último carregável e mostra o aviso de início. */
+    private fun noInicioDoHistorico(estado: HistoryUiState) = estado.copy(
+        mesMaisAntigoCarregado = YearMonth.of(2026, 9),
+        janelaRecebidaAntigo = YearMonth.of(2026, 9),
+        mesMaisAntigoPermitido = YearMonth.of(2026, 9),
+        dataAdmissao = LocalDate.of(2026, 10, 5)
+    )
+
+    fun calendarioInicioHistorico() = noInicioDoHistorico(calendario())
+
+    /** Poucos dias, para o aviso (no fim da lista) caber na tela da captura. */
+    fun listaInicioHistorico() = noInicioDoHistorico(lista()).let { it.copy(diasHistorico = it.diasHistorico.take(3)) }
+
+    /** Fonte grande cai na lista; poucos dias para o aviso do fim aparecer. */
+    fun calendarioInicioHistoricoFonteGrande() = listaInicioHistorico().copy(visualizacaoCalendario = true)
+
+    fun listaFiltroEsgotado() = lista().copy(filtrosAtivos = setOf(FiltroHistorico.FERIADOS))
+
+    /** Lista com filtro de Feriados que não casa nenhum dia da janela (sem o feriado do dia 12); há meses anteriores a carregar. */
+    fun listaFiltroSemResultado() = lista().copy(
+        filtrosAtivos = setOf(FiltroHistorico.FERIADOS),
+        diasHistorico = mes().filter { it.data.dayOfMonth != 12 },
+        mesMaisAntigoPermitido = YearMonth.of(2025, 1),
+        // Janela assentada (sem carga em voo): só o mês de outubro foi recebido.
+        janelaRecebidaAntigo = YearMonth.of(2026, 10),
+        janelaRecebidaRecente = YearMonth.of(2026, 10),
+    )
+
+    /** Filtro sem nenhum dia na janela e falha de carga ao mesmo tempo: só o banner de erro, sem "Nenhum resultado". */
+    fun listaFiltroSemResultadoComErro() = listaFiltroSemResultado().copy(
+        erroCarga = "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.",
+    )
+
+    fun carregando() = base().copy(diasHistorico = emptyList(), isLoading = true)
+}

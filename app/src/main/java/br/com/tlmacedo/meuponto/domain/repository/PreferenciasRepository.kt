@@ -403,7 +403,8 @@ interface PreferenciasRepository {
     fun observarHistoricoVisualizacaoCalendario(): Flow<Boolean>
 
     /**
-     * Preferência visual da tela Calendário (feriados/ausências/dias letivos unificados).
+     * Preferência visual da antiga tela Calendário (feriados/ausências/dias letivos unificados).
+     * Sem consumidor desde a Onda 1B; remover na limpeza (plano-correcoes C-03).
      *
      * true = lista, false = calendário.
      * O padrão é calendário, mesma convenção do Histórico.

@@ -70,7 +70,7 @@ import java.util.Locale
 fun AusenciaCard(
     ausencia: Ausencia,
     onEditar: () -> Unit,
-    // null oculta o item "Excluir ausência" do menu (ex.: tela Calendário, sem exclusão direta)
+    // null oculta o item "Excluir ausência" do menu (ex.: Histórico, sem exclusão direta)
     onExcluir: (() -> Unit)? = null,
     onVisualizarImagem: (() -> Unit)? = null,
     onAdicionarImagem: (() -> Unit)? = null,

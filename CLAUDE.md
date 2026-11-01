@@ -50,10 +50,12 @@ Sempre com JDK 21:
 ```bash
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home
 ./gradlew :app:compileDebugKotlin        # verificação rápida de compilação
-./gradlew :app:testDebugUnitTest         # suíte JVM (≈1.400–1.570 testes; esperado 0 falhas)
+./gradlew :app:testDebugUnitTest         # suíte JVM (≈1.800 testes; esperado 0 falhas)
 ./gradlew :app:assembleDebug
 ./gradlew :app:lintDebug
 tools/check_tokens.sh                    # catraca: barra novos Color(0x…) e RoundedCornerShape(N.dp) fora do tema
+tools/check_tamanho_arquivos.sh          # catraca: barra .kt de presentation/ acima de 500 linhas (LIMITE_LINHAS) fora da allowlist ou que cresçam; --gerar regrava
+tools/test_check_tamanho_arquivos.sh     # testa a catraca de tamanho em árvore sintética (LIMITE_LINHAS=5); sai 0 se tudo passar
 tools/ui_tests.sh [serial]               # UI Automator no aparelho; capturas em build/ui-tests-telas/
 tools/ui_tests_validacoes.sh [serial]   # validações pendentes no aparelho (fonte 2.0×, 360dp, teto 840dp, toque 48dp, jank de chamados); faz backup antes e restaura o aparelho depois
 tools/db_manage.sh                       # backup/restauração do banco (debug e release) via adb
@@ -65,6 +67,13 @@ tools/zerar_db_test.sh                   # zera o banco de testes
 
 ## Regras de trabalho (aprendidas)
 
+- **Correções indicadas pelo dono nunca se perdem nem entram sozinhas no PR corrente.** Toda correção ou ajuste que o dono
+  apontar (ex.: algo visto no aparelho) é registrada em `docs/superpowers/plans/plano-correcoes.md` (local) com ID,
+  descrição, origem, plano de destino e status (`Pendente` → `Implementada` → `Revisada` → `OK`), e, se for relevante,
+  numa issue do GitHub. Ela vai para o plano futuro compatível (o mais próximo em módulo/funcionalidade) ou, se não houver,
+  para o plano de correções, e é implementada assim que possível **entre um PR e outro**. Só vira `OK` depois de
+  implementada **e revisada**. Só entra no plano e no PR correntes se o dono pedir expressamente para fazer logo.
+  Correção que altera regra de cálculo passa por brainstorming → spec → plano antes de implementar.
 - **Aparelho do usuário = app do dia a dia com dados reais.** Nunca desinstalar nem rodar testes instrumentados
   sem backup antes; instalar sempre *por cima* (`adb install -r`). Fluxo seguro: force-stop → `adb exec-out run-as
   <pkg> tar -cf - databases files` → instalar → logcat → conferir `PRAGMA user_version`. Perfis extras (users 10/150)

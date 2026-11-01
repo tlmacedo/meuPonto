@@ -63,7 +63,7 @@ import java.util.Locale
 fun FeriadoCard(
     feriado: Feriado,
     onEditar: () -> Unit,
-    // null oculta o item "Excluir" do menu (ex.: tela Calendário, sem exclusão direta)
+    // null oculta o item "Excluir" do menu (ex.: Histórico, sem exclusão direta)
     onExcluir: (() -> Unit)? = null,
     onToggleAtivo: () -> Unit,
     onClick: () -> Unit,

@@ -37,16 +37,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.selection.toggleable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
+import br.com.tlmacedo.meuponto.presentation.components.MensagemErroAnunciada
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -161,7 +159,7 @@ fun AjustesFeriasContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        MensagemFalha(uiState.mensagem.takeIf { uiState.origemMensagem == OrigemMensagemAjustes.CICLOS })
+                        MensagemErroAnunciada(uiState.mensagem.takeIf { uiState.origemMensagem == OrigemMensagemAjustes.CICLOS })
                     }
                 }
 
@@ -251,7 +249,7 @@ private fun SecaoCorte(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            MensagemFalha(mensagem)
+            MensagemErroAnunciada(mensagem)
         }
     }
 }
@@ -364,13 +362,3 @@ private fun SecaoAvisosEmBreve() {
     }
 }
 
-@Composable
-private fun MensagemFalha(texto: String?) {
-    if (texto == null) return
-    Text(
-        text = texto,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    )
-}

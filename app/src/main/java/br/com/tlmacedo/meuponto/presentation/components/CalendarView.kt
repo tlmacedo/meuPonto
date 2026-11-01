@@ -1,11 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
-import androidx.compose.ui.graphics.compositeOver
-import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,12 +10,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,35 +23,32 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
-import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
-import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
-import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
-import br.com.tlmacedo.meuponto.presentation.theme.Error
-import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
-import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaMediumGray
-import br.com.tlmacedo.meuponto.presentation.theme.Success
-import br.com.tlmacedo.meuponto.presentation.theme.Warning
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
+/**
+ * Grade de um mês (semanas de domingo a sábado) usada pelo Histórico e pela tela de Ausências.
+ * Cada dia é um [CalendarDay]; com [highlightOnlySpecials] só feriados e ausências ganham conteúdo
+ * (realçados pela cor do tipo), sem horas nem saldo. A legenda é desenhada à parte por quem chama
+ * ([CalendarLegend] com o [ModoLegenda] da grade), salvo com [showLegend].
+ */
 @Composable
 fun CalendarView(
     yearMonth: YearMonth,
@@ -65,13 +58,12 @@ fun CalendarView(
     filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     showLegend: Boolean = false,
     highlightOnlySpecials: Boolean = false,
-    /**
-     * Quando true, mostra o emoji e o rótulo específicos do tipo do feriado
-     * (nacional, estadual, municipal, ponto facultativo, ponte) em vez do
-     * emoji genérico de feriado. Usado pela tela Calendário; o Histórico
-     * mantém o padrão (false) e seu visual não muda.
-     */
-    mostrarTipoFeriado: Boolean = false,
+    /** O que o toque no dia faz, lido pelo leitor de tela ("Abrir dia" no Histórico, "Nova ausência" em Ausências). */
+    rotuloAcao: String = "Abrir dia",
+    /** Dias indexados por data; quem desenha vários meses passa o mesmo mapa para não refazê-lo por mês. */
+    diasPorData: Map<LocalDate, InfoDiaHistorico>? = null,
+    /** Largura/altura de cada célula: 0.8 no telefone; mais larga em telas grandes. */
+    proporcaoCelula: Float = 0.8f,
     onDateClick: (LocalDate) -> Unit = {}
 ) {
     val firstDayOfMonth = yearMonth.atDay(1)
@@ -108,7 +100,8 @@ fun CalendarView(
             }
         }
 
-        val calendarDays = remember(yearMonth, diasHistorico) {
+        val porData = diasPorData ?: remember(diasHistorico) { diasHistorico.associateBy { it.data } }
+        val calendarDays = remember(yearMonth, porData) {
             val list = mutableListOf<CalendarDayData>()
 
             val prevMonth = yearMonth.minusMonths(1)
@@ -116,7 +109,7 @@ fun CalendarView(
 
             for (i in firstDayOfWeek - 1 downTo 0) {
                 val date = prevMonth.atDay(daysInPrevMonth - i)
-                val info = diasHistorico.find { it.data == date }
+                val info = porData[date]
                 list.add(CalendarDayData.OtherMonth(date, info))
             }
 
@@ -124,7 +117,7 @@ fun CalendarView(
 
             for (day in 1..daysInMonth) {
                 val date = yearMonth.atDay(day)
-                val info = diasHistorico.find { it.data == date }
+                val info = porData[date]
                 list.add(CalendarDayData.CurrentMonth(date, info))
             }
 
@@ -133,24 +126,22 @@ fun CalendarView(
 
             for (day in 1..remaining) {
                 val date = nextMonth.atDay(day)
-                val info = diasHistorico.find { it.data == date }
+                val info = porData[date]
                 list.add(CalendarDayData.OtherMonth(date, info))
             }
 
             list
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // Sem espaço entre os slots: o slot inteiro é o alvo de toque e o respiro é o recuo da célula.
+        Column {
             calendarDays.chunked(7).forEach { week ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                Row(modifier = Modifier.fillMaxWidth()) {
                     week.forEach { dayData ->
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .aspectRatio(0.8f)
+                                .aspectRatio(proporcaoCelula)
                         ) {
                             val info = dayData.info
 
@@ -222,7 +213,7 @@ fun CalendarView(
                                 isCurrentMonth = dayData is CalendarDayData.CurrentMonth,
                                 highlightOnlySpecials = highlightOnlySpecials,
                                 isSpecial = shouldHighlight,
-                                mostrarTipoFeriado = mostrarTipoFeriado,
+                                rotuloAcao = rotuloAcao,
                                 onClick = { onDateClick(dayData.date) }
                             )
                         }
@@ -233,7 +224,7 @@ fun CalendarView(
 
         if (showLegend) {
             Spacer(modifier = Modifier.height(16.dp))
-            CalendarLegend(mostrarTipoFeriado = mostrarTipoFeriado)
+            CalendarLegend(if (highlightOnlySpecials) ModoLegenda.SoEspeciais else ModoLegenda.Historico)
             // Respiro para o botão flutuante não cobrir a legenda ao rolar até o fim.
             Spacer(modifier = Modifier.height(72.dp))
         }
@@ -255,224 +246,92 @@ sealed class CalendarDayData {
     ) : CalendarDayData()
 }
 
+
+/** Qual grade a legenda descreve. */
+enum class ModoLegenda {
+    /** Histórico: hoje, pendência e saldo do dia (feriado/ausência já têm rótulo na célula). */
+    Historico,
+
+    /** Ausências (`highlightOnlySpecials`): só os tipos realçados por cor. */
+    SoEspeciais
+}
+
+/** Legenda das marcas reais da grade, sem emojis; cada [modo] lista só o que aquela grade mostra. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CalendarDay(
-    date: LocalDate,
-    infoDia: InfoDiaHistorico?,
-    isMuted: Boolean,
-    isCurrentMonth: Boolean,
-    highlightOnlySpecials: Boolean,
-    isSpecial: Boolean,
-    mostrarTipoFeriado: Boolean = false,
-    onClick: () -> Unit
-) {
-    val isToday = date == LocalDate.now()
-    val finalMuted = if (!isCurrentMonth) true else if (highlightOnlySpecials) false else isMuted
-    val contentAlpha = if (!isCurrentMonth) 0.15f else if (finalMuted) 0.3f else 1f
-
-    // Degraus tonais (sem sombra): o dia é uma superfície mais clara que o fundo da grade;
-    // fim de semana e dias esmaecidos ficam rebaixados. Destaques são compostos sobre a base opaca.
+fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico) {
     val cores = MaterialTheme.colorScheme
-    val base = cores.surfaceContainerHigh
-    val rebaixado = cores.surfaceContainerLow
-    val fimDeSemana = date.dayOfWeek == DayOfWeek.SATURDAY || date.dayOfWeek == DayOfWeek.SUNDAY
-    val backgroundColor = when {
-        !isCurrentMonth -> Color.Transparent
-        finalMuted -> rebaixado
-        isToday && !highlightOnlySpecials -> cores.primary.copy(alpha = 0.24f).compositeOver(base)
-        infoDia?.temFeriado == true -> PurpleFeriado.copy(alpha = 0.32f).compositeOver(base)
-        infoDia?.ausenciaPrincipal != null ->
-            getAbsenceColor(infoDia.ausenciaPrincipal!!).copy(alpha = 0.30f).compositeOver(base)
-        fimDeSemana && !highlightOnlySpecials -> cores.error.copy(alpha = 0.07f).compositeOver(rebaixado)
-        else -> base
-    }
-
-    val forma = RoundedCornerShape(10.dp)
-    val hoje = isToday && isCurrentMonth && !finalMuted && !highlightOnlySpecials
-    val corBorda = when {
-        hoje -> MaterialTheme.colorScheme.primary
-        isCurrentMonth -> MaterialTheme.colorScheme.outline.copy(alpha = if (finalMuted) 0.22f else 0.42f)
-        else -> Color.Transparent
-    }
-
-    // Grade densa: limita a escala de fonte para o conteúdo nunca vazar da célula.
-    val densidade = androidx.compose.ui.platform.LocalDensity.current
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(
-            densidade.density,
-            densidade.fontScale.coerceAtMost(1.15f)
-        )
+    FlowRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(forma)
-                .background(backgroundColor)
-                .border(if (hoje) 2.dp else 1.dp, corBorda, forma)
-                .clickable(enabled = isCurrentMonth, onClick = onClick, role = Role.Button)
-                .padding(horizontal = 4.dp, vertical = 3.dp)
-                .alpha(contentAlpha),
-            verticalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            // Faixa do topo: número do dia à esquerda, marcador de status à direita, sem se sobrepor ao conteúdo.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = date.dayOfMonth.toString(),
-                    fontSize = 12.sp,
-                    lineHeight = 14.sp,
-                    fontWeight = if (isToday && isCurrentMonth) FontWeight.ExtraBold else FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isCurrentMonth) 0.9f else 0.3f),
-                    modifier = Modifier.weight(1f)
-                )
-                if (isCurrentMonth && infoDia != null && (!highlightOnlySpecials || isSpecial)) {
-                    val emojiExibido = if (mostrarTipoFeriado && infoDia.feriado != null) {
-                        infoDia.feriado!!.tipo.emoji
-                    } else {
-                        infoDia.emoji
-                    }
-                    Text(text = emojiExibido, fontSize = 11.sp, lineHeight = 14.sp)
+        when (modo) {
+            ModoLegenda.Historico -> {
+                ItemLegenda("Hoje") {
+                    Box(
+                        Modifier
+                            .size(14.dp)
+                            .border(2.dp, cores.primary, MaterialTheme.shapes.extraSmall)
+                    )
+                }
+                // A marca acende também para divergência de integridade; o número do cabeçalho não.
+                ItemLegenda("Pendência ou divergência") {
+                    Box(
+                        Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(corDePendencia())
+                    )
+                }
+                ItemLegenda("Saldo do dia") {
+                    Text("+", style = MaterialTheme.typography.labelMedium, color = saldoColor(1))
+                    Text("/", style = MaterialTheme.typography.labelMedium, color = cores.onSurfaceVariant)
+                    Text("−", style = MaterialTheme.typography.labelMedium, color = saldoColor(-1))
                 }
             }
 
-            if (isCurrentMonth && infoDia != null && (!highlightOnlySpecials || isSpecial)) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    when {
-                        infoDia.pontos.isNotEmpty() && !highlightOnlySpecials -> {
-                            Text(
-                                text = infoDia.horasTrabalhadasFormatadas,
-                                style = MaterialTheme.typography.labelSmall.tabular(),
-                                fontSize = 11.sp,
-                                lineHeight = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = getStatusColor(infoDia.statusDia),
-                                maxLines = 1
-                            )
-                            if (infoDia.saldoDiaMinutos != 0) {
-                                Text(
-                                    text = infoDia.saldoDiaFormatado,
-                                    style = MaterialTheme.typography.labelSmall.tabular(),
-                                    fontSize = 9.sp,
-                                    lineHeight = 11.sp,
-                                    color = if (infoDia.saldoDiaMinutos > 0) Success else Error,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                        infoDia.ausenciaPrincipal != null -> {
-                            val principal = infoDia.ausenciaPrincipal!!
-                            Text(
-                                text = principal.tipo.descricao,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = getAbsenceColor(principal),
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        infoDia.temFeriado -> {
-                            Text(
-                                text = infoDia.feriado?.nome ?: "Feriado",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = PurpleFeriado,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (mostrarTipoFeriado) {
-                                infoDia.feriado?.tipo?.let { tipo ->
-                                    Text(
-                                        text = tipo.descricao,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 7.sp,
-                                        textAlign = TextAlign.Center,
-                                        lineHeight = 8.sp,
-                                        color = PurpleFeriado.copy(alpha = 0.75f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-
-                        infoDia.isDescanso && !highlightOnlySpecials -> {
-                            Text(
-                                text = "Descanso",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 9.sp,
-                                color = PurpleFeriado.copy(alpha = 0.9f),
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
+            ModoLegenda.SoEspeciais -> {
+                AmostraTipo("Feriado", MaterialTheme.appColors.purple)
+                AmostraTipo("Férias", corDoTipoDeAusencia(TipoAusencia.Ferias))
+                AmostraTipo("Atestado / falta just. / day-off", corDoTipoDeAusencia(TipoAusencia.Atestado))
+                AmostraTipo("Falta", corDoTipoDeAusencia(TipoAusencia.Falta.Injustificada))
+                AmostraTipo("Outras", corDoTipoDeAusencia(TipoAusencia.Folga))
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Amostra com o mesmo realce da célula (cor do tipo sobre a superfície do dia) e contorno. */
 @Composable
-fun CalendarLegend(mostrarTipoFeriado: Boolean = false) {
-    val itemFeriado = if (mostrarTipoFeriado) {
-        listOf(
-            LegendItem("Nacional", TipoFeriado.NACIONAL.emoji, PurpleFeriado),
-            LegendItem("Estadual", TipoFeriado.ESTADUAL.emoji, PurpleFeriado),
-            LegendItem("Municipal", TipoFeriado.MUNICIPAL.emoji, PurpleFeriado),
-            LegendItem("Facultativo", TipoFeriado.FACULTATIVO.emoji, PurpleFeriado),
-            LegendItem("Ponte", TipoFeriado.PONTE.emoji, PurpleFeriado)
+private fun AmostraTipo(rotulo: String, cor: Color) {
+    val cores = MaterialTheme.colorScheme
+    ItemLegenda(rotulo) {
+        Box(
+            Modifier
+                .size(14.dp)
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(cor.copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(cores.surfaceContainerHigh))
+                .border(1.dp, cor, MaterialTheme.shapes.extraSmall)
         )
-    } else {
-        listOf(LegendItem("Feriado", "🎉", PurpleFeriado))
     }
+}
 
-    val items = listOf(
-        LegendItem("Completo", "✅", Success),
-        LegendItem("Férias", "🏖️", Info)
-    ) + itemFeriado + listOf(
-        LegendItem("Descanso", "🛋️", PurpleFeriado),
-        LegendItem("Falta", "❌", Error),
-        LegendItem("F. Justificada", "📝", Warning)
-    )
-
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+@Composable
+private fun ItemLegenda(rotulo: String, marca: @Composable () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(horizontal = 8.dp)
     ) {
-        items.forEach { item ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            ) {
-                Text(text = item.emoji, fontSize = 12.sp)
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = item.label,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
+        marca()
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = rotulo,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -481,52 +340,6 @@ data class LegendItem(
     val emoji: String,
     val color: Color
 )
-
-private fun getStatusColor(status: StatusDiaResumo): Color {
-    return when (status) {
-        StatusDiaResumo.DESCANSO,
-        StatusDiaResumo.FOLGA -> PurpleFeriado
-
-        StatusDiaResumo.POSITIVO -> Success
-        StatusDiaResumo.NEUTRO -> Success
-        StatusDiaResumo.ABONADO -> Info
-        StatusDiaResumo.SEM_REGISTRO -> SidiaMediumGray
-        StatusDiaResumo.NEGATIVO -> Warning
-        StatusDiaResumo.FALTA -> Error
-
-        StatusDiaResumo.BLOQUEADO -> Error
-        StatusDiaResumo.PENDENTE_JUSTIFICATIVA -> Warning
-
-        StatusDiaResumo.COMPLETO,
-        StatusDiaResumo.INCOMPLETO,
-        StatusDiaResumo.EM_ANDAMENTO,
-        StatusDiaResumo.FUTURO,
-        StatusDiaResumo.COM_INFORMACOES,
-        StatusDiaResumo.DESCANSO_TRABALHADO -> SidiaMediumGray
-    }
-}
-
-private fun getAbsenceColor(ausencia: Ausencia): Color {
-    return when (ausencia.tipo) {
-        TipoAusencia.Ferias -> Info
-
-        TipoAusencia.Feriado.Oficial,
-        TipoAusencia.Feriado.DiaPonte,
-        TipoAusencia.Feriado.Facultativo -> PurpleFeriado
-
-        TipoAusencia.Atestado,
-        TipoAusencia.Falta.Justificada,
-        TipoAusencia.DayOff -> Warning
-
-        TipoAusencia.Falta.Injustificada -> Error
-
-        TipoAusencia.Declaracao,
-        TipoAusencia.Abono,
-        TipoAusencia.CompensacaoBanco,
-        TipoAusencia.Treinamento,
-        TipoAusencia.Folga -> Color.Gray
-    }
-}
 
 //@Preview(showBackground = true)
 @Composable

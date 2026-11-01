@@ -63,6 +63,8 @@ import br.com.tlmacedo.meuponto.domain.model.ferias.DescansoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
+import br.com.tlmacedo.meuponto.presentation.components.MensagemCentralComAcao
+import br.com.tlmacedo.meuponto.presentation.components.MensagemErroAnunciada
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
 import br.com.tlmacedo.meuponto.presentation.components.OutlinedNumberField
@@ -185,14 +187,14 @@ fun CicloFeriasContent(
                 CircularProgressIndicator()
             }
 
-            uiState.erro != null -> MensagemCentral(
+            uiState.erro != null -> MensagemCentralComAcao(
                 texto = uiState.erro,
                 acao = "Tentar de novo",
                 onAcao = onTentarNovamente,
                 horizontal = adaptive.screenHorizontalPadding
             )
 
-            ciclo == null -> MensagemCentral(
+            ciclo == null -> MensagemCentralComAcao(
                 texto = "Este ciclo de férias não foi encontrado.",
                 acao = "Voltar",
                 onAcao = onNavigateBack,
@@ -284,20 +286,6 @@ private fun DialogoConfirmarInicio(onConfirmar: () -> Unit, onCancelar: () -> Un
     )
 }
 
-@Composable
-private fun MensagemCentral(texto: String, acao: String, onAcao: () -> Unit, horizontal: androidx.compose.ui.unit.Dp) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(texto, style = MaterialTheme.typography.bodyMedium)
-        Button(onClick = onAcao) { Text(acao) }
-    }
-}
-
 // ───────────────────────── Resumo ─────────────────────────
 
 @Composable
@@ -360,7 +348,7 @@ private fun SecaoResumo(
                 else -> Unit
             }
 
-            MensagemValidacao(mensagem)
+            MensagemErroAnunciada(mensagem)
             // Ciclo ignorado não entra no saldo: ajustar faltas nele só geraria recusa.
             OutlinedButton(
                 onClick = { mostrarDialogo = true },
@@ -540,7 +528,7 @@ private fun SecaoAdicionarPeriodo(
     var mostrarSeletor by rememberSaveable { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MensagemValidacao(mensagem)
+        MensagemErroAnunciada(mensagem)
         Text(
             text = TEXTO_FRACIONAMENTO,
             style = MaterialTheme.typography.bodySmall,
@@ -598,7 +586,7 @@ private fun SecaoVenda(
             fontWeight = FontWeight.SemiBold
         )
 
-        MensagemValidacao(mensagem)
+        MensagemErroAnunciada(mensagem)
 
         if (ciclo.vendaInconsistente) {
             CartaoVendaInconsistente(
@@ -671,18 +659,6 @@ private fun SecaoVenda(
             }
         }
     }
-}
-
-/** Mensagem de validação da seção, anunciada pelo leitor de tela (região ao vivo). */
-@Composable
-private fun MensagemValidacao(texto: String?) {
-    if (texto == null) return
-    Text(
-        text = texto,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-    )
 }
 
 private fun CicloFeriasUiState.mensagemPara(origem: OrigemMensagem): String? =

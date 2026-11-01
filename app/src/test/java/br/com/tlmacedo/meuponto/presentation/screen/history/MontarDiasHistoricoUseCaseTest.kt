@@ -171,4 +171,140 @@ class MontarDiasHistoricoUseCaseTest {
         assertEquals(1, resultado.todasAusencias.size)
         assertTrue(resultado.diasHistorico.first().ausencias.isNotEmpty())
     }
+
+    // ---------------------------------------------------------------------
+    // Caracterização do acúmulo de saldo (rede de proteção para a troca do eixo
+    // de carga: o laço diário parte de saldoInicialCalendario, não do período RH).
+    // ---------------------------------------------------------------------
+
+    private fun empregoFake() =
+        mockk<br.com.tlmacedo.meuponto.domain.model.Emprego>(relaxed = true) {
+            every { id } returns 1L
+        }
+
+    /** Estuba o branch sem jornada para devolver um resumo com o saldo definido por data. */
+    private fun estubarSaldoPorData(saldos: Map<LocalDate, Int>) {
+        every {
+            obterResumoDiaCompletoUseCase.invokeComDados(
+                data = any(),
+                pontos = any(),
+                ausencias = any(),
+                feriados = any(),
+                horarioDia = any(),
+                cargaHorariaBasePadrao = any(),
+                acrescimoPontes = any(),
+                toleranciaIntervaloGlobal = any()
+            )
+        } answers {
+            val dataChamada = firstArg<LocalDate>()
+            ResumoDiaCompleto(
+                data = dataChamada,
+                resumoDia = ResumoDia(data = dataChamada),
+                saldoDiaMinutosCalculado = saldos[dataChamada] ?: 0
+            )
+        }
+    }
+
+    @Test
+    fun saldoAcumuladoPorDiaIgnoraPeriodoRhEUsaSaldoInicialDoCalendario() = runTest {
+        val d1 = LocalDate.of(2026, 3, 2)
+        val d2 = LocalDate.of(2026, 3, 3)
+        estubarSaldoPorData(mapOf(d1 to 30, d2 to -10))
+
+        val resultado = useCase(
+            empregoId = 1L,
+            emprego = empregoFake(),
+            configuracaoEmprego = null,
+            dataInicio = d1,
+            dataFim = d2,
+            // Período RH começa só em d2: não pode afetar a base do laço diário.
+            periodosSelecionados = listOf(PeriodoHistorico(d2, d2)),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriados = emptyList(),
+            ajustes = emptyList(),
+            saldoInicialPeriodo = 999,
+            saldoInicialCalendario = 120
+        )
+
+        assertEquals(mapOf(d1 to 150, d2 to 140), resultado.saldosAcumulados)
+    }
+
+    @Test
+    fun saldoInicialCalendarioPadraoEhOSaldoInicialDoPeriodo() = runTest {
+        val d1 = LocalDate.of(2026, 3, 2)
+        val d2 = LocalDate.of(2026, 3, 3)
+        estubarSaldoPorData(mapOf(d1 to 30, d2 to -10))
+
+        val resultado = useCase(
+            empregoId = 1L,
+            emprego = empregoFake(),
+            configuracaoEmprego = null,
+            dataInicio = d1,
+            dataFim = d2,
+            periodosSelecionados = listOf(PeriodoHistorico(d1, d2)),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriados = emptyList(),
+            ajustes = emptyList(),
+            saldoInicialPeriodo = 100
+        )
+
+        assertEquals(mapOf(d1 to 130, d2 to 120), resultado.saldosAcumulados)
+    }
+
+    @Test
+    fun ajusteDeSaldoEntraNoAcumuladoDoDiaDoAjuste() = runTest {
+        val d1 = LocalDate.of(2026, 3, 2)
+        val d2 = LocalDate.of(2026, 3, 3)
+        estubarSaldoPorData(mapOf(d1 to 30, d2 to -10))
+        val ajuste = br.com.tlmacedo.meuponto.domain.model.AjusteSaldo(
+            empregoId = 1L,
+            data = d2,
+            minutos = 15,
+            justificativa = "Ajuste de teste"
+        )
+
+        val resultado = useCase(
+            empregoId = 1L,
+            emprego = empregoFake(),
+            configuracaoEmprego = null,
+            dataInicio = d1,
+            dataFim = d2,
+            periodosSelecionados = listOf(PeriodoHistorico(d1, d2)),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriados = emptyList(),
+            ajustes = listOf(ajuste),
+            saldoInicialPeriodo = 0,
+            saldoInicialCalendario = 120
+        )
+
+        // d1: 120 + 30 = 150; d2: 150 - 10 + 15 = 155
+        assertEquals(mapOf(d1 to 150, d2 to 155), resultado.saldosAcumulados)
+    }
+
+    @Test
+    fun diaFuturoNaoAcumulaSaldoEMantemOSaldoInicialDoCalendario() = runTest {
+        val f1 = LocalDate.now().plusDays(5)
+        val f2 = LocalDate.now().plusDays(6)
+        estubarSaldoPorData(mapOf(f1 to 30, f2 to 30))
+
+        val resultado = useCase(
+            empregoId = 1L,
+            emprego = empregoFake(),
+            configuracaoEmprego = null,
+            dataInicio = f1,
+            dataFim = f2,
+            periodosSelecionados = listOf(PeriodoHistorico(f1, f2)),
+            pontos = emptyList(),
+            ausencias = emptyList(),
+            feriados = emptyList(),
+            ajustes = emptyList(),
+            saldoInicialPeriodo = 0,
+            saldoInicialCalendario = 120
+        )
+
+        assertEquals(mapOf(f1 to 120, f2 to 120), resultado.saldosAcumulados)
+    }
 }
