@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoEmpregoRepositoryImp
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoFeriasRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoNotificacaoEmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.DocumentoFeriasRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.JustificativaDiaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.PeriodoAquisitivoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.EmpregoRepositoryImpl
@@ -35,6 +36,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
@@ -127,6 +129,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindDocumentoFeriasRepository(impl: DocumentoFeriasRepositoryImpl): DocumentoFeriasRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindJustificativaDiaRepository(impl: JustificativaDiaRepositoryImpl): JustificativaDiaRepository
 
     @Binds
     @Singleton
