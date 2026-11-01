@@ -195,4 +195,30 @@ class HistoryPainelDiaTest {
         composeRule.onAllNodes(hasText("Feriado teste", substring = true) and hasAnyAncestor(isDialog()))
             .fetchSemanticsNodes().let { assertTrue("feriado ausente", it.isNotEmpty()) }
     }
+
+    /** Dia passado útil (carga 8h) sem ponto e sem ausência. */
+    private fun diaPassadoSemRegistro(feriado: Feriado? = null) = InfoDiaHistorico(
+        resumoCompleto = ResumoDiaCompleto(
+            data = passado,
+            resumoDia = ResumoDia(data = passado, jornadaPrevistaMinutos = 480),
+            feriado = feriado,
+            horarioDiaSemana = horario(passado),
+            jornadaConsideradaMinutosCalculada = 480
+        )
+    )
+
+    @Test
+    fun `painel de dia passado sem registro nao mostra saldo do dia`() {
+        assertEquals(false, mostrarSaldoDoPainel(diaPassadoSemRegistro()))
+    }
+
+    @Test
+    fun `painel de dia com ponto mostra saldo`() {
+        assertEquals(true, mostrarSaldoDoPainel(diaUtilCompleto()))
+    }
+
+    @Test
+    fun `painel de feriado passado sem ponto mostra saldo`() {
+        assertEquals(true, mostrarSaldoDoPainel(diaPassadoSemRegistro(feriadoEm(passado))))
+    }
 }
