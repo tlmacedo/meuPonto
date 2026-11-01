@@ -169,7 +169,11 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
         val consideradoTotal = dia.totalComputadoMinutos.minutosParaHoraMinuto()
         val saldo = dia.saldoDiaMinutos.minutosParaSaldoFormatado()
         val saldoBanco = saldoBancoMinutos.minutosParaSaldoFormatado()
-        val ocorrencia = dia.descricaoDiaEspecial ?: ""
+        val ocorrencia = if (dia.isSemRegistroPassadoEmDiaUtil) {
+            TEXTO_SEM_REGISTRO
+        } else {
+            dia.descricaoDiaEspecial ?: ""
+        }
 
         return listOf(
             data,
@@ -219,3 +223,6 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
         return "\"" + valor.replace("\"", "\"\"") + "\""
     }
 }
+
+/** Texto de ocorrência para dia útil passado sem ponto e sem ausência (saldo neutro, 0h). */
+internal const val TEXTO_SEM_REGISTRO = "Sem registro"

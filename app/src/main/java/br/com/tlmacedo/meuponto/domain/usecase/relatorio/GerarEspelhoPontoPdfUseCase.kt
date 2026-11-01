@@ -627,22 +627,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             )
         }
 
-    private fun getMotivoDia(dia: ResumoDiaCompleto): String? {
-        if (dia.isFuturo) return "DIA FUTURO"
-
-        return when {
-            dia.isFerias -> "FÉRIAS"
-            dia.isAtestado -> "ATESTADO"
-            dia.isDayOff -> "DAY OFF"
-            dia.isFaltaJustificada -> "FALTA JUSTIFICADA"
-            dia.isFaltaInjustificada -> "FALTA INJUSTIFICADA"
-            dia.temFeriado -> dia.feriadosDoDia.joinToString(" | ") { feriado ->
-                "FERIADO ${feriado.nome}"
-            }
-            dia.isDescanso || dia.cargaHorariaEfetivaMinutos == 0 -> "FOLGA SEMANAL"
-            else -> dia.descricaoDiaEspecial
-        }
-    }
+    private fun getMotivoDia(dia: ResumoDiaCompleto): String? = motivoDiaEspelho(dia)
 
     private fun calcularResumoTopo(relatorio: GerarRelatorioMensalUseCase.RelatorioMensal): ResumoTopo {
         val bancoFinal = relatorio.saldoInicialBancoMinutos +
@@ -987,5 +972,30 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         const val X_TRABALHADO = 486f
         const val X_SALDO = 592f
         const val X_BANCO = 700f
+    }
+}
+
+/**
+ * Texto do selo de motivo do dia no espelho de ponto. Função pura para ser testável na JVM.
+ *
+ * Dia útil passado sem ponto e sem ausência mostra "Sem registro" (saldo 0h, não é débito).
+ * A ordem do `when` define a precedência: dia futuro, férias, ausências, feriado e folga vencem
+ * "Sem registro", mesmo quando `isDiaUtil` é verdadeiro (ex.: folga por `isDescanso` com carga prevista).
+ */
+internal fun motivoDiaEspelho(dia: ResumoDiaCompleto): String? {
+    if (dia.isFuturo) return "DIA FUTURO"
+
+    return when {
+        dia.isFerias -> "FÉRIAS"
+        dia.isAtestado -> "ATESTADO"
+        dia.isDayOff -> "DAY OFF"
+        dia.isFaltaJustificada -> "FALTA JUSTIFICADA"
+        dia.isFaltaInjustificada -> "FALTA INJUSTIFICADA"
+        dia.temFeriado -> dia.feriadosDoDia.joinToString(" | ") { feriado ->
+            "FERIADO ${feriado.nome}"
+        }
+        dia.isDescanso || dia.cargaHorariaEfetivaMinutos == 0 -> "FOLGA SEMANAL"
+        dia.isSemRegistroPassadoEmDiaUtil -> TEXTO_SEM_REGISTRO
+        else -> dia.descricaoDiaEspecial
     }
 }

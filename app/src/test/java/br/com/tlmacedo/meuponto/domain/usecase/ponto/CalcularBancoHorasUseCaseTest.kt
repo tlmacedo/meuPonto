@@ -1528,7 +1528,14 @@ class CalcularBancoHorasUseCaseTest {
                 toleranciaIntervaloMinutos = 0,
                 tipoAusencia = null
             ),
-            pontos = emptyList(),
+            // Ponto realista: dia sem ponto e sem ausência tem saldo 0 (o saldo injetado só vale com registro).
+            pontos = listOf(
+                Ponto(
+                    empregoId = 1L,
+                    dataHora = data.atTime(8, 0),
+                    horaConsiderada = LocalTime.of(8, 0)
+                )
+            ),
             ausencias = emptyList(),
             tipoAusencia = null,
             jornadaConsideradaMinutosCalculada = jornadaMinutos,

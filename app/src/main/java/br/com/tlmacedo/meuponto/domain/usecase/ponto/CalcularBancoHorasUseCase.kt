@@ -575,7 +575,8 @@ suspend fun calcularCicloAteData(empregoId: Long, ateData: LocalDate): Int {
             //
             // Dia útil passado sem ponto, ausência ou feriado segue sendo uma pendência
             // operacional, mas não entra como débito automático no banco até que o usuário
-            // regularize ou justifique o dia.
+            // regularize ou justifique o dia (o `saldoDiaMinutos` do resumo já devolve 0 para
+            // esse dia; este gate evita contabilizá-lo mesmo se o resumo vier de outra fonte).
             val isDiaUtilPassadoSemRegistroSemJustificativa =
                 !dataAtual.isAfter(LocalDate.now()) &&
                         dataAtual.isBefore(LocalDate.now()) &&

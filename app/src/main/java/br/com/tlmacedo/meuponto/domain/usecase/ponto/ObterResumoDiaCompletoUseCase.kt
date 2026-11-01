@@ -116,15 +116,12 @@ data class ResumoDiaCompleto(
     val saldoDiaMinutos: Int
         get() {
             /*
-             * Regra de produto:
-             * o dia corrente sem nenhum ponto registrado ainda não deve entrar
-             * no cálculo de saldo. Antes da primeira batida, o usuário ainda não
-             * iniciou a jornada; portanto Home, Histórico, Pendências e alertas
-             * não devem exibir saldo negativo desse dia.
-             *
-             * Dias passados sem registro continuam sendo calculados normalmente.
+             * Dia sem ponto e sem ausência não gera horas nem falta automática: o saldo
+             * do dia é 0, não débito. Continua contando como incompleto (`isIncompleto`)
+             * e como pendência operacional no banco. Vale também para hoje antes da
+             * primeira batida e para dias futuros.
              */
-            if (isHojeSemPontoRegistrado) return 0
+            if (isSemRegistro) return 0
 
             return saldoDiaMinutosCalculado
                 ?: (minutosComputaveisJornada - cargaHorariaEfetivaMinutos)
@@ -147,6 +144,22 @@ data class ResumoDiaCompleto(
 
     val isHojeSemPontoRegistrado: Boolean
         get() = isHoje && pontos.isEmpty() && !isDiaEspecial
+
+    /** Dia sem ponto e sem nenhuma ausência ativa. Qualquer ausência, inclusive declaração/abono, tira o dia desta condição. */
+    val isSemRegistro: Boolean
+        get() = pontos.isEmpty() && ausencias.isEmpty()
+
+    /** Dia sem registro que deveria ter jornada (útil: sem feriado, férias e com carga prevista). */
+    val isSemRegistroEmDiaUtil: Boolean
+        get() = isSemRegistro && isDiaUtil
+
+    /**
+     * Dia útil sem ponto e sem ausência que já passou: a pendência só nasce no dia seguinte.
+     * Hoje sem ponto é neutro e dia futuro não é "sem registro". Predicado único usado pelo
+     * painel do histórico, pelo CSV e pelo espelho de ponto (PDF).
+     */
+    val isSemRegistroPassadoEmDiaUtil: Boolean
+        get() = isSemRegistroEmDiaUtil && !isFuturo && !isHoje
 
     val jornadaCompleta: Boolean
         get() = pontos.size >= 4

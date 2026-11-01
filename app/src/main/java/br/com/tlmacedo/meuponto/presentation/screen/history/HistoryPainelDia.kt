@@ -153,17 +153,24 @@ private fun NumerosDoDia(info: InfoDiaHistorico) {
         NumeroDoDia("Saldo do dia", info.saldoDiaMinutos.minutosParaSaldoFormatado(),
             saldoColor(info.saldoDiaMinutos), modificador)
     }
+    // Dia passado útil sem registro não tem saldo a mostrar: só o "Trabalhado".
+    val mostrarSaldo = mostrarSaldoDoPainel(info)
     if (LocalAdaptiveInfo.current.isLargeFont) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             numeros(Modifier)
-            saldo(Modifier)
+            if (mostrarSaldo) saldo(Modifier)
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             numeros(Modifier.weight(1f))
-            saldo(Modifier.weight(1f))
+            if (mostrarSaldo) saldo(Modifier.weight(1f))
         }
     }
+}
+
+/** Falso para dia útil passado sem ponto e sem ausência: o saldo do dia seria um "+00h…" neutro, sem significado. */
+internal fun mostrarSaldoDoPainel(info: InfoDiaHistorico): Boolean {
+    return !info.resumoCompleto.isSemRegistroPassadoEmDiaUtil
 }
 
 @Composable

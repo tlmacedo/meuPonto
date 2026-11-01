@@ -196,6 +196,8 @@ data class ResumoDia(
                 isAtestado && !possuiAlgumPonto -> 0
                 isFaltaInjustificada -> -jornadaPrevistaMinutos
                 isDiminuirBanco -> calcularSaldoDiminuirBanco()
+                // Dia normal sem nenhum ponto: sem ponto não gera débito (mesma regra de `ResumoDiaCompleto.saldoDiaMinutos`)
+                isNormal && !possuiAlgumPonto -> 0
                 else -> minutosTrabalhadosValidos - jornadaConsideradaMinutos
             }
         }

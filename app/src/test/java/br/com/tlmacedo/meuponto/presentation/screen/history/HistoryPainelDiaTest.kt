@@ -195,4 +195,93 @@ class HistoryPainelDiaTest {
         composeRule.onAllNodes(hasText("Feriado teste", substring = true) and hasAnyAncestor(isDialog()))
             .fetchSemanticsNodes().let { assertTrue("feriado ausente", it.isNotEmpty()) }
     }
+
+    /** Dia passado útil (carga 8h) sem ponto e sem ausência. */
+    private fun diaPassadoSemRegistro(feriado: Feriado? = null) = InfoDiaHistorico(
+        resumoCompleto = ResumoDiaCompleto(
+            data = passado,
+            resumoDia = ResumoDia(data = passado, jornadaPrevistaMinutos = 480),
+            feriado = feriado,
+            horarioDiaSemana = horario(passado),
+            jornadaConsideradaMinutosCalculada = 480
+        )
+    )
+
+    @Test
+    fun `painel de dia passado sem registro nao mostra saldo do dia`() {
+        assertEquals(false, mostrarSaldoDoPainel(diaPassadoSemRegistro()))
+    }
+
+    @Test
+    fun `painel de dia com ponto mostra saldo`() {
+        assertEquals(true, mostrarSaldoDoPainel(diaUtilCompleto()))
+    }
+
+    @Test
+    fun `painel de feriado passado sem ponto mostra saldo`() {
+        assertEquals(true, mostrarSaldoDoPainel(diaPassadoSemRegistro(feriadoEm(passado))))
+    }
+
+    private fun diaSemPontoCom(data: LocalDate, tipo: TipoAusencia, ausencia: Ausencia? = null) = InfoDiaHistorico(
+        resumoCompleto = ResumoDiaCompleto(
+            data = data,
+            resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480, tipoAusencia = tipo),
+            ausencias = listOfNotNull(ausencia),
+            tipoAusencia = tipo,
+            horarioDiaSemana = horario(data),
+            jornadaConsideradaMinutosCalculada = 480
+        )
+    )
+
+    @Test
+    fun `painel de declaracao passada sem ponto mostra saldo`() {
+        val declaracao = ausenciaEm(passado).copy(tipo = TipoAusencia.Declaracao)
+        assertEquals(true, mostrarSaldoDoPainel(diaSemPontoCom(passado, TipoAusencia.Declaracao, declaracao)))
+    }
+
+    @Test
+    fun `painel de falta injustificada passada sem ponto mostra saldo`() {
+        val falta = ausenciaEm(passado).copy(tipo = TipoAusencia.Falta.Injustificada)
+        assertEquals(true, mostrarSaldoDoPainel(diaSemPontoCom(passado, TipoAusencia.Falta.Injustificada, falta)))
+    }
+
+    @Test
+    fun `painel de ferias passadas sem ponto mostra saldo`() {
+        val ferias = ausenciaEm(passado).copy(tipo = TipoAusencia.Ferias)
+        assertEquals(true, mostrarSaldoDoPainel(diaSemPontoCom(passado, TipoAusencia.Ferias, ferias)))
+    }
+
+    @Test
+    fun `painel de hoje sem ponto mostra saldo`() {
+        val hoje = LocalDate.now()
+        val info = InfoDiaHistorico(
+            resumoCompleto = ResumoDiaCompleto(
+                data = hoje,
+                resumoDia = ResumoDia(data = hoje, jornadaPrevistaMinutos = 480),
+                horarioDiaSemana = horario(hoje),
+                jornadaConsideradaMinutosCalculada = 480
+            )
+        )
+        assertEquals(true, mostrarSaldoDoPainel(info))
+    }
+
+    @Test
+    fun `painel de dia passado sem registro nao tem o texto Saldo do dia e dia com ponto tem`() {
+        composeRule.setContent {
+            MeuPontoTheme {
+                HistoryPainelDia(passado, diaPassadoSemRegistro(), saldoAcumulado = 0, acoes = emptyList(), onAcao = {}, onDismiss = {})
+            }
+        }
+        composeRule.onNodeWithText("Saldo do dia").assertDoesNotExist()
+    }
+
+    @Test
+    fun `painel de dia com ponto mostra o texto Saldo do dia`() {
+        composeRule.setContent {
+            MeuPontoTheme {
+                HistoryPainelDia(passado, diaUtilCompleto(), saldoAcumulado = 0, acoes = emptyList(), onAcao = {}, onDismiss = {})
+            }
+        }
+        composeRule.onNodeWithText("Saldo do dia").assertExists()
+    }
 }
