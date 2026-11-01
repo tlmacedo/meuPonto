@@ -1,10 +1,15 @@
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 
 class ExportarRelatorioCsvUseCaseTest {
 
@@ -53,5 +58,41 @@ class ExportarRelatorioCsvUseCaseTest {
 
         assertThat(csv.first().code).isEqualTo(0xFEFF)
         assertThat(csv).contains("Data;Dia da semana;Pontos reais;Pontos considerados;Jornada;Trabalhado real;Abonado;Considerado total;Saldo do dia;Saldo banco;Ocorrência")
+    }
+
+    // Segunda-feira passada e fixa, com jornada prevista (dia útil).
+    private val segundaUtil = LocalDate.of(2026, 8, 3)
+
+    private fun criarDiaUtil(pontos: List<Ponto> = emptyList()) = ResumoDiaCompleto(
+        data = segundaUtil,
+        resumoDia = ResumoDia(data = segundaUtil, jornadaPrevistaMinutos = 480),
+        pontos = pontos,
+        horarioDiaSemana = HorarioDiaSemana(
+            empregoId = 1L,
+            diaSemana = DiaSemana.SEGUNDA,
+            cargaHorariaMinutos = 480
+        )
+    )
+
+    @Test
+    fun `dia util passado sem registro sai como Sem registro com saldo zero`() {
+        val csv = useCase(criarResumo(listOf(criarDiaUtil())))
+
+        val linha = csv.lines().first { it.startsWith("03/08/2026") }
+        assertThat(linha).endsWith(";Sem registro")
+        // Saldo do dia e saldo banco neutros (formato do arquivo: "+00h 00min").
+        assertThat(linha).contains(";+00h 00min;+00h 00min;Sem registro")
+    }
+
+    @Test
+    fun `dia util com ponto nao recebe Sem registro`() {
+        val ponto = Ponto(
+            empregoId = 1L,
+            dataHora = LocalDateTime.of(2026, 8, 3, 8, 0),
+            horaConsiderada = LocalTime.of(8, 0)
+        )
+        val csv = useCase(criarResumo(listOf(criarDiaUtil(listOf(ponto)))))
+
+        assertThat(csv).doesNotContain("Sem registro")
     }
 }
