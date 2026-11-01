@@ -24,20 +24,21 @@ class ValidacaoAlvosDeToqueTest {
     fun alvosClicaveisTemAoMenos48dp() {
         val pisoPx = (48f * robo.contexto.resources.displayMetrics.density).toInt() - 1
         val violacoes = mutableListOf<String>()
-        for ((nome, ir) in TELAS_PRINCIPAIS) {
+        for (tela in TELAS_PRINCIPAIS) {
+            val nome = tela.nome
             runCatching {
                 robo.reiniciarApp()
-                ir(robo)
+                robo.chegarEm(tela)
                 robo.device.waitForIdle()
-                robo.device.findObjects(By.clickable(true).pkg(Robo.PACOTE)).forEach {
-                    val b = it.visibleBounds
-                    // Elementos parcialmente fora da tela aparecem cortados: só julga os inteiros.
-                    val inteiro = b.top > 0 && b.bottom < robo.device.displayHeight
-                    if (inteiro && (b.width() < pisoPx || b.height() < pisoPx)) {
-                        val rotulo = it.contentDescription ?: it.text ?: it.className
-                        violacoes += "$nome: \"$rotulo\" ${b.width()}x${b.height()}px (piso $pisoPx)"
+                robo.device.findObjects(By.clickable(true).pkg(Robo.PACOTE))
+                    .lerSemObsoletos { it.visibleBounds to (it.contentDescription ?: it.text ?: it.className) }
+                    .forEach { (b, rotulo) ->
+                        // Elementos parcialmente fora da tela aparecem cortados: só julga os inteiros.
+                        val inteiro = b.top > 0 && b.bottom < robo.device.displayHeight
+                        if (inteiro && (b.width() < pisoPx || b.height() < pisoPx)) {
+                            violacoes += "$nome: \"$rotulo\" ${b.width()}x${b.height()}px (piso $pisoPx)"
+                        }
                     }
-                }
                 robo.capturar("toque_$nome")
             }.onFailure { violacoes += "$nome: não consegui abrir (${it.message?.lineSequence()?.first()})" }
         }
