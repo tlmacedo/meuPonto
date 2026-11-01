@@ -268,7 +268,7 @@ private fun LocalizacaoTrabalhoContent(
             ) {
                 uiState.localizacaoSelecionada?.let { loc ->
                     Marker(
-                        state = MarkerState(position = loc),
+                        state = remember(loc) { MarkerState(position = loc) },
                         title = "Local de Trabalho",
                         draggable = true
                     )
