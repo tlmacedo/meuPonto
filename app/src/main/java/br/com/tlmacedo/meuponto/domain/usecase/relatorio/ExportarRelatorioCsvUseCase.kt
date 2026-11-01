@@ -224,5 +224,5 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
     }
 }
 
-/** Texto de ocorrência/motivo para dia útil passado sem ponto e sem ausência (saldo neutro, 0h). */
+/** Texto de ocorrência para dia útil passado sem ponto e sem ausência (saldo neutro, 0h). */
 internal const val TEXTO_SEM_REGISTRO = "Sem registro"

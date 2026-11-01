@@ -122,6 +122,8 @@ class CalcularSaldoDiaUseCase @Inject constructor(
         val intervaloConsiderado = calcularIntervaloConsiderado(pontos)
         val isDiaUtil = isDiaUtil(data)
         val isHojeSemPontoRegistrado = data == LocalDate.now() && pontos.isEmpty()
+        // Não aplica a regra de produto "dia sem registro = 0" a dias passados (saldo semanal
+        // esperado × trabalhado); ver `ResumoDiaCompleto.saldoDiaMinutos`. Divergência conhecida (issue #104).
         val esperado = when {
             /*
              * Antes da primeira batida do dia atual, não existe jornada iniciada

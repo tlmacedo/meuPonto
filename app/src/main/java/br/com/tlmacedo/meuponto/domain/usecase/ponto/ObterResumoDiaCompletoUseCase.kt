@@ -116,11 +116,10 @@ data class ResumoDiaCompleto(
     val saldoDiaMinutos: Int
         get() {
             /*
-             * Regra de produto:
-             * dia sem ponto e sem ausência não gera horas nem falta automática;
-             * o saldo do dia é 0. O app o trata como inconsistência a resolver
-             * (PR 2), e não como débito. Isso cobre também o dia corrente antes
-             * da primeira batida e dias futuros.
+             * Dia sem ponto e sem ausência não gera horas nem falta automática: o saldo
+             * do dia é 0, não débito. Continua contando como incompleto (`isIncompleto`)
+             * e como pendência operacional no banco. Vale também para hoje antes da
+             * primeira batida e para dias futuros.
              */
             if (isSemRegistro) return 0
 
@@ -146,7 +145,7 @@ data class ResumoDiaCompleto(
     val isHojeSemPontoRegistrado: Boolean
         get() = isHoje && pontos.isEmpty() && !isDiaEspecial
 
-    /** Dia sem nenhum ponto e sem nenhuma ausência (inclui declarações). */
+    /** Dia sem ponto e sem nenhuma ausência ativa. Qualquer ausência, inclusive declaração/abono, tira o dia desta condição. */
     val isSemRegistro: Boolean
         get() = pontos.isEmpty() && ausencias.isEmpty()
 

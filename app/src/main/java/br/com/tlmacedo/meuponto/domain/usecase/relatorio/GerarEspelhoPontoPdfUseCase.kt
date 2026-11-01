@@ -978,8 +978,9 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
 /**
  * Texto do selo de motivo do dia no espelho de ponto. Função pura para ser testável na JVM.
  *
- * Dia útil passado sem ponto e sem ausência mostra "Sem registro" (saldo 0h, não é débito);
- * feriado, férias e folga têm prioridade porque não são dia útil.
+ * Dia útil passado sem ponto e sem ausência mostra "Sem registro" (saldo 0h, não é débito).
+ * A ordem do `when` define a precedência: dia futuro, férias, ausências, feriado e folga vencem
+ * "Sem registro", mesmo quando `isDiaUtil` é verdadeiro (ex.: folga por `isDescanso` com carga prevista).
  */
 internal fun motivoDiaEspelho(dia: ResumoDiaCompleto): String? {
     if (dia.isFuturo) return "DIA FUTURO"

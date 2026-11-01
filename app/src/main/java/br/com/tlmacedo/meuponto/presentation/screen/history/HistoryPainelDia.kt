@@ -168,7 +168,7 @@ private fun NumerosDoDia(info: InfoDiaHistorico) {
     }
 }
 
-/** Falso para dia útil passado sem ponto e sem ausência: o saldo do dia seria um "+00h00" sem significado. */
+/** Falso para dia útil passado sem ponto e sem ausência: o saldo do dia seria um "+00h…" neutro, sem significado. */
 internal fun mostrarSaldoDoPainel(info: InfoDiaHistorico): Boolean {
     return !info.resumoCompleto.isSemRegistroPassadoEmDiaUtil
 }

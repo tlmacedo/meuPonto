@@ -325,12 +325,12 @@ class MontarDiasHistoricoUseCaseTest {
     }
 
     @Test
-    fun `dias uteis sem registro nao alteram o saldo acumulado`() = runTest {
+    fun `dias sem registro nao alteram o saldo acumulado`() = runTest {
         // Sete dias corridos passados (seg a dom); só d1 e d4 têm ponto.
         val dias = (0L..6L).map { LocalDate.of(2026, 3, 2).plusDays(it) }
         val d1 = dias[0]
         val d4 = dias[3]
-        // Os cinco dias vazios chegam com -480 (jornada) do cálculo antigo: o resumo
+        // Os cinco dias vazios chegam com -480 do cálculo de saldo por data; o resumo
         // deve ignorá-los e o acumulado não pode ter nenhum débito de jornada.
         estubarSaldoPorData(mapOf(d1 to 30, d4 to -10), saldoCalculadoDiaVazio = -480)
 

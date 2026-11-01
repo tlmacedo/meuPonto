@@ -169,7 +169,7 @@ class ObterResumoDiaCompletoUseCaseTest {
     @Test
     fun `dia util passado sem registro tem saldo zero e e sem registro`() {
         // Regra de produto: dia sem ponto e sem ausência não gera horas nem falta
-        // automática; o saldo do dia é neutro (0), não o saldo aritmético (-480).
+        // automática; o saldo do dia é 0.
         val resultado = invocar()
 
         assertEquals(0, resultado.horasTrabalhadasMinutos)
