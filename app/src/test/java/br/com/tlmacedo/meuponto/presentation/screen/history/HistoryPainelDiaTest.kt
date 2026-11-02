@@ -284,4 +284,14 @@ class HistoryPainelDiaTest {
         }
         composeRule.onNodeWithText("Saldo do dia").assertExists()
     }
+
+    @Test
+    fun `painel com saldo acumulado nulo nao mostra o bloco Banco de horas`() {
+        composeRule.setContent {
+            MeuPontoTheme {
+                HistoryPainelDia(passado, diaUtilCompleto(), saldoAcumulado = null, acoes = emptyList(), onAcao = {}, onDismiss = {})
+            }
+        }
+        composeRule.onNodeWithText("Banco de horas").assertDoesNotExist()
+    }
 }

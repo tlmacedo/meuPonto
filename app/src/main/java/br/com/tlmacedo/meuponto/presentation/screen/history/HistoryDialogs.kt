@@ -52,6 +52,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.Teal
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import br.com.tlmacedo.meuponto.util.pluralizar
 
@@ -361,16 +363,21 @@ internal fun EventoSaldoLinha(
 @Composable
 internal fun SaldoCardInfo(
     label: String,
-    valor: Int,
+    valor: Int?,
     icon: ImageVector,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    indisponivel: Boolean = false
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val theme = LocalAppThemeController.current
     val premium = LocalPremiumTokens.current
+    // Indisponível: traço em cor neutra (nunca verde/vermelho) e descrição própria para leitor de tela.
+    val corValor = if (indisponivel) MaterialTheme.colorScheme.onSurfaceVariant else color
     Surface(
-        modifier = modifier,
+        modifier = if (indisponivel) {
+            modifier.semantics(mergeDescendants = true) { contentDescription = DESCRICAO_SALDO_INDISPONIVEL }
+        } else modifier,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
@@ -404,10 +411,10 @@ internal fun SaldoCardInfo(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = valor.toLong().minutosParaSaldoFormatado(),
+                text = textoSaldoOuTraco(valor, indisponivel),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Black,
-                color = saldoColor(valor)
+                color = if (indisponivel || valor == null) corValor else saldoColor(valor)
             )
         }
     }
