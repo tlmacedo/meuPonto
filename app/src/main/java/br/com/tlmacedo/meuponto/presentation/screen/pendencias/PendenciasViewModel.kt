@@ -113,12 +113,17 @@ class PendenciasViewModel @Inject constructor(
                 }
                 if (r.erro != null) {
                     _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = r.erro) }
+                } else if (r.aplicados.isEmpty() && r.recusados > 0) {
+                    // Recusa total: é erro; mantém o sheet aberto (com o motivo) e o último lote anterior.
+                    _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = textoResultadoLote(r)) }
                 } else {
                     _uiState.update {
                         it.copy(
                             isAplicandoLote = false,
                             lote = null,
-                            ultimoLote = r.takeIf { l -> l.aplicados.isNotEmpty() },
+                            // Sem nada aplicado (e sem recusa) o Desfazer do lote anterior continua valendo.
+                            ultimoLote = if (r.aplicados.isNotEmpty()) r else it.ultimoLote,
+                            ultimoLoteEmpregoId = if (r.aplicados.isNotEmpty()) empregoId else it.ultimoLoteEmpregoId,
                             mensagemSucesso = textoResultadoLote(r)
                         )
                     }
@@ -139,12 +144,12 @@ class PendenciasViewModel @Inject constructor(
     private fun desfazerLote() {
         val s = _uiState.value
         val ultimo = s.ultimoLote ?: return
-        val empregoId = s.empregoId ?: return
+        val empregoId = s.ultimoLoteEmpregoId ?: return
         viewModelScope.launch {
             try {
                 resolverDiasEmLoteUseCase.desfazer(empregoId, ultimo)
                 // Só limpa depois de concluir, para permitir nova tentativa em caso de falha.
-                _uiState.update { it.copy(ultimoLote = null, mensagemSucesso = "Lote desfeito") }
+                _uiState.update { it.copy(ultimoLote = null, ultimoLoteEmpregoId = null, mensagemSucesso = "Lote desfeito") }
                 carregarPendencias()
             } catch (e: CancellationException) {
                 throw e
@@ -195,6 +200,8 @@ class PendenciasViewModel @Inject constructor(
                         empregoId = emprego.id
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -233,6 +240,7 @@ class PendenciasViewModel @Inject constructor(
                             isSalvandoJustificativa = false,
                             dialogoJustificativa = null,
                             ultimoLote = null,
+                            ultimoLoteEmpregoId = null,
                             mensagemSucesso = if (justificativa.isBlank()) {
                                 "Justificativa removida"
                             } else {

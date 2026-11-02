@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -38,8 +39,12 @@ class HistoryCargaInvalidacaoTest {
     private val todosPontos = MutableStateFlow(emptyList<Ponto>())
     private val versoes = MutableStateFlow(emptyList<br.com.tlmacedo.meuponto.domain.model.VersaoJornada>())
 
+    private var bancoFalha = false
     private val banco = mockk<CalcularBancoHorasUseCase> {
-        coEvery { calcularBancoHistoricoAteData(any(), any()) } answers { chamadasBanco++; 0 }
+        coEvery { calcularBancoHistoricoAteData(any(), any()) } answers {
+            chamadasBanco++
+            if (bancoFalha) error("banco indisponível") else 0
+        }
     }
 
     private fun pontoAntigo() = Ponto(
@@ -170,5 +175,19 @@ class HistoryCargaInvalidacaoTest {
         primeiraEmissao()
 
         assertEquals(true, chamadasBanco > antes)
+    }
+
+    @Test
+    fun `saldo inicial indisponivel chega como null na janela e no mes de RH`() = runTest {
+        bancoFalha = true
+
+        assertNull(primeiraEmissao().saldoInicial)
+        assertNull(emissaoDoMesRh().saldoInicial)
+    }
+
+    @Test
+    fun `saldo inicial calculado continua sendo numero`() = runTest {
+        assertEquals(0, primeiraEmissao().saldoInicial)
+        assertEquals(0, emissaoDoMesRh().saldoInicial)
     }
 }

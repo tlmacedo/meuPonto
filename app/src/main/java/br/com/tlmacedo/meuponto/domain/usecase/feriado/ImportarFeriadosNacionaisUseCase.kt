@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.feriado
 import br.com.tlmacedo.meuponto.data.remote.api.BrasilApiService
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
+import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -21,6 +22,11 @@ class ImportarFeriadosNacionaisUseCase @Inject constructor(
     private val brasilApiService: BrasilApiService,
     private val feriadoRepository: FeriadoRepository
 ) {
+
+    private companion object {
+        const val MENSAGEM_ERRO_IMPORTACAO =
+            "Não foi possível importar os feriados. Verifique a conexão e tente de novo."
+    }
 
     /**
      * Resultado da importação.
@@ -74,12 +80,15 @@ class ImportarFeriadosNacionaisUseCase @Inject constructor(
                 feriadosIgnorados = totalIgnorados,
                 anos = anosProcessados
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: java.net.UnknownHostException) {
             Resultado.SemConexao
         } catch (e: java.net.SocketTimeoutException) {
             Resultado.SemConexao
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao importar feriados: ${e.message}", e)
+            // Texto fixo para o usuário; a causa técnica segue só em [Resultado.Erro.exception].
+            Resultado.Erro(MENSAGEM_ERRO_IMPORTACAO, e)
         }
     }
 

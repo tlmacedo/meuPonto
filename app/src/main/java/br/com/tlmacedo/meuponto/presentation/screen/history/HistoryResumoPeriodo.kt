@@ -68,6 +68,7 @@ internal fun ResumoMes(
     resumoPeriodo: ResumoPeriodo,
     saldoInicialPeriodo: Int,
     saldoAcumuladoTotal: Int,
+    saldoIndisponivel: Boolean = false,
     isPeriodoFuturo: Boolean,
     isExpandido: Boolean,
     itensVisiveis: Set<ResumoPeriodoCardItem>,
@@ -255,7 +256,8 @@ internal fun ResumoMes(
                                 label = "Saldo inicial",
                                 valor = saldoInicialPeriodo,
                                 icon = Icons.Default.AccountBalanceWallet,
-                                color = saldoColor(1)
+                                color = saldoColor(1),
+                                indisponivel = saldoIndisponivel
                             )
                         }
                         if (ResumoPeriodoCardItem.BANCO_HORAS in itensSaldo) {
@@ -264,7 +266,8 @@ internal fun ResumoMes(
                                 label = "Banco de horas",
                                 valor = saldoAcumuladoTotal,
                                 icon = Icons.Default.AccountBalance,
-                                color = saldoColor(saldoAcumuladoTotal)
+                                color = saldoColor(saldoAcumuladoTotal),
+                                indisponivel = saldoIndisponivel
                             )
                         }
                     }
@@ -387,7 +390,8 @@ internal fun ResumoMes(
                                         label = "Saldo inicial",
                                         valor = saldoInicialPeriodo,
                                         icon = Icons.Default.AccountBalanceWallet,
-                                        color = saldoColor(1)
+                                        color = saldoColor(1),
+                                indisponivel = saldoIndisponivel
                                     )
                                 }
 
@@ -397,7 +401,8 @@ internal fun ResumoMes(
                                         label = "Banco de horas",
                                         valor = saldoAcumuladoTotal,
                                         icon = Icons.Default.AccountBalance,
-                                        color = saldoColor(saldoAcumuladoTotal)
+                                        color = saldoColor(saldoAcumuladoTotal),
+                                indisponivel = saldoIndisponivel
                                     )
                                 }
                             }

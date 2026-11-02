@@ -275,10 +275,19 @@ internal fun HistoryResumoDetalhesFolha(
                 )
                 return@Column
             }
+            if (uiState.saldoInicialIndisponivel) {
+                Text(
+                    text = AVISO_SALDO_INICIAL_INDISPONIVEL,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                )
+            }
             ResumoMes(
                 resumoPeriodo = uiState.resumoPeriodo,
                 saldoInicialPeriodo = uiState.saldoInicialPeriodo,
                 saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
+                saldoIndisponivel = uiState.saldoInicialIndisponivel,
                 isPeriodoFuturo = mesRh.isFuturo,
                 isExpandido = true,
                 itensVisiveis = uiState.resumoPeriodoItensVisiveis,

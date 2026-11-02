@@ -65,7 +65,7 @@ class HistoryViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val saldoCalculador = HistorySaldoCalculador(calcularBancoHorasUseCase)
-    private val exportador = HistoryExportador(gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase)
+    private val exportador = HistoryExportador(gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase, ajusteSaldoRepository)
     private val gestorFeriados = HistoryFeriadosGestor(feriadoRepository, importarFeriadosNacionaisUseCase)
     private val carga = HistoryCarga(
         pontoRepository, ausenciaRepository, feriadoRepository, ajusteSaldoRepository,
@@ -102,9 +102,7 @@ class HistoryViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(visualizacaoCalendario = argumento.calendario, filtrosAtivos = emptySet())
                 }
-                viewModelScope.launch {
-                    preferenciasRepository.definirHistoricoVisualizacaoCalendario(argumento.calendario)
-                }
+                gravarPreferencia { preferenciasRepository.definirHistoricoVisualizacaoCalendario(argumento.calendario) }
             }
 
             is ArgumentoFiltroHistory.Filtro -> _uiState.update { it.copy(filtrosAtivos = setOf(argumento.filtro)) }
@@ -114,9 +112,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     fun dispensarDicaArrastarResumo() {
-        viewModelScope.launch {
-            preferenciasRepository.marcarDicaArrastarResumoVista()
-        }
+        gravarPreferencia { preferenciasRepository.marcarDicaArrastarResumoVista() }
     }
 
     fun toggleVisualizacao() {
@@ -126,11 +122,7 @@ class HistoryViewModel @Inject constructor(
             it.copy(visualizacaoCalendario = novaVisualizacaoCalendario)
         }
 
-        viewModelScope.launch {
-            preferenciasRepository.definirHistoricoVisualizacaoCalendario(
-                novaVisualizacaoCalendario
-            )
-        }
+        gravarPreferencia { preferenciasRepository.definirHistoricoVisualizacaoCalendario(novaVisualizacaoCalendario) }
     }
 
     fun alterarFiltro(filtro: FiltroHistorico) {
@@ -274,7 +266,8 @@ class HistoryViewModel @Inject constructor(
                         diasDoMesRh = dados.resultado.diasHistorico
                         _uiState.update {
                             it.copy(
-                                saldoInicialPeriodo = dados.saldoInicial,
+                                saldoInicialPeriodo = dados.saldoInicial ?: 0,
+                                resumoSemSaldoInicial = dados.saldoInicial == null,
                                 resumoPeriodo = dados.resultado.resumoPeriodo,
                                 periodoDoResumo = mesRh,
                                 erroResumo = false
@@ -382,9 +375,23 @@ class HistoryViewModel @Inject constructor(
                 resumoPeriodoOrdemItens = ordemNormalizada
             )
         }
-        viewModelScope.launch {
+        gravarPreferencia {
             preferenciasRepository.definirResumoPeriodoItensVisiveis(itens.map { item -> item.name }.toSet())
             preferenciasRepository.definirResumoPeriodoOrdemItens(ordemNormalizada.map { item -> item.name })
+        }
+    }
+
+    /** Grava preferência sem derrubar o viewModelScope: falha vira aviso (o cancelamento passa). */
+    private fun gravarPreferencia(gravar: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                gravar()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao salvar preferência do Histórico")
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_PREFERENCIA))
+            }
         }
     }
 

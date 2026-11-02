@@ -4,7 +4,15 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -20,14 +28,14 @@ class HistorySaldoInicialCacheTest {
     private val futuro = LocalDate.now().plusMonths(2).withDayOfMonth(1)
 
     @Test
-    fun `falha de calculo devolve 0 mas nao e gravada no cache`() = runTest {
+    fun `falha de calculo devolve null (indisponivel) e nao e gravada no cache`() = runTest {
         var falhar = true
         coEvery { banco.calcularBancoHistoricoAteData(any(), any()) } answers {
             chamadas++
             if (falhar) error("banco indisponível") else 90
         }
 
-        assertEquals(0, cache.obter(1L, passado))
+        assertNull(cache.obter(1L, passado))
         falhar = false
         assertEquals(90, cache.obter(1L, passado))
         assertEquals(90, cache.obter(1L, passado))
@@ -80,6 +88,42 @@ class HistorySaldoInicialCacheTest {
         cache.obter(1L, passado)
         cache.obter(2L, passado)
 
+        assertEquals(2, chamadas)
+    }
+
+    @Test
+    fun `calculo em voo iniciado antes de invalidar nao grava o valor velho`() = runTest(UnconfinedTestDispatcher()) {
+        val liberar = CompletableDeferred<Unit>()
+        coEvery { banco.calcularBancoHistoricoAteData(any(), any()) } coAnswers {
+            val n = ++chamadas
+            if (n == 1) { liberar.await(); 10 } else 20
+        }
+
+        val velho = async { cache.obter(1L, passado) }
+        cache.invalidar()
+        liberar.complete(Unit)
+        assertEquals(10, velho.await())
+
+        assertEquals(20, cache.obter(1L, passado))
+        assertEquals(2, chamadas)
+    }
+
+    @Test
+    fun `cancelamento durante o calculo propaga e nao grava`() = runTest(UnconfinedTestDispatcher()) {
+        val liberar = CompletableDeferred<Unit>()
+        coEvery { banco.calcularBancoHistoricoAteData(any(), any()) } coAnswers {
+            chamadas++
+            try { liberar.await() } catch (e: CancellationException) { throw IllegalStateException("engolido") }
+            10
+        }
+        var resultado: Result<Int?>? = null
+        val job = launch { resultado = runCatching { cache.obter(1L, passado) } }
+        job.cancelAndJoin()
+
+        assertTrue(job.isCancelled)
+        assertTrue(resultado!!.exceptionOrNull() is CancellationException)
+        coEvery { banco.calcularBancoHistoricoAteData(any(), any()) } coAnswers { chamadas++; 10 }
+        assertEquals(10, cache.obter(1L, passado))
         assertEquals(2, chamadas)
     }
 }

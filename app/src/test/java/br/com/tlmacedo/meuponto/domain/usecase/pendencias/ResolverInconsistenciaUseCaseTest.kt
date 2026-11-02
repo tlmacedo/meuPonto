@@ -100,7 +100,7 @@ class ResolverInconsistenciaUseCaseTest {
         val resultado = useCase(empregoId, data, "Motivo")
 
         assertTrue(resultado is ResolverInconsistenciaUseCase.Resultado.Erro)
-        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem.contains("Erro ao salvar"))
+        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem == "Não foi possível salvar a justificativa. Tente de novo.")
     }
 
     @Test
@@ -111,7 +111,7 @@ class ResolverInconsistenciaUseCaseTest {
         val resultado = useCase(empregoId, data, null)
 
         assertTrue(resultado is ResolverInconsistenciaUseCase.Resultado.Erro)
-        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem.contains("Erro ao salvar"))
+        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem == "Não foi possível salvar a justificativa. Tente de novo.")
     }
 
     @Test
@@ -149,6 +149,28 @@ class ResolverInconsistenciaUseCaseTest {
 
         val resultado = useCase(empregoId, data, "Justificativa")
         assertTrue(resultado is ResolverInconsistenciaUseCase.Resultado.Erro)
-        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem.contains("Erro ao salvar"))
+        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem == "Não foi possível salvar a justificativa. Tente de novo.")
+    }
+
+    @Test
+    fun `excecao vira mensagem fixa sem texto tecnico`() = runTest {
+        coEvery { pontoRepository.buscarPorEmpregoEData(empregoId, data) } throws IllegalStateException("SQLITE boom")
+
+        val resultado = useCase(empregoId, data, "x")
+
+        assertEquals(
+            ResolverInconsistenciaUseCase.Resultado.Erro("Não foi possível salvar a justificativa. Tente de novo."),
+            resultado
+        )
+    }
+
+    @Test
+    fun `cancelamento e relancado e nao vira Erro`() = runTest {
+        coEvery { pontoRepository.buscarPorEmpregoEData(empregoId, data) } throws
+            kotlin.coroutines.cancellation.CancellationException("cancelado")
+
+        val r = runCatching { useCase(empregoId, data, "x") }
+
+        assertTrue(r.exceptionOrNull() is kotlin.coroutines.cancellation.CancellationException)
     }
 }
