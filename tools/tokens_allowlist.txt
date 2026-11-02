@@ -40,7 +40,6 @@ screen/history/HistoryProgressoMeta.kt:4
 screen/history/HistoryResumoGrid.kt:1
 screen/history/HistoryResumoItens.kt:6
 screen/onboarding/OnboardingScreen.kt:19
-screen/pendencias/PendenciasScreen.kt:4
 screen/settings/backup/BackupScreen.kt:23
 screen/settings/design/NotificacoesScreen.kt:5
 screen/settings/empregos/GerenciarEmpregosScreen.kt:3

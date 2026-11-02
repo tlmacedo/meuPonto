@@ -158,7 +158,11 @@ class PendenciasViewModel @Inject constructor(
                         it.copy(
                             isSalvandoJustificativa = false,
                             dialogoJustificativa = null,
-                            mensagemSucesso = "Justificativa salva com sucesso"
+                            mensagemSucesso = if (justificativa.isBlank()) {
+                                "Justificativa removida"
+                            } else {
+                                "Justificativa salva com sucesso"
+                            }
                         )
                     }
                     carregarPendencias()
