@@ -73,6 +73,25 @@ class HomeViewModelPendenciasGeraisTest {
         assertEquals(1, HomeUiState(pendenciasGerais = resultado.map { it.copy(data = LocalDate.now().minusDays(1)) }).diasSemRegistro.size)
     }
 
+    @Test
+    fun `reconciliar remove a falta quando o dia ganhou ponto e a validacao nao devolve pendencia`() {
+        val data = LocalDate.of(2026, 6, 18)
+        val falta = PendenciaDia(
+            data = data,
+            inconsistencias = listOf(InconsistenciaDetectada(Inconsistencia.FALTA_SEM_JUSTIFICATIVA)),
+            quantidadePontos = 0
+        )
+
+        val resultado = reconciliarPendenciasGeraisHome(
+            atuais = listOf(falta),
+            pendenciaAtualizada = null,
+            dataAtualizada = data,
+            diaTemPontos = true
+        )
+
+        assertEquals(emptyList<PendenciaDia>(), resultado)
+    }
+
     private fun pendencia(
         data: LocalDate,
         temJustificativa: Boolean = false,

@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeCargaDoDia.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -215,7 +216,8 @@ internal class HomeCargaDoDia(
                 pendenciasGerais = reconciliarPendenciasGeraisHome(
                     atuais = it.pendenciasGerais,
                     pendenciaAtualizada = pendencia,
-                    dataAtualizada = resumoCompleto.data
+                    dataAtualizada = resumoCompleto.data,
+                    diaTemPontos = resumoCompleto.pontos.isNotEmpty()
                 ),
                 // InconsistênciaHoje continua apenas para o popup de 'Hoje'
                 inconsistenciaHoje = if (resumoCompleto.isHoje) pendencia else it.inconsistenciaHoje
@@ -270,12 +272,14 @@ internal class HomeCargaDoDia(
 internal fun reconciliarPendenciasGeraisHome(
     atuais: List<PendenciaDia>,
     pendenciaAtualizada: PendenciaDia?,
-    dataAtualizada: LocalDate
+    dataAtualizada: LocalDate,
+    diaTemPontos: Boolean = false
 ): List<PendenciaDia> {
     // A validação do dia selecionado roda sem o contexto de "dia sem registro"; ao não
-    // devolver pendência, não pode apagar a falta já apurada (o aviso agregado oscilaria).
+    // devolver pendência, não pode apagar a falta de um dia ainda vazio (o aviso oscilaria);
+    // se o dia ganhou ponto, a falta deixa de valer e sai.
     val semDataAtualizada = atuais.filterNot {
-        it.data == dataAtualizada && !(pendenciaAtualizada == null && it.isFaltaSemJustificativa())
+        it.data == dataAtualizada && !(pendenciaAtualizada == null && !diaTemPontos && it.isFaltaSemJustificativa())
     }
 
     return if (pendenciaAtualizada != null) {
@@ -288,4 +292,4 @@ internal fun reconciliarPendenciasGeraisHome(
 }
 
 private fun PendenciaDia.isFaltaSemJustificativa() =
-    inconsistencias.any { it.inconsistencia == br.com.tlmacedo.meuponto.domain.model.Inconsistencia.FALTA_SEM_JUSTIFICATIVA }
+    inconsistencias.any { it.inconsistencia == Inconsistencia.FALTA_SEM_JUSTIFICATIVA }
