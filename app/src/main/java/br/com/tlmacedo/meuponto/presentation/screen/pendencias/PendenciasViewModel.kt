@@ -121,8 +121,9 @@ class PendenciasViewModel @Inject constructor(
                         it.copy(
                             isAplicandoLote = false,
                             lote = null,
-                            ultimoLote = r.takeIf { l -> l.aplicados.isNotEmpty() },
-                            ultimoLoteEmpregoId = empregoId.takeIf { r.aplicados.isNotEmpty() },
+                            // Sem nada aplicado (e sem recusa) o Desfazer do lote anterior continua valendo.
+                            ultimoLote = if (r.aplicados.isNotEmpty()) r else it.ultimoLote,
+                            ultimoLoteEmpregoId = if (r.aplicados.isNotEmpty()) empregoId else it.ultimoLoteEmpregoId,
                             mensagemSucesso = textoResultadoLote(r)
                         )
                     }

@@ -297,6 +297,41 @@ class PendenciasViewModelTest {
     }
 
     @Test
+    fun `lote sem aplicados e sem recusa preserva o desfazer do lote anterior`() {
+        val vm = criar()
+        val anterior = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns anterior
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+        val semAcao = ResultadoLote(ModoLote.AUSENCIA, emptyList(), 4, emptyList())
+        coEvery { lote.registrarAusencia(any(), any(), any(), any()) } returns semAcao
+
+        vm.prepararLote(ModoLote.AUSENCIA, "Atestado")
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        val st = vm.uiState.value
+        assertThat(st.ultimoLote).isEqualTo(anterior)
+        assertThat(st.ultimoLoteEmpregoId).isEqualTo(7L)
+        assertThat(st.lote).isNull()
+    }
+
+    @Test
+    fun `lote parcial define o ultimo lote e o emprego do novo lote`() {
+        val vm = criar()
+        val parcial = ResultadoLote(
+            ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList(), recusados = 1, motivoRecusa = "Sobreposição"
+        )
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns parcial
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        val st = vm.uiState.value
+        assertThat(st.ultimoLote).isEqualTo(parcial)
+        assertThat(st.ultimoLoteEmpregoId).isEqualTo(7L)
+    }
+
+    @Test
     fun `desfazer lote usa o emprego do lote e nao o emprego ativo atual`() {
         val vm = criar()
         val res = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())

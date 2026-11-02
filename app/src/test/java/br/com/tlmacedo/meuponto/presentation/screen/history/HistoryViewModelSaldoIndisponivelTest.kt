@@ -46,10 +46,17 @@ class HistoryViewModelSaldoIndisponivelTest {
     @Test
     fun `paraNovoEmprego zera a flag`() {
         val estado = HistoryUiState(
-            saldoInicialIndisponivel = true, janelaSemSaldoInicial = true, resumoSemSaldoInicial = true
+            janelaSemSaldoInicial = true, resumoSemSaldoInicial = true
         ).paraNovoEmprego(dia)
 
         assertFalse(estado.saldoInicialIndisponivel)
         assertEquals(75, estado.copy(saldoInicialPeriodo = 75).saldoAcumuladoAte(dia))
+    }
+
+    @Test
+    fun `indisponivel e derivado das duas flags-fonte`() {
+        assertTrue(HistoryUiState(janelaSemSaldoInicial = true).saldoInicialIndisponivel)
+        assertTrue(HistoryUiState(resumoSemSaldoInicial = true).saldoInicialIndisponivel)
+        assertFalse(HistoryUiState().saldoInicialIndisponivel)
     }
 }

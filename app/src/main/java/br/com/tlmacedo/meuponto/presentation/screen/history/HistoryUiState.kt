@@ -367,8 +367,6 @@ val dataAdmissao: LocalDate? = null,
     val filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     val saldosAcumuladosPorDia: Map<LocalDate, Int> = emptyMap(),
     val saldoInicialPeriodo: Int = 0,
-    /** Efetivo: o saldo inicial não pôde ser calculado (janela ou mês de RH); 0 não é um saldo. */
-    val saldoInicialIndisponivel: Boolean = false,
     val janelaSemSaldoInicial: Boolean = false,
     val resumoSemSaldoInicial: Boolean = false,
     val resumoPeriodo: ResumoPeriodo = ResumoPeriodo(),
@@ -460,6 +458,9 @@ val dataAdmissao: LocalDate? = null,
     /** Saldo acumulado total (anterior + período) */
     val saldoAcumuladoTotal: Int
         get() = saldoInicialPeriodo + resumoPeriodo.saldoPeriodoMinutos
+
+    /** O saldo inicial não pôde ser calculado (janela ou mês de RH); 0 não é um saldo. */
+    val saldoInicialIndisponivel: Boolean get() = janelaSemSaldoInicial || resumoSemSaldoInicial
 
     /** Nulo quando o saldo inicial está indisponível: o acumulado partiria de um zero inventado. */
     fun saldoAcumuladoAte(data: LocalDate): Int? =

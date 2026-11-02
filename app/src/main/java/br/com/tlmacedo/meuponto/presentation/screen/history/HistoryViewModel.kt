@@ -268,7 +268,6 @@ class HistoryViewModel @Inject constructor(
                             it.copy(
                                 saldoInicialPeriodo = dados.saldoInicial ?: 0,
                                 resumoSemSaldoInicial = dados.saldoInicial == null,
-                                saldoInicialIndisponivel = dados.saldoInicial == null || it.janelaSemSaldoInicial,
                                 resumoPeriodo = dados.resultado.resumoPeriodo,
                                 periodoDoResumo = mesRh,
                                 erroResumo = false
