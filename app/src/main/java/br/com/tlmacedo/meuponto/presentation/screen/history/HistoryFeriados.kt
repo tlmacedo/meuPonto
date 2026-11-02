@@ -4,9 +4,12 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,8 +26,8 @@ import timber.log.Timber
 import java.time.LocalDate
 
 /**
- * Importação de feriados nacionais e ativar/desativar feriado, trazidos do
- * importação e ativação de feriados do Histórico. Cada função devolve o texto para o snackbar (nulo = sem aviso).
+ * Importação de feriados nacionais e ativar/desativar feriado do Histórico.
+ * Cada função devolve o texto para o snackbar (nulo = sem aviso).
  */
 internal class HistoryFeriadosGestor(
     private val feriadoRepository: FeriadoRepository,
@@ -114,8 +117,8 @@ internal fun DiaListaComFeriado(
 }
 
 /**
- * Feriados desativados do período carregado: não geram dia na lista, então ficam aqui,
- * esmaecidos, para poderem ser reativados.
+ * Feriados desativados do período carregado: não geram dia na lista, então são mesclados
+ * a ela (ver [mesclarListaComFeriadosInativos]), esmaecidos, para poderem ser reativados.
  */
 internal fun feriadosInativosNoPeriodo(uiState: HistoryUiState): List<Pair<Feriado, LocalDate>> {
     val inicio = uiState.janelaPedida.maisAntigo.atDay(1)
@@ -130,18 +133,74 @@ internal fun feriadosInativosNoPeriodo(uiState: HistoryUiState): List<Pair<Feria
         .sortedByDescending { it.second }
 }
 
-/** Cartão de um feriado desativado, com o controle para reativá-lo. */
+/** Item da Lista do Histórico: um dia ou um feriado desativado no seu dia. */
+internal sealed interface ItemLista {
+    val data: LocalDate
+    val chave: String
+
+    data class Dia(val info: InfoDiaHistorico) : ItemLista {
+        override val data: LocalDate get() = info.data
+        override val chave: String get() = info.data.toString()
+    }
+
+    data class FeriadoInativo(val feriado: Feriado, override val data: LocalDate) : ItemLista {
+        override val chave: String get() = "feriado-inativo-${feriado.id}-$data"
+    }
+}
+
+/**
+ * Junta dias e feriados desativados em data decrescente (a ordem da Lista). Na mesma data
+ * o dia vem antes do feriado desativado. Os dois lados já chegam em ordem decrescente.
+ */
+internal fun mesclarListaComFeriadosInativos(
+    dias: List<InfoDiaHistorico>,
+    inativos: List<Pair<Feriado, LocalDate>>
+): List<ItemLista> {
+    val resultado = ArrayList<ItemLista>(dias.size + inativos.size)
+    var d = 0
+    var f = 0
+    while (d < dias.size || f < inativos.size) {
+        val pegaDia = f >= inativos.size ||
+            (d < dias.size && !dias[d].data.isBefore(inativos[f].second))
+        if (pegaDia) {
+            resultado += ItemLista.Dia(dias[d++])
+        } else {
+            resultado += ItemLista.FeriadoInativo(inativos[f].first, inativos[f].second)
+            f++
+        }
+    }
+    return resultado
+}
+
+/** Posição do primeiro item que não é posterior a [data] (lista decrescente); -1 se não houver. */
+internal fun indiceDaDataNaLista(itens: List<ItemLista>, data: LocalDate): Int =
+    itens.indexOfFirst { !it.data.isAfter(data) }
+
+/** Cartão de um feriado desativado, com o selo "Desativado" e o controle para reativá-lo. */
 @Composable
 internal fun FeriadoInativoItem(
     feriado: Feriado,
     onEditarFeriado: (Long) -> Unit,
     onAlternarFeriado: (Feriado) -> Unit
 ) {
-    FeriadoCard(
-        feriado = feriado,
-        onEditar = { onEditarFeriado(feriado.id) },
-        onToggleAtivo = { onAlternarFeriado(feriado) },
-        onClick = { onEditarFeriado(feriado.id) },
-        modifier = Modifier.padding(vertical = 4.dp)
-    )
+    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+        Surface(
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            shape = MaterialTheme.shapes.small
+        ) {
+            Text(
+                text = "Desativado",
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        FeriadoCard(
+            feriado = feriado,
+            onEditar = { onEditarFeriado(feriado.id) },
+            onToggleAtivo = { onAlternarFeriado(feriado) },
+            onClick = { onEditarFeriado(feriado.id) }
+        )
+    }
 }

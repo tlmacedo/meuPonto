@@ -60,8 +60,10 @@ internal fun HistoryCorpo(
     val mesesComPontos = remember(uiState.diasHistorico) {
         uiState.diasHistorico.filter { it.pontos.isNotEmpty() }.mapTo(HashSet()) { YearMonth.from(it.data) }
     }
-    val feriadosInativos = remember(uiState.todosFeriados, uiState.janelaPedida.maisAntigo, uiState.janelaPedida.maisRecente) {
-        feriadosInativosNoPeriodo(uiState)
+    // Feriados desativados entram na Lista (no dia certo) só sem filtro ativo.
+    val itensLista = remember(registrosFiltrados, uiState.todosFeriados, uiState.janelaPedida, uiState.filtrosAtivos) {
+        val inativos = if (uiState.filtrosAtivos.isEmpty()) feriadosInativosNoPeriodo(uiState) else emptyList()
+        mesclarListaComFeriadosInativos(registrosFiltrados, inativos)
     }
     // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
     // No limite da admissão não há mais o que carregar: o aviso de início do histórico toma o lugar do "Carregar mais".
@@ -147,7 +149,7 @@ internal fun HistoryCorpo(
                     uiState.mesesCarregados.indexOf(YearMonth.from(data)).let { if (it >= 0 && noInicioDoHistorico) it + 1 else it }
                 } else {
                     // Lista em ordem decrescente: o primeiro dia que não é posterior a [data].
-                    registrosFiltrados.indexOfFirst { !it.data.isAfter(data) }
+                    indiceDaDataNaLista(itensLista, data)
                 }
             }
 
@@ -194,22 +196,16 @@ internal fun HistoryCorpo(
                     }
 
                     else -> {
-                        items(
-                            items = registrosFiltrados,
-                            key = { it.data.toString() }
-                        ) { infoDia ->
-                            DiaListaComFeriado(
-                                infoDia = infoDia,
-                                onAbrirDia = { onAbrirDia(infoDia.data) },
-                                onAlternarFeriado = onAlternarFeriado
-                            )
-                        }
-                        if (uiState.filtrosAtivos.isEmpty()) {
-                            items(
-                                items = feriadosInativos,
-                                key = { (feriado, data) -> "feriado-inativo-${feriado.id}-$data" }
-                            ) { (feriado, _) ->
-                                FeriadoInativoItem(feriado, onEditarFeriado, onAlternarFeriado)
+                        items(items = itensLista, key = { it.chave }) { item ->
+                            when (item) {
+                                is ItemLista.Dia -> DiaListaComFeriado(
+                                    infoDia = item.info,
+                                    onAbrirDia = { onAbrirDia(item.info.data) },
+                                    onAlternarFeriado = onAlternarFeriado
+                                )
+
+                                is ItemLista.FeriadoInativo ->
+                                    FeriadoInativoItem(item.feriado, onEditarFeriado, onAlternarFeriado)
                             }
                         }
                         if (mostrarRodape) item(key = "rodape-filtro") { HistoryRodapeFiltroEsgotado(uiState.janelaPedida.maisAntigo, onCarregarMais) }
