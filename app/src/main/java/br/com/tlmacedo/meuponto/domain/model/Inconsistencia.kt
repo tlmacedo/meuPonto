@@ -145,8 +145,8 @@ enum class Inconsistencia(
         severidade = Severidade.INFO
     ),
     FALTA_SEM_JUSTIFICATIVA(
-        descricao = "Ausência de registros em dia útil",
-        severidade = Severidade.INFO
+        descricao = "Dia útil sem registro",
+        severidade = Severidade.PENDENTE_JUSTIFICATIVA
     );
 
     /**
