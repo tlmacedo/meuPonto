@@ -45,6 +45,8 @@ data class PendenciasUiState(
     val mensagemSucesso: String? = null,
     val lote: LoteState? = null,
     val ultimoLote: ResultadoLote? = null,
+    /** Emprego ao qual [ultimoLote] pertence (o emprego ativo pode mudar depois). */
+    val ultimoLoteEmpregoId: Long? = null,
     val isAplicandoLote: Boolean = false,
 ) {
     /** Há ao menos um dia pendente sem justificativa no mês exibido. */

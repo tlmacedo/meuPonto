@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import java.time.LocalDate
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Salva uma justificativa de inconsistência em todos os pontos de um dia.
@@ -53,8 +54,10 @@ class ResolverInconsistenciaUseCase @Inject constructor(
             }
 
             Resultado.Sucesso(pontos.size)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao salvar justificativa: ${e.message}")
+            Resultado.Erro("Não foi possível salvar a justificativa. Tente de novo.")
         }
     }
 }

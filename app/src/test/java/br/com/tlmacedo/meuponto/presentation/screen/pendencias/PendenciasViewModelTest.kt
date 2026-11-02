@@ -252,9 +252,10 @@ class PendenciasViewModelTest {
         vm.prepararLote(ModoLote.AUSENCIA)
         vm.onEvent(PendenciasEvent.ConfirmarLote)
 
-        val msg = vm.uiState.value.mensagemSucesso!!
+        val msg = vm.uiState.value.mensagemErro!!
         assertThat(msg).isEqualTo("2 dias não puderam receber a ausência: Sobreposição")
         assertThat(msg).doesNotContain("precisava")
+        assertThat(vm.uiState.value.mensagemSucesso).isNull()
     }
 
     @Test
@@ -270,6 +271,60 @@ class PendenciasViewModelTest {
 
         assertThat(vm.uiState.value.mensagemErro).isEqualTo("Não foi possível desfazer o lote. Tente novamente.")
         assertThat(vm.uiState.value.ultimoLote).isEqualTo(res)
+    }
+
+    @Test
+    fun `recusa total do lote vira erro, mantem o sheet com o motivo e preserva o ultimo lote`() {
+        val vm = criar()
+        val anterior = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns anterior
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+        val recusa = ResultadoLote(
+            ModoLote.AUSENCIA, emptyList(), 0, emptyList(), recusados = 2, motivoRecusa = "Sobreposição"
+        )
+        coEvery { lote.registrarAusencia(any(), any(), any(), any()) } returns recusa
+
+        vm.prepararLote(ModoLote.AUSENCIA, "Atestado")
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        val st = vm.uiState.value
+        assertThat(st.mensagemErro).isEqualTo("2 dias não puderam receber a ausência: Sobreposição")
+        assertThat(st.lote).isNotNull()
+        assertThat(st.lote!!.motivo).isEqualTo("Atestado")
+        assertThat(st.ultimoLote).isEqualTo(anterior)
+        assertThat(st.isAplicandoLote).isFalse()
+    }
+
+    @Test
+    fun `desfazer lote usa o emprego do lote e nao o emprego ativo atual`() {
+        val vm = criar()
+        val res = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns res
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+        assertThat(vm.uiState.value.ultimoLoteEmpregoId).isEqualTo(7L)
+
+        every { obterEmprego.observar() } returns flowOf(Emprego(id = 8, nome = "Outro"))
+        coEvery { listar(8, any(), any()) } returns ResultadoPendencias(
+            emptyList(), emptyList(), emptyList(), emptyList(), emptyList()
+        )
+        vm.onEvent(PendenciasEvent.Carregar)
+        assertThat(vm.uiState.value.empregoId).isEqualTo(8L)
+        vm.onEvent(PendenciasEvent.DesfazerLote)
+
+        coVerify { lote.desfazer(7, res) }
+        coVerify(exactly = 0) { lote.desfazer(8, any()) }
+        assertThat(vm.uiState.value.ultimoLoteEmpregoId).isNull()
+    }
+
+    @Test
+    fun `cancelamento ao carregar pendencias nao vira mensagem de erro`() {
+        coEvery { sincronizar() } throws kotlin.coroutines.cancellation.CancellationException("cancelado")
+
+        val vm = criar()
+
+        assertThat(vm.uiState.value.mensagemErro).isNull()
     }
 
     @Test
