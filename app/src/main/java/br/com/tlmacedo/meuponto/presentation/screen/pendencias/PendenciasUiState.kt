@@ -3,7 +3,10 @@ package br.com.tlmacedo.meuponto.presentation.screen.pendencias
 
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.CalcularSaudeDoEmpregoUseCase
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ModoLote
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResultadoLote
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -11,6 +14,14 @@ data class DialogoJustificativaState(
     val pendencia: PendenciaDia,
     val sugestoes: List<String>,
     val textoAtual: String = "",
+)
+
+/** Estado do sheet de resolução em lote de dias sem registro. */
+data class LoteState(
+    val inicio: LocalDate? = null,
+    val fim: LocalDate? = null,
+    val motivo: String = "",
+    val modo: ModoLote = ModoLote.JUSTIFICATIVA,
 )
 
 enum class TabPendencias(val label: String) {
@@ -32,7 +43,17 @@ data class PendenciasUiState(
     val dialogoJustificativa: DialogoJustificativaState? = null,
     val isSalvandoJustificativa: Boolean = false,
     val mensagemSucesso: String? = null,
+    val lote: LoteState? = null,
+    val ultimoLote: ResultadoLote? = null,
+    val isAplicandoLote: Boolean = false,
 ) {
+    /** Há ao menos um dia pendente sem justificativa no mês exibido. */
+    val temDiaParaLote: Boolean
+        get() = resultado?.pendentes?.any { p ->
+            !p.temJustificativa &&
+                p.inconsistencias.any { it.inconsistencia == Inconsistencia.FALTA_SEM_JUSTIFICATIVA }
+        } == true
+
     val diasExibidos: List<PendenciaDia>
         get() {
             val r = resultado ?: return emptyList()
@@ -74,4 +95,12 @@ sealed class PendenciasEvent {
     data class SelecionarSugestao(val sugestao: String) : PendenciasEvent()
     data class ConfirmarJustificativa(val data: LocalDate, val justificativa: String) :
         PendenciasEvent()
+
+    data object AbrirLote : PendenciasEvent()
+    data object FecharLote : PendenciasEvent()
+    data class AlterarPeriodoLote(val inicio: LocalDate, val fim: LocalDate) : PendenciasEvent()
+    data class AlterarMotivoLote(val texto: String) : PendenciasEvent()
+    data class AlterarModoLote(val modo: ModoLote) : PendenciasEvent()
+    data object ConfirmarLote : PendenciasEvent()
+    data object DesfazerLote : PendenciasEvent()
 }
