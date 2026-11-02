@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoU
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import java.time.LocalDate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,9 +56,12 @@ internal class HomeCargaDoDia(
     private var pontoIdPendenteDestaque by compartilhado::pontoIdPendenteDestaque
 
     private var pontosCollectionJob: Job? = null
+    private var pendenciasGeraisJob: Job? = null
 
     // ══════════════════════════════════════════════════════════════════════
-    // RECARREGAR CONFIGURAÇÃO (quando volta de outras telas)
+    // RECARREGAR CONFIGURAÇÃO E PENDÊNCIAS GERAIS (quando volta de outras telas)
+    // Também recarrega as pendências gerais do emprego ativo; o nome foi mantido para não
+    // alterar HomeAction, o despachante, a HomeScreen e os testes.
     // ══════════════════════════════════════════════════════════════════════
     internal fun recarregarConfiguracaoEmprego() {
         val empregoId = _uiState.value.empregoAtivo?.id ?: return
@@ -228,7 +232,9 @@ internal class HomeCargaDoDia(
     }
 
     private fun carregarPendenciasGerais(empregoId: Long) {
-        viewModelScope.launch {
+        // Uma nova recarga cancela a anterior: só a última grava as pendências gerais
+        pendenciasGeraisJob?.cancel()
+        pendenciasGeraisJob = viewModelScope.launch {
             try {
                 // Carrega pendências dos últimos 30 dias até hoje
                 val dataFim = LocalDate.now()
@@ -242,6 +248,9 @@ internal class HomeCargaDoDia(
                     .sortedByDescending { it.data }
 
                 _uiState.update { it.copy(pendenciasGerais = todas) }
+            } catch (e: CancellationException) {
+                // Cancelamento não é erro e não limpa a lista atual
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar pendências gerais")
             }

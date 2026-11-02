@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase.ResultadoPendencias
 import io.mockk.coEvery
 import io.mockk.coVerify
+import kotlinx.coroutines.delay
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -60,5 +61,60 @@ class HomeRecarregarPendenciasAoVoltarTest {
         fixture.agir(HomeAction.RecarregarConfiguracaoEmprego)
 
         coVerify(exactly = 0) { fixture.listarPendenciasPontoUseCase(any(), any(), any()) }
+    }
+
+    @Test
+    fun `duas recargas seguidas gravam apenas a ultima e a primeira lenta e cancelada`() {
+        fixture.iniciar {
+            coEvery { listarPendenciasPontoUseCase(5, any(), any()) } returns resultado(falta(1))
+        }
+        assertEquals(1, fixture.estado.diasSemRegistro.size)
+
+        var chamadas = 0
+        coEvery { fixture.listarPendenciasPontoUseCase(5, any(), any()) } coAnswers {
+            if (++chamadas == 1) {
+                delay(1_000)
+                resultado(falta(1))
+            } else {
+                delay(100)
+                resultado(falta(2), falta(3))
+            }
+        }
+
+        fixture.agir(HomeAction.RecarregarConfiguracaoEmprego)
+        fixture.agir(HomeAction.RecarregarConfiguracaoEmprego)
+        fixture.testDispatcher.scheduler.advanceTimeBy(2_000)
+        fixture.rodar()
+
+        assertEquals(2, chamadas)
+        assertEquals(listOf(falta(2).data, falta(3).data), fixture.estado.pendenciasGerais.map { it.data })
+    }
+
+    @Test
+    fun `recarga cancelada nao limpa a lista atual`() {
+        fixture.iniciar {
+            coEvery { listarPendenciasPontoUseCase(5, any(), any()) } returns resultado(falta(1), falta(2))
+        }
+        coEvery { fixture.listarPendenciasPontoUseCase(5, any(), any()) } coAnswers {
+            delay(1_000)
+            resultado(falta(4))
+        }
+
+        fixture.agir(HomeAction.RecarregarConfiguracaoEmprego)
+        fixture.agir(HomeAction.RecarregarConfiguracaoEmprego) // cancela a primeira em andamento
+
+        assertEquals(2, fixture.estado.pendenciasGerais.size)
+    }
+
+    @Test
+    fun `falha na recarga mantem a lista atual`() {
+        fixture.iniciar {
+            coEvery { listarPendenciasPontoUseCase(5, any(), any()) } returns resultado(falta(1), falta(2))
+        }
+        coEvery { fixture.listarPendenciasPontoUseCase(5, any(), any()) } throws IllegalStateException("falha")
+
+        fixture.agir(HomeAction.RecarregarConfiguracaoEmprego)
+
+        assertEquals(2, fixture.estado.pendenciasGerais.size)
     }
 }
