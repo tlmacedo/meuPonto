@@ -8,7 +8,10 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.pendencias.ContextoDiaSemRegistro
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.construirContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
@@ -26,7 +29,9 @@ class MontarDiasHistoricoUseCase @Inject constructor(
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
-    private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase
+    private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
+    private val pontoRepository: PontoRepository,
+    private val justificativaDiaRepository: JustificativaDiaRepository
 ) {
     private data class VersaoCache(
         val versao: br.com.tlmacedo.meuponto.domain.model.VersaoJornada,
@@ -86,6 +91,12 @@ class MontarDiasHistoricoUseCase @Inject constructor(
                     .associateBy { it.diaSemana }
             )
         }.toMutableMap()
+
+        // Contexto de "dia sem registro": uma busca de cada por montagem (sem N+1 no laço).
+        val primeiraBatida = pontoRepository.buscarPrimeiraData(empregoId)
+        val justificativasPorData = justificativaDiaRepository
+            .listarPorPeriodo(empregoId, dataInicio, dataFim)
+            .associateBy { it.data }
 
         val resumosDiaCompletoParaAgregacao =
             mutableListOf<br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto>()
@@ -156,7 +167,11 @@ class MontarDiasHistoricoUseCase @Inject constructor(
             val pendenciaDia = validarIntegridadeDiaUseCase(
                 resumo = resumoCompleto,
                 configuracaoEmprego = configuracaoEmprego,
-                pontosAnteriores = pontosAnteriores
+                pontosAnteriores = pontosAnteriores,
+                contextoSemRegistro = ContextoDiaSemRegistro(
+                    primeiraBatida = primeiraBatida,
+                    justificativa = justificativasPorData[dataAtual]
+                )
             )
             val infoDia = InfoDiaHistorico(
                 resumoCompleto = resumoCompleto,

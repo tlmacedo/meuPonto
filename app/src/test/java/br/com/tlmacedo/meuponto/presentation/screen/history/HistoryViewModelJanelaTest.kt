@@ -13,6 +13,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -301,7 +302,8 @@ class HistoryViewModelJanelaTest {
         } answers { resumoFalso(firstArg()) }
         val usecaseReal = MontarDiasHistoricoUseCase(
             versaoJornadaRepository, horarioDiaSemanaRepository,
-            obterResumoDiaCompletoUseCase, validarIntegridadeDiaUseCase
+            obterResumoDiaCompletoUseCase, validarIntegridadeDiaUseCase,
+            pontoRepository, mockk<JustificativaDiaRepository>(relaxed = true)
         )
         // Banco "real" consistente com a soma dos saldos diários desde uma data fixa (até hoje).
         val origem = mesAtual.minusMonths(8).atDay(1)
@@ -347,7 +349,8 @@ class HistoryViewModelJanelaTest {
         } answers { resumoFalso(firstArg()) }
         val usecaseReal = MontarDiasHistoricoUseCase(
             versaoJornadaRepository, horarioDiaSemanaRepository,
-            obterResumoDiaCompletoUseCase, validarIntegridadeDiaUseCase
+            obterResumoDiaCompletoUseCase, validarIntegridadeDiaUseCase,
+            pontoRepository, mockk<JustificativaDiaRepository>(relaxed = true)
         )
         val origem = mesAtual.minusMonths(8).atDay(1)
         coEvery { calcularBancoHorasUseCase.calcularBancoHistoricoAteData(any(), any()) } answers {
@@ -423,7 +426,8 @@ class HistoryViewModelJanelaTest {
         } answers { resumoFalso(firstArg()) }
         return MontarDiasHistoricoUseCase(
             versaoJornadaRepository, horarioDiaSemanaRepository,
-            obterResumoDiaCompletoUseCase, validarIntegridadeDiaUseCase
+            obterResumoDiaCompletoUseCase, validarIntegridadeDiaUseCase,
+            pontoRepository, mockk<JustificativaDiaRepository>(relaxed = true)
         )
     }
 

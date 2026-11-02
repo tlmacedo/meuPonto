@@ -75,7 +75,9 @@ class HistoryCargaFeriadosTest {
             versoes,
             mockk<HorarioDiaSemanaRepository>(relaxed = true),
             obterResumoDia,
-            mockk<ValidarIntegridadeDiaUseCase>(relaxed = true)
+            mockk<ValidarIntegridadeDiaUseCase>(relaxed = true),
+            mockk<PontoRepository>(relaxed = true),
+            mockk<br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository>(relaxed = true)
         )
         val carga = HistoryCarga(
             ponto, ausencia, feriados, ajustes,

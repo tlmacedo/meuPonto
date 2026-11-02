@@ -1,11 +1,18 @@
 // Arquivo: app/src/test/java/br/com/tlmacedo/meuponto/presentation/screen/history/MontarDiasHistoricoUseCaseTest.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.JustificativaDia
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +23,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -47,6 +57,9 @@ class MontarDiasHistoricoUseCaseTest {
     private val validarIntegridadeDiaUseCase =
         mockk<br.com.tlmacedo.meuponto.domain.usecase.pendencias.ValidarIntegridadeDiaUseCase>(relaxed = true)
 
+    private val pontoRepository = mockk<PontoRepository>(relaxed = true)
+    private val justificativaDiaRepository = mockk<JustificativaDiaRepository>(relaxed = true)
+
     private lateinit var useCase: MontarDiasHistoricoUseCase
 
     @Before
@@ -57,7 +70,9 @@ class MontarDiasHistoricoUseCaseTest {
             versaoJornadaRepository,
             horarioDiaSemanaRepository,
             obterResumoDiaCompletoUseCase,
-            validarIntegridadeDiaUseCase
+            validarIntegridadeDiaUseCase,
+            pontoRepository,
+            justificativaDiaRepository
         )
     }
 
@@ -392,5 +407,124 @@ class MontarDiasHistoricoUseCaseTest {
             mapOf(dias[0] to 130, dias[1] to -350, dias[2] to -350, dias[3] to -350),
             resultado.saldosAcumulados
         )
+    }
+
+    // ---------------------------------------------------------------------
+    // Marcador de pendência para dia útil sem registro (contexto 1ª batida + justificativa).
+    // Usa o validador real: o caminho com `resumo` não toca nos repositórios dele.
+    // ---------------------------------------------------------------------
+
+    private fun useCaseComValidadorReal() = MontarDiasHistoricoUseCase(
+        versaoJornadaRepository,
+        horarioDiaSemanaRepository,
+        obterResumoDiaCompletoUseCase,
+        ValidarIntegridadeDiaUseCase(
+            obterResumoDiaCompletoUseCase,
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            mockk(relaxed = true),
+            mockk(relaxed = true)
+        ),
+        pontoRepository,
+        justificativaDiaRepository
+    )
+
+    /** Dias vazios chegam como dia útil (carga prevista) para o validador. */
+    private fun estubarDiasUteisSemPonto() {
+        every {
+            obterResumoDiaCompletoUseCase.invokeComDados(
+                data = any(), pontos = any(), ausencias = any(), feriados = any(),
+                horarioDia = any(), cargaHorariaBasePadrao = any(), acrescimoPontes = any(),
+                toleranciaIntervaloGlobal = any()
+            )
+        } answers {
+            val d = firstArg<LocalDate>()
+            ResumoDiaCompleto(
+                data = d,
+                resumoDia = ResumoDia(data = d),
+                horarioDiaSemana = HorarioDiaSemana(
+                    empregoId = 1L,
+                    diaSemana = DiaSemana.fromJavaDayOfWeek(d.dayOfWeek)
+                ),
+                saldoDiaMinutosCalculado = -480
+            )
+        }
+    }
+
+    private suspend fun montarSemRegistro(
+        inicio: LocalDate,
+        fim: LocalDate,
+        uc: MontarDiasHistoricoUseCase = useCaseComValidadorReal()
+    ) = uc(
+        empregoId = 1L,
+        emprego = empregoFake(),
+        configuracaoEmprego = null,
+        dataInicio = inicio,
+        dataFim = fim,
+        periodosSelecionados = listOf(PeriodoHistorico(inicio, fim)),
+        pontos = emptyList(),
+        ausencias = emptyList(),
+        feriados = emptyList(),
+        ajustes = emptyList(),
+        saldoInicialPeriodo = 100
+    )
+
+    @Test
+    fun `dia util passado sem registro depois da primeira batida marca pendencia sem mexer no saldo`() = runTest {
+        val d1 = LocalDate.of(2026, 3, 2)
+        val d2 = LocalDate.of(2026, 3, 3)
+        estubarDiasUteisSemPonto()
+        coEvery { pontoRepository.buscarPrimeiraData(1L) } returns d1.minusDays(10)
+        coEvery { justificativaDiaRepository.listarPorPeriodo(1L, d1, d2) } returns emptyList()
+
+        val resultado = montarSemRegistro(d1, d2)
+
+        resultado.diasHistorico.forEach {
+            assertNotNull(it.pendenciaDia)
+            assertTrue(it.temMarcaDePendencia())
+            assertEquals(0, it.resumoCompleto.saldoDiaMinutos)
+        }
+        assertEquals(mapOf(d1 to 100, d2 to 100), resultado.saldosAcumulados)
+        coVerify(exactly = 1) { pontoRepository.buscarPrimeiraData(1L) }
+        coVerify(exactly = 1) { justificativaDiaRepository.listarPorPeriodo(1L, d1, d2) }
+    }
+
+    @Test
+    fun `dia justificado vira informativo e nao acende a marca`() = runTest {
+        val d1 = LocalDate.of(2026, 3, 2)
+        val d2 = LocalDate.of(2026, 3, 3)
+        estubarDiasUteisSemPonto()
+        coEvery { pontoRepository.buscarPrimeiraData(1L) } returns d1.minusDays(10)
+        coEvery { justificativaDiaRepository.listarPorPeriodo(1L, d1, d2) } returns listOf(
+            JustificativaDia(1L, d1, "Consulta", d1.atTime(9, 0))
+        )
+
+        val resultado = montarSemRegistro(d1, d2)
+        val porData = resultado.diasHistorico.associateBy { it.data }
+
+        val justificado = porData.getValue(d1)
+        assertEquals(
+            br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto.INFO,
+            justificado.pendenciaDia?.status
+        )
+        assertFalse(justificado.temMarcaDePendencia())
+        assertTrue(porData.getValue(d2).temMarcaDePendencia())
+        assertEquals(0, justificado.resumoCompleto.saldoDiaMinutos)
+    }
+
+    @Test
+    fun `dia antes da primeira batida ou sem batida alguma nao marca`() = runTest {
+        val d1 = LocalDate.of(2026, 3, 2)
+        estubarDiasUteisSemPonto()
+
+        // Sem nenhuma batida no emprego.
+        coEvery { pontoRepository.buscarPrimeiraData(1L) } returns null
+        assertNull(montarSemRegistro(d1, d1).diasHistorico.single().pendenciaDia)
+
+        // Dia anterior à primeira batida.
+        coEvery { pontoRepository.buscarPrimeiraData(1L) } returns d1.plusDays(5)
+        val antes = montarSemRegistro(d1, d1).diasHistorico.single()
+        assertNull(antes.pendenciaDia)
+        assertFalse(antes.temMarcaDePendencia())
     }
 }
