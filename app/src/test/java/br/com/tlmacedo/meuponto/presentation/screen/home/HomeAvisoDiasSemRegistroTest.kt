@@ -1,0 +1,67 @@
+package br.com.tlmacedo.meuponto.presentation.screen.home
+
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
+import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
+import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class HomeAvisoDiasSemRegistroTest {
+
+    private fun pendencia(
+        data: LocalDate,
+        inconsistencia: Inconsistencia = Inconsistencia.FALTA_SEM_JUSTIFICATIVA,
+        temJustificativa: Boolean = false
+    ) = PendenciaDia(
+        data = data,
+        inconsistencias = listOf(InconsistenciaDetectada(inconsistencia)),
+        quantidadePontos = 0,
+        temJustificativa = temJustificativa
+    )
+
+    @Test
+    fun `diasSemRegistro conta so faltas pendentes ate ontem`() {
+        val hoje = LocalDate.now()
+        val state = HomeUiState(
+            pendenciasGerais = listOf(
+                pendencia(hoje.minusDays(1)),
+                pendencia(hoje.minusDays(2)),
+                pendencia(hoje),
+                pendencia(hoje.minusDays(3), temJustificativa = true),
+                pendencia(hoje.minusDays(4), Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE)
+            )
+        )
+        assertEquals(
+            listOf(hoje.minusDays(1), hoje.minusDays(2)),
+            state.diasSemRegistro.map { it.data }
+        )
+    }
+
+    @Test
+    fun `sem faltas a contagem e zero`() {
+        assertTrue(HomeUiState().diasSemRegistro.isEmpty())
+    }
+
+    @Test
+    fun `inconsistenciasHome nao lista falta mas mantem as demais`() {
+        val hoje = LocalDate.now()
+        val state = HomeUiState(
+            dataSelecionada = hoje,
+            pendenciasGerais = listOf(
+                pendencia(hoje.minusDays(1)),
+                pendencia(hoje.minusDays(2), Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE)
+            )
+        )
+        val lista = state.inconsistenciasHome
+        assertTrue(lista.none { it.second.inconsistencia == Inconsistencia.FALTA_SEM_JUSTIFICATIVA })
+        assertEquals(listOf(hoje.minusDays(2)), lista.map { it.first })
+    }
+
+    @Test
+    fun `texto do aviso usa singular e plural`() {
+        assertEquals("1 dia útil sem registro", textoAvisoDiasSemRegistro(1))
+        assertEquals("3 dias úteis sem registro", textoAvisoDiasSemRegistro(3))
+    }
+}
