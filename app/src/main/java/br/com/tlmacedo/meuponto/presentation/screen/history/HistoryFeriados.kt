@@ -24,7 +24,7 @@ import java.time.LocalDate
 
 /**
  * Importação de feriados nacionais e ativar/desativar feriado, trazidos do
- * ex-CalendarioViewModel. Cada função devolve o texto para o snackbar (nulo = sem aviso).
+ * importação e ativação de feriados do Histórico. Cada função devolve o texto para o snackbar (nulo = sem aviso).
  */
 internal class HistoryFeriadosGestor(
     private val feriadoRepository: FeriadoRepository,
@@ -115,7 +115,7 @@ internal fun DiaListaComFeriado(
 
 /**
  * Feriados desativados do período carregado: não geram dia na lista, então ficam aqui,
- * esmaecidos, para poderem ser reativados (ex-CalendarioViewModel).
+ * esmaecidos, para poderem ser reativados.
  */
 internal fun feriadosInativosNoPeriodo(uiState: HistoryUiState): List<Pair<Feriado, LocalDate>> {
     val inicio = uiState.janelaPedida.maisAntigo.atDay(1)

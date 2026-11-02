@@ -12,7 +12,6 @@ sealed interface HistoryAction {
     data object LimparFiltros : HistoryAction
     data class AbrirDia(val data: LocalDate) : HistoryAction
     data object FecharDia : HistoryAction
-    data object ToggleResumoExpandido : HistoryAction
     data object ToggleVisualizacao : HistoryAction
     data class SalvarResumoConfig(
         val itens: Set<ResumoPeriodoCardItem>,

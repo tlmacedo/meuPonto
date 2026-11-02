@@ -166,7 +166,7 @@ class HistoryViewModelCaracterizacaoTest {
         assertTrue(viewModel.uiState.value.filtrosAtivos.isEmpty())
     }
 
-    // Camadas e filtros num único controle (Onda 1B, Task 7): portados do CalendarioViewModelTest
+    // Camadas e filtros num único controle (Onda 1B, Task 7): cobrem o controle único de camadas e filtros
 
     @Test
     fun `selecionar Feriados mostra so feriados`() {

@@ -402,17 +402,6 @@ interface PreferenciasRepository {
     suspend fun definirHistoricoVisualizacaoCalendario(calendario: Boolean)
     fun observarHistoricoVisualizacaoCalendario(): Flow<Boolean>
 
-    /**
-     * Preferência visual da antiga tela Calendário (feriados/ausências/dias letivos unificados).
-     * Sem consumidor desde a Onda 1B; remover na limpeza (plano-correcoes C-03).
-     *
-     * true = lista, false = calendário.
-     * O padrão é calendário, mesma convenção do Histórico.
-     */
-    suspend fun isCalendarioGeralVisualizacaoLista(): Boolean
-    suspend fun definirCalendarioGeralVisualizacaoLista(lista: Boolean)
-    fun observarCalendarioGeralVisualizacaoLista(): Flow<Boolean>
-
     // ---- Dicas e Onboarding ----
     suspend fun isDicaArrastarResumoVista(): Boolean
     suspend fun marcarDicaArrastarResumoVista()

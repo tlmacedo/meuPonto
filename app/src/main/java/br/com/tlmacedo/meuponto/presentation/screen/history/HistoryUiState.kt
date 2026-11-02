@@ -358,7 +358,6 @@ val dataAdmissao: LocalDate? = null,
     val errorMessage: String? = null,
     /** Dia aberto no painel inferior (toque no calendário ou no cartão da lista); nulo = fechado. */
     val diaAberto: LocalDate? = null,
-    val resumoExpandido: Boolean = true,
     val resumoPeriodoItensVisiveis: Set<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toSet(),
     val resumoPeriodoOrdemItens: List<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toList(),
     val visualizacaoCalendario: Boolean = true,

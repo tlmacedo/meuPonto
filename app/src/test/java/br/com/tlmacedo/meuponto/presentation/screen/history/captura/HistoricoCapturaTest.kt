@@ -120,7 +120,6 @@ class HistoricoCapturaTest {
             onFiltroSelecionado = {},
             onAbrirDia = {},
             onFecharDia = {},
-            onToggleResumoExpandido = {},
             onSaveResumoPeriodoItems = { _, _ -> },
             onToggleVisualizacao = {},
             onLimparFiltros = {},
@@ -168,9 +167,9 @@ class HistoricoCapturaTest {
 
     // Fonte 2x a 360dp: resumo expandido, como o app abre por padrão.
     @Test fun calendario_fonte2x() =
-        capturar("calendario", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.calendario()), HomeConfig.FONTE_GRANDE)
+        capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.FONTE_GRANDE)
     @Test fun lista_fonte2x() =
-        capturar("lista", HistoricoFixtures.comResumoExpandido(HistoricoFixtures.lista()), HomeConfig.FONTE_GRANDE)
+        capturar("lista", HistoricoFixtures.lista(), HomeConfig.FONTE_GRANDE)
 
     // Resumo expandido (claro e escuro): desde a Task 11b ele vive na folha de detalhes aberta pelo
     // toque no cabeçalho fixo; a captura é da folha.

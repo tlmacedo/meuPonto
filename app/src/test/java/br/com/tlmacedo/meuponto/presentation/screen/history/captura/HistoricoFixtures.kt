@@ -156,7 +156,6 @@ object HistoricoFixtures {
         diaVisivel = HOJE,
         isLoading = false,
         // Resumo recolhido por padrão: expandido ele ocupa a tela inteira e esconde calendário e lista.
-        resumoExpandido = false,
         saldoInicialPeriodo = 90,
         saldosAcumuladosPorDia = SALDOS_ACUMULADOS,
         resumoPeriodo = RESUMO,
@@ -195,9 +194,6 @@ object HistoricoFixtures {
     )
 
     fun calendario() = base().copy(visualizacaoCalendario = true)
-
-    /** Mesma visão com o resumo do período expandido (como o app abre por padrão). */
-    fun comResumoExpandido(estado: HistoryUiState) = estado.copy(resumoExpandido = true)
 
     fun lista() = base().copy(visualizacaoCalendario = false)
 

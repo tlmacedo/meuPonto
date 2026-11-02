@@ -152,10 +152,6 @@ class HistoryActionTest {
         viewModel.executar(HistoryAction.LimparFiltros)
         assertTrue(viewModel.uiState.value.filtrosAtivos.isEmpty())
 
-        val resumoAntes = viewModel.uiState.value.resumoExpandido
-        viewModel.executar(HistoryAction.ToggleResumoExpandido)
-        assertEquals(!resumoAntes, viewModel.uiState.value.resumoExpandido)
-
         viewModel.executar(HistoryAction.ToggleVisualizacao)
         assertTrue(viewModel.uiState.value.visualizacaoCalendario)
         coVerify(exactly = 1) { preferenciasRepository.definirHistoricoVisualizacaoCalendario(true) }

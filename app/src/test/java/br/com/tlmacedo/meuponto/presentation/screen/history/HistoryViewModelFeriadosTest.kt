@@ -41,7 +41,7 @@ import java.time.MonthDay
 
 /**
  * Importação de feriados nacionais e ativar/desativar feriado no [HistoryViewModel]
- * (portados dos testes do antigo CalendarioViewModel), mais as opções do FAB e do menu.
+ * (cenários de feriados do Histórico), mais as opções do FAB e do menu.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HistoryViewModelFeriadosTest {
