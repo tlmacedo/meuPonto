@@ -138,4 +138,42 @@ class HistoryFeriadosInativosTest {
         assertEquals(LocalDate.of(2026, 4, 10), (itens[indice] as ItemLista.Dia).info.data)
         assertEquals(-1, indiceDaDataNaLista(itens, LocalDate.of(2026, 1, 1)))
     }
+
+    @Test
+    fun `ponta mais recente e o feriado inativo quando ele e mais novo que o ultimo dia`() {
+        val itens = mesclarListaComFeriadosInativos(
+            dias = listOf(dia(LocalDate.of(2026, 4, 20)), dia(LocalDate.of(2026, 4, 10))),
+            inativos = listOf(inativo(1, LocalDate.of(2026, 4, 25)))
+        )
+
+        val (antiga, recente) = chavesDasPontasDaLista(itens)
+
+        assertEquals(itens.first().chave, recente)
+        assertEquals("feriado-inativo-1-2026-04-25", recente)
+        assertEquals("2026-04-10", antiga)
+    }
+
+    @Test
+    fun `ponta mais antiga e o feriado inativo quando ele e mais velho que o primeiro dia`() {
+        val itens = mesclarListaComFeriadosInativos(
+            dias = listOf(dia(LocalDate.of(2026, 4, 20))),
+            inativos = listOf(inativo(2, LocalDate.of(2026, 4, 2)))
+        )
+
+        val (antiga, recente) = chavesDasPontasDaLista(itens)
+
+        assertEquals("feriado-inativo-2-2026-04-02", antiga)
+        assertEquals("2026-04-20", recente)
+    }
+
+    @Test
+    fun `pontas sao os proprios dias quando nao ha feriado inativo e vazia da nulos`() {
+        val itens = mesclarListaComFeriadosInativos(
+            listOf(dia(LocalDate.of(2026, 4, 20)), dia(LocalDate.of(2026, 4, 10))),
+            emptyList()
+        )
+
+        assertEquals("2026-04-10" to "2026-04-20", chavesDasPontasDaLista(itens).let { it.first to it.second })
+        assertEquals(null to null, chavesDasPontasDaLista(emptyList()).let { it.first to it.second })
+    }
 }

@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
@@ -172,6 +173,14 @@ internal fun mesclarListaComFeriadosInativos(
     return resultado
 }
 
+/**
+ * Chaves das pontas da Lista (mais antiga, mais recente) para a rolagem contínua. Vêm da lista
+ * mesclada: se um feriado desativado é a ponta, o gatilho de carga dispara nele (o primeiro item
+ * visível no topo), e não no dia que ficou abaixo dele.
+ */
+internal fun chavesDasPontasDaLista(itens: List<ItemLista>): Pair<String?, String?> =
+    itens.lastOrNull()?.chave to itens.firstOrNull()?.chave
+
 /** Posição do primeiro item que não é posterior a [data] (lista decrescente); -1 se não houver. */
 internal fun indiceDaDataNaLista(itens: List<ItemLista>, data: LocalDate): Int =
     itens.indexOfFirst { !it.data.isAfter(data) }
@@ -183,7 +192,8 @@ internal fun FeriadoInativoItem(
     onEditarFeriado: (Long) -> Unit,
     onAlternarFeriado: (Feriado) -> Unit
 ) {
-    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+    // Selo e cartão formam um só item para o TalkBack (o selo não é lido solto).
+    Column(modifier = Modifier.padding(vertical = 4.dp).semantics(mergeDescendants = true) {}) {
         Surface(
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,

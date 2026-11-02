@@ -65,6 +65,7 @@ internal fun HistoryCorpo(
         val inativos = if (uiState.filtrosAtivos.isEmpty()) feriadosInativosNoPeriodo(uiState) else emptyList()
         mesclarListaComFeriadosInativos(registrosFiltrados, inativos)
     }
+    val chavesPontas = chavesDasPontasDaLista(itensLista)
     // Rodapé só na Lista filtrada, quando a rolagem desistiu de buscar meses sem novidade.
     // No limite da admissão não há mais o que carregar: o aviso de início do histórico toma o lugar do "Carregar mais".
     // Filtro que não casa nenhum dia da janela: sem pontas na lista a rolagem nunca pede carga, então o
@@ -126,8 +127,8 @@ internal fun HistoryCorpo(
                 // Na lista os dias vão do mais recente (topo) ao mais antigo (fim).
                 EfeitosRolagemContinua(
                     listState = listState,
-                    chaveMaisAntiga = registrosFiltrados.lastOrNull()?.data?.toString(),
-                    chaveMaisRecente = registrosFiltrados.firstOrNull()?.data?.toString(),
+                    chaveMaisAntiga = chavesPontas.first,
+                    chaveMaisRecente = chavesPontas.second,
                     maisAntigoNoTopo = false,
                     carregando = uiState.pedidosAutomaticosPausados,
                     geracao = uiState.geracaoCarregarMais,
