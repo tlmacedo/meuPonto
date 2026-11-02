@@ -1,9 +1,16 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,5 +72,58 @@ class HistoryViewModelFalhaResumoTest {
         val estado = viewModel.uiState.value
         assertFalse(estado.erroResumo)
         assertEquals(estado.mesRhVisivel, estado.periodoDoResumo)
+    }
+
+    @Test
+    fun `falha do resumo com numeros anteriores limpa os dias e deixa o resumo fora do ar`() {
+        resumoFalha = false
+        val viewModel = h.criarViewModel()
+        assertTrue(viewModel.uiState.value.resumoEmDia)
+        resumoFalha = true
+
+        viewModel.onAction(HistoryAction.TentarResumoDeNovo)
+        h.avancar()
+
+        val estado = viewModel.uiState.value
+        assertTrue(estado.erroResumo)
+        assertFalse(estado.resumoEmDia)
+        assertEquals(null, estado.periodoDoResumo)
+        assertTrue(viewModel.diasDoMesRh.isEmpty())
+    }
+
+    @Test
+    fun `exportar com erroResumo nao chama o exportador e avisa o usuario`() {
+        val viewModel = h.criarViewModel()
+        assertTrue(viewModel.uiState.value.erroResumo)
+        val mensagens = mutableListOf<HistoryUiEvent>()
+        val coleta = CoroutineScope(h.dispatcher).launch { viewModel.uiEvent.collect { mensagens += it } }
+
+        viewModel.exportarParaCsv()
+        h.avancar()
+        coleta.cancel()
+
+        coVerify(exactly = 0) { h.gerarResumoPeriodoUseCase(any(), any(), any(), any()) }
+        verify(exactly = 0) { h.exportarRelatorioCsvUseCase(any<GerarResumoPeriodoUseCase.ResumoPeriodo>()) }
+        // O canal ainda guarda o aviso da falha do resumo; o do CSV vem depois dele.
+        assertEquals(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV), mensagens.last())
+        assertEquals(1, mensagens.count { it == HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV) })
+        assertFalse(viewModel.uiState.value.isExporting)
+        assertEquals(null, viewModel.uiState.value.csvParaExportar)
+    }
+
+    @Test
+    fun `exportar sem erro de resumo exporta como antes`() {
+        resumoFalha = false
+        val viewModel = h.criarViewModel()
+        val periodo = viewModel.uiState.value.mesRhVisivel
+        val resumoDominio = mockk<GerarResumoPeriodoUseCase.ResumoPeriodo>(relaxed = true)
+        coEvery { h.gerarResumoPeriodoUseCase(1L, periodo.dataInicio, periodo.dataFim, any()) } returns resumoDominio
+        every { h.exportarRelatorioCsvUseCase(resumoDominio) } returns "data;saldo\n2026-03-02;30"
+
+        viewModel.exportarParaCsv()
+        h.avancar()
+
+        assertEquals("data;saldo\n2026-03-02;30", viewModel.uiState.value.csvParaExportar)
+        verify(exactly = 1) { h.exportarRelatorioCsvUseCase(resumoDominio) }
     }
 }

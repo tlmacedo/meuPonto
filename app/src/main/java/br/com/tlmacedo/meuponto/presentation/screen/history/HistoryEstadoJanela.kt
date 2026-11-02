@@ -111,3 +111,23 @@ internal fun estadoInicial(hoje: LocalDate): HistoryUiState {
         diaVisivel = hoje
     )
 }
+
+/** Estado depois que o resumo do mês de RH [mesRh] chegou (números e o período a que se referem). */
+internal fun HistoryUiState.comResumoDoMes(dados: CargaHistorico, mesRh: PeriodoHistorico): HistoryUiState = copy(
+    saldoInicialPeriodo = dados.saldoInicial ?: 0,
+    resumoSemSaldoInicial = dados.saldoInicial == null,
+    resumoPeriodo = dados.resultado.resumoPeriodo,
+    periodoDoResumo = mesRh,
+    erroResumo = false
+)
+
+/** Falha do resumo: guarda a mensagem e solta o período, para os números do mês anterior não valerem. */
+internal fun HistoryUiState.comErroDoResumo(mensagem: String): HistoryUiState = copy(
+    errorMessage = mensagem,
+    erroResumo = true,
+    periodoDoResumo = null
+)
+
+/** Nome do arquivo CSV exportado para o [mesRh]. */
+internal fun nomeArquivoCsv(mesRh: PeriodoHistorico): String =
+    "meuponto_relatorio_${mesRh.descricaoCurta.replace("/", "_")}.csv"

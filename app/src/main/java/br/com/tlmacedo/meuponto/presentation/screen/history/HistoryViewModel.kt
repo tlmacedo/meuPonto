@@ -92,7 +92,7 @@ class HistoryViewModel @Inject constructor(
     private var resumoJob: Job? = null
     private var observacaoJob: Job? = null
     private var saltoPendente: SaltoPendente? = null
-    private var diasDoMesRh: List<InfoDiaHistorico> = emptyList()
+    internal var diasDoMesRh: List<InfoDiaHistorico> = emptyList()
     private var empregoIdAtual: Long? = null
     private var empregoAtual: Emprego? = null
     private var configuracaoAtual: ConfiguracaoEmprego? = null
@@ -286,21 +286,15 @@ class HistoryViewModel @Inject constructor(
                 carga.observar(empregoId, emprego, configuracaoAtual, mesRh.dataInicio, mesRh.dataFim)
                     .collect { dados ->
                         diasDoMesRh = dados.resultado.diasHistorico
-                        _uiState.update {
-                            it.copy(
-                                saldoInicialPeriodo = dados.saldoInicial ?: 0,
-                                resumoSemSaldoInicial = dados.saldoInicial == null,
-                                resumoPeriodo = dados.resultado.resumoPeriodo,
-                                periodoDoResumo = mesRh,
-                                erroResumo = false
-                            )
-                        }
+                        _uiState.update { it.comResumoDoMes(dados, mesRh) }
                     }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao calcular o resumo do mês de RH")
-                _uiState.update { it.copy(errorMessage = mensagemDeErroDoResumo(e), erroResumo = true) }
+                // Sem números velhos: o resumo de outro mês não pode alimentar a tela nem a exportação.
+                diasDoMesRh = emptyList()
+                _uiState.update { it.comErroDoResumo(mensagemDeErroDoResumo(e)) }
                 _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDoResumo(e)))
             }
         }
@@ -417,6 +411,11 @@ class HistoryViewModel @Inject constructor(
     fun limparErro() = _uiState.update { it.copy(errorMessage = null) }
 
     fun exportarParaCsv() {
+        if (_uiState.value.erroResumo) {
+            // Números do resumo não são confiáveis: nada é exportado e o usuário é avisado.
+            _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV))
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
             try {
@@ -429,9 +428,7 @@ class HistoryViewModel @Inject constructor(
                     return@launch
                 }
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }
-                val nomeArquivo = "meuponto_relatorio_${
-                    _uiState.value.mesRhVisivel.descricaoCurta.replace("/", "_")
-                }.csv"
+                val nomeArquivo = nomeArquivoCsv(_uiState.value.mesRhVisivel)
                 _uiEvent.trySend(HistoryUiEvent.CompartilharCsv(csv, nomeArquivo))
             } catch (e: CancellationException) {
                 // O botão não pode ficar preso em "exportando" e o cancelamento não é erro do usuário.
