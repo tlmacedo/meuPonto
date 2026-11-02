@@ -5,6 +5,13 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import java.time.LocalDate
 import java.time.YearMonth
 
+/** Salto (ir para hoje/mês) à espera da janela: rola até [dia] quando ela chega; em falha volta a [diaVisivelAnterior]. */
+internal data class SaltoPendente(val dia: LocalDate, val diaVisivelAnterior: LocalDate)
+
+/** Os dados do mês de [dia] já chegaram (estão na janela recebida). */
+internal fun HistoryUiState.janelaRecebidaCobre(dia: LocalDate): Boolean =
+    YearMonth.from(dia) in janelaRecebida.maisAntigo..janelaRecebida.maisRecente
+
 /** Estado depois que os dados da [janela] chegaram. */
 internal fun HistoryUiState.comDadosDaJanela(
     dados: CargaHistorico,

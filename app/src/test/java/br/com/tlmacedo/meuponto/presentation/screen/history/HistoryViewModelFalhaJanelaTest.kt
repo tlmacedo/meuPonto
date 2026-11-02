@@ -1,6 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import io.mockk.every
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -9,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -122,5 +126,65 @@ class HistoryViewModelFalhaJanelaTest {
         assertEquals(h.mesAtual.minusMonths(3), estado.janelaPedida.maisAntigo)
         assertEquals(h.mesAtual.plusMonths(1), estado.janelaPedida.maisRecente)
         assertNull(estado.erroCarga)
+    }
+
+    @Test
+    fun `salto com falha de carga volta ao dia anterior e nao pede rolagem`() {
+        val viewModel = h.criarViewModel()
+        val diaAntes = viewModel.uiState.value.diaVisivel
+        val eventos = coletarEventos(viewModel)
+
+        viewModel.irParaMes(h.mesAtual.minusMonths(6).year, h.mesAtual.minusMonths(6).monthValue)
+        h.avancar()
+
+        val estado = viewModel.uiState.value
+        assertEquals(diaAntes, estado.diaVisivel)
+        assertNotNull(estado.erroCarga)
+        assertFalse(estado.carregandoJanela)
+        assertEquals(emptyList<HistoryUiEvent.RolarParaData>(), eventos.filterIsInstance<HistoryUiEvent.RolarParaData>())
+    }
+
+    @Test
+    fun `salto com sucesso rola uma vez e so depois da chegada dos dados`() {
+        ampliacaoFalha = false
+        val viewModel = h.criarViewModel()
+        val eventos = coletarEventos(viewModel)
+
+        viewModel.irParaMes(h.mesAtual.minusMonths(6).year, h.mesAtual.minusMonths(6).monthValue)
+        // A carga ainda não rodou: nada de rolagem antes da janela chegar.
+        assertEquals(0, eventos.filterIsInstance<HistoryUiEvent.RolarParaData>().size)
+        h.avancar()
+
+        assertEquals(1, eventos.filterIsInstance<HistoryUiEvent.RolarParaData>().size)
+    }
+
+    @Test
+    fun `tentar de novo com carga em voo mantem os pedidos automaticos pausados`() {
+        val viewModel = h.criarViewModel()
+        viewModel.carregarMesAnterior()
+        h.avancar()
+        assertNotNull(viewModel.uiState.value.erroCarga)
+        val comporta = CompletableDeferred<Unit>()
+        every { h.pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } returns
+            flow { comporta.await(); emit(emptyList()) }
+
+        viewModel.tentarDeNovo()
+        h.avancar()
+        val janelaAntes = viewModel.uiState.value.janelaPedida
+        viewModel.carregarMesAnterior()
+        h.avancar()
+
+        assertTrue(viewModel.uiState.value.pedidosAutomaticosPausados)
+        assertEquals(janelaAntes, viewModel.uiState.value.janelaPedida)
+        comporta.complete(Unit)
+        h.avancar()
+        assertNull(viewModel.uiState.value.erroCarga)
+    }
+
+    private fun coletarEventos(viewModel: HistoryViewModel): MutableList<HistoryUiEvent> {
+        val eventos = mutableListOf<HistoryUiEvent>()
+        CoroutineScope(h.dispatcher).launch { viewModel.uiEvent.collect { eventos += it } }
+        h.avancar()
+        return eventos
     }
 }

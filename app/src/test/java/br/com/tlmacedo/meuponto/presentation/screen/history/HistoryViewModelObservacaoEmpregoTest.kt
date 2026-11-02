@@ -5,6 +5,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.verify
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flow
 import org.junit.After
@@ -12,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
@@ -50,6 +52,38 @@ class HistoryViewModelObservacaoEmpregoTest {
         assertNotNull(viewModel.uiState.value.erroCarga)
         // As cargas lançadas pela emissão foram canceladas antes de rodar.
         verify(exactly = 0) { h.pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) }
+    }
+
+    @Test
+    fun `falha na observacao com janela pedida pendente reverte a janela e nao fica carregando`() {
+        val porta = CompletableDeferred<Unit>()
+        every { h.obterEmpregoAtivoUseCase.observar() } returns flow {
+            emit(h.empregoAtivo.value)
+            porta.await()
+            throw IOException("falha depois da primeira emissao")
+        }
+        val viewModel = h.criarViewModel()
+        viewModel.carregarMesAnterior()
+        assertTrue(viewModel.uiState.value.carregandoJanela)
+
+        porta.complete(Unit)
+        h.avancar()
+
+        assertFalse(viewModel.uiState.value.carregandoJanela)
+        assertNotNull(viewModel.uiState.value.erroCarga)
+    }
+
+    @Test
+    fun `carregar mais sem emprego atual mantem o erro e tenta de novo`() {
+        every { h.obterEmpregoAtivoUseCase.observar() } returns flow { throw IOException("sem emprego") }
+        val viewModel = h.criarViewModel()
+        assertNotNull(viewModel.uiState.value.erroCarga)
+
+        viewModel.carregarMaisComFiltro()
+        h.avancar()
+
+        verify(exactly = 2) { h.obterEmpregoAtivoUseCase.observar() }
+        assertNotNull(viewModel.uiState.value.erroCarga)
     }
 
     @Test

@@ -91,6 +91,7 @@ class HistoryViewModel @Inject constructor(
     private var carregarJob: Job? = null
     private var resumoJob: Job? = null
     private var observacaoJob: Job? = null
+    private var saltoPendente: SaltoPendente? = null
     private var diasDoMesRh: List<InfoDiaHistorico> = emptyList()
     private var empregoIdAtual: Long? = null
     private var empregoAtual: Emprego? = null
@@ -159,7 +160,7 @@ class HistoryViewModel @Inject constructor(
                     val empregoId = emprego?.id
 
                     if (empregoId == null) {
-                        _uiState.update { it.copy(isLoading = false, semEmprego = true) }
+                        _uiState.update { it.copy(isLoading = false, semEmprego = true, erroCarga = null) }
                         return@collect
                     }
 
@@ -197,7 +198,7 @@ class HistoryViewModel @Inject constructor(
                 // Sem configuração lida, "Tentar de novo" precisa refazer este fluxo, não só a janela.
                 empregoIdAtual = null
                 val mensagem = mensagemDeErroDeCarga(e)
-                publicarErroDeCarga(mensagem) { it.comErroDeCarga(mensagem) }
+                publicarErroDeCarga(mensagem) { it.comErroDaJanela(mensagem) }
             }
         }
     }
@@ -205,7 +206,21 @@ class HistoryViewModel @Inject constructor(
     /** Único ponto que publica uma falha de carga: atualiza o estado e avisa o usuário pelo snackbar. */
     private fun publicarErroDeCarga(mensagem: String, transformar: (HistoryUiState) -> HistoryUiState) {
         _uiState.update(transformar)
+        saltoPendente?.let { salto ->
+            // Falha com salto à espera: dia visível e resumo voltam ao que eram antes do salto.
+            saltoPendente = null
+            val mesRhDoSalto = _uiState.value.mesRhVisivel
+            _uiState.update { it.copy(diaVisivel = salto.diaVisivelAnterior) }
+            if (_uiState.value.mesRhVisivel != mesRhDoSalto) carregarResumoMesRh()
+        }
         _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagem))
+    }
+
+    /** Só pede a rolagem quando os dados do mês do salto já chegaram. */
+    private fun rolarSeJanelaChegou() {
+        val salto = saltoPendente?.takeIf { _uiState.value.janelaRecebidaCobre(it.dia) } ?: return
+        saltoPendente = null
+        _uiEvent.trySend(HistoryUiEvent.RolarParaData(salto.dia))
     }
 
     /** Troca de emprego: cargas em voo são do emprego anterior e seus dados não podem ficar na tela. */
@@ -213,6 +228,7 @@ class HistoryViewModel @Inject constructor(
         carregarJob?.cancel()
         resumoJob?.cancel()
         diasDoMesRh = emptyList()
+        saltoPendente = null
         _uiState.update { it.paraNovoEmprego(hoje()) }
     }
 
@@ -241,6 +257,7 @@ class HistoryViewModel @Inject constructor(
                     _uiState.update {
                         it.comDadosDaJanela(dados, estado.janelaPedida)
                     }
+                    rolarSeJanelaChegou()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -300,6 +317,8 @@ class HistoryViewModel @Inject constructor(
     /** "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade e pede o mês anterior. */
     fun carregarMaisComFiltro() {
         if (!_uiState.value.podeVoltarMes) return
+        // Sem emprego lido (a observação falhou) não há janela a ampliar: refaz a leitura inteira.
+        if (empregoIdAtual == null) return tentarDeNovo()
         // Ação explícita do usuário: libera o pedido mesmo depois de uma falha de carga.
         _uiState.update { it.copy(geracaoCarregarMais = it.geracaoCarregarMais + 1, erroCarga = null) }
         carregarMesAnterior()
@@ -310,7 +329,7 @@ class HistoryViewModel @Inject constructor(
 
     /** "Tentar de novo" do estado de erro: relê a janela ou, se nem o emprego chegou, a configuração. */
     fun tentarDeNovo() {
-        _uiState.update { it.copy(erroCarga = null) }
+        // O erro fica até a primeira entrega de dados (comDadosDaJanela): a rolagem segue pausada no retry.
         if (empregoIdAtual == null) recarregar() else carregarHistorico()
     }
 
@@ -339,6 +358,7 @@ class HistoryViewModel @Inject constructor(
     private fun irParaDia(diaPedido: LocalDate) {
         val antes = _uiState.value
         val dia = antes.diaDentroDoLimite(diaPedido, hoje())
+        saltoPendente = SaltoPendente(dia, saltoPendente?.diaVisivelAnterior ?: antes.diaVisivel)
         val janela = antes.janelaPedida.incluindo(
             YearMonth.from(dia), YearMonth.from(hoje()).plusYears(LIMITE_FUTURO_ANOS), antes.mesMaisAntigoPermitido
         )
@@ -348,7 +368,7 @@ class HistoryViewModel @Inject constructor(
         val depois = _uiState.value
         if (depois.janelaPedida != antes.janelaPedida) carregarJanela()
         if (depois.mesRhVisivel != antes.mesRhVisivel) carregarResumoMesRh()
-        _uiEvent.trySend(HistoryUiEvent.RolarParaData(dia))
+        rolarSeJanelaChegou()
     }
 
     fun abrirDia(data: LocalDate) = _uiState.update { it.copy(diaAberto = data) }
