@@ -38,7 +38,8 @@ internal class HistorySaldoInicialCache(
         }
         val geracaoInicial = geracao.get()
         val saldo = saldoCalculador.calcularSaldoInicialOuNull(empregoId, dataInicio)
-        // O cálculo engole exceções (inclusive o cancelamento): uma carga cancelada nunca grava.
+        // O cálculo devolve null em falha real e relança o cancelamento; a conferência abaixo ainda
+        // garante que uma carga cancelada (mesmo que a falha venha disfarçada) nunca grave.
         currentCoroutineContext().ensureActive()
         if (saldo == null) return null
         // Sincronizado com invalidar() para que a conferência e a gravação não percam a corrida.

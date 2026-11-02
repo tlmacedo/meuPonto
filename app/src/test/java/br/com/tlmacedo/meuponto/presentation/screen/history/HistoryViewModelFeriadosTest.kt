@@ -234,4 +234,36 @@ class HistoryViewModelFeriadosTest {
         ).map { it.label }
         assertTrue(rotulos.containsAll(listOf("Importar feriados", "Exportar CSV", "Gráficos")))
     }
+
+    @Test
+    fun `importar com erro mostra a mensagem fixa e encerra o carregamento`() {
+        val mensagemFixa = "Não foi possível importar os feriados. Verifique a conexão e tente de novo."
+        coEvery { importarFeriadosNacionaisUseCase(forcarReimportacao = true) } returns
+            ImportarFeriadosNacionaisUseCase.Resultado.Erro(mensagemFixa, java.io.IOException("detalhe técnico"))
+        val viewModel = criarViewModel()
+
+        val mensagens = coletarMensagens(viewModel) {
+            viewModel.onAction(HistoryAction.ConfirmarImportacaoFeriados)
+        }
+
+        assertEquals(listOf(mensagemFixa), mensagens)
+        assertFalse(viewModel.uiState.value.importacaoEmAndamento)
+    }
+
+    @Test
+    fun `falha ao gravar preferencia avisa o usuario e nao derruba o viewModelScope`() {
+        coEvery { preferenciasRepository.definirHistoricoVisualizacaoCalendario(any()) } throws
+            java.io.IOException("disco cheio")
+        val viewModel = criarViewModel()
+
+        val mensagens = coletarMensagens(viewModel) {
+            viewModel.onAction(HistoryAction.ToggleVisualizacao)
+        }
+
+        assertEquals(listOf("Não foi possível salvar a preferência. Tente novamente."), mensagens)
+        // O escopo segue vivo: outra gravação ainda roda.
+        viewModel.dispensarDicaArrastarResumo()
+        testDispatcher.scheduler.advanceUntilIdle()
+        coVerify { preferenciasRepository.marcarDicaArrastarResumoVista() }
+    }
 }

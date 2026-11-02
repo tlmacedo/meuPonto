@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.time.LocalDate
 
@@ -25,6 +26,8 @@ internal class HistorySaldoCalculador(
     ): Int? {
         return try {
             calcularBancoHorasUseCase.calcularBancoHistoricoAteData(empregoId, data)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Erro ao calcular banco real até $data")
             null

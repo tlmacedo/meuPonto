@@ -50,6 +50,9 @@ internal const val MENSAGEM_CSV_INDISPONIVEL = "Não foi possível gerar o CSV n
 internal const val MENSAGEM_ERRO_COMPARTILHAR_CSV = "Não foi possível compartilhar o CSV. Tente novamente."
 
 /** Texto fixo quando o feriado não pôde ser ativado/desativado (a causa técnica vai só para o log). */
+/** Aviso quando a gravação de uma preferência do Histórico falha. */
+internal const val MENSAGEM_ERRO_PREFERENCIA = "Não foi possível salvar a preferência. Tente novamente."
+
 internal const val MENSAGEM_ERRO_FERIADO = "Não foi possível atualizar o feriado. Tente novamente."
 
 /** Texto do erro ao calcular o resumo do mês de RH; a mensagem técnica da exceção vai só para o log. */

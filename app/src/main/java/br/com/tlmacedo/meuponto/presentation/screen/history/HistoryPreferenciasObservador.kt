@@ -3,8 +3,13 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
+import timber.log.Timber
 
 /**
  * Observa as preferências do usuário que moldam o Histórico (visão Calendário/Lista e itens do
@@ -26,7 +31,7 @@ internal class HistoryPreferenciasObservador(
 
     private fun observarVisualizacao() {
         escopo.launch {
-            preferenciasRepository.observarHistoricoVisualizacaoCalendario().collect { calendario ->
+            preferenciasRepository.observarHistoricoVisualizacaoCalendario().resilienteALeitura("visualização").collect { calendario ->
                 if (!visaoFixadaPorArgumento()) {
                     atualizar { state -> state.copy(visualizacaoCalendario = calendario) }
                 }
@@ -42,7 +47,7 @@ internal class HistoryPreferenciasObservador(
                 preferenciasRepository.observarDicaArrastarResumoVista()
             ) { visibles, order, dicaVista ->
                 Triple(visibles, order, dicaVista)
-            }.collect { (keys, orderKeys, dicaVista) ->
+            }.resilienteALeitura("resumo do período").collect { (keys, orderKeys, dicaVista) ->
                 atualizar {
                     it.copy(
                         resumoPeriodoItensVisiveis = itensResumoDasPreferencias(keys),
@@ -53,4 +58,16 @@ internal class HistoryPreferenciasObservador(
             }
         }
     }
+
+    /**
+     * Falha de leitura não encerra a observação: o estado mantém o último valor e o fluxo é
+     * reassinado com espera crescente (até 30 s). O cancelamento nunca é engolido.
+     */
+    private fun <T> Flow<T>.resilienteALeitura(nome: String): Flow<T> =
+        retryWhen { causa, tentativa ->
+            if (causa is CancellationException) return@retryWhen false
+            Timber.e(causa, "Erro ao ler a preferência de $nome; mantendo o último valor")
+            delay(minOf(1_000L shl minOf(tentativa, 5L).toInt(), 30_000L))
+            true
+        }
 }
