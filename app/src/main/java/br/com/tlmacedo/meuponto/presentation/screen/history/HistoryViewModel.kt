@@ -160,6 +160,7 @@ class HistoryViewModel @Inject constructor(
                     val empregoId = emprego?.id
 
                     if (empregoId == null) {
+                        saltoPendente = null // sem emprego não há carga que o conclua
                         _uiState.update { it.copy(isLoading = false, semEmprego = true, erroCarga = null) }
                         return@collect
                     }
@@ -241,8 +242,12 @@ class HistoryViewModel @Inject constructor(
     /** Carga contínua: do 1º dia do mês mais antigo ao fim do mais recente. */
     private fun carregarJanela() {
         carregarJob?.cancel()
-        val empregoId = empregoIdAtual ?: return
-        val emprego = empregoAtual ?: return
+        val empregoId = empregoIdAtual
+        val emprego = empregoAtual
+        if (empregoId == null || emprego == null) {
+            saltoPendente = null // sem emprego nenhuma carga conclui o salto: descarta em vez de deixá-lo vivo
+            return
+        }
         val estado = _uiState.value
         carregarJob = viewModelScope.launch {
             // O indicador de carregando só aparece na primeira carga: ao ampliar a janela a lista
@@ -411,8 +416,8 @@ class HistoryViewModel @Inject constructor(
     fun limparErro() = _uiState.update { it.copy(errorMessage = null) }
 
     fun exportarParaCsv() {
-        if (_uiState.value.erroResumo) {
-            // Números do resumo não são confiáveis: nada é exportado e o usuário é avisado.
+        if (_uiState.value.erroResumo || (empregoIdAtual != null && !_uiState.value.resumoEmDia)) {
+            // Resumo com erro ou pendente (retry em voo; sem emprego o exportador avisa à parte): nada é exportado e o usuário é avisado.
             _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV))
             return
         }

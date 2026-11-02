@@ -7,6 +7,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.CoroutineScope
@@ -125,5 +126,30 @@ class HistoryViewModelFalhaResumoTest {
 
         assertEquals("data;saldo\n2026-03-02;30", viewModel.uiState.value.csvParaExportar)
         verify(exactly = 1) { h.exportarRelatorioCsvUseCase(resumoDominio) }
+    }
+
+    @Test
+    fun `exportar com retry do resumo em voo nao chama o exportador`() {
+        val viewModel = h.criarViewModel()
+        assertTrue(viewModel.uiState.value.erroResumo)
+        // O retry zera o erro logo no início e fica preso: resumo pendente, sem erro e sem dias.
+        val comporta = CompletableDeferred<Unit>()
+        every { h.feriadoRepository.observarTodosAtivos() } returns flow { comporta.await(); emit(emptyList()) }
+        viewModel.tentarResumoDeNovo()
+        h.dispatcher.scheduler.runCurrent()
+        assertFalse(viewModel.uiState.value.erroResumo)
+        assertFalse(viewModel.uiState.value.resumoEmDia)
+        val mensagens = mutableListOf<HistoryUiEvent>()
+        val coleta = CoroutineScope(h.dispatcher).launch { viewModel.uiEvent.collect { mensagens += it } }
+
+        viewModel.exportarParaCsv()
+        h.dispatcher.scheduler.runCurrent()
+        coleta.cancel()
+
+        coVerify(exactly = 0) { h.gerarResumoPeriodoUseCase(any(), any(), any(), any()) }
+        verify(exactly = 0) { h.exportarRelatorioCsvUseCase(any<GerarResumoPeriodoUseCase.ResumoPeriodo>()) }
+        assertEquals(1, mensagens.count { it == HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV) })
+        assertEquals(null, viewModel.uiState.value.csvParaExportar)
+        comporta.complete(Unit)
     }
 }
