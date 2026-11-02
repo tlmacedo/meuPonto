@@ -9,7 +9,10 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.CalcularSaudeDoEmpregoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase.ResultadoPendencias
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ModoLote
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResolverDiasEmLoteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResolverInconsistenciaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResultadoLote
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.SugerirJustificativaUseCase
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
@@ -42,6 +45,7 @@ class PendenciasViewModelTest {
     private val resolver = mockk<ResolverInconsistenciaUseCase>()
     private val saude = mockk<CalcularSaudeDoEmpregoUseCase>(relaxed = true)
     private val sincronizar = mockk<SincronizarBackupNuvemUseCase>(relaxed = true)
+    private val lote = mockk<ResolverDiasEmLoteUseCase>(relaxed = true)
 
     private fun criar(): PendenciasViewModel {
         every { obterEmprego.observar() } returns flowOf(Emprego(id = 7, nome = "Teste"))
@@ -54,7 +58,7 @@ class PendenciasViewModelTest {
         )
         every { sugerir(any()) } returns listOf("Falta")
         coEvery { resolver(any(), any(), any()) } returns ResolverInconsistenciaUseCase.Resultado.Sucesso(0)
-        return PendenciasViewModel(obterEmprego, listar, sugerir, resolver, saude, sincronizar)
+        return PendenciasViewModel(obterEmprego, listar, sugerir, resolver, saude, sincronizar, lote)
     }
 
     @Test
@@ -107,5 +111,209 @@ class PendenciasViewModelTest {
     fun `texto do card para dia sem ponto`() {
         assertThat(textoPontosDoDia(0)).isEqualTo("Sem registro neste dia")
         assertThat(textoPontosDoDia(3)).isNull()
+    }
+
+    private val ini = LocalDate.of(2026, 10, 5)
+    private val fim = LocalDate.of(2026, 10, 9)
+
+    private fun PendenciasViewModel.prepararLote(modo: ModoLote = ModoLote.JUSTIFICATIVA, motivo: String = "Atestado") {
+        onEvent(PendenciasEvent.AbrirLote)
+        onEvent(PendenciasEvent.AlterarPeriodoLote(ini, fim))
+        onEvent(PendenciasEvent.AlterarModoLote(modo))
+        onEvent(PendenciasEvent.AlterarMotivoLote(motivo))
+    }
+
+    @Test
+    fun `abrir e fechar o lote`() {
+        val vm = criar()
+
+        vm.onEvent(PendenciasEvent.AbrirLote)
+        assertThat(vm.uiState.value.lote).isNotNull()
+        vm.onEvent(PendenciasEvent.FecharLote)
+        assertThat(vm.uiState.value.lote).isNull()
+    }
+
+    @Test
+    fun `confirmar lote justifica o periodo, recarrega e guarda o ultimo lote`() {
+        val vm = criar()
+        val res = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini, fim), 3, emptyList())
+        coEvery { lote.justificar(7, ini, fim, "Atestado") } returns res
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        coVerify { lote.justificar(7, ini, fim, "Atestado") }
+        coVerify(exactly = 2) { listar(7, any(), any()) }
+        val st = vm.uiState.value
+        assertThat(st.mensagemSucesso).isEqualTo("2 dias resolvidos; 3 dias do período não precisavam de ação")
+        assertThat(st.ultimoLote).isEqualTo(res)
+        assertThat(st.lote).isNull()
+        assertThat(st.isAplicandoLote).isFalse()
+    }
+
+    @Test
+    fun `confirmar lote no modo ausencia chama registrarAusencia`() {
+        val vm = criar()
+        val res = ResultadoLote(ModoLote.AUSENCIA, listOf(ini), 0, listOf(9L))
+        coEvery { lote.registrarAusencia(7, ini, fim, "Atestado") } returns res
+
+        vm.prepararLote(ModoLote.AUSENCIA)
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        coVerify { lote.registrarAusencia(7, ini, fim, "Atestado") }
+        assertThat(vm.uiState.value.mensagemSucesso).isEqualTo("1 dia resolvido")
+    }
+
+    @Test
+    fun `motivo em branco mostra erro e nada e gravado`() {
+        val vm = criar()
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns
+            ResultadoLote(ModoLote.JUSTIFICATIVA, emptyList(), 5, emptyList(), "Informe o motivo para justificar os dias.")
+
+        vm.prepararLote(motivo = "  ")
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        assertThat(vm.uiState.value.mensagemErro).isEqualTo("Informe o motivo para justificar os dias.")
+        assertThat(vm.uiState.value.ultimoLote).isNull()
+        coVerify(exactly = 1) { listar(7, any(), any()) }
+    }
+
+    @Test
+    fun `excecao no lote vira mensagem de erro e libera a tela`() {
+        val vm = criar()
+        coEvery { lote.justificar(any(), any(), any(), any()) } throws IllegalStateException("boom")
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        val st = vm.uiState.value
+        assertThat(st.mensagemErro).isEqualTo("Não foi possível resolver os dias. Tente novamente.")
+        assertThat(st.isAplicandoLote).isFalse()
+    }
+
+    @Test
+    fun `confirmar sem periodo nao faz nada`() {
+        val vm = criar()
+
+        vm.onEvent(PendenciasEvent.AbrirLote)
+        vm.onEvent(PendenciasEvent.AlterarMotivoLote("x"))
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        coVerify(exactly = 0) { lote.justificar(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { lote.registrarAusencia(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `desfazer lote chama desfazer e limpa o ultimo lote`() {
+        val vm = criar()
+        val res = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns res
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+        vm.onEvent(PendenciasEvent.DesfazerLote)
+
+        coVerify { lote.desfazer(7, res) }
+        assertThat(vm.uiState.value.ultimoLote).isNull()
+        coVerify(exactly = 3) { listar(7, any(), any()) }
+    }
+
+    @Test
+    fun `botao de lote so aparece com pendente sem justificativa`() {
+        val vm = criar()
+        assertThat(vm.uiState.value.temDiaParaLote).isTrue()
+        val justificado = diaSemPonto.copy(temJustificativa = true)
+        val st = vm.uiState.value
+        val r = st.resultado!!.copy(pendentes = listOf(justificado))
+        assertThat(st.copy(resultado = r).temDiaParaLote).isFalse()
+    }
+
+    @Test
+    fun `excecao no lote recarrega as pendencias e mantem a mensagem de erro`() {
+        val vm = criar()
+        coEvery { lote.justificar(any(), any(), any(), any()) } throws IllegalStateException("boom")
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        coVerify(exactly = 2) { listar(7, any(), any()) }
+        assertThat(vm.uiState.value.mensagemErro).isEqualTo("Não foi possível resolver os dias. Tente novamente.")
+        assertThat(vm.uiState.value.isAplicandoLote).isFalse()
+    }
+
+    @Test
+    fun `ausencia recusada nao e descrita como dia sem necessidade de acao`() {
+        val vm = criar()
+        val res = ResultadoLote(
+            ModoLote.AUSENCIA, emptyList(), 0, emptyList(), recusados = 2, motivoRecusa = "Sobreposição"
+        )
+        coEvery { lote.registrarAusencia(any(), any(), any(), any()) } returns res
+
+        vm.prepararLote(ModoLote.AUSENCIA)
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        val msg = vm.uiState.value.mensagemSucesso!!
+        assertThat(msg).isEqualTo("2 dias não puderam receber a ausência: Sobreposição")
+        assertThat(msg).doesNotContain("precisava")
+    }
+
+    @Test
+    fun `desfazer que falha mantem o ultimo lote para nova tentativa`() {
+        val vm = criar()
+        val res = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns res
+        coEvery { lote.desfazer(any(), any()) } throws IllegalStateException("boom")
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+        vm.onEvent(PendenciasEvent.DesfazerLote)
+
+        assertThat(vm.uiState.value.mensagemErro).isEqualTo("Não foi possível desfazer o lote. Tente novamente.")
+        assertThat(vm.uiState.value.ultimoLote).isEqualTo(res)
+    }
+
+    @Test
+    fun `desfazer sem ultimo lote nao faz nada`() {
+        val vm = criar()
+
+        vm.onEvent(PendenciasEvent.DesfazerLote)
+
+        coVerify(exactly = 0) { lote.desfazer(any(), any()) }
+        coVerify(exactly = 1) { listar(7, any(), any()) }
+    }
+
+    @Test
+    fun `justificativa avulsa zera o ultimo lote`() {
+        val vm = criar()
+        val res = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns res
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+        assertThat(vm.uiState.value.ultimoLote).isEqualTo(res)
+        vm.onEvent(PendenciasEvent.ConfirmarJustificativa(data, "Atestado"))
+
+        assertThat(vm.uiState.value.ultimoLote).isNull()
+    }
+
+    private fun lote(aplicados: Int, pulados: Int, recusados: Int = 0, motivo: String? = null) = ResultadoLote(
+        ModoLote.AUSENCIA, List(aplicados) { ini.plusDays(it.toLong()) }, pulados, emptyList(),
+        recusados = recusados, motivoRecusa = motivo
+    )
+
+    @Test
+    fun `texto do resultado do lote cobre todos os ramos`() {
+        assertThat(textoResultadoLote(lote(0, 0))).isEqualTo("Nenhum dia do período precisava de ação")
+        assertThat(textoResultadoLote(lote(0, 3))).isEqualTo("Nenhum dia do período precisava de ação")
+        assertThat(textoResultadoLote(lote(2, 0))).isEqualTo("2 dias resolvidos")
+        assertThat(textoResultadoLote(lote(1, 1)))
+            .isEqualTo("1 dia resolvido; 1 dia do período não precisava de ação")
+        assertThat(textoResultadoLote(lote(2, 3)))
+            .isEqualTo("2 dias resolvidos; 3 dias do período não precisavam de ação")
+        assertThat(textoResultadoLote(lote(0, 0, 1, "Sobreposição")))
+            .isEqualTo("1 dia não pôde receber a ausência: Sobreposição")
+        assertThat(textoResultadoLote(lote(2, 1, 2, "Sobreposição")))
+            .isEqualTo("2 dias resolvidos; 2 dias não puderam receber a ausência: Sobreposição; " +
+                "1 dia do período não precisava de ação")
     }
 }

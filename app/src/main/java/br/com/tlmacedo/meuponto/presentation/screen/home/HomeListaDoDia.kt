@@ -217,6 +217,17 @@ LazyColumn(
         }
     }
 
+    // Aviso agregado de dias úteis sem registro
+    val qtdSemRegistro = uiState.diasSemRegistro.size
+    if (qtdSemRegistro > 0 && !uiState.isFuturo) {
+        val i = posicao++
+        item(key = "aviso_dias_sem_registro") {
+            EntradaDoItem(i, animarEntrada) {
+                AvisoDiasSemRegistro(qtdSemRegistro, onNavigateToPendencias)
+            }
+        }
+    }
+
     // Inconsistências (do dia e de outros dias)
     if (inconsistencias.isNotEmpty() && !uiState.isFuturo) {
         val baseInconsistencias = posicao

@@ -798,42 +798,9 @@ internal fun HomeContent(
         uiState.inconsistenciasHome
     }
 
-    // Keys da LazyColumn, na mesma ordem/condições em que os itens são de fato emitidos
-    // abaixo — usada só para localizar o índice do item a destacar após a busca.
-    val itemKeysEmOrdem = remember(
-        resumoBotaoFixos,
-        uiState.feriasCountdown,
-        uiState.feriadosDoDia,
-        uiState.ausenciasDoDia,
-        uiState.erro,
-        inconsistencias,
-        uiState.isFuturo,
-        uiState.ajustesSaldoDoDia,
-        uiState.pontosHoje,
-        uiState.isLoading,
-        uiState.intervalos,
-        uiState.previsaoPontos
-    ) {
-        buildList {
-            if (!resumoBotaoFixos) add("home_resumo_botao_rolavel")
-            if (uiState.feriasCountdown != null) add("ferias_countdown")
-            if (uiState.feriadosDoDia.isNotEmpty()) add("feriados")
-            uiState.ausenciasDoDia.forEach { add("ausencia-${it.id}") }
-            if (uiState.erro != null) add("erro_inline")
-            if (inconsistencias.isNotEmpty() && !uiState.isFuturo) {
-                inconsistencias.forEach { add("${it.first}_${it.second.inconsistencia.name}") }
-            }
-            if (uiState.ajustesSaldoDoDia.isNotEmpty()) add("eventos_saldo_dia")
-            if (
-                uiState.pontosHoje.isEmpty() &&
-                uiState.ajustesSaldoDoDia.isEmpty() &&
-                uiState.ausenciasDoDia.isEmpty() &&
-                uiState.feriadosDoDia.isEmpty() &&
-                !uiState.isLoading
-            ) add("empty")
-            uiState.intervalos.forEach { add("intervalo-${it.entrada.id}") }
-            uiState.previsaoPontos?.proximosShifts?.forEach { add("previsao-${it.horaEntrada}") }
-        }
+    // Keys da LazyColumn na ordem real dos itens, usada só para localizar o item a destacar na busca.
+    val itemKeysEmOrdem = remember(uiState, resumoBotaoFixos, inconsistencias) {
+        itemKeysDaListaDoDia(uiState, resumoBotaoFixos, inconsistencias)
     }
 
     val highlightedItemKey = rememberSearchTargetHighlight(uiState.itemKeyParaDestacar)

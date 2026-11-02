@@ -916,7 +916,7 @@ data class HomeUiState(
                         }
                 }
 
-            return list.distinctBy { "${it.first}_${it.second.inconsistencia.name}" }
+            return list.filter { it.second.inconsistencia != Inconsistencia.FALTA_SEM_JUSTIFICATIVA }.distinctBy { "${it.first}_${it.second.inconsistencia.name}" }
         }
 
     /**

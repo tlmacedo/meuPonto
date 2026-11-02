@@ -7,7 +7,10 @@ import br.com.tlmacedo.meuponto.domain.usecase.backup.SincronizarBackupNuvemUseC
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.CalcularSaudeDoEmpregoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ModoLote
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResolverDiasEmLoteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResolverInconsistenciaUseCase
+import kotlin.coroutines.cancellation.CancellationException
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.SugerirJustificativaUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +29,8 @@ class PendenciasViewModel @Inject constructor(
     private val sugerirJustificativaUseCase: SugerirJustificativaUseCase,
     private val resolverInconsistenciaUseCase: ResolverInconsistenciaUseCase,
     private val calcularSaudeDoEmpregoUseCase: CalcularSaudeDoEmpregoUseCase,
-    private val sincronizarBackupNuvemUseCase: SincronizarBackupNuvemUseCase
+    private val sincronizarBackupNuvemUseCase: SincronizarBackupNuvemUseCase,
+    private val resolverDiasEmLoteUseCase: ResolverDiasEmLoteUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PendenciasUiState())
@@ -77,12 +81,82 @@ class PendenciasViewModel @Inject constructor(
                 event.data,
                 event.justificativa
             )
+
+            PendenciasEvent.AbrirLote -> _uiState.update { it.copy(lote = LoteState()) }
+            PendenciasEvent.FecharLote -> _uiState.update { it.copy(lote = null) }
+            is PendenciasEvent.AlterarPeriodoLote -> alterarLote { it.copy(inicio = event.inicio, fim = event.fim) }
+            is PendenciasEvent.AlterarMotivoLote -> alterarLote { it.copy(motivo = event.texto) }
+            is PendenciasEvent.AlterarModoLote -> alterarLote { it.copy(modo = event.modo) }
+            PendenciasEvent.ConfirmarLote -> confirmarLote()
+            PendenciasEvent.DesfazerLote -> desfazerLote()
         }
     }
 
-    private fun carregarPendencias() {
+    private fun alterarLote(bloco: (LoteState) -> LoteState) {
+        _uiState.update { s -> s.copy(lote = s.lote?.let(bloco)) }
+    }
+
+    private fun confirmarLote() {
+        val s = _uiState.value
+        val lote = s.lote ?: return
+        val empregoId = s.empregoId ?: return
+        val inicio = lote.inicio ?: return
+        val fim = lote.fim ?: return
+        if (s.isAplicandoLote) return
+
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, mensagemErro = null) }
+            _uiState.update { it.copy(isAplicandoLote = true) }
+            try {
+                val r = when (lote.modo) {
+                    ModoLote.JUSTIFICATIVA -> resolverDiasEmLoteUseCase.justificar(empregoId, inicio, fim, lote.motivo)
+                    ModoLote.AUSENCIA -> resolverDiasEmLoteUseCase.registrarAusencia(empregoId, inicio, fim, lote.motivo)
+                }
+                if (r.erro != null) {
+                    _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = r.erro) }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isAplicandoLote = false,
+                            lote = null,
+                            ultimoLote = r.takeIf { l -> l.aplicados.isNotEmpty() },
+                            mensagemSucesso = textoResultadoLote(r)
+                        )
+                    }
+                    carregarPendencias()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(isAplicandoLote = false, mensagemErro = "Não foi possível resolver os dias. Tente novamente.")
+                }
+                // Parte do lote pode ter sido gravada antes da falha: recarrega sem apagar o erro.
+                carregarPendencias(manterErro = true)
+            }
+        }
+    }
+
+    private fun desfazerLote() {
+        val s = _uiState.value
+        val ultimo = s.ultimoLote ?: return
+        val empregoId = s.empregoId ?: return
+        viewModelScope.launch {
+            try {
+                resolverDiasEmLoteUseCase.desfazer(empregoId, ultimo)
+                // Só limpa depois de concluir, para permitir nova tentativa em caso de falha.
+                _uiState.update { it.copy(ultimoLote = null, mensagemSucesso = "Lote desfeito") }
+                carregarPendencias()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(mensagemErro = "Não foi possível desfazer o lote. Tente novamente.") }
+            }
+        }
+    }
+
+    private fun carregarPendencias(manterErro: Boolean = false) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, mensagemErro = if (manterErro) it.mensagemErro else null) }
 
             try {
                 /*
@@ -158,6 +232,7 @@ class PendenciasViewModel @Inject constructor(
                         it.copy(
                             isSalvandoJustificativa = false,
                             dialogoJustificativa = null,
+                            ultimoLote = null,
                             mensagemSucesso = if (justificativa.isBlank()) {
                                 "Justificativa removida"
                             } else {

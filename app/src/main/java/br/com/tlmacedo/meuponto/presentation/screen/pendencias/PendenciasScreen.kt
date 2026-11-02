@@ -119,8 +119,9 @@ fun PendenciasScreen(
 
     LaunchedEffect(uiState.mensagemSucesso) {
         uiState.mensagemSucesso?.let {
-            snackbarHostState.showSnackbar(it)
+            val desfazer = snackbarHostState.mostrarComDesfazer(it, uiState.ultimoLote != null)
             viewModel.onEvent(PendenciasEvent.LimparSucesso)
+            if (desfazer) viewModel.onEvent(PendenciasEvent.DesfazerLote)
         }
     }
 
@@ -155,6 +156,8 @@ fun PendenciasScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
+            PendenciasLoteAcoes(uiState.temDiaParaLote) { viewModel.onEvent(PendenciasEvent.AbrirLote) }
+
             PendenciasTabRow(
                 uiState = uiState,
                 onTabSelected = { viewModel.onEvent(PendenciasEvent.SelecionarTab(it)) }
@@ -172,6 +175,7 @@ fun PendenciasScreen(
         }
     }
 
+    PendenciasLoteHost(uiState, viewModel::onEvent)
     uiState.dialogoJustificativa?.let { dialogo ->
         JustificativaBottomSheet(
             dialogo = dialogo,
