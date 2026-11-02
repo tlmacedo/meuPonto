@@ -3,13 +3,17 @@ package br.com.tlmacedo.meuponto.domain.usecase.pendencias
 
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.JustificativaDia
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
+import br.com.tlmacedo.meuponto.domain.model.pendencias.ContextoDiaSemRegistro
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.construirContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
@@ -29,7 +33,9 @@ class ListarPendenciasPontoUseCase @Inject constructor(
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
-    private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
+    private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
+    private val justificativaDiaRepository: JustificativaDiaRepository,
+    private val pontoRepository: PontoRepository
 ) {
     data class ResultadoPendencias(
         val bloqueados: List<PendenciaDia>,
@@ -47,10 +53,17 @@ class ListarPendenciasPontoUseCase @Inject constructor(
         dataInicio: LocalDate,
         dataFim: LocalDate
     ): ResultadoPendencias {
+        // 1ª batida e justificativas do período são carregadas uma única vez, fora do laço.
+        val primeiraBatida = pontoRepository.buscarPrimeiraData(empregoId)
+        val justificativas = justificativaDiaRepository
+            .listarPorPeriodo(empregoId, dataInicio, dataFim)
+            .associateBy { it.data }
+
         val pendencias = mutableListOf<PendenciaDia>()
         var data = dataInicio
         while (!data.isAfter(dataFim)) {
-            validarIntegridadeDia(empregoId, data)?.let { pendencias.add(it) }
+            val contexto = ContextoDiaSemRegistro(primeiraBatida, justificativas[data])
+            validarIntegridadeDia.invokeComContexto(empregoId, data, contexto)?.let { pendencias.add(it) }
             data = data.plusDays(1)
         }
 
@@ -103,6 +116,12 @@ class ListarPendenciasPontoUseCase @Inject constructor(
         }
 
         val configuracaoEmprego = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
+
+        // 1ª batida e justificativas do período: uma consulta cada, fora do laço.
+        val primeiraBatida = pontoRepository.buscarPrimeiraData(empregoId)
+        val justificativasPorData: Map<LocalDate, JustificativaDia> = justificativaDiaRepository
+            .listarPorPeriodo(empregoId, dataInicio, dataFim)
+            .associateBy { it.data }
 
         val todasVersoesJornada = versaoJornadaRepository.buscarPorEmprego(empregoId)
             .sortedByDescending { it.dataInicio }
@@ -159,7 +178,12 @@ class ListarPendenciasPontoUseCase @Inject constructor(
                 pontosPorDia[dataAtual.minusDays(1)] ?: emptyList()
             } else emptyList()
 
-            validarIntegridadeDia(resumoCompleto, configuracaoEmprego, pontosAnteriores)
+            validarIntegridadeDia(
+                resumoCompleto,
+                configuracaoEmprego,
+                pontosAnteriores,
+                ContextoDiaSemRegistro(primeiraBatida, justificativasPorData[dataAtual])
+            )
                 ?.let { pendencias.add(it) }
 
             dataAtual = dataAtual.plusDays(1)

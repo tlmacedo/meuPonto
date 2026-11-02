@@ -5,12 +5,19 @@ import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.JustificativaDia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.domain.model.pendencias.ContextoDiaSemRegistro
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
@@ -42,6 +49,7 @@ class ValidarIntegridadeDiaUseCaseTest {
     private lateinit var obterResumoDia: ObterResumoDiaCompletoUseCase
     private lateinit var configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
     private lateinit var pontoRepository: PontoRepository
+    private lateinit var justificativaDiaRepository: JustificativaDiaRepository
     private lateinit var useCase: ValidarIntegridadeDiaUseCase
 
     private val empregoId = 1L
@@ -52,15 +60,19 @@ class ValidarIntegridadeDiaUseCaseTest {
         obterResumoDia = mockk()
         configuracaoEmpregoRepository = mockk()
         pontoRepository = mockk()
+        justificativaDiaRepository = mockk()
 
         coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns null
         coEvery { pontoRepository.buscarPorEmpregoEData(any(), any()) } returns emptyList()
+        coEvery { pontoRepository.buscarPrimeiraData(any()) } returns null
+        coEvery { justificativaDiaRepository.buscar(any(), any()) } returns null
 
         useCase = ValidarIntegridadeDiaUseCase(
             obterResumoDia = obterResumoDia,
             configuracaoEmpregoRepository = configuracaoEmpregoRepository,
             pontoRepository = pontoRepository,
-            calcularPrevisaoPontosUseCase = CalcularPrevisaoPontosUseCase()
+            calcularPrevisaoPontosUseCase = CalcularPrevisaoPontosUseCase(),
+            justificativaDiaRepository = justificativaDiaRepository
         )
     }
 
@@ -597,6 +609,144 @@ class ValidarIntegridadeDiaUseCaseTest {
                 }
             )
         }
+
+    // ---- Dia útil sem registro (PR 2) ----
+
+    private val primeiraBatida = dataPassada.minusDays(10)
+
+    private fun semRegistro(data: LocalDate = dataPassada) =
+        resumo(data = data, pontos = emptyList(), jornadaMinutos = 480, saldoMinutos = -480)
+
+    private suspend fun validarSemRegistro(
+        resumo: ResumoDiaCompleto,
+        primeira: LocalDate? = primeiraBatida,
+        justificativa: JustificativaDia? = null
+    ) = useCase(
+        resumo,
+        null,
+        emptyList(),
+        ContextoDiaSemRegistro(primeiraBatida = primeira, justificativa = justificativa)
+    )
+
+    @Test
+    fun `dia util passado sem registro depois da primeira batida vira pendente de justificativa`() = runTest {
+        val resultado = validarSemRegistro(semRegistro())
+
+        assertNotNull(resultado)
+        assertEquals(StatusDiaPonto.PENDENTE_JUSTIFICATIVA, resultado!!.status)
+        assertEquals(0, resultado.quantidadePontos)
+        assertEquals(dataPassada, resultado.data)
+        assertEquals(
+            listOf(Inconsistencia.FALTA_SEM_JUSTIFICATIVA),
+            resultado.inconsistencias.map { it.inconsistencia }
+        )
+        assertFalse(resultado.isHoje)
+        assertFalse(resultado.temJustificativa)
+    }
+
+    @Test
+    fun `dia sem registro na data da primeira batida nao gera pendencia`() = runTest {
+        assertNull(validarSemRegistro(semRegistro(), primeira = dataPassada))
+    }
+
+    @Test
+    fun `dia sem registro antes da primeira batida nao gera pendencia`() = runTest {
+        assertNull(validarSemRegistro(semRegistro(), primeira = dataPassada.plusDays(3)))
+    }
+
+    @Test
+    fun `sem nenhuma batida no emprego dia sem registro nao gera pendencia`() = runTest {
+        assertNull(validarSemRegistro(semRegistro(), primeira = null))
+    }
+
+    @Test
+    fun `dia sem registro justificado vira informativo com o motivo`() = runTest {
+        val justificativa = JustificativaDia(
+            empregoId = empregoId,
+            data = dataPassada,
+            motivo = "Esqueci de registrar",
+            criadoEm = LocalDateTime.now()
+        )
+
+        val resultado = validarSemRegistro(semRegistro(), justificativa = justificativa)
+
+        assertNotNull(resultado)
+        assertTrue(resultado!!.temJustificativa)
+        assertEquals("Esqueci de registrar", resultado.justificativa)
+        assertEquals(StatusDiaPonto.INFO, resultado.status)
+    }
+
+    @Test
+    fun `dia com justificativa guardada que depois ganha ponto nao vira pendencia de dia sem registro`() = runTest {
+        // A justificativa continua guardada, mas fica sem efeito: o dia já tem batidas completas.
+        val justificativa = JustificativaDia(
+            empregoId = empregoId,
+            data = dataPassada,
+            motivo = "Esqueci de registrar",
+            criadoEm = LocalDateTime.now()
+        )
+        val pontos = listOf(
+            ponto(dataPassada, "08:00"),
+            ponto(dataPassada, "12:00"),
+            ponto(dataPassada, "13:00"),
+            ponto(dataPassada, "17:00")
+        )
+
+        val resultado = validarSemRegistro(
+            resumo(data = dataPassada, pontos = pontos, jornadaMinutos = 480, saldoMinutos = 0),
+            justificativa = justificativa
+        )
+
+        assertNull(resultado)
+    }
+
+    @Test
+    fun `dia futuro sem registro nao gera pendencia`() = runTest {
+        assertNull(validarSemRegistro(semRegistro(LocalDate.now().plusDays(2))))
+    }
+
+    @Test
+    fun `hoje sem registro nao gera pendencia`() = runTest {
+        assertNull(validarSemRegistro(semRegistro(LocalDate.now())))
+    }
+
+    @Test
+    fun `feriado sem registro nao gera pendencia`() = runTest {
+        val feriado = Feriado(
+            nome = "Feriado",
+            tipo = TipoFeriado.NACIONAL,
+            dataEspecifica = dataPassada
+        )
+        assertNull(validarSemRegistro(semRegistro().copy(feriadosDoDia = listOf(feriado))))
+    }
+
+    @Test
+    fun `ferias sem registro nao gera pendencia`() = runTest {
+        val ausencia = Ausencia(empregoId = empregoId, tipo = TipoAusencia.Ferias, dataInicio = dataPassada)
+        assertNull(
+            validarSemRegistro(
+                semRegistro().copy(tipoAusencia = TipoAusencia.Ferias, ausencias = listOf(ausencia))
+            )
+        )
+    }
+
+    @Test
+    fun `folga na escala sem registro nao gera pendencia`() = runTest {
+        val base = semRegistro()
+        val folga = base.copy(horarioDiaSemana = base.horarioDiaSemana!!.copy(cargaHorariaMinutos = 0))
+        assertNull(validarSemRegistro(folga))
+    }
+
+    @Test
+    fun `dia com ausencia sem registro nao gera pendencia`() = runTest {
+        val ausencia = Ausencia(empregoId = empregoId, tipo = TipoAusencia.Ferias, dataInicio = dataPassada)
+        assertNull(validarSemRegistro(semRegistro().copy(ausencias = listOf(ausencia))))
+    }
+
+    @Test
+    fun `sem contexto o dia sem registro continua sem pendencia`() = runTest {
+        assertNull(useCase(semRegistro(), null, emptyList()))
+    }
 
     private fun pontoEm(data: LocalDate, hora: LocalTime): Ponto = Ponto(
         empregoId = empregoId,

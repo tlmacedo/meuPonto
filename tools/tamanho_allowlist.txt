@@ -27,7 +27,6 @@ screen/home/HomeUiState.kt:1000
 screen/lixeira/LixeiraScreen.kt:948
 screen/onboarding/OnboardingScreen.kt:3003
 screen/onboarding/OnboardingViewModel.kt:929
-screen/pendencias/PendenciasScreen.kt:979
 screen/settings/backup/BackupScreen.kt:3249
 screen/settings/backup/BackupViewModel.kt:1278
 screen/settings/backup/importacao/ImportarPontoFacilScreen.kt:2276

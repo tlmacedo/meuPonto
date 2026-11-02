@@ -7,7 +7,9 @@ import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.pendencias.ContextoDiaSemRegistro
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
@@ -29,16 +31,33 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
     private val obterResumoDia: ObterResumoDiaCompletoUseCase,
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val pontoRepository: PontoRepository,
-    private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase
+    private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase,
+    private val justificativaDiaRepository: JustificativaDiaRepository
 ) {
     /** Valida buscando todos os dados do banco (uso padrão pelo PendenciasViewModel). */
     suspend operator fun invoke(empregoId: Long, data: LocalDate): PendenciaDia? {
+        val contexto = ContextoDiaSemRegistro(
+            primeiraBatida = pontoRepository.buscarPrimeiraData(empregoId),
+            justificativa = justificativaDiaRepository.buscar(empregoId, data)
+        )
+        return invokeComContexto(empregoId, data, contexto)
+    }
+
+    /**
+     * Valida um dia buscando o resumo no banco, mas com o contexto de "dia sem registro" já
+     * carregado pelo chamador (evita buscar a 1ª batida e as justificativas a cada dia do laço).
+     */
+    suspend fun invokeComContexto(
+        empregoId: Long,
+        data: LocalDate,
+        contextoSemRegistro: ContextoDiaSemRegistro?
+    ): PendenciaDia? {
         val resumo = obterResumoDia(empregoId, data)
         val config = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
         val pontosAnteriores = if (resumo.pontos.isNotEmpty()) {
             pontoRepository.buscarPorEmpregoEData(empregoId, data.minusDays(1))
         } else emptyList()
-        return validar(resumo, config, pontosAnteriores)
+        return validar(resumo, config, pontosAnteriores, contextoSemRegistro)
     }
 
     /**
@@ -48,15 +67,34 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
     suspend operator fun invoke(
         resumo: ResumoDiaCompleto,
         configuracaoEmprego: ConfiguracaoEmprego?,
-        pontosAnteriores: List<Ponto>
-    ): PendenciaDia? = validar(resumo, configuracaoEmprego, pontosAnteriores)
+        pontosAnteriores: List<Ponto>,
+        contextoSemRegistro: ContextoDiaSemRegistro? = null
+    ): PendenciaDia? = validar(resumo, configuracaoEmprego, pontosAnteriores, contextoSemRegistro)
 
     private fun validar(
         resumo: ResumoDiaCompleto,
         config: ConfiguracaoEmprego?,
-        pontosAnteriores: List<Ponto>
+        pontosAnteriores: List<Ponto>,
+        contextoSemRegistro: ContextoDiaSemRegistro?
     ): PendenciaDia? {
         if (resumo.isFuturo) return null
+
+        // Dia útil passado sem ponto, depois da 1ª batida do emprego: pendente de justificativa.
+        if (contextoSemRegistro != null && resumo.isSemRegistroPassadoEmDiaUtil) {
+            val primeiraBatida = contextoSemRegistro.primeiraBatida
+            if (primeiraBatida == null || !resumo.data.isAfter(primeiraBatida)) return null
+            val justificativa = contextoSemRegistro.justificativa
+            return PendenciaDia(
+                data = resumo.data,
+                inconsistencias = listOf(
+                    InconsistenciaDetectada(Inconsistencia.FALTA_SEM_JUSTIFICATIVA)
+                ),
+                quantidadePontos = 0,
+                temJustificativa = justificativa != null,
+                justificativa = justificativa?.motivo,
+                isHoje = false
+            )
+        }
 
         /**
          * REGRA DE OURO:
