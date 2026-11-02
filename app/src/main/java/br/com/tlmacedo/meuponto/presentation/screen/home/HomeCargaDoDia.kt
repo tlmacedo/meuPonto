@@ -272,7 +272,11 @@ internal fun reconciliarPendenciasGeraisHome(
     pendenciaAtualizada: PendenciaDia?,
     dataAtualizada: LocalDate
 ): List<PendenciaDia> {
-    val semDataAtualizada = atuais.filterNot { it.data == dataAtualizada }
+    // A validação do dia selecionado roda sem o contexto de "dia sem registro"; ao não
+    // devolver pendência, não pode apagar a falta já apurada (o aviso agregado oscilaria).
+    val semDataAtualizada = atuais.filterNot {
+        it.data == dataAtualizada && !(pendenciaAtualizada == null && it.isFaltaSemJustificativa())
+    }
 
     return if (pendenciaAtualizada != null) {
         (semDataAtualizada + pendenciaAtualizada)
@@ -282,3 +286,6 @@ internal fun reconciliarPendenciasGeraisHome(
         .distinctBy { it.data }
         .sortedByDescending { it.data }
 }
+
+private fun PendenciaDia.isFaltaSemJustificativa() =
+    inconsistencias.any { it.inconsistencia == br.com.tlmacedo.meuponto.domain.model.Inconsistencia.FALTA_SEM_JUSTIFICATIVA }

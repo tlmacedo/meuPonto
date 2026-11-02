@@ -64,4 +64,22 @@ class HomeAvisoDiasSemRegistroTest {
         assertEquals("1 dia útil sem registro", textoAvisoDiasSemRegistro(1))
         assertEquals("3 dias úteis sem registro", textoAvisoDiasSemRegistro(3))
     }
+
+    @Test
+    fun `keys da lista incluem o aviso entre erro e inconsistencias`() {
+        val hoje = LocalDate.now()
+        val state = HomeUiState(
+            dataSelecionada = hoje,
+            erro = "x",
+            pendenciasGerais = listOf(pendencia(hoje.minusDays(1)))
+        )
+        val inc = listOf(hoje to InconsistenciaDetectada(Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE))
+        val keys = itemKeysDaListaDoDia(state, resumoBotaoFixos = true, inconsistencias = inc)
+        val iErro = keys.indexOf("erro_inline")
+        assertEquals("aviso_dias_sem_registro", keys[iErro + 1])
+        assertEquals("${hoje}_INTERVALO_MINIMO_INSUFICIENTE", keys[iErro + 2])
+
+        val semFalta = itemKeysDaListaDoDia(HomeUiState(), true, emptyList())
+        assertTrue("aviso_dias_sem_registro" !in semFalta)
+    }
 }
