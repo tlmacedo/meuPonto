@@ -24,7 +24,7 @@ class HistoryRelogioTest {
     @Test
     fun `podeAvancarMes para um ano depois do mes de hoje`() {
         val ultimo = YearMonth.from(hoje).plusYears(LIMITE_FUTURO_ANOS)
-        assertEquals(true, HistoryUiState(mesMaisRecenteCarregado = ultimo.minusMonths(1)).podeAvancarMes(hoje))
-        assertEquals(false, HistoryUiState(mesMaisRecenteCarregado = ultimo).podeAvancarMes(hoje))
+        assertEquals(true, HistoryUiState(janelaPedida = JanelaMeses(ultimo.minusMonths(1), ultimo.minusMonths(1))).podeAvancarMes(hoje))
+        assertEquals(false, HistoryUiState(janelaPedida = JanelaMeses(ultimo, ultimo)).podeAvancarMes(hoje))
     }
 }

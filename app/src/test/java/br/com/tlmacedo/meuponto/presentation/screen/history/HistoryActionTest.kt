@@ -280,7 +280,7 @@ class HistoryActionTest {
             ),
             eventos
         )
-        assertEquals(alvo, viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(alvo, viewModel.uiState.value.janelaPedida.maisAntigo)
     }
 
     @Test
@@ -328,7 +328,7 @@ class HistoryActionTest {
 
         val depois = viewModel.uiState.value
         assertEquals(antes.geracaoCarregarMais + 1, depois.geracaoCarregarMais)
-        assertEquals(antes.mesMaisAntigoCarregado.minusMonths(1), depois.mesMaisAntigoCarregado)
+        assertEquals(antes.janelaPedida.maisAntigo.minusMonths(1), depois.janelaPedida.maisAntigo)
     }
 
     @Test

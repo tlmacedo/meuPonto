@@ -158,8 +158,8 @@ class HistoryViewModelJanelaTest(private val hoje: LocalDate) {
         val viewModel = criarViewModel()
 
         val estado = viewModel.uiState.value
-        assertEquals(mesAtual.minusMonths(2), estado.mesMaisAntigoCarregado)
-        assertEquals(mesAtual, estado.mesMaisRecenteCarregado)
+        assertEquals(mesAtual.minusMonths(2), estado.janelaPedida.maisAntigo)
+        assertEquals(mesAtual, estado.janelaPedida.maisRecente)
         assertEquals(hoje, estado.diaVisivel)
         coVerify {
             pontoRepository.observarPorEmpregoEPeriodo(
@@ -205,8 +205,8 @@ class HistoryViewModelJanelaTest(private val hoje: LocalDate) {
         avancar()
 
         val novoAntigo = mesAtual.minusMonths(3)
-        assertEquals(novoAntigo, viewModel.uiState.value.mesMaisAntigoCarregado)
-        assertEquals(mesAtual, viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(novoAntigo, viewModel.uiState.value.janelaPedida.maisAntigo)
+        assertEquals(mesAtual, viewModel.uiState.value.janelaPedida.maisRecente)
         coVerify {
             pontoRepository.observarPorEmpregoEPeriodo(1L, novoAntigo.atDay(1), mesAtual.atEndOfMonth())
             calcularBancoHorasUseCase.calcularBancoHistoricoAteData(1L, novoAntigo.atDay(1).minusDays(1))
@@ -219,12 +219,12 @@ class HistoryViewModelJanelaTest(private val hoje: LocalDate) {
 
         viewModel.carregarProximoMes()
         avancar()
-        assertEquals(mesAtual.plusMonths(1), viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(mesAtual.plusMonths(1), viewModel.uiState.value.janelaPedida.maisRecente)
 
         repeat(30) { viewModel.carregarProximoMes() }
         avancar()
 
-        assertEquals(mesAtual.plusYears(1), viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(mesAtual.plusYears(1), viewModel.uiState.value.janelaPedida.maisRecente)
         assertTrue(!viewModel.uiState.value.podeAvancarMes(hoje))
     }
 
@@ -255,8 +255,8 @@ class HistoryViewModelJanelaTest(private val hoje: LocalDate) {
         viewModel.irParaMes(alvo.year, alvo.monthValue)
         avancar()
 
-        assertEquals(alvo, viewModel.uiState.value.mesMaisAntigoCarregado)
-        assertEquals(mesAtual, viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(alvo, viewModel.uiState.value.janelaPedida.maisAntigo)
+        assertEquals(mesAtual, viewModel.uiState.value.janelaPedida.maisRecente)
         assertEquals(alvo, YearMonth.from(viewModel.uiState.value.diaVisivel))
 
         viewModel.irParaHoje()

@@ -5,19 +5,17 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Estado depois que os dados da janela [antigo]..[recente] chegaram. */
+/** Estado depois que os dados da [janela] chegaram. */
 internal fun HistoryUiState.comDadosDaJanela(
     dados: CargaHistorico,
-    antigo: YearMonth,
-    recente: YearMonth
+    janela: JanelaMeses
 ): HistoryUiState = copy(
     diasHistorico = dados.resultado.diasHistorico,
     saldosAcumuladosPorDia = dados.resultado.saldosAcumulados,
     todasAusencias = dados.resultado.todasAusencias,
     todosFeriados = dados.resultado.todosFeriados,
     janelaSemSaldoInicial = dados.saldoInicial == null,
-    janelaRecebidaAntigo = antigo,
-    janelaRecebidaRecente = recente,
+    janelaRecebida = janela,
     isLoading = false,
     erroCarga = null
 )
@@ -43,14 +41,9 @@ internal val HistoryUiState.pedidosAutomaticosPausados: Boolean
  * o [erroCarga] permanece e bloqueia novos pedidos automáticos até o usuário agir.
  */
 internal fun HistoryUiState.comErroDaJanela(mensagem: String): HistoryUiState {
-    val antigo = maxOf(janelaRecebidaAntigo, mesMaisAntigoPermitido)
-    val recente = maxOf(janelaRecebidaRecente, antigo)
-    return comErroDeCarga(mensagem).copy(
-        mesMaisAntigoCarregado = antigo,
-        mesMaisRecenteCarregado = recente,
-        janelaRecebidaAntigo = antigo,
-        janelaRecebidaRecente = recente
-    )
+    val antigo = maxOf(janelaRecebida.maisAntigo, mesMaisAntigoPermitido)
+    val janela = JanelaMeses(antigo, maxOf(janelaRecebida.maisRecente, antigo))
+    return comErroDeCarga(mensagem).copy(janelaPedida = janela, janelaRecebida = janela)
 }
 
 /**
@@ -61,12 +54,11 @@ internal fun HistoryUiState.comLimiteDoEmprego(emprego: Emprego, hoje: LocalDate
     val limite = mesMaisAntigoPermitido(emprego.dataInicioTrabalho, hoje)
     // Janela inteira antes do limite (admissão alterada para depois da janela já saltada para o passado):
     // reposiciona a janela no próprio limite, para nunca ficar invertida (antigo > recente).
-    val recente = maxOf(mesMaisRecenteCarregado, limite)
+    val janela = JanelaMeses(maxOf(janelaPedida.maisAntigo, limite), maxOf(janelaPedida.maisRecente, limite))
     return copy(
         dataAdmissao = emprego.dataInicioTrabalho,
         mesMaisAntigoPermitido = limite,
-        mesMaisAntigoCarregado = maxOf(mesMaisAntigoCarregado, limite),
-        mesMaisRecenteCarregado = recente
+        janelaPedida = janela
     )
 }
 
@@ -94,10 +86,8 @@ internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate): HistoryUiState {
         erroResumo = false,
         diaAberto = null,
         diaVisivel = hoje,
-        mesMaisAntigoCarregado = inicial.mesMaisAntigoCarregado,
-        mesMaisRecenteCarregado = inicial.mesMaisRecenteCarregado,
-        janelaRecebidaAntigo = inicial.janelaRecebidaAntigo,
-        janelaRecebidaRecente = inicial.janelaRecebidaRecente,
+        janelaPedida = inicial.janelaPedida,
+        janelaRecebida = inicial.janelaRecebida,
         isLoading = true,
         errorMessage = null,
         erroCarga = null
@@ -106,13 +96,10 @@ internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate): HistoryUiState {
 
 /** Estado inicial do Histórico em torno de [hoje]: janela inicial, limite sem admissão e dia visível. */
 internal fun estadoInicial(hoje: LocalDate): HistoryUiState {
-    val atual = YearMonth.from(hoje)
-    val antigo = atual.minusMonths(MESES_ANTERIORES_INICIAIS)
+    val janela = janelaInicial(YearMonth.from(hoje))
     return HistoryUiState(
-        mesMaisAntigoCarregado = antigo,
-        mesMaisRecenteCarregado = atual,
-        janelaRecebidaAntigo = antigo,
-        janelaRecebidaRecente = atual,
+        janelaPedida = janela,
+        janelaRecebida = janela,
         mesMaisAntigoPermitido = mesMaisAntigoPermitido(null, hoje),
         diaVisivel = hoje
     )

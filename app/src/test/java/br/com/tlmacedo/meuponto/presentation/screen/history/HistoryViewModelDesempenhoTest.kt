@@ -209,8 +209,8 @@ class HistoryViewModelDesempenhoTest {
         viewModel.irParaMes(alvo.year, alvo.monthValue)
         avancar()
 
-        assertEquals(alvo, viewModel.uiState.value.mesMaisAntigoCarregado)
-        assertEquals(mesAtual, viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(alvo, viewModel.uiState.value.janelaPedida.maisAntigo)
+        assertEquals(mesAtual, viewModel.uiState.value.janelaPedida.maisRecente)
     }
 
     @Test

@@ -46,9 +46,9 @@ class HistoryLimiteAdmissaoTest {
     @Test
     fun `podeVoltarMes so e verdadeiro acima do mes limite`() {
         val limite = YearMonth.of(2021, 10)
-        val noLimite = HistoryUiState(mesMaisAntigoCarregado = limite, mesMaisAntigoPermitido = limite)
+        val noLimite = HistoryUiState(janelaPedida = JanelaMeses(limite, limite), mesMaisAntigoPermitido = limite)
         assertEquals(false, noLimite.podeVoltarMes)
-        assertEquals(true, noLimite.copy(mesMaisAntigoCarregado = limite.plusMonths(1)).podeVoltarMes)
+        assertEquals(true, noLimite.copy(janelaPedida = JanelaMeses(limite.plusMonths(1), limite.plusMonths(1))).podeVoltarMes)
     }
 
     @Test

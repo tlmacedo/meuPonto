@@ -235,11 +235,11 @@ class HistoryViewModel @Inject constructor(
             try {
                 carga.observarPorMes(
                     empregoId, emprego, configuracaoAtual,
-                    estado.mesMaisAntigoCarregado.atDay(1),
-                    estado.mesMaisRecenteCarregado.atEndOfMonth()
+                    estado.janelaPedida.maisAntigo.atDay(1),
+                    estado.janelaPedida.maisRecente.atEndOfMonth()
                 ).collect { dados ->
                     _uiState.update {
-                        it.comDadosDaJanela(dados, estado.mesMaisAntigoCarregado, estado.mesMaisRecenteCarregado)
+                        it.comDadosDaJanela(dados, estado.janelaPedida)
                     }
                 }
             } catch (e: CancellationException) {
@@ -293,7 +293,7 @@ class HistoryViewModel @Inject constructor(
         // No limite da admissão a rolagem para trás simplesmente para: nada é pedido ao banco.
         // Com falha de carga pendente a rolagem não repete o pedido sozinha: só "Tentar de novo".
         if (!_uiState.value.podeVoltarMes || _uiState.value.erroCarga != null) return
-        _uiState.update { it.copy(mesMaisAntigoCarregado = it.mesMaisAntigoCarregado.minusMonths(1)) }
+        _uiState.update { it.copy(janelaPedida = it.janelaPedida.copy(maisAntigo = it.janelaPedida.maisAntigo.minusMonths(1))) }
         carregarJanela()
     }
 
@@ -316,7 +316,7 @@ class HistoryViewModel @Inject constructor(
 
     fun carregarProximoMes() {
         if (!_uiState.value.podeAvancarMes(hoje()) || _uiState.value.erroCarga != null) return
-        _uiState.update { it.copy(mesMaisRecenteCarregado = it.mesMaisRecenteCarregado.plusMonths(1)) }
+        _uiState.update { it.copy(janelaPedida = it.janelaPedida.copy(maisRecente = it.janelaPedida.maisRecente.plusMonths(1))) }
         carregarJanela()
     }
 
@@ -339,20 +339,14 @@ class HistoryViewModel @Inject constructor(
     private fun irParaDia(diaPedido: LocalDate) {
         val antes = _uiState.value
         val dia = antes.diaDentroDoLimite(diaPedido, hoje())
-        val janela = JanelaMeses(antes.mesMaisAntigoCarregado, antes.mesMaisRecenteCarregado).incluindo(
+        val janela = antes.janelaPedida.incluindo(
             YearMonth.from(dia), YearMonth.from(hoje()).plusYears(LIMITE_FUTURO_ANOS), antes.mesMaisAntigoPermitido
         )
         _uiState.update {
-            it.copy(
-                mesMaisAntigoCarregado = janela.maisAntigo,
-                mesMaisRecenteCarregado = janela.maisRecente,
-                diaVisivel = dia
-            )
+            it.copy(janelaPedida = janela, diaVisivel = dia)
         }
         val depois = _uiState.value
-        if (depois.mesMaisAntigoCarregado != antes.mesMaisAntigoCarregado ||
-            depois.mesMaisRecenteCarregado != antes.mesMaisRecenteCarregado
-        ) carregarJanela()
+        if (depois.janelaPedida != antes.janelaPedida) carregarJanela()
         if (depois.mesRhVisivel != antes.mesRhVisivel) carregarResumoMesRh()
         _uiEvent.trySend(HistoryUiEvent.RolarParaData(dia))
     }

@@ -22,8 +22,7 @@ class HistoryFeriadosInativosTest {
     )
 
     private fun estado(vararg feriados: Feriado) = HistoryUiState(
-        mesMaisAntigoCarregado = YearMonth.of(2026, 2),
-        mesMaisRecenteCarregado = YearMonth.of(2026, 4),
+        janelaPedida = JanelaMeses(YearMonth.of(2026, 2), YearMonth.of(2026, 4)),
         todosFeriados = feriados.toList()
     )
 
@@ -67,8 +66,7 @@ class HistoryFeriadosInativosTest {
     @Test
     fun `janela que cruza o ano considera os dois anos`() {
         val estado = HistoryUiState(
-            mesMaisAntigoCarregado = YearMonth.of(2025, 12),
-            mesMaisRecenteCarregado = YearMonth.of(2026, 1),
+            janelaPedida = JanelaMeses(YearMonth.of(2025, 12), YearMonth.of(2026, 1)),
             todosFeriados = listOf(
                 feriado(1, MonthDay.of(12, 25), ativo = false),
                 feriado(2, MonthDay.of(1, 1), ativo = false)

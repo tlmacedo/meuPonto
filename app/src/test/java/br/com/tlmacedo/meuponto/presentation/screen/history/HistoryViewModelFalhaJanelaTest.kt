@@ -53,9 +53,9 @@ class HistoryViewModelFalhaJanelaTest {
         h.avancar()
 
         val estado = viewModel.uiState.value
-        assertEquals(h.mesAtual.minusMonths(2), estado.mesMaisAntigoCarregado)
-        assertEquals(h.mesAtual.minusMonths(2), estado.janelaRecebidaAntigo)
-        assertEquals(h.mesAtual, estado.mesMaisRecenteCarregado)
+        assertEquals(h.mesAtual.minusMonths(2), estado.janelaPedida.maisAntigo)
+        assertEquals(h.mesAtual.minusMonths(2), estado.janelaRecebida.maisAntigo)
+        assertEquals(h.mesAtual, estado.janelaPedida.maisRecente)
         assertFalse(estado.carregandoJanela)
         assertNotNull(estado.erroCarga)
     }
@@ -74,7 +74,7 @@ class HistoryViewModelFalhaJanelaTest {
         }
 
         assertEquals(1, pedidosAmpliados)
-        assertEquals(h.mesAtual, viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(h.mesAtual, viewModel.uiState.value.janelaPedida.maisRecente)
     }
 
     @Test
@@ -91,7 +91,7 @@ class HistoryViewModelFalhaJanelaTest {
         viewModel.carregarMesAnterior()
         h.avancar()
         assertEquals(2, pedidosAmpliados)
-        assertEquals(h.mesAtual.minusMonths(3), viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(h.mesAtual.minusMonths(3), viewModel.uiState.value.janelaPedida.maisAntigo)
         assertNull(viewModel.uiState.value.erroCarga)
     }
 
@@ -106,7 +106,7 @@ class HistoryViewModelFalhaJanelaTest {
         h.avancar()
 
         assertEquals(2, pedidosAmpliados)
-        assertEquals(h.mesAtual.minusMonths(3), viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(h.mesAtual.minusMonths(3), viewModel.uiState.value.janelaPedida.maisAntigo)
     }
 
     @Test
@@ -119,8 +119,8 @@ class HistoryViewModelFalhaJanelaTest {
         h.avancar()
 
         val estado = viewModel.uiState.value
-        assertEquals(h.mesAtual.minusMonths(3), estado.mesMaisAntigoCarregado)
-        assertEquals(h.mesAtual.plusMonths(1), estado.mesMaisRecenteCarregado)
+        assertEquals(h.mesAtual.minusMonths(3), estado.janelaPedida.maisAntigo)
+        assertEquals(h.mesAtual.plusMonths(1), estado.janelaPedida.maisRecente)
         assertNull(estado.erroCarga)
     }
 }

@@ -126,7 +126,7 @@ class HistoryViewModelLimiteAdmissaoTest {
 
         repeat(20) { viewModel.carregarMesAnterior(); avancar() }
 
-        assertEquals(limite, viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(limite, viewModel.uiState.value.janelaPedida.maisAntigo)
         assertFalse(viewModel.uiState.value.podeVoltarMes)
         assertEquals(admissao, viewModel.uiState.value.dataAdmissao)
     }
@@ -152,7 +152,7 @@ class HistoryViewModelLimiteAdmissaoTest {
         avancar()
 
         val estado = viewModel.uiState.value
-        assertEquals(limite, estado.mesMaisAntigoCarregado)
+        assertEquals(limite, estado.janelaPedida.maisAntigo)
         assertEquals(limite, YearMonth.from(estado.diaVisivel))
     }
 
@@ -166,9 +166,9 @@ class HistoryViewModelLimiteAdmissaoTest {
         avancar()
 
         val estado = viewModel.uiState.value
-        assertEquals(limite, estado.mesMaisAntigoCarregado)
+        assertEquals(limite, estado.janelaPedida.maisAntigo)
         assertEquals(limite, YearMonth.from(estado.diaVisivel))
-        assertTrue(estado.mesMaisRecenteCarregado >= limite)
+        assertTrue(estado.janelaPedida.maisRecente >= limite)
     }
 
     @Test
@@ -180,7 +180,7 @@ class HistoryViewModelLimiteAdmissaoTest {
         viewModel.carregarMaisComFiltro()
         avancar()
 
-        assertEquals(antes.mesMaisAntigoCarregado, viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(antes.janelaPedida.maisAntigo, viewModel.uiState.value.janelaPedida.maisAntigo)
         assertEquals(antes.geracaoCarregarMais, viewModel.uiState.value.geracaoCarregarMais)
     }
 
@@ -194,7 +194,7 @@ class HistoryViewModelLimiteAdmissaoTest {
         avancar()
 
         val depois = viewModel.uiState.value
-        assertEquals(antes.mesMaisAntigoCarregado.minusMonths(1), depois.mesMaisAntigoCarregado)
+        assertEquals(antes.janelaPedida.maisAntigo.minusMonths(1), depois.janelaPedida.maisAntigo)
         assertEquals(antes.geracaoCarregarMais + 1, depois.geracaoCarregarMais)
     }
 
@@ -203,7 +203,7 @@ class HistoryViewModelLimiteAdmissaoTest {
         val primeira = admissaoHa(3)
         val viewModel = criarViewModel(primeira)
         repeat(20) { viewModel.carregarMesAnterior(); avancar() }
-        assertEquals(limiteDe(primeira), viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(limiteDe(primeira), viewModel.uiState.value.janelaPedida.maisAntigo)
 
         val segunda = admissaoHa(10)
         empregoAtivo.value = emprego(segunda, idEmprego = 2L)
@@ -212,7 +212,7 @@ class HistoryViewModelLimiteAdmissaoTest {
         assertTrue(viewModel.uiState.value.podeVoltarMes)
 
         repeat(30) { viewModel.carregarMesAnterior(); avancar() }
-        assertEquals(limiteDe(segunda), viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(limiteDe(segunda), viewModel.uiState.value.janelaPedida.maisAntigo)
     }
 
     @Test
@@ -221,7 +221,7 @@ class HistoryViewModelLimiteAdmissaoTest {
 
         repeat(80) { viewModel.carregarMesAnterior(); avancar() }
 
-        assertEquals(mesAtual.minusYears(5), viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(mesAtual.minusYears(5), viewModel.uiState.value.janelaPedida.maisAntigo)
         assertFalse(viewModel.uiState.value.podeVoltarMes)
     }
 
@@ -230,6 +230,6 @@ class HistoryViewModelLimiteAdmissaoTest {
         val admissao = hoje.withDayOfMonth(1)
         val viewModel = criarViewModel(admissao)
 
-        assertEquals(limiteDe(admissao), viewModel.uiState.value.mesMaisAntigoCarregado)
+        assertEquals(limiteDe(admissao), viewModel.uiState.value.janelaPedida.maisAntigo)
     }
 }

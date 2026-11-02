@@ -150,8 +150,7 @@ class HistoryViewModelTrocaEmpregoTest {
         assertNull(estado.diaAberto)
         assertTrue(estado.isLoading)
         assertNull(estado.erroCarga)
-        assertEquals(estado.mesMaisAntigoCarregado, estado.janelaRecebidaAntigo)
-        assertEquals(estado.mesMaisRecenteCarregado, estado.janelaRecebidaRecente)
+        assertEquals(estado.janelaPedida, estado.janelaRecebida)
     }
 
     @Test
@@ -212,7 +211,7 @@ class HistoryViewModelTrocaEmpregoTest {
 
         val estado = viewModel.uiState.value
         assertEquals(limiteDe(admissaoB), estado.mesMaisAntigoPermitido)
-        assertEquals(limiteDe(admissaoB), estado.mesMaisAntigoCarregado)
+        assertEquals(limiteDe(admissaoB), estado.janelaPedida.maisAntigo)
         assertEquals(admissaoB, estado.dataAdmissao)
     }
 
@@ -222,14 +221,14 @@ class HistoryViewModelTrocaEmpregoTest {
         val viewModel = criarViewModel(emprego(1L, admissaoHa(40)))
         repeat(10) { viewModel.carregarMesAnterior(); avancar() }
         val inicial = YearMonth.from(hoje).minusMonths(MESES_ANTERIORES_INICIAIS)
-        assertTrue(viewModel.uiState.value.mesMaisAntigoCarregado < inicial)
+        assertTrue(viewModel.uiState.value.janelaPedida.maisAntigo < inicial)
 
         montagemDoEmprego(2L, null, 222)
         empregoAtivo.value = emprego(2L, admissaoHa(40))
         avancar()
 
-        assertEquals(inicial, viewModel.uiState.value.mesMaisAntigoCarregado)
-        assertEquals(YearMonth.from(hoje), viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(inicial, viewModel.uiState.value.janelaPedida.maisAntigo)
+        assertEquals(YearMonth.from(hoje), viewModel.uiState.value.janelaPedida.maisRecente)
     }
 
     @Test
