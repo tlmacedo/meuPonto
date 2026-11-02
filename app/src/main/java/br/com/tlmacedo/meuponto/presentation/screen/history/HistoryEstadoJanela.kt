@@ -57,7 +57,7 @@ internal fun HistoryUiState.comErroDaJanela(mensagem: String): HistoryUiState {
  * Aplica ao estado a admissão do [emprego] ativo: recalcula o limite da rolagem para trás e, se a
  * janela já estiver além dele (admissão recente ou troca de emprego), traz a ponta antiga de volta.
  */
-internal fun HistoryUiState.comLimiteDoEmprego(emprego: Emprego, hoje: LocalDate = LocalDate.now()): HistoryUiState {
+internal fun HistoryUiState.comLimiteDoEmprego(emprego: Emprego, hoje: LocalDate): HistoryUiState {
     val limite = mesMaisAntigoPermitido(emprego.dataInicioTrabalho, hoje)
     // Janela inteira antes do limite (admissão alterada para depois da janela já saltada para o passado):
     // reposiciona a janela no próprio limite, para nunca ficar invertida (antigo > recente).
@@ -71,16 +71,16 @@ internal fun HistoryUiState.comLimiteDoEmprego(emprego: Emprego, hoje: LocalDate
 }
 
 /** Ao ir para [dia], o mês é levado ao limite quando for anterior a ele. */
-internal fun HistoryUiState.diaDentroDoLimite(dia: LocalDate): LocalDate =
-    if (YearMonth.from(dia) < mesMaisAntigoPermitido) diaRepresentativo(mesMaisAntigoPermitido) else dia
+internal fun HistoryUiState.diaDentroDoLimite(dia: LocalDate, hoje: LocalDate): LocalDate =
+    if (YearMonth.from(dia) < mesMaisAntigoPermitido) diaRepresentativo(mesMaisAntigoPermitido, hoje) else dia
 
 /**
  * Estado ao trocar o emprego ativo: descarta tudo o que pertencia ao emprego anterior (dias, saldos,
  * resumo, painel do dia, erro), volta a janela para a inicial e marca carregando. O limite de admissão
  * do novo emprego é aplicado em seguida por [comLimiteDoEmprego]. Preferências do usuário ficam.
  */
-internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate = LocalDate.now()): HistoryUiState {
-    val inicial = HistoryUiState()
+internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate): HistoryUiState {
+    val inicial = estadoInicial(hoje)
     return copy(
         diasHistorico = emptyList(),
         saldosAcumuladosPorDia = emptyMap(),
@@ -101,5 +101,19 @@ internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate = LocalDate.now()): 
         isLoading = true,
         errorMessage = null,
         erroCarga = null
+    )
+}
+
+/** Estado inicial do Histórico em torno de [hoje]: janela inicial, limite sem admissão e dia visível. */
+internal fun estadoInicial(hoje: LocalDate): HistoryUiState {
+    val atual = YearMonth.from(hoje)
+    val antigo = atual.minusMonths(MESES_ANTERIORES_INICIAIS)
+    return HistoryUiState(
+        mesMaisAntigoCarregado = antigo,
+        mesMaisRecenteCarregado = atual,
+        janelaRecebidaAntigo = antigo,
+        janelaRecebidaRecente = atual,
+        mesMaisAntigoPermitido = mesMaisAntigoPermitido(null, hoje),
+        diaVisivel = hoje
     )
 }

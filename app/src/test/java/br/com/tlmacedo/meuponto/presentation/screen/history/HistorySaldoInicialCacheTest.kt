@@ -22,10 +22,10 @@ class HistorySaldoInicialCacheTest {
     private val banco = mockk<CalcularBancoHorasUseCase>()
     private var chamadas = 0
     private var hoje: LocalDate = LocalDate.of(2026, 10, 25)
-    private val cache = HistorySaldoInicialCache(HistorySaldoCalculador(banco)) { hoje }
+    private val cache = HistorySaldoInicialCache(HistorySaldoCalculador(banco) { hoje }) { hoje }
 
     private val passado = LocalDate.of(2026, 8, 1)
-    private val futuro = LocalDate.now().plusMonths(2).withDayOfMonth(1)
+    private val futuro = LocalDate.of(2026, 10, 25).plusMonths(2).withDayOfMonth(1)
 
     @Test
     fun `falha de calculo devolve null (indisponivel) e nao e gravada no cache`() = runTest {
@@ -59,7 +59,7 @@ class HistorySaldoInicialCacheTest {
     @Test
     fun `mes futuro nao e reaproveitado depois da virada do dia`() = runTest {
         coEvery { banco.calcularBancoHistoricoAteData(any(), any()) } answers { chamadas++; 10 }
-        hoje = LocalDate.now()
+        hoje = LocalDate.of(2026, 10, 25)
 
         cache.obter(1L, futuro)
         cache.obter(1L, futuro)

@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -61,19 +62,23 @@ class HistoryViewModel @Inject constructor(
     exportarRelatorioCsvUseCase: ExportarRelatorioCsvUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     importarFeriadosNacionaisUseCase: ImportarFeriadosNacionaisUseCase,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    clock: Clock = Clock.systemDefaultZone()
 ) : ViewModel() {
 
-    private val saldoCalculador = HistorySaldoCalculador(calcularBancoHorasUseCase)
+    /** "Hoje" sempre lido do relógio injetado (fixo nos testes). */
+    private val hoje: () -> LocalDate = { LocalDate.now(clock) }
+
+    private val saldoCalculador = HistorySaldoCalculador(calcularBancoHorasUseCase, hoje)
     private val exportador = HistoryExportador(gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase, ajusteSaldoRepository)
     private val gestorFeriados = HistoryFeriadosGestor(feriadoRepository, importarFeriadosNacionaisUseCase)
     private val carga = HistoryCarga(
         pontoRepository, ausenciaRepository, feriadoRepository, ajusteSaldoRepository,
         resolverFotoPontoUseCase, montarDiasHistoricoUseCase, saldoCalculador,
-        versaoJornadaRepository, configuracaoEmpregoRepository
+        versaoJornadaRepository, configuracaoEmpregoRepository, hoje
     )
 
-    private val _uiState = MutableStateFlow(HistoryUiState())
+    private val _uiState = MutableStateFlow(estadoInicial(hoje()))
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
     private val preferenciasObservador = HistoryPreferenciasObservador(
@@ -170,7 +175,7 @@ class HistoryViewModel @Inject constructor(
                     val diaInicio = versaoVigente?.diaInicioFechamentoRH ?: 1
 
                     _uiState.update { state ->
-                        state.comLimiteDoEmprego(emprego).copy(
+                        state.comLimiteDoEmprego(emprego, hoje()).copy(
                             nomeEmprego = emprego.nome,
                             apelidoEmprego = emprego.apelido,
                             logoEmprego = emprego.logo,
@@ -208,7 +213,7 @@ class HistoryViewModel @Inject constructor(
         carregarJob?.cancel()
         resumoJob?.cancel()
         diasDoMesRh = emptyList()
-        _uiState.update { it.paraNovoEmprego() }
+        _uiState.update { it.paraNovoEmprego(hoje()) }
     }
 
     /** Lê a janela de meses carregada e o mês de RH visível (resumo do cabeçalho). */
@@ -310,7 +315,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     fun carregarProximoMes() {
-        if (!_uiState.value.podeAvancarMes || _uiState.value.erroCarga != null) return
+        if (!_uiState.value.podeAvancarMes(hoje()) || _uiState.value.erroCarga != null) return
         _uiState.update { it.copy(mesMaisRecenteCarregado = it.mesMaisRecenteCarregado.plusMonths(1)) }
         carregarJanela()
     }
@@ -322,20 +327,20 @@ class HistoryViewModel @Inject constructor(
         if (_uiState.value.mesRhVisivel != antes) carregarResumoMesRh()
     }
 
-    fun irParaHoje() = irParaDia(LocalDate.now())
+    fun irParaHoje() = irParaDia(hoje())
 
     fun irParaMes(ano: Int, mes: Int) {
         val alvo = YearMonth.of(ano, mes)
-        val ultimo = YearMonth.now().plusYears(LIMITE_FUTURO_ANOS)
-        irParaDia(diaRepresentativo(minOf(alvo, ultimo)))
+        val ultimo = YearMonth.from(hoje()).plusYears(LIMITE_FUTURO_ANOS)
+        irParaDia(diaRepresentativo(minOf(alvo, ultimo), hoje()))
     }
 
     /** Garante o mês de [dia] na janela, torna-o o dia visível e pede à tela para rolar até ele. */
     private fun irParaDia(diaPedido: LocalDate) {
         val antes = _uiState.value
-        val dia = antes.diaDentroDoLimite(diaPedido)
+        val dia = antes.diaDentroDoLimite(diaPedido, hoje())
         val janela = JanelaMeses(antes.mesMaisAntigoCarregado, antes.mesMaisRecenteCarregado).incluindo(
-            YearMonth.from(dia), YearMonth.now().plusYears(LIMITE_FUTURO_ANOS), antes.mesMaisAntigoPermitido
+            YearMonth.from(dia), YearMonth.from(hoje()).plusYears(LIMITE_FUTURO_ANOS), antes.mesMaisAntigoPermitido
         )
         _uiState.update {
             it.copy(

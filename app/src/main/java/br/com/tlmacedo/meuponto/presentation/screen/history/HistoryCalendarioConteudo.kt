@@ -107,7 +107,7 @@ internal fun Modifier.sangriaGradeCalendario(): Modifier = layout { medivel, res
 /** Dia que uma chave de item representa: mês (`2026-10`) vira o dia representativo; dia (`2026-10-05`) é ele mesmo. */
 private fun diaDaChave(chave: String): LocalDate? = runCatching {
     when (chave.length) {
-        7 -> diaRepresentativo(YearMonth.parse(chave))
+        7 -> diaRepresentativo(YearMonth.parse(chave), LocalDate.now())
         10 -> LocalDate.parse(chave)
         else -> null
     }

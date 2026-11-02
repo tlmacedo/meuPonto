@@ -98,6 +98,9 @@ class HistoryActionTest {
         Dispatchers.resetMain()
     }
 
+    private val relogio = relogioFixoEm(LocalDate.of(2026, 10, 25))
+    private val hoje = LocalDate.now(relogio)
+
     private fun criarViewModel(): HistoryViewModel {
         val viewModel = HistoryViewModel(
             pontoRepository,
@@ -114,7 +117,8 @@ class HistoryActionTest {
             exportarRelatorioCsvUseCase,
             resolverFotoPontoUseCase,
             mockk<br.com.tlmacedo.meuponto.domain.usecase.feriado.ImportarFeriadosNacionaisUseCase>(relaxed = true),
-            SavedStateHandle()
+            SavedStateHandle(),
+            relogio
         )
         testDispatcher.scheduler.advanceUntilIdle()
         return viewModel
@@ -263,7 +267,7 @@ class HistoryActionTest {
     fun `IrParaHoje e IrParaMes encaminham e pedem rolagem para a data`() {
         val viewModel = criarViewModel()
         val (eventos, coleta) = coletarEventos(viewModel)
-        val alvo = java.time.YearMonth.now().minusMonths(4)
+        val alvo = java.time.YearMonth.from(hoje).minusMonths(4)
 
         viewModel.executar(HistoryAction.IrParaMes(alvo.year, alvo.monthValue))
         viewModel.executar(HistoryAction.IrParaHoje)
@@ -271,8 +275,8 @@ class HistoryActionTest {
 
         assertEquals(
             listOf<HistoryUiEvent>(
-                HistoryUiEvent.RolarParaData(diaRepresentativo(alvo)),
-                HistoryUiEvent.RolarParaData(LocalDate.now())
+                HistoryUiEvent.RolarParaData(diaRepresentativo(alvo, hoje)),
+                HistoryUiEvent.RolarParaData(hoje)
             ),
             eventos
         )
@@ -362,7 +366,7 @@ class HistoryActionTest {
         val viewModel = criarViewModel()
         assertEquals(viewModel.uiState.value.mesRhVisivel, viewModel.uiState.value.periodoDoResumo)
 
-        viewModel.definirDiaVisivel(LocalDate.now().minusMonths(2).withDayOfMonth(15))
+        viewModel.definirDiaVisivel(hoje.minusMonths(2).withDayOfMonth(15))
         testDispatcher.scheduler.advanceUntilIdle()
 
         val estado = viewModel.uiState.value

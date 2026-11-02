@@ -24,8 +24,8 @@ const val LIMITE_FUTURO_ANOS: Long = 1
  * Dia que representa um mês de calendário na rolagem: hoje, se for o mês atual; senão o dia 15.
  * Usado para decidir o mês de RH exibido no cabeçalho quando o bloco de um mês está à vista.
  */
-fun diaRepresentativo(mes: YearMonth): LocalDate =
-    if (mes == YearMonth.now()) LocalDate.now() else mes.atDay(15)
+fun diaRepresentativo(mes: YearMonth, hoje: LocalDate): LocalDate =
+    if (mes == YearMonth.from(hoje)) hoje else mes.atDay(15)
 
 /**
  * Filtros disponíveis para a tela de histórico.
@@ -446,8 +446,8 @@ val dataAdmissao: LocalDate? = null,
         get() = janelaRecebidaAntigo != mesMaisAntigoCarregado || janelaRecebidaRecente != mesMaisRecenteCarregado
 
     /** Só avança a janela até um ano à frente do mês atual. */
-    val podeAvancarMes: Boolean
-        get() = mesMaisRecenteCarregado < YearMonth.now().plusYears(LIMITE_FUTURO_ANOS)
+    fun podeAvancarMes(hoje: LocalDate): Boolean =
+        mesMaisRecenteCarregado < YearMonth.from(hoje).plusYears(LIMITE_FUTURO_ANOS)
 
     /** Simétrico a [podeAvancarMes]: a janela não volta além do limite da admissão. */
     val podeVoltarMes: Boolean

@@ -25,8 +25,14 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
+
+/** Relógio fixo dos testes do Histórico (sem depender da data real); `hoje` = 2026-10-25. */
+internal fun relogioFixoEm(dia: LocalDate): Clock =
+    Clock.fixed(dia.atTime(12, 0).atZone(ZoneId.of("America/Sao_Paulo")).toInstant(), ZoneId.of("America/Sao_Paulo"))
 
 /**
  * Montagem comum dos testes de ViewModel das correções do review (falhas de carga, observação do
@@ -51,7 +57,10 @@ internal class HistoryVmHarness {
     val exportarRelatorioCsvUseCase = mockk<ExportarRelatorioCsvUseCase>(relaxed = true)
     val resolverFotoPontoUseCase = mockk<ResolverFotoPontoUseCase>(relaxed = true)
 
-    val mesAtual: YearMonth = YearMonth.from(LocalDate.now())
+    /** Relógio fixo injetado no ViewModel; os testes derivam "hoje" dele. */
+    val relogio: Clock = relogioFixoEm(LocalDate.of(2026, 10, 25))
+    val hoje: LocalDate = LocalDate.now(relogio)
+    val mesAtual: YearMonth = YearMonth.from(hoje)
 
     fun emprego(id: Long = 1L, nome: String = "Emprego Teste") = mockk<Emprego>(relaxed = true) {
         every { this@mockk.id } returns id
@@ -102,7 +111,7 @@ internal class HistoryVmHarness {
             pontoRepository, ausenciaRepository, feriadoRepository, versaoJornadaRepository,
             configuracaoEmpregoRepository, montarDias, calcularBancoHorasUseCase, obterEmpregoAtivoUseCase,
             ajusteSaldoRepository, preferenciasRepository, gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase,
-            resolverFotoPontoUseCase, mockk<ImportarFeriadosNacionaisUseCase>(relaxed = true), SavedStateHandle()
+            resolverFotoPontoUseCase, mockk<ImportarFeriadosNacionaisUseCase>(relaxed = true), SavedStateHandle(), relogio
         )
         avancar()
         return viewModel

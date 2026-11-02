@@ -10,7 +10,8 @@ import java.time.LocalDate
  * Cálculo do saldo acumulado do banco de horas usado pelo Histórico.
  */
 internal class HistorySaldoCalculador(
-    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
+    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
+    private val hoje: () -> LocalDate = { LocalDate.now() }
 ) {
 
     /**
@@ -39,7 +40,7 @@ internal class HistorySaldoCalculador(
         empregoId: Long,
         dataInicioPeriodo: LocalDate
     ): Int? {
-        val hoje = LocalDate.now()
+        val hoje = hoje()
         val dataReferencia =
             if (dataInicioPeriodo.isAfter(hoje)) hoje else dataInicioPeriodo.minusDays(1)
 
