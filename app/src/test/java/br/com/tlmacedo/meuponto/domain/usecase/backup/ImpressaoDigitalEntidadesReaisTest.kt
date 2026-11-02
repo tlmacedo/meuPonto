@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.ConfiguracaoFeriasEnt
 import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoCargoEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.JustificativaDiaEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.PontoEntity
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.TipoJornadaDia
@@ -111,6 +112,28 @@ class ImpressaoDigitalEntidadesReaisTest {
         assertNotEquals(incluido, editado)
         assertNotEquals(editado, excluido)
         assertEquals(vazio, excluido)
+    }
+
+    @Test
+    fun `justificativa de dia incluida editada e desfeita muda a impressao`() = runBlocking {
+        // A impressão é por conteúdo das linhas das tabelas incluídas; justificativas_dia está na lista.
+        val emp = novoEmprego()
+        val dia = LocalDate.of(2026, 10, 5)
+        fun justificativa(motivo: String) = JustificativaDiaEntity(
+            empregoId = emp, data = dia, motivo = motivo, criadoEm = LocalDateTime.of(2026, 10, 18, 9, 0)
+        )
+        val vazio = calculadora.calcular()
+        room.justificativaDiaDao().salvar(justificativa("Consulta"))
+        val incluida = calculadora.calcular()
+        room.justificativaDiaDao().salvar(justificativa("Greve do transporte"))
+        val editada = calculadora.calcular()
+        room.justificativaDiaDao().excluir(emp, dia)
+        val desfeita = calculadora.calcular()
+
+        assertNotEquals(vazio, incluida)
+        assertNotEquals(incluida, editada)
+        assertNotEquals(editada, desfeita)
+        assertEquals(vazio, desfeita)
     }
 
     @Test

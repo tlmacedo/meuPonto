@@ -677,6 +677,30 @@ class ValidarIntegridadeDiaUseCaseTest {
     }
 
     @Test
+    fun `dia com justificativa guardada que depois ganha ponto nao vira pendencia de dia sem registro`() = runTest {
+        // A justificativa continua guardada, mas fica sem efeito: o dia já tem batidas completas.
+        val justificativa = JustificativaDia(
+            empregoId = empregoId,
+            data = dataPassada,
+            motivo = "Esqueci de registrar",
+            criadoEm = LocalDateTime.now()
+        )
+        val pontos = listOf(
+            ponto(dataPassada, "08:00"),
+            ponto(dataPassada, "12:00"),
+            ponto(dataPassada, "13:00"),
+            ponto(dataPassada, "17:00")
+        )
+
+        val resultado = validarSemRegistro(
+            resumo(data = dataPassada, pontos = pontos, jornadaMinutos = 480, saldoMinutos = 0),
+            justificativa = justificativa
+        )
+
+        assertNull(resultado)
+    }
+
+    @Test
     fun `dia futuro sem registro nao gera pendencia`() = runTest {
         assertNull(validarSemRegistro(semRegistro(LocalDate.now().plusDays(2))))
     }

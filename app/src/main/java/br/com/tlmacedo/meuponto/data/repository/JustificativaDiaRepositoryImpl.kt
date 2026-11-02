@@ -15,12 +15,16 @@ class JustificativaDiaRepositoryImpl @Inject constructor(
     private val dao: JustificativaDiaDao
 ) : JustificativaDiaRepository {
 
-    override suspend fun salvar(empregoId: Long, data: LocalDate, motivo: String) =
+    override suspend fun salvar(empregoId: Long, data: LocalDate, motivo: String) {
+        // Normaliza o motivo e recusa texto em branco: justificativa vazia não pode virar linha.
+        val motivoNormalizado = motivo.trim()
+        require(motivoNormalizado.isNotEmpty()) { "O motivo da justificativa do dia não pode ficar em branco." }
         dao.salvar(
             JustificativaDiaEntity(
-                empregoId = empregoId, data = data, motivo = motivo, criadoEm = LocalDateTime.now()
+                empregoId = empregoId, data = data, motivo = motivoNormalizado, criadoEm = LocalDateTime.now()
             )
         )
+    }
 
     override suspend fun desfazer(empregoId: Long, data: LocalDate) = dao.excluir(empregoId, data)
 

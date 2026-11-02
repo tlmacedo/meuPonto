@@ -78,6 +78,22 @@ class ListarPendenciasPontoUseCaseTest {
     }
 
     @Test
+    fun `primeira batida no meio do periodo so lista os dias depois dela e consulta o emprego pedido`() = runTest {
+        // Período seg 02/03 a sex 06/03; 1ª batida na qua 04/03: seg, ter e o próprio dia da batida ficam de fora.
+        val fimLongo = inicio.plusDays(4)
+        val primeira = inicio.plusDays(2)
+        coEvery { pontoRepository.buscarPrimeiraData(empregoId) } returns primeira
+        coEvery { justificativaDiaRepository.listarPorPeriodo(empregoId, inicio, fimLongo) } returns emptyList()
+
+        val resultado = useCase(empregoId, inicio, fimLongo)
+
+        assertEquals(listOf(fimLongo, fimLongo.minusDays(1)), resultado.pendentes.map { it.data })
+        assertFalse(resultado.pendentes.any { !it.data.isAfter(primeira) })
+        coVerify(exactly = 1) { pontoRepository.buscarPrimeiraData(empregoId) }
+        coVerify(exactly = 0) { pontoRepository.buscarPrimeiraData(neq(empregoId)) }
+    }
+
+    @Test
     fun `mes inteiro antes da primeira batida nao lista nada`() = runTest {
         coEvery { pontoRepository.buscarPrimeiraData(empregoId) } returns fim.plusDays(1)
         coEvery { justificativaDiaRepository.listarPorPeriodo(any(), any(), any()) } returns emptyList()

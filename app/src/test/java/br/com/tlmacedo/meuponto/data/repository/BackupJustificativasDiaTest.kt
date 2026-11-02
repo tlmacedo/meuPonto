@@ -7,6 +7,8 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.JustificativaDiaEntity
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_76_77
 import com.google.common.truth.Truth.assertThat
 import io.mockk.mockk
@@ -21,6 +23,8 @@ import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -116,6 +120,46 @@ class BackupJustificativasDiaTest {
             }
         } finally {
             room.close()
+        }
+    }
+
+    @Test
+    fun `linha de justificativas_dia sobrevive a gerar o backup completo e restaurar`() = runTest {
+        // O backup completo é cópia do arquivo do banco: a tabela só sobrevive se estiver no .db copiado.
+        val dia = LocalDate.of(2026, 10, 5)
+        val criadoEm = LocalDateTime.of(2026, 10, 18, 9, 0)
+        val origem = Room.databaseBuilder(context, MeuPontoDatabase::class.java, MeuPontoDatabase.DATABASE_NAME)
+            .allowMainThreadQueries().build()
+        try {
+            val empregoId = origem.empregoDao().inserir(EmpregoEntity(nome = "Empresa"))
+            origem.justificativaDiaDao().salvar(
+                JustificativaDiaEntity(empregoId = empregoId, data = dia, motivo = "Consulta médica", criadoEm = criadoEm)
+            )
+            // O CheckpointManager do app (aqui mockado) faz isso em prepareForBackup: leva o WAL para o .db.
+            origem.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+        } finally {
+            origem.close()
+        }
+
+        val zip = ByteArrayOutputStream()
+        repo().exportarBanco(zip).getOrThrow()
+
+        // Aparelho "novo": o banco local some antes da restauração
+        context.deleteDatabase(MeuPontoDatabase.DATABASE_NAME)
+        assertThat(context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).exists()).isFalse()
+
+        repo().importarBanco(ByteArrayInputStream(zip.toByteArray())).getOrThrow()
+
+        val restaurado = Room.databaseBuilder(context, MeuPontoDatabase::class.java, MeuPontoDatabase.DATABASE_NAME)
+            .allowMainThreadQueries().build()
+        try {
+            val todas = restaurado.justificativaDiaDao().listarTodas()
+            assertThat(todas).hasSize(1)
+            assertThat(todas.single().data).isEqualTo(dia)
+            assertThat(todas.single().motivo).isEqualTo("Consulta médica")
+            assertThat(todas.single().criadoEm).isEqualTo(criadoEm)
+        } finally {
+            restaurado.close()
         }
     }
 }
