@@ -153,7 +153,7 @@ class ResolverDiasEmLoteUseCaseTest {
     }
 
     @Test
-    fun `trecho recusado conta como pulado e nao aborta os demais`() = runTest {
+    fun `trecho recusado nao aborta os demais e conta como recusado`() = runTest {
         elegiveis(dia(0), dia(1), dia(3), dia(4))
         coEvery { criarAusencia(match<Ausencia> { it.dataInicio == dia(0) }) } returns
             ResultadoCriarAusencia.Erro("Sobreposição")
@@ -163,7 +163,9 @@ class ResolverDiasEmLoteUseCaseTest {
         val r = useCase.registrarAusencia(emprego, dia(0), dia(4), "Atestado")
         assertEquals(listOf(dia(3), dia(4)), r.aplicados)
         assertEquals(listOf(7L), r.ausenciasCriadas)
-        assertEquals(3, r.pulados)
+        assertEquals(2, r.recusados)
+        assertEquals("Sobreposição", r.motivoRecusa)
+        assertEquals(1, r.pulados)
     }
 
     @Test
@@ -183,5 +185,54 @@ class ResolverDiasEmLoteUseCaseTest {
         coVerify(exactly = 1) { ausencias.excluirPorId(5L) }
         coVerify(exactly = 1) { ausencias.excluirPorId(6L) }
         coVerify(exactly = 0) { justificativas.desfazer(any(), any()) }
+    }
+
+    @Test
+    fun `ausencia recusada em todos os trechos informa recusados e motivo`() = runTest {
+        elegiveis(dia(0), dia(1), dia(3), dia(4))
+        coEvery { criarAusencia(any<Ausencia>()) } returns ResultadoCriarAusencia.Erro("Sobreposição")
+        val r = useCase.registrarAusencia(emprego, dia(0), dia(4), "Atestado")
+        assertTrue(r.aplicados.isEmpty())
+        assertTrue(r.ausenciasCriadas.isEmpty())
+        assertEquals(4, r.recusados)
+        assertEquals("Sobreposição", r.motivoRecusa)
+        assertEquals(1, r.pulados) // só o dia 2, sem pendência
+    }
+
+    @Test
+    fun `trecho recusado separa recusados de pulados e guarda o primeiro motivo`() = runTest {
+        elegiveis(dia(0), dia(1), dia(3), dia(4))
+        coEvery { criarAusencia(match<Ausencia> { it.dataInicio == dia(0) }) } returns
+            ResultadoCriarAusencia.Erro("Primeiro")
+        coEvery { criarAusencia(match<Ausencia> { it.dataInicio == dia(3) }) } returns
+            ResultadoCriarAusencia.Erro("Segundo")
+        val r = useCase.registrarAusencia(emprego, dia(0), dia(4), "Atestado")
+        assertEquals(4, r.recusados)
+        assertEquals("Primeiro", r.motivoRecusa)
+    }
+
+    @Test
+    fun `falha parcial do lote propaga a excecao depois de gravar os primeiros dias`() = runTest {
+        elegiveis(dia(0), dia(1), dia(2))
+        coEvery { justificativas.salvar(emprego, dia(1), any()) } throws IllegalStateException("boom")
+        val falhou = runCatching { useCase.justificar(emprego, dia(0), dia(2), "Motivo") }
+        assertTrue(falhou.exceptionOrNull() is IllegalStateException)
+        coVerify(exactly = 1) { justificativas.salvar(emprego, dia(0), "Motivo") }
+        coVerify(exactly = 0) { justificativas.salvar(emprego, dia(2), any()) }
+    }
+
+    @Test
+    fun `motivo so com espacos e tabs devolve erro`() = runTest {
+        val r = useCase.justificar(emprego, dia(0), dia(4), " \t  \t")
+        assertEquals("Informe o motivo para justificar os dias.", r.erro)
+        coVerify(exactly = 0) { justificativas.salvar(any(), any(), any()) }
+    }
+
+    @Test
+    fun `intervalo vazio com motivo em branco prioriza o erro do motivo`() = runTest {
+        val r = useCase.justificar(emprego, dia(4), dia(0), "  ")
+        assertEquals("Informe o motivo para justificar os dias.", r.erro)
+        val a = useCase.registrarAusencia(emprego, dia(4), dia(0), "")
+        assertEquals("Informe o motivo para justificar os dias.", a.erro)
     }
 }

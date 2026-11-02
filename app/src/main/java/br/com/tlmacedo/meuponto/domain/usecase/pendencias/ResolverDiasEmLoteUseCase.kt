@@ -19,16 +19,20 @@ enum class ModoLote { JUSTIFICATIVA, AUSENCIA }
  * Resultado de uma resolução em lote.
  *
  * @property aplicados datas efetivamente resolvidas
- * @property pulados dias do intervalo que não foram resolvidos
+ * @property pulados dias do intervalo que não precisavam de ação (exclui os recusados)
  * @property ausenciasCriadas ids das ausências criadas (modo [ModoLote.AUSENCIA])
  * @property erro mensagem de validação, quando nada foi feito
+ * @property recusados dias de trechos cuja ausência foi recusada na criação
+ * @property motivoRecusa mensagem da primeira recusa, quando houver
  */
 data class ResultadoLote(
     val modo: ModoLote,
     val aplicados: List<LocalDate>,
     val pulados: Int,
     val ausenciasCriadas: List<Long>,
-    val erro: String? = null
+    val erro: String? = null,
+    val recusados: Int = 0,
+    val motivoRecusa: String? = null
 )
 
 /**
@@ -69,6 +73,8 @@ class ResolverDiasEmLoteUseCase @Inject constructor(
         val motivoLimpo = motivo.trim()
         val aplicados = mutableListOf<LocalDate>()
         val ids = mutableListOf<Long>()
+        var recusados = 0
+        var motivoRecusa: String? = null
         for (trecho in agruparEmTrechos(elegiveis(empregoId, inicio, fim))) {
             val ausencia = Ausencia.criarFaltaJustificada(
                 empregoId = empregoId,
@@ -81,9 +87,15 @@ class ResolverDiasEmLoteUseCase @Inject constructor(
                 ids.add(resultado.ausencia.id)
                 // Só os dias elegíveis do trecho contam; fins de semana no meio ficam cobertos pela ausência.
                 aplicados.addAll(trecho)
+            } else if (resultado is ResultadoCriarAusencia.Erro) {
+                recusados += trecho.size
+                if (motivoRecusa == null) motivoRecusa = resultado.mensagem
             }
         }
-        return ResultadoLote(ModoLote.AUSENCIA, aplicados, total - aplicados.size, ids)
+        return ResultadoLote(
+            ModoLote.AUSENCIA, aplicados, total - aplicados.size - recusados, ids,
+            recusados = recusados, motivoRecusa = motivoRecusa
+        )
     }
 
     /** Desfaz o que o lote aplicou: justificativas nas datas aplicadas ou as ausências criadas. */

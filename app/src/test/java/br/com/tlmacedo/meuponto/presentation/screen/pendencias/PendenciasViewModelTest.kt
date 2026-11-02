@@ -227,4 +227,93 @@ class PendenciasViewModelTest {
         val r = st.resultado!!.copy(pendentes = listOf(justificado))
         assertThat(st.copy(resultado = r).temDiaParaLote).isFalse()
     }
+
+    @Test
+    fun `excecao no lote recarrega as pendencias e mantem a mensagem de erro`() {
+        val vm = criar()
+        coEvery { lote.justificar(any(), any(), any(), any()) } throws IllegalStateException("boom")
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        coVerify(exactly = 2) { listar(7, any(), any()) }
+        assertThat(vm.uiState.value.mensagemErro).isEqualTo("Não foi possível resolver os dias. Tente novamente.")
+        assertThat(vm.uiState.value.isAplicandoLote).isFalse()
+    }
+
+    @Test
+    fun `ausencia recusada nao e descrita como dia sem necessidade de acao`() {
+        val vm = criar()
+        val res = ResultadoLote(
+            ModoLote.AUSENCIA, emptyList(), 0, emptyList(), recusados = 2, motivoRecusa = "Sobreposição"
+        )
+        coEvery { lote.registrarAusencia(any(), any(), any(), any()) } returns res
+
+        vm.prepararLote(ModoLote.AUSENCIA)
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+
+        val msg = vm.uiState.value.mensagemSucesso!!
+        assertThat(msg).isEqualTo("2 dias não puderam receber a ausência: Sobreposição")
+        assertThat(msg).doesNotContain("precisava")
+    }
+
+    @Test
+    fun `desfazer que falha mantem o ultimo lote para nova tentativa`() {
+        val vm = criar()
+        val res = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns res
+        coEvery { lote.desfazer(any(), any()) } throws IllegalStateException("boom")
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+        vm.onEvent(PendenciasEvent.DesfazerLote)
+
+        assertThat(vm.uiState.value.mensagemErro).isEqualTo("Não foi possível desfazer o lote. Tente novamente.")
+        assertThat(vm.uiState.value.ultimoLote).isEqualTo(res)
+    }
+
+    @Test
+    fun `desfazer sem ultimo lote nao faz nada`() {
+        val vm = criar()
+
+        vm.onEvent(PendenciasEvent.DesfazerLote)
+
+        coVerify(exactly = 0) { lote.desfazer(any(), any()) }
+        coVerify(exactly = 1) { listar(7, any(), any()) }
+    }
+
+    @Test
+    fun `justificativa avulsa zera o ultimo lote`() {
+        val vm = criar()
+        val res = ResultadoLote(ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList())
+        coEvery { lote.justificar(any(), any(), any(), any()) } returns res
+
+        vm.prepararLote()
+        vm.onEvent(PendenciasEvent.ConfirmarLote)
+        assertThat(vm.uiState.value.ultimoLote).isEqualTo(res)
+        vm.onEvent(PendenciasEvent.ConfirmarJustificativa(data, "Atestado"))
+
+        assertThat(vm.uiState.value.ultimoLote).isNull()
+    }
+
+    private fun lote(aplicados: Int, pulados: Int, recusados: Int = 0, motivo: String? = null) = ResultadoLote(
+        ModoLote.AUSENCIA, List(aplicados) { ini.plusDays(it.toLong()) }, pulados, emptyList(),
+        recusados = recusados, motivoRecusa = motivo
+    )
+
+    @Test
+    fun `texto do resultado do lote cobre todos os ramos`() {
+        assertThat(textoResultadoLote(lote(0, 0))).isEqualTo("Nenhum dia do período precisava de ação")
+        assertThat(textoResultadoLote(lote(0, 3))).isEqualTo("Nenhum dia do período precisava de ação")
+        assertThat(textoResultadoLote(lote(2, 0))).isEqualTo("2 dias resolvidos")
+        assertThat(textoResultadoLote(lote(1, 1)))
+            .isEqualTo("1 dia resolvido; 1 dia do período não precisava de ação")
+        assertThat(textoResultadoLote(lote(2, 3)))
+            .isEqualTo("2 dias resolvidos; 3 dias do período não precisavam de ação")
+        assertThat(textoResultadoLote(lote(0, 0, 1, "Sobreposição")))
+            .isEqualTo("1 dia não pôde receber a ausência: Sobreposição")
+        assertThat(textoResultadoLote(lote(2, 1, 2, "Sobreposição")))
+            .isEqualTo("2 dias resolvidos; 2 dias não puderam receber a ausência: Sobreposição; " +
+                "1 dia do período não precisava de ação")
+    }
 }

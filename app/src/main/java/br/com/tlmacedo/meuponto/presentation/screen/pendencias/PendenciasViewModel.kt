@@ -10,7 +10,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoU
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ModoLote
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResolverDiasEmLoteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResolverInconsistenciaUseCase
-import br.com.tlmacedo.meuponto.util.pluralizar
 import kotlin.coroutines.cancellation.CancellationException
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.SugerirJustificativaUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -120,7 +119,7 @@ class PendenciasViewModel @Inject constructor(
                             isAplicandoLote = false,
                             lote = null,
                             ultimoLote = r.takeIf { l -> l.aplicados.isNotEmpty() },
-                            mensagemSucesso = textoResultadoLote(r.aplicados.size, r.pulados)
+                            mensagemSucesso = textoResultadoLote(r)
                         )
                     }
                     carregarPendencias()
@@ -131,6 +130,8 @@ class PendenciasViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(isAplicandoLote = false, mensagemErro = "Não foi possível resolver os dias. Tente novamente.")
                 }
+                // Parte do lote pode ter sido gravada antes da falha: recarrega sem apagar o erro.
+                carregarPendencias(manterErro = true)
             }
         }
     }
@@ -139,11 +140,11 @@ class PendenciasViewModel @Inject constructor(
         val s = _uiState.value
         val ultimo = s.ultimoLote ?: return
         val empregoId = s.empregoId ?: return
-        _uiState.update { it.copy(ultimoLote = null) }
         viewModelScope.launch {
             try {
                 resolverDiasEmLoteUseCase.desfazer(empregoId, ultimo)
-                _uiState.update { it.copy(mensagemSucesso = "Lote desfeito") }
+                // Só limpa depois de concluir, para permitir nova tentativa em caso de falha.
+                _uiState.update { it.copy(ultimoLote = null, mensagemSucesso = "Lote desfeito") }
                 carregarPendencias()
             } catch (e: CancellationException) {
                 throw e
@@ -153,17 +154,9 @@ class PendenciasViewModel @Inject constructor(
         }
     }
 
-    // Pulados incluem fins de semana cobertos e dias sem pendência: texto neutro, sem "não resolvidos".
-    private fun textoResultadoLote(aplicados: Int, pulados: Int): String = when {
-        aplicados == 0 -> "Nenhum dia do período precisava de ação"
-        pulados == 0 -> "${pluralizar(aplicados, "dia resolvido", "dias resolvidos")}"
-        else -> "${pluralizar(aplicados, "dia resolvido", "dias resolvidos")}; " +
-            pluralizar(pulados, "dia do período não precisava de ação", "dias do período não precisavam de ação")
-    }
-
-    private fun carregarPendencias() {
+    private fun carregarPendencias(manterErro: Boolean = false) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, mensagemErro = null) }
+            _uiState.update { it.copy(isLoading = true, mensagemErro = if (manterErro) it.mensagemErro else null) }
 
             try {
                 /*
