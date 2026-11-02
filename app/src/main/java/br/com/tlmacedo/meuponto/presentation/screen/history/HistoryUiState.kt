@@ -405,7 +405,7 @@ val dataAdmissao: LocalDate? = null,
                         FiltroHistorico.COM_PROBLEMAS -> dia.resumoCompleto.temProblemas
                         FiltroHistorico.FUTUROS -> dia.resumoCompleto.isFuturo
                         FiltroHistorico.DESCANSO -> dia.resumoCompleto.isFolgaSemanal
-                        FiltroHistorico.FERIADOS -> dia.resumoCompleto.temFeriado && !dia.resumoCompleto.isFerias
+                        FiltroHistorico.FERIADOS -> dia.resumoCompleto.temFeriado
                         FiltroHistorico.FERIAS -> dia.resumoCompleto.isFerias
                         FiltroHistorico.FOLGAS -> dia.resumoCompleto.isFolga
                         FiltroHistorico.DAY_OFF -> dia.resumoCompleto.isDayOff

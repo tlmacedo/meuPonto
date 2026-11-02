@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
@@ -487,6 +488,34 @@ class HistoryViewModelCaracterizacaoTest {
     @Test
     fun `registrosFiltrados FERIADOS devolve so dias com feriado`() {
         assertEquals(listOf(diaFeriado.data), datasFiltradas(FiltroHistorico.FERIADOS))
+    }
+
+    @Test
+    fun `registrosFiltrados FERIADOS inclui dia de ferias que cai em feriado e exclui dia so de ferias`() {
+        val data = segunda.plusDays(10)
+        val feriadoEmFerias = InfoDiaHistorico(
+            ResumoDiaCompleto(
+                data = data,
+                resumoDia = ResumoDia(data = data, tipoAusencia = TipoAusencia.Ferias),
+                feriado = Feriado(
+                    nome = "Feriado em férias",
+                    tipo = br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado.NACIONAL
+                )
+            )
+        )
+        val soFerias = InfoDiaHistorico(
+            ResumoDiaCompleto(
+                data = data.plusDays(1),
+                resumoDia = ResumoDia(data = data.plusDays(1), tipoAusencia = TipoAusencia.Ferias)
+            )
+        )
+        val estado = estadoComFiltro(FiltroHistorico.FERIADOS)
+            .copy(diasHistorico = todosOsDias + feriadoEmFerias + soFerias)
+
+        assertEquals(
+            listOf(diaFeriado.data, feriadoEmFerias.data),
+            estado.registrosFiltrados.map { it.data }
+        )
     }
 
     @Test
