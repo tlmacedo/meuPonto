@@ -274,7 +274,9 @@ class HistoryViewModel @Inject constructor(
                         diasDoMesRh = dados.resultado.diasHistorico
                         _uiState.update {
                             it.copy(
-                                saldoInicialPeriodo = dados.saldoInicial,
+                                saldoInicialPeriodo = dados.saldoInicial ?: 0,
+                                resumoSemSaldoInicial = dados.saldoInicial == null,
+                                saldoInicialIndisponivel = dados.saldoInicial == null || it.janelaSemSaldoInicial,
                                 resumoPeriodo = dados.resultado.resumoPeriodo,
                                 periodoDoResumo = mesRh,
                                 erroResumo = false

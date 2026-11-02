@@ -22,7 +22,8 @@ import java.util.concurrent.ConcurrentHashMap
 /** Resultado de uma carga: os dias montados e o saldo (banco) até a véspera do primeiro dia. */
 internal data class CargaHistorico(
     val resultado: ResultadoDiasHistorico,
-    val saldoInicial: Int
+    /** Null quando o saldo inicial não pôde ser calculado (indisponível; 0 só semeia o acumulado). */
+    val saldoInicial: Int?
 )
 
 /**
@@ -112,7 +113,7 @@ internal class HistoryCarga(
                 val porMes = meses.map { mes ->
                     val inicio = maxOf(mes.atDay(1), dataInicio)
                     val fim = minOf(mes.atEndOfMonth(), dataFim)
-                    val saldoIni = saldoPorMes.getValue(mes)
+                    val saldoIni = saldoPorMes.getValue(mes) ?: 0
                     montarDiasHistoricoUseCase(
                         empregoId = empregoId,
                         emprego = emprego,
@@ -137,7 +138,8 @@ internal class HistoryCarga(
                         todasAusencias = ultimo.todasAusencias,
                         todosFeriados = ultimo.todosFeriados
                     ),
-                    saldoInicial = saldoPorMes.getValue(meses.first())
+                    // Qualquer mês sem saldo inicial deixa o acumulado errado: a carga toda fica indisponível.
+                    saldoInicial = if (saldoPorMes.values.any { it == null }) null else saldoPorMes.getValue(meses.first())
                 )
             }
         )
@@ -180,8 +182,8 @@ internal class HistoryCarga(
                     ausencias = ausencias,
                     feriados = feriados,
                     ajustes = ajustes,
-                    saldoInicialPeriodo = saldoInicial,
-                    saldoInicialCalendario = saldoInicial
+                    saldoInicialPeriodo = saldoInicial ?: 0,
+                    saldoInicialCalendario = saldoInicial ?: 0
                 )
                 CargaHistorico(resultado, saldoInicial)
             }

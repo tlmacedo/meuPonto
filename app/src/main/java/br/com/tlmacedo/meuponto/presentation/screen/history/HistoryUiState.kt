@@ -367,6 +367,10 @@ val dataAdmissao: LocalDate? = null,
     val filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     val saldosAcumuladosPorDia: Map<LocalDate, Int> = emptyMap(),
     val saldoInicialPeriodo: Int = 0,
+    /** Efetivo: o saldo inicial não pôde ser calculado (janela ou mês de RH); 0 não é um saldo. */
+    val saldoInicialIndisponivel: Boolean = false,
+    val janelaSemSaldoInicial: Boolean = false,
+    val resumoSemSaldoInicial: Boolean = false,
     val resumoPeriodo: ResumoPeriodo = ResumoPeriodo(),
     val todasAusencias: List<Ausencia> = emptyList(),
     val todosFeriados: List<Feriado> = emptyList<Feriado>(),
@@ -457,8 +461,9 @@ val dataAdmissao: LocalDate? = null,
     val saldoAcumuladoTotal: Int
         get() = saldoInicialPeriodo + resumoPeriodo.saldoPeriodoMinutos
 
-    fun saldoAcumuladoAte(data: LocalDate): Int =
-        saldosAcumuladosPorDia[data] ?: saldoInicialPeriodo
+    /** Nulo quando o saldo inicial está indisponível: o acumulado partiria de um zero inventado. */
+    fun saldoAcumuladoAte(data: LocalDate): Int? =
+        if (saldoInicialIndisponivel) null else saldosAcumuladosPorDia[data] ?: saldoInicialPeriodo
 }
 
 
