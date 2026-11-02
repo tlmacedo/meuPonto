@@ -146,13 +146,19 @@ class HistoryViewModelFalhaJanelaTest {
 
     @Test
     fun `salto com sucesso rola uma vez e so depois da chegada dos dados`() {
-        ampliacaoFalha = false
         val viewModel = h.criarViewModel()
+        val comporta = CompletableDeferred<Unit>()
+        every { h.pontoRepository.observarPorEmpregoEPeriodo(any(), any(), any()) } answers {
+            if (secondArg<LocalDate>() < inicioInicial) flow { comporta.await(); emit(emptyList()) } else flowOf(emptyList())
+        }
         val eventos = coletarEventos(viewModel)
 
         viewModel.irParaMes(h.mesAtual.minusMonths(6).year, h.mesAtual.minusMonths(6).monthValue)
-        // A carga ainda não rodou: nada de rolagem antes da janela chegar.
+        // O coletor roda de verdade (runCurrent) e a carga está presa: nada de rolagem ainda.
+        h.dispatcher.scheduler.runCurrent()
         assertEquals(0, eventos.filterIsInstance<HistoryUiEvent.RolarParaData>().size)
+
+        comporta.complete(Unit)
         h.avancar()
 
         assertEquals(1, eventos.filterIsInstance<HistoryUiEvent.RolarParaData>().size)

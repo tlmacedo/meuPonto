@@ -87,6 +87,22 @@ class HistoryViewModelObservacaoEmpregoTest {
     }
 
     @Test
+    fun `retry cujo emprego vem nulo limpa o erro de carga`() {
+        var chamadas = 0
+        every { h.obterEmpregoAtivoUseCase.observar() } answers {
+            if (chamadas++ == 0) flow { throw IOException("falha") } else flow { emit(null) }
+        }
+        val viewModel = h.criarViewModel()
+        assertNotNull(viewModel.uiState.value.erroCarga)
+
+        viewModel.tentarDeNovo()
+        h.avancar()
+
+        assertTrue(viewModel.uiState.value.semEmprego)
+        assertNull(viewModel.uiState.value.erroCarga)
+    }
+
+    @Test
     fun `recarregar nao duplica coletores do emprego ativo`() {
         val viewModel = h.criarViewModel()
         assertEquals(1, h.empregoAtivo.subscriptionCount.value)
