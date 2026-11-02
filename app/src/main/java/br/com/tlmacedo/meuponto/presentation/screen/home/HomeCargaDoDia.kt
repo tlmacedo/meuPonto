@@ -61,6 +61,8 @@ internal class HomeCargaDoDia(
     // ══════════════════════════════════════════════════════════════════════
     internal fun recarregarConfiguracaoEmprego() {
         val empregoId = _uiState.value.empregoAtivo?.id ?: return
+        // Retomada da Home (ex.: volta da tela de Pendências): mantém a lista atual até chegar a nova
+        carregarPendenciasGerais(empregoId)
         viewModelScope.launch {
             val configuracao = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
             _uiState.update { it.copy(configuracaoEmprego = configuracao) }
