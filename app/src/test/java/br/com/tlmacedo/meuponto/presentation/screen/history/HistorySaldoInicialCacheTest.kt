@@ -121,7 +121,7 @@ class HistorySaldoInicialCacheTest {
         job.cancelAndJoin()
 
         assertTrue(job.isCancelled)
-        assertNull(resultado?.getOrNull())
+        assertTrue(resultado!!.exceptionOrNull() is CancellationException)
         coEvery { banco.calcularBancoHistoricoAteData(any(), any()) } coAnswers { chamadas++; 10 }
         assertEquals(10, cache.obter(1L, passado))
         assertEquals(2, chamadas)

@@ -130,6 +130,7 @@ internal class HistoryCarga(
                     )
                 }
                 val ultimo = porMes.last()
+                val algumMesSemSaldo = saldoPorMes.values.any { it == null }
                 CargaHistorico(
                     resultado = ResultadoDiasHistorico(
                         diasHistorico = porMes.flatMap { it.diasHistorico }.sortedByDescending { it.data },
@@ -139,7 +140,7 @@ internal class HistoryCarga(
                         todosFeriados = ultimo.todosFeriados
                     ),
                     // Qualquer mês sem saldo inicial deixa o acumulado errado: a carga toda fica indisponível.
-                    saldoInicial = if (saldoPorMes.values.any { it == null }) null else saldoPorMes.getValue(meses.first())
+                    saldoInicial = if (algumMesSemSaldo) null else saldoPorMes.getValue(meses.first())
                 )
             }
         )
