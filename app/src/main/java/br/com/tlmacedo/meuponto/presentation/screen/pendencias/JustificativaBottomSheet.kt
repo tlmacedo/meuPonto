@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
@@ -112,7 +113,7 @@ internal fun JustificativaBottomSheet(
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onDismiss, enabled = !isSalvando) {
-                    Text("Cancelar", maxLines = 1, softWrap = false)
+                    Text("Cancelar", maxLines = 2)
                 }
                 Button(
                     onClick = onConfirmar,
@@ -133,8 +134,10 @@ internal fun JustificativaBottomSheet(
                                 dialogo.textoAtual,
                                 dialogo.pendencia.temJustificativa
                             ),
-                            maxLines = 1,
-                            softWrap = false
+                            // Quebra só entre espaços; o botão cresce em altura em vez de cortar o texto.
+                            maxLines = 2,
+                            softWrap = true,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
