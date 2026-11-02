@@ -42,6 +42,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -55,7 +57,15 @@ import java.time.YearMonth
  * `saldoInicialCalendario = calcularSaldoInicialDoPeriodo(1º dia da janela)`.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class HistoryViewModelJanelaTest {
+@RunWith(Parameterized::class)
+class HistoryViewModelJanelaTest(private val hoje: LocalDate) {
+
+    companion object {
+        /** Dia do mês antes e depois do dia 11 (início do mês de RH dos testes): ambos devem passar. */
+        @JvmStatic
+        @Parameterized.Parameters(name = "hoje={0}")
+        fun dias(): List<LocalDate> = listOf(LocalDate.of(2026, 10, 2), LocalDate.of(2026, 10, 20))
+    }
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -76,7 +86,7 @@ class HistoryViewModelJanelaTest {
     private val obterResumoDiaCompletoUseCase = mockk<ObterResumoDiaCompletoUseCase>(relaxed = true)
     private val validarIntegridadeDiaUseCase = mockk<ValidarIntegridadeDiaUseCase>(relaxed = true)
 
-    private val hoje = LocalDate.now()
+    private val relogio = relogioFixoEm(hoje)
     private val mesAtual = YearMonth.from(hoje)
 
     private val empregoFake = mockk<Emprego>(relaxed = true) {
@@ -134,7 +144,8 @@ class HistoryViewModelJanelaTest {
             exportarRelatorioCsvUseCase,
             resolverFotoPontoUseCase,
             mockk<br.com.tlmacedo.meuponto.domain.usecase.feriado.ImportarFeriadosNacionaisUseCase>(relaxed = true),
-            SavedStateHandle()
+            SavedStateHandle(),
+            relogio
         )
         testDispatcher.scheduler.advanceUntilIdle()
         return viewModel
@@ -147,8 +158,8 @@ class HistoryViewModelJanelaTest {
         val viewModel = criarViewModel()
 
         val estado = viewModel.uiState.value
-        assertEquals(mesAtual.minusMonths(2), estado.mesMaisAntigoCarregado)
-        assertEquals(mesAtual, estado.mesMaisRecenteCarregado)
+        assertEquals(mesAtual.minusMonths(2), estado.janelaPedida.maisAntigo)
+        assertEquals(mesAtual, estado.janelaPedida.maisRecente)
         assertEquals(hoje, estado.diaVisivel)
         coVerify {
             pontoRepository.observarPorEmpregoEPeriodo(
@@ -194,8 +205,8 @@ class HistoryViewModelJanelaTest {
         avancar()
 
         val novoAntigo = mesAtual.minusMonths(3)
-        assertEquals(novoAntigo, viewModel.uiState.value.mesMaisAntigoCarregado)
-        assertEquals(mesAtual, viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(novoAntigo, viewModel.uiState.value.janelaPedida.maisAntigo)
+        assertEquals(mesAtual, viewModel.uiState.value.janelaPedida.maisRecente)
         coVerify {
             pontoRepository.observarPorEmpregoEPeriodo(1L, novoAntigo.atDay(1), mesAtual.atEndOfMonth())
             calcularBancoHorasUseCase.calcularBancoHistoricoAteData(1L, novoAntigo.atDay(1).minusDays(1))
@@ -208,13 +219,13 @@ class HistoryViewModelJanelaTest {
 
         viewModel.carregarProximoMes()
         avancar()
-        assertEquals(mesAtual.plusMonths(1), viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(mesAtual.plusMonths(1), viewModel.uiState.value.janelaPedida.maisRecente)
 
         repeat(30) { viewModel.carregarProximoMes() }
         avancar()
 
-        assertEquals(mesAtual.plusYears(1), viewModel.uiState.value.mesMaisRecenteCarregado)
-        assertTrue(!viewModel.uiState.value.podeAvancarMes)
+        assertEquals(mesAtual.plusYears(1), viewModel.uiState.value.janelaPedida.maisRecente)
+        assertTrue(!viewModel.uiState.value.podeAvancarMes(hoje))
     }
 
     @Test
@@ -244,8 +255,8 @@ class HistoryViewModelJanelaTest {
         viewModel.irParaMes(alvo.year, alvo.monthValue)
         avancar()
 
-        assertEquals(alvo, viewModel.uiState.value.mesMaisAntigoCarregado)
-        assertEquals(mesAtual, viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(alvo, viewModel.uiState.value.janelaPedida.maisAntigo)
+        assertEquals(mesAtual, viewModel.uiState.value.janelaPedida.maisRecente)
         assertEquals(alvo, YearMonth.from(viewModel.uiState.value.diaVisivel))
 
         viewModel.irParaHoje()
@@ -318,7 +329,7 @@ class HistoryViewModelJanelaTest {
 
         // Caminho antigo: um período (mês civil atual), saldo inicial na véspera do 1º dia do mês.
         val inicioMes = mesAtual.atDay(1)
-        val saldoInicialAntigo = HistorySaldoCalculador(calcularBancoHorasUseCase)
+        val saldoInicialAntigo = HistorySaldoCalculador(calcularBancoHorasUseCase) { hoje }
             .calcularSaldoInicialDoPeriodo(1L, inicioMes)
         val antigo = usecaseReal(
             empregoId = 1L, emprego = empregoFake, configuracaoEmprego = null,
@@ -353,11 +364,15 @@ class HistoryViewModelJanelaTest {
             pontoRepository, mockk<JustificativaDiaRepository>(relaxed = true)
         )
         val origem = mesAtual.minusMonths(8).atDay(1)
+        // O banco real inclui os ajustes de saldo; o mock também, senão o saldo inicial de um mês
+        // posterior ao ajuste divergiria do acumulado contínuo quando hoje cai antes do dia 11.
+        var ajustesDoBanco = emptyList<AjusteSaldo>()
         coEvery { calcularBancoHorasUseCase.calcularBancoHistoricoAteData(any(), any()) } answers {
             val ate = minOf(secondArg<LocalDate>(), hoje)
             generateSequence(origem) { it.plusDays(1) }
                 .takeWhile { !it.isAfter(ate) }
-                .sumOf { resumoFalso(it).saldoDiaMinutos }
+                .sumOf { resumoFalso(it).saldoDiaMinutos } +
+                ajustesDoBanco.filter { !it.data.isAfter(ate) }.sumOf { it.minutos }
         }
         coEvery { versaoJornadaRepository.buscarVigente(any()) } returns
             mockk<VersaoJornada>(relaxed = true) { every { diaInicioFechamentoRH } returns 11 }
@@ -367,6 +382,7 @@ class HistoryViewModelJanelaTest {
         val fora = AjusteSaldo(empregoId = 1L, data = mesRh.dataInicio.minusDays(3), minutos = 90, justificativa = "fora")
         val dentro = AjusteSaldo(empregoId = 1L, data = mesRh.dataInicio, minutos = 30, justificativa = "dentro")
         every { ajusteSaldoRepository.observarPorEmprego(any()) } returns flowOf(listOf(fora, dentro))
+        ajustesDoBanco = listOf(fora, dentro)
 
         val viewModel = criarViewModel(usecaseReal)
         val novo = viewModel.uiState.value
@@ -374,7 +390,7 @@ class HistoryViewModelJanelaTest {
         // Caminho antigo: calendário = meses civis inteiros do período; período = mês de RH.
         val inicioCal = mesRh.dataInicio.withDayOfMonth(1)
         val fimCal = mesRh.dataFim.let { it.withDayOfMonth(it.lengthOfMonth()) }
-        val calc = HistorySaldoCalculador(calcularBancoHorasUseCase)
+        val calc = HistorySaldoCalculador(calcularBancoHorasUseCase) { hoje }
         val saldoIniPeriodo = calc.calcularSaldoInicialDoPeriodo(1L, mesRh.dataInicio)
         val saldoIniCal = calc.calcularSaldoInicialDoPeriodo(1L, inicioCal)
         val antigo = usecaseReal(

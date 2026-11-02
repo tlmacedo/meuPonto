@@ -57,7 +57,8 @@ class HistoryViewModelTrocaEmpregoTest {
     private val exportarRelatorioCsvUseCase = mockk<ExportarRelatorioCsvUseCase>(relaxed = true)
     private val resolverFotoPontoUseCase = mockk<ResolverFotoPontoUseCase>(relaxed = true)
 
-    private val hoje = LocalDate.now()
+    private val relogio = relogioFixoEm(LocalDate.of(2026, 10, 25))
+    private val hoje = LocalDate.now(relogio)
     private val empregoAtivo = MutableStateFlow<Emprego?>(null)
 
     private fun resultadoCom(saldo: Int) = ResultadoDiasHistorico(
@@ -119,7 +120,7 @@ class HistoryViewModelTrocaEmpregoTest {
             pontoRepository, ausenciaRepository, feriadoRepository, versaoJornadaRepository,
             configuracaoEmpregoRepository, montarDiasMock, calcularBancoHorasUseCase, obterEmpregoAtivoUseCase,
             ajusteSaldoRepository, preferenciasRepository, gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase,
-            resolverFotoPontoUseCase, mockk<ImportarFeriadosNacionaisUseCase>(relaxed = true), SavedStateHandle()
+            resolverFotoPontoUseCase, mockk<ImportarFeriadosNacionaisUseCase>(relaxed = true), SavedStateHandle(), relogio
         )
         avancar()
         return viewModel
@@ -149,8 +150,7 @@ class HistoryViewModelTrocaEmpregoTest {
         assertNull(estado.diaAberto)
         assertTrue(estado.isLoading)
         assertNull(estado.erroCarga)
-        assertEquals(estado.mesMaisAntigoCarregado, estado.janelaRecebidaAntigo)
-        assertEquals(estado.mesMaisRecenteCarregado, estado.janelaRecebidaRecente)
+        assertEquals(estado.janelaPedida, estado.janelaRecebida)
     }
 
     @Test
@@ -211,7 +211,7 @@ class HistoryViewModelTrocaEmpregoTest {
 
         val estado = viewModel.uiState.value
         assertEquals(limiteDe(admissaoB), estado.mesMaisAntigoPermitido)
-        assertEquals(limiteDe(admissaoB), estado.mesMaisAntigoCarregado)
+        assertEquals(limiteDe(admissaoB), estado.janelaPedida.maisAntigo)
         assertEquals(admissaoB, estado.dataAdmissao)
     }
 
@@ -220,15 +220,15 @@ class HistoryViewModelTrocaEmpregoTest {
         montagemDoEmprego(1L, null, 111)
         val viewModel = criarViewModel(emprego(1L, admissaoHa(40)))
         repeat(10) { viewModel.carregarMesAnterior(); avancar() }
-        val inicial = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS)
-        assertTrue(viewModel.uiState.value.mesMaisAntigoCarregado < inicial)
+        val inicial = YearMonth.from(hoje).minusMonths(MESES_ANTERIORES_INICIAIS)
+        assertTrue(viewModel.uiState.value.janelaPedida.maisAntigo < inicial)
 
         montagemDoEmprego(2L, null, 222)
         empregoAtivo.value = emprego(2L, admissaoHa(40))
         avancar()
 
-        assertEquals(inicial, viewModel.uiState.value.mesMaisAntigoCarregado)
-        assertEquals(YearMonth.now(), viewModel.uiState.value.mesMaisRecenteCarregado)
+        assertEquals(inicial, viewModel.uiState.value.janelaPedida.maisAntigo)
+        assertEquals(YearMonth.from(hoje), viewModel.uiState.value.janelaPedida.maisRecente)
     }
 
     @Test

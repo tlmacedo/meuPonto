@@ -274,7 +274,7 @@ class HistoricoCapturaTest {
     }
 
     @Test fun filtroSemResultado_noLimiteDaAdmissaoNaoOfereceCarregarMais() {
-        val noLimite = HistoricoFixtures.listaFiltroSemResultado().let { it.copy(mesMaisAntigoPermitido = it.mesMaisAntigoCarregado) }
+        val noLimite = HistoricoFixtures.listaFiltroSemResultado().let { it.copy(mesMaisAntigoPermitido = it.janelaPedida.maisAntigo) }
         capturar("", noLimite, HomeConfig.TELEFONE, gravarImagem = false)
         composeRule.onNodeWithText("Carregar mais").assertDoesNotExist()
         composeRule.onNodeWithText("Limpar filtros").assertExists()

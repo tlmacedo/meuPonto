@@ -24,8 +24,8 @@ const val LIMITE_FUTURO_ANOS: Long = 1
  * Dia que representa um mês de calendário na rolagem: hoje, se for o mês atual; senão o dia 15.
  * Usado para decidir o mês de RH exibido no cabeçalho quando o bloco de um mês está à vista.
  */
-fun diaRepresentativo(mes: YearMonth): LocalDate =
-    if (mes == YearMonth.now()) LocalDate.now() else mes.atDay(15)
+fun diaRepresentativo(mes: YearMonth, hoje: LocalDate): LocalDate =
+    if (mes == YearMonth.from(hoje)) hoje else mes.atDay(15)
 
 /**
  * Filtros disponíveis para a tela de histórico.
@@ -341,11 +341,9 @@ data class HistoryUiState(
     val logoEmprego: String? = null,
     val diasHistorico: List<InfoDiaHistorico> = emptyList(),
     /** Janela contínua de meses carregados (rolagem contínua do Histórico). */
-    val mesMaisAntigoCarregado: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
-    val mesMaisRecenteCarregado: YearMonth = YearMonth.now(),
+    val janelaPedida: JanelaMeses = janelaInicial(),
     /** Janela cujos dados já chegaram; difere da pedida acima enquanto a carga está em voo. */
-    val janelaRecebidaAntigo: YearMonth = YearMonth.now().minusMonths(MESES_ANTERIORES_INICIAIS),
-    val janelaRecebidaRecente: YearMonth = YearMonth.now(),
+    val janelaRecebida: JanelaMeses = janelaInicial(),
 /** Mês mais antigo que a rolagem pode carregar (ver [mesMaisAntigoPermitido]); recalculado a cada emprego ativo. */
 val mesMaisAntigoPermitido: YearMonth = mesMaisAntigoPermitido(null, LocalDate.now()),
 /** Admissão do emprego ativo; só serve ao aviso de início do histórico. */
@@ -437,21 +435,21 @@ val dataAdmissao: LocalDate? = null,
 
     /** Meses da janela, do mais antigo ao mais recente. */
     val mesesCarregados: List<YearMonth>
-        get() = generateSequence(mesMaisAntigoCarregado) { it.plusMonths(1) }
-            .takeWhile { it <= mesMaisRecenteCarregado }
+        get() = generateSequence(janelaPedida.maisAntigo) { it.plusMonths(1) }
+            .takeWhile { it <= janelaPedida.maisRecente }
             .toList()
 
     /** Verdadeiro enquanto a janela pedida ainda não chegou: a rolagem não pede outro mês. */
     val carregandoJanela: Boolean
-        get() = janelaRecebidaAntigo != mesMaisAntigoCarregado || janelaRecebidaRecente != mesMaisRecenteCarregado
+        get() = janelaRecebida != janelaPedida
 
     /** Só avança a janela até um ano à frente do mês atual. */
-    val podeAvancarMes: Boolean
-        get() = mesMaisRecenteCarregado < YearMonth.now().plusYears(LIMITE_FUTURO_ANOS)
+    fun podeAvancarMes(hoje: LocalDate): Boolean =
+        janelaPedida.maisRecente < YearMonth.from(hoje).plusYears(LIMITE_FUTURO_ANOS)
 
     /** Simétrico a [podeAvancarMes]: a janela não volta além do limite da admissão. */
     val podeVoltarMes: Boolean
-        get() = mesMaisAntigoCarregado > mesMaisAntigoPermitido
+        get() = janelaPedida.maisAntigo > mesMaisAntigoPermitido
 
     val usaPeriodoRHCustomizado: Boolean get() = diaInicioFechamento != 1
 

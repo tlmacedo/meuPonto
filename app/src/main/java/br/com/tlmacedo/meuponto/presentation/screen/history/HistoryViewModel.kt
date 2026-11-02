@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -61,19 +62,23 @@ class HistoryViewModel @Inject constructor(
     exportarRelatorioCsvUseCase: ExportarRelatorioCsvUseCase,
     private val resolverFotoPontoUseCase: ResolverFotoPontoUseCase,
     importarFeriadosNacionaisUseCase: ImportarFeriadosNacionaisUseCase,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    clock: Clock = Clock.systemDefaultZone()
 ) : ViewModel() {
 
-    private val saldoCalculador = HistorySaldoCalculador(calcularBancoHorasUseCase)
+    /** "Hoje" sempre lido do relógio injetado (fixo nos testes). */
+    private val hoje: () -> LocalDate = { LocalDate.now(clock) }
+
+    private val saldoCalculador = HistorySaldoCalculador(calcularBancoHorasUseCase, hoje)
     private val exportador = HistoryExportador(gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase, ajusteSaldoRepository)
     private val gestorFeriados = HistoryFeriadosGestor(feriadoRepository, importarFeriadosNacionaisUseCase)
     private val carga = HistoryCarga(
         pontoRepository, ausenciaRepository, feriadoRepository, ajusteSaldoRepository,
         resolverFotoPontoUseCase, montarDiasHistoricoUseCase, saldoCalculador,
-        versaoJornadaRepository, configuracaoEmpregoRepository
+        versaoJornadaRepository, configuracaoEmpregoRepository, hoje
     )
 
-    private val _uiState = MutableStateFlow(HistoryUiState())
+    private val _uiState = MutableStateFlow(estadoInicial(hoje()))
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
     private val preferenciasObservador = HistoryPreferenciasObservador(
@@ -86,7 +91,8 @@ class HistoryViewModel @Inject constructor(
     private var carregarJob: Job? = null
     private var resumoJob: Job? = null
     private var observacaoJob: Job? = null
-    private var diasDoMesRh: List<InfoDiaHistorico> = emptyList()
+    private var saltoPendente: SaltoPendente? = null
+    internal var diasDoMesRh: List<InfoDiaHistorico> = emptyList()
     private var empregoIdAtual: Long? = null
     private var empregoAtual: Emprego? = null
     private var configuracaoAtual: ConfiguracaoEmprego? = null
@@ -154,7 +160,8 @@ class HistoryViewModel @Inject constructor(
                     val empregoId = emprego?.id
 
                     if (empregoId == null) {
-                        _uiState.update { it.copy(isLoading = false, semEmprego = true) }
+                        saltoPendente = null // sem emprego não há carga que o conclua
+                        _uiState.update { it.copy(isLoading = false, semEmprego = true, erroCarga = null) }
                         return@collect
                     }
 
@@ -170,7 +177,7 @@ class HistoryViewModel @Inject constructor(
                     val diaInicio = versaoVigente?.diaInicioFechamentoRH ?: 1
 
                     _uiState.update { state ->
-                        state.comLimiteDoEmprego(emprego).copy(
+                        state.comLimiteDoEmprego(emprego, hoje()).copy(
                             nomeEmprego = emprego.nome,
                             apelidoEmprego = emprego.apelido,
                             logoEmprego = emprego.logo,
@@ -192,7 +199,7 @@ class HistoryViewModel @Inject constructor(
                 // Sem configuração lida, "Tentar de novo" precisa refazer este fluxo, não só a janela.
                 empregoIdAtual = null
                 val mensagem = mensagemDeErroDeCarga(e)
-                publicarErroDeCarga(mensagem) { it.comErroDeCarga(mensagem) }
+                publicarErroDeCarga(mensagem) { it.comErroDaJanela(mensagem) }
             }
         }
     }
@@ -200,7 +207,21 @@ class HistoryViewModel @Inject constructor(
     /** Único ponto que publica uma falha de carga: atualiza o estado e avisa o usuário pelo snackbar. */
     private fun publicarErroDeCarga(mensagem: String, transformar: (HistoryUiState) -> HistoryUiState) {
         _uiState.update(transformar)
+        saltoPendente?.let { salto ->
+            // Falha com salto à espera: dia visível e resumo voltam ao que eram antes do salto.
+            saltoPendente = null
+            val mesRhDoSalto = _uiState.value.mesRhVisivel
+            _uiState.update { it.copy(diaVisivel = salto.diaVisivelAnterior) }
+            if (_uiState.value.mesRhVisivel != mesRhDoSalto) carregarResumoMesRh()
+        }
         _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagem))
+    }
+
+    /** Só pede a rolagem quando os dados do mês do salto já chegaram. */
+    private fun rolarSeJanelaChegou() {
+        val salto = saltoPendente?.takeIf { _uiState.value.janelaRecebidaCobre(it.dia) } ?: return
+        saltoPendente = null
+        _uiEvent.trySend(HistoryUiEvent.RolarParaData(salto.dia))
     }
 
     /** Troca de emprego: cargas em voo são do emprego anterior e seus dados não podem ficar na tela. */
@@ -208,7 +229,8 @@ class HistoryViewModel @Inject constructor(
         carregarJob?.cancel()
         resumoJob?.cancel()
         diasDoMesRh = emptyList()
-        _uiState.update { it.paraNovoEmprego() }
+        saltoPendente = null
+        _uiState.update { it.paraNovoEmprego(hoje()) }
     }
 
     /** Lê a janela de meses carregada e o mês de RH visível (resumo do cabeçalho). */
@@ -220,8 +242,12 @@ class HistoryViewModel @Inject constructor(
     /** Carga contínua: do 1º dia do mês mais antigo ao fim do mais recente. */
     private fun carregarJanela() {
         carregarJob?.cancel()
-        val empregoId = empregoIdAtual ?: return
-        val emprego = empregoAtual ?: return
+        val empregoId = empregoIdAtual
+        val emprego = empregoAtual
+        if (empregoId == null || emprego == null) {
+            saltoPendente = null // sem emprego nenhuma carga conclui o salto: descarta em vez de deixá-lo vivo
+            return
+        }
         val estado = _uiState.value
         carregarJob = viewModelScope.launch {
             // O indicador de carregando só aparece na primeira carga: ao ampliar a janela a lista
@@ -230,12 +256,13 @@ class HistoryViewModel @Inject constructor(
             try {
                 carga.observarPorMes(
                     empregoId, emprego, configuracaoAtual,
-                    estado.mesMaisAntigoCarregado.atDay(1),
-                    estado.mesMaisRecenteCarregado.atEndOfMonth()
+                    estado.janelaPedida.maisAntigo.atDay(1),
+                    estado.janelaPedida.maisRecente.atEndOfMonth()
                 ).collect { dados ->
                     _uiState.update {
-                        it.comDadosDaJanela(dados, estado.mesMaisAntigoCarregado, estado.mesMaisRecenteCarregado)
+                        it.comDadosDaJanela(dados, estado.janelaPedida)
                     }
+                    rolarSeJanelaChegou()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -264,21 +291,15 @@ class HistoryViewModel @Inject constructor(
                 carga.observar(empregoId, emprego, configuracaoAtual, mesRh.dataInicio, mesRh.dataFim)
                     .collect { dados ->
                         diasDoMesRh = dados.resultado.diasHistorico
-                        _uiState.update {
-                            it.copy(
-                                saldoInicialPeriodo = dados.saldoInicial ?: 0,
-                                resumoSemSaldoInicial = dados.saldoInicial == null,
-                                resumoPeriodo = dados.resultado.resumoPeriodo,
-                                periodoDoResumo = mesRh,
-                                erroResumo = false
-                            )
-                        }
+                        _uiState.update { it.comResumoDoMes(dados, mesRh) }
                     }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao calcular o resumo do mês de RH")
-                _uiState.update { it.copy(errorMessage = mensagemDeErroDoResumo(e), erroResumo = true) }
+                // Sem números velhos: o resumo de outro mês não pode alimentar a tela nem a exportação.
+                diasDoMesRh = emptyList()
+                _uiState.update { it.comErroDoResumo(mensagemDeErroDoResumo(e)) }
                 _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDoResumo(e)))
             }
         }
@@ -288,13 +309,15 @@ class HistoryViewModel @Inject constructor(
         // No limite da admissão a rolagem para trás simplesmente para: nada é pedido ao banco.
         // Com falha de carga pendente a rolagem não repete o pedido sozinha: só "Tentar de novo".
         if (!_uiState.value.podeVoltarMes || _uiState.value.erroCarga != null) return
-        _uiState.update { it.copy(mesMaisAntigoCarregado = it.mesMaisAntigoCarregado.minusMonths(1)) }
+        _uiState.update { it.copy(janelaPedida = it.janelaPedida.copy(maisAntigo = it.janelaPedida.maisAntigo.minusMonths(1))) }
         carregarJanela()
     }
 
     /** "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade e pede o mês anterior. */
     fun carregarMaisComFiltro() {
         if (!_uiState.value.podeVoltarMes) return
+        // Sem emprego lido (a observação falhou) não há janela a ampliar: refaz a leitura inteira.
+        if (empregoIdAtual == null) return tentarDeNovo()
         // Ação explícita do usuário: libera o pedido mesmo depois de uma falha de carga.
         _uiState.update { it.copy(geracaoCarregarMais = it.geracaoCarregarMais + 1, erroCarga = null) }
         carregarMesAnterior()
@@ -305,13 +328,13 @@ class HistoryViewModel @Inject constructor(
 
     /** "Tentar de novo" do estado de erro: relê a janela ou, se nem o emprego chegou, a configuração. */
     fun tentarDeNovo() {
-        _uiState.update { it.copy(erroCarga = null) }
+        // O erro fica até a primeira entrega de dados (comDadosDaJanela): a rolagem segue pausada no retry.
         if (empregoIdAtual == null) recarregar() else carregarHistorico()
     }
 
     fun carregarProximoMes() {
-        if (!_uiState.value.podeAvancarMes || _uiState.value.erroCarga != null) return
-        _uiState.update { it.copy(mesMaisRecenteCarregado = it.mesMaisRecenteCarregado.plusMonths(1)) }
+        if (!_uiState.value.podeAvancarMes(hoje()) || _uiState.value.erroCarga != null) return
+        _uiState.update { it.copy(janelaPedida = it.janelaPedida.copy(maisRecente = it.janelaPedida.maisRecente.plusMonths(1))) }
         carregarJanela()
     }
 
@@ -322,34 +345,29 @@ class HistoryViewModel @Inject constructor(
         if (_uiState.value.mesRhVisivel != antes) carregarResumoMesRh()
     }
 
-    fun irParaHoje() = irParaDia(LocalDate.now())
+    fun irParaHoje() = irParaDia(hoje())
 
     fun irParaMes(ano: Int, mes: Int) {
         val alvo = YearMonth.of(ano, mes)
-        val ultimo = YearMonth.now().plusYears(LIMITE_FUTURO_ANOS)
-        irParaDia(diaRepresentativo(minOf(alvo, ultimo)))
+        val ultimo = YearMonth.from(hoje()).plusYears(LIMITE_FUTURO_ANOS)
+        irParaDia(diaRepresentativo(minOf(alvo, ultimo), hoje()))
     }
 
     /** Garante o mês de [dia] na janela, torna-o o dia visível e pede à tela para rolar até ele. */
     private fun irParaDia(diaPedido: LocalDate) {
         val antes = _uiState.value
-        val dia = antes.diaDentroDoLimite(diaPedido)
-        val janela = JanelaMeses(antes.mesMaisAntigoCarregado, antes.mesMaisRecenteCarregado).incluindo(
-            YearMonth.from(dia), YearMonth.now().plusYears(LIMITE_FUTURO_ANOS), antes.mesMaisAntigoPermitido
+        val dia = antes.diaDentroDoLimite(diaPedido, hoje())
+        saltoPendente = SaltoPendente(dia, saltoPendente?.diaVisivelAnterior ?: antes.diaVisivel)
+        val janela = antes.janelaPedida.incluindo(
+            YearMonth.from(dia), YearMonth.from(hoje()).plusYears(LIMITE_FUTURO_ANOS), antes.mesMaisAntigoPermitido
         )
         _uiState.update {
-            it.copy(
-                mesMaisAntigoCarregado = janela.maisAntigo,
-                mesMaisRecenteCarregado = janela.maisRecente,
-                diaVisivel = dia
-            )
+            it.copy(janelaPedida = janela, diaVisivel = dia)
         }
         val depois = _uiState.value
-        if (depois.mesMaisAntigoCarregado != antes.mesMaisAntigoCarregado ||
-            depois.mesMaisRecenteCarregado != antes.mesMaisRecenteCarregado
-        ) carregarJanela()
+        if (depois.janelaPedida != antes.janelaPedida) carregarJanela()
         if (depois.mesRhVisivel != antes.mesRhVisivel) carregarResumoMesRh()
-        _uiEvent.trySend(HistoryUiEvent.RolarParaData(dia))
+        rolarSeJanelaChegou()
     }
 
     fun abrirDia(data: LocalDate) = _uiState.update { it.copy(diaAberto = data) }
@@ -398,6 +416,11 @@ class HistoryViewModel @Inject constructor(
     fun limparErro() = _uiState.update { it.copy(errorMessage = null) }
 
     fun exportarParaCsv() {
+        if (_uiState.value.erroResumo || (empregoIdAtual != null && !_uiState.value.resumoEmDia)) {
+            // Resumo com erro ou pendente (retry em voo; sem emprego o exportador avisa à parte): nada é exportado e o usuário é avisado.
+            _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV))
+            return
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
             try {
@@ -410,9 +433,7 @@ class HistoryViewModel @Inject constructor(
                     return@launch
                 }
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }
-                val nomeArquivo = "meuponto_relatorio_${
-                    _uiState.value.mesRhVisivel.descricaoCurta.replace("/", "_")
-                }.csv"
+                val nomeArquivo = nomeArquivoCsv(_uiState.value.mesRhVisivel)
                 _uiEvent.trySend(HistoryUiEvent.CompartilharCsv(csv, nomeArquivo))
             } catch (e: CancellationException) {
                 // O botão não pode ficar preso em "exportando" e o cancelamento não é erro do usuário.

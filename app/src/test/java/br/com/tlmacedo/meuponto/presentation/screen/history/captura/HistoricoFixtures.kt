@@ -15,6 +15,7 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryUiState
+import br.com.tlmacedo.meuponto.presentation.screen.history.JanelaMeses
 import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.ResumoPeriodo
@@ -151,8 +152,7 @@ object HistoricoFixtures {
         apelidoEmprego = "SIDIA",
         diasHistorico = mes(),
         // Janela com um só mês (outubro/2026), como o período único de antes.
-        mesMaisAntigoCarregado = YearMonth.of(2026, 10),
-        mesMaisRecenteCarregado = YearMonth.of(2026, 10),
+        janelaPedida = JanelaMeses(YearMonth.of(2026, 10), YearMonth.of(2026, 10)),
         diaVisivel = HOJE,
         isLoading = false,
         // Resumo recolhido por padrão: expandido ele ocupa a tela inteira e esconde calendário e lista.
@@ -206,10 +206,8 @@ object HistoricoFixtures {
      * 15/11 (rolado para baixo): o cabeçalho fixo deve descrever 11/11 a 10/12, não setembro.
      */
     fun janelaRolada() = calendario().copy(
-        mesMaisAntigoCarregado = YearMonth.of(2026, 9),
-        mesMaisRecenteCarregado = YearMonth.of(2026, 11),
-        janelaRecebidaAntigo = YearMonth.of(2026, 9),
-        janelaRecebidaRecente = YearMonth.of(2026, 11),
+        janelaPedida = JanelaMeses(YearMonth.of(2026, 9), YearMonth.of(2026, 11)),
+        janelaRecebida = JanelaMeses(YearMonth.of(2026, 9), YearMonth.of(2026, 11)),
         diaInicioFechamento = 11,
         diaVisivel = LocalDate.of(2026, 11, 15),
         // Resumo do mês de RH à vista (11/11 a 10/12, ainda não começado): só a meta prevista.
@@ -287,8 +285,8 @@ object HistoricoFixtures {
     /** Lista filtrada por Feriados (1 dia) cuja rolagem bateu o limite: rodapé "Carregar mais" (Task 11b). */
     /** Chegou ao limite da admissão (05/10/2026): o mês anterior é o último carregável e mostra o aviso de início. */
     private fun noInicioDoHistorico(estado: HistoryUiState) = estado.copy(
-        mesMaisAntigoCarregado = YearMonth.of(2026, 9),
-        janelaRecebidaAntigo = YearMonth.of(2026, 9),
+        janelaPedida = estado.janelaPedida.copy(maisAntigo = YearMonth.of(2026, 9)),
+        janelaRecebida = estado.janelaRecebida.copy(maisAntigo = YearMonth.of(2026, 9)),
         mesMaisAntigoPermitido = YearMonth.of(2026, 9),
         dataAdmissao = LocalDate.of(2026, 10, 5)
     )
@@ -309,8 +307,7 @@ object HistoricoFixtures {
         diasHistorico = mes().filter { it.data.dayOfMonth != 12 },
         mesMaisAntigoPermitido = YearMonth.of(2025, 1),
         // Janela assentada (sem carga em voo): só o mês de outubro foi recebido.
-        janelaRecebidaAntigo = YearMonth.of(2026, 10),
-        janelaRecebidaRecente = YearMonth.of(2026, 10),
+        janelaRecebida = JanelaMeses(YearMonth.of(2026, 10), YearMonth.of(2026, 10)),
     )
 
     /** Filtro sem nenhum dia na janela e falha de carga ao mesmo tempo: só o banner de erro, sem "Nenhum resultado". */

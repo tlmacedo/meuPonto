@@ -32,7 +32,7 @@ class HistoryFiltroSemDiaTest {
 
     @Test
     fun `carga em voo ou carregando inicial nao oferece a saida`() {
-        val emVoo = semResultado.copy(mesMaisAntigoCarregado = YearMonth.of(2026, 9))
+        val emVoo = semResultado.copy(janelaPedida = semResultado.janelaPedida.copy(maisAntigo = YearMonth.of(2026, 9)))
         assertTrue(emVoo.carregandoJanela)
         assertFalse(emVoo.filtroSemDiaNaJanela(emVoo.registrosFiltrados))
         val carregando = semResultado.copy(isLoading = true)

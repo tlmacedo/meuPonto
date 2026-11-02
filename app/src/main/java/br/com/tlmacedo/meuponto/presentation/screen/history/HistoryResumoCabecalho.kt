@@ -131,7 +131,7 @@ internal fun HistoryResumoCabecalho(
                     )
                 )
             }
-            if (erroResumo && !numerosEmDia) {
+            if (erroResumo) {
                 HistoryResumoErro(onTentarDeNovo = onTentarResumoDeNovo)
                 return@Column
             }

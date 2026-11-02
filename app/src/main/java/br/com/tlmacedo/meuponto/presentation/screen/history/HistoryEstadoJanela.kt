@@ -5,19 +5,24 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Estado depois que os dados da janela [antigo]..[recente] chegaram. */
+/** Salto (ir para hoje/mês) à espera da janela: rola até [dia] quando ela chega; em falha volta a [diaVisivelAnterior]. */
+internal data class SaltoPendente(val dia: LocalDate, val diaVisivelAnterior: LocalDate)
+
+/** Os dados do mês de [dia] já chegaram (estão na janela recebida). */
+internal fun HistoryUiState.janelaRecebidaCobre(dia: LocalDate): Boolean =
+    YearMonth.from(dia) in janelaRecebida.maisAntigo..janelaRecebida.maisRecente
+
+/** Estado depois que os dados da [janela] chegaram. */
 internal fun HistoryUiState.comDadosDaJanela(
     dados: CargaHistorico,
-    antigo: YearMonth,
-    recente: YearMonth
+    janela: JanelaMeses
 ): HistoryUiState = copy(
     diasHistorico = dados.resultado.diasHistorico,
     saldosAcumuladosPorDia = dados.resultado.saldosAcumulados,
     todasAusencias = dados.resultado.todasAusencias,
     todosFeriados = dados.resultado.todosFeriados,
     janelaSemSaldoInicial = dados.saldoInicial == null,
-    janelaRecebidaAntigo = antigo,
-    janelaRecebidaRecente = recente,
+    janelaRecebida = janela,
     isLoading = false,
     erroCarga = null
 )
@@ -43,44 +48,38 @@ internal val HistoryUiState.pedidosAutomaticosPausados: Boolean
  * o [erroCarga] permanece e bloqueia novos pedidos automáticos até o usuário agir.
  */
 internal fun HistoryUiState.comErroDaJanela(mensagem: String): HistoryUiState {
-    val antigo = maxOf(janelaRecebidaAntigo, mesMaisAntigoPermitido)
-    val recente = maxOf(janelaRecebidaRecente, antigo)
-    return comErroDeCarga(mensagem).copy(
-        mesMaisAntigoCarregado = antigo,
-        mesMaisRecenteCarregado = recente,
-        janelaRecebidaAntigo = antigo,
-        janelaRecebidaRecente = recente
-    )
+    val antigo = maxOf(janelaRecebida.maisAntigo, mesMaisAntigoPermitido)
+    val janela = JanelaMeses(antigo, maxOf(janelaRecebida.maisRecente, antigo))
+    return comErroDeCarga(mensagem).copy(janelaPedida = janela, janelaRecebida = janela)
 }
 
 /**
  * Aplica ao estado a admissão do [emprego] ativo: recalcula o limite da rolagem para trás e, se a
  * janela já estiver além dele (admissão recente ou troca de emprego), traz a ponta antiga de volta.
  */
-internal fun HistoryUiState.comLimiteDoEmprego(emprego: Emprego, hoje: LocalDate = LocalDate.now()): HistoryUiState {
+internal fun HistoryUiState.comLimiteDoEmprego(emprego: Emprego, hoje: LocalDate): HistoryUiState {
     val limite = mesMaisAntigoPermitido(emprego.dataInicioTrabalho, hoje)
     // Janela inteira antes do limite (admissão alterada para depois da janela já saltada para o passado):
     // reposiciona a janela no próprio limite, para nunca ficar invertida (antigo > recente).
-    val recente = maxOf(mesMaisRecenteCarregado, limite)
+    val janela = JanelaMeses(maxOf(janelaPedida.maisAntigo, limite), maxOf(janelaPedida.maisRecente, limite))
     return copy(
         dataAdmissao = emprego.dataInicioTrabalho,
         mesMaisAntigoPermitido = limite,
-        mesMaisAntigoCarregado = maxOf(mesMaisAntigoCarregado, limite),
-        mesMaisRecenteCarregado = recente
+        janelaPedida = janela
     )
 }
 
 /** Ao ir para [dia], o mês é levado ao limite quando for anterior a ele. */
-internal fun HistoryUiState.diaDentroDoLimite(dia: LocalDate): LocalDate =
-    if (YearMonth.from(dia) < mesMaisAntigoPermitido) diaRepresentativo(mesMaisAntigoPermitido) else dia
+internal fun HistoryUiState.diaDentroDoLimite(dia: LocalDate, hoje: LocalDate): LocalDate =
+    if (YearMonth.from(dia) < mesMaisAntigoPermitido) diaRepresentativo(mesMaisAntigoPermitido, hoje) else dia
 
 /**
  * Estado ao trocar o emprego ativo: descarta tudo o que pertencia ao emprego anterior (dias, saldos,
  * resumo, painel do dia, erro), volta a janela para a inicial e marca carregando. O limite de admissão
  * do novo emprego é aplicado em seguida por [comLimiteDoEmprego]. Preferências do usuário ficam.
  */
-internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate = LocalDate.now()): HistoryUiState {
-    val inicial = HistoryUiState()
+internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate): HistoryUiState {
+    val inicial = estadoInicial(hoje)
     return copy(
         diasHistorico = emptyList(),
         saldosAcumuladosPorDia = emptyMap(),
@@ -94,12 +93,41 @@ internal fun HistoryUiState.paraNovoEmprego(hoje: LocalDate = LocalDate.now()): 
         erroResumo = false,
         diaAberto = null,
         diaVisivel = hoje,
-        mesMaisAntigoCarregado = inicial.mesMaisAntigoCarregado,
-        mesMaisRecenteCarregado = inicial.mesMaisRecenteCarregado,
-        janelaRecebidaAntigo = inicial.janelaRecebidaAntigo,
-        janelaRecebidaRecente = inicial.janelaRecebidaRecente,
+        janelaPedida = inicial.janelaPedida,
+        janelaRecebida = inicial.janelaRecebida,
         isLoading = true,
         errorMessage = null,
         erroCarga = null
     )
 }
+
+/** Estado inicial do Histórico em torno de [hoje]: janela inicial, limite sem admissão e dia visível. */
+internal fun estadoInicial(hoje: LocalDate): HistoryUiState {
+    val janela = janelaInicial(YearMonth.from(hoje))
+    return HistoryUiState(
+        janelaPedida = janela,
+        janelaRecebida = janela,
+        mesMaisAntigoPermitido = mesMaisAntigoPermitido(null, hoje),
+        diaVisivel = hoje
+    )
+}
+
+/** Estado depois que o resumo do mês de RH [mesRh] chegou (números e o período a que se referem). */
+internal fun HistoryUiState.comResumoDoMes(dados: CargaHistorico, mesRh: PeriodoHistorico): HistoryUiState = copy(
+    saldoInicialPeriodo = dados.saldoInicial ?: 0,
+    resumoSemSaldoInicial = dados.saldoInicial == null,
+    resumoPeriodo = dados.resultado.resumoPeriodo,
+    periodoDoResumo = mesRh,
+    erroResumo = false
+)
+
+/** Falha do resumo: guarda a mensagem e solta o período, para os números do mês anterior não valerem. */
+internal fun HistoryUiState.comErroDoResumo(mensagem: String): HistoryUiState = copy(
+    errorMessage = mensagem,
+    erroResumo = true,
+    periodoDoResumo = null
+)
+
+/** Nome do arquivo CSV exportado para o [mesRh]. */
+internal fun nomeArquivoCsv(mesRh: PeriodoHistorico): String =
+    "meuponto_relatorio_${mesRh.descricaoCurta.replace("/", "_")}.csv"

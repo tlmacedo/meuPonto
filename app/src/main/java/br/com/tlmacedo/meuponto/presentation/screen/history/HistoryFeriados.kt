@@ -118,8 +118,8 @@ internal fun DiaListaComFeriado(
  * esmaecidos, para poderem ser reativados (ex-CalendarioViewModel).
  */
 internal fun feriadosInativosNoPeriodo(uiState: HistoryUiState): List<Pair<Feriado, LocalDate>> {
-    val inicio = uiState.mesMaisAntigoCarregado.atDay(1)
-    val fim = uiState.mesMaisRecenteCarregado.atEndOfMonth()
+    val inicio = uiState.janelaPedida.maisAntigo.atDay(1)
+    val fim = uiState.janelaPedida.maisRecente.atEndOfMonth()
     return uiState.todosFeriados
         .filter { !it.ativo }
         .flatMap { feriado ->

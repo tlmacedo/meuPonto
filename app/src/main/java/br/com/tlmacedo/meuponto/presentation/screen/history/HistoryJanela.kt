@@ -12,13 +12,17 @@ import java.time.temporal.ChronoUnit
 internal const val LIMITE_SALTO_MESES: Long = 6
 
 /** Janela contínua de meses carregados, do mais antigo ao mais recente. */
-internal data class JanelaMeses(val maisAntigo: YearMonth, val maisRecente: YearMonth) {
+data class JanelaMeses(val maisAntigo: YearMonth, val maisRecente: YearMonth) {
     init {
         require(maisAntigo <= maisRecente) {
             "Janela de meses invertida: o mês mais antigo ($maisAntigo) é posterior ao mais recente ($maisRecente)"
         }
     }
 }
+
+/** Janela inicial do Histórico: os [MESES_ANTERIORES_INICIAIS] meses anteriores a [atual] até ele. */
+internal fun janelaInicial(atual: YearMonth = YearMonth.now()): JanelaMeses =
+    JanelaMeses(atual.minusMonths(MESES_ANTERIORES_INICIAIS), atual)
 
 /**
  * Janela que passa a incluir [alvo]: se ele já está dentro, nada muda; se está a até
