@@ -72,7 +72,7 @@ class HistoryVisaoEfetivaTest {
                         onNavigateBack = {}, onNavigateToDay = {}, onEditarFeriado = {}, onEditarAusencia = {}, onNovaAusencia = {}, onNovoFeriado = {},
                         onNavigateToGraficos = {}, onIrParaHoje = {}, onDefinirDiaVisivel = {},
                         onCarregarMesAnterior = {}, onCarregarProximoMes = {}, onFiltroSelecionado = {},
-                        onAbrirDia = {}, onFecharDia = {}, onToggleResumoExpandido = {},
+                        onAbrirDia = {}, onFecharDia = {},
                         onSaveResumoPeriodoItems = { _, _ -> },
                         onToggleVisualizacao = { alternancias++ },
                         onLimparFiltros = {}, onExportar = {}, onDismissDragTip = {},

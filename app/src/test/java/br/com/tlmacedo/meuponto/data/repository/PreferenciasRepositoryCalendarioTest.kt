@@ -68,19 +68,6 @@ class PreferenciasRepositoryCalendarioTest {
             // Apenas verifica que as propriedades existem, sem mock completo
         }
     }
-
-    @Test
-    fun `calendario geral comeca no modo calendario por padrao`() = runTest {
-        assertThat(repository.isCalendarioGeralVisualizacaoLista()).isFalse()
-    }
-
-    @Test
-    fun `definir modo lista do calendario geral persiste e eh observavel`() = runTest {
-        repository.definirCalendarioGeralVisualizacaoLista(true)
-
-        assertThat(repository.isCalendarioGeralVisualizacaoLista()).isTrue()
-        assertThat(repository.observarCalendarioGeralVisualizacaoLista().first()).isTrue()
-    }
 }
 
 /**

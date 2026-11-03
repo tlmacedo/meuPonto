@@ -358,7 +358,6 @@ val dataAdmissao: LocalDate? = null,
     val errorMessage: String? = null,
     /** Dia aberto no painel inferior (toque no calendário ou no cartão da lista); nulo = fechado. */
     val diaAberto: LocalDate? = null,
-    val resumoExpandido: Boolean = true,
     val resumoPeriodoItensVisiveis: Set<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toSet(),
     val resumoPeriodoOrdemItens: List<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toList(),
     val visualizacaoCalendario: Boolean = true,
@@ -405,7 +404,7 @@ val dataAdmissao: LocalDate? = null,
                         FiltroHistorico.COM_PROBLEMAS -> dia.resumoCompleto.temProblemas
                         FiltroHistorico.FUTUROS -> dia.resumoCompleto.isFuturo
                         FiltroHistorico.DESCANSO -> dia.resumoCompleto.isFolgaSemanal
-                        FiltroHistorico.FERIADOS -> dia.resumoCompleto.temFeriado && !dia.resumoCompleto.isFerias
+                        FiltroHistorico.FERIADOS -> dia.resumoCompleto.temFeriado
                         FiltroHistorico.FERIAS -> dia.resumoCompleto.isFerias
                         FiltroHistorico.FOLGAS -> dia.resumoCompleto.isFolga
                         FiltroHistorico.DAY_OFF -> dia.resumoCompleto.isDayOff

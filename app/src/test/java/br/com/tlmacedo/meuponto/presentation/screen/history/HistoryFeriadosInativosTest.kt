@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
@@ -77,5 +78,102 @@ class HistoryFeriadosInativosTest {
             listOf(LocalDate.of(2026, 1, 1), LocalDate.of(2025, 12, 25)),
             feriadosInativosNoPeriodo(estado).map { it.second }
         )
+    }
+
+    private fun dia(d: LocalDate) = InfoDiaHistorico(resumoDia = ResumoDia(data = d))
+
+    private fun inativo(id: Long, d: LocalDate) = feriado(id, MonthDay.from(d), ativo = false) to d
+
+    @Test
+    fun `mescla em ordem cronologica decrescente`() {
+        val itens = mesclarListaComFeriadosInativos(
+            dias = listOf(dia(LocalDate.of(2026, 4, 20)), dia(LocalDate.of(2026, 4, 10))),
+            inativos = listOf(inativo(1, LocalDate.of(2026, 4, 21)), inativo(2, LocalDate.of(2026, 4, 15)))
+        )
+
+        assertEquals(
+            listOf(
+                LocalDate.of(2026, 4, 21), LocalDate.of(2026, 4, 20),
+                LocalDate.of(2026, 4, 15), LocalDate.of(2026, 4, 10)
+            ),
+            itens.map { it.data }
+        )
+        assertTrue(itens[0] is ItemLista.FeriadoInativo && itens[1] is ItemLista.Dia)
+    }
+
+    @Test
+    fun `empate de data coloca o dia antes do feriado inativo`() {
+        val d = LocalDate.of(2026, 4, 21)
+        val itens = mesclarListaComFeriadosInativos(listOf(dia(d)), listOf(inativo(1, d)))
+
+        assertTrue(itens[0] is ItemLista.Dia)
+        assertTrue(itens[1] is ItemLista.FeriadoInativo)
+    }
+
+    @Test
+    fun `sem inativos devolve so dias`() {
+        val itens = mesclarListaComFeriadosInativos(listOf(dia(LocalDate.of(2026, 4, 20))), emptyList())
+
+        assertEquals(1, itens.size)
+        assertTrue(itens.all { it is ItemLista.Dia })
+    }
+
+    @Test
+    fun `chaves sao distintas entre dia e feriado da mesma data`() {
+        val d = LocalDate.of(2026, 4, 21)
+        val chaves = mesclarListaComFeriadosInativos(listOf(dia(d)), listOf(inativo(1, d))).map { it.chave }
+
+        assertEquals(chaves.size, chaves.toSet().size)
+    }
+
+    @Test
+    fun `indice de rolagem aponta para o dia correto com feriado inativo acima`() {
+        val itens = mesclarListaComFeriadosInativos(
+            dias = listOf(dia(LocalDate.of(2026, 4, 20)), dia(LocalDate.of(2026, 4, 10))),
+            inativos = listOf(inativo(1, LocalDate.of(2026, 4, 25)), inativo(2, LocalDate.of(2026, 4, 15)))
+        )
+
+        val indice = indiceDaDataNaLista(itens, LocalDate.of(2026, 4, 10))
+
+        assertEquals(LocalDate.of(2026, 4, 10), (itens[indice] as ItemLista.Dia).info.data)
+        assertEquals(-1, indiceDaDataNaLista(itens, LocalDate.of(2026, 1, 1)))
+    }
+
+    @Test
+    fun `ponta mais recente e o feriado inativo quando ele e mais novo que o ultimo dia`() {
+        val itens = mesclarListaComFeriadosInativos(
+            dias = listOf(dia(LocalDate.of(2026, 4, 20)), dia(LocalDate.of(2026, 4, 10))),
+            inativos = listOf(inativo(1, LocalDate.of(2026, 4, 25)))
+        )
+
+        val (antiga, recente) = chavesDasPontasDaLista(itens)
+
+        assertEquals(itens.first().chave, recente)
+        assertEquals("feriado-inativo-1-2026-04-25", recente)
+        assertEquals("2026-04-10", antiga)
+    }
+
+    @Test
+    fun `ponta mais antiga e o feriado inativo quando ele e mais velho que o primeiro dia`() {
+        val itens = mesclarListaComFeriadosInativos(
+            dias = listOf(dia(LocalDate.of(2026, 4, 20))),
+            inativos = listOf(inativo(2, LocalDate.of(2026, 4, 2)))
+        )
+
+        val (antiga, recente) = chavesDasPontasDaLista(itens)
+
+        assertEquals("feriado-inativo-2-2026-04-02", antiga)
+        assertEquals("2026-04-20", recente)
+    }
+
+    @Test
+    fun `pontas sao os proprios dias quando nao ha feriado inativo e vazia da nulos`() {
+        val itens = mesclarListaComFeriadosInativos(
+            listOf(dia(LocalDate.of(2026, 4, 20)), dia(LocalDate.of(2026, 4, 10))),
+            emptyList()
+        )
+
+        assertEquals("2026-04-10" to "2026-04-20", chavesDasPontasDaLista(itens).let { it.first to it.second })
+        assertEquals(null to null, chavesDasPontasDaLista(emptyList()).let { it.first to it.second })
     }
 }
