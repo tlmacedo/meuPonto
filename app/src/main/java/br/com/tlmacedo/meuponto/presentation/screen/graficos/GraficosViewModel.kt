@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.banco.periodoDoCicloBanco
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.CalcularSaldosDiariosPeriodoUseCase
@@ -422,44 +423,12 @@ class GraficosViewModel @Inject constructor(
         dataReferencia: LocalDate,
         versao: VersaoJornada
     ): PeriodoGraficoUi {
-        var inicio = versao.dataInicioCicloBancoAtual
+        val ciclo = periodoDoCicloBanco(dataReferencia, versao)
             ?: return calcularPeriodoRh(dataReferencia, versao.diaInicioFechamentoRH)
 
-        fun proximoInicio(data: LocalDate): LocalDate {
-            return when {
-                versao.periodoBancoAnos > 0 -> data.plusYears(versao.periodoBancoAnos.toLong())
-                versao.periodoBancoMeses > 0 -> data.plusMonths(versao.periodoBancoMeses.toLong())
-                versao.periodoBancoSemanas > 0 -> data.plusWeeks(versao.periodoBancoSemanas.toLong())
-                versao.periodoBancoDias > 0 -> data.plusDays(versao.periodoBancoDias.toLong())
-                else -> data.plusMonths(1)
-            }
-        }
-
-        fun inicioAnterior(data: LocalDate): LocalDate {
-            return when {
-                versao.periodoBancoAnos > 0 -> data.minusYears(versao.periodoBancoAnos.toLong())
-                versao.periodoBancoMeses > 0 -> data.minusMonths(versao.periodoBancoMeses.toLong())
-                versao.periodoBancoSemanas > 0 -> data.minusWeeks(versao.periodoBancoSemanas.toLong())
-                versao.periodoBancoDias > 0 -> data.minusDays(versao.periodoBancoDias.toLong())
-                else -> data.minusMonths(1)
-            }
-        }
-
-        var fim = proximoInicio(inicio).minusDays(1)
-
-        while (dataReferencia.isBefore(inicio)) {
-            inicio = inicioAnterior(inicio)
-            fim = proximoInicio(inicio).minusDays(1)
-        }
-
-        while (dataReferencia.isAfter(fim)) {
-            inicio = proximoInicio(inicio)
-            fim = proximoInicio(inicio).minusDays(1)
-        }
-
         return PeriodoGraficoUi(
-            inicio = inicio,
-            fim = fim,
+            inicio = ciclo.dataInicio,
+            fim = ciclo.dataFim,
             modo = ModoPeriodoGraficoUi.CICLO_BANCO
         )
     }
