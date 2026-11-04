@@ -112,12 +112,12 @@ internal fun estadoInicial(hoje: LocalDate): HistoryUiState {
     )
 }
 
-/** Estado depois que o resumo do mês de RH [mesRh] chegou (números e o período a que se referem). */
-internal fun HistoryUiState.comResumoDoMes(dados: CargaHistorico, mesRh: PeriodoHistorico): HistoryUiState = copy(
+/** Estado depois que o resumo do [periodo] (mês de RH ou ciclo) chegou (números e o período a que se referem). */
+internal fun HistoryUiState.comResumoDoMes(dados: CargaHistorico, periodo: PeriodoHistorico): HistoryUiState = copy(
     saldoInicialPeriodo = dados.saldoInicial ?: 0,
     resumoSemSaldoInicial = dados.saldoInicial == null,
     resumoPeriodo = dados.resultado.resumoPeriodo,
-    periodoDoResumo = mesRh,
+    periodoDoResumo = periodo,
     erroResumo = false
 )
 
@@ -128,6 +128,16 @@ internal fun HistoryUiState.comErroDoResumo(mensagem: String): HistoryUiState = 
     periodoDoResumo = null
 )
 
-/** Nome do arquivo CSV exportado para o [mesRh]. */
-internal fun nomeArquivoCsv(mesRh: PeriodoHistorico): String =
-    "meuponto_relatorio_${mesRh.descricaoCurta.replace("/", "_")}.csv"
+/** Nome do arquivo CSV exportado para o [periodo] (mês de RH ou ciclo): o nome reflete o intervalo. */
+internal fun nomeArquivoCsv(periodo: PeriodoHistorico): String =
+    "meuponto_relatorio_${periodo.descricaoCurta.replace("/", "_")}.csv"
+
+/**
+ * Conjunto de filtros depois de tocar em [filtro]. "Todos" é o conjunto vazio; selecionar qualquer chip o
+ * desmarca e, ao desmarcar o único chip ativo, o conjunto esvazia e volta a ser "Todos".
+ */
+internal fun alternarFiltro(ativos: Set<FiltroHistorico>, filtro: FiltroHistorico): Set<FiltroHistorico> = when {
+    filtro == FiltroHistorico.TODOS -> emptySet()
+    filtro in ativos -> ativos - filtro
+    else -> ativos + filtro
+}

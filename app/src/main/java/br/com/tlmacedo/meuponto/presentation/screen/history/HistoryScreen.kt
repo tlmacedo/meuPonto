@@ -63,7 +63,7 @@ fun HistoryScreen(
                                 context = context,
                                 evento = evento,
                                 assunto = "Relatório de Ponto - " +
-                                    viewModel.uiState.value.mesRhVisivel.descricaoFormatada,
+                                    viewModel.uiState.value.periodoResumoVisivel.descricaoFormatada,
                                 onErro = { texto -> launch { snackbarHostState.showSnackbar(texto) } }
                             )
                         } finally {
@@ -111,6 +111,7 @@ fun HistoryScreen(
         onCarregarMais = viewModel::carregarMaisComFiltro,
         onTentarDeNovo = viewModel::tentarDeNovo,
         onTentarResumoDeNovo = viewModel::tentarResumoDeNovo,
+        onDefinirResumoCiclo = viewModel::definirResumoCiclo,
         onDismissDragTip = viewModel::dispensarDicaArrastarResumo,
         rolagemSolicitada = rolagem,
         snackbarHostState = snackbarHostState
@@ -147,6 +148,7 @@ fun HistoryContent(
     onCarregarMais: () -> Unit = {},
     onTentarDeNovo: () -> Unit = {},
     onTentarResumoDeNovo: () -> Unit = {},
+    onDefinirResumoCiclo: (ciclo: Boolean) -> Unit = {},
     rolagemSolicitada: RolagemSolicitada? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** Abre a folha de detalhes do resumo já na composição (capturas de tela). */
@@ -191,6 +193,7 @@ fun HistoryContent(
         onCarregarMais = onCarregarMais,
         onTentarDeNovo = onTentarDeNovo,
         onTentarResumoDeNovo = onTentarResumoDeNovo,
+        onDefinirResumoCiclo = onDefinirResumoCiclo,
         modifier = modifier,
         rolagemSolicitada = rolagemSolicitada,
         snackbarHostState = snackbarHostState,
@@ -229,6 +232,7 @@ private fun HistoryContentEfetivo(
     onCarregarMais: () -> Unit,
     onTentarDeNovo: () -> Unit,
     onTentarResumoDeNovo: () -> Unit,
+    onDefinirResumoCiclo: (ciclo: Boolean) -> Unit,
     modifier: Modifier,
     rolagemSolicitada: RolagemSolicitada?,
     snackbarHostState: SnackbarHostState,
@@ -282,7 +286,8 @@ private fun HistoryContentEfetivo(
                 onLimparFiltros()
                 showHistoryFilters = false
             },
-            intervaloMesRh = uiState.mesRhVisivel.rotuloIntervalo(),
+            intervaloMesRh = uiState.periodoResumoVisivel.rotuloIntervalo(),
+            nomePeriodo = uiState.nomeDoPeriodoEmFrase(),
         )
     }
 
@@ -374,6 +379,7 @@ private fun HistoryContentEfetivo(
                 onCarregarMais = onCarregarMais,
                 onTentarDeNovo = onTentarDeNovo,
                 onTentarResumoDeNovo = onTentarResumoDeNovo,
+                onDefinirResumoCiclo = onDefinirResumoCiclo,
                 onAbrirDia = onAbrirDia,
                 onAlternarFeriado = onAlternarFeriado,
                 onEditarFeriado = onEditarFeriado,

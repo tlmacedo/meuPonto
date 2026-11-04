@@ -230,7 +230,8 @@ internal fun HistoryResumoDetalhesFolha(
     onFechar: () -> Unit,
     onTentarResumoDeNovo: () -> Unit = {}
 ) {
-    val mesRh = uiState.mesRhVisivel
+    val periodo = uiState.periodoResumoVisivel
+    val rotulos = uiState.rotulosDoResumo()
     ThemedModalBottomSheet(onDismissRequest = onFechar) {
         Column(
             modifier = Modifier
@@ -240,12 +241,12 @@ internal fun HistoryResumoDetalhesFolha(
         ) {
             Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                 Text(
-                    text = mesRh.nomeDoMes(),
+                    text = rotulos.nome,
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() }
                 )
                 Text(
-                    text = "Mês de RH · ${mesRh.rotuloIntervalo()}",
+                    text = uiState.rotuloFolhaDetalhes(),
                     style = MaterialTheme.typography.bodyMedium.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -288,7 +289,7 @@ internal fun HistoryResumoDetalhesFolha(
                 saldoInicialPeriodo = uiState.saldoInicialPeriodo,
                 saldoAcumuladoTotal = uiState.saldoAcumuladoTotal,
                 saldoIndisponivel = uiState.saldoInicialIndisponivel,
-                isPeriodoFuturo = mesRh.isFuturo,
+                isPeriodoFuturo = periodo.isFuturo,
                 isExpandido = true,
                 itensVisiveis = uiState.resumoPeriodoItensVisiveis,
                 ordemItens = uiState.resumoPeriodoOrdemItens,

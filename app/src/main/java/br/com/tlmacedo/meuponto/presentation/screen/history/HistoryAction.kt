@@ -26,6 +26,8 @@ sealed interface HistoryAction {
     data object FecharDialogoImportacao : HistoryAction
     data class AlternarFeriadoAtivo(val feriado: Feriado) : HistoryAction
     data object CarregarMais : HistoryAction
+    /** Escolha do seletor do cabeçalho: resumo pelo ciclo do banco (true) ou pelo mês de RH (false). */
+    data class DefinirResumoCiclo(val ciclo: Boolean) : HistoryAction
     data object TentarDeNovo : HistoryAction
     /** "Tentar de novo" do resumo do mês de RH (cabeçalho e folha de detalhes). */
     data object TentarResumoDeNovo : HistoryAction
