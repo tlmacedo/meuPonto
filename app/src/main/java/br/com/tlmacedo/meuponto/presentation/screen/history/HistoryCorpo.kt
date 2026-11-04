@@ -49,6 +49,7 @@ internal fun HistoryCorpo(
     onCarregarMais: () -> Unit,
     onTentarDeNovo: () -> Unit,
     onTentarResumoDeNovo: () -> Unit,
+    onDefinirResumoCiclo: (ciclo: Boolean) -> Unit,
     onAbrirDia: (LocalDate) -> Unit,
     onAlternarFeriado: (Feriado) -> Unit,
     onEditarFeriado: (Long) -> Unit,
@@ -84,11 +85,16 @@ internal fun HistoryCorpo(
             // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista e filtro ativo.
             // O aviso de mês sem pontos fica dentro do bloco de cada mês, na rolagem.
             if (mostrarResumo) {
-                val mesRh = uiState.mesRhVisivel
+                val rotulos = uiState.rotulosDoResumo()
+                HistoryResumoSeletor(
+                    modoCiclo = uiState.modoResumoEfetivo == ModoResumo.CICLO,
+                    visivel = seletorResumoVisivel(uiState),
+                    onSelecionar = onDefinirResumoCiclo
+                )
                 HistoryResumoCabecalho(
-                    nomeMes = mesRh.nomeDoMes(),
-                    intervalo = mesRh.rotuloIntervalo(),
-                    previsao = mesRh.isFuturo,
+                    nomeMes = rotulos.nome,
+                    intervalo = rotulos.intervalo,
+                    previsao = rotulos.previsao,
                     numerosEmDia = uiState.resumoEmDia,
                     erroResumo = uiState.erroResumo,
                     onTentarResumoDeNovo = onTentarResumoDeNovo,

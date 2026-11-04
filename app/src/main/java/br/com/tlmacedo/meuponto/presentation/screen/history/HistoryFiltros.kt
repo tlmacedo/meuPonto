@@ -36,8 +36,10 @@ internal fun HistoryFilterBottomSheet(
     onDismiss: () -> Unit,
     onApply: (Set<FiltroHistorico>) -> Unit,
     onClear: () -> Unit,
-    /** Intervalo do mês de RH à vista (`dd/MM a dd/MM`): as contagens dos chips são dele. */
+    /** Intervalo do período do resumo à vista (`dd/MM a dd/MM`): as contagens dos chips são dele. */
     intervaloMesRh: String? = null,
+    /** Como o período do resumo é chamado na frase: "mês de RH" ou "ciclo do banco". */
+    nomePeriodo: String = "mês de RH",
 ) {
     var draft by remember(filtrosAtivos) { mutableStateOf(filtrosAtivos) }
 
@@ -55,7 +57,7 @@ internal fun HistoryFilterBottomSheet(
 
             // As contagens vêm do resumo do mês de RH; o filtro vale para todos os meses carregados.
             val subtitulo = if (section == HistoryFilterSection.PRINCIPAIS && intervaloMesRh != null) {
-                "Números do mês de RH à vista ($intervaloMesRh); o filtro vale para todos os meses. " +
+                "Números do $nomePeriodo à vista ($intervaloMesRh); o filtro vale para todos os meses. " +
                     "\"Ajustes pendentes\" conta saldo negativo e falta."
             } else {
                 null

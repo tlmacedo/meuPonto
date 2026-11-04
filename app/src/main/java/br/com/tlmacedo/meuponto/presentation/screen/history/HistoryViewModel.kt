@@ -131,6 +131,10 @@ class HistoryViewModel @Inject constructor(
         gravarPreferencia { preferenciasRepository.definirHistoricoVisualizacaoCalendario(novaVisualizacaoCalendario) }
     }
 
+    /** Grava a escolha do seletor; o estado muda quando a preferência observada volta. */
+    fun definirResumoCiclo(ciclo: Boolean) =
+        gravarPreferencia { preferenciasRepository.definirHistoricoResumoCiclo(ciclo) }
+
     fun alterarFiltro(filtro: FiltroHistorico) =
         _uiState.update { it.copy(filtrosAtivos = alternarFiltro(it.filtrosAtivos, filtro)) }
 
@@ -482,6 +486,7 @@ class HistoryViewModel @Inject constructor(
             HistoryAction.FecharDialogoImportacao -> fecharDialogoImportacao()
             is HistoryAction.AlternarFeriadoAtivo -> alternarFeriadoAtivo(action.feriado)
             HistoryAction.CarregarMais -> carregarMaisComFiltro()
+            is HistoryAction.DefinirResumoCiclo -> definirResumoCiclo(action.ciclo)
             HistoryAction.TentarDeNovo -> tentarDeNovo()
             HistoryAction.TentarResumoDeNovo -> tentarResumoDeNovo()
         }

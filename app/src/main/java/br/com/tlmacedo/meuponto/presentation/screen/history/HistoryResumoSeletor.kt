@@ -1,0 +1,84 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoSeletor.kt
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+internal const val ROTULO_MES_RH = "Mês de RH"
+internal const val ROTULO_CICLO_BANCO = "Ciclo do banco"
+
+/** O seletor só existe para quem tem banco de horas habilitado; sem banco o resumo é sempre o do mês de RH. */
+internal fun seletorResumoVisivel(bancoHorasHabilitado: Boolean): Boolean = bancoHorasHabilitado
+
+/** O seletor do estado: desenhado só com banco habilitado. */
+internal fun seletorResumoVisivel(estado: HistoryUiState): Boolean = seletorResumoVisivel(estado.bancoHorasHabilitado)
+
+/** Textos do cartão do cabeçalho: título, intervalo `dd/MM a dd/MM` e se o período é previsão. */
+internal data class RotulosResumo(val nome: String, val intervalo: String, val previsao: Boolean)
+
+/**
+ * Rótulos do cartão para o modo efetivo. A previsão vale só quando o período ainda não começou: um
+ * ciclo que começou no passado e termina no futuro é o ciclo em andamento, não previsão.
+ */
+internal fun HistoryUiState.rotulosDoResumo(): RotulosResumo {
+    val periodo = periodoResumoVisivel
+    val nome = if (modoResumoEfetivo == ModoResumo.CICLO) ROTULO_CICLO_BANCO else periodo.nomeDoMes()
+    return RotulosResumo(nome = nome, intervalo = periodo.rotuloIntervalo(), previsao = periodo.isFuturo)
+}
+
+/** Nome do período na frase da folha de filtros e no CSV: "mês de RH" ou "ciclo do banco". */
+internal fun HistoryUiState.nomeDoPeriodoEmFrase(): String =
+    if (modoResumoEfetivo == ModoResumo.CICLO) "ciclo do banco" else "mês de RH"
+
+/** Linha sob o título da folha de detalhes: "Mês de RH · dd/MM a dd/MM" ou "Ciclo do banco · dd/MM a dd/MM". */
+internal fun HistoryUiState.rotuloFolhaDetalhes(): String {
+    val tipo = if (modoResumoEfetivo == ModoResumo.CICLO) ROTULO_CICLO_BANCO else ROTULO_MES_RH
+    return "$tipo · ${periodoResumoVisivel.rotuloIntervalo()}"
+}
+
+/**
+ * Seletor "Mês de RH | Ciclo do banco" acima do cartão do cabeçalho: dois botões lado a lado com
+ * o escolhido em destaque. Não desenha nada quando [visivel] é falso (emprego sem banco de horas).
+ * Os rótulos quebram só entre palavras; o botão cresce em altura com a fonte grande.
+ */
+@Composable
+internal fun HistoryResumoSeletor(
+    modoCiclo: Boolean,
+    visivel: Boolean,
+    onSelecionar: (ciclo: Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!visivel) return
+    val opcoes = listOf(ROTULO_MES_RH to false, ROTULO_CICLO_BANCO to true)
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth().padding(top = 8.dp)) {
+        opcoes.forEachIndexed { indice, (rotulo, ciclo) ->
+            val selecionado = modoCiclo == ciclo
+            SegmentedButton(
+                selected = selecionado,
+                onClick = { if (!selecionado) onSelecionar(ciclo) },
+                shape = SegmentedButtonDefaults.itemShape(index = indice, count = opcoes.size),
+                modifier = Modifier.semantics {
+                    contentDescription = "Resumo por $rotulo" + if (selecionado) ", selecionado" else ""
+                }
+            ) {
+                Text(
+                    text = rotulo,
+                    style = MaterialTheme.typography.labelLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2
+                )
+            }
+        }
+    }
+}
