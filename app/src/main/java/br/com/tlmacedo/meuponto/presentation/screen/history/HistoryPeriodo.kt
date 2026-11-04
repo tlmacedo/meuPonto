@@ -27,6 +27,9 @@ data class PeriodoHistorico(
             return if (diaInicioFechamento == 1) {
                 val formatter = DateTimeFormatter.ofPattern("MMM/yyyy", locale)
                 dataInicio.format(formatter).replaceFirstChar { it.uppercase() }
+            } else if (ehCiclo) {
+                // Com ano, para o nome do arquivo não se repetir entre ciclos de anos diferentes.
+                "${dataInicio.format(DateFormatters.DATA_CURTA_ANO_2D)}-${dataFim.format(DateFormatters.DATA_CURTA_ANO_2D)}"
             } else {
                 "${dataInicio.format(DateFormatters.DATA_CURTA)}-${dataFim.format(DateFormatters.DATA_CURTA)}"
             }
@@ -88,6 +91,16 @@ data class PeriodoHistorico(
             fromPeriodoRH(LocalDate.now(), diaInicioFechamento)
     }
 
-    fun periodoAnterior() = fromPeriodoRH(dataInicio.minusDays(1), diaInicioFechamento)
-    fun proximoPeriodo() = fromPeriodoRH(dataFim.plusDays(1), diaInicioFechamento)
+    /** Período do ciclo do banco (identificado por [DIA_FECHAMENTO_CICLO]), não do mês de RH. */
+    val ehCiclo: Boolean get() = diaInicioFechamento == DIA_FECHAMENTO_CICLO
+
+    fun periodoAnterior(): PeriodoHistorico {
+        check(!ehCiclo) { "Período de ciclo do banco não tem período anterior calculado por mês de RH." }
+        return fromPeriodoRH(dataInicio.minusDays(1), diaInicioFechamento)
+    }
+
+    fun proximoPeriodo(): PeriodoHistorico {
+        check(!ehCiclo) { "Período de ciclo do banco não tem próximo período calculado por mês de RH." }
+        return fromPeriodoRH(dataFim.plusDays(1), diaInicioFechamento)
+    }
 }

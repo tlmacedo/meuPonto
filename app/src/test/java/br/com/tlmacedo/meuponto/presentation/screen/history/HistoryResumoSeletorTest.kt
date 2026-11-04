@@ -65,7 +65,7 @@ class HistoryResumoSeletorTest {
         val rotulos = estado(ciclo = true).rotulosDoResumo()
 
         assertEquals("Ciclo do banco", rotulos.nome)
-        assertEquals("01/10 a 31/12", rotulos.intervalo)
+        assertEquals("01/10/26 a 31/12/26", rotulos.intervalo)
     }
 
     @Test
@@ -78,7 +78,7 @@ class HistoryResumoSeletorTest {
     @Test
     fun `rotulo da folha de detalhes por modo`() {
         assertEquals("Mês de RH · 11/10 a 10/11", estado(ciclo = false).rotuloFolhaDetalhes())
-        assertEquals("Ciclo do banco · 01/10 a 31/12", estado(ciclo = true).rotuloFolhaDetalhes())
+        assertEquals("Ciclo do banco · 01/10/26 a 31/12/26", estado(ciclo = true).rotuloFolhaDetalhes())
     }
 
     @Test

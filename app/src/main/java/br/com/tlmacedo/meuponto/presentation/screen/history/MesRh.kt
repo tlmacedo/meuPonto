@@ -28,9 +28,17 @@ fun mesRhDoDia(data: LocalDate, diaInicio: Int): PeriodoHistorico {
 private fun inicioDoMesRh(mes: YearMonth, diaInicio: Int): LocalDate =
     mes.atDay(diaInicio.coerceIn(1, 28))
 
-/** Rótulo curto do intervalo do mês de RH no cabeçalho do Histórico: `dd/MM a dd/MM` (ex.: 11/10 a 10/11). */
+/**
+ * Rótulo curto do intervalo no cabeçalho do Histórico: mês de RH `dd/MM a dd/MM` (ex.: 11/10 a 10/11);
+ * no ciclo do banco o ano entra ([rotuloIntervaloCiclo]).
+ */
 fun PeriodoHistorico.rotuloIntervalo(): String =
-    "${dataInicio.format(DateFormatters.DATA_CURTA)} a ${dataFim.format(DateFormatters.DATA_CURTA)}"
+    if (ehCiclo) rotuloIntervaloCiclo()
+    else "${dataInicio.format(DateFormatters.DATA_CURTA)} a ${dataFim.format(DateFormatters.DATA_CURTA)}"
+
+/** Intervalo do ciclo do banco com ano de 2 dígitos: `dd/MM/yy a dd/MM/yy` (ex.: 11/08/26 a 10/02/27). */
+fun PeriodoHistorico.rotuloIntervaloCiclo(): String =
+    "${dataInicio.format(DateFormatters.DATA_CURTA_ANO_2D)} a ${dataFim.format(DateFormatters.DATA_CURTA_ANO_2D)}"
 
 /** Nome do mês de RH (o mês civil em que ele começa), ex.: "Outubro de 2026". */
 fun PeriodoHistorico.nomeDoMes(): String =

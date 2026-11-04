@@ -223,7 +223,7 @@ class HistoryCicloResumoTest {
         coVerify(exactly = 1) { h.gerarResumoPeriodoUseCase(1L, cicloAtual.first, cicloAtual.second, any()) }
         val compartilhado = eventos.filterIsInstance<HistoryUiEvent.CompartilharCsv>().single()
         assertEquals(nomeArquivoCsv(viewModel.uiState.value.periodoResumoVisivel), compartilhado.nomeArquivo)
-        assertEquals("meuponto_relatorio_01_10-31_12.csv", compartilhado.nomeArquivo)
+        assertEquals("meuponto_relatorio_01_10_26-31_12_26.csv", compartilhado.nomeArquivo)
         coleta.cancel()
     }
 

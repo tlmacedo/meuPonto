@@ -11,12 +11,11 @@ enum class ModoResumo { MES_RH, CICLO }
 
 /**
  * Marca de [PeriodoHistorico.diaInicioFechamento] para um ciclo do banco: nunca é um dia de fechamento
- * de RH válido (1..28), então o rótulo sai sempre como intervalo `dd/MM a dd/MM` e um ciclo nunca é
+ * de RH válido (1..28), então o rótulo sai sempre como intervalo (`dd/MM/yy a dd/MM/yy`) e um ciclo nunca é
  * confundido com o mês de RH de mesmas datas.
  *
- * Atenção: NÃO chame [PeriodoHistorico.periodoAnterior] nem [PeriodoHistorico.proximoPeriodo] num
- * período de ciclo. Eles calculam por mês de RH/civil (com esta marca, viram o mês civil) e não
- * navegam entre ciclos; para outro ciclo, use [periodoDoCicloBanco] com um dia dentro dele.
+ * Atenção: [PeriodoHistorico.periodoAnterior] e [PeriodoHistorico.proximoPeriodo] falham num período
+ * de ciclo (não navegam entre ciclos); para outro ciclo, use [periodoDoCicloBanco] com um dia dentro dele.
  */
 const val DIA_FECHAMENTO_CICLO: Int = 0
 

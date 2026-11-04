@@ -1,7 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoSeletor.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -10,8 +13,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -24,7 +25,7 @@ internal fun seletorResumoVisivel(bancoHorasHabilitado: Boolean): Boolean = banc
 /** O seletor do estado: desenhado só com banco habilitado. */
 internal fun seletorResumoVisivel(estado: HistoryUiState): Boolean = seletorResumoVisivel(estado.bancoHorasHabilitado)
 
-/** Textos do cartão do cabeçalho: título, intervalo `dd/MM a dd/MM` e se o período é previsão. */
+/** Textos do cartão do cabeçalho: título, intervalo (`dd/MM a dd/MM`; com ano no ciclo) e se o período é previsão. */
 internal data class RotulosResumo(val nome: String, val intervalo: String, val previsao: Boolean)
 
 /**
@@ -41,7 +42,7 @@ internal fun HistoryUiState.rotulosDoResumo(): RotulosResumo {
 internal fun HistoryUiState.nomeDoPeriodoEmFrase(): String =
     if (modoResumoEfetivo == ModoResumo.CICLO) "ciclo do banco" else "mês de RH"
 
-/** Linha sob o título da folha de detalhes: "Mês de RH · dd/MM a dd/MM" ou "Ciclo do banco · dd/MM a dd/MM". */
+/** Linha sob o título da folha de detalhes: "Mês de RH · dd/MM a dd/MM" ou "Ciclo do banco · dd/MM/yy a dd/MM/yy". */
 internal fun HistoryUiState.rotuloFolhaDetalhes(): String {
     val tipo = if (modoResumoEfetivo == ModoResumo.CICLO) ROTULO_CICLO_BANCO else ROTULO_MES_RH
     return "$tipo · ${periodoResumoVisivel.rotuloIntervalo()}"
@@ -61,16 +62,16 @@ internal fun HistoryResumoSeletor(
 ) {
     if (!visivel) return
     val opcoes = listOf(ROTULO_MES_RH to false, ROTULO_CICLO_BANCO to true)
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth().padding(top = 8.dp)) {
+    SingleChoiceSegmentedButtonRow(
+        modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 8.dp)
+    ) {
         opcoes.forEachIndexed { indice, (rotulo, ciclo) ->
             val selecionado = modoCiclo == ciclo
             SegmentedButton(
                 selected = selecionado,
                 onClick = { if (!selecionado) onSelecionar(ciclo) },
                 shape = SegmentedButtonDefaults.itemShape(index = indice, count = opcoes.size),
-                modifier = Modifier.semantics {
-                    contentDescription = "Resumo por $rotulo" + if (selecionado) ", selecionado" else ""
-                }
+                modifier = Modifier.fillMaxHeight()
             ) {
                 Text(
                     text = rotulo,
