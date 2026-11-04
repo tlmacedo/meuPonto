@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
@@ -363,6 +364,10 @@ val dataAdmissao: LocalDate? = null,
     val visualizacaoCalendario: Boolean = true,
     /** Preferência lembrada: resumo do ciclo do banco (true) ou do mês de RH (false). */
     val resumoPorCiclo: Boolean = false,
+    /** O emprego ativo tem banco de horas (sem ele o resumo é sempre do mês de RH). */
+    val bancoHorasHabilitado: Boolean = false,
+    /** Versão de jornada vigente do emprego ativo: de onde sai o ciclo do banco (ver [periodoResumoVisivel]). */
+    val versaoCiclo: VersaoJornada? = null,
     val filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     val saldosAcumuladosPorDia: Map<LocalDate, Int> = emptyMap(),
     val saldoInicialPeriodo: Int = 0,
@@ -380,7 +385,7 @@ val dataAdmissao: LocalDate? = null,
     val erroCarga: String? = null,
     /** Sobe a cada "Carregar mais" do rodapé do filtro: reinicia o limite de cargas sem novidade. */
     val geracaoCarregarMais: Int = 0,
-    /** Mês de RH a que [resumoPeriodo] se refere; difere de [mesRhVisivel] enquanto o novo resumo não chega. */
+    /** Período (mês de RH ou ciclo) a que [resumoPeriodo] se refere; difere de [periodoResumoVisivel] enquanto o novo resumo não chega. */
     val periodoDoResumo: PeriodoHistorico? = null,
     /** O resumo do mês de RH visível falhou ao carregar: o cabeçalho oferece "Tentar de novo" em vez de "Atualizando…". */
     val erroResumo: Boolean = false
@@ -426,9 +431,6 @@ val dataAdmissao: LocalDate? = null,
     val saldoTotalMinutos: Int get() = resumoPeriodo.saldoPeriodoMinutos
     val diasComProblemas: Int get() = resumoPeriodo.diasComProblemas
     val diasCompletos: Int get() = resumoPeriodo.diasCompletos
-
-    /** Verdadeiro quando [resumoPeriodo] já é o do mês de RH à vista (o cabeçalho pode mostrar os números). */
-    val resumoEmDia: Boolean get() = periodoDoResumo == mesRhVisivel
 
     /** Mês de RH que contém o [diaVisivel]; o resumo do cabeçalho e a exportação usam este intervalo. */
     val mesRhVisivel: PeriodoHistorico

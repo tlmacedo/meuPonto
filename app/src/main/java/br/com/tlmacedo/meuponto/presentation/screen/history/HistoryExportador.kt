@@ -7,7 +7,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCa
 import java.time.LocalDate
 
 /**
- * Gera o texto CSV do relatório do mês de RH visível no Histórico.
+ * Gera o texto CSV do relatório do período visível (mês de RH ou ciclo do banco) no Histórico.
  */
 internal class HistoryExportador(
     private val gerarResumoPeriodoUseCase: GerarResumoPeriodoUseCase,
@@ -24,7 +24,7 @@ internal class HistoryExportador(
         empregoIdAtual: Long?,
         diasDoMesRh: List<InfoDiaHistorico> = emptyList()
     ): String? {
-        val mesRh = stateAtual.mesRhVisivel
+        val mesRh = stateAtual.periodoResumoVisivel
         val dataInicio = mesRh.dataInicio
         val dataFim = mesRh.dataFim
 

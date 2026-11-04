@@ -82,7 +82,7 @@ class HistoryViewModel @Inject constructor(
     val uiState: StateFlow<HistoryUiState> = _uiState.asStateFlow()
 
     private val preferenciasObservador = HistoryPreferenciasObservador(
-        preferenciasRepository, viewModelScope, { transformar -> _uiState.update(transformar) }, { visualizacaoDefinidaPorArgumento }
+        preferenciasRepository, viewModelScope, { transformar -> atualizarEstado(transformar) }, { visualizacaoDefinidaPorArgumento }
     )
 
     private val _uiEvent = Channel<HistoryUiEvent>(Channel.BUFFERED)
@@ -131,20 +131,8 @@ class HistoryViewModel @Inject constructor(
         gravarPreferencia { preferenciasRepository.definirHistoricoVisualizacaoCalendario(novaVisualizacaoCalendario) }
     }
 
-    fun alterarFiltro(filtro: FiltroHistorico) {
-        _uiState.update { state ->
-            // "Todos" é o conjunto vazio; selecionar qualquer chip o desmarca e, ao desmarcar o
-            // único chip ativo, o conjunto esvazia e volta a ser "Todos".
-            val novosFiltros = if (filtro == FiltroHistorico.TODOS) {
-                emptySet()
-            } else if (state.filtrosAtivos.contains(filtro)) {
-                state.filtrosAtivos - filtro
-            } else {
-                state.filtrosAtivos + filtro
-            }
-            state.copy(filtrosAtivos = novosFiltros)
-        }
-    }
+    fun alterarFiltro(filtro: FiltroHistorico) =
+        _uiState.update { it.copy(filtrosAtivos = alternarFiltro(it.filtrosAtivos, filtro)) }
 
     fun limparFiltros() =
         _uiState.update { it.copy(filtrosAtivos = emptySet()) }
@@ -182,6 +170,8 @@ class HistoryViewModel @Inject constructor(
                             apelidoEmprego = emprego.apelido,
                             logoEmprego = emprego.logo,
                             diaInicioFechamento = diaInicio,
+                            bancoHorasHabilitado = versaoVigente?.temBancoHoras == true,
+                            versaoCiclo = versaoVigente,
                             semEmprego = false
                         )
                     }
@@ -210,9 +200,7 @@ class HistoryViewModel @Inject constructor(
         saltoPendente?.let { salto ->
             // Falha com salto à espera: dia visível e resumo voltam ao que eram antes do salto.
             saltoPendente = null
-            val mesRhDoSalto = _uiState.value.mesRhVisivel
-            _uiState.update { it.copy(diaVisivel = salto.diaVisivelAnterior) }
-            if (_uiState.value.mesRhVisivel != mesRhDoSalto) carregarResumoMesRh()
+            atualizarEstado { it.copy(diaVisivel = salto.diaVisivelAnterior) }
         }
         _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagem))
     }
@@ -236,7 +224,7 @@ class HistoryViewModel @Inject constructor(
     /** Lê a janela de meses carregada e o mês de RH visível (resumo do cabeçalho). */
     fun carregarHistorico() {
         carregarJanela()
-        carregarResumoMesRh()
+        carregarResumo()
     }
 
     /** Carga contínua: do 1º dia do mês mais antigo ao fim do mais recente. */
@@ -276,27 +264,27 @@ class HistoryViewModel @Inject constructor(
     }
 
     /**
-     * Resumo do cabeçalho: calculado sobre o mês de RH visível, com o mesmo caso de uso de antes.
-     * Roda à parte da janela porque o mês de RH pode ultrapassar o fim do mês carregado.
+     * Resumo do cabeçalho: calculado sobre o período visível (mês de RH ou ciclo do banco), com o mesmo
+     * caso de uso. Roda à parte da janela porque o período pode ultrapassar o fim do mês carregado.
      */
-    private fun carregarResumoMesRh() {
+    private fun carregarResumo() {
         resumoJob?.cancel()
         val empregoId = empregoIdAtual ?: return
         val emprego = empregoAtual ?: return
-        val mesRh = _uiState.value.mesRhVisivel
+        val periodo = _uiState.value.periodoResumoVisivel
         // Novo pedido (troca de mês, retry): o erro do pedido anterior não vale mais.
         _uiState.update { it.copy(erroResumo = false) }
         resumoJob = viewModelScope.launch {
             try {
-                carga.observar(empregoId, emprego, configuracaoAtual, mesRh.dataInicio, mesRh.dataFim)
+                carga.observar(empregoId, emprego, configuracaoAtual, periodo.dataInicio, periodo.dataFim)
                     .collect { dados ->
                         diasDoMesRh = dados.resultado.diasHistorico
-                        _uiState.update { it.comResumoDoMes(dados, mesRh) }
+                        _uiState.update { it.comResumoDoMes(dados, periodo) }
                     }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Timber.e(e, "Erro ao calcular o resumo do mês de RH")
+                Timber.e(e, "Erro ao calcular o resumo do período")
                 // Sem números velhos: o resumo de outro mês não pode alimentar a tela nem a exportação.
                 diasDoMesRh = emptyList()
                 _uiState.update { it.comErroDoResumo(mensagemDeErroDoResumo(e)) }
@@ -323,8 +311,8 @@ class HistoryViewModel @Inject constructor(
         carregarMesAnterior()
     }
 
-    /** "Tentar de novo" do resumo do mês de RH. */
-    fun tentarResumoDeNovo() = carregarResumoMesRh()
+    /** "Tentar de novo" do resumo do período. */
+    fun tentarResumoDeNovo() = carregarResumo()
 
     /** "Tentar de novo" do estado de erro: relê a janela ou, se nem o emprego chegou, a configuração. */
     fun tentarDeNovo() {
@@ -338,11 +326,16 @@ class HistoryViewModel @Inject constructor(
         carregarJanela()
     }
 
-    /** Informa o dia à vista na rolagem; só relê o resumo quando o mês de RH muda. */
+    /** Aplica [transformar] ao estado; se o período do resumo mudou (rolagem, preferência Mês de RH | Ciclo), relê o resumo. */
+    private fun atualizarEstado(transformar: (HistoryUiState) -> HistoryUiState) {
+        val antes = _uiState.value.periodoResumoVisivel
+        _uiState.update(transformar)
+        if (_uiState.value.periodoResumoVisivel != antes) carregarResumo()
+    }
+
+    /** Informa o dia à vista na rolagem; só relê o resumo quando o período (mês de RH ou ciclo) muda. */
     fun definirDiaVisivel(data: LocalDate) {
-        val antes = _uiState.value.mesRhVisivel
-        _uiState.update { it.copy(diaVisivel = data) }
-        if (_uiState.value.mesRhVisivel != antes) carregarResumoMesRh()
+        atualizarEstado { it.copy(diaVisivel = data) }
     }
 
     fun irParaHoje() = irParaDia(hoje())
@@ -366,7 +359,7 @@ class HistoryViewModel @Inject constructor(
         }
         val depois = _uiState.value
         if (depois.janelaPedida != antes.janelaPedida) carregarJanela()
-        if (depois.mesRhVisivel != antes.mesRhVisivel) carregarResumoMesRh()
+        if (depois.periodoResumoVisivel != antes.periodoResumoVisivel) carregarResumo()
         rolarSeJanelaChegou()
     }
 
@@ -430,7 +423,7 @@ class HistoryViewModel @Inject constructor(
                     return@launch
                 }
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }
-                val nomeArquivo = nomeArquivoCsv(_uiState.value.mesRhVisivel)
+                val nomeArquivo = nomeArquivoCsv(_uiState.value.periodoResumoVisivel)
                 _uiEvent.trySend(HistoryUiEvent.CompartilharCsv(csv, nomeArquivo))
             } catch (e: CancellationException) {
                 // O botão não pode ficar preso em "exportando" e o cancelamento não é erro do usuário.
