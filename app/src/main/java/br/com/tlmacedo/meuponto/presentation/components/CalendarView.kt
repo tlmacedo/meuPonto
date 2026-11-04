@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.history.MarcaPeriodo
+import br.com.tlmacedo.meuponto.presentation.screen.history.marcaDoDiaNoPeriodo
 import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
@@ -55,6 +57,8 @@ fun CalendarView(
     diasHistorico: List<InfoDiaHistorico>,
     modifier: Modifier = Modifier,
     periodosAtivos: List<PeriodoHistorico> = emptyList(),
+    /** Período do resumo a destacar com a faixa colorida (só dias do mês corrente); não esmaece nada. */
+    periodoDestacado: PeriodoHistorico? = null,
     filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     showLegend: Boolean = false,
     highlightOnlySpecials: Boolean = false,
@@ -213,6 +217,7 @@ fun CalendarView(
                                 isCurrentMonth = dayData is CalendarDayData.CurrentMonth,
                                 highlightOnlySpecials = highlightOnlySpecials,
                                 isSpecial = shouldHighlight,
+                                marcaPeriodo = marcaDoDiaVisivel(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado),
                                 rotuloAcao = rotuloAcao,
                                 onClick = { onDateClick(dayData.date) }
                             )
@@ -224,12 +229,19 @@ fun CalendarView(
 
         if (showLegend) {
             Spacer(modifier = Modifier.height(16.dp))
-            CalendarLegend(if (highlightOnlySpecials) ModoLegenda.SoEspeciais else ModoLegenda.Historico)
+            CalendarLegend(
+                if (highlightOnlySpecials) ModoLegenda.SoEspeciais else ModoLegenda.Historico,
+                comPeriodo = periodoDestacado != null
+            )
             // Respiro para o botão flutuante não cobrir a legenda ao rolar até o fim.
             Spacer(modifier = Modifier.height(72.dp))
         }
     }
 }
+
+/** Marca do período só para dias do mês corrente; os de outro mês (OtherMonth) nunca recebem faixa. */
+internal fun marcaDoDiaVisivel(doMesCorrente: Boolean, data: LocalDate, periodo: PeriodoHistorico?): MarcaPeriodo =
+    if (doMesCorrente) marcaDoDiaNoPeriodo(data, periodo) else MarcaPeriodo.NENHUMA
 
 sealed class CalendarDayData {
     abstract val date: LocalDate
@@ -259,7 +271,7 @@ enum class ModoLegenda {
 /** Legenda das marcas reais da grade, sem emojis; cada [modo] lista só o que aquela grade mostra. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico) {
+fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, comPeriodo: Boolean = false) {
     val cores = MaterialTheme.colorScheme
     FlowRow(
         modifier = Modifier
@@ -290,6 +302,17 @@ fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico) {
                     Text("+", style = MaterialTheme.typography.labelMedium, color = saldoColor(1))
                     Text("/", style = MaterialTheme.typography.labelMedium, color = cores.onSurfaceVariant)
                     Text("−", style = MaterialTheme.typography.labelMedium, color = saldoColor(-1))
+                }
+                if (comPeriodo) {
+                    ItemLegenda("Período") {
+                        Box(
+                            Modifier
+                                .size(14.dp)
+                                .clip(MaterialTheme.shapes.extraSmall)
+                                .background(cores.surfaceContainerHigh)
+                                .faixaPeriodo(MarcaPeriodo.PRIMEIRO, corDoPeriodo())
+                        )
+                    }
                 }
             }
 

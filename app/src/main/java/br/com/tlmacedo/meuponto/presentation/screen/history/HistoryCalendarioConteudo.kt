@@ -36,6 +36,10 @@ import java.time.YearMonth
 /** Pedido de rolagem até [data]; [id] distingue pedidos repetidos para a mesma data. */
 data class RolagemSolicitada(val data: LocalDate, val id: Long)
 
+/** Período que o calendário do Histórico destaca: o mesmo do resumo do cabeçalho (ciclo do banco ou mês de RH). */
+internal fun periodoDestacadoDoCalendario(uiState: HistoryUiState): PeriodoHistorico? =
+    uiState.periodoResumoVisivel
+
 /**
  * Blocos de mês do calendário contínuo, do mais antigo (topo) ao mais recente, com a legenda
  * no fim. A chave de cada bloco é o mês (`2026-10`), usada para achar o mês à vista.
@@ -47,6 +51,8 @@ internal fun LazyListScope.itensCalendarioContinuo(
     proporcaoCelula: Float,
     onDateClick: (LocalDate) -> Unit
 ) {
+    // Calculado uma vez por composição do conteúdo (não por célula); o ciclo vem do MemoCicloVisivel.
+    val periodoDestacado = periodoDestacadoDoCalendario(uiState)
     items(
         items = uiState.mesesCarregados,
         key = { mes -> mes.toString() }
@@ -74,6 +80,7 @@ internal fun LazyListScope.itensCalendarioContinuo(
             showLegend = false,
             diasPorData = diasPorData,
             proporcaoCelula = proporcaoCelula,
+            periodoDestacado = periodoDestacado,
             onDateClick = onDateClick,
             modifier = Modifier
                 .fillMaxWidth()
@@ -85,7 +92,7 @@ internal fun LazyListScope.itensCalendarioContinuo(
 
     item {
         Spacer(Modifier.height(16.dp))
-        CalendarLegend()
+        CalendarLegend(comPeriodo = periodoDestacado != null)
     }
 }
 
