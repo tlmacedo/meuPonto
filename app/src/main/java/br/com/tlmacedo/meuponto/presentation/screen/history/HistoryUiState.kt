@@ -361,6 +361,8 @@ val dataAdmissao: LocalDate? = null,
     val resumoPeriodoItensVisiveis: Set<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toSet(),
     val resumoPeriodoOrdemItens: List<ResumoPeriodoCardItem> = ResumoPeriodoCardItem.entries.toList(),
     val visualizacaoCalendario: Boolean = true,
+    /** Preferência lembrada: resumo do ciclo do banco (true) ou do mês de RH (false). */
+    val resumoPorCiclo: Boolean = false,
     val filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     val saldosAcumuladosPorDia: Map<LocalDate, Int> = emptyMap(),
     val saldoInicialPeriodo: Int = 0,

@@ -127,6 +127,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
             stringPreferencesKey("historico_resumo_periodo_ordem")
         val HISTORICO_VISUALIZACAO_CALENDARIO =
             booleanPreferencesKey("historico_visualizacao_calendario")
+        val HISTORICO_RESUMO_CICLO = booleanPreferencesKey("historico_resumo_ciclo")
         val DICA_ARRASTAR_RESUMO_VISTA = booleanPreferencesKey("dica_arrastar_resumo_vista")
         val APELIDO_USUARIO = stringPreferencesKey("apelido_usuario")
     }
@@ -209,6 +210,7 @@ class PreferenciasRepositoryImpl @Inject constructor(
             "BANCO_HORAS"
         )
         const val HISTORICO_VISUALIZACAO_CALENDARIO = true
+        const val HISTORICO_RESUMO_CICLO = false
     }
 
     // ========================================================================
@@ -738,6 +740,23 @@ class PreferenciasRepositoryImpl @Inject constructor(
         context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.HISTORICO_VISUALIZACAO_CALENDARIO]
                 ?: Defaults.HISTORICO_VISUALIZACAO_CALENDARIO
+        }
+
+    override suspend fun isHistoricoResumoCiclo(): Boolean {
+        return context.dataStore.data.first()[PreferencesKeys.HISTORICO_RESUMO_CICLO]
+            ?: Defaults.HISTORICO_RESUMO_CICLO
+    }
+
+    override suspend fun definirHistoricoResumoCiclo(ciclo: Boolean) {
+        // Preferência visual do Histórico; acompanha backup/restauração da pasta datastore.
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.HISTORICO_RESUMO_CICLO] = ciclo
+        }
+    }
+
+    override fun observarHistoricoResumoCiclo(): Flow<Boolean> =
+        context.dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.HISTORICO_RESUMO_CICLO] ?: Defaults.HISTORICO_RESUMO_CICLO
         }
 
     override suspend fun isDicaArrastarResumoVista(): Boolean =

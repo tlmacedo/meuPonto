@@ -46,4 +46,37 @@ class HistoryPreferenciasObservadorTest {
         assertTrue(historico.contains(true))
         assertFalse(estado.visualizacaoCalendario)
     }
+
+    @Test
+    fun `resumo por ciclo e aplicado e, com leitura que falha uma vez, mantem o ultimo valor`() = runTest(kotlinx.coroutines.test.UnconfinedTestDispatcher()) {
+        val preferencias = mockk<PreferenciasRepository>(relaxed = true)
+        var assinaturas = 0
+        every { preferencias.observarHistoricoResumoCiclo() } returns flow {
+            if (assinaturas++ == 0) {
+                emit(true)
+                throw IOException("leitura falhou")
+            }
+            emit(false)
+        }
+        every { preferencias.observarHistoricoVisualizacaoCalendario() } returns flowOf(true)
+        every { preferencias.observarResumoPeriodoItensVisiveis() } returns flowOf(emptySet())
+        every { preferencias.observarResumoPeriodoOrdemItens() } returns flowOf(emptyList())
+        every { preferencias.observarDicaArrastarResumoVista() } returns flowOf(false)
+
+        var estado = HistoryUiState()
+        assertFalse(estado.resumoPorCiclo)
+        val historico = mutableListOf<Boolean>()
+        HistoryPreferenciasObservador(
+            preferencias, backgroundScope,
+            { transformar -> estado = transformar(estado); historico += estado.resumoPorCiclo },
+            { false }
+        ).iniciar()
+
+        // Aplica o valor emitido antes da falha; a leitura que falha não o derruba.
+        assertTrue(historico.contains(true))
+        advanceTimeBy(1_500)
+        runCurrent()
+        // A reassinatura traz false.
+        assertFalse(estado.resumoPorCiclo)
+    }
 }

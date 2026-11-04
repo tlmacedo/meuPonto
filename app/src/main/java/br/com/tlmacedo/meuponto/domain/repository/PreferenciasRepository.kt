@@ -402,6 +402,14 @@ interface PreferenciasRepository {
     suspend fun definirHistoricoVisualizacaoCalendario(calendario: Boolean)
     fun observarHistoricoVisualizacaoCalendario(): Flow<Boolean>
 
+    /**
+     * Preferência do resumo do Histórico: true = resumo do ciclo do banco de horas,
+     * false = mês de RH (padrão).
+     */
+    suspend fun isHistoricoResumoCiclo(): Boolean
+    suspend fun definirHistoricoResumoCiclo(ciclo: Boolean)
+    fun observarHistoricoResumoCiclo(): Flow<Boolean>
+
     // ---- Dicas e Onboarding ----
     suspend fun isDicaArrastarResumoVista(): Boolean
     suspend fun marcarDicaArrastarResumoVista()

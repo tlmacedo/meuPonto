@@ -23,9 +23,10 @@ internal class HistoryPreferenciasObservador(
     private val visaoFixadaPorArgumento: () -> Boolean
 ) {
 
-    /** Liga as duas observações; cada uma roda no [escopo] até ele ser cancelado. */
+    /** Liga as observações; cada uma roda no [escopo] até ele ser cancelado. */
     fun iniciar() {
         observarVisualizacao()
+        observarResumoCiclo()
         observarResumoPeriodo()
     }
 
@@ -35,6 +36,14 @@ internal class HistoryPreferenciasObservador(
                 if (!visaoFixadaPorArgumento()) {
                     atualizar { state -> state.copy(visualizacaoCalendario = calendario) }
                 }
+            }
+        }
+    }
+
+    private fun observarResumoCiclo() {
+        escopo.launch {
+            preferenciasRepository.observarHistoricoResumoCiclo().resilienteALeitura("resumo por ciclo").collect { ciclo ->
+                atualizar { state -> state.copy(resumoPorCiclo = ciclo) }
             }
         }
     }

@@ -86,6 +86,7 @@ internal class HistoryVmHarness {
         Dispatchers.setMain(dispatcher)
         every { obterEmpregoAtivoUseCase.observar() } returns empregoAtivo
         every { preferenciasRepository.observarHistoricoVisualizacaoCalendario() } returns flowOf(true)
+        every { preferenciasRepository.observarHistoricoResumoCiclo() } returns flowOf(false)
         every { preferenciasRepository.observarResumoPeriodoItensVisiveis() } returns flowOf(emptySet())
         every { preferenciasRepository.observarResumoPeriodoOrdemItens() } returns flowOf(emptyList())
         every { preferenciasRepository.observarDicaArrastarResumoVista() } returns flowOf(false)
