@@ -1,0 +1,65 @@
+package br.com.tlmacedo.meuponto.presentation.screen.history
+
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+
+/** Categoria visual da célula do dia no Histórico (precedência: Feriado > Férias > Falta). */
+enum class CategoriaDia { FERIADO, FERIAS, FALTA }
+
+/** Escala de fonte acima da qual a linha do banco de horas some da célula. */
+const val FONT_SCALE_ESCONDE_BANCO = 1.3f
+
+/**
+ * Define a categoria do dia. Feriado = [InfoDiaHistorico.temFeriado] ou ausência do tipo
+ * [TipoAusencia.Feriado]; férias = [TipoAusencia.Ferias]; falta = justificada ou injustificada.
+ * Retorna `null` quando o dia não pertence a nenhuma categoria (inclusive atestado).
+ */
+fun categoriaDoDia(info: InfoDiaHistorico?): CategoriaDia? {
+    if (info == null) return null
+    val tipos = info.ausencias.map { it.tipo } + listOfNotNull(info.ausenciaPrincipal?.tipo)
+    return when {
+        info.temFeriado || tipos.any { it is TipoAusencia.Feriado } -> CategoriaDia.FERIADO
+        tipos.any { it is TipoAusencia.Ferias } -> CategoriaDia.FERIAS
+        tipos.any { it is TipoAusencia.Falta } -> CategoriaDia.FALTA
+        else -> null
+    }
+}
+
+/** Sigla curta do tipo de feriado para a célula; `null` vira "Feriado". */
+fun siglaDoFeriado(tipo: TipoFeriado?): String = when (tipo) {
+    TipoFeriado.NACIONAL -> "Nac."
+    TipoFeriado.ESTADUAL -> "Est."
+    TipoFeriado.MUNICIPAL -> "Mun."
+    TipoFeriado.FACULTATIVO -> "Facult."
+    TipoFeriado.PONTE -> "Ponte"
+    null -> "Feriado"
+}
+
+/** Estado da linha do banco de horas dentro da célula do dia. */
+sealed interface LinhaBanco {
+    /** Linha não exibida. */
+    object Oculta : LinhaBanco
+
+    /** Dia com pontos, mas sem saldo acumulado calculado. */
+    object Indisponivel : LinhaBanco
+
+    /** Saldo acumulado do banco, em minutos, ao fim do dia. */
+    data class Valor(val minutos: Int) : LinhaBanco
+}
+
+/**
+ * Decide a linha do banco: oculta sem info/pontos, com banco desabilitado ou com fonte acima de
+ * [FONT_SCALE_ESCONDE_BANCO]; indisponível quando o acumulado é `null`; senão o valor.
+ */
+fun linhaBancoDoDia(
+    info: InfoDiaHistorico?,
+    bancoHabilitado: Boolean,
+    acumuladoMinutos: Int?,
+    fontScale: Float
+): LinhaBanco = when {
+    info == null || info.pontos.isEmpty() -> LinhaBanco.Oculta
+    !bancoHabilitado -> LinhaBanco.Oculta
+    fontScale > FONT_SCALE_ESCONDE_BANCO -> LinhaBanco.Oculta
+    acumuladoMinutos == null -> LinhaBanco.Indisponivel
+    else -> LinhaBanco.Valor(acumuladoMinutos)
+}
