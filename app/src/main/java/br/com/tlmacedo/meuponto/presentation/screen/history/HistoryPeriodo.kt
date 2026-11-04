@@ -104,3 +104,7 @@ data class PeriodoHistorico(
         return fromPeriodoRH(dataFim.plusDays(1), diaInicioFechamento)
     }
 }
+
+/** Indica se [data] está dentro do período, com as duas pontas incluídas. */
+fun PeriodoHistorico.contem(data: LocalDate): Boolean =
+    !data.isBefore(dataInicio) && !data.isAfter(dataFim)
