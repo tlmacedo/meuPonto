@@ -1,0 +1,133 @@
+# MeuPonto — planejamento vivo
+
+Único documento de planejamento. Atualize-o ao fechar cada item; novas specs/planos grandes ficam num arquivo
+temporário e são resumidos aqui quando concluídos. Este arquivo é só local (`/docs/*` está no `.git/info/exclude`).
+Estado atualizado em 2026-11-01 · master `146f8cf0` · banco v76 · Onda 1B mesclada (#100) · testes de aparelho (#101, #102).
+
+## Diagnóstico e roteiro (2026-11-01)
+
+**Medido na master:** ~1.304 `.kt` (~230 mil linhas), 258 arquivos de teste; `lintDebug` com 3 erros, 655 avisos (277
+`UnusedResources`); 53 arquivos acima de 500 linhas na allowlist (maiores: `BackupScreen` 3.249, `OnboardingScreen` 3.003,
+`MeuPontoWidget` 2.404, `ImportarPontoFacilScreen` 2.276, `SettingsMainScreen` 2.128); `HomeUiState.kt` 1.000 linhas;
+133 `internal fun` na Home; 51 entradas na allowlist de tokens. Férias Fases 2, 3 e 4, ícone de documentos na lista de
+ausências (3.5), baseline profile e Premium/Wear: **não iniciados**.
+
+**Issues abertas (GitHub):** #97 lint · #98 regra de dias sem registro · #99 seletor Mês de RH | Ciclo · #91–#95 dívida da
+Home · novas (agrupam a fila local): #103 limpeza do Histórico (C-03, C-09, C-10, C-13–C-15, C-17) · #104 saldo inicial 0 e
+falhas silenciosas (C-12, C-16, C-07) · #105 testes de aparelho (Férias e Chamados não abrem; fluidez não medida) · #106
+texto grande da Home a 2.0×.
+
+**Andamento (2026-11-01):** #97 fechada (PR #107). **#98 PR 1 de 3 mesclado (#108, master `4649cec6`):** dia sem ponto e sem ausência
+vale 0h (Histórico, relatórios, gráficos, painel do dia); banco inalterado; 2.142 testes, só 2 falhas pré-existentes de
+`HistoryViewModelJanelaTest` (relógio, #103). **Validado no aparelho (2026-11-01):** Banco da Home igual (+09h 24min); Histórico jun/2025 a dez/2021 com saldo +00h 00min; painel do dia sem "Saldo do dia". Próximo: PR 2 (tabela de justificativas, migração 76→77, inconsistência, justificar um
+dia) e PR 3 (lote + aviso na Home). Spec/plano: `docs/superpowers/specs/2026-11-01-dias-sem-registro-design.md` e
+`docs/superpowers/plans/2026-11-01-dias-sem-registro-plano.md`. Pendências do PR 1 em #104.
+
+**#98 CONCLUÍDA (2026-11-02):** PR 2 (#109, tabela `justificativas_dia`, migração 76→77, pendência de dia sem registro, justificar/desfazer, backup/LGPD) e PR 3 (#110, lote por período com Desfazer, aviso agregado na Home, marcador no Histórico) mesclados; master `40b4db5f`. Aparelho validado (backup antes, `install -r`, schema 77, contagens iguais, Banco +09h 24min, saldo do Histórico igual). **Pendente de aparelho:** caminho positivo do lote (seus dados não têm dia sem registro depois de 11/08/2025) e 360dp/2.0× do sheet de lote, do card e do aviso da Home. **Dívida registrada (abrir issue):** atomicidade do lote; recusa total de ausência sai pelo canal de sucesso e fecha o diálogo; sáb/dom com ponto engolido por trecho de ausência; Home recarrega em todo RESUMED; Desfazer pode apagar justificativa editada depois; `catch Exception` sem relançar `CancellationException` nos casos de uso de pendências; `Sucesso(1)/(0)` com semântica nova; default `null` de `contextoSemRegistro`; erro do lote possivelmente atrás do sheet. Próximo: #99 (seletor Mês de RH | Ciclo), PR de limpeza (C-12 a C-17), Onda 1C.
+
+**Limpeza A MESCLADA (2026-11-02, PR #111, master `72da665c`):** C-12 (saldo inicial indisponível vira "—", não 0), C-13 (cache descarta cálculo velho), C-16 (cancelamento não vira erro, exportação com ajustes, mensagem clara na importação de feriados) e dívida da #98 (recusa total do lote é erro, Desfazer usa o emprego do lote, Home cancela a recarga anterior). Aparelho conferido (números iguais). Dívida adiada: issue #112. **Próximos:** PR B (tipos e relógio injetável: C-14, C-15, C-17), PR C (visual: C-09, C-10, C-03), depois #99, dívida da Home (#91–#95), #105/#106.
+
+**Limpeza B MESCLADA (2026-11-02, PR #113, master `eabe7734`):** relógio injetável no Histórico (C-15; a falha conhecida #103 de `HistoryViewModelJanelaTest` sumiu: causa = relógio real + mock sem ajustes), `JanelaMeses` pedida/recebida (C-14 parcial) e falhas de carga/resumo (C-17). Suíte com 0 falhas; aparelho conferido. Restante na issue #112. **Próximos:** PR C (visual: C-09, C-10, C-03), depois #99, dívida da Home (#91–#95), #105/#106.
+
+**Limpeza C MESCLADA (2026-11-02, PR #114, master `2c4aab13`):** C-09 (filtro Feriados com regra única), C-10 (feriados desativados na Lista em ordem cronológica com selo "Desativado"; validado no aparelho), C-03 seguro (código morto, preferência órfã, `enum Fluxo`). Suíte com 0 falhas. **Próximo: onda visual do Histórico** (brainstorming → spec → plano com o dono): C-02/#99 (seletor Mês de RH | Ciclo do banco, cobrado pelo dono), C-19 (destaque do período no calendário), C-18 (célula: banco de horas acumulado entre parênteses verde/vermelho, tipo do feriado, cores de feriado/férias/falta). Depois: dívida da Home (#91–#95), #105/#106, issue #112.
+
+**Onda visual do Histórico: DESIGN APROVADO (2026-11-02):** `docs/superpowers/specs/2026-11-02-onda-visual-historico-design.md` (seletor Mês de RH | Ciclo no cabeçalho, destaque do período no calendário, célula com banco acumulado/tipo do feriado/cores, mesma informação na Lista). Entrega em 4 PRs: (a) seletor + ciclo (#99/C-02), (b) destaque (C-19), (c) célula (C-18), (d) Lista. Plano do PR (a) em andamento.
+
+**Onda visual — PR (a) MESCLADO (2026-11-03, PR #115, master `5c801705`; fecha #99/C-02):** seletor "Mês de RH | Ciclo do banco" no cabeçalho (calendário e Lista), escolha lembrada, rótulo do ciclo com ano, validado no aparelho. **Próximos da onda (design aprovado em `specs/2026-11-02-onda-visual-historico-design.md`):** (b) destaque do período no calendário (C-19), (c) célula (C-18), (d) Lista. **Achado novo C-20:** tela Histórico de Ciclos mostra +03:50 no ciclo ATUAL enquanto o Banco da Home mostra +09h25 (cálculo; precisa brainstorming → spec → plano).
+
+**Ordem acordada (2026-11-01):** (1) #97 lint, PR pequeno → (2) brainstorming → spec → plano da #98 (depois #99, que
+depende do mesmo cálculo) → (3) dívida da Home em PRs pequenos: #95 teste de fumaça, #94, #91, #92, #93 → (4) #104 e #103
+→ Onda 1C. Em paralelo, do dono: Fase 1 (testadores; trava a data de produção) e preços do Premium (bloqueiam a Fase 4).
+
+**Validação em aparelho (SM-S948B, 2026-11-01, `tools/ui_tests_validacoes.sh`):** Home, Histórico, Configurações e
+Notificações abrem a 360dp com fonte 2.0× (chegada confirmada); a 1000dp o conteúdo fica em ~840dp centralizado, dois painéis
+com fonte 1× e uma coluna com 2×; **não validados:** hub de Férias e Chamados (#105), `SplitFlapRow` com fonte grande (o
+aparelho usa Material 3). Achado: título e data da Home truncados a 2.0× (#106).
+
+## Plano de fechamento para produção (em andamento desde 2026-10-24)
+
+Spec: `docs/superpowers/specs/2026-10-24-fechamento-producao-design.md` · Plano mestre:
+`docs/superpowers/plans/2026-10-24-fechamento-producao-plano-mestre.md` · Registro da Fase 0:
+`docs/superpowers/plans/fase0-registro/`.
+
+- **Fase 0 (PR #90, feat/fase0-base):** `DESIGN.md`/`PRODUCT.md` regerados (direção A, v76, 59 telas, Premium); catraca de
+  tamanho `tools/check_tamanho_arquivos.sh` (limite 500 linhas, 59 arquivos na allowlist); 2 componentes promovidos;
+  `HomeViewModel` 3.245 → 373 linhas em 15 colaboradores (95 testes de caracterização); correção da classificação de
+  `documentos_ferias` no backup. Suíte: 1.801 testes, 0 falhas. Pendente do dono: revisar o diff dos documentos e
+  conferir em aparelho backup/restauração com documento de férias (com backup prévio).
+- **Fase 1 (do dono):** recrutar 15–20 testadores e abrir o teste fechado (12+ por 14 dias seguidos).
+- **Próximo:** Fase 2, Onda 1B (Histórico e Calendário); depois 1C, 3, 2, 4, 5. Fases 3–6 no plano mestre.
+- **Correção prioritária registrada (2026-10-26): "Regra de dias sem registro"** — plano mestre, Fase 3, item 3.7; entra logo após o PR da Onda 1B. Horas só contam com ponto ou ausência que gera horas; dia útil sem registro após a 1ª batida vira inconsistência a resolver (bater ponto, registrar ausência ou justificar); antes da 1ª batida o dia é neutro.
+- Ajuste de número: o código tem 59 destinos navegáveis (o spec dizia ~54).
+
+## A fazer (em ordem)
+
+### 1. Férias
+- **Valor recebido por férias + leitura do PDF:** ler o PDF do recibo para sugerir ajustes (datas/valores) e registrar o
+  valor recebido **por férias** (hoje as colunas `feriasValorBrutoRecebido`/`abonoValorBrutoRecebido` são por ciclo).
+  Precisa de design e aprovação antes de construir.
+- **Fase 2 — valores:** estimativa e comparação com o recebido.
+  - Gozadas: `base / 30 × dias` + 1/3. Abono: `(base / 30 × diasVendidos) × 4/3`. Só bruto, nunca desconta INSS/IRRF.
+  - Base de remuneração via `ObterSalarioVigenteUseCase(empregoId, data)`; premiação não entra. Sem salário, não calcula.
+  - Rotular sempre como "estimativa"; recebido maior que o estimado → "pode ser média de horas extras/adicionais".
+  - Exportação LGPD deve incluir ciclos inativos e as colunas financeiras (`baseRemuneracao`, valores recebidos).
+  - Critério: salário 3.000 e 10 dias vendidos → abono 1.000 + 333,33.
+- **Fase 3 — planejador:** até 5 janelas sugeridas; filtro duro (art. 134 §3º, sobreposição); ganho de descanso =
+  `diasFora − duração`; urgência pelo fim do concessivo; opção de emendar com `CompensacaoBanco` (só após confirmar).
+  `PontuarJanela` pura, com testes.
+- **Fase 4 — avisos opt-in (padrão desligados), tom sério:** hora de marcar; prazo da venda; concessivo vencendo;
+  conferir pagamento (3 dias antes do início).
+- Menores: ícone de documentos na lista de ausências (`AusenciasScreen` usa `AusenciaCard`); reimportação Ponto Fácil
+  "sobrescrever dia" apaga férias sem passar pelo caso de uso (perderia documentos); órfãos de arquivos ao excluir
+  emprego/`clearAllTables`; `buscarPorInicio` filtra `ativo = 1` mas o índice único inclui inativos; testes de
+  `AtualizarAusenciaUseCase` (mudança de tipo/vínculo); `AusenciasViewModel.toggleAtivo/salvarFotoEditada` ignoram o
+  resultado do caso de uso; subtítulo da top bar truncado a 2.0×; trilha verde das barras de progresso.
+
+### 2. Padronização das telas (design system)
+Critérios de aceite de toda tela: zero `Color(0x` e raio fixo fora do tema (`tools/check_tokens.sh`; hoje 271
+ocorrências em 48 arquivos); 4 configurações de teste (compacto, fonte 2.0×, tablet retrato, tablet paisagem); ao menos
+uma animação de entrada e feedback de toque, nada animado com animações do sistema desligadas; Free/Premium e dados
+inalterados. Comandos Impeccable sugeridos por onda entre parênteses.
+
+| Onda | Telas | Status |
+|---|---|---|
+| 0, 1A | Fundação, Home | feitas |
+| 1B | Histórico unificado (Histórico + Calendário) | feita (#100, 2026-10-27) |
+| 1C | Registrar/editar ponto, Câmera (decidir diálogo × tela cheia) | a especificar (`shape`, `animate`, `harden`) |
+| 3 | Relatórios, Gráficos, Horas Extras, Saldo, Ciclos, Auditoria, Pendências, Calculadora | a especificar (`critique`, `colorize`, `typeset`) |
+| 2 | Configurações (~25 telas; Backup 3.249 linhas) | a especificar (`audit`, `layout`, `clarify`, `extract`) |
+| 4 | Chamados, Ausências, Lixeira, Notificações, Assinatura, Sobre, Ajuda, Atualização | a especificar (`audit`, `clarify`, `harden`) |
+| 5 | Onboarding (3.003 linhas), Splash | a especificar (`onboard`, `delight`, `animate`) |
+
+Antes da 1B: regerar `DESIGN.md` (`impeccable document`) e atualizar `PRODUCT.md` (cita paleta verde, 71 migrações,
+59 telas). Arquivos a dividir durante as ondas: HistoryScreen, BackupScreen, OnboardingScreen, HomeScreen,
+SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300 linhas).
+
+### 3. Pendências de validação no aparelho (usuário)
+- Documentos das férias (foto/PDF, compartilhar, excluir, backup/restauração; diálogo a 360dp com fonte 2.0×).
+- Migração 75→76 só foi ensaiada com banco sintético: rodar numa cópia do banco real.
+- Onda 1A: toque duplo em Próximo, tablet paisagem, barra de progresso do resumo; crash preexistente do ResumoCard
+  Expandido × Painel de Embarque (BoxWithConstraints em IntrinsicSize.Min) — abrir issue.
+- 1 férias de 22–26/09/2025 sem ciclo no banco do usuário (decide se vincula). Ciclo 4: concessivo até 09/11/2026.
+
+### 4. Projetos à parte (não iniciados)
+- Portar o QA de chamados (`claude/busy-mendel-5Tja6`) e o ZIP de chamados (`claude/ticket-zip-sync-protocol-ljbKb`):
+  branches de maio, muito atrás, conflitam; o módulo de chamados do master seguiu outro caminho (backend + outbox).
+  Decidir portar ou aposentar.
+
+## Já feito (referência)
+
+- **Backup condicional e relatório de horas extras (set/2026):** backup só com alteração; relatório de horas extras.
+- **Calendário unificado (27/09):** um único calendário para as telas que mostravam datas.
+- **Fundação do design system (PR #77):** tokens, motion, `TelaAdaptativa`, transições; piloto Horas Extras.
+- **Notificações remotas (#78):** catálogo JSON no `meuponto-splash` (144 mensagens, tom sério/engraçado), sync na abertura
+  + worker de 24 h, escolha por preferência, reserva embutida; módulo `:uitests`.
+- **Onda 1A — Home (#79):** Home no novo design system, capturas Roborazzi, dois painéis, motion.
+- **Cargos e salários (#80, v74):** aumento/ajuste/premiação/dissídio, percentual ligado ao valor, alerta de cascata.
+- **Pendência de intervalo (#81):** pausa que já cumpre o mínimo não gera pendência.
+- **Férias Fase 1 (#82 + UI, v75):** regras CLT, ciclos, ponto de corte/ignorar, venda de dias, hub, detalhe,
+  exportação LGPD; art. 134 §3º é aviso com confirmação; reduzir venda nunca é recusado; faltas do ciclo com link ao dia.
+- **Resumo do ciclo com dias de descanso (#83).** **Interjornada (#84):** lembrete único no horário normal + série
+  insistente no permitido. **Backup só com alteração (#85):** impressão digital SHA-256. **Documentos das férias
+  (#86, v76):** vários por férias (aviso/recibo/outro), foto/escaneador/imagem/PDF.
+- **Spike de shared elements (10/10):** avaliado durante a fundação; sem adoção registrada.
