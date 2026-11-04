@@ -24,8 +24,10 @@ import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.ModoLegenda
 import br.com.tlmacedo.meuponto.presentation.components.descreverDia
+import br.com.tlmacedo.meuponto.presentation.components.marcaDoDiaVisivel
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -145,5 +147,84 @@ class HistoryCelulaDiaTest {
         composeRule.onNodeWithText("Pendência").assertDoesNotExist()
         composeRule.onNodeWithText("Hoje").assertDoesNotExist()
         composeRule.onNodeWithText("Saldo do dia").assertDoesNotExist()
+    }
+
+    // --- Destaque do período do resumo ---
+
+    private val dia = LocalDate.of(2026, 10, 5)
+
+    @Test
+    fun `descreverDia com marca DENTRO informa que esta no periodo do resumo`() {
+        val texto = descreverDia(dia, null, false, false, false, MarcaPeriodo.DENTRO)
+        assertEquals("segunda-feira, 5 de outubro, dentro do período do resumo", texto)
+    }
+
+    @Test
+    fun `descreverDia nas pontas diz primeiro e ultimo dia do periodo`() {
+        assertTrue("primeiro dia do período" in descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO))
+        assertTrue("último dia do período" in descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO))
+        val unico = descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO_E_ULTIMO)
+        assertTrue("primeiro dia do período" in unico && "último dia do período" in unico)
+    }
+
+    @Test
+    fun `descreverDia com NENHUMA fica igual a frase atual`() {
+        assertEquals(
+            "segunda-feira, 5 de outubro, hoje, com pendência",
+            descreverDia(dia, InfoDiaHistorico(resumoDia = ResumoDia(data = dia)), true, true, true, MarcaPeriodo.NENHUMA)
+        )
+    }
+
+    @Test
+    fun `OtherMonth nunca recebe marca do periodo`() {
+        val periodo = PeriodoHistorico(LocalDate.of(2026, 9, 25), LocalDate.of(2026, 10, 24))
+        assertEquals(MarcaPeriodo.NENHUMA, marcaDoDiaVisivel(false, LocalDate.of(2026, 9, 28), periodo))
+        assertEquals(MarcaPeriodo.PRIMEIRO, marcaDoDiaVisivel(true, LocalDate.of(2026, 9, 25), periodo))
+        assertEquals(MarcaPeriodo.NENHUMA, marcaDoDiaVisivel(true, dia, null))
+    }
+
+    @Test
+    fun `a 360dp a celula na ponta do periodo mantem alvo de toque de 48dp`() {
+        composeRule.setContent {
+            MeuPontoTheme {
+                Box(Modifier.padding(horizontal = 16.dp)) {
+                    CalendarView(
+                        yearMonth = YearMonth.of(2026, 10),
+                        diasHistorico = emptyList(),
+                        periodoDestacado = PeriodoHistorico(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 5)),
+                        modifier = Modifier.fillMaxWidth().sangriaGradeCalendario()
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithContentDescription("segunda-feira, 5 de outubro, dentro do período do resumo, último dia do período")
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun `legenda mostra o item Periodo so com periodo destacado`() {
+        composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.Historico, comPeriodo = true) } }
+        composeRule.onNodeWithText("Período").assertExists()
+    }
+
+    @Test
+    fun `legenda sem periodo nao mostra o item Periodo`() {
+        composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.Historico) } }
+        composeRule.onNodeWithText("Hoje").assertExists()
+        composeRule.onNodeWithText("Período").assertDoesNotExist()
+    }
+
+    @Test
+    fun `CalendarView com showLegend so mostra Periodo com periodo destacado`() {
+        composeRule.setContent {
+            MeuPontoTheme {
+                CalendarView(
+                    yearMonth = YearMonth.of(2026, 10), diasHistorico = emptyList(), showLegend = true,
+                    periodoDestacado = PeriodoHistorico(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 5))
+                )
+            }
+        }
+        composeRule.onNodeWithText("Período").assertExists()
     }
 }

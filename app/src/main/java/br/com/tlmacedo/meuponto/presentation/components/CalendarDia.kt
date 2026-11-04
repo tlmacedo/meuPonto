@@ -22,7 +22,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
@@ -41,6 +44,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.history.MarcaPeriodo
 import br.com.tlmacedo.meuponto.presentation.screen.history.temMarcaDePendencia
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
@@ -74,6 +78,7 @@ internal fun CalendarDay(
     isCurrentMonth: Boolean,
     highlightOnlySpecials: Boolean,
     isSpecial: Boolean,
+    marcaPeriodo: MarcaPeriodo = MarcaPeriodo.NENHUMA,
     rotuloAcao: String = "Abrir dia",
     onClick: () -> Unit
 ) {
@@ -103,7 +108,8 @@ internal fun CalendarDay(
         else -> Color.Transparent
     }
     val forma = MaterialTheme.shapes.extraSmall
-    val descricao = if (isCurrentMonth) descreverDia(date, infoDia, hoje, pendente, mostrarConteudo) else ""
+    val corFaixa = corDoPeriodo()
+    val descricao = if (isCurrentMonth) descreverDia(date, infoDia, hoje, pendente, mostrarConteudo, marcaPeriodo) else ""
 
     Box(
         modifier = Modifier
@@ -121,6 +127,9 @@ internal fun CalendarDay(
                     Modifier.clearAndSetSemantics { }
                 }
             )
+            // Faixa do período: desenhada no slot inteiro (antes do recuo) e fora do alpha da célula,
+            // para a linha de topo ser contínua entre vizinhas; o contorno de hoje (interno) continua vencendo.
+            .faixaPeriodo(marcaPeriodo, corFaixa)
             .padding(2.dp)
     ) {
         // Grade densa: limita a escala de fonte para o conteúdo nunca vazar da célula.
@@ -247,6 +256,40 @@ private fun RotuloDoDia(texto: String, cor: Color) {
     }
 }
 
+/** Espessura da linha de topo da faixa do período (contínua entre as células do período). */
+private val ESPESSURA_TOPO_PERIODO = 3.dp
+
+/** Espessura da linha lateral que marca o primeiro e o último dia do período. */
+private val ESPESSURA_LATERAL_PERIODO = 4.dp
+
+/**
+ * Cor da faixa do período do resumo. Distinta do `primary` (o azul fica só para o dia de hoje) e com
+ * contraste de pelo menos 3:1 contra a célula nos temas claro (4,0:1) e escuro (6,7:1): o `teal`.
+ */
+@Composable
+internal fun corDoPeriodo(): Color = MaterialTheme.appColors.teal
+
+/**
+ * Desenha a faixa do período no fundo do slot: linha de topo na largura inteira para qualquer dia do
+ * período e linha lateral mais forte no primeiro (esquerda) e no último (direita) dia.
+ */
+internal fun Modifier.faixaPeriodo(marca: MarcaPeriodo, cor: Color): Modifier =
+    if (marca == MarcaPeriodo.NENHUMA) this else drawBehind {
+        val topo = ESPESSURA_TOPO_PERIODO.toPx()
+        val lateral = ESPESSURA_LATERAL_PERIODO.toPx()
+        drawRect(cor, size = Size(size.width, topo))
+        if (marca == MarcaPeriodo.PRIMEIRO || marca == MarcaPeriodo.PRIMEIRO_E_ULTIMO) {
+            drawRect(cor, size = Size(lateral, size.height))
+        }
+        if (marca == MarcaPeriodo.ULTIMO || marca == MarcaPeriodo.PRIMEIRO_E_ULTIMO) {
+            drawRect(
+                cor,
+                topLeft = Offset(size.width - lateral, 0f),
+                size = Size(lateral, size.height)
+            )
+        }
+    }
+
 /** Largura útil a partir da qual o rótulo da célula usa o labelSmall inteiro. */
 private val LARGURA_ROTULO_CONFORTAVEL = 40.dp
 
@@ -325,7 +368,8 @@ internal fun descreverDia(
     infoDia: InfoDiaHistorico?,
     hoje: Boolean,
     pendente: Boolean,
-    mostrarConteudo: Boolean
+    mostrarConteudo: Boolean,
+    marcaPeriodo: MarcaPeriodo = MarcaPeriodo.NENHUMA
 ): String = buildList {
     add(date.format(FORMATO_DIA_FALADO))
     if (hoje) add("hoje")
@@ -336,6 +380,11 @@ internal fun descreverDia(
         }
         infoDia.feriado?.let { add("feriado ${it.nome}") }
         infoDia.ausenciaPrincipal?.let { add(it.tipo.descricao) }
+    }
+    if (marcaPeriodo != MarcaPeriodo.NENHUMA) {
+        add("dentro do período do resumo")
+        if (marcaPeriodo == MarcaPeriodo.PRIMEIRO || marcaPeriodo == MarcaPeriodo.PRIMEIRO_E_ULTIMO) add("primeiro dia do período")
+        if (marcaPeriodo == MarcaPeriodo.ULTIMO || marcaPeriodo == MarcaPeriodo.PRIMEIRO_E_ULTIMO) add("último dia do período")
     }
     if (pendente) add("com pendência")
 }.joinToString(", ")
