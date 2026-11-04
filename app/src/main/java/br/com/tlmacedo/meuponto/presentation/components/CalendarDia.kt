@@ -263,11 +263,11 @@ private val ESPESSURA_TOPO_PERIODO = 3.dp
 private val ESPESSURA_LATERAL_PERIODO = 4.dp
 
 /**
- * Cor da faixa do período do resumo. Distinta do `primary` (o azul fica só para o dia de hoje) e com
- * contraste de pelo menos 3:1 contra a célula nos temas claro (4,0:1) e escuro (6,7:1): o `teal`.
+ * Cor da faixa do período do resumo: o `info` (azul distinto do `primary` do contorno de hoje). Não usa
+ * o teal (cor de férias). Contraste contra a célula: 7,3:1 no escuro; no claro é marginal (2,9:1).
  */
 @Composable
-internal fun corDoPeriodo(): Color = MaterialTheme.appColors.teal
+internal fun corDoPeriodo(): Color = MaterialTheme.appColors.info
 
 /**
  * Desenha a faixa do período no fundo do slot: linha de topo na largura inteira para qualquer dia do
