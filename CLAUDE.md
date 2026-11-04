@@ -83,8 +83,11 @@ tools/zerar_db_test.sh                   # zera o banco de testes
 - **Texto grande**: validar telas a 360dp com fonte 2.0×.
 - Funcionalidade nova passa por brainstorming → spec → plano → execução por subagentes → revisão, com aprovação do
   usuário no desenho. Há **um único documento de planejamento**, `docs/PLANEJAMENTO.md` (a fazer + resumo do que já
-  foi feito). Specs/planos grandes são temporários: ao concluir, resuma no PLANEJAMENTO e apague. `docs/*`,
-  `.superpowers/` e `.claude/worktrees/` são **só locais** (`.git/info/exclude`) e não vão para a nuvem.
+  foi feito). Specs/planos grandes são temporários: ao concluir, resuma no PLANEJAMENTO e apague. **Vão para o
+  GitHub** (versionados, por PR): `docs/PLANEJAMENTO.md`, `docs/superpowers/plans/` e `docs/superpowers/specs/`
+  (decisão do dono em 2026-11-04). Seguem **só locais** (`.git/info/exclude`, não vão para a nuvem): o resto de `docs/`
+  (dumps em `docs/export_meu_ponto`, `docs/security`), `.superpowers/` (ledger e relatórios do SDD) e
+  `.claude/worktrees/`. Nunca versionar dados reais nem segredos em planos/specs.
 - Trabalho em paralelo usa worktrees em `.claude/worktrees/<nome>` (branch `feat/…`); PRs contra `master`.
 - Antes de afirmar estado de branches/PRs, rode `git fetch` e `gh pr list` — a memória do Claude é só um retrato.
 - Mensagens de notificação: catálogo baixado primeiro, embutido como fallback (módulo de notificações remotas).
