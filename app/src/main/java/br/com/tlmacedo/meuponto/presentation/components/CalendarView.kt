@@ -68,6 +68,10 @@ fun CalendarView(
     diasPorData: Map<LocalDate, InfoDiaHistorico>? = null,
     /** Largura/altura de cada célula: 0.8 no telefone; mais larga em telas grandes. */
     proporcaoCelula: Float = 0.8f,
+    /** Banco de horas habilitado no emprego: liga a 3ª linha (banco acumulado) das células do Histórico. */
+    bancoHabilitado: Boolean = false,
+    /** Saldo acumulado do banco ao fim de cada dia, em minutos; `null` = indisponível. */
+    bancoAcumuladoDe: (LocalDate) -> Int? = { null },
     onDateClick: (LocalDate) -> Unit = {}
 ) {
     val firstDayOfMonth = yearMonth.atDay(1)
@@ -219,6 +223,8 @@ fun CalendarView(
                                 isSpecial = shouldHighlight,
                                 marcaPeriodo = marcaDoDiaVisivel(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado),
                                 rotuloAcao = rotuloAcao,
+                                bancoHabilitado = bancoHabilitado,
+                                bancoAcumuladoMinutos = if (bancoHabilitado) bancoAcumuladoDe(dayData.date) else null,
                                 onClick = { onDateClick(dayData.date) }
                             )
                         }

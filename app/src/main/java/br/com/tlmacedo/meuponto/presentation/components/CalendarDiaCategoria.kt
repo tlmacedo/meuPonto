@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -59,12 +60,19 @@ internal fun LinhaBancoDaCelula(linha: LinhaBanco) {
         LinhaBanco.Indisponivel -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
         is LinhaBanco.Valor -> "(${formatarBancoMinutos(linha.minutos)})" to saldoColor(linha.minutos)
     }
+    // null = medindo (invisível); true = cabe; false = estouraria a célula: a linha some (nunca é cortada).
+    var cabe by remember(texto) { mutableStateOf<Boolean?>(null) }
+    if (cabe == false) return
     Text(
         text = texto,
-        style = MaterialTheme.typography.labelSmall.tabular(),
+        // Sem espaçamento entre letras e 10sp: "(+1h30)" precisa caber nos ~38dp úteis da célula a 360dp.
+        style = MaterialTheme.typography.labelSmall.tabular().copy(letterSpacing = 0.sp, fontSize = 10.sp),
         color = cor,
         maxLines = 1,
-        softWrap = false
+        softWrap = false,
+        overflow = TextOverflow.Clip,
+        onTextLayout = { cabe = !it.hasVisualOverflow },
+        modifier = Modifier.alpha(if (cabe == null) 0f else 1f)
     )
 }
 
@@ -93,7 +101,7 @@ private fun RotuloFeriado(infoDia: InfoDiaHistorico, permiteNome: Boolean) {
         val nome = feriado?.nome
         if (permiteNome && nome != null) {
             BoxWithConstraints {
-                if (maxWidth >= LARGURA_MINIMA_NOME_FERIADO) NomeSeCouber(nome, cor)
+                if (maxWidth >= LARGURA_MINIMA_NOME_FERIADO) NomeSeCouber(nome, cor, maxWidth)
             }
         }
     }
@@ -101,9 +109,9 @@ private fun RotuloFeriado(infoDia: InfoDiaHistorico, permiteNome: Boolean) {
 
 /** Mostra o nome em uma linha; fica invisível até medir e sai da composição se estourar a largura. */
 @Composable
-private fun NomeSeCouber(nome: String, cor: Color) {
+private fun NomeSeCouber(nome: String, cor: Color, larguraDisponivel: Dp) {
     // null = medindo (invisível); true = cabe; false = não cabe (não é mostrado).
-    var cabe by remember(nome) { mutableStateOf<Boolean?>(null) }
+    var cabe by remember(nome, larguraDisponivel) { mutableStateOf<Boolean?>(null) }
     if (cabe == false) return
     Text(
         text = nome,

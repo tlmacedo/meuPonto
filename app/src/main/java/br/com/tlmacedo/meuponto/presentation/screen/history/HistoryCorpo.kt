@@ -225,5 +225,5 @@ internal fun HistoryCorpo(
 }
 
 /** Largura/altura da célula do calendário no telefone e em telas largas. */
-private const val PROPORCAO_CELULA_TELEFONE = 0.8f
+private const val PROPORCAO_CELULA_TELEFONE = 0.68f
 private const val PROPORCAO_CELULA_TABLET = 1.25f

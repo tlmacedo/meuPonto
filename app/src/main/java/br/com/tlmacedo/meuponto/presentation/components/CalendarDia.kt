@@ -124,7 +124,7 @@ internal fun CalendarDay(
     }
     val borda = when {
         hoje -> cores.primary
-        categoria != null -> corDaCategoria(categoria).copy(alpha = ALFA_BORDA_CATEGORIA)
+        categoria != null && !esmaecido -> corDaCategoria(categoria).copy(alpha = ALFA_BORDA_CATEGORIA)
         isCurrentMonth -> cores.outlineVariant
         else -> Color.Transparent
     }
