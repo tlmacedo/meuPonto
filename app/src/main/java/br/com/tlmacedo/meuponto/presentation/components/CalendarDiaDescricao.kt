@@ -65,10 +65,16 @@ internal fun ausenciaDaCategoria(infoDia: InfoDiaHistorico, categoria: Categoria
 
 /** Linha do tipo seguida da descrição (se houver), na cor de contraste da categoria. */
 @Composable
-internal fun TipoEDescricaoDaCategoria(data: LocalDate, infoDia: InfoDiaHistorico, categoria: CategoriaDia) {
+internal fun TipoEDescricaoDaCategoria(
+    data: LocalDate,
+    infoDia: InfoDiaHistorico,
+    categoria: CategoriaDia,
+    sobrePastel: Boolean,
+    comDescricao: Boolean = true
+) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        RotuloTipoCategoria(categoria)
-        descricaoDaCategoria(data, infoDia, categoria)?.let { DescricaoCategoria(it, categoria) }
+        RotuloTipoCategoria(categoria, sobrePastel)
+        if (comDescricao) descricaoDaCategoria(data, infoDia, categoria)?.let { DescricaoCategoria(it, categoria, sobrePastel) }
     }
 }
 
@@ -77,14 +83,14 @@ internal fun TipoEDescricaoDaCategoria(data: LocalDate, infoDia: InfoDiaHistoric
  * nunca quebra a palavra e, se não couber, termina em reticências.
  */
 @Composable
-internal fun RotuloTipoCategoria(categoria: CategoriaDia) {
+internal fun RotuloTipoCategoria(categoria: CategoriaDia, sobrePastel: Boolean) {
     val densidade = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(densidade.density, 1f)) {
         Text(
             text = rotuloDoTipoDaCategoria(categoria),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontSize = TAMANHO_ROTULO_TIPO),
             fontWeight = FontWeight.Bold,
-            color = corTextoDaCategoria(categoria),
+            color = corTextoDaCategoria(categoria, sobrePastel),
             textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false,
@@ -98,7 +104,7 @@ internal fun RotuloTipoCategoria(categoria: CategoriaDia) {
  * até que nenhuma palavra seja partida e o texto caiba em 2 linhas; só então usa uma linha com reticências.
  */
 @Composable
-internal fun DescricaoCategoria(texto: String, categoria: CategoriaDia) {
+internal fun DescricaoCategoria(texto: String, categoria: CategoriaDia, sobrePastel: Boolean) {
     val densidade = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(densidade.density, 1f)) {
         BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -119,7 +125,7 @@ internal fun DescricaoCategoria(texto: String, categoria: CategoriaDia) {
             Text(
                 text = texto,
                 style = (tamanho ?: TAMANHOS_DESCRICAO.last()).let { base.copy(fontSize = it, lineHeight = it * 1.2f) },
-                color = corTextoDaCategoria(categoria),
+                color = corTextoDaCategoria(categoria, sobrePastel),
                 textAlign = TextAlign.Center,
                 maxLines = if (tamanho != null) 2 else 1,
                 softWrap = tamanho != null,

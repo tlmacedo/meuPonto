@@ -103,6 +103,8 @@ internal fun CalendarDay(
 
     val historico = mostrarConteudo && !highlightOnlySpecials && infoDia != null
     val categoria = if (historico) categoriaDoDia(infoDia) else null
+    // Pastel (fundo claro com texto escuro) só quando a célula de categoria não está esmaecida pelo filtro.
+    val sobrePastel = categoria != null && !esmaecido
     // A escala real do sistema é lida aqui, antes do limite de 1.15 aplicado dentro da célula.
     val fontScaleReal = LocalDensity.current.fontScale
     val linhaBanco = if (historico) {
@@ -116,8 +118,7 @@ internal fun CalendarDay(
         esmaecido -> cores.surfaceContainerLow
         mostrarConteudo && especial && highlightOnlySpecials ->
             corDoEspecial(infoDia!!).copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(cores.surfaceContainerHigh)
-        categoria != null ->
-            fundoTingidoDaCategoria(categoria)
+        sobrePastel -> fundoTingidoDaCategoria(categoria!!)
         mostrarConteudo && especial -> cores.surfaceContainerHighest
         fimDeSemana -> cores.surfaceContainerLow
         else -> cores.surfaceContainerHigh
@@ -174,22 +175,19 @@ internal fun CalendarDay(
                     .clip(forma)
                     .background(fundo)
                     .border(espessuraBorda, borda, forma)
-                    .padding(horizontal = if (categoria != null) 1.dp else 3.dp, vertical = 3.dp)
+                    .padding(horizontal = 3.dp, vertical = 3.dp)
                     .alpha(if (!isCurrentMonth) 0.3f else if (esmaecido) 0.38f else 1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 // Faixa do topo: número do dia e, à direita, a marca de pendência.
-                // Em célula de categoria o recuo lateral do conteúdo é menor (mais largura para a descrição); o topo recua 2dp.
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = if (categoria != null) 2.dp else 0.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = date.dayOfMonth.toString(),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (hoje) FontWeight.Bold else FontWeight.Medium,
                         color = when {
                             hoje -> cores.primary
+                            sobrePastel && categoria != null -> corTextoDaCategoria(categoria)
                             isCurrentMonth -> cores.onSurface
                             else -> cores.onSurfaceVariant
                         },
@@ -197,14 +195,14 @@ internal fun CalendarDay(
                         modifier = Modifier.weight(1f)
                     )
                     if (categoria == CategoriaDia.FERIADO && infoDia?.pontos?.isNotEmpty() == true) {
-                        IconeFeriadoCelula(Modifier.padding(end = 2.dp))
+                        IconeFeriadoCelula(Modifier.padding(end = 2.dp), sobrePastel)
                     }
                     if (pendente) {
                         Box(
                             Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(corDePendencia())
+                                .background(if (sobrePastel && categoria != null) corTextoDaCategoria(categoria) else corDePendencia())
                         )
                     }
                 }
@@ -220,7 +218,7 @@ internal fun CalendarDay(
                         if (highlightOnlySpecials) {
                             ConteudoDoDia(infoDia, true)
                         } else {
-                            ConteudoDoDiaHistorico(date, infoDia, categoria, linhaBanco)
+                            ConteudoDoDiaHistorico(date, infoDia, categoria, linhaBanco, sobrePastel)
                         }
                     }
                 } else {

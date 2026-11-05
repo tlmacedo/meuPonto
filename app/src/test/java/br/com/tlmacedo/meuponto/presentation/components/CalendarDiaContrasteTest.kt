@@ -24,13 +24,13 @@ class CalendarDiaContrasteTest {
         composeRule.setContent {
             MeuPontoTheme(temaForcado = tema) {
                 CategoriaDia.entries.forEach { cat ->
-                    val razao = razaoContraste(corTextoDaCategoria(cat), fundoTingidoDaCategoria(cat))
-                    // Fundo da categoria vs célula neutra (surfaceContainerHigh): quão distinto é.
-                    val distincao = razaoContraste(fundoTingidoDaCategoria(cat), MaterialTheme.colorScheme.surfaceContainerHigh)
-                    println("CONTRASTE $tema/$cat texto=${"%.2f".format(razao)} fundoVsNeutra=${"%.2f".format(distincao)}")
+                    val fundo = fundoTingidoDaCategoria(cat)
+                    val neutra = MaterialTheme.colorScheme.surfaceContainerHigh
+                    val razao = razaoContraste(corTextoDaCategoria(cat), fundo)
+                    println("CONTRASTE $tema/$cat texto=${"%.2f".format(razao)} luminanciaFundo=${"%.2f".format(luminanciaWcag(fundo))} neutra=${"%.2f".format(luminanciaWcag(neutra))}")
                     assertTrue("$tema/$cat contraste $razao", razao >= CONTRASTE_ALVO_ROTULO)
-                    // Piso baixo de propósito: o fundo é bem suave; a distinção vem da borda de 2dp na cor cheia.
-                    assertTrue("$tema/$cat fundo pouco distinto $distincao", distincao >= 1.15f)
+                    // No escuro o pastel é bem mais claro que a célula neutra vizinha (no claro as duas são claras).
+                    if (tema == "dark") assertTrue("$tema/$cat pastel nao e mais claro que a neutra", luminanciaWcag(fundo) > luminanciaWcag(neutra))
                 }
             }
         }

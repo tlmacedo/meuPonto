@@ -8,15 +8,15 @@ import java.time.LocalDate
 /** Descrição curta da célula: nome do feriado abreviado e "xx/yy dias" das férias. */
 class HistoryCelulaDescricaoTest {
 
-    @Test fun `nossa senhora vira Nsra`() = assertEquals("Nsra Aparecida", nomeCurtoDoFeriado("Nossa Senhora Aparecida"))
+    @Test fun `nossa senhora vira Nsra`() = assertEquals("Nsra Aparec.", nomeCurtoDoFeriado("Nossa Senhora Aparecida"))
     @Test fun `nome curto fica como esta`() = assertEquals("Tiradentes", nomeCurtoDoFeriado("Tiradentes"))
     @Test fun `tira Dia de`() = assertEquals("Finados", nomeCurtoDoFeriado("Dia de Finados"))
     @Test fun `tira Dia do e Dia da`() {
         assertEquals("Trabalhador", nomeCurtoDoFeriado("Dia do Trabalhador"))
         assertEquals("Consc. Negra", nomeCurtoDoFeriado("Dia da Consciência Negra"))
     }
-    @Test fun `independencia abrevia`() = assertEquals("Ind. do Brasil", nomeCurtoDoFeriado("Independência do Brasil"))
-    @Test fun `proclamacao abrevia`() = assertEquals("Procl. da República", nomeCurtoDoFeriado("Proclamação da República"))
+    @Test fun `independencia abrevia`() = assertEquals("Indep. do Brasil", nomeCurtoDoFeriado("Independência do Brasil"))
+    @Test fun `proclamacao abrevia`() = assertEquals("Procl. da Rep.", nomeCurtoDoFeriado("Proclamação da República"))
     @Test fun `santo e santa abreviam`() {
         assertEquals("S. Antônio", nomeCurtoDoFeriado("Santo Antônio"))
         assertEquals("Sta. Luzia", nomeCurtoDoFeriado("Santa Luzia"))

@@ -314,7 +314,7 @@ class HistoryCelulaDiaTest {
     fun `feriado nacional sem pontos mostra tipo e nome curto e a frase cita tipo`() {
         comporCelula(infoCelula(comPontos = false, feriado = Feriado(nome = "Independência", tipo = TipoFeriado.NACIONAL)))
         composeRule.onNodeWithText("Feriado", useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithText("Ind.", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Indep.", useUnmergedTree = true).assertExists()
         composeRule.onNode(hasContentDescription("feriado Independência, ${TipoFeriado.NACIONAL.descricao}", substring = true)).assertExists()
     }
 
