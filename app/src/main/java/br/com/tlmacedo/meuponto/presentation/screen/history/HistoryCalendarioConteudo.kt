@@ -81,6 +81,8 @@ internal fun LazyListScope.itensCalendarioContinuo(
             diasPorData = diasPorData,
             proporcaoCelula = proporcaoCelula,
             periodoDestacado = periodoDestacado,
+            bancoHabilitado = uiState.bancoHorasHabilitado,
+            bancoAcumuladoDe = { uiState.saldoAcumuladoAte(it) },
             onDateClick = onDateClick,
             modifier = Modifier
                 .fillMaxWidth()

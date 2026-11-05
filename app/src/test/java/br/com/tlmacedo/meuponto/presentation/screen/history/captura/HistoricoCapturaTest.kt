@@ -157,6 +157,7 @@ class HistoricoCapturaTest {
 
     // Calendário e lista com o resumo recolhido: mostram o calendário/DiaCards (claro, escuro, tablet).
     @Test fun calendario_telefone() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TELEFONE)
+    @Test fun calendario_fonte1_3() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.FONTE_1_3)
     @Test fun calendario_escuro() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TELEFONE, "dark")
     @Test fun calendario_tabletPaisagem() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TABLET_PAISAGEM)
     @Test fun lista_telefone() = capturar("lista", HistoricoFixtures.lista(), HomeConfig.TELEFONE)

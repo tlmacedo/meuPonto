@@ -126,6 +126,74 @@ object HistoricoFixtures {
         return InfoDiaHistorico(resumoDia = ResumoDia(data = data), feriado = feriado)
     }
 
+    /** Feriado (Tiradentes) COM pontos (dia 16): mostra horas/saldo/banco e a cor de feriado juntos. */
+    private fun diaFeriadoComPontos(dia: Int): InfoDiaHistorico {
+        // Incompleto (saldo diferente de zero): pior caso de 4 linhas (horas, saldo, banco e tipo).
+        val base = diaIncompleto(dia).resumoCompleto
+        val data = base.data
+        val feriado = Feriado(
+            id = 3L, nome = "Tiradentes", tipo = TipoFeriado.NACIONAL,
+            recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = data, anoReferencia = data.year,
+            criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        // feriadosDoDia é calculado na construção: o copy precisa refazê-lo, senão temFeriado fica falso.
+        return InfoDiaHistorico(resumoCompleto = base.copy(feriado = feriado, feriadosDoDia = listOf(feriado)))
+    }
+
+    /** Dia COM pontos e ausência da categoria (férias ou falta): mostra horas/banco e o tipo embaixo. */
+    private fun diaComAusenciaEPontos(dia: Int, tipo: TipoAusencia): InfoDiaHistorico {
+        val base = diaCompleto(dia).resumoCompleto
+        val data = base.data
+        val periodo = if (tipo == TipoAusencia.Ferias) FERIAS_INICIO to FERIAS_FIM else data to data
+        val ausencia = Ausencia(
+            id = 70L + dia, empregoId = 1L, tipo = tipo, dataInicio = periodo.first, dataFim = periodo.second,
+            criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        return InfoDiaHistorico(resumoCompleto = base.copy(ausencias = listOf(ausencia)))
+    }
+
+    /** Período de férias de 20 dias (18/10 a 06/11): o dia 20 é o 3º ("3/20 dias"). */
+    private val FERIAS_INICIO: LocalDate = LocalDate.of(2026, 10, 18)
+    private val FERIAS_FIM: LocalDate = LocalDate.of(2026, 11, 6)
+
+    /** Feriado "Dia de Finados" sem pontos (dia 24). */
+    private fun diaFinados(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        val feriado = Feriado(
+            id = 4L, nome = "Dia de Finados", tipo = TipoFeriado.NACIONAL,
+            recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = data, anoReferencia = data.year,
+            criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        return InfoDiaHistorico(resumoDia = ResumoDia(data = data), feriado = feriado)
+    }
+
+    /** Dia de férias (sem pontos). */
+    private fun diaFerias(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        val ausencia = Ausencia(
+            id = 30L + dia, empregoId = 1L, tipo = TipoAusencia.Ferias,
+            dataInicio = FERIAS_INICIO, dataFim = FERIAS_FIM,
+            criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        return InfoDiaHistorico(
+            resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480, tipoAusencia = ausencia.tipo),
+            ausencias = listOf(ausencia),
+        )
+    }
+
+    /** Falta injustificada (sem pontos): âmbar no Histórico. */
+    private fun diaFaltaInjustificada(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        val ausencia = Ausencia(
+            id = 60L, empregoId = 1L, tipo = TipoAusencia.Falta.Injustificada,
+            dataInicio = data, dataFim = data, criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        return InfoDiaHistorico(
+            resumoDia = ResumoDia(data = data, jornadaPrevistaMinutos = 480, tipoAusencia = ausencia.tipo),
+            ausencias = listOf(ausencia),
+        )
+    }
+
     private fun diaFuturo(dia: Int): InfoDiaHistorico {
         val data = LocalDate.of(2026, 10, dia)
         return InfoDiaHistorico(
@@ -193,7 +261,25 @@ object HistoricoFixtures {
         totalDiasPeriodo = 31,
     )
 
-    fun calendario() = base().copy(visualizacaoCalendario = true)
+    /**
+     * Calendário com banco habilitado e dias que provam a célula do PR (c): feriado com pontos (16),
+     * férias (20 e 21), falta injustificada (22). Só aqui: a lista e as demais capturas não mudam.
+     */
+    fun calendario() = base().copy(
+        visualizacaoCalendario = true,
+        bancoHorasHabilitado = true,
+        diasHistorico = mes() + listOf(
+            diaFeriadoComPontos(16), diaFerias(20), diaFerias(21), diaFaltaInjustificada(22), diaCompleto(23), diaCompleto(26), diaFinados(24),
+            diaComAusenciaEPontos(17, TipoAusencia.Falta.Injustificada),
+            diaComAusenciaEPontos(19, TipoAusencia.Ferias),
+        ),
+        saldosAcumuladosPorDia = SALDOS_ACUMULADOS + mapOf(
+            LocalDate.of(2026, 10, 16) to -330,
+            // Pior caso de largura da 3ª linha: "(-12h05)" e "(+12h05)".
+            LocalDate.of(2026, 10, 23) to -725,
+            LocalDate.of(2026, 10, 26) to 725,
+        ),
+    )
 
     fun lista() = base().copy(visualizacaoCalendario = false)
 

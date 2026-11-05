@@ -15,10 +15,24 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.test.assertIsDisplayed
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.presentation.components.CalendarDay
+import java.time.LocalDateTime
+import java.time.LocalTime
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
@@ -226,5 +240,153 @@ class HistoryCelulaDiaTest {
             }
         }
         composeRule.onNodeWithText("Período").assertExists()
+    }
+
+    // --- Célula com banco acumulado, categoria e sigla do feriado ---
+
+    private val diaCelula = LocalDate.of(2026, 10, 20)
+
+    private fun infoCelula(comPontos: Boolean, feriado: Feriado? = null): InfoDiaHistorico {
+        val pontos = if (comPontos) {
+            listOf(Ponto(empregoId = 1L, dataHora = LocalDateTime.of(diaCelula, LocalTime.of(8, 0)), horaConsiderada = LocalTime.of(8, 0)))
+        } else emptyList()
+        return InfoDiaHistorico(
+            resumoCompleto = ResumoDiaCompleto(
+                data = diaCelula,
+                resumoDia = ResumoDia(data = diaCelula),
+                pontos = pontos,
+                feriado = feriado
+            )
+        )
+    }
+
+    private fun comporCelula(
+        info: InfoDiaHistorico,
+        banco: Boolean = true,
+        acumulado: Int? = 90,
+        fontScale: Float = 1f
+    ) {
+        composeRule.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
+                MeuPontoTheme {
+                    Box(Modifier.padding(16.dp).width(48.dp).height(60.dp)) {
+                        CalendarDay(
+                            date = diaCelula,
+                            infoDia = info,
+                            isMuted = false,
+                            isCurrentMonth = true,
+                            highlightOnlySpecials = false,
+                            isSpecial = info.temFeriado,
+                            bancoHabilitado = banco,
+                            bancoAcumuladoMinutos = acumulado,
+                            onClick = {}
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `dia com pontos mostra a terceira linha do banco e a frase do leitor`() {
+        comporCelula(infoCelula(comPontos = true))
+        composeRule.onNodeWithText("(+1h30)", useUnmergedTree = true).assertExists()
+        composeRule.onNode(hasContentDescription("banco acumulado", substring = true)).assertExists()
+    }
+
+    @Test
+    fun `com fonte 1_5 a terceira linha some e as horas permanecem`() {
+        val info = infoCelula(comPontos = true)
+        comporCelula(info, fontScale = 1.5f)
+        composeRule.onNodeWithText("(+1h30)", useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithText(info.horasTrabalhadasFormatadas, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `acumulado nulo mostra traco e a frase diz banco indisponivel`() {
+        comporCelula(infoCelula(comPontos = true), acumulado = null)
+        composeRule.onNodeWithText("—", useUnmergedTree = true).assertExists()
+        composeRule.onNode(hasContentDescription("banco indisponível", substring = true)).assertExists()
+    }
+
+    @Test
+    fun `feriado nacional sem pontos mostra tipo e nome curto e a frase cita tipo`() {
+        comporCelula(infoCelula(comPontos = false, feriado = Feriado(nome = "Independência", tipo = TipoFeriado.NACIONAL)))
+        composeRule.onNodeWithText("Feriado", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Indep.", useUnmergedTree = true).assertExists()
+        composeRule.onNode(hasContentDescription("feriado Independência, ${TipoFeriado.NACIONAL.descricao}", substring = true)).assertExists()
+    }
+
+    @Test
+    fun `saldo do dia zero mantem so horas e banco`() {
+        val info = infoCelula(comPontos = true)
+        assertEquals(0, info.saldoDiaMinutos)
+        comporCelula(info)
+        composeRule.onNodeWithText(info.saldoDiaFormatado, useUnmergedTree = true).assertDoesNotExist()
+        composeRule.onNodeWithText(info.horasTrabalhadasFormatadas, useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("(+1h30)", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun `descreverDia sem os parametros novos mantem a frase anterior`() {
+        val info = infoCelula(comPontos = true, feriado = Feriado(nome = "X", tipo = TipoFeriado.ESTADUAL))
+        val antes = descreverDia(diaCelula, info, hoje = false, pendente = false, mostrarConteudo = true)
+        assertTrue("feriado X" in antes)
+        assertTrue("banco" !in antes)
+    }
+
+    @Test
+    fun `frase do leitor de tela diz o dia de ferias`() {
+        val data = LocalDate.of(2026, 10, 20)
+        val ferias = br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
+            empregoId = 1L,
+            tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias,
+            dataInicio = LocalDate.of(2026, 10, 18),
+            dataFim = LocalDate.of(2026, 11, 6)
+        )
+        val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(ferias))
+        val frase = descreverDia(data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
+        assertTrue(frase, frase.contains("dia 3 de 20 de férias"))
+    }
+
+    private fun frase(info: InfoDiaHistorico, data: LocalDate) =
+        descreverDia(data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
+
+    private fun ausenciaFerias() = br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
+        empregoId = 1L, tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias,
+        dataInicio = LocalDate.of(2026, 10, 18), dataFim = LocalDate.of(2026, 11, 6)
+    )
+
+    @Test
+    fun `frase de ferias nao duplica o tipo`() {
+        val data = LocalDate.of(2026, 10, 20)
+        val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(ausenciaFerias()))
+        assertEquals("terça-feira, 20 de outubro, dia 3 de 20 de férias", frase(info, data))
+    }
+
+    @Test
+    fun `ferias so como ausencia principal tambem falam os dias`() {
+        val data = LocalDate.of(2026, 10, 20)
+        val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(ausenciaFerias()))
+        assertEquals(ausenciaFerias().tipo, info.ausenciaPrincipal?.tipo)
+        assertTrue(frase(info, data).endsWith("dia 3 de 20 de férias"))
+    }
+
+    @Test
+    fun `frase de feriado traz o nome`() {
+        val data = LocalDate.of(2026, 4, 21)
+        val info = InfoDiaHistorico(ResumoDia(data = data), feriado = Feriado(nome = "Tiradentes", tipo = TipoFeriado.NACIONAL))
+        assertTrue(frase(info, data), frase(info, data).contains("feriado Tiradentes"))
+    }
+
+    @Test
+    fun `frase de falta justificada traz o tipo`() {
+        val data = LocalDate.of(2026, 10, 6)
+        val falta = br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
+            empregoId = 1L, tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Falta.Justificada, dataInicio = data
+        )
+        val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(falta))
+        assertTrue(frase(info, data), frase(info, data).contains(falta.tipo.descricao))
     }
 }
