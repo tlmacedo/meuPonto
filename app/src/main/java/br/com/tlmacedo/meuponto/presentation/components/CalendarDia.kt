@@ -103,8 +103,9 @@ internal fun CalendarDay(
 
     val historico = mostrarConteudo && !highlightOnlySpecials && infoDia != null
     val categoria = if (historico) categoriaDoDia(infoDia) else null
-    // Pastel (fundo claro com texto escuro) só quando a célula de categoria não está esmaecida pelo filtro.
-    val sobrePastel = categoria != null && !esmaecido
+    // Fundo tingido da categoria só quando a célula não está esmaecida pelo filtro.
+    val categoriaSobreFundo = categoria?.takeIf { !esmaecido }
+    val sobreFundoDaCategoria = categoriaSobreFundo != null
     // A escala real do sistema é lida aqui, antes do limite de 1.15 aplicado dentro da célula.
     val fontScaleReal = LocalDensity.current.fontScale
     val linhaBanco = if (historico) {
@@ -118,19 +119,19 @@ internal fun CalendarDay(
         esmaecido -> cores.surfaceContainerLow
         mostrarConteudo && especial && highlightOnlySpecials ->
             corDoEspecial(infoDia!!).copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(cores.surfaceContainerHigh)
-        sobrePastel -> fundoTingidoDaCategoria(categoria!!)
+        categoriaSobreFundo != null -> fundoTingidoDaCategoria(categoriaSobreFundo)
         mostrarConteudo && especial -> cores.surfaceContainerHighest
         fimDeSemana -> cores.surfaceContainerLow
         else -> cores.surfaceContainerHigh
     }
     val borda = when {
         hoje -> cores.primary
-        categoria != null && !esmaecido -> corDaCategoria(categoria)
+        categoriaSobreFundo != null -> corDaCategoria(categoriaSobreFundo)
         isCurrentMonth -> cores.outlineVariant
         else -> Color.Transparent
     }
     // Hoje e categoria (sem esmaecer) têm borda de 2dp; as demais, 1dp.
-    val espessuraBorda = if (hoje || (categoria != null && !esmaecido)) ESPESSURA_BORDA_CATEGORIA else 1.dp
+    val espessuraBorda = if (hoje || sobreFundoDaCategoria) ESPESSURA_BORDA_CATEGORIA else 1.dp
     val forma = MaterialTheme.shapes.extraSmall
     val corFaixa = corDoPeriodo()
     val descricao = if (isCurrentMonth) descreverDia(
@@ -175,9 +176,9 @@ internal fun CalendarDay(
                     .clip(forma)
                     .background(fundo)
                     .border(espessuraBorda, borda, forma)
-                    .padding(horizontal = 3.dp, vertical = 3.dp)
+                    .padding(horizontal = 3.dp, vertical = if (categoria != null) 2.dp else 3.dp)
                     .alpha(if (!isCurrentMonth) 0.3f else if (esmaecido) 0.38f else 1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp)
+                verticalArrangement = Arrangement.spacedBy(if (categoria != null) 0.dp else 1.dp)
             ) {
                 // Faixa do topo: número do dia e, à direita, a marca de pendência.
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -186,8 +187,8 @@ internal fun CalendarDay(
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (hoje) FontWeight.Bold else FontWeight.Medium,
                         color = when {
+                            categoriaSobreFundo != null -> corNumeroDoDiaNaCategoria(categoriaSobreFundo, hoje)
                             hoje -> cores.primary
-                            sobrePastel && categoria != null -> corTextoDaCategoria(categoria)
                             isCurrentMonth -> cores.onSurface
                             else -> cores.onSurfaceVariant
                         },
@@ -195,14 +196,14 @@ internal fun CalendarDay(
                         modifier = Modifier.weight(1f)
                     )
                     if (categoria == CategoriaDia.FERIADO && infoDia?.pontos?.isNotEmpty() == true) {
-                        IconeFeriadoCelula(Modifier.padding(end = 2.dp), sobrePastel)
+                        IconeFeriadoCelula(Modifier.padding(end = 2.dp), sobreFundoDaCategoria)
                     }
                     if (pendente) {
                         Box(
                             Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(if (sobrePastel && categoria != null) corTextoDaCategoria(categoria) else corDePendencia())
+                                .background(if (categoriaSobreFundo != null) corTextoDaCategoria(categoriaSobreFundo) else corDePendencia())
                         )
                     }
                 }
@@ -218,7 +219,7 @@ internal fun CalendarDay(
                         if (highlightOnlySpecials) {
                             ConteudoDoDia(infoDia, true)
                         } else {
-                            ConteudoDoDiaHistorico(date, infoDia, categoria, linhaBanco, sobrePastel)
+                            ConteudoDoDiaHistorico(date, infoDia, categoria, linhaBanco, sobreFundoDaCategoria)
                         }
                     }
                 } else {
@@ -427,12 +428,14 @@ internal fun descreverDia(
         infoDia.feriado?.let {
             add(if (descreverTipoFeriado) "feriado ${it.nome}, ${it.tipo.descricao}" else "feriado ${it.nome}")
         }
-        infoDia.ausenciaPrincipal?.let { add(it.tipo.descricao) }
-        if (descreverTipoFeriado) {
-            infoDia.ausencias.firstOrNull { it.tipo is TipoAusencia.Ferias }?.let {
-                falaDiasDeFerias(date, it.dataInicio, it.dataFim)?.let(::add)
-            }
+        // Férias: "dia 3 de 20 de férias" já diz o tipo (não repete "Férias"); mesma busca da célula (principal + lista).
+        val falaFerias = if (descreverTipoFeriado) {
+            ausenciaDaCategoria(infoDia, CategoriaDia.FERIAS)?.let { falaDiasDeFerias(date, it.dataInicio, it.dataFim) }
+        } else null
+        infoDia.ausenciaPrincipal?.let {
+            if (!(falaFerias != null && it.tipo is TipoAusencia.Ferias)) add(it.tipo.descricao)
         }
+        falaFerias?.let(::add)
     }
     if (marcaPeriodo != MarcaPeriodo.NENHUMA) {
         add("dentro do período do resumo")

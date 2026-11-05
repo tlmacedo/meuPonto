@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontWeight
@@ -28,8 +28,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.tabular
 /** Tamanho da linha do banco na célula (menor que o labelSmall para caber "(-12h05)"). */
 private val TAMANHO_BANCO_CELULA = 8.sp
 
-/** Quanto da cor da categoria entra no fundo pastel (o resto é branco): 22% cor, 78% branco. Só no Histórico. */
-internal const val MISTURA_COR_NO_PASTEL = 0.22f
+/** Opacidade da cor da categoria no fundo da célula do Histórico (translúcida sobre a superfície; Ausências usa ALFA_REALCE_ESPECIAL). */
+internal const val ALFA_TINT_CATEGORIA_HISTORICO = 0.34f
 
 /** Espessura da borda (cor cheia da categoria) da célula de categoria. */
 internal val ESPESSURA_BORDA_CATEGORIA = 2.dp
@@ -42,27 +42,29 @@ internal fun corDaCategoria(categoria: CategoriaDia): Color = when (categoria) {
     CategoriaDia.FALTA -> MaterialTheme.appColors.warning
 }
 
-/** Fundo pastel claro da célula de categoria, igual nos dois temas (etiqueta clara com texto escuro). */
+/** Fundo da célula de categoria: a própria cor da categoria, translúcida, sobre a superfície da célula (nunca branco). */
 @Composable
 internal fun fundoTingidoDaCategoria(categoria: CategoriaDia): Color =
-    lerp(Color.White, corDaCategoria(categoria), MISTURA_COR_NO_PASTEL)
+    corDaCategoria(categoria).copy(alpha = ALFA_TINT_CATEGORIA_HISTORICO).compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
 
 /**
- * Cor do TEXTO da categoria. Sobre o pastel: a cor da categoria escurecida (rumo ao preto) até 7:1. Quando a célula
- * está esmaecida (sem pastel), a cor da categoria levada até 4,5:1 sobre o fundo esmaecido rumo ao onSurface.
+ * Cor do TEXTO da categoria: a cor da categoria levada rumo ao onSurface do tema (escuro no claro, claro no escuro)
+ * até 7:1 sobre o fundo composto. Com a célula esmaecida pelo filtro, o fundo é surfaceContainerLow e o alvo é 4,5:1.
  */
 @Composable
-internal fun corTextoDaCategoria(categoria: CategoriaDia, sobrePastel: Boolean = true): Color =
-    if (sobrePastel) {
-        corTextoLegivel(corDaCategoria(categoria), fundoTingidoDaCategoria(categoria), Color.Black, CONTRASTE_ALVO_ROTULO)
+internal fun corTextoDaCategoria(categoria: CategoriaDia, sobreFundoTingido: Boolean = true): Color =
+    if (sobreFundoTingido) {
+        corTextoLegivel(corDaCategoria(categoria), fundoTingidoDaCategoria(categoria), MaterialTheme.colorScheme.onSurface, CONTRASTE_ALVO_ROTULO)
     } else {
         corTextoLegivel(corDaCategoria(categoria), MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.colorScheme.onSurface)
     }
 
-/** Cor de um texto de apoio (saldo, banco) sobre o pastel: a original escurecida até 4,5:1; fora dele, a original. */
+/** Cor de um texto de apoio (saldo, banco) sobre o fundo tingido: a original levada rumo ao onSurface até 4,5:1. */
 @Composable
-internal fun corSobrePastel(cor: Color, categoria: CategoriaDia?, sobrePastel: Boolean): Color =
-    if (sobrePastel && categoria != null) corTextoLegivel(cor, fundoTingidoDaCategoria(categoria), Color.Black) else cor
+internal fun corSobreFundoDaCategoria(cor: Color, categoria: CategoriaDia?, sobreFundoTingido: Boolean): Color =
+    if (sobreFundoTingido && categoria != null) {
+        corTextoLegivel(cor, fundoTingidoDaCategoria(categoria), MaterialTheme.colorScheme.onSurface)
+    } else cor
 
 /** Texto do banco: parênteses até 99h59; acima disso sem parênteses (7 caracteres), para nunca cortar. */
 internal fun textoBancoDaCelula(minutos: Int): String {
@@ -77,13 +79,13 @@ internal fun formatarBancoMinutos(minutos: Int): String =
 
 /** Terceira linha da célula: banco acumulado entre parênteses, ou "—" neutro quando indisponível. */
 @Composable
-internal fun LinhaBancoDaCelula(linha: LinhaBanco, categoria: CategoriaDia? = null, sobrePastel: Boolean = false) {
+internal fun LinhaBancoDaCelula(linha: LinhaBanco, categoria: CategoriaDia? = null, sobreFundoDaCategoria: Boolean = false) {
     val (texto, cor) = when (linha) {
         LinhaBanco.Oculta -> return
         LinhaBanco.Indisponivel -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
         is LinhaBanco.Valor -> textoBancoDaCelula(linha.minutos) to saldoColor(linha.minutos)
     }
-    val corFinal = corSobrePastel(cor, categoria, sobrePastel)
+    val corFinal = corSobreFundoDaCategoria(cor, categoria, sobreFundoDaCategoria)
     // Piso de escala 1.0 só nesta linha: com fonte reduzida pelo usuário, 8sp x 0,8 ficaria ilegível.
     val densidade = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(densidade.density, densidade.fontScale.coerceAtLeast(1f))) {
@@ -101,11 +103,11 @@ internal fun LinhaBancoDaCelula(linha: LinhaBanco, categoria: CategoriaDia? = nu
 
 /** Ícone de bandeira do feriado, na cor do texto da categoria (legível sobre o pastel). */
 @Composable
-internal fun IconeFeriadoCelula(modifier: Modifier = Modifier, sobrePastel: Boolean = true) {
+internal fun IconeFeriadoCelula(modifier: Modifier = Modifier, sobreFundoDaCategoria: Boolean = true) {
     Icon(
         imageVector = Icons.Default.Flag,
         contentDescription = null,
-        tint = corTextoDaCategoria(CategoriaDia.FERIADO, sobrePastel),
+        tint = corTextoDaCategoria(CategoriaDia.FERIADO, sobreFundoDaCategoria),
         modifier = modifier.size(10.dp)
     )
 }
@@ -121,7 +123,7 @@ internal fun ConteudoDoDiaHistorico(
     infoDia: InfoDiaHistorico,
     categoria: CategoriaDia?,
     linhaBanco: LinhaBanco,
-    sobrePastel: Boolean = true
+    sobreFundoDaCategoria: Boolean = true
 ) {
     val cores = MaterialTheme.colorScheme
     when {
@@ -130,7 +132,7 @@ internal fun ConteudoDoDiaHistorico(
                 text = infoDia.horasTrabalhadasFormatadas,
                 style = MaterialTheme.typography.labelMedium.tabular(),
                 fontWeight = FontWeight.SemiBold,
-                color = if (sobrePastel && categoria != null) corTextoDaCategoria(categoria) else cores.onSurface,
+                color = if (sobreFundoDaCategoria && categoria != null) corTextoDaCategoria(categoria) else cores.onSurface,
                 maxLines = 1,
                 softWrap = false
             )
@@ -138,19 +140,19 @@ internal fun ConteudoDoDiaHistorico(
                 Text(
                     text = infoDia.saldoDiaFormatado,
                     style = MaterialTheme.typography.labelSmall.tabular(),
-                    color = corSobrePastel(saldoColor(infoDia.saldoDiaMinutos), categoria, sobrePastel),
+                    color = corSobreFundoDaCategoria(saldoColor(infoDia.saldoDiaMinutos), categoria, sobreFundoDaCategoria),
                     maxLines = 1,
                     softWrap = false
                 )
             }
-            LinhaBancoDaCelula(linhaBanco, categoria, sobrePastel)
+            LinhaBancoDaCelula(linhaBanco, categoria, sobreFundoDaCategoria)
             // Com pontos a altura da célula só comporta o tipo (a descrição fica para as células sem pontos).
-            if (categoria != null) TipoEDescricaoDaCategoria(data, infoDia, categoria, sobrePastel, comDescricao = false)
+            if (categoria != null) TipoEDescricaoDaCategoria(data, infoDia, categoria, sobreFundoDaCategoria, comDescricao = false)
         }
 
         categoria != null -> {
-            if (categoria == CategoriaDia.FERIADO) IconeFeriadoCelula(sobrePastel = sobrePastel)
-            TipoEDescricaoDaCategoria(data, infoDia, categoria, sobrePastel)
+            if (categoria == CategoriaDia.FERIADO) IconeFeriadoCelula(sobreFundoDaCategoria = sobreFundoDaCategoria)
+            TipoEDescricaoDaCategoria(data, infoDia, categoria, sobreFundoDaCategoria)
         }
 
         infoDia.ausenciaPrincipal != null -> RotuloDoDia(
@@ -160,4 +162,15 @@ internal fun ConteudoDoDiaHistorico(
 
         infoDia.isDescanso -> RotuloDoDia(texto = "Folga", cor = cores.onSurfaceVariant)
     }
+}
+
+/**
+ * Cor do número do dia numa célula de categoria: o texto da categoria (7:1) ou, em "hoje", o primary do tema
+ * se ele tiver >= 4,5:1 sobre o fundo composto (o contorno de hoje continua primary de qualquer forma).
+ */
+@Composable
+internal fun corNumeroDoDiaNaCategoria(categoria: CategoriaDia, hoje: Boolean): Color {
+    val texto = corTextoDaCategoria(categoria)
+    val primary = MaterialTheme.colorScheme.primary
+    return if (hoje && razaoContraste(primary, fundoTingidoDaCategoria(categoria)) >= CONTRASTE_MINIMO_TEXTO) primary else texto
 }

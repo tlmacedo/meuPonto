@@ -19,6 +19,13 @@ private val ABREVIACOES_FERIADO = listOf(
     "Universal" to "Univ."
 )
 
+private val CONECTIVOS = setOf("de", "da", "do", "dos", "das", "e")
+
+/** Primeira letra maiúscula em cada palavra, exceto conectivos ("Consciência negra" fica "Consc. Negra"). */
+private fun capitalizarPalavras(texto: String): String = texto.split(' ').joinToString(" ") { palavra ->
+    if (palavra.lowercase() in CONECTIVOS) palavra.lowercase() else palavra.replaceFirstChar { it.uppercaseChar() }
+}
+
 private val PREFIXO_DIA_DE = Regex("^dia\\s+(d[aeo]s?)\\s+", RegexOption.IGNORE_CASE)
 
 /**
@@ -33,24 +40,24 @@ fun nomeCurtoDoFeriado(nome: String?): String {
         curto = curto.replace(Regex("\\b${Regex.escape(longo)}(?=\\s|$)", RegexOption.IGNORE_CASE), abrev)
     }
     curto = curto.replace(Regex("\\s+"), " ").trim()
-    return curto.ifEmpty { original }
+    return capitalizarPalavras(curto).ifEmpty { original }
+}
+
+/** Posição (atual, total) do dia no período, em dias corridos; `null` fora do período. */
+private fun posicaoNoPeriodo(data: LocalDate, inicio: LocalDate, fim: LocalDate): Pair<Int, Int>? {
+    if (data.isBefore(inicio) || data.isAfter(fim)) return null
+    val total = ChronoUnit.DAYS.between(inicio, fim).toInt() + 1
+    val atual = ChronoUnit.DAYS.between(inicio, data).toInt() + 1
+    return atual to total
 }
 
 /**
  * Descrição das férias na célula: dia atual do período sobre o total, em dias corridos ("3/20 dias",
  * "1/1 dia"). `null` quando [data] não está no período.
  */
-fun descricaoDiasDeFerias(data: LocalDate, inicio: LocalDate, fim: LocalDate): String? {
-    if (data.isBefore(inicio) || data.isAfter(fim)) return null
-    val total = ChronoUnit.DAYS.between(inicio, fim).toInt() + 1
-    val atual = ChronoUnit.DAYS.between(inicio, data).toInt() + 1
-    return "$atual/$total ${if (total == 1) "dia" else "dias"}"
-}
+fun descricaoDiasDeFerias(data: LocalDate, inicio: LocalDate, fim: LocalDate): String? =
+    posicaoNoPeriodo(data, inicio, fim)?.let { (atual, total) -> "$atual/$total ${if (total == 1) "dia" else "dias"}" }
 
 /** Frase do leitor de tela para as férias ("dia 3 de 20 de férias"); `null` fora do período. */
-fun falaDiasDeFerias(data: LocalDate, inicio: LocalDate, fim: LocalDate): String? {
-    if (data.isBefore(inicio) || data.isAfter(fim)) return null
-    val total = ChronoUnit.DAYS.between(inicio, fim).toInt() + 1
-    val atual = ChronoUnit.DAYS.between(inicio, data).toInt() + 1
-    return "dia $atual de $total de férias"
-}
+fun falaDiasDeFerias(data: LocalDate, inicio: LocalDate, fim: LocalDate): String? =
+    posicaoNoPeriodo(data, inicio, fim)?.let { (atual, total) -> "dia $atual de $total de férias" }

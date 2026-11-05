@@ -36,4 +36,9 @@ class HistoryCelulaDescricaoTest {
     @Test fun `periodo de um dia`() = assertEquals("1/1 dia", descricaoDiasDeFerias(inicio, inicio, inicio))
     @Test fun `fora do periodo`() = assertNull(descricaoDiasDeFerias(fim.plusDays(1), inicio, fim))
     @Test fun `fala dos dias de ferias`() = assertEquals("dia 3 de 20 de férias", falaDiasDeFerias(LocalDate.of(2026, 10, 21), inicio, fim))
+
+    @Test fun `Dia do Trabalho vira Trabalho`() = assertEquals("Trabalho", nomeCurtoDoFeriado("Dia do Trabalho"))
+    @Test fun `Confraternizacao Universal abrevia`() = assertEquals("Confrat. Univ.", nomeCurtoDoFeriado("Confraternização Universal"))
+    @Test fun `normaliza a caixa`() = assertEquals("Consc. Negra", nomeCurtoDoFeriado("Consciência negra"))
+    @Test fun `fala de um dia so`() = assertEquals("dia 1 de 1 de férias", falaDiasDeFerias(inicio, inicio, inicio))
 }

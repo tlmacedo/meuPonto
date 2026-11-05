@@ -27,7 +27,7 @@ internal fun razaoContraste(texto: Color, fundo: Color): Float {
 
 /**
  * Cor de TEXTO para uma categoria: parte da cor da categoria e a aproxima de [destino] (onSurface) em passos
- * de 5% até atingir [minimo] sobre [fundo]. O tint e a borda continuam na cor pura; só o texto escurece/clareia.
+ * de 5% até atingir [minimo] sobre [fundo] e, se preciso, segue até branco/preto. O tint e a borda continuam na cor pura; só o texto escurece/clareia.
  */
 internal fun corTextoLegivel(
     cor: Color,
@@ -35,11 +35,15 @@ internal fun corTextoLegivel(
     destino: Color,
     minimo: Float = CONTRASTE_MINIMO_TEXTO
 ): Color {
-    var passo = 0
-    while (passo <= 20) {
+    // Primeiro rumo ao destino (onSurface); se nem ele atingir o contraste, segue até o extremo (branco ou preto).
+    val extremo = if (luminanciaWcag(destino) > 0.5f) Color.White else Color.Black
+    for (passo in 0..20) {
         val candidata = lerp(cor, destino, passo / 20f)
         if (razaoContraste(candidata, fundo) >= minimo) return candidata
-        passo++
     }
-    return destino
+    for (passo in 1..20) {
+        val candidata = lerp(destino, extremo, passo / 20f)
+        if (razaoContraste(candidata, fundo) >= minimo) return candidata
+    }
+    return extremo
 }

@@ -349,4 +349,44 @@ class HistoryCelulaDiaTest {
         val frase = descreverDia(data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
         assertTrue(frase, frase.contains("dia 3 de 20 de férias"))
     }
+
+    private fun frase(info: InfoDiaHistorico, data: LocalDate) =
+        descreverDia(data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
+
+    private fun ausenciaFerias() = br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
+        empregoId = 1L, tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias,
+        dataInicio = LocalDate.of(2026, 10, 18), dataFim = LocalDate.of(2026, 11, 6)
+    )
+
+    @Test
+    fun `frase de ferias nao duplica o tipo`() {
+        val data = LocalDate.of(2026, 10, 20)
+        val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(ausenciaFerias()))
+        assertEquals("terça-feira, 20 de outubro, dia 3 de 20 de férias", frase(info, data))
+    }
+
+    @Test
+    fun `ferias so como ausencia principal tambem falam os dias`() {
+        val data = LocalDate.of(2026, 10, 20)
+        val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(ausenciaFerias()))
+        assertEquals(ausenciaFerias().tipo, info.ausenciaPrincipal?.tipo)
+        assertTrue(frase(info, data).endsWith("dia 3 de 20 de férias"))
+    }
+
+    @Test
+    fun `frase de feriado traz o nome`() {
+        val data = LocalDate.of(2026, 4, 21)
+        val info = InfoDiaHistorico(ResumoDia(data = data), feriado = Feriado(nome = "Tiradentes", tipo = TipoFeriado.NACIONAL))
+        assertTrue(frase(info, data), frase(info, data).contains("feriado Tiradentes"))
+    }
+
+    @Test
+    fun `frase de falta justificada traz o tipo`() {
+        val data = LocalDate.of(2026, 10, 6)
+        val falta = br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
+            empregoId = 1L, tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Falta.Justificada, dataInicio = data
+        )
+        val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(falta))
+        assertTrue(frase(info, data), frase(info, data).contains(falta.tipo.descricao))
+    }
 }
