@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
-import br.com.tlmacedo.meuponto.presentation.screen.history.FONT_SCALE_ESCONDE_BANCO
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
+import br.com.tlmacedo.meuponto.presentation.screen.history.falaDiasDeFerias
 import br.com.tlmacedo.meuponto.presentation.screen.history.LinhaBanco
 import br.com.tlmacedo.meuponto.presentation.screen.history.categoriaDoDia
 import br.com.tlmacedo.meuponto.presentation.screen.history.linhaBancoDoDia
@@ -71,7 +71,7 @@ private const val ESCALA_FONTE_MAXIMA_CELULA = 1.15f
  * largura a 360dp. Mostra horas trabalhadas, saldo do dia (verde/vermelho) e a marca de pendência
  * (ponto em cor de aviso, regra única [temMarcaDePendencia]: saldo negativo, falta ou divergência de
  * integridade); feriado e ausência viram
- * superfície destacada com rótulo curto (no Histórico, fundo e borda suaves na cor da categoria: ver
+ * superfície destacada com rótulo curto (no Histórico, fundo bem suave e borda de 2dp na cor cheia da categoria: ver
  * CalendarDiaCategoria.kt). Com [highlightOnlySpecials] (tela de Ausências) a superfície
  * ganha a cor do tipo (feriado, férias, atestado/falta justificada, falta) e o feriado mostra o nome.
  * O leitor de tela lê uma frase única do dia, sem os elementos soltos; [rotuloAcao] diz o que o toque faz.
@@ -128,6 +128,8 @@ internal fun CalendarDay(
         isCurrentMonth -> cores.outlineVariant
         else -> Color.Transparent
     }
+    // Hoje e categoria (sem esmaecer) têm borda de 2dp; as demais, 1dp.
+    val espessuraBorda = if (hoje || (categoria != null && !esmaecido)) ESPESSURA_BORDA_CATEGORIA else 1.dp
     val forma = MaterialTheme.shapes.extraSmall
     val corFaixa = corDoPeriodo()
     val descricao = if (isCurrentMonth) descreverDia(
@@ -171,13 +173,17 @@ internal fun CalendarDay(
                     .fillMaxSize()
                     .clip(forma)
                     .background(fundo)
-                    .border(if (hoje) 2.dp else if (categoria != null && !esmaecido) ESPESSURA_BORDA_CATEGORIA else 1.dp, borda, forma)
-                    .padding(horizontal = 3.dp, vertical = 3.dp)
+                    .border(espessuraBorda, borda, forma)
+                    .padding(horizontal = if (categoria != null) 1.dp else 3.dp, vertical = 3.dp)
                     .alpha(if (!isCurrentMonth) 0.3f else if (esmaecido) 0.38f else 1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
             ) {
                 // Faixa do topo: número do dia e, à direita, a marca de pendência.
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Em célula de categoria o recuo lateral do conteúdo é menor (mais largura para a descrição); o topo recua 2dp.
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = if (categoria != null) 2.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
                         text = date.dayOfMonth.toString(),
                         style = MaterialTheme.typography.labelMedium,
@@ -214,10 +220,7 @@ internal fun CalendarDay(
                         if (highlightOnlySpecials) {
                             ConteudoDoDia(infoDia, true)
                         } else {
-                            ConteudoDoDiaHistorico(
-                                infoDia, categoria, linhaBanco,
-                                permiteNomeFeriado = fontScaleReal <= FONT_SCALE_ESCONDE_BANCO
-                            )
+                            ConteudoDoDiaHistorico(date, infoDia, categoria, linhaBanco)
                         }
                     }
                 } else {
@@ -427,6 +430,11 @@ internal fun descreverDia(
             add(if (descreverTipoFeriado) "feriado ${it.nome}, ${it.tipo.descricao}" else "feriado ${it.nome}")
         }
         infoDia.ausenciaPrincipal?.let { add(it.tipo.descricao) }
+        if (descreverTipoFeriado) {
+            infoDia.ausencias.firstOrNull { it.tipo is TipoAusencia.Ferias }?.let {
+                falaDiasDeFerias(date, it.dataInicio, it.dataFim)?.let(::add)
+            }
+        }
     }
     if (marcaPeriodo != MarcaPeriodo.NENHUMA) {
         add("dentro do período do resumo")

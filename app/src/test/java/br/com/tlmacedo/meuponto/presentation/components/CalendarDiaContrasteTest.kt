@@ -28,7 +28,8 @@ class CalendarDiaContrasteTest {
                     // Fundo da categoria vs célula neutra (surfaceContainerHigh): quão distinto é.
                     val distincao = razaoContraste(fundoTingidoDaCategoria(cat), MaterialTheme.colorScheme.surfaceContainerHigh)
                     println("CONTRASTE $tema/$cat texto=${"%.2f".format(razao)} fundoVsNeutra=${"%.2f".format(distincao)}")
-                    assertTrue("$tema/$cat contraste $razao", razao >= CONTRASTE_MINIMO_TEXTO)
+                    assertTrue("$tema/$cat contraste $razao", razao >= CONTRASTE_ALVO_ROTULO)
+                    // Piso baixo de propósito: o fundo é bem suave; a distinção vem da borda de 2dp na cor cheia.
                     assertTrue("$tema/$cat fundo pouco distinto $distincao", distincao >= 1.15f)
                 }
             }

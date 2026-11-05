@@ -9,6 +9,9 @@ import kotlin.math.pow
 /** Contraste mínimo WCAG AA para texto pequeno. */
 internal const val CONTRASTE_MINIMO_TEXTO = 4.5f
 
+/** Contraste-alvo do rótulo e da descrição de categoria na célula (AAA; o mínimo exigido é 4,5:1). */
+internal const val CONTRASTE_ALVO_ROTULO = 7f
+
 /** Luminância relativa WCAG de uma cor opaca. */
 internal fun luminanciaWcag(cor: Color): Float {
     fun canal(v: Float): Float = if (v <= 0.03928f) v / 12.92f else ((v + 0.055f) / 1.055f).toDouble().pow(2.4).toFloat()

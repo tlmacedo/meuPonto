@@ -126,13 +126,13 @@ object HistoricoFixtures {
         return InfoDiaHistorico(resumoDia = ResumoDia(data = data), feriado = feriado)
     }
 
-    /** Feriado municipal COM pontos (dia 16): mostra horas/saldo/banco e a cor de feriado juntos. */
+    /** Feriado (Tiradentes) COM pontos (dia 16): mostra horas/saldo/banco e a cor de feriado juntos. */
     private fun diaFeriadoComPontos(dia: Int): InfoDiaHistorico {
         // Incompleto (saldo diferente de zero): pior caso de 4 linhas (horas, saldo, banco e tipo).
         val base = diaIncompleto(dia).resumoCompleto
         val data = base.data
         val feriado = Feriado(
-            id = 3L, nome = "Aniversário da cidade", tipo = TipoFeriado.MUNICIPAL,
+            id = 3L, nome = "Tiradentes", tipo = TipoFeriado.NACIONAL,
             recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = data, anoReferencia = data.year,
             criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
         )
@@ -144,11 +144,27 @@ object HistoricoFixtures {
     private fun diaComAusenciaEPontos(dia: Int, tipo: TipoAusencia): InfoDiaHistorico {
         val base = diaCompleto(dia).resumoCompleto
         val data = base.data
+        val periodo = if (tipo == TipoAusencia.Ferias) FERIAS_INICIO to FERIAS_FIM else data to data
         val ausencia = Ausencia(
-            id = 70L + dia, empregoId = 1L, tipo = tipo, dataInicio = data, dataFim = data,
+            id = 70L + dia, empregoId = 1L, tipo = tipo, dataInicio = periodo.first, dataFim = periodo.second,
             criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
         )
         return InfoDiaHistorico(resumoCompleto = base.copy(ausencias = listOf(ausencia)))
+    }
+
+    /** Período de férias de 20 dias (18/10 a 06/11): o dia 20 é o 3º ("3/20 dias"). */
+    private val FERIAS_INICIO: LocalDate = LocalDate.of(2026, 10, 18)
+    private val FERIAS_FIM: LocalDate = LocalDate.of(2026, 11, 6)
+
+    /** Feriado "Dia de Finados" sem pontos (dia 24). */
+    private fun diaFinados(dia: Int): InfoDiaHistorico {
+        val data = LocalDate.of(2026, 10, dia)
+        val feriado = Feriado(
+            id = 4L, nome = "Dia de Finados", tipo = TipoFeriado.NACIONAL,
+            recorrencia = RecorrenciaFeriado.UNICO, dataEspecifica = data, anoReferencia = data.year,
+            criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        return InfoDiaHistorico(resumoDia = ResumoDia(data = data), feriado = feriado)
     }
 
     /** Dia de férias (sem pontos). */
@@ -156,7 +172,7 @@ object HistoricoFixtures {
         val data = LocalDate.of(2026, 10, dia)
         val ausencia = Ausencia(
             id = 30L + dia, empregoId = 1L, tipo = TipoAusencia.Ferias,
-            dataInicio = LocalDate.of(2026, 10, 20), dataFim = LocalDate.of(2026, 10, 21),
+            dataInicio = FERIAS_INICIO, dataFim = FERIAS_FIM,
             criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
         )
         return InfoDiaHistorico(
@@ -253,9 +269,9 @@ object HistoricoFixtures {
         visualizacaoCalendario = true,
         bancoHorasHabilitado = true,
         diasHistorico = mes() + listOf(
-            diaFeriadoComPontos(16), diaFerias(20), diaFerias(21), diaFaltaInjustificada(22), diaCompleto(23), diaCompleto(26),
-            diaComAusenciaEPontos(28, TipoAusencia.Falta.Injustificada),
-            diaComAusenciaEPontos(29, TipoAusencia.Ferias),
+            diaFeriadoComPontos(16), diaFerias(20), diaFerias(21), diaFaltaInjustificada(22), diaCompleto(23), diaCompleto(26), diaFinados(24),
+            diaComAusenciaEPontos(17, TipoAusencia.Falta.Injustificada),
+            diaComAusenciaEPontos(19, TipoAusencia.Ferias),
         ),
         saldosAcumuladosPorDia = SALDOS_ACUMULADOS + mapOf(
             LocalDate.of(2026, 10, 16) to -330,

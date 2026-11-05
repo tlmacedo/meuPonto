@@ -311,9 +311,10 @@ class HistoryCelulaDiaTest {
     }
 
     @Test
-    fun `feriado nacional sem pontos mostra a sigla e a frase cita feriado`() {
+    fun `feriado nacional sem pontos mostra tipo e nome curto e a frase cita tipo`() {
         comporCelula(infoCelula(comPontos = false, feriado = Feriado(nome = "Independência", tipo = TipoFeriado.NACIONAL)))
-        composeRule.onNodeWithText("Nac.", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Feriado", useUnmergedTree = true).assertExists()
+        composeRule.onNodeWithText("Ind.", useUnmergedTree = true).assertExists()
         composeRule.onNode(hasContentDescription("feriado Independência, ${TipoFeriado.NACIONAL.descricao}", substring = true)).assertExists()
     }
 
@@ -333,5 +334,19 @@ class HistoryCelulaDiaTest {
         val antes = descreverDia(diaCelula, info, hoje = false, pendente = false, mostrarConteudo = true)
         assertTrue("feriado X" in antes)
         assertTrue("banco" !in antes)
+    }
+
+    @Test
+    fun `frase do leitor de tela diz o dia de ferias`() {
+        val data = LocalDate.of(2026, 10, 20)
+        val ferias = br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
+            empregoId = 1L,
+            tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias,
+            dataInicio = LocalDate.of(2026, 10, 18),
+            dataFim = LocalDate.of(2026, 11, 6)
+        )
+        val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(ferias))
+        val frase = descreverDia(data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
+        assertTrue(frase, frase.contains("dia 3 de 20 de férias"))
     }
 }
