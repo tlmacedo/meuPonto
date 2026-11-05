@@ -128,7 +128,8 @@ object HistoricoFixtures {
 
     /** Feriado municipal COM pontos (dia 16): mostra horas/saldo/banco e a cor de feriado juntos. */
     private fun diaFeriadoComPontos(dia: Int): InfoDiaHistorico {
-        val base = diaCompleto(dia).resumoCompleto
+        // Incompleto (saldo diferente de zero): pior caso de 4 linhas (horas, saldo, banco e tipo).
+        val base = diaIncompleto(dia).resumoCompleto
         val data = base.data
         val feriado = Feriado(
             id = 3L, nome = "Aniversário da cidade", tipo = TipoFeriado.MUNICIPAL,
@@ -137,6 +138,17 @@ object HistoricoFixtures {
         )
         // feriadosDoDia é calculado na construção: o copy precisa refazê-lo, senão temFeriado fica falso.
         return InfoDiaHistorico(resumoCompleto = base.copy(feriado = feriado, feriadosDoDia = listOf(feriado)))
+    }
+
+    /** Dia COM pontos e ausência da categoria (férias ou falta): mostra horas/banco e o tipo embaixo. */
+    private fun diaComAusenciaEPontos(dia: Int, tipo: TipoAusencia): InfoDiaHistorico {
+        val base = diaCompleto(dia).resumoCompleto
+        val data = base.data
+        val ausencia = Ausencia(
+            id = 70L + dia, empregoId = 1L, tipo = tipo, dataInicio = data, dataFim = data,
+            criadoEm = CRIADO_EM, atualizadoEm = CRIADO_EM,
+        )
+        return InfoDiaHistorico(resumoCompleto = base.copy(ausencias = listOf(ausencia)))
     }
 
     /** Dia de férias (sem pontos). */
@@ -242,6 +254,8 @@ object HistoricoFixtures {
         bancoHorasHabilitado = true,
         diasHistorico = mes() + listOf(
             diaFeriadoComPontos(16), diaFerias(20), diaFerias(21), diaFaltaInjustificada(22), diaCompleto(23), diaCompleto(26),
+            diaComAusenciaEPontos(28, TipoAusencia.Falta.Injustificada),
+            diaComAusenciaEPontos(29, TipoAusencia.Ferias),
         ),
         saldosAcumuladosPorDia = SALDOS_ACUMULADOS + mapOf(
             LocalDate.of(2026, 10, 16) to -330,

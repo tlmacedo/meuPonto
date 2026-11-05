@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.junit4.createComposeRule
 import br.com.tlmacedo.meuponto.presentation.screen.history.CategoriaDia
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -24,8 +25,11 @@ class CalendarDiaContrasteTest {
             MeuPontoTheme(temaForcado = tema) {
                 CategoriaDia.entries.forEach { cat ->
                     val razao = razaoContraste(corTextoDaCategoria(cat), fundoTingidoDaCategoria(cat))
-                    println("CONTRASTE $tema/$cat=${"%.2f".format(razao)}")
+                    // Fundo da categoria vs célula neutra (surfaceContainerHigh): quão distinto é.
+                    val distincao = razaoContraste(fundoTingidoDaCategoria(cat), MaterialTheme.colorScheme.surfaceContainerHigh)
+                    println("CONTRASTE $tema/$cat texto=${"%.2f".format(razao)} fundoVsNeutra=${"%.2f".format(distincao)}")
                     assertTrue("$tema/$cat contraste $razao", razao >= CONTRASTE_MINIMO_TEXTO)
+                    assertTrue("$tema/$cat fundo pouco distinto $distincao", distincao >= 1.15f)
                 }
             }
         }

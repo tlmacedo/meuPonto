@@ -40,8 +40,14 @@ import br.com.tlmacedo.meuponto.presentation.theme.tabular
 /** Tamanho da linha do banco na célula (menor que o labelSmall para caber "(-12h05)"). */
 private val TAMANHO_BANCO_CELULA = 8.sp
 
-/** Opacidade da borda suave da célula quando o dia tem categoria (Histórico). */
-internal const val ALFA_BORDA_CATEGORIA = 0.55f
+/** Opacidade do fundo tingido da célula de categoria no Histórico (própria; Ausências usa ALFA_REALCE_ESPECIAL). */
+internal const val ALFA_TINT_CATEGORIA_HISTORICO = 0.45f
+
+/** Espessura da borda (cor cheia da categoria) da célula de categoria. */
+internal val ESPESSURA_BORDA_CATEGORIA = 2.dp
+
+/** Tamanho mínimo (piso) do rótulo do tipo na célula: "Feriado", "Férias", "Falta". */
+internal val TAMANHO_ROTULO_TIPO = 10.sp
 
 /**
  * Largura útil mínima para tentar mostrar o nome do feriado abaixo da sigla. A célula do telefone a 360dp
@@ -61,7 +67,7 @@ internal fun corDaCategoria(categoria: CategoriaDia): Color = when (categoria) {
 /** Fundo tingido da célula de categoria no Histórico (o mesmo que CalendarDay desenha). */
 @Composable
 internal fun fundoTingidoDaCategoria(categoria: CategoriaDia): Color =
-    corDaCategoria(categoria).copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
+    corDaCategoria(categoria).copy(alpha = ALFA_TINT_CATEGORIA_HISTORICO).compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
 
 /** Cor do TEXTO da categoria: a da categoria ajustada para contraste >= 4,5:1 sobre o fundo tingido. */
 @Composable
@@ -113,9 +119,38 @@ internal fun IconeFeriadoCelula(modifier: Modifier = Modifier) {
     )
 }
 
+/** Texto do tipo da categoria na célula. */
+internal fun rotuloDoTipoDaCategoria(categoria: CategoriaDia): String = when (categoria) {
+    CategoriaDia.FERIADO -> "Feriado"
+    CategoriaDia.FERIAS -> "Férias"
+    CategoriaDia.FALTA -> "Falta"
+}
+
 /**
- * Feriado sem pontos: bandeira + sigla do tipo e, só se couber inteiro, o nome curto abaixo
- * (o nome some antes da sigla; nunca é cortado).
+ * Rótulo do tipo ("Feriado", "Férias", "Falta") na linha de baixo da célula: 10sp, SemiBold, cor com contraste
+ * >= 4,5:1. Escala de fonte travada em 1.0 (a célula é densa: 10sp a 1.15x já não cabe nos ~38dp úteis);
+ * nunca quebra no meio da palavra e, se não couber, termina em reticências.
+ */
+@Composable
+internal fun RotuloTipoCategoria(categoria: CategoriaDia) {
+    val densidade = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(densidade.density, 1f)) {
+        Text(
+            text = rotuloDoTipoDaCategoria(categoria),
+            style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontSize = TAMANHO_ROTULO_TIPO),
+            fontWeight = FontWeight.SemiBold,
+            color = corTextoDaCategoria(categoria),
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/**
+ * Feriado sem pontos: bandeira, "Feriado" e a sigla do tipo ("Nac.") e, só se couber inteiro, o nome
+ * curto abaixo (o nome some antes da sigla; nunca é cortado).
  */
 @Composable
 private fun RotuloFeriado(infoDia: InfoDiaHistorico, permiteNome: Boolean) {
@@ -123,6 +158,7 @@ private fun RotuloFeriado(infoDia: InfoDiaHistorico, permiteNome: Boolean) {
     val feriado = infoDia.feriado
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         IconeFeriadoCelula()
+        RotuloTipoCategoria(CategoriaDia.FERIADO)
         RotuloDoDia(texto = siglaDoFeriado(feriado?.tipo), cor = cor)
         val nome = feriado?.nome
         if (permiteNome && nome != null) {
@@ -194,17 +230,19 @@ internal fun ConteudoDoDiaHistorico(
                 )
             }
             LinhaBancoDaCelula(linhaBanco)
+            // Dia com pontos e categoria: o tipo é a linha de baixo, depois de horas/saldo/banco.
+            if (categoria != null) RotuloTipoCategoria(categoria)
         }
 
         categoria == CategoriaDia.FERIADO -> RotuloFeriado(infoDia, permiteNomeFeriado)
 
         categoria != null -> {
             val ausencia = ausenciaDaCategoria(infoDia, categoria)
-            RotuloDoDia(
-                texto = ausencia?.let { rotuloCurtoAusencia(it) }
-                    ?: if (categoria == CategoriaDia.FERIAS) "Férias" else "Falta",
-                cor = corTextoDaCategoria(categoria)
-            )
+            RotuloTipoCategoria(categoria)
+            // Complemento curto (ex.: "just." da falta justificada) abaixo do tipo.
+            val complemento = ausencia?.let { rotuloCurtoAusencia(it) }
+                ?.removePrefix(rotuloDoTipoDaCategoria(categoria))?.trim().orEmpty()
+            if (complemento.isNotEmpty()) RotuloDoDia(texto = complemento, cor = corTextoDaCategoria(categoria))
         }
 
         infoDia.ausenciaPrincipal != null -> RotuloDoDia(

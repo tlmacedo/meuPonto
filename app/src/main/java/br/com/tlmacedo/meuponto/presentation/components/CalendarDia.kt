@@ -117,14 +117,14 @@ internal fun CalendarDay(
         mostrarConteudo && especial && highlightOnlySpecials ->
             corDoEspecial(infoDia!!).copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(cores.surfaceContainerHigh)
         categoria != null ->
-            corDaCategoria(categoria).copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(cores.surfaceContainerHigh)
+            fundoTingidoDaCategoria(categoria)
         mostrarConteudo && especial -> cores.surfaceContainerHighest
         fimDeSemana -> cores.surfaceContainerLow
         else -> cores.surfaceContainerHigh
     }
     val borda = when {
         hoje -> cores.primary
-        categoria != null && !esmaecido -> corDaCategoria(categoria).copy(alpha = ALFA_BORDA_CATEGORIA)
+        categoria != null && !esmaecido -> corDaCategoria(categoria)
         isCurrentMonth -> cores.outlineVariant
         else -> Color.Transparent
     }
@@ -171,7 +171,7 @@ internal fun CalendarDay(
                     .fillMaxSize()
                     .clip(forma)
                     .background(fundo)
-                    .border(if (hoje) 2.dp else 1.dp, borda, forma)
+                    .border(if (hoje) 2.dp else if (categoria != null && !esmaecido) ESPESSURA_BORDA_CATEGORIA else 1.dp, borda, forma)
                     .padding(horizontal = 3.dp, vertical = 3.dp)
                     .alpha(if (!isCurrentMonth) 0.3f else if (esmaecido) 0.38f else 1f),
                 verticalArrangement = Arrangement.spacedBy(1.dp)
