@@ -114,4 +114,20 @@ class HistoryCelulaCategoriaTest {
     @Test
     fun `acumulado zero e valor zero`() =
         assertEquals(LinhaBanco.Valor(0), linhaBancoDoDia(dia(comPontos = true), true, 0, 1f))
+
+    @Test
+    fun `ausencia do tipo feriado com ferias prevalece feriado`() = assertEquals(
+        CategoriaDia.FERIADO,
+        categoriaDoDia(dia(listOf(ausencia(TipoAusencia.Ferias), ausencia(TipoAusencia.Feriado.Oficial))))
+    )
+
+    @Test
+    fun `ferias entre varias ausencias e achada mesmo sem ser a principal`() {
+        val info = dia(listOf(ausencia(TipoAusencia.Falta.Justificada), ausencia(TipoAusencia.Ferias), ausencia(TipoAusencia.Atestado)))
+        assertEquals(CategoriaDia.FERIAS, categoriaDoDia(info))
+    }
+
+    @Test
+    fun `atestado com falta e falta`() =
+        assertEquals(CategoriaDia.FALTA, categoriaDoDia(dia(listOf(ausencia(TipoAusencia.Atestado), ausencia(TipoAusencia.Falta.Injustificada)))))
 }

@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,7 +43,11 @@ private val TAMANHO_BANCO_CELULA = 8.sp
 /** Opacidade da borda suave da célula quando o dia tem categoria (Histórico). */
 internal const val ALFA_BORDA_CATEGORIA = 0.55f
 
-/** Largura útil mínima para tentar mostrar o nome do feriado abaixo da sigla. */
+/**
+ * Largura útil mínima para tentar mostrar o nome do feriado abaixo da sigla. A célula do telefone a 360dp
+ * tem ~38dp úteis, então o nome nunca aparece no telefone (fica bandeira + sigla); em telas largas só
+ * aparece se o nome inteiro couber ("Nossa Senhora Aparecida" não cabe nem no tablet).
+ */
 private val LARGURA_MINIMA_NOME_FERIADO = 56.dp
 
 /** Cor da categoria do dia: feriado roxo, férias turquesa, falta âmbar (nunca verde/vermelho). */
@@ -48,6 +56,22 @@ internal fun corDaCategoria(categoria: CategoriaDia): Color = when (categoria) {
     CategoriaDia.FERIADO -> MaterialTheme.appColors.purple
     CategoriaDia.FERIAS -> MaterialTheme.appColors.teal
     CategoriaDia.FALTA -> MaterialTheme.appColors.warning
+}
+
+/** Fundo tingido da célula de categoria no Histórico (o mesmo que CalendarDay desenha). */
+@Composable
+internal fun fundoTingidoDaCategoria(categoria: CategoriaDia): Color =
+    corDaCategoria(categoria).copy(alpha = ALFA_REALCE_ESPECIAL).compositeOver(MaterialTheme.colorScheme.surfaceContainerHigh)
+
+/** Cor do TEXTO da categoria: a da categoria ajustada para contraste >= 4,5:1 sobre o fundo tingido. */
+@Composable
+internal fun corTextoDaCategoria(categoria: CategoriaDia): Color =
+    corTextoLegivel(corDaCategoria(categoria), fundoTingidoDaCategoria(categoria), MaterialTheme.colorScheme.onSurface)
+
+/** Texto do banco: parênteses até 99h59; acima disso sem parênteses (7 caracteres), para nunca cortar. */
+internal fun textoBancoDaCelula(minutos: Int): String {
+    val formatado = formatarBancoMinutos(minutos)
+    return if (kotlin.math.abs(minutos) / 60 > 99) formatado else "($formatado)"
 }
 
 /** Valor do banco no formato do saldo do dia ("+3h50", "-0h45"), sem parênteses. */
@@ -61,17 +85,21 @@ internal fun LinhaBancoDaCelula(linha: LinhaBanco) {
     val (texto, cor) = when (linha) {
         LinhaBanco.Oculta -> return
         LinhaBanco.Indisponivel -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
-        is LinhaBanco.Valor -> "(${formatarBancoMinutos(linha.minutos)})" to saldoColor(linha.minutos)
+        is LinhaBanco.Valor -> textoBancoDaCelula(linha.minutos) to saldoColor(linha.minutos)
     }
-    Text(
-        text = texto,
-        // Sem espaçamento entre letras e em tamanho menor: o pior caso "(-12h05)" precisa caber nos ~38dp
-        // úteis da célula a 360dp com a escala interna já limitada (a visibilidade é decidida só pela fonte).
-        style = MaterialTheme.typography.labelSmall.tabular().copy(letterSpacing = 0.sp, fontSize = TAMANHO_BANCO_CELULA),
-        color = cor,
-        maxLines = 1,
-        softWrap = false
-    )
+    // Piso de escala 1.0 só nesta linha: com fonte reduzida pelo usuário, 8sp x 0,8 ficaria ilegível.
+    val densidade = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(densidade.density, densidade.fontScale.coerceAtLeast(1f))) {
+        Text(
+            text = texto,
+            // Sem espaçamento entre letras e em tamanho menor: o pior caso "(-12h05)" precisa caber nos ~38dp
+            // úteis da célula a 360dp com a escala interna já limitada (a visibilidade é decidida só pela fonte).
+            style = MaterialTheme.typography.labelSmall.tabular().copy(letterSpacing = 0.sp, fontSize = TAMANHO_BANCO_CELULA),
+            color = cor,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
 }
 
 /** Ícone de bandeira do feriado, na cor da categoria. */
@@ -91,7 +119,7 @@ internal fun IconeFeriadoCelula(modifier: Modifier = Modifier) {
  */
 @Composable
 private fun RotuloFeriado(infoDia: InfoDiaHistorico, permiteNome: Boolean) {
-    val cor = corDaCategoria(CategoriaDia.FERIADO)
+    val cor = corTextoDaCategoria(CategoriaDia.FERIADO)
     val feriado = infoDia.feriado
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         IconeFeriadoCelula()
@@ -175,7 +203,7 @@ internal fun ConteudoDoDiaHistorico(
             RotuloDoDia(
                 texto = ausencia?.let { rotuloCurtoAusencia(it) }
                     ?: if (categoria == CategoriaDia.FERIAS) "Férias" else "Falta",
-                cor = corDaCategoria(categoria)
+                cor = corTextoDaCategoria(categoria)
             )
         }
 
