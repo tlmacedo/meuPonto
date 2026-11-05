@@ -6,7 +6,11 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 /** Categoria visual da célula do dia no Histórico (precedência: Feriado > Férias > Falta). */
 enum class CategoriaDia { FERIADO, FERIAS, FALTA }
 
-/** Escala de fonte acima da qual a linha do banco de horas some da célula. */
+/**
+ * Escala de fonte acima da qual a linha do banco de horas some da célula, igual para todas as células.
+ * A célula limita a escala interna a 1.15 e a linha do banco (8sp) comporta o pior caso "(-12h05)" nessa
+ * escala a 360dp (conferido nas capturas calendario_telefone e calendario_fonte1_3); por isso o limite é 1.3.
+ */
 const val FONT_SCALE_ESCONDE_BANCO = 1.3f
 
 /**

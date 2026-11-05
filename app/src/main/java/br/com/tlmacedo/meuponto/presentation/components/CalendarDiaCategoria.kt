@@ -33,6 +33,9 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 
+/** Tamanho da linha do banco na célula (menor que o labelSmall para caber "(-12h05)"). */
+private val TAMANHO_BANCO_CELULA = 8.sp
+
 /** Opacidade da borda suave da célula quando o dia tem categoria (Histórico). */
 internal const val ALFA_BORDA_CATEGORIA = 0.55f
 
@@ -60,19 +63,14 @@ internal fun LinhaBancoDaCelula(linha: LinhaBanco) {
         LinhaBanco.Indisponivel -> "—" to MaterialTheme.colorScheme.onSurfaceVariant
         is LinhaBanco.Valor -> "(${formatarBancoMinutos(linha.minutos)})" to saldoColor(linha.minutos)
     }
-    // null = medindo (invisível); true = cabe; false = estouraria a célula: a linha some (nunca é cortada).
-    var cabe by remember(texto) { mutableStateOf<Boolean?>(null) }
-    if (cabe == false) return
     Text(
         text = texto,
-        // Sem espaçamento entre letras e 10sp: "(+1h30)" precisa caber nos ~38dp úteis da célula a 360dp.
-        style = MaterialTheme.typography.labelSmall.tabular().copy(letterSpacing = 0.sp, fontSize = 10.sp),
+        // Sem espaçamento entre letras e em tamanho menor: o pior caso "(-12h05)" precisa caber nos ~38dp
+        // úteis da célula a 360dp com a escala interna já limitada (a visibilidade é decidida só pela fonte).
+        style = MaterialTheme.typography.labelSmall.tabular().copy(letterSpacing = 0.sp, fontSize = TAMANHO_BANCO_CELULA),
         color = cor,
         maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Clip,
-        onTextLayout = { cabe = !it.hasVisualOverflow },
-        modifier = Modifier.alpha(if (cabe == null) 0f else 1f)
+        softWrap = false
     )
 }
 

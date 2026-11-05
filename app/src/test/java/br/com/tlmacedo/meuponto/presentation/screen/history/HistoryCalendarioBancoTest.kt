@@ -50,12 +50,16 @@ class HistoryCalendarioBancoTest {
                             diasHistorico = listOf(info),
                             bancoHabilitado = habilitado,
                             bancoAcumuladoDe = { 90 },
+                            // Célula larga: a ausência do banco nos testes negativos não vem de falta de espaço.
+                            proporcaoCelula = 1.25f,
                             modifier = Modifier.fillMaxWidth()
                         )
                     } else {
                         CalendarView(
                             yearMonth = YearMonth.of(2026, 10),
                             diasHistorico = listOf(info),
+                            // Célula larga: a ausência do banco nos testes negativos não vem de falta de espaço.
+                            proporcaoCelula = 1.25f,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }

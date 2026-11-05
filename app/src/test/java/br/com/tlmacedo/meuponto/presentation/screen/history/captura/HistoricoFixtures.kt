@@ -241,9 +241,14 @@ object HistoricoFixtures {
         visualizacaoCalendario = true,
         bancoHorasHabilitado = true,
         diasHistorico = mes() + listOf(
-            diaFeriadoComPontos(16), diaFerias(20), diaFerias(21), diaFaltaInjustificada(22),
+            diaFeriadoComPontos(16), diaFerias(20), diaFerias(21), diaFaltaInjustificada(22), diaCompleto(23), diaCompleto(26),
         ),
-        saldosAcumuladosPorDia = SALDOS_ACUMULADOS + (LocalDate.of(2026, 10, 16) to -330),
+        saldosAcumuladosPorDia = SALDOS_ACUMULADOS + mapOf(
+            LocalDate.of(2026, 10, 16) to -330,
+            // Pior caso de largura da 3ª linha: "(-12h05)" e "(+12h05)".
+            LocalDate.of(2026, 10, 23) to -725,
+            LocalDate.of(2026, 10, 26) to 725,
+        ),
     )
 
     fun lista() = base().copy(visualizacaoCalendario = false)

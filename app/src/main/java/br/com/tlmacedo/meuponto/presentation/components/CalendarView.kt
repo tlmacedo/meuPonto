@@ -66,7 +66,7 @@ fun CalendarView(
     rotuloAcao: String = "Abrir dia",
     /** Dias indexados por data; quem desenha vários meses passa o mesmo mapa para não refazê-lo por mês. */
     diasPorData: Map<LocalDate, InfoDiaHistorico>? = null,
-    /** Largura/altura de cada célula: 0.8 no telefone; mais larga em telas grandes. */
+    /** Largura/altura de cada célula: 0.8 por padrão (Ausências); o Histórico no telefone usa 0.68 (3 linhas) e telas grandes, mais larga. */
     proporcaoCelula: Float = 0.8f,
     /** Banco de horas habilitado no emprego: liga a 3ª linha (banco acumulado) das células do Histórico. */
     bancoHabilitado: Boolean = false,
