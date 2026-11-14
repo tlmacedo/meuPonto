@@ -35,6 +35,7 @@ internal class HomeDespachanteDeAcoes(
     fun tratar(action: HomeAction) {
         when (action) {
             is HomeAction.RecarregarConfiguracaoEmprego -> carga.recarregarConfiguracaoEmprego()
+            is HomeAction.RetornouAoPrimeiroPlano -> navegacaoData.aoRetornarAoPrimeiroPlano(action.instanteSaidaMs)
             is HomeAction.RegistrarPontoAgora -> registroPonto.abrirRegistrarPontoModal(
                 LocalDateTime.of(
                     _uiState.value.dataSelecionada,

@@ -43,6 +43,22 @@ internal class HomeNavegacaoPorData(
         selecionarData(LocalDate.now())
     }
 
+    /**
+     * Reabertura do app (CHM-20261113-B0A07551): volta para hoje se ficou fora de vista pelo tempo
+     * mínimo definido em [HomeRetornoAoDiaAtual]. Registra no log o esperado e o recebido.
+     */
+    internal fun aoRetornarAoPrimeiroPlano(instanteSaidaMs: Long?) {
+        val selecionada = _uiState.value.dataSelecionada
+        val hoje = LocalDate.now()
+        val agoraMs = System.currentTimeMillis()
+        val resetar = HomeRetornoAoDiaAtual.deveVoltarParaHoje(selecionada, hoje, instanteSaidaMs, agoraMs)
+        Timber.i(
+            "evento=home_retorno_primeiro_plano selecionada=%s hoje=%s foraMs=%s limiteMs=%d resetar=%s",
+            selecionada, hoje, instanteSaidaMs?.let { agoraMs - it }, HomeRetornoAoDiaAtual.LIMITE_SEGUNDO_PLANO_MS, resetar
+        )
+        if (resetar) irParaHoje()
+    }
+
     internal fun selecionarData(data: LocalDate) {
         // Fechar modais ao trocar de data
         if (_uiState.value.temModalAberto) {

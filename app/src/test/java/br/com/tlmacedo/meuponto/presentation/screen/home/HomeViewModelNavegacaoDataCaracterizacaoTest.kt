@@ -107,4 +107,26 @@ class HomeViewModelNavegacaoDataCaracterizacaoTest {
             semEmprego.encerrar()
         }
     }
+
+    @Test
+    fun `retornar ao primeiro plano apos tempo suficiente volta para hoje`() {
+        fixture.iniciar()
+        fixture.agir(HomeAction.SelecionarData(hoje.minusDays(1)))
+
+        val saiuHaMuito = System.currentTimeMillis() - HomeRetornoAoDiaAtual.LIMITE_SEGUNDO_PLANO_MS - 1_000
+        fixture.agir(HomeAction.RetornouAoPrimeiroPlano(saiuHaMuito))
+
+        assertEquals(hoje, fixture.estado.dataSelecionada)
+    }
+
+    @Test
+    fun `retornar ao primeiro plano rapidamente mantem o dia selecionado`() {
+        fixture.iniciar()
+        val alvo = hoje.minusDays(1)
+        fixture.agir(HomeAction.SelecionarData(alvo))
+
+        fixture.agir(HomeAction.RetornouAoPrimeiroPlano(System.currentTimeMillis() - 5_000))
+
+        assertEquals(alvo, fixture.estado.dataSelecionada)
+    }
 }

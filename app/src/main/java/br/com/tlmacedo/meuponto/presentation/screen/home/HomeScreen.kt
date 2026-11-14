@@ -237,6 +237,8 @@ fun HomeScreen(
     LaunchedEffect(lifecycleOwner.lifecycle) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             viewModel.onAction(HomeAction.RecarregarConfiguracaoEmprego)
+            // Consome a marca de saída: só a primeira retomada após o app ir ao segundo plano pode resetar a data.
+            viewModel.onAction(HomeAction.RetornouAoPrimeiroPlano(HomeMarcadorSegundoPlano.consumirSaida()))
         }
     }
 
