@@ -34,7 +34,11 @@ internal class HomeDespachanteDeAcoes(
 ) {
     fun tratar(action: HomeAction) {
         when (action) {
-            is HomeAction.RecarregarConfiguracaoEmprego -> carga.recarregarConfiguracaoEmprego()
+            is HomeAction.RecarregarConfiguracaoEmprego -> {
+                carga.recarregarConfiguracaoEmprego()
+                // Toda retomada da Home passa aqui; a marca é consumida uma única vez (CHM-20261113-B0A07551).
+                navegacaoData.aoRetornarAoPrimeiroPlano(HomeMarcadorSegundoPlano.consumirSaida())
+            }
             is HomeAction.RetornouAoPrimeiroPlano -> navegacaoData.aoRetornarAoPrimeiroPlano(action.instanteSaidaMs)
             is HomeAction.RegistrarPontoAgora -> registroPonto.abrirRegistrarPontoModal(
                 LocalDateTime.of(

@@ -45,4 +45,15 @@ class HomeRetornoAoDiaAtualTest {
         assertEquals(42L, HomeMarcadorSegundoPlano.consumirSaida())
         assertNull(HomeMarcadorSegundoPlano.consumirSaida())
     }
+
+    @Test
+    fun `selecao explicita depois da saida nao e desfeita pela marca antiga`() {
+        // Deep link/toque no Histórico escolheu o dia em 500 ms, depois da saída em 0 ms.
+        assertFalse(HomeRetornoAoDiaAtual.deveVoltarParaHoje(ontem, hoje, 0L, limite * 2, ultimaSelecaoMs = 500L))
+    }
+
+    @Test
+    fun `selecao anterior a saida nao impede o reset`() {
+        assertTrue(HomeRetornoAoDiaAtual.deveVoltarParaHoje(ontem, hoje, 1_000L, limite + 1_000L, ultimaSelecaoMs = 500L))
+    }
 }

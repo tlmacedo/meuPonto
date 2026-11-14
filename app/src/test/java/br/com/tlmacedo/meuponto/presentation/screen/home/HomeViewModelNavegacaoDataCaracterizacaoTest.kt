@@ -109,14 +109,16 @@ class HomeViewModelNavegacaoDataCaracterizacaoTest {
     }
 
     @Test
-    fun `retornar ao primeiro plano apos tempo suficiente volta para hoje`() {
+    fun `marca de saida antiga nao desfaz data escolhida depois da saida`() {
         fixture.iniciar()
-        fixture.agir(HomeAction.SelecionarData(hoje.minusDays(1)))
+        // Deep link/toque no Histórico escolhe o dia agora; a saída registrada é bem anterior.
+        val alvo = hoje.minusDays(1)
+        fixture.agir(HomeAction.SelecionarData(alvo))
 
         val saiuHaMuito = System.currentTimeMillis() - HomeRetornoAoDiaAtual.LIMITE_SEGUNDO_PLANO_MS - 1_000
         fixture.agir(HomeAction.RetornouAoPrimeiroPlano(saiuHaMuito))
 
-        assertEquals(hoje, fixture.estado.dataSelecionada)
+        assertEquals(alvo, fixture.estado.dataSelecionada)
     }
 
     @Test

@@ -194,7 +194,8 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         super.onStop()
         // CHM-20261113-B0A07551: marca a saída de vista para a Home decidir, ao voltar, se reseta para hoje.
-        HomeMarcadorSegundoPlano.registrarSaida()
+        // Rotação/mudança de configuração recria a Activity sem o app ter ido ao segundo plano.
+        if (!isChangingConfigurations) HomeMarcadorSegundoPlano.registrarSaida()
     }
 
     override fun onNewIntent(intent: Intent) {

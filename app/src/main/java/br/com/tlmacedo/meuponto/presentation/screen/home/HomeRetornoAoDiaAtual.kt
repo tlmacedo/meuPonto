@@ -20,6 +20,7 @@ internal object HomeRetornoAoDiaAtual {
     /**
      * Decide se a Home deve voltar para [hoje].
      *
+     * @param ultimaSelecaoMs momento da última seleção explícita de data (-1 se nunca houve).
      * @param instanteSaidaMs momento em que o app saiu de vista, ou null se não houve saída
      *   (início a frio ou navegação interna entre telas): nesse caso nunca reseta.
      */
@@ -28,9 +29,13 @@ internal object HomeRetornoAoDiaAtual {
         hoje: LocalDate,
         instanteSaidaMs: Long?,
         agoraMs: Long,
+        ultimaSelecaoMs: Long = -1L,
         limiteMs: Long = LIMITE_SEGUNDO_PLANO_MS
     ): Boolean {
         if (instanteSaidaMs == null || dataSelecionada == hoje) return false
+        // Data escolhida depois da saída (ex.: toque num dia do Histórico, deep link) tem prioridade:
+        // a marca é antiga e não deve desfazer uma seleção explícita.
+        if (ultimaSelecaoMs >= instanteSaidaMs) return false
         return agoraMs - instanteSaidaMs >= limiteMs
     }
 }
