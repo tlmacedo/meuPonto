@@ -27,6 +27,7 @@ import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
+import br.com.tlmacedo.meuponto.presentation.screen.home.HomeMarcadorSegundoPlano
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
@@ -188,6 +189,13 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // CHM-20261113-B0A07551: marca a saída de vista para a Home decidir, ao voltar, se reseta para hoje.
+        // Rotação/mudança de configuração recria a Activity sem o app ter ido ao segundo plano.
+        if (!isChangingConfigurations) HomeMarcadorSegundoPlano.registrarSaida()
     }
 
     override fun onNewIntent(intent: Intent) {

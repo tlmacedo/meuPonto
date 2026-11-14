@@ -231,6 +231,9 @@ sealed interface HomeAction {
     data object FecharMenuEmprego : HomeAction
     data object RecarregarConfiguracaoEmprego : HomeAction
 
+    /** Home voltou a ficar visível; [instanteSaidaMs] é o momento em que o app saiu de vista (null = não saiu). */
+    data class RetornouAoPrimeiroPlano(val instanteSaidaMs: Long?) : HomeAction
+
     // ══════════════════════════════════════════════════════════════════════
     // AÇÕES DE NAVEGAÇÃO
     // ══════════════════════════════════════════════════════════════════════

@@ -25,6 +25,9 @@ internal class HomeNavegacaoPorData(
 ) {
     private var pontoIdPendenteDestaque by compartilhado::pontoIdPendenteDestaque
 
+    /** Momento da última seleção de data; impede que uma marca de saída antiga desfaça a escolha do usuário. */
+    private var ultimaSelecaoMs: Long = -1L
+
     internal fun navegarDiaAnterior() {
         val novaData = _uiState.value.dataSelecionada.minusDays(1)
         if (_uiState.value.podeNavegarAnterior) {
@@ -43,7 +46,24 @@ internal class HomeNavegacaoPorData(
         selecionarData(LocalDate.now())
     }
 
+    /**
+     * Reabertura do app (CHM-20261113-B0A07551): volta para hoje se ficou fora de vista pelo tempo
+     * mínimo definido em [HomeRetornoAoDiaAtual]. Registra no log o esperado e o recebido.
+     */
+    internal fun aoRetornarAoPrimeiroPlano(instanteSaidaMs: Long?) {
+        val selecionada = _uiState.value.dataSelecionada
+        val hoje = LocalDate.now()
+        val agoraMs = System.currentTimeMillis()
+        val resetar = HomeRetornoAoDiaAtual.deveVoltarParaHoje(selecionada, hoje, instanteSaidaMs, agoraMs, ultimaSelecaoMs)
+        Timber.i(
+            "evento=home_retorno_primeiro_plano selecionada=%s hoje=%s foraMs=%s limiteMs=%d resetar=%s",
+            selecionada, hoje, instanteSaidaMs?.let { agoraMs - it }, HomeRetornoAoDiaAtual.LIMITE_SEGUNDO_PLANO_MS, resetar
+        )
+        if (resetar) irParaHoje()
+    }
+
     internal fun selecionarData(data: LocalDate) {
+        ultimaSelecaoMs = System.currentTimeMillis()
         // Fechar modais ao trocar de data
         if (_uiState.value.temModalAberto) {
             _uiState.update {
