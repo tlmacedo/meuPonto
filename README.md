@@ -14,7 +14,7 @@
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 [![Licença](https://img.shields.io/badge/Licença-Proprietário-red?style=flat-square)](LICENSE)
-[![Versão](https://img.shields.io/badge/Versão-1.2.38-blue?style=flat-square)](#)
+[![Versão](https://img.shields.io/badge/Versão-1.2.39-blue?style=flat-square)](#)
 [![CI](https://github.com/tlmacedo/meuponto/actions/workflows/ci.yml/badge.svg)](https://github.com/tlmacedo/meuponto/actions/workflows/ci.yml)
 
 <br/>
