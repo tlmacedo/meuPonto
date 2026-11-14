@@ -656,12 +656,12 @@ data class HomeUiState(
      *
      * Regra:
      * - precisa haver contexto de intervalo aberto para card
-     * - menos de 4 pontos no dia
+     * - no máximo 6 pontos no dia (até o 3º intervalo; CHM-20261112-63510416: com `< 4` o 2º intervalo ficava sem contador)
      * - horas trabalhadas no dia menores que 6h
      */
     val deveExibirCardIntervaloAberto: Boolean
         get() = dataHoraInicioIntervaloParaCard != null &&
-                pontosHoje.size < 4 &&
+                pontosHoje.size <= 6 &&
                 horasTrabalhadasDiaVisualMinutos < 360
 
     val intervaloAberto: IntervaloPonto?

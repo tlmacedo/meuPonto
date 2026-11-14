@@ -312,4 +312,57 @@ class HomeUiStateIntervaloCardTest {
 
         assertNull("4 pontos, saldo positivo: não deve exibir contador", resultado)
     }
+
+    // ─── Cenário 9: gate de quantidade de pontos (CHM-20261112-63510416) ──────
+
+    /** Pontos do chamado: 07:56-08:52 e 11:16-12:39, vistos às 13:08 (almoço em andamento). */
+    private fun pontosDoChamado() = listOf(
+        ponto(LocalTime.of(7, 56)),
+        ponto(LocalTime.of(8, 52)),
+        ponto(LocalTime.of(11, 16)),
+        ponto(LocalTime.of(12, 39))
+    )
+
+    @Test
+    fun `card exibido no segundo intervalo com 4 pontos - chamado 63510416`() {
+        // Trabalhado 2h19 (139 min), carga 8h12 (492) → saldo -5h53, intervalo de 29 min.
+        // Antes do fix, pontosHoje.size < 4 escondia o card e o contador sumia.
+        val estado = state(pontosDoChamado(), cargaMinutos = 492, horaAtual = LocalTime.of(13, 8))
+
+        assertNotNull("O contador deve existir (4 pontos, saldo negativo)", estado.dataHoraInicioIntervaloParaCard)
+        assert(estado.deveExibirCardIntervaloAberto) {
+            "Com 4 pontos, <6h trabalhadas e saldo negativo o card deve ser exibido"
+        }
+    }
+
+    @Test
+    fun `card exibido no terceiro intervalo com 6 pontos`() {
+        val pontos = pontosDoChamado() + listOf(ponto(LocalTime.of(13, 10)), ponto(LocalTime.of(13, 40)))
+        val estado = state(pontos, cargaMinutos = 600, horaAtual = LocalTime.of(14, 0))
+
+        assert(estado.deveExibirCardIntervaloAberto) { "6 pontos ainda devem exibir o card" }
+    }
+
+    @Test
+    fun `card oculto com 8 pontos`() {
+        val pontos = pontosDoChamado() + listOf(
+            ponto(LocalTime.of(13, 10)), ponto(LocalTime.of(13, 40)),
+            ponto(LocalTime.of(13, 45)), ponto(LocalTime.of(14, 0))
+        )
+        val estado = state(pontos, cargaMinutos = 900, horaAtual = LocalTime.of(14, 10))
+
+        assert(!estado.deveExibirCardIntervaloAberto) { "Acima de 6 pontos o card fica oculto" }
+    }
+
+    @Test
+    fun `card oculto com 6h ou mais trabalhadas mesmo com 4 pontos`() {
+        // 07:00-11:00 (4h) + 12:00-14:30 (2h30) = 6h30 → regra das 6h esconde o card.
+        val pontos = listOf(
+            ponto(LocalTime.of(7, 0)), ponto(LocalTime.of(11, 0)),
+            ponto(LocalTime.of(12, 0)), ponto(LocalTime.of(14, 30))
+        )
+        val estado = state(pontos, cargaMinutos = 600, horaAtual = LocalTime.of(14, 40))
+
+        assert(!estado.deveExibirCardIntervaloAberto) { "6h30 trabalhadas: card oculto" }
+    }
 }
