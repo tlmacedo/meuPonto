@@ -28,7 +28,13 @@ class CompartilharDiaViewModel @Inject constructor(
     val opcoes: StateFlow<OpcoesCompartilhamentoDia?> = _opcoes
 
     init {
-        viewModelScope.launch { _opcoes.value = preferencias.obterOpcoesCompartilhamentoDia() }
+        viewModelScope.launch {
+            // Falha de leitura do DataStore não pode derrubar o app nem deixar a folha sem abrir:
+            // cai nas opções padrão e registra o motivo (revisão final do CHM-20261110-DED31C20).
+            _opcoes.value = runCatching { preferencias.obterOpcoesCompartilhamentoDia() }
+                .onFailure { Timber.e(it, "evento=compartilhar_dia_ler_opcoes_falha usando_padrao=true") }
+                .getOrElse { OpcoesCompartilhamentoDia() }
+        }
     }
 
     fun alterar(novas: OpcoesCompartilhamentoDia) {
