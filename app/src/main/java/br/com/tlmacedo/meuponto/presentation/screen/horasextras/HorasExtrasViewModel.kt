@@ -2,6 +2,10 @@ package br.com.tlmacedo.meuponto.presentation.screen.horasextras
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.PeriodoRH
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.banco.periodoDoCicloBanco
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.DiaComHoraExtra
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ListarDiasComHoraExtraUseCase
@@ -15,20 +19,30 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import timber.log.Timber
+import java.time.Clock
 import java.time.LocalDate
+import java.time.YearMonth
 import javax.inject.Inject
+
+/** Origem das datas De/Até: atalhos calculados pelo app ou escolha manual do usuário. */
+enum class PeriodoHorasExtras { MES_RH, CICLO_BANCO, PERSONALIZADO }
 
 data class HorasExtrasUiState(
     val isLoading: Boolean = false,
     val dataInicio: LocalDate? = null,
     val dataFim: LocalDate? = null,
     val dias: List<DiaComHoraExtra> = emptyList(),
+    val periodoSelecionado: PeriodoHorasExtras = PeriodoHorasExtras.PERSONALIZADO,
+    // Só é true quando o banco está ativo e existe data de início do ciclo atual.
+    val cicloBancoDisponivel: Boolean = false,
     val mensagemErro: String? = null
 )
 
 sealed interface HorasExtrasAction {
     data class AlterarDataInicio(val data: LocalDate) : HorasExtrasAction
     data class AlterarDataFim(val data: LocalDate) : HorasExtrasAction
+    data class SelecionarPeriodo(val periodo: PeriodoHorasExtras) : HorasExtrasAction
 }
 
 sealed interface HorasExtrasEvent {
@@ -38,7 +52,9 @@ sealed interface HorasExtrasEvent {
 @HiltViewModel
 class HorasExtrasViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
-    private val listarDiasComHoraExtraUseCase: ListarDiasComHoraExtraUseCase
+    private val listarDiasComHoraExtraUseCase: ListarDiasComHoraExtraUseCase,
+    private val versaoJornadaRepository: VersaoJornadaRepository,
+    private val clock: Clock
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HorasExtrasUiState())
@@ -50,18 +66,85 @@ class HorasExtrasViewModel @Inject constructor(
     // Referência à busca em andamento, para cancelar buscas antigas quando uma nova é iniciada.
     private var buscaJob: Job? = null
 
+    // Versão de jornada vigente hoje; null quando o emprego ainda não tem versão cadastrada.
+    private var versaoVigente: VersaoJornada? = null
+    private val hoje: LocalDate get() = LocalDate.now(clock)
+
+    init {
+        carregarPeriodoPadrao()
+    }
+
     fun onAction(action: HorasExtrasAction) {
         when (action) {
             is HorasExtrasAction.AlterarDataInicio -> {
-                _uiState.update { it.copy(dataInicio = action.data) }
+                // Edição manual desmarca o atalho: o período deixa de ser o calculado pelo app.
+                _uiState.update { it.copy(dataInicio = action.data, periodoSelecionado = PeriodoHorasExtras.PERSONALIZADO) }
                 buscarSePeriodoCompleto()
             }
 
             is HorasExtrasAction.AlterarDataFim -> {
-                _uiState.update { it.copy(dataFim = action.data) }
+                _uiState.update { it.copy(dataFim = action.data, periodoSelecionado = PeriodoHorasExtras.PERSONALIZADO) }
                 buscarSePeriodoCompleto()
             }
+
+            is HorasExtrasAction.SelecionarPeriodo -> aplicarPeriodo(action.periodo)
         }
+    }
+
+    /**
+     * Abre a tela já no mês vigente do RH (regra do chamado CHM-20261110-41305769).
+     * Sem versão de jornada cai no mês civil; sem emprego, a tela fica sem datas.
+     */
+    private fun carregarPeriodoPadrao() {
+        viewModelScope.launch {
+            when (val resultado = obterEmpregoAtivoUseCase()) {
+                is ObterEmpregoAtivoUseCase.Resultado.Sucesso -> {
+                    versaoVigente = versaoJornadaRepository.buscarPorEmpregoEData(resultado.emprego.id, hoje)
+                    val cicloDisponivel = versaoVigente?.let { periodoDoCicloBanco(hoje, it) } != null
+                    _uiState.update { it.copy(cicloBancoDisponivel = cicloDisponivel) }
+                    Timber.d(
+                        "HorasExtras: período padrão emprego=%d versao=%s cicloBancoDisponivel=%s",
+                        resultado.emprego.id, versaoVigente?.id, cicloDisponivel
+                    )
+                    aplicarPeriodo(PeriodoHorasExtras.MES_RH)
+                }
+
+                is ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado ->
+                    Timber.w("HorasExtras: sem emprego cadastrado; tela abre sem datas")
+
+                is ObterEmpregoAtivoUseCase.Resultado.Erro -> {
+                    Timber.w("HorasExtras: erro ao obter emprego: %s", resultado.mensagem)
+                    _eventos.emit(HorasExtrasEvent.MostrarMensagem(resultado.mensagem))
+                }
+            }
+        }
+    }
+
+    /** Preenche De/Até com o período calculado e refaz a busca. PERSONALIZADO não é um atalho. */
+    private fun aplicarPeriodo(periodo: PeriodoHorasExtras) {
+        val versao = versaoVigente
+        val intervalo: Pair<LocalDate, LocalDate>? = when (periodo) {
+            PeriodoHorasExtras.MES_RH -> if (versao != null) {
+                PeriodoRH.criarPara(hoje, versao.diaInicioFechamentoRH).let { it.dataInicio to it.dataFim }
+            } else {
+                // Sem versão não há dia de fechamento: usa o mês civil.
+                YearMonth.from(hoje).let { it.atDay(1) to it.atEndOfMonth() }
+            }
+
+            PeriodoHorasExtras.CICLO_BANCO ->
+                versao?.let { periodoDoCicloBanco(hoje, it) }?.let { it.dataInicio to it.dataFim }
+
+            PeriodoHorasExtras.PERSONALIZADO -> null
+        }
+        if (intervalo == null) {
+            Timber.w("HorasExtras: período %s indisponível; mantendo datas atuais", periodo)
+            return
+        }
+        Timber.d("HorasExtras: período %s aplicado %s a %s", periodo, intervalo.first, intervalo.second)
+        _uiState.update {
+            it.copy(dataInicio = intervalo.first, dataFim = intervalo.second, periodoSelecionado = periodo)
+        }
+        buscarSePeriodoCompleto()
     }
 
     private fun buscarSePeriodoCompleto() {
