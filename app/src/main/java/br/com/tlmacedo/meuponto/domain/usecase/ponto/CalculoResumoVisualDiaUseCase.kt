@@ -12,6 +12,10 @@ import java.time.LocalTime
  * Cálculo "visual" do resumo do dia: trabalhado, saldo e banco de horas
  * projetados em tempo real quando há um turno aberto (entrada sem saída).
  *
+ * O "Trabalhado" vem de [horasTrabalhadasPorIntervalosMinutos] (mesma fonte dos
+ * cards de turno); a versão por pontos é só fallback enquanto o resumo completo
+ * não carregou (CHM-20261114-6DC1A4B5).
+ *
  * Extraído de HomeUiState (CHM-20260728-67A880BB) para ser a fonte única de
  * verdade entre a HomeScreen (que chama passando o relógio do próprio state,
  * atualizado a cada segundo) e o WidgetUpdateWorker (que chama passando
@@ -33,14 +37,15 @@ object CalculoResumoVisualDiaUseCase {
         dataReferencia == hoje && quantidadePontos % 2 != 0
 
     /**
-     * Total trabalhado visual a partir dos [IntervaloPonto] do dia (fonte única).
+     * Total trabalhado visual a partir dos [IntervaloPonto] do dia (mesma fonte dos cards).
      *
      * CHM-20261114-6DC1A4B5: a versão por pontos usa a hora considerada GRAVADA,
      * que pode estar desatualizada (tolerância de volta do almoço não persistida),
      * enquanto os cards de turno usam [IntervaloPonto.duracaoTurnoMinutos], que
      * deriva a tolerância na hora. Somar os mesmos intervalos garante que o
      * "Trabalhado" seja sempre a soma dos cards, inclusive em turnos que cruzam a
-     * meia-noite (a duração é entre instantes reais, não entre horas do relógio).
+     * meia-noite (a duração é entre instantes completos, data + hora considerada,
+     * e não entre horas do relógio).
      *
      * Turno aberto só é projetado quando [dataReferencia] é hoje, como na versão
      * por pontos.
@@ -71,6 +76,10 @@ object CalculoResumoVisualDiaUseCase {
     /**
      * Total trabalhado visual: soma os turnos completos do dia e, se houver
      * turno aberto em hoje, projeta o tempo corrido até [agora].
+     *
+     * Usa a hora considerada GRAVADA, que pode estar defasada (tolerância não
+     * persistida). Preferir [horasTrabalhadasPorIntervalosMinutos]; esta versão
+     * é só fallback.
      */
     fun horasTrabalhadasVisualMinutos(
         pontos: List<Ponto>,

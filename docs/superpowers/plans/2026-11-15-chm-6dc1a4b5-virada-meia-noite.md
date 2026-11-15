@@ -13,10 +13,10 @@ Origem: chamado do dono (15/10: 08:23–12:27, 13:38–00:33 do dia 16; Home mos
 - Mostrar marcação "+1 dia" no ponto que passou da meia-noite (derivada de dataReal != data).
 
 ## Tarefas (TDD, uma de cada vez)
-1. Fonte única: `horasTrabalhadasVisualMinutos` passa a somar `IntervaloPonto` (Home, widget, Wear).
+1. Fonte única: nova `horasTrabalhadasPorIntervalosMinutos` soma `IntervaloPonto` (Home, widget, Wear); `horasTrabalhadasVisualMinutos` (por pontos) fica só como fallback.
 2. Ordenar por (data, dataHora, id) nos 3 pontos com o defeito.
 3. `EditarPontoUseCase`: buscar pontos pela competência do ponto, não pela data real.
-4. Marcador "+1 dia" derivado na lista de pontos.
-5. Registrar em log quando o recálculo não for Sucesso (hoje o resultado é ignorado).
+4. Marcador "+1 dia" derivado, exibido na saída do card de intervalo (`formatarHoraSaidaComDia`).
+5. Registrar em log quando o recálculo não for Sucesso (registro e edição de ponto).
 
 Validação: testes JVM, aparelho com backup antes/restaurar depois, conferir 15/10 = 15h10.

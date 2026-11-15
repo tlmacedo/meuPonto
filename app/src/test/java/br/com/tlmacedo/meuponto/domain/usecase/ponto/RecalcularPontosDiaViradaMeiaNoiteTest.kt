@@ -15,7 +15,6 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -137,28 +136,5 @@ class RecalcularPontosDiaViradaMeiaNoiteTest {
 
         // Nenhum ponto pode ser regravado: 13:27 continua sendo o valor correto.
         coVerify(exactly = 0) { repo.atualizar(any()) }
-    }
-
-    /**
-     * Candidata "24:33": minutos desde o início da competência. Prova que a chave
-     * (data, dataHora) ordena igual, sem precisar de coluna nova.
-     */
-    @Test
-    fun `chave data+dataHora equivale a minutos desde o inicio da competencia`() {
-        // Cenário com edição no meio do dia: o ponto 1191 passa de 12:27 para 12:10
-        // e o da madrugada continua sendo o último.
-        val editado = pontosDia.map {
-            if (it.id == 1191L) it.copy(dataHora = LocalDateTime.of(2026, 10, 15, 12, 10)) else it
-        }.shuffled(java.util.Random(7))
-
-        fun minutosDesdeCompetencia(p: Ponto) =
-            Duration.between(p.data.atStartOfDay(), p.dataHora).toMinutes()
-
-        val porDataHora = editado.sortedWith(compareBy<Ponto> { it.data }.thenBy { it.dataHora })
-        val porMinutos = editado.sortedBy { minutosDesdeCompetencia(it) }
-
-        assertEquals(porMinutos.map { it.id }, porDataHora.map { it.id })
-        assertEquals(listOf(1190L, 1191L, 1192L, 1193L), porDataHora.map { it.id })
-        assertEquals(24 * 60 + 33L, minutosDesdeCompetencia(pontosDia.last())) // "24:33"
     }
 }

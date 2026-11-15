@@ -227,14 +227,22 @@ class EditarPontoUseCase @Inject constructor(
 
             // Atualizar ponto
             pontoRepository.atualizar(pontoAtualizado)
-            recalcularPontosDiaUseCase(
-                empregoId = pontoAtualizado.empregoId,
-                data = dataOriginal
-            )
-            if (dataDoDia != dataOriginal) {
+            registrarSeRecalculoFalhou(
                 recalcularPontosDiaUseCase(
                     empregoId = pontoAtualizado.empregoId,
-                    data = dataDoDia
+                    data = dataOriginal
+                ),
+                pontoAtualizado.id,
+                dataOriginal
+            )
+            if (dataDoDia != dataOriginal) {
+                registrarSeRecalculoFalhou(
+                    recalcularPontosDiaUseCase(
+                        empregoId = pontoAtualizado.empregoId,
+                        data = dataDoDia
+                    ),
+                    pontoAtualizado.id,
+                    dataDoDia
                 )
             }
 
@@ -256,6 +264,26 @@ class EditarPontoUseCase @Inject constructor(
     /**
      * Converte Ponto para Map para serialização no audit log.
      */
+    /**
+     * O recálculo devolve Erro/ContextoNaoEncontrado sem lançar exceção, então o
+     * `catch` da edição não o enxerga. Sem este log a edição terminava em Sucesso
+     * com a hora considerada desatualizada e sem rastro (CHM-20261114-6DC1A4B5).
+     */
+    private fun registrarSeRecalculoFalhou(
+        resultado: RecalcularPontosResultado,
+        pontoId: Long,
+        data: LocalDate
+    ) {
+        if (resultado !is RecalcularPontosResultado.Sucesso) {
+            Timber.w(
+                "evento=edicao_recalculo_nao_concluido pontoId=%d data=%s esperado=Sucesso recebido=%s",
+                pontoId,
+                data,
+                resultado
+            )
+        }
+    }
+
     private fun Ponto.toAuditMapLocal(): Map<String, Any?> = mapOf(
         "id" to id,
         "empregoId" to empregoId,

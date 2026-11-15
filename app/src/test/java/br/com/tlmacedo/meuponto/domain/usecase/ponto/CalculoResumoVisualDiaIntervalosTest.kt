@@ -70,4 +70,54 @@ class CalculoResumoVisualDiaIntervalosTest {
 
         assertEquals(150, total)
     }
+
+    @Test
+    fun `turno aberto de dia passado nao projeta tempo`() {
+        val passado = LocalDate.of(2026, 11, 10)
+        val aberto = listOf(
+            Ponto(id = 1L, empregoId = 1L, dataHora = passado.atTime(8, 0),
+                horaConsiderada = LocalTime.of(8, 0), data = passado)
+        )
+
+        val total = CalculoResumoVisualDiaUseCase.horasTrabalhadasPorIntervalosMinutos(
+            intervalos = intervalos(aberto),
+            dataReferencia = passado,
+            agora = LocalTime.of(10, 30),
+            hoje = LocalDate.of(2026, 11, 14)
+        )
+
+        assertEquals(0, total)
+    }
+
+    @Test
+    fun `turno aberto de hoje iniciado antes da meia-noite projeta ate agora`() {
+        val hoje = LocalDate.of(2026, 11, 15)
+        val ontem = hoje.minusDays(1)
+        val aberto = listOf(
+            Ponto(id = 1L, empregoId = 1L, dataHora = ontem.atTime(23, 0),
+                horaConsiderada = LocalTime.of(23, 0), data = ontem)
+        )
+
+        val total = CalculoResumoVisualDiaUseCase.horasTrabalhadasPorIntervalosMinutos(
+            intervalos = intervalos(aberto),
+            dataReferencia = hoje,
+            agora = LocalTime.of(0, 20),
+            hoje = hoje
+        )
+
+        // 23:00 de ontem até 00:20 de hoje = 80 min.
+        assertEquals(80, total)
+    }
+
+    @Test
+    fun `lista vazia soma zero`() {
+        val total = CalculoResumoVisualDiaUseCase.horasTrabalhadasPorIntervalosMinutos(
+            intervalos = emptyList(),
+            dataReferencia = competencia,
+            agora = LocalTime.NOON,
+            hoje = competencia
+        )
+
+        assertEquals(0, total)
+    }
 }
