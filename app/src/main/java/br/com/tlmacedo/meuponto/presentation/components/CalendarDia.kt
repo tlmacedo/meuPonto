@@ -126,12 +126,13 @@ internal fun CalendarDay(
     }
     val borda = when {
         hoje -> cores.primary
-        categoriaSobreFundo != null -> corDaCategoria(categoriaSobreFundo)
+        // C-21: dia especial sem contorno; só o fundo tingido o distingue (hoje, acima, mantém a borda).
+        categoriaSobreFundo != null -> Color.Transparent
         isCurrentMonth -> cores.outlineVariant
         else -> Color.Transparent
     }
-    // Hoje e categoria (sem esmaecer) têm borda de 2dp; as demais, 1dp.
-    val espessuraBorda = if (hoje || sobreFundoDaCategoria) ESPESSURA_BORDA_CATEGORIA else 1.dp
+    // Só hoje tem borda de 2dp; dia de categoria (sem esmaecer) não tem borda; as demais, 1dp.
+    val espessuraBorda = espessuraBordaDaCelula(hoje, sobreFundoDaCategoria)
     val forma = MaterialTheme.shapes.extraSmall
     val corFaixa = corDoPeriodo()
     val descricao = if (isCurrentMonth) descreverDia(
