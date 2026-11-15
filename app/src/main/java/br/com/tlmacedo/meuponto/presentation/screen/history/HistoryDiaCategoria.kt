@@ -113,12 +113,12 @@ internal fun LinhaCategoriaDoDia(info: InfoDiaHistorico, categoria: CategoriaDia
 
 /** Barra lateral de 4 dp, na cor do período do calendário, para os dias dentro do período do resumo. */
 @Composable
-internal fun BarraPeriodoDoDia() {
+internal fun BarraPeriodoDoDia(periodoEhCiclo: Boolean = false) {
     Box(
         Modifier
             .width(LARGURA_BARRA_PERIODO)
             .fillMaxHeight()
-            .background(corDoPeriodo())
+            .background(corDoPeriodo(periodoEhCiclo))
             .testTag(TAG_BARRA_PERIODO_DIA)
     )
 }

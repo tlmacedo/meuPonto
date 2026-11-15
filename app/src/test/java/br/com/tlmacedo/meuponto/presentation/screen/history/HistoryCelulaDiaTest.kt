@@ -174,11 +174,26 @@ class HistoryCelulaDiaTest {
     }
 
     @Test
-    fun `descreverDia nas pontas diz primeiro e ultimo dia do periodo`() {
-        assertTrue("primeiro dia do período" in descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO))
-        assertTrue("último dia do período" in descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO))
+    fun `descreverDia na fronteira de outro periodo nao diz que esta no periodo do resumo`() {
+        val frase = descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO, periodoDestacadoNoDia = false)
+        assertTrue("fim do mês de RH" in frase)
+        assertTrue("dentro do período do resumo" !in frase)
+        val destacado = descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO)
+        assertTrue("dentro do período do resumo" in destacado)
+    }
+
+    @Test
+    fun `descreverDia no ciclo do banco diz inicio e fim do ciclo`() {
+        assertTrue("início do ciclo do banco" in descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO, periodoEhCiclo = true))
+        assertTrue("fim do ciclo do banco" in descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO, periodoEhCiclo = true))
+    }
+
+    @Test
+    fun `descreverDia nas pontas diz inicio e fim do periodo`() {
+        assertTrue("início do mês de RH" in descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO))
+        assertTrue("fim do mês de RH" in descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO))
         val unico = descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO_E_ULTIMO)
-        assertTrue("primeiro dia do período" in unico && "último dia do período" in unico)
+        assertTrue("início do mês de RH" in unico && "fim do mês de RH" in unico)
     }
 
     @Test
@@ -211,7 +226,7 @@ class HistoryCelulaDiaTest {
                 }
             }
         }
-        composeRule.onNodeWithContentDescription("segunda-feira, 5 de outubro, dentro do período do resumo, último dia do período")
+        composeRule.onNodeWithContentDescription("segunda-feira, 5 de outubro, dentro do período do resumo, fim do mês de RH")
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
     }
@@ -219,14 +234,22 @@ class HistoryCelulaDiaTest {
     @Test
     fun `legenda mostra o item Periodo so com periodo destacado`() {
         composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.Historico, comPeriodo = true) } }
-        composeRule.onNodeWithText("Período").assertExists()
+        composeRule.onNodeWithText("Mês de RH").assertExists()
+    }
+
+    @Test
+    fun `legenda do ciclo do banco mostra Ciclo do banco`() {
+        composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.Historico, comPeriodo = true, periodoEhCiclo = true) } }
+        composeRule.onNodeWithText("Ciclo do banco").assertExists()
+        composeRule.onNodeWithText("Mês de RH").assertDoesNotExist()
     }
 
     @Test
     fun `legenda sem periodo nao mostra o item Periodo`() {
         composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.Historico) } }
         composeRule.onNodeWithText("Hoje").assertExists()
-        composeRule.onNodeWithText("Período").assertDoesNotExist()
+        composeRule.onNodeWithText("Mês de RH").assertDoesNotExist()
+        composeRule.onNodeWithText("Ciclo do banco").assertDoesNotExist()
     }
 
     @Test
@@ -239,7 +262,7 @@ class HistoryCelulaDiaTest {
                 )
             }
         }
-        composeRule.onNodeWithText("Período").assertExists()
+        composeRule.onNodeWithText("Mês de RH").assertExists()
     }
 
     // --- Célula com banco acumulado, categoria e sigla do feriado ---

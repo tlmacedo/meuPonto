@@ -53,6 +53,8 @@ internal fun LazyListScope.itensCalendarioContinuo(
 ) {
     // Calculado uma vez por composição do conteúdo (não por célula); o ciclo vem do MemoCicloVisivel.
     val periodoDestacado = periodoDestacadoDoCalendario(uiState)
+    // Período do modo em uso de cada dia: o calendário marca o início e o fim de cada mês de RH ou ciclo (C-22).
+    val periodoDoDia: (LocalDate) -> PeriodoHistorico? = { uiState.periodoDoDiaNoModo(it, memoPeriodosDoCalendario) }
     items(
         items = uiState.mesesCarregados,
         key = { mes -> mes.toString() }
@@ -81,6 +83,7 @@ internal fun LazyListScope.itensCalendarioContinuo(
             diasPorData = diasPorData,
             proporcaoCelula = proporcaoCelula,
             periodoDestacado = periodoDestacado,
+            periodoDoDia = periodoDoDia,
             bancoHabilitado = uiState.bancoHorasHabilitado,
             bancoAcumuladoDe = { uiState.saldoAcumuladoAte(it) },
             onDateClick = onDateClick,
@@ -94,7 +97,7 @@ internal fun LazyListScope.itensCalendarioContinuo(
 
     item {
         Spacer(Modifier.height(16.dp))
-        CalendarLegend(comPeriodo = periodoDestacado != null)
+        CalendarLegend(comPeriodo = periodoDestacado != null, periodoEhCiclo = periodoDestacado?.ehCiclo == true)
     }
 }
 

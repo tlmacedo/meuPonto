@@ -59,6 +59,8 @@ fun CalendarView(
     periodosAtivos: List<PeriodoHistorico> = emptyList(),
     /** Período do resumo a destacar com a faixa colorida (só dias do mês corrente); não esmaece nada. */
     periodoDestacado: PeriodoHistorico? = null,
+    /** Período do modo em uso que contém um dia (mês de RH ou ciclo): marca o início e o fim de cada um (C-22). */
+    periodoDoDia: ((LocalDate) -> PeriodoHistorico?)? = null,
     filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     showLegend: Boolean = false,
     highlightOnlySpecials: Boolean = false,
@@ -221,7 +223,9 @@ fun CalendarView(
                                 isCurrentMonth = dayData is CalendarDayData.CurrentMonth,
                                 highlightOnlySpecials = highlightOnlySpecials,
                                 isSpecial = shouldHighlight,
-                                marcaPeriodo = marcaDoDiaVisivel(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado),
+                                marcaPeriodo = marcaDaFronteira(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado, periodoDoDia),
+                                periodoDestacadoNoDia = marcaDoDiaVisivel(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado) != MarcaPeriodo.NENHUMA,
+                                periodoEhCiclo = periodoDestacado?.ehCiclo == true,
                                 rotuloAcao = rotuloAcao,
                                 bancoHabilitado = bancoHabilitado,
                                 bancoAcumuladoMinutos = if (bancoHabilitado) bancoAcumuladoDe(dayData.date) else null,
@@ -237,13 +241,30 @@ fun CalendarView(
             Spacer(modifier = Modifier.height(16.dp))
             CalendarLegend(
                 if (highlightOnlySpecials) ModoLegenda.SoEspeciais else ModoLegenda.Historico,
-                comPeriodo = periodoDestacado != null
+                comPeriodo = periodoDestacado != null,
+                periodoEhCiclo = periodoDestacado?.ehCiclo == true
             )
             // Respiro para o botão flutuante não cobrir a legenda ao rolar até o fim.
             Spacer(modifier = Modifier.height(72.dp))
         }
     }
 }
+
+/**
+ * Marca do dia no SEU período (mês de RH ou ciclo que o contém), para o colchete de início e fim de cada período
+ * (C-22). Sem [periodoDoDia] (ex.: grade de Ausências) vale só o período destacado, como antes.
+ */
+internal fun marcaDaFronteira(
+    doMesCorrente: Boolean,
+    data: LocalDate,
+    periodoDestacado: PeriodoHistorico?,
+    periodoDoDia: ((LocalDate) -> PeriodoHistorico?)?
+): MarcaPeriodo =
+    if (doMesCorrente && periodoDoDia != null && periodoDestacado != null) {
+        marcaDoDiaNoPeriodo(data, periodoDoDia(data))
+    } else {
+        marcaDoDiaVisivel(doMesCorrente, data, periodoDestacado)
+    }
 
 /** Marca do período só para dias do mês corrente; os de outro mês (OtherMonth) nunca recebem faixa. */
 internal fun marcaDoDiaVisivel(doMesCorrente: Boolean, data: LocalDate, periodo: PeriodoHistorico?): MarcaPeriodo =
@@ -277,7 +298,11 @@ enum class ModoLegenda {
 /** Legenda das marcas reais da grade, sem emojis; cada [modo] lista só o que aquela grade mostra. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, comPeriodo: Boolean = false) {
+fun CalendarLegend(
+    modo: ModoLegenda = ModoLegenda.Historico,
+    comPeriodo: Boolean = false,
+    periodoEhCiclo: Boolean = false
+) {
     val cores = MaterialTheme.colorScheme
     FlowRow(
         modifier = Modifier
@@ -310,13 +335,13 @@ fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, comPeriodo: Boolea
                     Text("−", style = MaterialTheme.typography.labelMedium, color = saldoColor(-1))
                 }
                 if (comPeriodo) {
-                    ItemLegenda("Período") {
+                    ItemLegenda(nomeDoPeriodo(periodoEhCiclo)) {
                         Box(
                             Modifier
                                 .size(14.dp)
                                 .clip(MaterialTheme.shapes.extraSmall)
                                 .background(cores.surfaceContainerHigh)
-                                .faixaPeriodo(MarcaPeriodo.PRIMEIRO, corDoPeriodo())
+                                .faixaPeriodo(MarcaPeriodo.PRIMEIRO, corDoPeriodo(periodoEhCiclo))
                         )
                     }
                 }
