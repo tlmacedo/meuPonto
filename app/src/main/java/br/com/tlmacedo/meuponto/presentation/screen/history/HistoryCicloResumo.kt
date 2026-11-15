@@ -71,3 +71,45 @@ val HistoryUiState.periodoResumoVisivel: PeriodoHistorico
 /** Verdadeiro quando [HistoryUiState.resumoPeriodo] já é o do período à vista (o cabeçalho pode mostrar os números). */
 val HistoryUiState.resumoEmDia: Boolean
     get() = periodoDoResumo == periodoResumoVisivel
+
+/**
+ * Guarda vários ciclos já calculados para o calendário (C-22): ele pergunta o período de cada dia visível para
+ * marcar o início e o fim de cada ciclo, e o [MemoCicloVisivel] (que guarda só o último) recalcularia a cada
+ * troca de ciclo ao rolar. Aqui um dia dentro de qualquer ciclo guardado devolve o mesmo objeto, sem recalcular.
+ * Resultado nulo não é guardado. Uso só na composição (thread principal); a lista é limitada a [LIMITE] ciclos.
+ */
+internal class MemoPeriodosDoModo(
+    private val calcular: (LocalDate, VersaoJornada) -> PeriodoCicloBanco? = ::periodoDoCicloBanco
+) {
+    private class Entrada(val versao: VersaoJornada, val periodo: PeriodoHistorico)
+
+    private val guardados = ArrayDeque<Entrada>()
+
+    @Synchronized
+    fun obter(dia: LocalDate, versao: VersaoJornada): PeriodoHistorico? {
+        guardados.firstOrNull { it.versao == versao && !dia.isBefore(it.periodo.dataInicio) && !dia.isAfter(it.periodo.dataFim) }
+            ?.let { return it.periodo }
+        val ciclo = calcular(dia, versao) ?: return null
+        val periodo = PeriodoHistorico(ciclo.dataInicio, ciclo.dataFim, DIA_FECHAMENTO_CICLO)
+        guardados.addFirst(Entrada(versao, periodo))
+        while (guardados.size > LIMITE) guardados.removeLast()
+        return periodo
+    }
+
+    private companion object {
+        const val LIMITE = 32
+    }
+}
+
+/**
+ * Período do modo em uso (ciclo do banco ou mês de RH) que contém [dia], para qualquer dia (não só o visível).
+ * Mesmas regras de [periodoResumoVisivel]: ciclo só com a preferência ligada, banco habilitado e ciclo resolvido;
+ * senão, o mês de RH do emprego. Base da moldura de início e fim do calendário (C-22).
+ */
+internal fun HistoryUiState.periodoDoDiaNoModo(dia: LocalDate, memo: MemoPeriodosDoModo): PeriodoHistorico {
+    val ciclo = if (resumoPorCiclo && bancoHorasHabilitado) versaoCiclo?.let { memo.obter(dia, it) } else null
+    return ciclo ?: mesRhDoDia(dia, diaInicioFechamento)
+}
+
+/** Memo único do calendário: guarda os ciclos de todos os meses visíveis (ver [MemoPeriodosDoModo]). */
+internal val memoPeriodosDoCalendario = MemoPeriodosDoModo()

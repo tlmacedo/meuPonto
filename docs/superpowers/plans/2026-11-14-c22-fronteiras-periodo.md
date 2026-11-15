@@ -4,7 +4,8 @@
 O calendário deve marcar com clareza o início e o fim do **mês de RH** e do **ciclo do banco**.
 
 ## Decisões do dono (2026-11-14)
-- **Quais:** só as fronteiras do modo escolhido (Mês de RH ou Ciclo do banco); a faixa já destaca esse período.
+- **Quais:** só as fronteiras do modo escolhido (Mês de RH ou Ciclo do banco), de **cada** período visível: o fim do período
+  anterior e o início do seguinte aparecem lado a lado; a linha de topo continua só no período destacado (o do cabeçalho).
 - **Aparência:** moldura de fronteira reforçada. Sem selo de texto nem ícone dentro da célula.
 
 ## Desenho
@@ -14,6 +15,8 @@ O calendário deve marcar com clareza o início e o fim do **mês de RH** e do *
   cores de categoria (feriado roxo, férias turquesa, falta âmbar). O mesmo tipo de período pinta a barra da Lista.
 - **Legenda:** o item "Período" passa a dizer "Mês de RH" ou "Ciclo do banco", com o desenho da fronteira na cor do tipo.
 - **Leitor de tela:** "início/fim do mês de RH" e "início/fim do ciclo do banco" no lugar de "primeiro/último dia do período".
+- **Período de cada dia:** `HistoryUiState.periodoDoDiaNoModo(dia, memo)` (mês de RH por `mesRhDoDia`, ciclo por `periodoDoCicloBanco`),
+  com `MemoPeriodosDoModo` guardando vários ciclos (o `MemoCicloVisivel` guarda só o último e travaria a rolagem).
 - Sem mudança de cálculo, estado ou ViewModel: o tipo vem de `PeriodoHistorico.ehCiclo`.
 
 ## Plano

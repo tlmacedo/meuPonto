@@ -174,6 +174,15 @@ class HistoryCelulaDiaTest {
     }
 
     @Test
+    fun `descreverDia na fronteira de outro periodo nao diz que esta no periodo do resumo`() {
+        val frase = descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO, periodoDestacadoNoDia = false)
+        assertTrue("fim do mês de RH" in frase)
+        assertTrue("dentro do período do resumo" !in frase)
+        val destacado = descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO)
+        assertTrue("dentro do período do resumo" in destacado)
+    }
+
+    @Test
     fun `descreverDia no ciclo do banco diz inicio e fim do ciclo`() {
         assertTrue("início do ciclo do banco" in descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO, periodoEhCiclo = true))
         assertTrue("fim do ciclo do banco" in descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO, periodoEhCiclo = true))

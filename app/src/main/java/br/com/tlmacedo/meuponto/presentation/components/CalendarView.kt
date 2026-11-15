@@ -59,6 +59,8 @@ fun CalendarView(
     periodosAtivos: List<PeriodoHistorico> = emptyList(),
     /** Período do resumo a destacar com a faixa colorida (só dias do mês corrente); não esmaece nada. */
     periodoDestacado: PeriodoHistorico? = null,
+    /** Período do modo em uso que contém um dia (mês de RH ou ciclo): marca o início e o fim de cada um (C-22). */
+    periodoDoDia: ((LocalDate) -> PeriodoHistorico?)? = null,
     filtrosAtivos: Set<FiltroHistorico> = emptySet(),
     showLegend: Boolean = false,
     highlightOnlySpecials: Boolean = false,
@@ -221,7 +223,8 @@ fun CalendarView(
                                 isCurrentMonth = dayData is CalendarDayData.CurrentMonth,
                                 highlightOnlySpecials = highlightOnlySpecials,
                                 isSpecial = shouldHighlight,
-                                marcaPeriodo = marcaDoDiaVisivel(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado),
+                                marcaPeriodo = marcaDaFronteira(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado, periodoDoDia),
+                                periodoDestacadoNoDia = marcaDoDiaVisivel(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado) != MarcaPeriodo.NENHUMA,
                                 periodoEhCiclo = periodoDestacado?.ehCiclo == true,
                                 rotuloAcao = rotuloAcao,
                                 bancoHabilitado = bancoHabilitado,
@@ -246,6 +249,22 @@ fun CalendarView(
         }
     }
 }
+
+/**
+ * Marca do dia no SEU período (mês de RH ou ciclo que o contém), para o colchete de início e fim de cada período
+ * (C-22). Sem [periodoDoDia] (ex.: grade de Ausências) vale só o período destacado, como antes.
+ */
+internal fun marcaDaFronteira(
+    doMesCorrente: Boolean,
+    data: LocalDate,
+    periodoDestacado: PeriodoHistorico?,
+    periodoDoDia: ((LocalDate) -> PeriodoHistorico?)?
+): MarcaPeriodo =
+    if (doMesCorrente && periodoDoDia != null && periodoDestacado != null) {
+        marcaDoDiaNoPeriodo(data, periodoDoDia(data))
+    } else {
+        marcaDoDiaVisivel(doMesCorrente, data, periodoDestacado)
+    }
 
 /** Marca do período só para dias do mês corrente; os de outro mês (OtherMonth) nunca recebem faixa. */
 internal fun marcaDoDiaVisivel(doMesCorrente: Boolean, data: LocalDate, periodo: PeriodoHistorico?): MarcaPeriodo =

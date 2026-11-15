@@ -9,16 +9,17 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 
 /**
  * Quais linhas da moldura do período (mês de RH ou ciclo do banco) uma célula desenha (C-22): linha de topo
- * em todo dia do período; no primeiro dia a lateral esquerda e a base, no último a lateral direita e a base
+ * em todo dia do período destacado; no primeiro dia a lateral esquerda e a base, no último a lateral direita e a base
  * (período de um dia: as duas laterais), formando um colchete que marca o início e o fim.
  */
 internal data class GeometriaFaixa(val topo: Boolean, val esquerda: Boolean, val direita: Boolean, val base: Boolean)
 
-internal fun geometriaDaFaixa(marca: MarcaPeriodo): GeometriaFaixa {
+internal fun geometriaDaFaixa(marca: MarcaPeriodo, destacado: Boolean = true): GeometriaFaixa {
     val primeiro = marca == MarcaPeriodo.PRIMEIRO || marca == MarcaPeriodo.PRIMEIRO_E_ULTIMO
     val ultimo = marca == MarcaPeriodo.ULTIMO || marca == MarcaPeriodo.PRIMEIRO_E_ULTIMO
     return GeometriaFaixa(
-        topo = marca != MarcaPeriodo.NENHUMA,
+        // A linha de topo só vale para o período destacado (o do cabeçalho); o colchete de início e fim vale para todos.
+        topo = destacado && marca != MarcaPeriodo.NENHUMA,
         esquerda = primeiro,
         direita = ultimo,
         base = primeiro || ultimo
@@ -27,7 +28,7 @@ internal fun geometriaDaFaixa(marca: MarcaPeriodo): GeometriaFaixa {
 
 /** Frases das fronteiras para o leitor de tela: "início do mês de RH", "fim do ciclo do banco" etc. */
 internal fun frasesDasFronteiras(marca: MarcaPeriodo, periodoEhCiclo: Boolean): List<String> {
-    val geometria = geometriaDaFaixa(marca)
+    val geometria = geometriaDaFaixa(marca, destacado = false)
     val nome = if (periodoEhCiclo) "ciclo do banco" else "mês de RH"
     return buildList {
         if (geometria.esquerda) add("início do $nome")

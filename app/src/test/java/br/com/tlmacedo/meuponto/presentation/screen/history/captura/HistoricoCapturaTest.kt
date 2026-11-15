@@ -159,6 +159,8 @@ class HistoricoCapturaTest {
     @Test fun calendario_telefone() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TELEFONE)
     @Test fun calendario_fonte1_3() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.FONTE_1_3)
     @Test fun calendario_escuro() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TELEFONE, "dark")
+    @Test fun calendario_rh11_telefone() = capturar("calendario_rh11", HistoricoFixtures.calendarioRh11(), HomeConfig.TELEFONE)
+    @Test fun calendario_rh11_escuro() = capturar("calendario_rh11", HistoricoFixtures.calendarioRh11(), HomeConfig.TELEFONE, "dark")
     @Test fun calendario_ciclo_telefone() = capturar("calendario_ciclo", HistoricoFixtures.calendarioCiclo(), HomeConfig.TELEFONE)
     @Test fun calendario_ciclo_escuro() = capturar("calendario_ciclo", HistoricoFixtures.calendarioCiclo(), HomeConfig.TELEFONE, "dark")
     @Test fun calendario_tabletPaisagem() = capturar("calendario", HistoricoFixtures.calendario(), HomeConfig.TABLET_PAISAGEM)

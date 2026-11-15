@@ -85,6 +85,8 @@ internal fun CalendarDay(
     highlightOnlySpecials: Boolean,
     isSpecial: Boolean,
     marcaPeriodo: MarcaPeriodo = MarcaPeriodo.NENHUMA,
+    /** O dia está no período destacado (o do cabeçalho): só ele recebe a linha de topo; a fronteira vale para todos. */
+    periodoDestacadoNoDia: Boolean = marcaPeriodo != MarcaPeriodo.NENHUMA,
     periodoEhCiclo: Boolean = false,
     rotuloAcao: String = "Abrir dia",
     /** Banco de horas habilitado no emprego; só vale no Histórico (3ª linha da célula). */
@@ -139,6 +141,7 @@ internal fun CalendarDay(
     val descricao = if (isCurrentMonth) descreverDia(
         date, infoDia, hoje, pendente, mostrarConteudo, marcaPeriodo,
         periodoEhCiclo = periodoEhCiclo,
+        periodoDestacadoNoDia = periodoDestacadoNoDia,
         bancoAcumuladoMinutos = bancoAcumuladoMinutos,
         bancoHabilitado = bancoHabilitado && !highlightOnlySpecials,
         descreverTipoFeriado = !highlightOnlySpecials
@@ -162,7 +165,7 @@ internal fun CalendarDay(
             )
             // Faixa do período: desenhada no slot inteiro (antes do recuo) e fora do alpha da célula,
             // para a linha de topo ser contínua entre vizinhas; o contorno de hoje (interno) continua vencendo.
-            .faixaPeriodo(marcaPeriodo, corFaixa)
+            .faixaPeriodo(marcaPeriodo, corFaixa, periodoDestacadoNoDia)
             .padding(2.dp)
     ) {
         // Grade densa: limita a escala de fonte para o conteúdo nunca vazar da célula.
@@ -311,9 +314,9 @@ private val ESPESSURA_BASE_PERIODO = 3.dp
  * período; no primeiro e no último dia, linha lateral reforçada (esquerda/direita) e linha de base
  * (C-22: o colchete marca o início e o fim do mês de RH ou do ciclo do banco).
  */
-internal fun Modifier.faixaPeriodo(marca: MarcaPeriodo, cor: Color): Modifier =
+internal fun Modifier.faixaPeriodo(marca: MarcaPeriodo, cor: Color, destacado: Boolean = true): Modifier =
     if (marca == MarcaPeriodo.NENHUMA) this else drawBehind {
-        val geometria = geometriaDaFaixa(marca)
+        val geometria = geometriaDaFaixa(marca, destacado)
         val topo = ESPESSURA_TOPO_PERIODO.toPx()
         val lateral = ESPESSURA_LATERAL_PERIODO.toPx()
         val base = ESPESSURA_BASE_PERIODO.toPx()
@@ -410,7 +413,8 @@ internal fun descreverDia(
     bancoAcumuladoMinutos: Int? = null,
     bancoHabilitado: Boolean = false,
     descreverTipoFeriado: Boolean = false,
-    periodoEhCiclo: Boolean = false
+    periodoEhCiclo: Boolean = false,
+    periodoDestacadoNoDia: Boolean = marcaPeriodo != MarcaPeriodo.NENHUMA
 ): String = buildList {
     add(date.format(FORMATO_DIA_FALADO))
     if (hoje) add("hoje")
@@ -438,7 +442,7 @@ internal fun descreverDia(
         falaFerias?.let(::add)
     }
     if (marcaPeriodo != MarcaPeriodo.NENHUMA) {
-        add("dentro do período do resumo")
+        if (periodoDestacadoNoDia) add("dentro do período do resumo")
         // C-22: a fronteira diz de qual período é ("início do mês de RH", "fim do ciclo do banco").
         frasesDasFronteiras(marcaPeriodo, periodoEhCiclo).forEach(::add)
     }

@@ -283,6 +283,12 @@ object HistoricoFixtures {
         ),
     )
 
+    /** Calendário no modo "Mês de RH" com fechamento no dia 11 (C-22): fim do período anterior em 10/10 e início em 11/10. */
+    fun calendarioRh11() = calendario().copy(
+        diaInicioFechamento = 11,
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 10, 11), LocalDate.of(2026, 11, 10), 11),
+    )
+
     /**
      * Calendário no modo "Ciclo do banco" (C-22): ciclo de 3 semanas de 05/10 a 25/10, com início e fim dentro
      * do mês da captura, para provar a moldura (colchete) na cor do ciclo. Só aqui: `calendario()` não muda.

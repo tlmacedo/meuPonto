@@ -48,6 +48,24 @@ class CalendarFronteiraPeriodoTest {
     }
 
     @Test
+    fun `fronteira de outro periodo desenha o colchete sem a linha de topo`() {
+        // Fim do período anterior (não destacado): só lateral direita e base.
+        assertEquals(
+            GeometriaFaixa(topo = false, esquerda = false, direita = true, base = true),
+            geometriaDaFaixa(MarcaPeriodo.ULTIMO, destacado = false)
+        )
+        assertEquals(
+            GeometriaFaixa(topo = false, esquerda = true, direita = false, base = true),
+            geometriaDaFaixa(MarcaPeriodo.PRIMEIRO, destacado = false)
+        )
+        // Dia do meio de outro período: nada.
+        assertEquals(
+            GeometriaFaixa(topo = false, esquerda = false, direita = false, base = false),
+            geometriaDaFaixa(MarcaPeriodo.DENTRO, destacado = false)
+        )
+    }
+
+    @Test
     fun `frases das fronteiras dizem o tipo do periodo`() {
         assertEquals(listOf("início do mês de RH"), frasesDasFronteiras(MarcaPeriodo.PRIMEIRO, periodoEhCiclo = false))
         assertEquals(listOf("fim do mês de RH"), frasesDasFronteiras(MarcaPeriodo.ULTIMO, periodoEhCiclo = false))
