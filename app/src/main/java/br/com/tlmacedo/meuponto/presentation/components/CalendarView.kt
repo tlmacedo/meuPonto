@@ -222,6 +222,7 @@ fun CalendarView(
                                 highlightOnlySpecials = highlightOnlySpecials,
                                 isSpecial = shouldHighlight,
                                 marcaPeriodo = marcaDoDiaVisivel(dayData is CalendarDayData.CurrentMonth, dayData.date, periodoDestacado),
+                                periodoEhCiclo = periodoDestacado?.ehCiclo == true,
                                 rotuloAcao = rotuloAcao,
                                 bancoHabilitado = bancoHabilitado,
                                 bancoAcumuladoMinutos = if (bancoHabilitado) bancoAcumuladoDe(dayData.date) else null,
@@ -237,7 +238,8 @@ fun CalendarView(
             Spacer(modifier = Modifier.height(16.dp))
             CalendarLegend(
                 if (highlightOnlySpecials) ModoLegenda.SoEspeciais else ModoLegenda.Historico,
-                comPeriodo = periodoDestacado != null
+                comPeriodo = periodoDestacado != null,
+                periodoEhCiclo = periodoDestacado?.ehCiclo == true
             )
             // Respiro para o botão flutuante não cobrir a legenda ao rolar até o fim.
             Spacer(modifier = Modifier.height(72.dp))
@@ -277,7 +279,11 @@ enum class ModoLegenda {
 /** Legenda das marcas reais da grade, sem emojis; cada [modo] lista só o que aquela grade mostra. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, comPeriodo: Boolean = false) {
+fun CalendarLegend(
+    modo: ModoLegenda = ModoLegenda.Historico,
+    comPeriodo: Boolean = false,
+    periodoEhCiclo: Boolean = false
+) {
     val cores = MaterialTheme.colorScheme
     FlowRow(
         modifier = Modifier
@@ -310,13 +316,13 @@ fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, comPeriodo: Boolea
                     Text("−", style = MaterialTheme.typography.labelMedium, color = saldoColor(-1))
                 }
                 if (comPeriodo) {
-                    ItemLegenda("Período") {
+                    ItemLegenda(nomeDoPeriodo(periodoEhCiclo)) {
                         Box(
                             Modifier
                                 .size(14.dp)
                                 .clip(MaterialTheme.shapes.extraSmall)
                                 .background(cores.surfaceContainerHigh)
-                                .faixaPeriodo(MarcaPeriodo.PRIMEIRO, corDoPeriodo())
+                                .faixaPeriodo(MarcaPeriodo.PRIMEIRO, corDoPeriodo(periodoEhCiclo))
                         )
                     }
                 }

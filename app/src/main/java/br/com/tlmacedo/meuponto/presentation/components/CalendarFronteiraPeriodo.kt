@@ -1,0 +1,47 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/CalendarFronteiraPeriodo.kt
+package br.com.tlmacedo.meuponto.presentation.components
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import br.com.tlmacedo.meuponto.presentation.screen.history.MarcaPeriodo
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
+
+/**
+ * Quais linhas da moldura do período (mês de RH ou ciclo do banco) uma célula desenha (C-22): linha de topo
+ * em todo dia do período; no primeiro dia a lateral esquerda e a base, no último a lateral direita e a base
+ * (período de um dia: as duas laterais), formando um colchete que marca o início e o fim.
+ */
+internal data class GeometriaFaixa(val topo: Boolean, val esquerda: Boolean, val direita: Boolean, val base: Boolean)
+
+internal fun geometriaDaFaixa(marca: MarcaPeriodo): GeometriaFaixa {
+    val primeiro = marca == MarcaPeriodo.PRIMEIRO || marca == MarcaPeriodo.PRIMEIRO_E_ULTIMO
+    val ultimo = marca == MarcaPeriodo.ULTIMO || marca == MarcaPeriodo.PRIMEIRO_E_ULTIMO
+    return GeometriaFaixa(
+        topo = marca != MarcaPeriodo.NENHUMA,
+        esquerda = primeiro,
+        direita = ultimo,
+        base = primeiro || ultimo
+    )
+}
+
+/** Frases das fronteiras para o leitor de tela: "início do mês de RH", "fim do ciclo do banco" etc. */
+internal fun frasesDasFronteiras(marca: MarcaPeriodo, periodoEhCiclo: Boolean): List<String> {
+    val geometria = geometriaDaFaixa(marca)
+    val nome = if (periodoEhCiclo) "ciclo do banco" else "mês de RH"
+    return buildList {
+        if (geometria.esquerda) add("início do $nome")
+        if (geometria.direita) add("fim do $nome")
+    }
+}
+
+/** Nome do período destacado, usado na legenda: "Mês de RH" ou "Ciclo do banco". */
+internal fun nomeDoPeriodo(periodoEhCiclo: Boolean): String = if (periodoEhCiclo) "Ciclo do banco" else "Mês de RH"
+
+/**
+ * Cor da moldura do período: mês de RH = `info` (azul, distinto do `primary` do contorno de hoje); ciclo do
+ * banco = `rose`. Nenhuma repete as cores de categoria (feriado roxo, férias turquesa, falta âmbar).
+ */
+@Composable
+internal fun corDoPeriodo(periodoEhCiclo: Boolean = false): Color =
+    if (periodoEhCiclo) MaterialTheme.appColors.rose else MaterialTheme.appColors.info

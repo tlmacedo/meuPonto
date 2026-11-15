@@ -94,7 +94,7 @@ internal fun LazyListScope.itensCalendarioContinuo(
 
     item {
         Spacer(Modifier.height(16.dp))
-        CalendarLegend(comPeriodo = periodoDestacado != null)
+        CalendarLegend(comPeriodo = periodoDestacado != null, periodoEhCiclo = periodoDestacado?.ehCiclo == true)
     }
 }
 

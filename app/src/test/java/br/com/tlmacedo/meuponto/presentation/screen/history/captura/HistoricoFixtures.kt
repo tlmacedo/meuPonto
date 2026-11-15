@@ -20,6 +20,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.ResumoPeriodo
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.presentation.screen.history.DIA_FECHAMENTO_CICLO
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -279,6 +281,23 @@ object HistoricoFixtures {
             LocalDate.of(2026, 10, 23) to -725,
             LocalDate.of(2026, 10, 26) to 725,
         ),
+    )
+
+    /**
+     * Calendário no modo "Ciclo do banco" (C-22): ciclo de 3 semanas de 05/10 a 25/10, com início e fim dentro
+     * do mês da captura, para provar a moldura (colchete) na cor do ciclo. Só aqui: `calendario()` não muda.
+     */
+    fun calendarioCiclo() = calendario().copy(
+        resumoPorCiclo = true,
+        versaoCiclo = VersaoJornada(
+            id = 1L,
+            empregoId = 1L,
+            dataInicio = LocalDate.of(2026, 1, 1),
+            bancoHorasHabilitado = true,
+            periodoBancoSemanas = 3,
+            dataInicioCicloBancoAtual = LocalDate.of(2026, 10, 5),
+        ),
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 10, 5), LocalDate.of(2026, 10, 25), DIA_FECHAMENTO_CICLO),
     )
 
     fun lista() = base().copy(visualizacaoCalendario = false)

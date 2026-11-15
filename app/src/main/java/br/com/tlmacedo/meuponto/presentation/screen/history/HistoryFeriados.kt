@@ -92,13 +92,14 @@ internal fun DiaListaComFeriado(
 ) {
     val feriado = infoDia.resumoCompleto.feriado
     val marcaPeriodo = marcaDoDiaNoPeriodo(infoDia.data, periodoDestacado)
+    val periodoEhCiclo = periodoDestacado?.ehCiclo == true
     // O ThemedScaffold já dá a margem lateral; aqui só o respiro entre cartões.
     val margem = Modifier.padding(vertical = 4.dp)
     if (feriado == null) {
-        DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia, modifier = margem, marcaPeriodo = marcaPeriodo)
+        DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia, modifier = margem, marcaPeriodo = marcaPeriodo, periodoEhCiclo = periodoEhCiclo)
     } else {
         Column(modifier = margem) {
-            DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia, marcaPeriodo = marcaPeriodo)
+            DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia, marcaPeriodo = marcaPeriodo, periodoEhCiclo = periodoEhCiclo)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

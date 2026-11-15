@@ -48,7 +48,8 @@ internal fun DiaCard(
     infoDia: InfoDiaHistorico,
     onAbrirDia: () -> Unit,
     modifier: Modifier = Modifier,
-    marcaPeriodo: MarcaPeriodo = MarcaPeriodo.NENHUMA
+    marcaPeriodo: MarcaPeriodo = MarcaPeriodo.NENHUMA,
+    periodoEhCiclo: Boolean = false
 ) {
     val resumoCompleto = infoDia.resumoCompleto
     val resumo = resumoCompleto.resumoDia
@@ -230,7 +231,7 @@ internal fun DiaCard(
         } else {
             // Barra do período à esquerda, dentro do Card (o shape não muda); o conteúdo ocupa o resto.
             Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                BarraPeriodoDoDia()
+                BarraPeriodoDoDia(periodoEhCiclo)
                 Box(modifier = Modifier.weight(1f)) { conteudo() }
             }
         }
