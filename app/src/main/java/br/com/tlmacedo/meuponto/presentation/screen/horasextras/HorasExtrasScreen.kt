@@ -2,6 +2,8 @@ package br.com.tlmacedo.meuponto.presentation.screen.horasextras
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,6 +12,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -82,6 +85,12 @@ fun HorasExtrasScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
         ) {
+            SeletorPeriodo(
+                periodoSelecionado = uiState.periodoSelecionado,
+                cicloBancoDisponivel = uiState.cicloBancoDisponivel,
+                onSelecionar = { viewModel.onAction(HorasExtrasAction.SelecionarPeriodo(it)) }
+            )
+
             AdaptiveRowOrColumn(
                 rowContent = {
                     SeletorData(
@@ -201,4 +210,33 @@ fun HorasExtrasScreen(
 @Composable
 private fun SeletorData(rotulo: String, modifier: Modifier, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = modifier) { Text(text = rotulo) }
+}
+
+/**
+ * Atalhos de período: mês vigente do RH e ciclo do banco de horas. O chip do banco só aparece
+ * quando o emprego tem banco ativo com data de início do ciclo. Editar uma data à mão
+ * deixa [periodoSelecionado] como PERSONALIZADO e desmarca ambos. FlowRow quebra linha em
+ * 360dp com fonte 2.0×.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SeletorPeriodo(
+    periodoSelecionado: PeriodoHorasExtras,
+    cicloBancoDisponivel: Boolean,
+    onSelecionar: (PeriodoHorasExtras) -> Unit
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(
+            selected = periodoSelecionado == PeriodoHorasExtras.MES_RH,
+            onClick = { onSelecionar(PeriodoHorasExtras.MES_RH) },
+            label = { Text("Mês RH") }
+        )
+        if (cicloBancoDisponivel) {
+            FilterChip(
+                selected = periodoSelecionado == PeriodoHorasExtras.CICLO_BANCO,
+                onClick = { onSelecionar(PeriodoHorasExtras.CICLO_BANCO) },
+                label = { Text("Ciclo do banco") }
+            )
+        }
+    }
 }
