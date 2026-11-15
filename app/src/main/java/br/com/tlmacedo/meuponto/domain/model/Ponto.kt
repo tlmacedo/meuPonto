@@ -84,6 +84,14 @@ data class Ponto(
     val dataReal: LocalDate
         get() = dataHora.toLocalDate()
 
+    /**
+     * Quantos dias a data real está depois do dia de competência (0 = mesmo dia).
+     * Vale 1 para o ponto batido após a meia-noite num turno que começou no dia
+     * anterior; é derivado, não gravado (CHM-20261114-6DC1A4B5).
+     */
+    val diasAposCompetencia: Int
+        get() = java.time.temporal.ChronoUnit.DAYS.between(data, dataReal).toInt().coerceAtLeast(0)
+
     /** Hora do registro REAL (extraída de dataHora) */
     val hora: LocalTime
         get() = dataHora.toLocalTime()

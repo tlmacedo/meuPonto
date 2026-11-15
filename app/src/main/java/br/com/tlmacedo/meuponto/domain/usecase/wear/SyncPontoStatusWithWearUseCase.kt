@@ -42,8 +42,8 @@ class SyncPontoStatusWithWearUseCase @Inject constructor(
         )
 
         val horasTrabalhadasVisualMinutos =
-            CalculoResumoVisualDiaUseCase.horasTrabalhadasVisualMinutos(
-                pontos = resumoDiaCompleto.pontos,
+            CalculoResumoVisualDiaUseCase.horasTrabalhadasPorIntervalosMinutos(
+                intervalos = resumoDiaCompleto.intervalos,
                 dataReferencia = hoje,
                 agora = LocalTime.now()
             )

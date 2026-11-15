@@ -99,8 +99,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
             )
 
             val horasTrabalhadasVisualMinutos = resumoDiaCompleto?.let {
-                CalculoResumoVisualDiaUseCase.horasTrabalhadasVisualMinutos(
-                    pontos = it.pontos,
+                CalculoResumoVisualDiaUseCase.horasTrabalhadasPorIntervalosMinutos(
+                    intervalos = it.intervalos,
                     dataReferencia = hoje,
                     agora = LocalTime.now()
                 )

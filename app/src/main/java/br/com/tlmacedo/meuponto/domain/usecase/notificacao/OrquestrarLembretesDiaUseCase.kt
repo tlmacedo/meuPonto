@@ -546,8 +546,11 @@ class OrquestrarLembretesDiaUseCase @Inject constructor(
         pontos: List<Ponto>
     ): List<Ponto> {
         return pontos.sortedWith(
+            // Competência primeiro, instante efetivo (data real + hora considerada)
+            // depois: evita que o ponto após a meia-noite vire o primeiro do dia
+            // (CHM-20261114-6DC1A4B5).
             compareBy<Ponto> { it.data }
-                .thenBy { it.horaEfetiva }
+                .thenBy { it.dataHoraEfetiva }
                 .thenBy { it.id }
         )
     }

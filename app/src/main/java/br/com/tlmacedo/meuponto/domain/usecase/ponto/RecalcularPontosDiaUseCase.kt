@@ -18,6 +18,9 @@ import javax.inject.Inject
  * pois o usuário precisa enxergar o que foi batido de fato, enquanto o cálculo
  * usa a horaConsiderada para refletir tolerâncias autorizadas.
  *
+ * Ordem dos pontos: competência (`data`) e, dentro dela, o instante real
+ * (`dataHora`). O ponto após a meia-noite continua sendo o último do dia do turno.
+ *
  * A regra é especialmente sensível para retorno de almoço: a tolerância pode
  * afetar apenas um par elegível por dia, e a atualização da hora considerada
  * deve acompanhar exatamente essa seleção para evitar divergência entre tela,
@@ -43,8 +46,15 @@ class RecalcularPontosDiaUseCase @Inject constructor(
             val pontos = pontoRepository
                 .buscarPorEmpregoEData(empregoId, data)
                 .sortedWith(
+                    /*
+                     * Competência manda (data), e dentro dela vale o instante real
+                     * (dataHora). Ordenar por data + hora jogava o ponto da madrugada
+                     * (data = dia do turno, hora = 00:33) para o INÍCIO do dia
+                     * (CHM-20261114-6DC1A4B5). Equivale a medir os minutos desde o início
+                     * da competência (00:33 do dia seguinte = 24:33).
+                     */
                     compareBy<Ponto> { it.data }
-                        .thenBy { it.hora }
+                        .thenBy { it.dataHora }
                         .thenBy { it.id }
                 )
 

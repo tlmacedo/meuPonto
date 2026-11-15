@@ -797,11 +797,11 @@ data class HomeUiState(
                 return resumoDiaCompleto?.horasTrabalhadasMinutos ?: 0
             }
 
-            return CalculoResumoVisualDiaUseCase.horasTrabalhadasVisualMinutos(
-                pontos = pontosBase,
-                dataReferencia = dataSelecionada,
-                agora = horaAtual
-            )
+            return resumoDiaCompleto?.let { // mesmos intervalos dos cards (CHM-20261114-6DC1A4B5)
+                CalculoResumoVisualDiaUseCase.horasTrabalhadasPorIntervalosMinutos(
+                    intervalos = it.intervalos, dataReferencia = dataSelecionada, agora = horaAtual
+                )
+            } ?: CalculoResumoVisualDiaUseCase.horasTrabalhadasVisualMinutos(pontosBase, dataSelecionada, horaAtual)
         }
 
     /**

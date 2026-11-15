@@ -143,6 +143,116 @@ class EditarPontoUseCaseTest {
         }
     }
 
+    /**
+     * CHM-20261114-6DC1A4B5: ponto da madrugada (competência 15/10, real 16/10 00:33).
+     * Editar o minuto dele deve consultar e recalcular a COMPETÊNCIA (15/10), com o
+     * índice contado entre os pontos desse dia, e não o dia 16.
+     */
+    @Test
+    fun `editar ponto apos a meia-noite usa a competencia do turno`() = runTest {
+        val competencia = LocalDate.of(2026, 10, 15)
+        val real = LocalDate.of(2026, 10, 16)
+        val existente = Ponto(
+            id = 4L, empregoId = empregoId,
+            dataHora = real.atTime(0, 33),
+            horaConsiderada = LocalTime.of(0, 33),
+            data = competencia
+        )
+        val persistido = existente.copy(dataHora = real.atTime(0, 40))
+
+        coEvery { pontoRepository.buscarPorId(4L) } returnsMany listOf(existente, persistido)
+        coEvery { pontoRepository.buscarPorEmpregoEData(empregoId, competencia) } returns listOf(
+            ponto(1L, competencia.atTime(8, 23)),
+            ponto(2L, competencia.atTime(12, 27)),
+            ponto(3L, competencia.atTime(13, 38)),
+            existente
+        )
+        coEvery {
+            calcularHoraConsideradaUseCase(
+                empregoId = empregoId,
+                dataHora = real.atTime(0, 40),
+                indicePonto = 3,
+                dataCompetencia = competencia
+            )
+        } returns LocalTime.of(0, 40)
+
+        val resultado = useCase(
+            EditarPontoUseCase.Parametros(
+                pontoId = 4L,
+                dataHora = real.atTime(0, 40),
+                motivo = "Ajuste da saída após a meia-noite"
+            )
+        )
+
+        assertTrue(resultado is EditarPontoUseCase.Resultado.Sucesso)
+        // A competência do ponto não pode virar o dia 16 ao editar o minuto.
+        coVerify { pontoRepository.atualizar(match { it.id == 4L && it.data == competencia }) }
+        coVerify(exactly = 1) {
+            recalcularPontosDiaUseCase(empregoId = empregoId, data = competencia)
+        }
+        coVerify(exactly = 0) {
+            recalcularPontosDiaUseCase(empregoId = empregoId, data = real)
+        }
+    }
+
+    private val competenciaNoturna = LocalDate.of(2026, 10, 15)
+    private val dataRealNoturna = LocalDate.of(2026, 10, 16)
+
+    private fun pontoDaMadrugada() = Ponto(
+        id = 4L, empregoId = empregoId,
+        dataHora = dataRealNoturna.atTime(0, 33),
+        horaConsiderada = LocalTime.of(0, 33),
+        data = competenciaNoturna
+    )
+
+    private fun pontosDoTurnoNoturno() = listOf(
+        ponto(1L, competenciaNoturna.atTime(8, 23)),
+        ponto(2L, competenciaNoturna.atTime(12, 27)),
+        ponto(3L, competenciaNoturna.atTime(13, 38))
+    )
+
+    /** Ponto da madrugada movido para ANTES da meia-noite: volta a ser da data real 15/10. */
+    @Test
+    fun `mover ponto da madrugada para antes da meia-noite recalcula so a competencia`() = runTest {
+        val existente = pontoDaMadrugada()
+        val novo = competenciaNoturna.atTime(23, 50)
+        coEvery { pontoRepository.buscarPorId(4L) } returnsMany listOf(existente, existente.copy(dataHora = novo))
+        coEvery { pontoRepository.buscarPorEmpregoEData(empregoId, competenciaNoturna) } returns
+            pontosDoTurnoNoturno() + existente
+        coEvery {
+            calcularHoraConsideradaUseCase(
+                empregoId = empregoId, dataHora = novo, indicePonto = 3, dataCompetencia = competenciaNoturna
+            )
+        } returns LocalTime.of(23, 50)
+
+        val resultado = useCase(EditarPontoUseCase.Parametros(pontoId = 4L, dataHora = novo, motivo = "Ajuste"))
+
+        assertTrue(resultado is EditarPontoUseCase.Resultado.Sucesso)
+        coVerify(exactly = 1) { recalcularPontosDiaUseCase(empregoId = empregoId, data = competenciaNoturna) }
+        coVerify(exactly = 0) { recalcularPontosDiaUseCase(empregoId = empregoId, data = dataRealNoturna) }
+    }
+
+    /** Ponto da madrugada movido para o dia 17: sai da competência 15 e entra na 17. */
+    @Test
+    fun `mover ponto da madrugada para outro dia recalcula a competencia antiga e a nova`() = runTest {
+        val existente = pontoDaMadrugada()
+        val dia17 = LocalDate.of(2026, 10, 17)
+        val novo = dia17.atTime(9, 0)
+        coEvery { pontoRepository.buscarPorId(4L) } returnsMany listOf(existente, existente.copy(dataHora = novo))
+        coEvery { pontoRepository.buscarPorEmpregoEData(empregoId, dia17) } returns emptyList()
+        coEvery {
+            calcularHoraConsideradaUseCase(
+                empregoId = empregoId, dataHora = novo, indicePonto = 0, dataCompetencia = dia17
+            )
+        } returns LocalTime.of(9, 0)
+
+        val resultado = useCase(EditarPontoUseCase.Parametros(pontoId = 4L, dataHora = novo, motivo = "Mover"))
+
+        assertTrue(resultado is EditarPontoUseCase.Resultado.Sucesso)
+        coVerify(exactly = 1) { recalcularPontosDiaUseCase(empregoId = empregoId, data = competenciaNoturna) }
+        coVerify(exactly = 1) { recalcularPontosDiaUseCase(empregoId = empregoId, data = dia17) }
+    }
+
     private fun ponto(
         id: Long,
         dataHora: LocalDateTime,
