@@ -34,10 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.util.formatarDuracao
+import br.com.tlmacedo.meuponto.domain.util.formatarSaldoComSinal
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
-import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -442,20 +443,7 @@ internal fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
     }
 }
 
-internal fun formatarSaldo(minutos: Int): String {
-    val sinal = when {
-        minutos > 0 -> "+"
-        minutos < 0 -> "-"
-        else -> ""
-    }
+// Delegam ao domínio: o texto compartilhado do dia usa a mesma formatação do card (CHM-20261110-DED31C20).
+internal fun formatarSaldo(minutos: Int): String = formatarSaldoComSinal(minutos)
 
-    return "$sinal${formatarMinutos(abs(minutos))}"
-}
-
-internal fun formatarMinutos(totalMinutos: Int): String {
-    val minutosPositivos = totalMinutos.coerceAtLeast(0)
-    val horas = minutosPositivos / 60
-    val minutos = minutosPositivos % 60
-
-    return "${horas.toString().padStart(2, '0')}h ${minutos.toString().padStart(2, '0')}min"
-}
+internal fun formatarMinutos(totalMinutos: Int): String = formatarDuracao(totalMinutos)

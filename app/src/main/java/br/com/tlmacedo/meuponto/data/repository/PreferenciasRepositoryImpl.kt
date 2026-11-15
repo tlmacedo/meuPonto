@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/PreferenciasRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
+import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -119,6 +120,11 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val CORES_DINAMICAS = booleanPreferencesKey("cores_dinamicas")
         val HOME_RESUMO_DIA_EXPANDIDO = booleanPreferencesKey("home_resumo_dia_expandido")
         val HOME_RESUMO_DIA_ESTILO = stringPreferencesKey("home_resumo_dia_estilo")
+        val COMPARTILHAR_DIA_HORARIOS = booleanPreferencesKey("compartilhar_dia_horarios")
+        val COMPARTILHAR_DIA_TRABALHADO = booleanPreferencesKey("compartilhar_dia_trabalhado")
+        val COMPARTILHAR_DIA_SALDO = booleanPreferencesKey("compartilhar_dia_saldo")
+        val COMPARTILHAR_DIA_BANCO = booleanPreferencesKey("compartilhar_dia_banco")
+        val COMPARTILHAR_DIA_COMPROVANTES = booleanPreferencesKey("compartilhar_dia_comprovantes")
         val HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS =
             booleanPreferencesKey("home_manter_resumo_botao_registro_fixos")
         val HISTORICO_RESUMO_PERIODO_ITENS_VISIVEIS =
@@ -659,6 +665,28 @@ class PreferenciasRepositoryImpl @Inject constructor(
 
     override fun observarEstiloResumoDia(): Flow<String> =
         context.dataStore.data.map { preferences -> resolverEstiloResumoDia(preferences) }
+
+    override suspend fun obterOpcoesCompartilhamentoDia(): OpcoesCompartilhamentoDia {
+        val p = context.dataStore.data.first()
+        val padrao = OpcoesCompartilhamentoDia()
+        return OpcoesCompartilhamentoDia(
+            horarios = p[PreferencesKeys.COMPARTILHAR_DIA_HORARIOS] ?: padrao.horarios,
+            trabalhado = p[PreferencesKeys.COMPARTILHAR_DIA_TRABALHADO] ?: padrao.trabalhado,
+            saldoDia = p[PreferencesKeys.COMPARTILHAR_DIA_SALDO] ?: padrao.saldoDia,
+            bancoHoras = p[PreferencesKeys.COMPARTILHAR_DIA_BANCO] ?: padrao.bancoHoras,
+            comprovantes = p[PreferencesKeys.COMPARTILHAR_DIA_COMPROVANTES] ?: padrao.comprovantes
+        )
+    }
+
+    override suspend fun definirOpcoesCompartilhamentoDia(opcoes: OpcoesCompartilhamentoDia) {
+        context.dataStore.edit { p ->
+            p[PreferencesKeys.COMPARTILHAR_DIA_HORARIOS] = opcoes.horarios
+            p[PreferencesKeys.COMPARTILHAR_DIA_TRABALHADO] = opcoes.trabalhado
+            p[PreferencesKeys.COMPARTILHAR_DIA_SALDO] = opcoes.saldoDia
+            p[PreferencesKeys.COMPARTILHAR_DIA_BANCO] = opcoes.bancoHoras
+            p[PreferencesKeys.COMPARTILHAR_DIA_COMPROVANTES] = opcoes.comprovantes
+        }
+    }
 
     override suspend fun isManterResumoBotaoRegistroFixos(): Boolean {
         return context.dataStore.data.first()[PreferencesKeys.HOME_MANTER_RESUMO_BOTAO_REGISTRO_FIXOS]

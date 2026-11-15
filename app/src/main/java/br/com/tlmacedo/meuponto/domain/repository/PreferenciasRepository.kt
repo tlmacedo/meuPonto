@@ -1,6 +1,7 @@
 // file: app/src/main/java/br/com/tlmacedo/meuponto/domain/repository/PreferenciasRepository.kt
 package br.com.tlmacedo.meuponto.domain.repository
 
+import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import kotlinx.coroutines.flow.Flow
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
@@ -381,6 +382,15 @@ interface PreferenciasRepository {
      * @return Flow que emite o estilo sempre que houver mudanças
      */
     fun observarEstiloResumoDia(): Flow<String>
+
+    /**
+     * Obtém as caixas lembradas da folha "Compartilhar o dia" (horários, trabalhado, saldo,
+     * banco de horas e comprovantes). Sem gravação anterior: só horários e trabalhado.
+     */
+    suspend fun obterOpcoesCompartilhamentoDia(): OpcoesCompartilhamentoDia
+
+    /** Grava as caixas escolhidas para a próxima vez que o usuário compartilhar o dia. */
+    suspend fun definirOpcoesCompartilhamentoDia(opcoes: OpcoesCompartilhamentoDia)
 
     suspend fun isManterResumoBotaoRegistroFixos(): Boolean
     suspend fun definirManterResumoBotaoRegistroFixos(fixo: Boolean)

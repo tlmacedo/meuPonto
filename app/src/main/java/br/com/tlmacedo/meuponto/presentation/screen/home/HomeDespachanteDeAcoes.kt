@@ -30,7 +30,8 @@ internal class HomeDespachanteDeAcoes(
     private val fotoComprovante: HomeFotoComprovante,
     private val fotoOcr: HomeFotoOcrModais,
     private val registroPonto: HomeRegistroPontoModal,
-    private val ausencias: HomeAusencias
+    private val ausencias: HomeAusencias,
+    private val compartilharDia: HomeCompartilharDia
 ) {
     fun tratar(action: HomeAction) {
         when (action) {
@@ -152,6 +153,7 @@ internal class HomeDespachanteDeAcoes(
             }
             is HomeAction.DefinirEstiloResumoDia -> preferencias.definirEstiloResumoDia(action.estilo)
             is HomeAction.DefinirResumoBotaoRegistroFixos -> preferencias.definirResumoBotaoRegistroFixos(action.fixo)
+            is HomeAction.CompartilharDia -> compartilharDia.compartilhar(action.opcoes)
 
             is HomeAction.AbrirDatePicker -> navegacaoData.abrirDatePicker()
             is HomeAction.FecharDatePicker -> navegacaoData.fecharDatePicker()

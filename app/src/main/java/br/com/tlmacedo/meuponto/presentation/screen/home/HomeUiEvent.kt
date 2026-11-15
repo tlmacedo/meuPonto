@@ -25,6 +25,9 @@ sealed interface HomeUiEvent {
 
     data object NavegarParaHistoricoCiclos : HomeUiEvent
 
+    /** Abre o seletor do Android com o texto do dia (e as fotos, se marcadas). */
+    data class CompartilharDia(val texto: String, val fotos: List<java.io.File>) : HomeUiEvent
+
     /** Atalho "Ver Gráficos" do card de ciclo encerrado; [data] é uma data dentro do ciclo. */
     data class NavegarParaGraficos(val data: String) : HomeUiEvent
     data object SolicitarPermissaoLocalizacao : HomeUiEvent

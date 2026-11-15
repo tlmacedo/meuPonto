@@ -246,7 +246,7 @@ fun HomeScreen(
                 is HomeUiEvent.MostrarMensagem -> {
                     snackbarHostState.showSnackbar(event.mensagem)
                 }
-
+                is HomeUiEvent.CompartilharDia -> entregarCompartilhamentoDia(context, event)?.let { snackbarHostState.showSnackbar(it) }
                 is HomeUiEvent.MostrarErro -> {
                     viewModel.onAction(HomeAction.SetErroInline(event.mensagem))
                 }

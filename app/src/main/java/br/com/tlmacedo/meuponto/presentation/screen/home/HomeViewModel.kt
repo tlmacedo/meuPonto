@@ -192,7 +192,8 @@ class HomeViewModel @Inject constructor(
         compartilhado = compartilhado,
         carregarBancoHoras = { saldo.carregarBancoHoras() },
         carregarFechamentoCicloAnterior = { ciclo.carregarFechamentoCicloAnterior() },
-        verificarCicloBancoHoras = { ciclo.verificarCicloBancoHoras() }
+        verificarCicloBancoHoras = { ciclo.verificarCicloBancoHoras() },
+        obterApelidoSalvo = { preferenciasRepository.obterApelidoUsuario() }
     )
 
     private val observadores: HomeObservadoresDaTela = HomeObservadoresDaTela(
@@ -314,6 +315,13 @@ class HomeViewModel @Inject constructor(
         fotoComprovante = fotoComprovante
     )
 
+    private val compartilharDia: HomeCompartilharDia = HomeCompartilharDia(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        comprovanteImageStorage = comprovanteImageStorage
+    )
+
     private val acoes: HomeDespachanteDeAcoes = HomeDespachanteDeAcoes(
         _uiState = _uiState,
         _uiEvent = _uiEvent,
@@ -329,7 +337,8 @@ class HomeViewModel @Inject constructor(
         fotoComprovante = fotoComprovante,
         fotoOcr = fotoOcr,
         registroPonto = registroPonto,
-        ausencias = ausencias
+        ausencias = ausencias,
+        compartilharDia = compartilharDia
     )
 
     init {
