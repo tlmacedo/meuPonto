@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +15,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -36,7 +37,6 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.components.entradaEscalonada
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
-import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveRowOrColumn
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
@@ -75,6 +75,8 @@ fun HorasExtrasScreen(
         topBar = {
             MeuPontoTopBar(
                 title = "Horas Extras",
+                subtitle = uiState.empregoNome?.uppercase(),
+                logo = uiState.empregoLogo,
                 showBackButton = true,
                 onBackClick = onNavigateBack
             )
@@ -91,32 +93,25 @@ fun HorasExtrasScreen(
                 onSelecionar = { viewModel.onAction(HorasExtrasAction.SelecionarPeriodo(it)) }
             )
 
-            AdaptiveRowOrColumn(
-                rowContent = {
-                    SeletorData(
-                        rotulo = "De: " + (uiState.dataInicio?.format(FORMATO_DATA) ?: "Selecionar data inicial"),
-                        modifier = Modifier.weight(1f),
-                        onClick = { mostrarSeletorDataInicio = true }
-                    )
-                    SeletorData(
-                        rotulo = "Até: " + (uiState.dataFim?.format(FORMATO_DATA) ?: "Selecionar data final"),
-                        modifier = Modifier.weight(1f),
-                        onClick = { mostrarSeletorDataFim = true }
-                    )
-                },
-                columnContent = {
-                    SeletorData(
-                        rotulo = "De: " + (uiState.dataInicio?.format(FORMATO_DATA) ?: "Selecionar data inicial"),
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { mostrarSeletorDataInicio = true }
-                    )
-                    SeletorData(
-                        rotulo = "Até: " + (uiState.dataFim?.format(FORMATO_DATA) ?: "Selecionar data final"),
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { mostrarSeletorDataFim = true }
-                    )
-                }
-            )
+            // Os dois campos ficam sempre lado a lado; cada um mostra rótulo e valor em linhas
+            // separadas para caber em 360dp com fonte 2.0×.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
+            ) {
+                SeletorData(
+                    rotulo = "De",
+                    valor = uiState.dataInicio?.format(FORMATO_DATA) ?: "Selecionar",
+                    modifier = Modifier.weight(1f),
+                    onClick = { mostrarSeletorDataInicio = true }
+                )
+                SeletorData(
+                    rotulo = "Até",
+                    valor = uiState.dataFim?.format(FORMATO_DATA) ?: "Selecionar",
+                    modifier = Modifier.weight(1f),
+                    onClick = { mostrarSeletorDataFim = true }
+                )
+            }
 
             when {
                 uiState.dataInicio == null || uiState.dataFim == null -> {
@@ -144,6 +139,7 @@ fun HorasExtrasScreen(
                 }
 
                 else -> {
+                    ResumoPeriodo(dias = uiState.dias.size, totalMinutos = uiState.dias.sumOf { it.saldoMinutos })
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())) {
                         itemsIndexed(uiState.dias, key = { _, dia -> dia.data.toString() }) { indice, dia ->
                             Card(modifier = Modifier.fillMaxWidth().entradaEscalonada(indice)) {
@@ -206,10 +202,33 @@ fun HorasExtrasScreen(
     }
 }
 
-/** Botão de seleção de data usado no filtro de período. */
+/** Campo de data do filtro de período: rótulo pequeno em cima e a data em destaque. */
 @Composable
-private fun SeletorData(rotulo: String, modifier: Modifier, onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = modifier) { Text(text = rotulo) }
+private fun SeletorData(rotulo: String, valor: String, modifier: Modifier, onClick: () -> Unit) {
+    OutlinedCard(onClick = onClick, modifier = modifier) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Text(
+                text = rotulo,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = valor,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+/** Resumo do período: quantidade de dias com hora extra e o total acumulado. */
+@Composable
+private fun ResumoPeriodo(dias: Int, totalMinutos: Int) {
+    Text(
+        text = (if (dias == 1) "1 dia" else "$dias dias") + " • total " + totalMinutos.minutosParaHoraMinuto(),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 /**

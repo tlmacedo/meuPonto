@@ -201,4 +201,36 @@ class HorasExtrasViewModelTest {
         assertFalse(estado.cicloBancoDisponivel)
         assertEquals(PeriodoHorasExtras.MES_RH, estado.periodoSelecionado)
     }
+
+    @Test
+    fun `expoe logo e nome do emprego ativo para a barra superior`() = runTest {
+        val emprego = mockk<Emprego>(relaxed = true) {
+            every { id } returns 1L
+            every { logo } returns "emprego_1/logo.png"
+            every { nome } returns "Sidia Instituto"
+            every { apelido } returns "SIDIA"
+        }
+        coEvery { obterEmpregoAtivoUseCase() } returns ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
+
+        val viewModel = criarViewModel()
+
+        assertEquals("emprego_1/logo.png", viewModel.uiState.value.empregoLogo)
+        assertEquals("SIDIA", viewModel.uiState.value.empregoNome)
+    }
+
+    @Test
+    fun `sem apelido usa o nome do emprego`() = runTest {
+        val emprego = mockk<Emprego>(relaxed = true) {
+            every { id } returns 1L
+            every { logo } returns null
+            every { nome } returns "Sidia Instituto"
+            every { apelido } returns null
+        }
+        coEvery { obterEmpregoAtivoUseCase() } returns ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
+
+        val viewModel = criarViewModel()
+
+        assertEquals("Sidia Instituto", viewModel.uiState.value.empregoNome)
+        assertNull(viewModel.uiState.value.empregoLogo)
+    }
 }

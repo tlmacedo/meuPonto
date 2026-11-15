@@ -37,6 +37,9 @@ data class HorasExtrasUiState(
     val periodoSelecionado: PeriodoHorasExtras = PeriodoHorasExtras.PERSONALIZADO,
     // Só é true quando o banco está ativo e existe data de início do ciclo atual.
     val cicloBancoDisponivel: Boolean = false,
+    // Identidade do emprego ativo exibida na barra superior (padrão das demais telas).
+    val empregoLogo: String? = null,
+    val empregoNome: String? = null,
     val mensagemErro: String? = null
 )
 
@@ -100,6 +103,12 @@ class HorasExtrasViewModel @Inject constructor(
         viewModelScope.launch {
             when (val resultado = obterEmpregoAtivoUseCase()) {
                 is ObterEmpregoAtivoUseCase.Resultado.Sucesso -> {
+                    _uiState.update {
+                        it.copy(
+                            empregoLogo = resultado.emprego.logo,
+                            empregoNome = resultado.emprego.apelido ?: resultado.emprego.nome
+                        )
+                    }
                     // Falha ao ler a versão não pode derrubar a tela: cai no mês civil, sem atalho do banco.
                     versaoVigente = try {
                         versaoJornadaRepository.buscarPorEmpregoEData(resultado.emprego.id, hoje)
