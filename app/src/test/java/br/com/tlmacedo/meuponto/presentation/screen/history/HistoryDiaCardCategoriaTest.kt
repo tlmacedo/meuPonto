@@ -65,7 +65,7 @@ class HistoryDiaCardCategoriaTest {
 
     private fun feriado(nome: String = "Tiradentes", tipo: TipoFeriado = TipoFeriado.NACIONAL) = Feriado(nome = nome, tipo = tipo)
 
-    private fun ausencia(tipo: TipoAusencia, inicio: LocalDate = data, fim: LocalDate? = null) =
+    private fun ausencia(tipo: TipoAusencia, inicio: LocalDate = data, fim: LocalDate = inicio) =
         Ausencia(empregoId = 1L, tipo = tipo, dataInicio = inicio, dataFim = fim)
 
     // --- textoDaCategoriaNaLista ---
