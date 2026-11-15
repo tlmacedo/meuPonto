@@ -187,4 +187,18 @@ class HorasExtrasViewModelTest {
         assertEquals(LocalDate.of(2026, 11, 1), viewModel.uiState.value.dataInicio)
         assertEquals(LocalDate.of(2026, 11, 30), viewModel.uiState.value.dataFim)
     }
+
+    @Test
+    fun `falha ao buscar versao da jornada nao derruba e cai no mes civil`() = runTest {
+        coEvery { versaoJornadaRepository.buscarPorEmpregoEData(any(), any()) } throws
+            IllegalStateException("falha simulada no banco")
+
+        val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
+
+        val estado = viewModel.uiState.value
+        assertEquals(LocalDate.of(2026, 11, 1), estado.dataInicio)
+        assertEquals(LocalDate.of(2026, 11, 30), estado.dataFim)
+        assertFalse(estado.cicloBancoDisponivel)
+        assertEquals(PeriodoHorasExtras.MES_RH, estado.periodoSelecionado)
+    }
 }

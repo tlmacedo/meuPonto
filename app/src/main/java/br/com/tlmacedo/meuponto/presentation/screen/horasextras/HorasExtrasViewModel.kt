@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -99,7 +100,15 @@ class HorasExtrasViewModel @Inject constructor(
         viewModelScope.launch {
             when (val resultado = obterEmpregoAtivoUseCase()) {
                 is ObterEmpregoAtivoUseCase.Resultado.Sucesso -> {
-                    versaoVigente = versaoJornadaRepository.buscarPorEmpregoEData(resultado.emprego.id, hoje)
+                    // Falha ao ler a versão não pode derrubar a tela: cai no mês civil, sem atalho do banco.
+                    versaoVigente = try {
+                        versaoJornadaRepository.buscarPorEmpregoEData(resultado.emprego.id, hoje)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.e(e, "HorasExtras: falha ao buscar versão da jornada; usando mês civil")
+                        null
+                    }
                     val cicloDisponivel = versaoVigente?.let { periodoDoCicloBanco(hoje, it) } != null
                     _uiState.update { it.copy(cicloBancoDisponivel = cicloDisponivel) }
                     Timber.d(
