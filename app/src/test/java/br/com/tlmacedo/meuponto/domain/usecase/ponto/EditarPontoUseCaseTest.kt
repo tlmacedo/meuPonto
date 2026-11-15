@@ -143,6 +143,56 @@ class EditarPontoUseCaseTest {
         }
     }
 
+    /**
+     * CHM-20261114-6DC1A4B5: ponto da madrugada (competência 15/10, real 16/10 00:33).
+     * Editar o minuto dele deve consultar e recalcular a COMPETÊNCIA (15/10), com o
+     * índice contado entre os pontos desse dia, e não o dia 16.
+     */
+    @Test
+    fun `editar ponto apos a meia-noite usa a competencia do turno`() = runTest {
+        val competencia = LocalDate.of(2026, 10, 15)
+        val real = LocalDate.of(2026, 10, 16)
+        val existente = Ponto(
+            id = 4L, empregoId = empregoId,
+            dataHora = real.atTime(0, 33),
+            horaConsiderada = LocalTime.of(0, 33),
+            data = competencia
+        )
+        val persistido = existente.copy(dataHora = real.atTime(0, 40))
+
+        coEvery { pontoRepository.buscarPorId(4L) } returnsMany listOf(existente, persistido)
+        coEvery { pontoRepository.buscarPorEmpregoEData(empregoId, competencia) } returns listOf(
+            ponto(1L, competencia.atTime(8, 23)),
+            ponto(2L, competencia.atTime(12, 27)),
+            ponto(3L, competencia.atTime(13, 38)),
+            existente
+        )
+        coEvery {
+            calcularHoraConsideradaUseCase(
+                empregoId = empregoId,
+                dataHora = real.atTime(0, 40),
+                indicePonto = 3,
+                dataCompetencia = competencia
+            )
+        } returns LocalTime.of(0, 40)
+
+        val resultado = useCase(
+            EditarPontoUseCase.Parametros(
+                pontoId = 4L,
+                dataHora = real.atTime(0, 40),
+                motivo = "Ajuste da saída após a meia-noite"
+            )
+        )
+
+        assertTrue(resultado is EditarPontoUseCase.Resultado.Sucesso)
+        coVerify(exactly = 1) {
+            recalcularPontosDiaUseCase(empregoId = empregoId, data = competencia)
+        }
+        coVerify(exactly = 0) {
+            recalcularPontosDiaUseCase(empregoId = empregoId, data = real)
+        }
+    }
+
     private fun ponto(
         id: Long,
         dataHora: LocalDateTime,

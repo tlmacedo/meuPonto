@@ -170,7 +170,7 @@ internal fun IntervaloCardBloco(
                         RegistroBlocoColuna(
                             ponto = intervalo.saida,
                             tipo = TipoRegistroTimeline.Saida,
-                            horaReal = intervalo.formatarHoraSaida() ?: "--:--",
+                            horaReal = intervalo.formatarHoraSaidaComDia() ?: "--:--",
                             horaConsiderada = null,
                             nsr = if (mostrarNsr) intervalo.saida.nsr else null,
                             menuNoFinal = true,

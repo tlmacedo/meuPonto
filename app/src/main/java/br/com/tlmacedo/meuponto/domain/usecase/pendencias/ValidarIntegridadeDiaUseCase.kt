@@ -455,8 +455,10 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
         pontos: List<Ponto>
     ): List<PausaValidacaoIntervalo> {
         val ordenados = pontos.sortedWith(
+            // Competência primeiro, instante real depois: o ponto após a meia-noite
+            // continua sendo o último do dia do turno (CHM-20261114-6DC1A4B5).
             compareBy<Ponto> { it.data }
-                .thenBy { it.hora }
+                .thenBy { it.dataHora }
                 .thenBy { it.id }
         )
 

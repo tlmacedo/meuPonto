@@ -43,8 +43,14 @@ class RecalcularPontosDiaUseCase @Inject constructor(
             val pontos = pontoRepository
                 .buscarPorEmpregoEData(empregoId, data)
                 .sortedWith(
+                    /*
+                     * Competência manda (data), e dentro dela vale o instante real
+                     * (dataHora). Ordenar por data + hora jogava o ponto da madrugada
+                     * (data = dia do turno, hora = 00:33) para o INÍCIO do dia
+                     * (CHM-20261114-6DC1A4B5). Equivale a ordenar por "24:33".
+                     */
                     compareBy<Ponto> { it.data }
-                        .thenBy { it.hora }
+                        .thenBy { it.dataHora }
                         .thenBy { it.id }
                 )
 

@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/ponto/CalculoResumoVisualDiaUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
+import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import java.time.Duration
 import java.time.LocalDate
@@ -30,6 +31,42 @@ object CalculoResumoVisualDiaUseCase {
         hoje: LocalDate = LocalDate.now()
     ): Boolean =
         dataReferencia == hoje && quantidadePontos % 2 != 0
+
+    /**
+     * Total trabalhado visual a partir dos [IntervaloPonto] do dia (fonte única).
+     *
+     * CHM-20261114-6DC1A4B5: a versão por pontos usa a hora considerada GRAVADA,
+     * que pode estar desatualizada (tolerância de volta do almoço não persistida),
+     * enquanto os cards de turno usam [IntervaloPonto.duracaoTurnoMinutos], que
+     * deriva a tolerância na hora. Somar os mesmos intervalos garante que o
+     * "Trabalhado" seja sempre a soma dos cards, inclusive em turnos que cruzam a
+     * meia-noite (a duração é entre instantes reais, não entre horas do relógio).
+     *
+     * Turno aberto só é projetado quando [dataReferencia] é hoje, como na versão
+     * por pontos.
+     */
+    fun horasTrabalhadasPorIntervalosMinutos(
+        intervalos: List<IntervaloPonto>,
+        dataReferencia: LocalDate,
+        agora: LocalTime,
+        hoje: LocalDate = LocalDate.now()
+    ): Int {
+        var totalMinutos = 0
+        intervalos.forEach { intervalo ->
+            if (intervalo.aberto) {
+                if (dataReferencia == hoje) {
+                    totalMinutos += Duration
+                        .between(intervalo.entradaParaCalculo, LocalDateTime.of(hoje, agora))
+                        .toMinutes()
+                        .coerceAtLeast(0)
+                        .toInt()
+                }
+            } else {
+                totalMinutos += intervalo.duracaoTurnoMinutos
+            }
+        }
+        return totalMinutos
+    }
 
     /**
      * Total trabalhado visual: soma os turnos completos do dia e, se houver

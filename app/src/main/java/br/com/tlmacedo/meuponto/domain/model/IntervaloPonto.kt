@@ -101,6 +101,17 @@ data class IntervaloPonto(
             ?.format(HORA_FORMATTER)
     }
 
+    /**
+     * Hora de saída com marcador "+N" quando a batida passou da meia-noite em
+     * relação ao dia de competência do turno (ex.: "00:33 +1"). A hora exibida
+     * continua sendo a real; só ganha a indicação de dia seguinte.
+     */
+    fun formatarHoraSaidaComDia(): String? {
+        val hora = formatarHoraSaida() ?: return null
+        val dias = saida?.diasAposCompetencia ?: 0
+        return if (dias > 0) "$hora +$dias" else hora
+    }
+
     fun formatarHoraSaida(): String? {
         return dataHoraSaidaReal
             ?.toLocalTime()

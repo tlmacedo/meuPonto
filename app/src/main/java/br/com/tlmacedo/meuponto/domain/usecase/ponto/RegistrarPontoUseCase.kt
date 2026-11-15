@@ -171,7 +171,19 @@ class RegistrarPontoUseCase @Inject constructor(
             )
 
             val id = pontoRepository.inserir(ponto)
-            recalcularPontosDiaUseCase(empregoId = empregoId, data = data)
+            val resultadoRecalculo = recalcularPontosDiaUseCase(empregoId = empregoId, data = data)
+            // CHM-20261114-6DC1A4B5: o recálculo devolve Erro/ContextoNaoEncontrado sem
+            // lançar exceção; antes esse resultado era descartado e a tolerância deixava
+            // de ser gravada sem rastro. Agora fica no log, com esperado x recebido.
+            if (resultadoRecalculo !is RecalcularPontosResultado.Sucesso) {
+                Timber.w(
+                    "evento=registro_recalculo_nao_concluido empregoId=%d pontoId=%d data=%s esperado=Sucesso recebido=%s",
+                    empregoId,
+                    id,
+                    data,
+                    resultadoRecalculo
+                )
+            }
             val pontoSalvo = pontoRepository.buscarPorId(id) ?: ponto.copy(id = id)
             Timber.i(
                 "Ponto registrado com sucesso empregoId=%d pontoId=%d indice=%d data=%s ajusteTolerancia=%s",

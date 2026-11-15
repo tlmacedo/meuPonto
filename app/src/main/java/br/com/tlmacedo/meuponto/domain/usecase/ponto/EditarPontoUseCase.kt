@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager
 import br.com.tlmacedo.meuponto.util.foto.TrashResult
 import com.google.gson.Gson
 import timber.log.Timber
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
@@ -88,13 +89,26 @@ class EditarPontoUseCase @Inject constructor(
 
         // Validar horário se foi alterado
         val novaDataHora = parametros.dataHora ?: pontoExistente.dataHora
+
+        // CHM-20261114-6DC1A4B5: ponto que já pertence a um turno que cruzou a
+        // meia-noite (data de competência anterior à data real) e continua na
+        // mesma data real mantém a competência. Consultar pela data real traria
+        // o dia seguinte e erraria índice e tolerância.
+        val dataDoDia: LocalDate =
+            if (pontoExistente.dataReal != pontoExistente.data &&
+                novaDataHora.toLocalDate() == pontoExistente.dataReal
+            ) {
+                pontoExistente.data
+            } else {
+                novaDataHora.toLocalDate()
+            }
         val horarioFoiAlterado =
             parametros.dataHora != null && parametros.dataHora != pontoExistente.dataHora
 
         if (horarioFoiAlterado) {
             val pontosDoDia = pontoRepository.buscarPorEmpregoEData(
                 pontoExistente.empregoId,
-                novaDataHora.toLocalDate()
+                dataDoDia
             ).filter { it.id != parametros.pontoId }
 
             // Verifica conflito de horário
@@ -111,7 +125,7 @@ class EditarPontoUseCase @Inject constructor(
         val novaHoraConsiderada: LocalTime = if (horarioFoiAlterado) {
             val pontosDoDia = pontoRepository.buscarPorEmpregoEData(
                 pontoExistente.empregoId,
-                novaDataHora.toLocalDate()
+                dataDoDia
             ).filter { it.id != parametros.pontoId }
 
             val indicePonto = pontosDoDia.count { it.dataHora.isBefore(novaDataHora) }
@@ -119,7 +133,8 @@ class EditarPontoUseCase @Inject constructor(
             calcularHoraConsideradaUseCase(
                 empregoId = pontoExistente.empregoId,
                 dataHora = novaDataHora,
-                indicePonto = indicePonto
+                indicePonto = indicePonto,
+                dataCompetencia = dataDoDia
             )
         } else {
             pontoExistente.horaConsiderada
@@ -216,10 +231,10 @@ class EditarPontoUseCase @Inject constructor(
                 empregoId = pontoAtualizado.empregoId,
                 data = dataOriginal
             )
-            if (novaDataHora.toLocalDate() != dataOriginal) {
+            if (dataDoDia != dataOriginal) {
                 recalcularPontosDiaUseCase(
                     empregoId = pontoAtualizado.empregoId,
-                    data = novaDataHora.toLocalDate()
+                    data = dataDoDia
                 )
             }
 
