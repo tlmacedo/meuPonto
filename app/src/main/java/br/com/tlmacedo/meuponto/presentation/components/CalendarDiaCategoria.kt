@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.presentation.screen.history.CategoriaDia
@@ -31,8 +32,19 @@ private val TAMANHO_BANCO_CELULA = 8.sp
 /** Opacidade da cor da categoria no fundo da célula do Histórico (translúcida sobre a superfície; Ausências usa ALFA_REALCE_ESPECIAL). */
 internal const val ALFA_TINT_CATEGORIA_HISTORICO = 0.34f
 
-/** Espessura da borda (cor cheia da categoria) da célula de categoria. */
-internal val ESPESSURA_BORDA_CATEGORIA = 2.dp
+/** Espessura da borda cheia do dia ATUAL ("hoje"). */
+internal val ESPESSURA_BORDA_HOJE = 2.dp
+
+/**
+ * Espessura do contorno da célula (C-21): só HOJE tem borda cheia; o dia especial (categoria) fica apenas
+ * com o fundo tingido, sem contorno (a borda de 2 dp na cor da categoria foi removida a pedido do dono);
+ * os demais dias mantêm o contorno neutro de 1 dp. Hoje vence a categoria quando coincidem.
+ */
+internal fun espessuraBordaDaCelula(hoje: Boolean, sobreFundoDaCategoria: Boolean): Dp = when {
+    hoje -> ESPESSURA_BORDA_HOJE
+    sobreFundoDaCategoria -> 0.dp
+    else -> 1.dp
+}
 
 /** Cor da categoria do dia: feriado roxo, férias turquesa, falta âmbar (nunca verde/vermelho). */
 @Composable
