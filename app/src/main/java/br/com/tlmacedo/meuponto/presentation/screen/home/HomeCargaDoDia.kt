@@ -78,6 +78,9 @@ internal class HomeCargaDoDia(
         viewModelScope.launch {
             authRepository.observarUsuarioLogado().collect { usuario ->
                 usuarioLogado = usuario
+                // Nome curto para o texto compartilhado (CHM-20261110-DED31C20): apelido, senão o nome.
+                val nome = usuario?.apelido?.takeIf { it.isNotBlank() } ?: usuario?.nome?.takeIf { it.isNotBlank() }
+                _uiState.update { it.copy(nomeUsuarioLogado = nome) }
             }
         }
     }

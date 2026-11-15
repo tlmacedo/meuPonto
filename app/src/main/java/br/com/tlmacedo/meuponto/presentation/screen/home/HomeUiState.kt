@@ -249,6 +249,8 @@ data class HomeUiState(
         indice = 0
     ),
     val empregoAtivo: Emprego? = null,
+    /** Apelido (ou nome) do usuário logado, usado no texto de "Compartilhar o dia". */
+    val nomeUsuarioLogado: String? = null,
     val empregosDisponiveis: List<Emprego> = emptyList(),
     val versaoJornadaAtual: VersaoJornada? = null,
     val configuracaoEmprego: ConfiguracaoEmprego? = null,
@@ -919,9 +921,7 @@ data class HomeUiState(
             return list.filter { it.second.inconsistencia != Inconsistencia.FALTA_SEM_JUSTIFICATIVA }.distinctBy { "${it.first}_${it.second.inconsistencia.name}" }
         }
 
-    /**
-     * Inconsistências ajustadas para exibição na Home (Legado - Mantido para compatibilidade se necessário)
-     */
+    /** Inconsistências ajustadas para exibição na Home (Legado - Mantido para compatibilidade se necessário) */
     val listaInconsistenciasVisual: List<String>
         get() {
             val base = resumoDia.listaInconsistencias.toMutableList()

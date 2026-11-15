@@ -59,6 +59,8 @@ fun ResumoCard(
     onToggleResumoBotaoRegistroFixo: () -> Unit = {},
     // false quando o layout já fixa resumo e botão (Home em dois painéis): o alfinete some.
     exibirAlfineteFixar: Boolean = true,
+    // Quando informado, mostra o ícone de compartilhar o dia no cabeçalho (CHM-20261110-DED31C20).
+    onCompartilhar: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val theme = LocalAppThemeController.current
@@ -149,7 +151,8 @@ fun ResumoCard(
                 onToggle = onToggleExpandido,
                 isResumoBotaoRegistroFixo = isResumoBotaoRegistroFixo,
                 onToggleResumoBotaoRegistroFixo = onToggleResumoBotaoRegistroFixo,
-                exibirAlfineteFixar = exibirAlfineteFixar
+                exibirAlfineteFixar = exibirAlfineteFixar,
+                onCompartilhar = onCompartilhar
             )
 
             // MINIMIZADO não exibe nenhuma métrica — pular o AnimatedContent inteiro (em vez

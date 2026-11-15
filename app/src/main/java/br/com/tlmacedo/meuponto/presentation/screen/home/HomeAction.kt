@@ -254,6 +254,11 @@ sealed interface HomeAction {
     data object RecarregarDados : HomeAction
     data class MostrarMensagem(val mensagem: String) : HomeAction
     data class DefinirEstiloResumoDia(val estilo: EstiloResumoDia) : HomeAction
+
+    /** Envia o dia selecionado (texto + fotos opcionais) pelo seletor do Android. */
+    data class CompartilharDia(
+        val opcoes: br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
+    ) : HomeAction
     data class DefinirResumoBotaoRegistroFixos(val fixo: Boolean) : HomeAction
 
     // ══════════════════════════════════════════════════════════════════════

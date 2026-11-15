@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.ProximoPontoCard
 import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
 import br.com.tlmacedo.meuponto.presentation.components.aparecer
+import br.com.tlmacedo.meuponto.presentation.screen.home.components.CompartilharDiaSheet
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 
 /**
@@ -28,6 +31,7 @@ internal fun HomeResumoEAcaoRolavel(
     onAction: (HomeAction) -> Unit,
     adaptive: AdaptiveInfo,
 ) {
+    val abrirCompartilhar = rememberCompartilharDia(uiState, onAction)
     val resumo: @Composable (Modifier) -> Unit = { m ->
         ResumoCard(
             resumoDia = uiState.resumoDia,
@@ -42,6 +46,7 @@ internal fun HomeResumoEAcaoRolavel(
             isBancoHorasCalculando = uiState.isBancoHorasCalculando,
             classificacaoDia = uiState.classificacaoResumoDia,
             estilo = uiState.estiloResumoDia,
+            onCompartilhar = abrirCompartilhar,
             onToggleExpandido = {
                 onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
             },
@@ -106,6 +111,7 @@ internal fun HomeResumoEAcaoFixa(
     // Dois painéis: resumo e botão são fixos pelo layout, então o alfinete de fixar não teria efeito.
     fixoPeloLayout: Boolean = false,
 ) {
+    val abrirCompartilhar = rememberCompartilharDia(uiState, onAction)
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
@@ -129,6 +135,7 @@ internal fun HomeResumoEAcaoFixa(
             isBancoHorasCalculando = uiState.isBancoHorasCalculando,
             classificacaoDia = uiState.classificacaoResumoDia,
             estilo = uiState.estiloResumoDia,
+            onCompartilhar = abrirCompartilhar,
             onToggleExpandido = {
                 onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
             },
@@ -159,4 +166,21 @@ internal fun HomeResumoEAcaoFixa(
             habilitado = uiState.podeRegistrarPonto
         )
     }
+}
+
+/**
+ * Folha "Compartilhar o dia" (CHM-20261110-DED31C20): a visibilidade é estado local da tela (sobrevive à
+ * rotação) e não entra no HomeUiState. Devolve o gatilho que o ícone do card chama para abrir a folha.
+ */
+@Composable
+private fun rememberCompartilharDia(uiState: HomeUiState, onAction: (HomeAction) -> Unit): () -> Unit {
+    var aberta by rememberSaveable { mutableStateOf(false) }
+    if (aberta) {
+        CompartilharDiaSheet(
+            uiState = uiState,
+            aoCompartilhar = { onAction(HomeAction.CompartilharDia(it)) },
+            aoFechar = { aberta = false }
+        )
+    }
+    return { aberta = true }
 }

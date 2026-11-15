@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -39,7 +40,9 @@ internal fun ResumoHeader(
     onToggle: () -> Unit,
     isResumoBotaoRegistroFixo: Boolean,
     onToggleResumoBotaoRegistroFixo: () -> Unit,
-    exibirAlfineteFixar: Boolean = true
+    exibirAlfineteFixar: Boolean = true,
+    // Nulo esconde o ícone (usos do card fora da Home).
+    onCompartilhar: (() -> Unit)? = null
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val textPrimary = MaterialTheme.colorScheme.onSurface
@@ -127,14 +130,26 @@ internal fun ResumoHeader(
             }
         }
 
-        Icon(
-            imageVector = chevronIcon,
-            contentDescription = chevronDescricao,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .padding(top = 4.dp)
-                .size(22.dp)
-                .clickable(role = Role.Button) { onToggle() }
-        )
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // CHM-20261110-DED31C20: compartilhar horários/resumo do dia (mesmo botão de 32dp do alfinete,
+            // para não aumentar a altura do estilo minimizado).
+            if (onCompartilhar != null) IconButton(onClick = onCompartilhar, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = "Compartilhar o dia",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Icon(
+                imageVector = chevronIcon,
+                contentDescription = chevronDescricao,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .size(22.dp)
+                    .clickable(role = Role.Button) { onToggle() }
+            )
+        }
     }
 }
