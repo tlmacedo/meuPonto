@@ -86,16 +86,19 @@ internal fun HistoryImportacaoFeriadosHost(
 internal fun DiaListaComFeriado(
     infoDia: InfoDiaHistorico,
     onAbrirDia: () -> Unit,
-    onAlternarFeriado: (Feriado) -> Unit
+    onAlternarFeriado: (Feriado) -> Unit,
+    // Mesmo período do calendário (resumo do cabeçalho); null = sem barra em nenhum dia.
+    periodoDestacado: PeriodoHistorico? = null
 ) {
     val feriado = infoDia.resumoCompleto.feriado
+    val marcaPeriodo = marcaDoDiaNoPeriodo(infoDia.data, periodoDestacado)
     // O ThemedScaffold já dá a margem lateral; aqui só o respiro entre cartões.
     val margem = Modifier.padding(vertical = 4.dp)
     if (feriado == null) {
-        DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia, modifier = margem)
+        DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia, modifier = margem, marcaPeriodo = marcaPeriodo)
     } else {
         Column(modifier = margem) {
-            DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia)
+            DiaCard(infoDia = infoDia, onAbrirDia = onAbrirDia, marcaPeriodo = marcaPeriodo)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

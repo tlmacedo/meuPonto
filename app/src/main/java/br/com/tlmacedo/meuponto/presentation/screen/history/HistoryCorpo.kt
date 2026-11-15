@@ -208,7 +208,8 @@ internal fun HistoryCorpo(
                                 is ItemLista.Dia -> DiaListaComFeriado(
                                     infoDia = item.info,
                                     onAbrirDia = { onAbrirDia(item.info.data) },
-                                    onAlternarFeriado = onAlternarFeriado
+                                    onAlternarFeriado = onAlternarFeriado,
+                                    periodoDestacado = periodoDestacadoDoCalendario(uiState)
                                 )
 
                                 is ItemLista.FeriadoInativo ->

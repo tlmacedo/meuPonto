@@ -284,6 +284,22 @@ object HistoricoFixtures {
     fun lista() = base().copy(visualizacaoCalendario = false)
 
     /**
+     * Lista com os casos do PR (d): feriado com pontos (16), férias (20 e 21), falta injustificada (22),
+     * Finados (24) e o feriado sem pontos (12), com o período do resumo de 11/10 a 10/11 para ter dias
+     * dentro (barra lateral) e fora (9 e 10) dele. Só aqui: `lista()` e as demais capturas não mudam.
+     */
+    fun listaComCategorias() = lista().copy(
+        // Poucos dias, em ordem: 9 e 10 (fora do período), 12 (feriado sem pontos), 16 (feriado com pontos),
+        // 20 e 21 (férias), 22 (falta) e 24 (Finados): tudo cabe na primeira tela da captura.
+        diasHistorico = listOf(
+            diaCompleto(9), diaIncompleto(10), diaFeriado(12), diaFeriadoComPontos(16),
+            diaFerias(20), diaFerias(21), diaFaltaInjustificada(22), diaFinados(24),
+        ),
+        diaInicioFechamento = 11,
+        periodoDoResumo = PeriodoHistorico(LocalDate.of(2026, 10, 11), LocalDate.of(2026, 11, 10), 11),
+    )
+
+    /**
      * Calendário com janela de setembro a novembro, mês de RH a partir do dia 11 e o dia à vista em
      * 15/11 (rolado para baixo): o cabeçalho fixo deve descrever 11/11 a 10/12, não setembro.
      */
