@@ -1516,6 +1516,68 @@ class CalcularBancoHorasUseCaseTest {
         )
     }
 
+    /**
+     * C-20: o saldo do ciclo do banco atravessa o dia de início do RH SEM zerar, e o último valor da
+     * série é o mesmo "Banco" que a Home mostra (`calcularBancoHistoricoAteData`). A tela Histórico de
+     * Ciclos usa essa série para o ciclo atual; com `calcularAteData` o saldo era zerado todo dia 11.
+     */
+    @Test
+    fun `serie do ciclo atravessa o dia de RH sem zerar e bate com o banco da Home`() = runTest {
+        val inicioCiclo = LocalDate.of(2026, 3, 9)
+        val dia10 = LocalDate.of(2026, 3, 10)
+        val dia11 = LocalDate.of(2026, 3, 11)
+        val dia12 = LocalDate.of(2026, 3, 12)
+
+        val versao = VersaoJornada(
+            id = 1L,
+            empregoId = empregoId,
+            dataInicio = LocalDate.of(2026, 1, 1),
+            bancoHorasHabilitado = true,
+            periodoBancoMeses = 6,
+            dataInicioCicloBancoAtual = inicioCiclo,
+            zerarSaldoPeriodoRH = true,
+            diaInicioFechamentoRH = 11
+        )
+        // Marcador de zeramento no início do ciclo (como o ZERAR_BANCO_AUTOMATICO de 11/08/2026 no aparelho).
+        val marcador = AjusteSaldo(
+            empregoId = empregoId,
+            data = inicioCiclo,
+            minutos = 0,
+            tipo = br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO,
+            justificativa = "Início do ciclo"
+        )
+        val horario = HorarioDiaSemana(
+            id = 1L,
+            empregoId = empregoId,
+            versaoJornadaId = 1L,
+            diaSemana = DiaSemana.TERCA,
+            ativo = true,
+            cargaHorariaMinutos = jornadaMinutos
+        )
+        val saldoPorDia = mapOf(inicioCiclo to 0, dia10 to 90, dia11 to -216, dia12 to 60)
+
+        coEvery { versaoJornadaRepository.buscarVigente(empregoId) } returns versao
+        coEvery { versaoJornadaRepository.buscarPorEmprego(empregoId) } returns listOf(versao)
+        coEvery { empregoRepository.buscarPorId(empregoId) } returns Emprego(id = empregoId, nome = "Teste")
+        coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns mockk(relaxed = true)
+        coEvery { horarioDiaSemanaRepository.buscarPorVersaoJornada(1L) } returns listOf(horario)
+        coEvery { ajusteSaldoRepository.buscarPorEmprego(empregoId) } returns listOf(marcador)
+        coEvery { ajusteSaldoRepository.buscarPorPeriodo(empregoId, inicioCiclo, dia12) } returns listOf(marcador)
+        coEvery { ausenciaRepository.buscarPorPeriodo(empregoId, inicioCiclo, dia12) } returns emptyList()
+        coEvery { feriadoRepository.buscarPorPeriodo(inicioCiclo, dia12) } returns emptyList()
+        coEvery {
+            obterResumoDiaCompletoUseCase.invokeComPrecarregados(any(), any(), any(), any(), any())
+        } answers { resumoSimples(firstArg<LocalDate>(), saldoPorDia.getValue(firstArg<LocalDate>())) }
+
+        val serie = useCase.calcularSerieBancoHistoricoNoIntervalo(empregoId, inicioCiclo, dia12)
+        val bancoDaHome = useCase.calcularBancoHistoricoAteData(empregoId, dia12)
+
+        assertEquals("Dia 10 acumula +90.", 90, serie.getValue(dia10))
+        assertEquals("No dia 11 (início do RH) o saldo NÃO zera: 90 - 216.", -126, serie.getValue(dia11))
+        assertEquals("Último valor do ciclo: 90 - 216 + 60.", -66, serie.getValue(dia12))
+        assertEquals("O ciclo deve bater com o Banco da Home.", bancoDaHome, serie.getValue(dia12))
+    }
+
     private fun resumoSimples(data: LocalDate, saldoMinutos: Int): ResumoDiaCompleto =
         ResumoDiaCompleto(
             data = data,
