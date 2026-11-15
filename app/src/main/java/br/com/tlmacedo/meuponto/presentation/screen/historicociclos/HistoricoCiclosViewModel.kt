@@ -213,14 +213,28 @@ class HistoricoCiclosViewModel @Inject constructor(
             }
         }
 
-        // Calcular saldo atual do ciclo
+        // Saldo do ciclo atual (C-20): último valor da série do CICLO do banco, de dataInicioCiclo até
+        // hoje (ou o fim do ciclo, se já passou). É a mesma rotina dos ciclos fechados e bate com o
+        // "Banco" da Home e com o modo "Ciclo do banco" do Histórico. NÃO usar `calcularAteData`:
+        // ele aplica o zeramento por período de RH e devolvia só o saldo desde o último dia de RH.
+        val fimCalculo = minOf(dataFimCiclo, hoje)
         val saldoAtual = try {
-            val resultado = calcularBancoHorasUseCase.calcularAteData(empregoId, hoje)
-            resultado.saldoTotal.toMinutes().toInt()
+            calcularBancoHorasUseCase
+                .calcularSerieBancoHistoricoNoIntervalo(
+                    empregoId = empregoId,
+                    dataInicioIntervalo = dataInicioCiclo,
+                    dataFimIntervalo = fimCalculo
+                )
+                .values
+                .lastOrNull() ?: 0
         } catch (e: Exception) {
             Timber.e(e, "Erro ao calcular saldo do ciclo atual")
             0
         }
+        Timber.i(
+            "Ciclo atual: emprego=%s inicio=%s fim=%s calculadoAte=%s saldoMinutos=%s",
+            empregoId, dataInicioCiclo, dataFimCiclo, fimCalculo, saldoAtual
+        )
 
         return CicloBancoHoras(
             dataInicio = dataInicioCiclo,
