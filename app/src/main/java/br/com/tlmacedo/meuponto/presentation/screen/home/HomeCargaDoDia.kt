@@ -50,7 +50,8 @@ internal class HomeCargaDoDia(
     private val compartilhado: HomeEstadoCompartilhado,
     private val carregarBancoHoras: () -> Unit,
     private val carregarFechamentoCicloAnterior: () -> Unit,
-    private val verificarCicloBancoHoras: () -> Unit
+    private val verificarCicloBancoHoras: () -> Unit,
+    private val obterApelidoSalvo: suspend () -> String? = { null }
 ) {
     private var usuarioLogado by compartilhado::usuarioLogado
     private var pontoIdPendenteDestaque by compartilhado::pontoIdPendenteDestaque
@@ -78,8 +79,10 @@ internal class HomeCargaDoDia(
         viewModelScope.launch {
             authRepository.observarUsuarioLogado().collect { usuario ->
                 usuarioLogado = usuario
-                // Nome curto para o texto compartilhado (CHM-20261110-DED31C20): apelido, senão o nome.
-                val nome = usuario?.apelido?.takeIf { it.isNotBlank() } ?: usuario?.nome?.takeIf { it.isNotBlank() }
+                // Nome curto para o texto compartilhado (CHM-20261110-DED31C20), mesma ordem da splash.
+                val nome = runCatching {
+                    resolverNomeParaCompartilhar(obterApelidoSalvo, { authRepository.obterApelidoUltimoUsuario() }, usuario)
+                }.getOrNull()
                 _uiState.update { it.copy(nomeUsuarioLogado = nome) }
             }
         }

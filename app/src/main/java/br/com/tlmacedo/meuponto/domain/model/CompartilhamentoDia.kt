@@ -19,7 +19,11 @@ data class OpcoesCompartilhamentoDia(
 data class TurnoCompartilhamento(
     val entrada: LocalTime,
     val saida: LocalTime?,
-    val saidaNoDiaSeguinte: Boolean
+    val saidaNoDiaSeguinte: Boolean,
+    /** Pausa REAL antes deste turno (ex.: almoço), em minutos; nula no primeiro turno. */
+    val pausaAntesRealMinutos: Int? = null,
+    /** Pausa considerada após a tolerância; igual à real quando não houve ajuste. */
+    val pausaAntesConsideradaMinutos: Int? = null
 )
 
 /** Dados já resolvidos (mesmos valores exibidos no card) para montar o texto compartilhado. */
@@ -31,5 +35,7 @@ data class DadosCompartilhamentoDia(
     val descricaoAusencia: String?,
     val trabalhadoMinutos: Int,
     val saldoDiaMinutos: Int,
-    val bancoHorasMinutos: Int
+    val bancoHorasMinutos: Int,
+    /** Tempo abonado no dia (abono/declaração); 0 quando não houve. */
+    val abonadoMinutos: Int = 0
 )

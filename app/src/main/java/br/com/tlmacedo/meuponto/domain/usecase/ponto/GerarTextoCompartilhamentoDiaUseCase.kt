@@ -30,6 +30,12 @@ class GerarTextoCompartilhamentoDiaUseCase @Inject constructor() {
         dados.descricaoAusencia?.let { linhas += "Dia: $it" }
         if (opcoes.horarios && dados.turnos.isNotEmpty()) {
             linhas += "Horários: " + dados.turnos.joinToString(" | ") { formatarTurno(it) }
+            // Almoço/pausa: o tempo REAL e, se a tolerância mudou o valor, o considerado.
+            dados.turnos.forEach { turno -> formatarPausa(turno)?.let { linhas += it } }
+        }
+        // O abono entra junto do trabalhado: é tempo computado que não foi trabalhado.
+        if (opcoes.trabalhado && dados.abonadoMinutos > 0) {
+            linhas += "Abonado: ${formatarDuracao(dados.abonadoMinutos)}"
         }
         if (opcoes.trabalhado) linhas += "Trabalhado: ${formatarDuracao(dados.trabalhadoMinutos)}"
         if (opcoes.saldoDia) linhas += "Saldo do dia: ${formatarSaldoComSinal(dados.saldoDiaMinutos)}"
@@ -47,6 +53,13 @@ class GerarTextoCompartilhamentoDiaUseCase @Inject constructor() {
             "Ponto de $data ($diaSemana)",
             dados.nomeEmpresa?.takeIf { it.isNotBlank() }
         ).joinToString(" — ")
+    }
+
+    private fun formatarPausa(turno: TurnoCompartilhamento): String? {
+        val real = turno.pausaAntesRealMinutos?.takeIf { it > 0 } ?: return null
+        val considerada = turno.pausaAntesConsideradaMinutos
+        val sufixo = if (considerada != null && considerada != real) " (considerado ${formatarDuracao(considerada)})" else ""
+        return "Intervalo: ${formatarDuracao(real)}$sufixo"
     }
 
     private fun formatarTurno(turno: TurnoCompartilhamento): String {

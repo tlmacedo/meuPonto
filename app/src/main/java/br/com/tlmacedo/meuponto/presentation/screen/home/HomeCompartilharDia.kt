@@ -26,15 +26,21 @@ private fun HomeUiState.pontosOrdenadosDoDia(): List<Ponto> =
  * É o mesmo mapeamento da prévia da folha e do envio, para os dois nunca saírem diferentes.
  */
 internal fun HomeUiState.paraCompartilhamento(): DadosCompartilhamentoDia {
+    // Pausa antes de cada turno (almoço etc.), vinda dos mesmos intervalos dos cartões da Home.
+    val intervalos = resumoDiaCompleto?.intervalos.orEmpty()
     // Turno = par entrada/saída em ordem real; ponto ímpar no fim = turno em andamento.
-    val turnos = pontosOrdenadosDoDia().chunked(2).map { par ->
+    // Os horários são os REAIS batidos (`hora`), não os considerados pela tolerância: o dono quer ver
+    // o que realmente aconteceu no dia; a tolerância aparece na linha de intervalo.
+    val turnos = pontosOrdenadosDoDia().chunked(2).mapIndexed { indice, par ->
         val entrada = par[0]
         val saida = par.getOrNull(1)
         TurnoCompartilhamento(
-            entrada = entrada.horaConsiderada,
-            saida = saida?.horaConsiderada,
+            entrada = entrada.hora,
+            saida = saida?.hora,
             // Mesma noção do "+N" do cartão do turno: saída batida após a meia-noite do dia de competência.
-            saidaNoDiaSeguinte = (saida?.diasAposCompetencia ?: 0) > entrada.diasAposCompetencia
+            saidaNoDiaSeguinte = (saida?.diasAposCompetencia ?: 0) > entrada.diasAposCompetencia,
+            pausaAntesRealMinutos = intervalos.getOrNull(indice)?.pausaAntesMinutosReal,
+            pausaAntesConsideradaMinutos = intervalos.getOrNull(indice)?.pausaAntesMinutosConsiderada
         )
     }
     return DadosCompartilhamentoDia(
@@ -45,9 +51,24 @@ internal fun HomeUiState.paraCompartilhamento(): DadosCompartilhamentoDia {
         descricaoAusencia = resumoDia.tipoAusencia?.descricao,
         trabalhadoMinutos = horasTrabalhadasDiaVisualMinutos,
         saldoDiaMinutos = saldoDiaVisualMinutos,
-        bancoHorasMinutos = bancoHorasVisualMinutos
+        bancoHorasMinutos = bancoHorasVisualMinutos,
+        abonadoMinutos = resumoDiaCompleto?.tempoAbonadoMinutos ?: 0
     )
 }
+
+/**
+ * Nome curto do usuário para o cabeçalho do texto compartilhado. Segue a mesma ordem que o app já usa
+ * na splash (`MainViewModel`): apelido salvo nas preferências, depois o apelido do último usuário
+ * e, por fim, o nome do usuário logado. O app funciona sem login, então `usuario` pode ser nulo e,
+ * nesse caso, só as duas primeiras fontes valem (validado no aparelho: antes o nome saía em branco).
+ */
+internal suspend fun resolverNomeParaCompartilhar(
+    apelidoSalvo: suspend () -> String?,
+    apelidoUltimoUsuario: suspend () -> String?,
+    usuario: br.com.tlmacedo.meuponto.domain.model.Usuario?
+): String? = apelidoSalvo()?.takeIf { it.isNotBlank() }
+    ?: apelidoUltimoUsuario()?.takeIf { it.isNotBlank() }
+    ?: usuario?.nome?.takeIf { it.isNotBlank() }
 
 /** Quantidade de comprovantes (fotos) registrados nos pontos do dia, para a folha mostrar "(N fotos)". */
 internal fun HomeUiState.quantidadeFotosDoDia(): Int =

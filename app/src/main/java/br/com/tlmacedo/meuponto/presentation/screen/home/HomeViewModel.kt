@@ -192,7 +192,8 @@ class HomeViewModel @Inject constructor(
         compartilhado = compartilhado,
         carregarBancoHoras = { saldo.carregarBancoHoras() },
         carregarFechamentoCicloAnterior = { ciclo.carregarFechamentoCicloAnterior() },
-        verificarCicloBancoHoras = { ciclo.verificarCicloBancoHoras() }
+        verificarCicloBancoHoras = { ciclo.verificarCicloBancoHoras() },
+        obterApelidoSalvo = { preferenciasRepository.obterApelidoUsuario() }
     )
 
     private val observadores: HomeObservadoresDaTela = HomeObservadoresDaTela(

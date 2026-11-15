@@ -62,6 +62,31 @@ class HomeCompartilharDiaTest {
     }
 
     @Test
+    fun `horarios sao os reais batidos e nao os considerados`() {
+        val real = ponto(1, LocalTime.of(8, 18)).copy(horaConsiderada = LocalTime.of(8, 30))
+        val dados = estado(listOf(real, ponto(2, LocalTime.of(12, 29)))).paraCompartilhamento()
+        assertThat(dados.turnos.single().entrada).isEqualTo(LocalTime.of(8, 18))
+    }
+
+    @Test
+    fun `leva o intervalo real e o considerado do almoco e o tempo abonado`() {
+        val pontos = listOf(
+            ponto(1, LocalTime.of(8, 0)), ponto(2, LocalTime.of(12, 0)),
+            ponto(3, LocalTime.of(13, 11)), ponto(4, LocalTime.of(17, 0))
+        )
+        val resumo = ResumoDia(data = data, intervaloPrevistoMinutos = 60, toleranciaIntervaloMinutos = 15)
+        val completo = br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto(
+            data = data, resumoDia = resumo, pontos = pontos, tempoAbonadoMinutosCalculado = 60
+        )
+        val dados = estado(pontos, resumo).copy(resumoDiaCompleto = completo).paraCompartilhamento()
+        assertThat(dados.abonadoMinutos).isEqualTo(60)
+        val almoco = dados.turnos[1]
+        assertThat(almoco.pausaAntesRealMinutos).isEqualTo(71)
+        assertThat(almoco.pausaAntesConsideradaMinutos).isEqualTo(60)
+        assertThat(dados.turnos[0].pausaAntesRealMinutos).isNull()
+    }
+
+    @Test
     fun `turno que cruza a meia-noite marca saida no dia seguinte`() {
         val dados = estado(
             listOf(
@@ -111,5 +136,34 @@ class HomeCompartilharDiaTest {
         val resolver = { caminho: String -> File(pasta.root, caminho) }
         val lista = selecionarArquivosDeFotos(listOf("a.jpg", "fantasma.jpg", null, "b.jpg"), resolver)
         assertThat(lista).containsExactly(a, b).inOrder()
+    }
+
+    // ── Nome no cabeçalho: mesma ordem usada pelo app na splash (CHM-20261110-DED31C20) ──────────────
+
+    private val usuario = br.com.tlmacedo.meuponto.domain.model.Usuario(
+        id = "u1", nome = "Thiago Leiros Macedo", email = "x@y.z"
+    )
+
+    @Test
+    fun `nome usa primeiro o apelido salvo nas preferencias`() = kotlinx.coroutines.test.runTest {
+        val nome = resolverNomeParaCompartilhar({ "Thiago" }, { "Outro" }, usuario)
+        assertThat(nome).isEqualTo("Thiago")
+    }
+
+    @Test
+    fun `sem apelido nas preferencias usa o do ultimo usuario`() = kotlinx.coroutines.test.runTest {
+        val nome = resolverNomeParaCompartilhar({ "  " }, { "Tiago" }, usuario)
+        assertThat(nome).isEqualTo("Tiago")
+    }
+
+    @Test
+    fun `sem nenhum apelido usa o nome do usuario logado`() = kotlinx.coroutines.test.runTest {
+        val nome = resolverNomeParaCompartilhar({ null }, { null }, usuario)
+        assertThat(nome).isEqualTo("Thiago Leiros Macedo")
+    }
+
+    @Test
+    fun `sem nada devolve nulo`() = kotlinx.coroutines.test.runTest {
+        assertThat(resolverNomeParaCompartilhar({ null }, { "" }, null)).isNull()
     }
 }
