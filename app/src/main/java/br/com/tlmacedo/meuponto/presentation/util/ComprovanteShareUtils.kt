@@ -94,3 +94,37 @@ fun criarIntentAbrirDocumento(context: Context, file: File, mimeType: String): I
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 }
+
+/**
+ * Intent de "Compartilhar o dia" (CHM-20261110-DED31C20): o [texto] sempre vai em `EXTRA_TEXT`.
+ * - sem fotos: `ACTION_SEND` de texto puro;
+ * - 1 foto: `ACTION_SEND` de imagem (o texto vira legenda nos apps que suportam);
+ * - 2+ fotos: `ACTION_SEND_MULTIPLE`. Atenção: alguns apps (WhatsApp) podem descartar o
+ *   `EXTRA_TEXT` nesse modo; quem chama deve cobrir esse caso (ex.: copiar o texto).
+ * Usa sempre URIs do `FileProvider` (nunca o caminho interno) com leitura temporária.
+ */
+fun criarIntentCompartilhamentoDia(context: Context, texto: String, fotos: List<File>): Intent {
+    val assunto = "Ponto do dia"
+    val uris = ArrayList(fotos.map { uriParaArquivo(context, it) })
+    val intent = when (uris.size) {
+        0 -> Intent(Intent.ACTION_SEND).apply { type = "text/plain" }
+        1 -> Intent(Intent.ACTION_SEND).apply {
+            type = "image/*"
+            putExtra(Intent.EXTRA_STREAM, uris.first())
+        }
+        else -> Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "image/*"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+        }
+    }
+    return intent.apply {
+        putExtra(Intent.EXTRA_TEXT, texto)
+        putExtra(Intent.EXTRA_SUBJECT, assunto)
+        if (uris.isNotEmpty()) {
+            clipData = ClipData.newUri(context.contentResolver, assunto, uris.first()).apply {
+                uris.drop(1).forEach { addItem(ClipData.Item(it)) }
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+}
