@@ -102,6 +102,15 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // Faz o Roborazzi gravar as capturas (PlayStoreCapturasTest) em vez de ignorá-las.
+                it.systemProperty("roborazzi.test.record", "true")
+            }
+        }
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -143,6 +152,11 @@ dependencies {
 
     // Testes
     testImplementation(libs.junit)
+    // Capturas de tela do relógio para a ficha do Play Console (ver PlayStoreCapturasTest).
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.ui.test.junit4)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
