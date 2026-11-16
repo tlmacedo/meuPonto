@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.horasextras
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -11,6 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -87,11 +93,34 @@ fun HorasExtrasScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
         ) {
-            SeletorPeriodo(
-                periodoSelecionado = uiState.periodoSelecionado,
-                cicloBancoDisponivel = uiState.cicloBancoDisponivel,
-                onSelecionar = { viewModel.onAction(HorasExtrasAction.SelecionarPeriodo(it)) }
-            )
+            // Atalhos à esquerda e navegação anterior/próximo à direita, na mesma linha, para os
+            // campos De/Até continuarem com a largura toda (360dp com fonte 2.0×).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    SeletorPeriodo(
+                        periodoSelecionado = uiState.periodoSelecionado,
+                        cicloBancoDisponivel = uiState.cicloBancoDisponivel,
+                        onSelecionar = { viewModel.onAction(HorasExtrasAction.SelecionarPeriodo(it)) }
+                    )
+                }
+                val temPeriodo = uiState.dataInicio != null && uiState.dataFim != null
+                IconButton(
+                    onClick = { viewModel.onAction(HorasExtrasAction.PeriodoAnterior) },
+                    enabled = temPeriodo
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Período anterior")
+                }
+                IconButton(
+                    onClick = { viewModel.onAction(HorasExtrasAction.PeriodoProximo) },
+                    enabled = uiState.podeAvancar
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Próximo período")
+                }
+            }
 
             // Os dois campos ficam sempre lado a lado; cada um mostra rótulo e valor em linhas
             // separadas para caber em 360dp com fonte 2.0×.
