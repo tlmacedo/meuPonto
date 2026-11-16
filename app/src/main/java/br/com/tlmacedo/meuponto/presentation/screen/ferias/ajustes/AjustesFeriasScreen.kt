@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.components.MensagemErroAnunciada
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -112,7 +113,7 @@ fun AjustesFeriasContent(
         modifier = modifier,
         tipo = TipoConteudo.Lista,
         topBar = {
-            MeuPontoTopBar(title = "Ajustes de férias", showBackButton = true, onBackClick = onNavigateBack)
+            MeuPontoTopBar(logo = rememberEmpregoAtivoBarra().logo, title = "Ajustes de férias", showBackButton = true, onBackClick = onNavigateBack)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) {

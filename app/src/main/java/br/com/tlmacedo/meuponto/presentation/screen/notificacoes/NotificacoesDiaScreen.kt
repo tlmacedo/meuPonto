@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.notificacao.NotificacaoDia
 import br.com.tlmacedo.meuponto.domain.model.notificacao.StatusNotificacaoDia
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import java.time.format.DateTimeFormatter
 
@@ -54,6 +55,7 @@ fun NotificacoesDiaScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
+                logo = rememberEmpregoAtivoBarra().logo,
                 title = "Dia",
                 subtitle = "Próximas notificações",
                 showBackButton = true,

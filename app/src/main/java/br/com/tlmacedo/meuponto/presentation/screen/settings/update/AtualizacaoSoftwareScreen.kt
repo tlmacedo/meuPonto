@@ -36,6 +36,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
@@ -110,6 +111,7 @@ fun AtualizacaoSoftwareScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
+                logo = rememberEmpregoAtivoBarra().logo,
                 title = "",
                 showBackButton = true,
                 onBackClick = onNavigateBack

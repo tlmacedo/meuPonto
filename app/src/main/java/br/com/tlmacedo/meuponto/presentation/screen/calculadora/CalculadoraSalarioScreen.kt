@@ -33,6 +33,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
@@ -60,6 +61,7 @@ fun CalculadoraSalarioScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
+                logo = rememberEmpregoAtivoBarra().logo,
                 title = "Calculadora de Salário",
                 subtitle = uiState.nomeEmprego.takeIf { it.isNotBlank() },
                 showBackButton = true,
