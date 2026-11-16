@@ -121,7 +121,7 @@ private fun IniciosCicloBancoContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Eventos de saldo",
+                title = "Eventos de saldo", logo = br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra().logo,
                 subtitle = uiState.emprego?.apelido?.uppercase(),
                 showBackButton = true,
                 onBackClick = onNavigateBack

@@ -58,6 +58,7 @@ import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.ListarAjustesUseCase
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
@@ -132,6 +133,7 @@ private fun AjusteSaldoEmpregoContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
+                logo = rememberEmpregoAtivoBarra().logo,
                 title = "Ajustes de Saldo",
                 subtitle = uiState.empregoApelido.uppercase().ifBlank { null },
                 showBackButton = true,

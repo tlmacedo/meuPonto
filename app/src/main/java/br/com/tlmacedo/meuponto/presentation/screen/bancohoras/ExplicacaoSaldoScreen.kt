@@ -44,6 +44,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
@@ -68,6 +69,7 @@ fun ExplicacaoSaldoScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
+                logo = rememberEmpregoAtivoBarra().logo,
                 title = "Como foi calculado?",
                 subtitle = uiState.nomeEmprego.takeIf { it.isNotBlank() },
                 showBackButton = true,

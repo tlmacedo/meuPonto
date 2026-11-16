@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.components.MensagemErroAnunciada
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -90,6 +91,8 @@ fun AjustesFeriasScreen(
         onIgnorar = viewModel::ignorar,
         onReativar = viewModel::reativar,
         onTentarNovamente = viewModel::recarregar,
+        // A logo vem da Screen (com Hilt) para o Content continuar renderizável nas capturas.
+        logoEmprego = rememberEmpregoAtivoBarra().logo,
         modifier = modifier
     )
 }
@@ -104,6 +107,7 @@ fun AjustesFeriasContent(
     onIgnorar: (CicloComSaldo, String?) -> Unit,
     onReativar: (CicloComSaldo) -> Unit,
     onTentarNovamente: () -> Unit,
+    logoEmprego: String? = null,
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveInfo.current
@@ -112,7 +116,7 @@ fun AjustesFeriasContent(
         modifier = modifier,
         tipo = TipoConteudo.Lista,
         topBar = {
-            MeuPontoTopBar(title = "Ajustes de férias", showBackButton = true, onBackClick = onNavigateBack)
+            MeuPontoTopBar(logo = logoEmprego, title = "Ajustes de férias", showBackButton = true, onBackClick = onNavigateBack)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) {

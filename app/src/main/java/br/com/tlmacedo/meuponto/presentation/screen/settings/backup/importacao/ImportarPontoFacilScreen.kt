@@ -129,7 +129,7 @@ fun ImportarPontoFacilScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Importar do Ponto Fácil",
+                title = "Importar do Ponto Fácil", logo = br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra().logo,
                 showBackButton = true,
                 onBackClick = onNavigateBack,
             )
