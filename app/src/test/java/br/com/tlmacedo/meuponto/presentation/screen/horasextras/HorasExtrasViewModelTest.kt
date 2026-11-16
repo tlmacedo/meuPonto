@@ -233,4 +233,110 @@ class HorasExtrasViewModelTest {
         assertEquals("Sidia Instituto", viewModel.uiState.value.empregoNome)
         assertNull(viewModel.uiState.value.empregoLogo)
     }
+
+    // ── Navegação anterior/próximo ─────────────────────────────────────────
+
+    @Test
+    fun `mes RH anterior volta um mes do RH e proximo fica desabilitado no periodo atual`() = runTest {
+        coEvery { versaoJornadaRepository.buscarPorEmpregoEData(1L, any()) } returns versao(fechamentoRh = 21)
+        val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
+        // Período atual: 21/10 a 20/11, que contém hoje.
+        assertFalse(viewModel.uiState.value.podeAvancar)
+
+        viewModel.onAction(HorasExtrasAction.PeriodoAnterior)
+
+        val estado = viewModel.uiState.value
+        assertEquals(LocalDate.of(2026, 9, 21), estado.dataInicio)
+        assertEquals(LocalDate.of(2026, 10, 20), estado.dataFim)
+        assertEquals(PeriodoHorasExtras.MES_RH, estado.periodoSelecionado)
+        assertTrue(estado.podeAvancar)
+        coVerify { listarDiasComHoraExtraUseCase(1L, LocalDate.of(2026, 9, 21), LocalDate.of(2026, 10, 20)) }
+    }
+
+    @Test
+    fun `proximo volta ao mes atual do RH depois de um anterior`() = runTest {
+        coEvery { versaoJornadaRepository.buscarPorEmpregoEData(1L, any()) } returns versao(fechamentoRh = 21)
+        val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
+        viewModel.onAction(HorasExtrasAction.PeriodoAnterior)
+
+        viewModel.onAction(HorasExtrasAction.PeriodoProximo)
+
+        assertEquals(LocalDate.of(2026, 10, 21), viewModel.uiState.value.dataInicio)
+        assertEquals(LocalDate.of(2026, 11, 20), viewModel.uiState.value.dataFim)
+    }
+
+    @Test
+    fun `proximo no periodo atual nao avanca para o futuro`() = runTest {
+        coEvery { versaoJornadaRepository.buscarPorEmpregoEData(1L, any()) } returns versao(fechamentoRh = 21)
+        val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
+
+        viewModel.onAction(HorasExtrasAction.PeriodoProximo)
+
+        assertEquals(LocalDate.of(2026, 10, 21), viewModel.uiState.value.dataInicio)
+        assertEquals(LocalDate.of(2026, 11, 20), viewModel.uiState.value.dataFim)
+    }
+
+    @Test
+    fun `anterior na virada de ano passa por dezembro`() = runTest {
+        coEvery { versaoJornadaRepository.buscarPorEmpregoEData(1L, any()) } returns versao(fechamentoRh = 21)
+        val viewModel = criarViewModel(LocalDate.of(2027, 1, 5)) // 21/12/2026 a 20/01/2027
+
+        viewModel.onAction(HorasExtrasAction.PeriodoAnterior)
+
+        assertEquals(LocalDate.of(2026, 11, 21), viewModel.uiState.value.dataInicio)
+        assertEquals(LocalDate.of(2026, 12, 20), viewModel.uiState.value.dataFim)
+    }
+
+    @Test
+    fun `ciclo do banco anterior volta um ciclo`() = runTest {
+        coEvery { versaoJornadaRepository.buscarPorEmpregoEData(1L, any()) } returns
+            versao(banco = true, inicioCiclo = LocalDate.of(2026, 9, 1), mesesBanco = 3)
+        val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
+        viewModel.onAction(HorasExtrasAction.SelecionarPeriodo(PeriodoHorasExtras.CICLO_BANCO))
+
+        viewModel.onAction(HorasExtrasAction.PeriodoAnterior)
+
+        val estado = viewModel.uiState.value
+        assertEquals(LocalDate.of(2026, 6, 1), estado.dataInicio)
+        assertEquals(LocalDate.of(2026, 8, 31), estado.dataFim)
+        assertEquals(PeriodoHorasExtras.CICLO_BANCO, estado.periodoSelecionado)
+    }
+
+    @Test
+    fun `periodo personalizado desloca o intervalo pelo mesmo numero de dias`() = runTest {
+        val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
+        viewModel.onAction(HorasExtrasAction.AlterarDataInicio(LocalDate.of(2026, 10, 1)))
+        viewModel.onAction(HorasExtrasAction.AlterarDataFim(LocalDate.of(2026, 10, 10))) // 10 dias
+
+        viewModel.onAction(HorasExtrasAction.PeriodoAnterior)
+
+        assertEquals(LocalDate.of(2026, 9, 21), viewModel.uiState.value.dataInicio)
+        assertEquals(LocalDate.of(2026, 9, 30), viewModel.uiState.value.dataFim)
+        assertEquals(PeriodoHorasExtras.PERSONALIZADO, viewModel.uiState.value.periodoSelecionado)
+
+        viewModel.onAction(HorasExtrasAction.PeriodoProximo)
+        assertEquals(LocalDate.of(2026, 10, 1), viewModel.uiState.value.dataInicio)
+        assertEquals(LocalDate.of(2026, 10, 10), viewModel.uiState.value.dataFim)
+    }
+
+    @Test
+    fun `sem versao o anterior anda pelo mes civil`() = runTest {
+        val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
+
+        viewModel.onAction(HorasExtrasAction.PeriodoAnterior)
+
+        assertEquals(LocalDate.of(2026, 10, 1), viewModel.uiState.value.dataInicio)
+        assertEquals(LocalDate.of(2026, 10, 31), viewModel.uiState.value.dataFim)
+    }
+
+    @Test
+    fun `navegar sem datas definidas nao faz nada`() = runTest {
+        coEvery { obterEmpregoAtivoUseCase() } returns ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado
+        val viewModel = criarViewModel()
+
+        viewModel.onAction(HorasExtrasAction.PeriodoAnterior)
+
+        assertNull(viewModel.uiState.value.dataInicio)
+        assertFalse(viewModel.uiState.value.podeAvancar)
+    }
 }

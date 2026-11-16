@@ -24,6 +24,7 @@ import timber.log.Timber
 import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 /** Origem das datas De/Até: atalhos calculados pelo app ou escolha manual do usuário. */
@@ -40,13 +41,21 @@ data class HorasExtrasUiState(
     // Identidade do emprego ativo exibida na barra superior (padrão das demais telas).
     val empregoLogo: String? = null,
     val empregoNome: String? = null,
+    // "Hoje" no fuso do aparelho, usado para não deixar o botão Próximo avançar ao futuro.
+    val hoje: LocalDate? = null,
     val mensagemErro: String? = null
-)
+) {
+    // Só há hora extra até hoje: Próximo fica desabilitado enquanto o período já contém hoje.
+    val podeAvancar: Boolean
+        get() = dataFim != null && hoje != null && dataFim.isBefore(hoje)
+}
 
 sealed interface HorasExtrasAction {
     data class AlterarDataInicio(val data: LocalDate) : HorasExtrasAction
     data class AlterarDataFim(val data: LocalDate) : HorasExtrasAction
     data class SelecionarPeriodo(val periodo: PeriodoHorasExtras) : HorasExtrasAction
+    data object PeriodoAnterior : HorasExtrasAction
+    data object PeriodoProximo : HorasExtrasAction
 }
 
 sealed interface HorasExtrasEvent {
@@ -92,6 +101,8 @@ class HorasExtrasViewModel @Inject constructor(
             }
 
             is HorasExtrasAction.SelecionarPeriodo -> aplicarPeriodo(action.periodo)
+            HorasExtrasAction.PeriodoAnterior -> navegarPeriodo(-1)
+            HorasExtrasAction.PeriodoProximo -> navegarPeriodo(+1)
         }
     }
 
@@ -100,6 +111,7 @@ class HorasExtrasViewModel @Inject constructor(
      * Sem versão de jornada cai no mês civil; sem emprego, a tela fica sem datas.
      */
     private fun carregarPeriodoPadrao() {
+        _uiState.update { it.copy(hoje = hoje) }
         viewModelScope.launch {
             when (val resultado = obterEmpregoAtivoUseCase()) {
                 is ObterEmpregoAtivoUseCase.Resultado.Sucesso -> {
@@ -138,20 +150,25 @@ class HorasExtrasViewModel @Inject constructor(
         }
     }
 
+    /** Mês do RH que contém [referencia]; sem versão (sem dia de fechamento) usa o mês civil. */
+    private fun intervaloMesRh(referencia: LocalDate): Pair<LocalDate, LocalDate> {
+        val versao = versaoVigente
+        return if (versao != null) {
+            PeriodoRH.criarPara(referencia, versao.diaInicioFechamentoRH).let { it.dataInicio to it.dataFim }
+        } else {
+            YearMonth.from(referencia).let { it.atDay(1) to it.atEndOfMonth() }
+        }
+    }
+
+    /** Ciclo do banco que contém [referencia]; null sem banco ativo ou sem data de início do ciclo. */
+    private fun intervaloCicloBanco(referencia: LocalDate): Pair<LocalDate, LocalDate>? =
+        versaoVigente?.let { periodoDoCicloBanco(referencia, it) }?.let { it.dataInicio to it.dataFim }
+
     /** Preenche De/Até com o período calculado e refaz a busca. PERSONALIZADO não é um atalho. */
     private fun aplicarPeriodo(periodo: PeriodoHorasExtras) {
-        val versao = versaoVigente
         val intervalo: Pair<LocalDate, LocalDate>? = when (periodo) {
-            PeriodoHorasExtras.MES_RH -> if (versao != null) {
-                PeriodoRH.criarPara(hoje, versao.diaInicioFechamentoRH).let { it.dataInicio to it.dataFim }
-            } else {
-                // Sem versão não há dia de fechamento: usa o mês civil.
-                YearMonth.from(hoje).let { it.atDay(1) to it.atEndOfMonth() }
-            }
-
-            PeriodoHorasExtras.CICLO_BANCO ->
-                versao?.let { periodoDoCicloBanco(hoje, it) }?.let { it.dataInicio to it.dataFim }
-
+            PeriodoHorasExtras.MES_RH -> intervaloMesRh(hoje)
+            PeriodoHorasExtras.CICLO_BANCO -> intervaloCicloBanco(hoje)
             PeriodoHorasExtras.PERSONALIZADO -> null
         }
         if (intervalo == null) {
@@ -162,6 +179,45 @@ class HorasExtrasViewModel @Inject constructor(
         _uiState.update {
             it.copy(dataInicio = intervalo.first, dataFim = intervalo.second, periodoSelecionado = periodo)
         }
+        buscarSePeriodoCompleto()
+    }
+
+    /**
+     * Anda um período para trás (-1) ou para a frente (+1) conforme o atalho ativo: mês do RH,
+     * ciclo do banco, ou, no período personalizado, o mesmo número de dias do intervalo.
+     * Para a frente nunca passa do período que contém hoje (não existe hora extra futura).
+     */
+    private fun navegarPeriodo(direcao: Int) {
+        val estado = _uiState.value
+        val inicio = estado.dataInicio
+        val fim = estado.dataFim
+        if (inicio == null || fim == null || fim.isBefore(inicio)) {
+            Timber.w("HorasExtras: navegação ignorada, período incompleto ou inválido (%s a %s)", inicio, fim)
+            return
+        }
+        if (direcao > 0 && !estado.podeAvancar) {
+            Timber.d("HorasExtras: Próximo ignorado, o período %s a %s já contém hoje", inicio, fim)
+            return
+        }
+        // Dia logo antes do início (anterior) ou logo depois do fim (próximo) cai no período vizinho.
+        val referencia = if (direcao < 0) inicio.minusDays(1) else fim.plusDays(1)
+        val intervalo: Pair<LocalDate, LocalDate>? = when (estado.periodoSelecionado) {
+            PeriodoHorasExtras.MES_RH -> intervaloMesRh(referencia)
+            PeriodoHorasExtras.CICLO_BANCO -> intervaloCicloBanco(referencia)
+            PeriodoHorasExtras.PERSONALIZADO -> {
+                val dias = ChronoUnit.DAYS.between(inicio, fim) + 1
+                inicio.plusDays(direcao * dias) to fim.plusDays(direcao * dias)
+            }
+        }
+        if (intervalo == null) {
+            Timber.w("HorasExtras: sem período vizinho para %s", estado.periodoSelecionado)
+            return
+        }
+        Timber.d(
+            "HorasExtras: navegação %d em %s: %s a %s → %s a %s",
+            direcao, estado.periodoSelecionado, inicio, fim, intervalo.first, intervalo.second
+        )
+        _uiState.update { it.copy(dataInicio = intervalo.first, dataFim = intervalo.second) }
         buscarSePeriodoCompleto()
     }
 
