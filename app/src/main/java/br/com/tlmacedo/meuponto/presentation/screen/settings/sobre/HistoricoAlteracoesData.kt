@@ -37,6 +37,58 @@ data class VersaoHistorico(
 object HistoricoAlteracoesData {
     val versoes: List<VersaoHistorico> = listOf(
         VersaoHistorico(
+            versionName = "1.2.39",
+            data = "15/11/2026",
+            notas = listOf(
+                NotaVersao(
+                    "Novo: compartilhe os horários ou o resumo do dia (trabalhado, saldo do dia " +
+                            "e banco de horas) pelo WhatsApp, Teams ou outro app, com a opção de " +
+                            "anexar o comprovante."
+                ),
+                NotaVersao(
+                    "Novo: Histórico e Calendário agora são uma tela só, com calendário contínuo, " +
+                            "lista alternativa, célula do dia com banco e cores por categoria, " +
+                            "painel do dia com ações e marcação do início e do fim do período."
+                ),
+                NotaVersao(
+                    "Novo: Férias com ciclos, saldo, venda de dias, faltas do período aquisitivo, " +
+                            "descanso de cada férias e janela de documentos (com visualizador de PDF)."
+                ),
+                NotaVersao(
+                    "Novo: dias úteis sem registro viram pendência, que você pode justificar ou " +
+                            "desfazer em lote. Eles não geram saldo negativo."
+                ),
+                NotaVersao(
+                    "Novo: Horas Extras abre no mês do RH, com atalhos de período e botões " +
+                            "para o período anterior e o próximo."
+                ),
+                NotaVersao(
+                    "Novo: cargos com reajuste, ajuste, premiação e dissídio por percentual, " +
+                            "mostrando o salário vigente em cada data."
+                ),
+                NotaVersao(
+                    "Melhoria: o logo e o nome do emprego atual aparecem na barra superior " +
+                            "das telas."
+                ),
+                NotaVersao(
+                    "Melhoria: o backup automático só roda quando algo mudou, e os lembretes " +
+                            "do início do dia respeitam o intervalo mínimo entre jornadas."
+                ),
+                NotaVersao(
+                    "Correção: turno que cruza a meia-noite agora é somado corretamente no " +
+                            "Trabalhado da Home, no widget e no relógio.",
+                    guiaRecursoId = "wearos_registro_ponto"
+                ),
+                NotaVersao(
+                    "Correção: o contador do intervalo aparece também no 2º e no 3º intervalo, " +
+                            "e o app volta ao dia atual ao ser reaberto."
+                ),
+                NotaVersao(
+                    "Correção: o saldo do ciclo atual passa a ser igual ao Banco da Home."
+                )
+            )
+        ),
+        VersaoHistorico(
             versionName = "1.2.38",
             data = "11/10/2026",
             notas = listOf(
