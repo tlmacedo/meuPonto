@@ -86,6 +86,8 @@ fun FeriasHubScreen(
         onEditarEmprego = onEditarEmprego,
         onAlternarIgnorados = viewModel::alternarIgnorados,
         onTentarNovamente = viewModel::recarregar,
+        // A logo vem da Screen (com Hilt) para o Content continuar renderizável nas capturas.
+        logoEmprego = rememberEmpregoAtivoBarra().logo,
         modifier = modifier
     )
 }
@@ -101,6 +103,7 @@ fun FeriasHubContent(
     onEditarEmprego: (Long) -> Unit,
     onAlternarIgnorados: () -> Unit,
     onTentarNovamente: () -> Unit,
+    logoEmprego: String? = null,
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveInfo.current
@@ -110,7 +113,7 @@ fun FeriasHubContent(
         tipo = TipoConteudo.Lista,
         topBar = {
             MeuPontoTopBar(
-                logo = rememberEmpregoAtivoBarra().logo,
+                logo = logoEmprego,
                 title = "Férias",
                 showBackButton = true,
                 onBackClick = onNavigateBack,

@@ -91,6 +91,8 @@ fun AjustesFeriasScreen(
         onIgnorar = viewModel::ignorar,
         onReativar = viewModel::reativar,
         onTentarNovamente = viewModel::recarregar,
+        // A logo vem da Screen (com Hilt) para o Content continuar renderizável nas capturas.
+        logoEmprego = rememberEmpregoAtivoBarra().logo,
         modifier = modifier
     )
 }
@@ -105,6 +107,7 @@ fun AjustesFeriasContent(
     onIgnorar: (CicloComSaldo, String?) -> Unit,
     onReativar: (CicloComSaldo) -> Unit,
     onTentarNovamente: () -> Unit,
+    logoEmprego: String? = null,
     modifier: Modifier = Modifier
 ) {
     val adaptive = LocalAdaptiveInfo.current
@@ -113,7 +116,7 @@ fun AjustesFeriasContent(
         modifier = modifier,
         tipo = TipoConteudo.Lista,
         topBar = {
-            MeuPontoTopBar(logo = rememberEmpregoAtivoBarra().logo, title = "Ajustes de férias", showBackButton = true, onBackClick = onNavigateBack)
+            MeuPontoTopBar(logo = logoEmprego, title = "Ajustes de férias", showBackButton = true, onBackClick = onNavigateBack)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) {
