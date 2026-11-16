@@ -37,7 +37,7 @@ data class VersaoHistorico(
 object HistoricoAlteracoesData {
     val versoes: List<VersaoHistorico> = listOf(
         VersaoHistorico(
-            versionName = "1.2.39",
+            versionName = "1.2.40",
             data = "15/11/2026",
             notas = listOf(
                 NotaVersao(
