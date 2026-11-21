@@ -138,11 +138,8 @@ object CatalogoMensagensParser {
         val severidade = SeveridadeNotificacao.entries.firstOrNull {
             it.name.equals(o.texto("severidade")?.trim(), ignoreCase = true)
         } ?: invalido("severidade desconhecida")
-        if ((severidade == SeveridadeNotificacao.ALERTA || severidade == SeveridadeNotificacao.CRITICA) &&
-            tom != TomMensagem.SERIO
-        ) {
-            invalido("aviso (ALERTA/CRITICA) deve ter tom SERIO")
-        }
+        // Aviso (ALERTA/CRITICA) pode ter qualquer tom. Apps antigos descartam o item que não entendem;
+        // o modo "Sérias" filtra só SERIO, então quem escolheu Sérias nunca vê piada em aviso.
 
         val titulo = o.texto("titulo")?.trim().orEmpty()
         val corpo = o.texto("corpo")?.trim().orEmpty()

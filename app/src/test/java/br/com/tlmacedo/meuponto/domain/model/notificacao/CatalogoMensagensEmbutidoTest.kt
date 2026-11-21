@@ -58,9 +58,11 @@ class CatalogoMensagensEmbutidoTest {
     }
 
     @Test
-    fun `tom preferido desconhecido ou nulo vira misturar`() {
-        assertThat(TomMensagensNotificacao.from(null)).isEqualTo(TomMensagensNotificacao.MISTURAR)
-        assertThat(TomMensagensNotificacao.from("xyz")).isEqualTo(TomMensagensNotificacao.MISTURAR)
+    fun `tom preferido desconhecido ou nulo vira sarcasticas, o padrao`() {
+        assertThat(TomMensagensNotificacao.from(null)).isEqualTo(TomMensagensNotificacao.SARCASTICAS)
+        assertThat(TomMensagensNotificacao.from("xyz")).isEqualTo(TomMensagensNotificacao.SARCASTICAS)
+        assertThat(TomMensagensNotificacao.from("misturar")).isEqualTo(TomMensagensNotificacao.MISTURAR)
+        assertThat(TomMensagem.from("sarcastico")).isEqualTo(TomMensagem.SARCASTICO)
         assertThat(TomMensagensNotificacao.from("serias")).isEqualTo(TomMensagensNotificacao.SERIAS)
         assertThat(TomMensagem.from(" engracado ")).isEqualTo(TomMensagem.ENGRACADO)
         assertThat(TomMensagem.from("outro")).isNull()

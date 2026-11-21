@@ -7,11 +7,11 @@ import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import kotlin.random.Random
 
 /**
- * Regras puras de escolha de mensagem. Os avisos (ALERTA/CRITICA) são sempre [TomMensagem.SERIO]
- * (validado no catálogo), então a preferência de tom nunca os esconde nem os torna engraçados.
+ * Regras puras de escolha de mensagem. Avisos (ALERTA/CRITICA) podem ter qualquer tom; só o modo
+ * [TomMensagensNotificacao.SERIAS] garante texto sério (filtra por [TomMensagem.SERIO]).
  */
 object RegrasEscolhaMensagem {
-    /** No modo Engraçadas o peso das mensagens engraçadas é multiplicado por este fator. */
+    /** Nos modos Engraçadas e Sarcásticas o peso do tom escolhido é multiplicado por este fator. */
     const val FATOR_ENGRACADA = 4
 
     /**
@@ -64,6 +64,9 @@ object RegrasEscolhaMensagem {
         TomMensagensNotificacao.SERIAS -> lista.filter { it.tom == TomMensagem.SERIO }
         TomMensagensNotificacao.ENGRACADAS -> lista.map {
             if (it.tom == TomMensagem.ENGRACADO) it.copy(peso = it.peso * FATOR_ENGRACADA) else it
+        }
+        TomMensagensNotificacao.SARCASTICAS -> lista.map {
+            if (it.tom == TomMensagem.SARCASTICO) it.copy(peso = it.peso * FATOR_ENGRACADA) else it
         }
     }
 }

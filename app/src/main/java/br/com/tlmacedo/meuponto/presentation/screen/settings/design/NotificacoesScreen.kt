@@ -437,29 +437,9 @@ fun NotificacoesScreen(
                             MaterialTheme.colorScheme.primary,
                         ),
                     ) {
-                        OpcaoTomMensagens(
-                            titulo = "Sérias",
-                            descricao = "Mensagens diretas, sem brincadeiras",
-                            selecionada = uiState.tomMensagens == TomMensagensNotificacao.SERIAS,
-                            onClick = { viewModel.atualizarTomMensagens(TomMensagensNotificacao.SERIAS) }
-                        )
-                        OpcaoTomMensagens(
-                            titulo = "Misturar",
-                            descricao = "Um pouco de cada, como sempre foi",
-                            selecionada = uiState.tomMensagens == TomMensagensNotificacao.MISTURAR,
-                            onClick = { viewModel.atualizarTomMensagens(TomMensagensNotificacao.MISTURAR) }
-                        )
-                        OpcaoTomMensagens(
-                            titulo = "Engraçadas",
-                            descricao = "Mais humor nos lembretes",
-                            selecionada = uiState.tomMensagens == TomMensagensNotificacao.ENGRACADAS,
-                            onClick = { viewModel.atualizarTomMensagens(TomMensagensNotificacao.ENGRACADAS) }
-                        )
-                        Text(
-                            text = "Avisos importantes (atrasos, limites de jornada e saldo negativo) sempre usam texto sério.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp)
+                        EstiloMensagensConteudo(
+                            tomSelecionado = uiState.tomMensagens,
+                            onSelecionar = viewModel::atualizarTomMensagens
                         )
                     }
                 }
@@ -936,32 +916,5 @@ private fun IconBadge(
             tint = tint,
             modifier = Modifier.size(22.dp)
         )
-    }
-}
-
-@Composable
-private fun OpcaoTomMensagens(
-    titulo: String,
-    descricao: String,
-    selecionada: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selecionada, onClick = onClick, role = Role.RadioButton)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RadioButton(selected = selecionada, onClick = null)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = descricao,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }

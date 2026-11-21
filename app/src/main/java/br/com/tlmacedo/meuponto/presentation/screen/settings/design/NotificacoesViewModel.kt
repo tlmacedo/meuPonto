@@ -39,7 +39,7 @@ data class NotificacoesUiState(
     val empregoApelido: String? = null,
     val empregoNome: String? = null,
     val empregoLogo: String? = null,
-    val tomMensagens: TomMensagensNotificacao = TomMensagensNotificacao.MISTURAR
+    val tomMensagens: TomMensagensNotificacao = TomMensagensNotificacao.PADRAO
 )
 
 sealed interface NotificacoesEvent {
