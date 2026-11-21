@@ -116,6 +116,12 @@ categoria, descrição, passos, dispositivo, observações). O padrão de recebi
   analisar o erro antes de nova tentativa. Entregar lista curta de testes manuais (cenário corrigido, limites,
   regressões prováveis). Logs do aparelho via `adb logcat | grep ...` (ver "Aparelho do usuário"); não coletar
   senhas, tokens, bancos completos nem keystores.
+- **Finalização só após teste no aparelho (regra do dono, 2026-11-21).** Um chamado só é dado como concluído (PR
+  mesclado, relatório final, retorno gerado como resolvido) depois de instalar a build no aparelho e testar o cenário
+  do chamado: `adb devices` → backup (ver "Aparelho do usuário") → `adb install -r` → testar pela UI (inclusive 360dp
+  com fonte 2.0×, devolvendo o `font_scale` original) → restaurar o backup e conferir os hashes de `meuponto.db`/`-wal`.
+  Registrar o teste no histórico `VALIDADO` do retorno. Aparelho indisponível: o chamado fica "aguardando teste no
+  aparelho", sem ser dado como concluído.
 - **Git:** pode ler status/diff; sem `reset`, `clean`, `commit` ou `push` automáticos fora do fluxo pós-desenvolvimento.
 - **Resposta durante o chamado:** ANÁLISE ATUAL / INCERTEZA / PRÓXIMO DIAGNÓSTICO (falta info) ou DIAGNÓSTICO
   CONFIRMADO / PLANO / RISCOS / VALIDAÇÃO (antes de alterar). Manter o contexto; não pedir de novo o que já foi dado.
