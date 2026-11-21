@@ -94,14 +94,6 @@ class HomeViewModelDespachanteCaracterizacaoTest {
         assertNotNull(modal)
         assertEquals(dia, modal!!.dataHora.toLocalDate())
         assertEquals(dia, modal.dataCompetencia)
-        io.mockk.verify {
-            fixture.calcularResumoDiaUseCase(
-                pontos = any(),
-                data = dia,
-                horarioDiaSemana = any(),
-                tipoAusencia = any()
-            )
-        }
         // Não é o ramo manual: o modal não abre com a hora de um time picker já aberto.
         assertFalse(modal.showTimePicker)
     }

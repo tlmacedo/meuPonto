@@ -8,9 +8,11 @@ import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularResumoDiaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ComentarioHoraExtraRegra
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
@@ -37,6 +39,7 @@ internal class HomeRegistroPontoModal(
     private val registrarPontoUseCase: RegistrarPontoUseCase,
     private val calcularResumoDiaUseCase: CalcularResumoDiaUseCase,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
+    private val versaoJornadaRepository: VersaoJornadaRepository,
     private val locationService: LocationService,
     private val fotoComprovanteDao: FotoComprovanteDao,
     private val imageHashCalculator: ImageHashCalculator,
@@ -51,25 +54,7 @@ internal class HomeRegistroPontoModal(
         viewModelScope.launch {
             val empregoId = _uiState.value.empregoAtivo?.id ?: 0L
             val dataCompetencia = _uiState.value.dataSelecionada
-            val diaSemana = DiaSemana.fromJavaDayOfWeek(dataCompetencia.dayOfWeek)
-            val horarioDiaSemana =
-                horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
-
-            val resumoComNovoPonto = calcularResumoDiaUseCase(
-                pontos = _uiState.value.pontosHoje + Ponto(
-                    id = 0,
-                    empregoId = empregoId,
-                    dataHora = dataHora,
-                    horaConsiderada = dataHora.toLocalTime()
-                ),
-                data = dataHora.toLocalDate(),
-                horarioDiaSemana = horarioDiaSemana,
-                tipoAusencia = _uiState.value.resumoDia.tipoAusencia
-            )
-
-            val config = _uiState.value.configuracaoEmprego
-            val observacaoObrigatoria = config?.comentarioObrigatorioHoraExtra == true &&
-                    (resumoComNovoPonto.saldoDiaMinutos > config.limiteHoraExtraSemComentario)
+            val observacaoObrigatoria = exigeComentarioHoraExtra(empregoId, dataCompetencia, dataHora)
 
             _uiState.update {
                 it.copy(
@@ -86,6 +71,36 @@ internal class HomeRegistroPontoModal(
                 capturarLocalizacaoRegistroModal()
             }
         }
+    }
+
+    /**
+     * CHM-20261118-0DBE60C2: delega à regra única do domínio ([ComentarioHoraExtraRegra]), a mesma
+     * usada por [br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase], para a UI
+     * nunca exigir comentário que o domínio não exigiria. Usa a hora digitada (sem tolerância),
+     * pois a hora considerada só é conhecida ao salvar; o domínio continua sendo a palavra final.
+     * A jornada vem do repositório, na data de competência do ponto (como o domínio faz):
+     * `HomeUiState.versaoJornadaAtual` nunca é preenchida, então não serve de fonte.
+     * Sem versão de jornada, não exige (o domínio recusa o registro nesse caso).
+     */
+    private suspend fun exigeComentarioHoraExtra(
+        empregoId: Long,
+        dataCompetencia: LocalDate,
+        dataHora: LocalDateTime
+    ): Boolean {
+        val config = _uiState.value.configuracaoEmprego ?: return false
+        if (!config.comentarioObrigatorioHoraExtra) return false
+        val jornada = versaoJornadaRepository
+            .buscarPorEmpregoEData(empregoId, dataCompetencia)
+            ?.jornadaTrabalhoDiariaMinutos ?: return false
+        return ComentarioHoraExtraRegra.exigido(
+            configuracaoObrigatoria = true,
+            limiteHoraExtraSemComentario = config.limiteHoraExtraSemComentario,
+            jornadaPrevistaMinutos = jornada,
+            pontosNoDia = _uiState.value.pontosHoje,
+            dataHoraNovoPonto = dataHora,
+            horaConsideradaNovoPonto = dataHora.toLocalTime(),
+            observacao = null
+        )
     }
 
     internal fun fecharRegistrarPontoModal() {
@@ -121,25 +136,7 @@ internal class HomeRegistroPontoModal(
                 isDiaSeguinte = modal.isDiaSeguinte
             )
 
-            val diaSemana = DiaSemana.fromJavaDayOfWeek(modal.dataCompetencia.dayOfWeek)
-            val horarioDiaSemana =
-                horarioDiaSemanaRepository.buscarPorEmpregoEDia(empregoId, diaSemana)
-
-            val resumoComNovoPonto = calcularResumoDiaUseCase(
-                pontos = _uiState.value.pontosHoje + Ponto(
-                    id = 0,
-                    empregoId = empregoId,
-                    dataHora = novaDataHora,
-                    horaConsiderada = novaDataHora.toLocalTime()
-                ),
-                data = modal.dataCompetencia,
-                horarioDiaSemana = horarioDiaSemana,
-                tipoAusencia = _uiState.value.resumoDia.tipoAusencia
-            )
-
-            val config = _uiState.value.configuracaoEmprego
-            val observacaoObrigatoria = config?.comentarioObrigatorioHoraExtra == true &&
-                    (resumoComNovoPonto.saldoDiaMinutos > config.limiteHoraExtraSemComentario)
+            val observacaoObrigatoria = exigeComentarioHoraExtra(empregoId, modal.dataCompetencia, novaDataHora)
 
             _uiState.update { state ->
                 state.copy(
@@ -304,10 +301,9 @@ internal class HomeRegistroPontoModal(
                 tipoAusencia = _uiState.value.resumoDia.tipoAusencia
             )
 
-            val comentarioObrigatorio = config?.comentarioObrigatorioHoraExtra == true &&
-                    (resumoComNovoPonto.saldoDiaMinutos > config.limiteHoraExtraSemComentario)
+            val comentarioObrigatorio = exigeComentarioHoraExtra(empregoId, modalState.dataCompetencia, modalState.dataHora)
             if (comentarioObrigatorio && modalState.observacao.isBlank()) {
-                _uiEvent.emit(HomeUiEvent.MostrarErro("A observação é obrigatória quando há horas extras acima de ${config.limiteHoraExtraSemComentario} min."))
+                _uiEvent.emit(HomeUiEvent.MostrarErro("A observação é obrigatória quando há horas extras acima de ${config?.limiteHoraExtraSemComentario} min."))
                 return@launch
             }
 
