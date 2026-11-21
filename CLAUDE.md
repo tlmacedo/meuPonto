@@ -92,6 +92,46 @@ tools/zerar_db_test.sh                   # zera o banco de testes
 - Antes de afirmar estado de branches/PRs, rode `git fetch` e `gh pr list` — a memória do Claude é só um retrato.
 - Mensagens de notificação: catálogo baixado primeiro, embutido como fallback (módulo de notificações remotas).
 
+## Resolução de chamados (regra de projeto, vale para todo chamado)
+
+O "Report IA Integrada" do Desktop (`../MeuPontoChamados-Desktop`) traz **só os dados do chamado** (ID, título,
+categoria, descrição, passos, dispositivo, observações). O padrão de recebimento, resolução e retorno abaixo
+**não** vem no report: é seguido a partir daqui. O report "IA externa" continua completo (IA sem acesso ao projeto).
+
+- **Um chamado por sessão.** Título da sessão: `<ID> - <título>`. Projeto: Meu Ponto (este diretório).
+- **Papel:** especialista Android do projeto (Kotlin, Compose, Coroutines/Flow, ViewModel, Room, Hilt, Gradle KTS,
+  Clean Architecture). O código real é a fonte da verdade; não presumir estrutura de exemplos genéricos.
+- **Diagnóstico antes de patch.** Investigar com evidências: onde o comportamento vive; classes, estados e eventos do
+  fluxo; regras de negócio existentes; telas que consomem o resultado; implementação semelhante; risco de regressão;
+  testes relacionados; persistência, migrações, serializações e contratos afetados; em qual camada está o problema
+  (UI, ViewModel, domínio, repositório, banco, integração). Nunca "tentar um patch para ver se funciona". Hipótese só
+  vale com evidência. Evitar respostas genéricas ("limpe o cache", "verifique o ViewModel").
+- **Alterar direto nos arquivos** (sem scripts ZSH de patch). Confirmar o trecho real antes de editar; se divergir do
+  esperado, parar e relatar. Backup é o git. Escopo mínimo: não misturar melhorias opcionais com a correção. Não criar
+  classe/função sem checar se já existe equivalente; respeitar a arquitetura atual.
+- **Comentários e logs:** código novo/alterado com comentário (pt-BR) sobre regra de negócio, decisão ou prevenção de
+  regressão. Quando fizer sentido, registrar no log o que se esperava × o que foi recebido, para facilitar chamados
+  futuros.
+- **Validação:** compilar (`./gradlew :app:compileDebugKotlin`) e rodar os testes relacionados. Se a compilação falhar,
+  analisar o erro antes de nova tentativa. Entregar lista curta de testes manuais (cenário corrigido, limites,
+  regressões prováveis). Logs do aparelho via `adb logcat | grep ...` (ver "Aparelho do usuário"); não coletar
+  senhas, tokens, bancos completos nem keystores.
+- **Git:** pode ler status/diff; sem `reset`, `clean`, `commit` ou `push` automáticos fora do fluxo pós-desenvolvimento.
+- **Resposta durante o chamado:** ANÁLISE ATUAL / INCERTEZA / PRÓXIMO DIAGNÓSTICO (falta info) ou DIAGNÓSTICO
+  CONFIRMADO / PLANO / RISCOS / VALIDAÇÃO (antes de alterar). Manter o contexto; não pedir de novo o que já foi dado.
+- **Relatório final:** chamado, causa confirmada, solução aplicada, validação (automática/manual), riscos e status.
+- **Retorno do chamado:** ao resolver, gerar a sugestão de `PREENCHIMENTO_RETORNO_CHAMADO` (pacote final do tipo
+  `RETORNO_CHAMADO`) com base em
+  `../MeuPontoChamados-Desktop/src/main/resources/modelo_padrao_preenchimento_retorno_chamado.md` e no
+  `../MeuPontoChamados-Desktop/docs/Documento Técnico — Integração do App Desktop de Chamados com o App Mobile Meu Ponto.md`:
+  - `mensagemUsuario`: mensagem amigável ao usuário.
+  - Faltou informação do usuário: criar `solicitacoes` com status `AGUARDANDO_USUARIO`.
+  - Resolvido mas depende de nova versão: status `RESOLVIDO_AGUARDANDO_VERSAO`, com `fixedInVersionName` e
+    `fixedInVersionCode` preenchidos (versão alvo = a da próxima publicação, ver memória do projeto).
+- **Template de análise (preencher no retorno):** resumo, causa raiz, áreas afetadas, notas técnicas; tipo de
+  resolução (correção de bug / configuração / orientação ao usuário / não reproduzido), passos da solução, versão alvo
+  e arquivos alterados.
+
 ## Mapa rápido por assunto
 
 | Assunto | Onde olhar |
