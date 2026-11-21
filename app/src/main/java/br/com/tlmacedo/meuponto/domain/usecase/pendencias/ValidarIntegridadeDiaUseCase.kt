@@ -411,11 +411,14 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                 )
 
             /*
-             * A pausa de referência pode já cumprir o mínimo considerado
-             * (já com a tolerância abatida) mesmo fora da janela do almoço
-             * ideal; nesse caso não há o que justificar.
+             * Basta existir UMA pausa que cumpra o mínimo considerado (já com a
+             * tolerância abatida), mesmo fora da janela do almoço ideal; nesse
+             * caso não há o que justificar. Antes só a pausa de referência (a mais
+             * próxima do almoço ideal) era conferida, e uma pausa curta perto de
+             * 12:00 gerava o aviso mesmo havendo outra pausa longa (C-26,
+             * CHM-20261113-3FC85987). É a mesma regra do ramo de menos de 8h.
              */
-            if (pausaReferencia.minutosConsiderados >= intervaloMinimoAplicavelMinutos) {
+            if (pausas.any { it.minutosConsiderados >= intervaloMinimoAplicavelMinutos }) {
                 return null
             }
 

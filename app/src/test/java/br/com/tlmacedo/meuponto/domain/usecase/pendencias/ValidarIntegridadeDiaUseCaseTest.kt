@@ -367,6 +367,44 @@ class ValidarIntegridadeDiaUseCaseTest {
             )
         }
 
+    /**
+     * C-26 (CHM-20261113-3FC85987): sem almoço principal na janela de ±2h, a pausa de
+     * referência era a mais próxima do almoço ideal. Uma pausa curta perto de 12:00 gerava
+     * o aviso mesmo havendo outra pausa de 200min (fora da janela) que cumpre o mínimo.
+     * Regra do dono: basta existir uma pausa considerada que cumpra o mínimo.
+     */
+    @Test
+    fun `pausa curta perto do almoco nao deve gerar pendencia se outra pausa do dia cumpre o minimo`() =
+        runTest {
+            val pontos = listOf(
+                ponto(dataPassada, "07:00"),
+                ponto(dataPassada, "11:55"),
+                ponto(dataPassada, "12:10"),
+                ponto(dataPassada, "14:10"),
+                ponto(dataPassada, "17:30"),
+                ponto(dataPassada, "18:30")
+            )
+
+            coEvery { obterResumoDia(empregoId, dataPassada) } returns resumo(
+                data = dataPassada,
+                pontos = pontos,
+                jornadaMinutos = 480,
+                saldoMinutos = -5,
+                intervaloPrevistoMinutos = 60,
+                toleranciaIntervaloMinutos = 0
+            )
+
+            val resultado = useCase(empregoId, dataPassada)
+
+            assertTrue(
+                "Pausa de 200min com mínimo de 60min não pode gerar pendência: ${resultado?.inconsistencias}",
+                resultado == null ||
+                        resultado.inconsistencias.none {
+                            it.inconsistencia == Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
+                        }
+            )
+        }
+
     @Test
     fun `pausa fora da janela do almoco abaixo do minimo considerado deve gerar pendencia`() =
         runTest {
