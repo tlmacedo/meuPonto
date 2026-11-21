@@ -76,7 +76,10 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
     }
 
     @Test
-    fun `observacao obrigatoria quando o saldo excede o limite de hora extra sem comentario`() {
+    fun `ponto de entrada nao exige observacao mesmo com limite de hora extra minimo`() {
+        // CHM-20261118-0DBE60C2: a UI exigia comentário em qualquer ponto quando o saldo do dia
+        // passava do limite. Agora segue a regra única do domínio (ComentarioHoraExtraRegra,
+        // coberta em ComentarioHoraExtraRegraTest): só um ponto que fecha par entrada/saída pode exigir.
         comConfig(
             ConfiguracaoEmprego(
                 empregoId = 5,
@@ -85,17 +88,12 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
             )
         )
         abrirModal()
-        assertTrue(fixture.estado.registrarPontoModal!!.isObservacaoObrigatoria)
+        assertFalse(fixture.estado.registrarPontoModal!!.isObservacaoObrigatoria)
 
         fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
 
-        assertEquals(
-            listOf<HomeUiEvent>(
-                HomeUiEvent.MostrarErro("A observação é obrigatória quando há horas extras acima de -1 min.")
-            ),
-            fixture.eventos
-        )
-        coVerify(exactly = 0) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+        // Sem exigência de observação, a confirmação segue para o caso de uso de registro.
+        coVerify(exactly = 1) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
     }
 
     @Test

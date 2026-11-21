@@ -287,6 +287,7 @@ class HomeViewModel @Inject constructor(
         registrarPontoUseCase = registrarPontoUseCase,
         calcularResumoDiaUseCase = calcularResumoDiaUseCase,
         horarioDiaSemanaRepository = horarioDiaSemanaRepository,
+        versaoJornadaRepository = versaoJornadaRepository,
         locationService = locationService,
         fotoComprovanteDao = fotoComprovanteDao,
         imageHashCalculator = imageHashCalculator,
