@@ -61,16 +61,17 @@ class CatalogoMensagensParserTest {
     }
 
     @Test
-    fun `aviso alerta ou critica engracado e descartado`() {
+    fun `aviso alerta ou critica aceita qualquer tom`() {
         val c = ok(
             catalogo(
                 item(id = "a1", severidade = "ALERTA", tom = "ENGRACADO"),
                 item(id = "a2", severidade = "CRITICA", tom = "ENGRACADO"),
                 item(id = "a3", severidade = "ALERTA", tom = "SERIO"),
-                item(id = "l1", severidade = "LEMBRETE", tom = "ENGRACADO")
+                item(id = "a4", severidade = "CRITICA", tom = "SARCASTICO"),
+                item(id = "l1", severidade = "LEMBRETE", tom = "SARCASTICO")
             )
         )
-        assertThat(c.mensagens.map { it.modelo.id }).containsExactly("a3", "l1")
+        assertThat(c.mensagens.map { it.modelo.id }).containsExactly("a1", "a2", "a3", "a4", "l1")
     }
 
     @Test

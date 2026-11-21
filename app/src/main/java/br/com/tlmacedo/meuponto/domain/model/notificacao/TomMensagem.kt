@@ -2,12 +2,13 @@
 package br.com.tlmacedo.meuponto.domain.model.notificacao
 
 /**
- * Tom de uma mensagem do catálogo. Avisos ([SeveridadeNotificacao.ALERTA] e
- * [SeveridadeNotificacao.CRITICA]) só podem ser [SERIO].
+ * Tom de uma mensagem do catálogo. Qualquer severidade aceita qualquer tom (decisão do dono em 2026-11-21);
+ * quem quer avisos sempre sérios escolhe [TomMensagensNotificacao.SERIAS].
  */
 enum class TomMensagem {
     SERIO,
-    ENGRACADO;
+    ENGRACADO,
+    SARCASTICO;
 
     companion object {
         fun from(valor: String?): TomMensagem? =
@@ -19,10 +20,14 @@ enum class TomMensagem {
 enum class TomMensagensNotificacao {
     SERIAS,
     MISTURAR,
-    ENGRACADAS;
+    ENGRACADAS,
+    SARCASTICAS;
 
     companion object {
+        /** Estilo padrão (decisão do dono em 2026-11-21): vale para quem nunca escolheu e para valor inválido. */
+        val PADRAO = SARCASTICAS
+
         fun from(valor: String?): TomMensagensNotificacao =
-            entries.firstOrNull { it.name.equals(valor?.trim(), ignoreCase = true) } ?: MISTURAR
+            entries.firstOrNull { it.name.equals(valor?.trim(), ignoreCase = true) } ?: PADRAO
     }
 }

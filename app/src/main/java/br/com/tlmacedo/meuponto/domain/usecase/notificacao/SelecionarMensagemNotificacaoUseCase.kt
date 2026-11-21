@@ -20,7 +20,7 @@ class SelecionarMensagemNotificacaoUseCase @Inject constructor(
         tipo: TipoNotificacaoPonto,
         variaveis: VariaveisMensagemNotificacao,
         random: Random = Random.Default,
-        tom: TomMensagensNotificacao = TomMensagensNotificacao.MISTURAR
+        tom: TomMensagensNotificacao = TomMensagensNotificacao.PADRAO
     ): MensagemNotificacaoRenderizada =
         RegrasEscolhaMensagem.escolherAleatoria(candidatas(tipo, tom), random).renderizar(variaveis)
 
@@ -28,7 +28,7 @@ class SelecionarMensagemNotificacaoUseCase @Inject constructor(
         tipo: TipoNotificacaoPonto,
         variaveis: VariaveisMensagemNotificacao,
         chave: String,
-        tom: TomMensagensNotificacao = TomMensagensNotificacao.MISTURAR
+        tom: TomMensagensNotificacao = TomMensagensNotificacao.PADRAO
     ): MensagemNotificacaoRenderizada =
         RegrasEscolhaMensagem.escolherEstavel(candidatas(tipo, tom), chave).renderizar(variaveis)
 

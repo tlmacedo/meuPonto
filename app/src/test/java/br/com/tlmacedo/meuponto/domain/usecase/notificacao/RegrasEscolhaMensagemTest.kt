@@ -43,6 +43,22 @@ class RegrasEscolhaMensagemTest {
     }
 
     @Test
+    fun `sarcasticas multiplica por quatro so o peso das sarcasticas`() {
+        val remotas = listOf(
+            msg("r1", peso = 2), msg("r2", TomMensagem.ENGRACADO, peso = 2), msg("r3", TomMensagem.SARCASTICO, peso = 2)
+        )
+        val r = RegrasEscolhaMensagem.candidatas(remotas, embutidas, TomMensagensNotificacao.SARCASTICAS)
+        assertThat(r.associate { it.id to it.peso }).containsExactly("r1", 2, "r2", 2, "r3", 8)
+    }
+
+    @Test
+    fun `serias exclui sarcasticas`() {
+        val remotas = listOf(msg("r1"), msg("r3", TomMensagem.SARCASTICO))
+        val r = RegrasEscolhaMensagem.candidatas(remotas, embutidas, TomMensagensNotificacao.SERIAS)
+        assertThat(r.map { it.id }).containsExactly("r1")
+    }
+
+    @Test
     fun `sem remotas usa a reserva embutida com o mesmo criterio de tom`() {
         val r = RegrasEscolhaMensagem.candidatas(emptyList(), embutidas, TomMensagensNotificacao.SERIAS)
         assertThat(r.map { it.id }).containsExactly("e1")
