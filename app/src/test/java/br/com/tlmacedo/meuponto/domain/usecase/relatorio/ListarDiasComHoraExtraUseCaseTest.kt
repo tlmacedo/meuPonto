@@ -14,6 +14,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 class ListarDiasComHoraExtraUseCaseTest {
 
@@ -36,8 +37,13 @@ class ListarDiasComHoraExtraUseCaseTest {
             every { this@mockk.pontos } returns pontos
         }
 
-    private fun ponto(observacao: String?): Ponto = mockk(relaxed = true) {
+    private fun ponto(
+        observacao: String?,
+        dataHora: LocalDateTime = LocalDateTime.of(2026, 9, 1, 8, 0)
+    ): Ponto = mockk(relaxed = true) {
         every { this@mockk.observacao } returns observacao
+        every { this@mockk.dataHora } returns dataHora
+        every { hora } returns dataHora.toLocalTime()
     }
 
     private fun resumoPeriodo(resumos: List<ResumoDiaCompleto>): GerarResumoPeriodoUseCase.ResumoPeriodo =
@@ -137,5 +143,25 @@ class ListarDiasComHoraExtraUseCaseTest {
 
         assertEquals(LocalDate.of(2026, 9, 1), resultado[0].data)
         assertEquals(LocalDate.of(2026, 9, 5), resultado[1].data)
+    }
+
+    @Test
+    fun `horarios dos pontos devem vir em ordem cronologica`() = runTest {
+        // CHM-20261116-866C2756: o relatório mostra os horários batidos no dia.
+        coEvery { configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId) } returns configuracao(limite = 0)
+        val dia = resumoDia(
+            data = LocalDate.of(2026, 9, 1),
+            saldo = 44,
+            pontos = listOf(
+                ponto(observacao = null, dataHora = LocalDateTime.of(2026, 9, 1, 13, 0)),
+                ponto(observacao = "Suporte", dataHora = LocalDateTime.of(2026, 9, 1, 8, 0)),
+                ponto(observacao = null, dataHora = LocalDateTime.of(2026, 9, 1, 12, 0))
+            )
+        )
+        coEvery { obterResumoPeriodoCompletoUseCase(empregoId, dataInicio, dataFim) } returns resumoPeriodo(listOf(dia))
+
+        val resultado = useCase(empregoId, dataInicio, dataFim)
+
+        assertEquals(listOf(LocalTime.of(8, 0), LocalTime.of(12, 0), LocalTime.of(13, 0)), resultado.first().horarios)
     }
 }

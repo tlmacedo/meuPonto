@@ -45,14 +45,23 @@ import br.com.tlmacedo.meuponto.presentation.components.entradaEscalonada
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
+import br.com.tlmacedo.meuponto.util.helper.formatarHora
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.util.Locale
 
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+private val LOCALE_PT_BR = Locale("pt", "BR")
+
+/** Título do card: data seguida do dia da semana, ex.: "11/08/2026 • Terça-feira". */
+private fun tituloDia(data: LocalDate): String =
+    data.format(FORMATO_DATA) + " • " +
+        data.dayOfWeek.getDisplayName(TextStyle.FULL, LOCALE_PT_BR).replaceFirstChar { it.uppercase() }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -174,9 +183,16 @@ fun HorasExtrasScreen(
                             Card(modifier = Modifier.fillMaxWidth().entradaEscalonada(indice)) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
-                                        text = dia.data.format(FORMATO_DATA),
+                                        text = tituloDia(dia.data),
                                         style = MaterialTheme.typography.titleMedium
                                     )
+                                    // Horários dos pontos do dia, na ordem em que foram batidos.
+                                    if (dia.horarios.isNotEmpty()) {
+                                        Text(
+                                            text = dia.horarios.joinToString(" • ") { it.formatarHora() },
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
                                     Text(
                                         text = "Hora extra: ${dia.saldoMinutos.minutosParaHoraMinuto()}",
                                         style = MaterialTheme.typography.bodyMedium

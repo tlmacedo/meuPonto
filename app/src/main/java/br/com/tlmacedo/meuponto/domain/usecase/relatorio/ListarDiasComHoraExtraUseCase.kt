@@ -2,12 +2,16 @@ package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import java.time.LocalDate
+import java.time.LocalTime
 import javax.inject.Inject
 
 data class DiaComHoraExtra(
     val data: LocalDate,
     val saldoMinutos: Int,
-    val justificativa: String
+    val justificativa: String,
+    // Horas reais dos pontos do dia em ordem cronológica (CHM-20261116-866C2756). Mostra ao
+    // usuário em que horários ele bateu o ponto, junto da justificativa da hora extra.
+    val horarios: List<LocalTime> = emptyList()
 )
 
 /**
@@ -47,6 +51,8 @@ class ListarDiasComHoraExtraUseCase @Inject constructor(
                 DiaComHoraExtra(
                     data = resumoDia.data,
                     saldoMinutos = resumoDia.saldoDiaMinutos,
+                    // Ordena por data/hora real (e não por hora): ponto após a meia-noite vem por último.
+                    horarios = resumoDia.pontos.sortedBy { it.dataHora }.map { it.hora },
                     justificativa = if (observacoes.isEmpty()) {
                         SEM_JUSTIFICATIVA
                     } else {
