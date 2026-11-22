@@ -6,7 +6,7 @@ components/IntervaloCardTimeline.kt:854
 components/LocationPickerDialog.kt:522
 components/PontoItem.kt:777
 components/ProximoPontoCard.kt:569
-components/RegistrarPontoModal.kt:984
+components/RegistrarPontoModal.kt:955
 components/TimePickerDialog.kt:754
 components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:1032
