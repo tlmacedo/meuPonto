@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
@@ -175,7 +176,7 @@ fun ResumoCard(
                         workedTitle = if (temAbono) "Total computado" else status.tituloTrabalhado,
                         workedValue = workedDisplayValue,
                         workedIcon = status.iconeTrabalhado,
-                        workedColor = if (isPainel) PainelMarfim else status.corTrabalhado,
+                        workedColor = if (isPainel) PainelMarfim else corTrabalhadoDoDia(status.corTrabalhado, minutosComputados),
                         saldoValue = saldoDisplayValue,
                         saldoIcon = when {
                             saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
@@ -185,13 +186,13 @@ fun ResumoCard(
                         saldoColor = when {
                             saldoDiaMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
                             saldoDiaMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
-                            else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.primary
+                            else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         bancoValue = bancoDisplayValue,
                         bancoColor = when {
                             bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.purple
                             bancoTotalMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
-                            else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.primary
+                            else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.onSurfaceVariant
                         }
                     )
                 } else if (estiloAtual == EstiloResumoDia.COMPACTO) {
@@ -199,16 +200,16 @@ fun ResumoCard(
                         workedValue = workedDisplayValue,
                         saldoValue = saldoDisplayValue,
                         bancoValue = bancoDisplayValue,
-                        corTrabalhado = if (isPainel) PainelMarfim else status.corTrabalhado,
+                        corTrabalhado = if (isPainel) PainelMarfim else corTrabalhadoDoDia(status.corTrabalhado, minutosComputados),
                         corSaldo = when {
                             saldoDiaMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
                             saldoDiaMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
-                            else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.primary
+                            else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         corBanco = when {
                             bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.purple
                             bancoTotalMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
-                            else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.primary
+                            else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.onSurfaceVariant
                         }
                     )
                 }
@@ -228,3 +229,13 @@ fun ResumoCard(
         }
     }
 }
+
+/**
+ * Cor do valor "Trabalhado": quando nada foi trabalhado ainda (00h 00min) o valor fica neutro, para não
+ * parecer um resultado real na cor de destaque. Estados de aviso/ausência mantêm a cor própria.
+ */
+@Composable
+private fun corTrabalhadoDoDia(corDoStatus: Color, minutosComputados: Int): Color =
+    if (minutosComputados == 0 && corDoStatus == MaterialTheme.colorScheme.primary)
+        MaterialTheme.colorScheme.onSurfaceVariant
+    else corDoStatus
