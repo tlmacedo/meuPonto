@@ -110,6 +110,7 @@ fun RootNavGraph(
 
     val animacoesDesligadas = rememberAnimacoesDesligadas()
 
+    ScaffoldNavegacaoPrincipal(navController) {
     SharedTransitionLayout {
         NavHost(
             navController = navController,
@@ -146,6 +147,7 @@ fun RootNavGraph(
                 sharedTransitionScope = this@SharedTransitionLayout
             )
         }
+    }
     }
 
     alertaUpdateChamados?.let { alerta ->

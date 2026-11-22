@@ -22,7 +22,7 @@ screen/graficos/GraficosComponents.kt:989
 screen/graficos/GraficosViewModel.kt:595
 screen/historicociclos/HistoricoCiclosScreen.kt:709
 screen/home/HomeAvisos.kt:555
-screen/home/HomeScreen.kt:958
+screen/home/HomeScreen.kt:951
 screen/home/HomeUiState.kt:1000
 screen/lixeira/LixeiraScreen.kt:948
 screen/onboarding/OnboardingScreen.kt:3003

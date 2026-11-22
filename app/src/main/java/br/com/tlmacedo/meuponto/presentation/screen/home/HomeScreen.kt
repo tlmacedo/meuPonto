@@ -48,7 +48,6 @@ import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -930,12 +929,6 @@ internal fun HomeContent(
                     animarEntrada = animarEntrada
                 )
             }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 4.dp),
-                thickness = 0.5.dp,
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
 
             HomeListaDoDia(
                 uiState = uiState,

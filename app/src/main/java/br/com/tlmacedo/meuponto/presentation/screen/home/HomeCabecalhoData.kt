@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
 import br.com.tlmacedo.meuponto.presentation.components.crossfadeRapido
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 
 /**
@@ -70,10 +71,9 @@ Column(
             bottom = HomeDateCardSpacing
         )
 ) {
-    ThemedOutlinedSurface(
-        modifier = Modifier.fillMaxWidth(),
-        accentColor = MaterialTheme.colorScheme.primary
-    ) {
+    // Sem cartão próprio: o seletor de data já fica logo abaixo do cartão do cabeçalho, e dois cartões
+    // empilhados pesavam a tela. A altura mínima de 48dp mantém o alvo de toque.
+    Box(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

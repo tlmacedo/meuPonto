@@ -244,7 +244,7 @@ fun MeuPontoTopBar(
                                 Text(
                                     text = it.uppercase(),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -275,7 +275,7 @@ fun MeuPontoTopBar(
                                         imagePath = it,
                                         contentDescription = "Logo",
                                         modifier = Modifier
-                                            .size(if (adaptive.isLargeFont) 32.dp else 38.dp)
+                                            .size(if (adaptive.isLargeFont) 28.dp else 32.dp)
                                             .clip(MaterialTheme.shapes.small),
                                         contentScale = ContentScale.Crop,
                                     )
