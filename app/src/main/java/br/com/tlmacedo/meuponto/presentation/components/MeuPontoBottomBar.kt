@@ -8,9 +8,16 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Modifier
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedBottomBarSurface
 import br.com.tlmacedo.meuponto.presentation.navigation.BottomNavItem
+
+/** Escala de fonte máxima aplicada aos rótulos da barra inferior. */
+private const val FONT_SCALE_MAXIMA_DA_BARRA = 1.15f
 
 /**
  * Barra de navegação inferior do aplicativo.
@@ -31,34 +38,44 @@ fun MeuPontoBottomBar(
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ThemedBottomBarSurface(modifier = modifier) {
-        NavigationBar(
-            containerColor = androidx.compose.ui.graphics.Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onSurface
-        ) {
-            BottomNavItem.getItems().forEach { item ->
-                val isSelected = currentRoute == item.route
+    // Rótulos de barra de navegação não devem crescer sem limite: a 2.0× eles quebravam no meio da
+    // palavra ("Históric/o") e a barra comia boa parte da tela. A escala da barra fica em no máximo
+    // 1,15× (a 360dp, "Configurações" não cabe acima disso); o resto do app continua obedecendo à fonte do sistema.
+    val densidade = LocalDensity.current
+    val densidadeDaBarra = Density(densidade.density, fontScale = minOf(densidade.fontScale, FONT_SCALE_MAXIMA_DA_BARRA))
+    CompositionLocalProvider(LocalDensity provides densidadeDaBarra) {
+        ThemedBottomBarSurface(modifier = modifier) {
+            NavigationBar(
+                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                // Os insets do sistema ficam por conta do host da navegação (ScaffoldNavegacaoPrincipal).
+                windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ) {
+                BottomNavItem.getItems().forEach { item ->
+                    val isSelected = currentRoute == item.route
 
-                NavigationBarItem(
-                    selected = isSelected,
-                    onClick = { onNavigate(item.route) },
-                    icon = {
-                        Icon(
-                            imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
-                            contentDescription = item.label
+                    NavigationBarItem(
+                        selected = isSelected,
+                        onClick = { onNavigate(item.route) },
+                        icon = {
+                            Icon(
+                                imageVector = if (isSelected) item.selectedIcon else item.unselectedIcon,
+                                // O rótulo já está no item; repetir aqui faz o TalkBack ler "Início, Início".
+                                contentDescription = null
+                            )
+                        },
+                        label = {
+                            Text(text = item.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                         )
-                    },
-                    label = {
-                        Text(text = item.label)
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     )
-                )
+                }
             }
         }
     }
