@@ -505,8 +505,8 @@ private fun PreviaWidget(
     val valorSp = faixaAutosizeValor(ajusteFonte).maxSp.toFloat()
 
     val corTitulo =
-        if (fundoAtivado) Color(0xFF655D7C) else MaterialTheme.colorScheme.onSurfaceVariant
-    val corValor = if (fundoAtivado) Color(0xFF151223) else MaterialTheme.colorScheme.onSurface
+        if (fundoAtivado) Color(0xFF5B6472) else MaterialTheme.colorScheme.onSurfaceVariant
+    val corValor = if (fundoAtivado) Color(0xFF181C25) else MaterialTheme.colorScheme.onSurface
 
     Box(
         modifier = Modifier
