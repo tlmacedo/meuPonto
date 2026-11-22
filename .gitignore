@@ -38,3 +38,7 @@ google-services.json
 /.idea/planningMode.xml
 /.idea/markdown.xml
 /.idea/vcs.xml
+
+# Relatórios de queda da JVM (gerados quando o compilador JIT cai durante os testes); nunca versionar.
+hs_err_pid*.log
+replay_pid*.log
