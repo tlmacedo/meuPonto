@@ -71,7 +71,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,11 +85,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
-import br.com.tlmacedo.meuponto.presentation.components.theme.AdaptiveModalContainer
+import br.com.tlmacedo.meuponto.presentation.components.theme.FolhaInferiorContainer
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.screen.home.RegistrarPontoModalState
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveActionRow
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -154,15 +156,18 @@ fun RegistrarPontoModal(
         )
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnBackPress = !state.isSaving,
-            dismissOnClickOutside = !state.isSaving
-        )
+    // Folha inferior (alcançável com o polegar; fecha deslizando). Enquanto salva, nada fecha a folha:
+    // nem o gesto, nem o toque fora, nem o voltar.
+    val salvando by rememberUpdatedState(state.isSaving)
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = { !salvando || it != SheetValue.Hidden }
+    )
+    ThemedModalBottomSheet(
+        onDismissRequest = { if (!state.isSaving) onDismiss() },
+        sheetState = sheetState
     ) {
-        AdaptiveModalContainer(
+        FolhaInferiorContainer(
             header = {
                 RegistrarModalHeader(
                     title = "Registrar ${proximoTipo.descricao}",
@@ -188,8 +193,7 @@ fun RegistrarPontoModal(
                     onDismiss = onDismiss,
                     onConfirmar = onConfirmar
                 )
-            },
-            accentColor = corPrincipal
+            }
         ) {
             RegistrarTimeHeroCard(
                 hora = state.horaFormatada,
@@ -215,12 +219,6 @@ fun RegistrarPontoModal(
             Spacer(modifier = Modifier.height(gap))
 
             if (fotoHabilitada) {
-//                RegistrarModalSectionHeader(
-//                    text = "Foto do comprovante" + if (fotoObrigatoria) " *" else "",
-//                    icon = Icons.Default.AddAPhoto,
-//                    color = corPrincipal
-//                )
-
                 RegistrarPhotoPickerCard(
                     fotoUri = state.fotoUri,
                     isProcessingOcr = state.isProcessingOcr,
@@ -288,13 +286,6 @@ fun RegistrarPontoModal(
             }
 
             if (configLocalizacaoHabilitada || temDadosLocalizacao) {
-//                RegistrarModalSectionHeader(
-//                    text = "Localização",
-//                    icon = if (state.erroLocalizacao != null) Icons.Default.LocationOff else Icons.Default.LocationOn,
-//                    color = if (state.erroLocalizacao != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-//                )
-//                Spacer(modifier = Modifier.height(10.dp))
-
                 RegistrarLocationCard(
                     state = state,
                     accentColor = corPrincipal,
@@ -909,26 +900,6 @@ private fun RegistrarModalActions(
             }
         }
     )
-}
-
-@Composable
-private fun RegistrarModalSectionHeader(
-    text: String,
-    icon: ImageVector,
-    color: Color
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RegistrarCircleIcon(icon = icon, color = color, size = 36.dp, iconSize = 20.dp)
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.ExtraBold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
 }
 
 @Composable
