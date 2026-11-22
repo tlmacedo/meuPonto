@@ -190,7 +190,7 @@ fun ResumoCard(
                         },
                         bancoValue = bancoDisplayValue,
                         bancoColor = when {
-                            bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.purple
+                            bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
                             bancoTotalMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
                             else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.onSurfaceVariant
                         }
@@ -207,7 +207,7 @@ fun ResumoCard(
                             else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         corBanco = when {
-                            bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.purple
+                            bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
                             bancoTotalMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
                             else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.onSurfaceVariant
                         }

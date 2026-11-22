@@ -475,7 +475,7 @@ fun HomeScreen(
                         )
                     }
                     MeuPontoTopBar(
-                        title = "Meu Ponto",
+                        title = "Meu Ponto", shortTitle = if (LocalAdaptiveInfo.current.isLargeFont) "Ponto" else null, // só em fonte grande
                         subtitle = uiState.empregoAtivo?.apelido?.uppercase(),
                         logo = uiState.empregoAtivo?.logo,
                         showBackButton = onBack != null,
