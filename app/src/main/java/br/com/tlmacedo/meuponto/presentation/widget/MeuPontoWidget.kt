@@ -106,6 +106,8 @@ private data class WidgetThemePalette(
     val accentPinkArgb: Int
 )
 
+// Acento (primary/primarySoft/tagBg) no azul da marca (#3059E3 claro / #7C94FF escuro), decisão do dono em
+// 2026-11-21 (C-33). Superfícies, bordas e textos continuam com o matiz próprio de cada paleta.
 private object WidgetThemePalettes {
     val PremiumDark = WidgetThemePalette(
         id = "premium_dark",
@@ -113,8 +115,8 @@ private object WidgetThemePalettes {
         surface = ColorProvider(Color(0xFF171226)),
         surfaceAlt = ColorProvider(Color(0xCC211631)),
         border = ColorProvider(Color(0xFF382A63)),
-        primary = ColorProvider(Color(0xFFB15CFF)),
-        primarySoft = ColorProvider(Color(0x553C1F66)),
+        primary = ColorProvider(Color(0xFF7C94FF)),
+        primarySoft = ColorProvider(Color(0x551F2C50)),
         accentPink = ColorProvider(Color(0xFFFF4FA3)),
         accentPinkSoft = ColorProvider(Color(0x55271428)),
         accentGreen = ColorProvider(Color(0xFF45E07A)),
@@ -124,7 +126,7 @@ private object WidgetThemePalettes {
         accentOrange = ColorProvider(Color(0xFFFF9F45)),
         textPrimary = ColorProvider(Color(0xFFFFFFFF)),
         textSecondary = ColorProvider(Color(0xFFB2A7D8)),
-        tagBg = ColorProvider(Color(0x443B1F5E)),
+        tagBg = ColorProvider(Color(0x441F2C50)),
         textPrimaryArgb = 0xFFFFFFFF.toInt(),
         textSecondaryArgb = 0xFFB2A7D8.toInt(),
         accentPinkArgb = 0xFFFF4FA3.toInt()
@@ -136,8 +138,8 @@ private object WidgetThemePalettes {
         surface = ColorProvider(Color(0xFFFFFFFF)),
         surfaceAlt = ColorProvider(Color(0xCCEDE7FF)),
         border = ColorProvider(Color(0xFFD5C7FF)),
-        primary = ColorProvider(Color(0xFF6D35D4)),
-        primarySoft = ColorProvider(Color(0x226D35D4)),
+        primary = ColorProvider(Color(0xFF3059E3)),
+        primarySoft = ColorProvider(Color(0x223059E3)),
         accentPink = ColorProvider(Color(0xFFD81B60)),
         accentPinkSoft = ColorProvider(Color(0x22D81B60)),
         accentGreen = ColorProvider(Color(0xFF1E9B55)),
@@ -147,7 +149,7 @@ private object WidgetThemePalettes {
         accentOrange = ColorProvider(Color(0xFFE8710A)),
         textPrimary = ColorProvider(Color(0xFF151223)),
         textSecondary = ColorProvider(Color(0xFF655D7C)),
-        tagBg = ColorProvider(Color(0x226D35D4)),
+        tagBg = ColorProvider(Color(0x223059E3)),
         textPrimaryArgb = 0xFF151223.toInt(),
         textSecondaryArgb = 0xFF655D7C.toInt(),
         accentPinkArgb = 0xFFD81B60.toInt()
@@ -159,8 +161,8 @@ private object WidgetThemePalettes {
         surface = ColorProvider(Color(0xFF111111)),
         surfaceAlt = ColorProvider(Color(0xCC181818)),
         border = ColorProvider(Color(0xFF2C2C2C)),
-        primary = ColorProvider(Color(0xFF8E5CFF)),
-        primarySoft = ColorProvider(Color(0x332A1A55)),
+        primary = ColorProvider(Color(0xFF7C94FF)),
+        primarySoft = ColorProvider(Color(0x331F2C50)),
         accentPink = ColorProvider(Color(0xFFFF4FA3)),
         accentPinkSoft = ColorProvider(Color(0x332A1020)),
         accentGreen = ColorProvider(Color(0xFF45E07A)),
@@ -170,7 +172,7 @@ private object WidgetThemePalettes {
         accentOrange = ColorProvider(Color(0xFFFF9F45)),
         textPrimary = ColorProvider(Color(0xFFFFFFFF)),
         textSecondary = ColorProvider(Color(0xFFA8A8A8)),
-        tagBg = ColorProvider(Color(0x338E5CFF)),
+        tagBg = ColorProvider(Color(0x337C94FF)),
         textPrimaryArgb = 0xFFFFFFFF.toInt(),
         textSecondaryArgb = 0xFFA8A8A8.toInt(),
         accentPinkArgb = 0xFFFF4FA3.toInt()
