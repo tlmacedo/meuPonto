@@ -69,7 +69,7 @@ class HistoryVisaoEfetivaTest {
                 CompositionLocalProvider(LocalViewModelStoreOwner provides donoSemHilt) {
                     HistoryContent(
                         uiState = HistoricoFixtures.calendario(), // preferência = Calendário
-                        onNavigateBack = {}, onNavigateToDay = {}, onEditarFeriado = {}, onEditarAusencia = {}, onNovaAusencia = {}, onNovoFeriado = {},
+                        onNavigateToHistoricoCiclos = {}, onNavigateToDay = {}, onEditarFeriado = {}, onEditarAusencia = {}, onNovaAusencia = {}, onNovoFeriado = {},
                         onNavigateToGraficos = {}, onIrParaHoje = {}, onDefinirDiaVisivel = {},
                         onCarregarMesAnterior = {}, onCarregarProximoMes = {}, onFiltroSelecionado = {},
                         onAbrirDia = {}, onFecharDia = {},

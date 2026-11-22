@@ -106,7 +106,7 @@ class HistoricoCapturaTest {
     ) {
         HistoryContent(
             uiState = estado,
-            onNavigateBack = {},
+            onNavigateToHistoricoCiclos = {},
             onNavigateToDay = {},
             onEditarFeriado = {},
             onEditarAusencia = {},

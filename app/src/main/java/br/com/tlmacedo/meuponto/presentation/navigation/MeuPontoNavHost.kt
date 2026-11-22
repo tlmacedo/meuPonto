@@ -148,7 +148,7 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         HistoryScreen(
-            onNavigateBack = { navController.popBackStack() },
+            onNavigateToHistoricoCiclos = { navController.navigate(MeuPontoDestinations.HISTORICO_CICLOS) },
             onNavigateToDay = { navController.navigate(MeuPontoDestinations.homeComData(it.toString())) },
             onEditarFeriado = { navController.navigate(MeuPontoDestinations.editarFeriado(it)) },
             onEditarAusencia = { navController.navigate(MeuPontoDestinations.editarAusencia(it)) },
@@ -303,7 +303,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.SETTINGS) {
         SettingsMainScreen(
-            onNavigateBack = { navController.popBackStack() },
             onNavigateToEmpregoEdit = { empregoId ->
                 navController.navigate(MeuPontoDestinations.editarEmprego(empregoId))
             },

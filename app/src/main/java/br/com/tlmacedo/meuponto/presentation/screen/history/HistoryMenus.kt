@@ -7,7 +7,9 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.EventRepeat
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
@@ -29,8 +31,8 @@ import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 
 /** Opções do menu do botão flutuante (+). */
 internal enum class OpcaoFabHistory(val rotulo: String, val icone: ImageVector) {
-    NOVA_AUSENCIA("Nova Ausência", Icons.Default.History),
-    NOVO_FERIADO("Novo Feriado", Icons.Default.Today)
+    NOVA_AUSENCIA("Registrar ausência", Icons.Default.NoteAlt),
+    NOVO_FERIADO("Registrar feriado", Icons.Default.Event)
 }
 
 /**
@@ -39,7 +41,7 @@ internal enum class OpcaoFabHistory(val rotulo: String, val icone: ImageVector) 
  */
 internal val ESPACO_FIM_COM_FAB = 112.dp
 
-/** Botão flutuante com o menu de Nova Ausência / Novo Feriado. */
+/** Botão flutuante com o menu de Registrar ausência / Registrar feriado (mesmos nomes do speed dial da Home). */
 @Composable
 internal fun HistoryFab(onEscolher: (OpcaoFabHistory) -> Unit) {
     var aberto by remember { mutableStateOf(false) }
@@ -83,7 +85,9 @@ internal fun acoesMenuHistory(
     /** Falso quando a barra já mostra "Hoje" e a troca de visão como ícones (tablet). */
     incluirAtalhos: Boolean = true,
     /** Abre a legenda do calendário; só aparece na visão de calendário (a legenda não vale para a lista). */
-    onLegenda: (() -> Unit)? = null
+    onLegenda: (() -> Unit)? = null,
+    /** Abre o Histórico de Ciclos do banco (visão de histórico que antes ficava no menu da Home). */
+    onHistoricoCiclos: (() -> Unit)? = null
 ): List<TopBarOverflowAction> = buildList {
     if (incluirAtalhos) add(
         if (listaForcada) {
@@ -128,4 +132,7 @@ internal fun acoesMenuHistory(
         )
     }
     add(TopBarOverflowAction(label = "Gráficos", icon = Icons.Default.BarChart, onClick = onNavigateToGraficos))
+    if (onHistoricoCiclos != null) {
+        add(TopBarOverflowAction(label = "Histórico de Ciclos", icon = Icons.Default.EventRepeat, onClick = onHistoricoCiclos))
+    }
 }
