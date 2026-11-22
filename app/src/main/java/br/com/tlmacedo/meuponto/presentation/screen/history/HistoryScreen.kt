@@ -29,7 +29,7 @@ import java.time.LocalDate
 
 @Composable
 fun HistoryScreen(
-    onNavigateBack: () -> Unit,
+    onNavigateToHistoricoCiclos: () -> Unit,
     onNavigateToDay: (LocalDate) -> Unit = {},
     onEditarFeriado: (Long) -> Unit = {},
     onEditarAusencia: (Long) -> Unit = {},
@@ -86,7 +86,7 @@ fun HistoryScreen(
 
     HistoryContent(
         uiState = uiState,
-        onNavigateBack = onNavigateBack,
+        onNavigateToHistoricoCiclos = onNavigateToHistoricoCiclos,
         onNavigateToDay = onNavigateToDay,
         onEditarFeriado = onEditarFeriado,
         onEditarAusencia = onEditarAusencia,
@@ -121,7 +121,7 @@ fun HistoryScreen(
 @Composable
 fun HistoryContent(
     uiState: HistoryUiState,
-    onNavigateBack: () -> Unit,
+    onNavigateToHistoricoCiclos: () -> Unit,
     onNavigateToDay: (LocalDate) -> Unit,
     onEditarFeriado: (Long) -> Unit,
     onEditarAusencia: (Long) -> Unit,
@@ -167,7 +167,7 @@ fun HistoryContent(
     HistoryContentEfetivo(
         uiState = estado,
         listaForcada = listaForcada,
-        onNavigateBack = onNavigateBack,
+        onNavigateToHistoricoCiclos = onNavigateToHistoricoCiclos,
         onNavigateToDay = onNavigateToDay,
         onEditarFeriado = onEditarFeriado,
         onEditarAusencia = onEditarAusencia,
@@ -206,7 +206,7 @@ fun HistoryContent(
 private fun HistoryContentEfetivo(
     uiState: HistoryUiState,
     listaForcada: Boolean,
-    onNavigateBack: () -> Unit,
+    onNavigateToHistoricoCiclos: () -> Unit,
     onNavigateToDay: (LocalDate) -> Unit,
     onEditarFeriado: (Long) -> Unit,
     onEditarAusencia: (Long) -> Unit,
@@ -325,7 +325,6 @@ private fun HistoryContentEfetivo(
         topBar = {
             HistoryBarraSuperior(
                 uiState = uiState,
-                onNavigateBack = onNavigateBack,
                 onAbrirFiltros = { showHistoryFilters = true },
                 mostrarFiltro = !uiState.semEmprego && (uiState.erroCarga == null || uiState.hasRegistros),
                 atalhos = if (atalhosNaBarra) {
@@ -344,7 +343,8 @@ private fun HistoryContentEfetivo(
                     onExportar = onExportar,
                     onNavigateToGraficos = onNavigateToGraficos,
                     incluirAtalhos = !atalhosNaBarra,
-                    onLegenda = { mostrarLegenda = true }
+                    onLegenda = { mostrarLegenda = true },
+                    onHistoricoCiclos = onNavigateToHistoricoCiclos
                 )
             )
         },

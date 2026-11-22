@@ -99,4 +99,27 @@ class HistoryMenusTest {
         assertFalse("Legenda do calendário" in rotulosComLegenda(visualizacaoCalendario = false))
         assertFalse("Legenda do calendário" in rotulosComLegenda(visualizacaoCalendario = true, listaForcada = true))
     }
+
+    @Test
+    fun `historico de ciclos aparece no menu quando ha destino e dispara a navegacao`() {
+        var abriu = false
+        val itens = acoesMenuHistory(
+            visualizacaoCalendario = false,
+            listaForcada = false,
+            hasRegistros = true,
+            isExporting = false,
+            onToggleVisualizacao = {},
+            onIrParaHoje = {},
+            onImportarFeriados = {},
+            onExportar = {},
+            onNavigateToGraficos = {},
+            onHistoricoCiclos = { abriu = true }
+        )
+
+        itens.first { it.label == "Histórico de Ciclos" }.onClick()
+
+        assertTrue(abriu)
+        // Sem destino informado o item não existe (padrão dos demais testes).
+        assertFalse("Histórico de Ciclos" in acoes().map { it.label })
+    }
 }

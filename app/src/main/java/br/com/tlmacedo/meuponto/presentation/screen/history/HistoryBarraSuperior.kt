@@ -23,7 +23,6 @@ import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 @Composable
 internal fun HistoryBarraSuperior(
     uiState: HistoryUiState,
-    onNavigateBack: () -> Unit,
     onAbrirFiltros: () -> Unit,
     overflowActions: List<TopBarOverflowAction>,
     /** Falso nos estados sem conteúdo (sem emprego, erro de carga): não há o que filtrar. */
@@ -42,8 +41,9 @@ internal fun HistoryBarraSuperior(
         title = "Histórico",
         subtitle = (uiState.apelidoEmprego ?: uiState.nomeEmprego)?.uppercase(),
         logo = uiState.logoEmprego,
-        showBackButton = true,
-        onBackClick = onNavigateBack,
+        // Raiz de aba (barra inferior): sem seta de voltar. O voltar do sistema volta à tela anterior da pilha
+        // (o Início, quando aberta pela aba).
+        showBackButton = false,
         actions = acoes,
         overflowActions = overflowActions
     )

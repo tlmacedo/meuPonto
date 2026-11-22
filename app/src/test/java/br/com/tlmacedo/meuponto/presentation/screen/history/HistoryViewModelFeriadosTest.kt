@@ -218,9 +218,10 @@ class HistoryViewModelFeriadosTest {
     }
 
     @Test
-    fun `fab abre menu com Novo feriado e Nova ausencia`() {
+    fun `fab abre menu com Registrar feriado e Registrar ausencia, como o da Home`() {
         assertEquals(
-            setOf("Novo Feriado", "Nova Ausência"),
+            // Mesmos nomes do speed dial da Home: a tarefa é a mesma, o rótulo não muda por tela.
+            setOf("Registrar feriado", "Registrar ausência"),
             OpcaoFabHistory.entries.map { it.rotulo }.toSet()
         )
     }

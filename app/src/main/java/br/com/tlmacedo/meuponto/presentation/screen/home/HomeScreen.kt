@@ -32,13 +32,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.EventRepeat
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material.icons.filled.PunchClock
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Cloud
@@ -87,7 +84,6 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.MotionSpecs
-import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
@@ -480,7 +476,7 @@ fun HomeScreen(
                         logo = uiState.empregoAtivo?.logo,
                         showBackButton = onBack != null,
                         onBackClick = { onBack?.invoke() },
-                        // ── Fixos: "Ir para hoje" e "Histórico" sempre visíveis ──────────
+                        // ── Fixos: pesquisa e status de sincronização sempre visíveis ──────────
                         actions = {
                             IconButton(onClick = {
                                 fabMenuExpandido = false
@@ -496,32 +492,12 @@ fun HomeScreen(
                                     Icon(Icons.Default.Today, contentDescription = "Ir para hoje")
                                 }
                             }
-                            IconButton(onClick = { viewModel.onAction(HomeAction.NavegarParaHistorico) }) {
-                                Icon(Icons.Default.History, contentDescription = "Histórico")
+                            // Status de sincronização: indicador do topo, não item de menu (o Histórico e as
+                            // Configurações são abas da barra inferior, sem repetição aqui).
+                            IconButton(onClick = { viewModel.onAction(HomeAction.NavegarParaBackup) }) {
+                                Icon(syncIcon, contentDescription = syncDesc, tint = syncTint)
                             }
                         },
-                        // ── Adaptativos: diretos quando há espaço, MoreVert quando apertado
-                        overflowActions = listOf(
-                            TopBarOverflowAction(
-                                label = syncDesc,
-                                icon = syncIcon,
-                                tint = syncTint,
-                                onClick = { viewModel.onAction(HomeAction.NavegarParaBackup) },
-                            ),
-                            // Acesso permanente ao Histórico de Ciclos do banco de horas:
-                            // antes só era possível pelo link "Ver Histórico" dentro do card
-                            // "Ciclo do Banco Encerrado", que só existe enquanto há pendência.
-                            TopBarOverflowAction(
-                                label = "Histórico de Ciclos",
-                                icon = Icons.Default.EventRepeat,
-                                onClick = { viewModel.onAction(HomeAction.NavegarParaHistoricoCiclos) },
-                            ),
-                            TopBarOverflowAction(
-                                label = "Configurações",
-                                icon = Icons.Default.Settings,
-                                onClick = { viewModel.onAction(HomeAction.NavegarParaConfiguracoes) },
-                            ),
-                        ),
                     )
                 }
             },

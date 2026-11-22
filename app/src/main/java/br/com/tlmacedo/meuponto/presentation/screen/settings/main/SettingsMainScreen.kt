@@ -115,7 +115,6 @@ import java.text.Normalizer
 
 @Composable
 fun SettingsMainScreen(
-    onNavigateBack: () -> Unit,
     onNavigateToEmpregoEdit: (Long) -> Unit,
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToEmpregoSettings: (Long) -> Unit,
@@ -169,7 +168,6 @@ fun SettingsMainScreen(
 
     SettingsMainContent(
         uiState = uiState,
-        onNavigateBack = onNavigateBack,
         onNavigateToEmpregoEdit = onNavigateToEmpregoEdit,
         onNavigateToGerenciarEmpregos = onNavigateToGerenciarEmpregos,
         onNavigateToEmpregoSettings = onNavigateToEmpregoSettings,
@@ -214,7 +212,6 @@ fun SettingsMainScreen(
 @Composable
 fun SettingsMainContent(
     uiState: SettingsMainUiState,
-    onNavigateBack: () -> Unit,
     onNavigateToEmpregoEdit: (Long) -> Unit,
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToEmpregoSettings: (Long) -> Unit,
@@ -332,8 +329,7 @@ fun SettingsMainContent(
                         title = "Configurações",
                         subtitle = uiState.empregoAtual?.apelido?.uppercase(),
                         logo = uiState.empregoAtual?.logo,
-                        showBackButton = true,
-                        onBackClick = onNavigateBack,
+                        showBackButton = false, // raiz de aba: sem seta de voltar
                         actions = {
                             IconButton(
                                 onClick = onAbrirBusca
