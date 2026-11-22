@@ -339,6 +339,18 @@ LazyColumn(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
+
+                        // Orientação no dia de hoje: diz qual é a próxima ação em vez de só constatar o vazio.
+                        // Em datas passadas/futuras (ou sem permissão de registrar) só vale a constatação.
+                        if (uiState.isHoje && uiState.podeRegistrarPonto) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = "Toque em Registrar para começar o dia",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
                     }
                 }
             }

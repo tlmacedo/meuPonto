@@ -422,8 +422,8 @@ fun HomeScreen(
 
                         FloatingActionButton(
                             onClick = { fabMenuExpandido = !fabMenuExpandido },
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer, // tonal: ação secundária; destaque só no registrar ponto
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                             shape = FloatingActionButtonDefaults.shape,
                             elevation = FloatingActionButtonDefaults.elevation()
                         ) {

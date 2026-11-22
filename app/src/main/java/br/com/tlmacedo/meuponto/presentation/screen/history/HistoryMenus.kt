@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.ViewModule
@@ -80,7 +81,9 @@ internal fun acoesMenuHistory(
     onExportar: () -> Unit,
     onNavigateToGraficos: () -> Unit,
     /** Falso quando a barra já mostra "Hoje" e a troca de visão como ícones (tablet). */
-    incluirAtalhos: Boolean = true
+    incluirAtalhos: Boolean = true,
+    /** Abre a legenda do calendário; só aparece na visão de calendário (a legenda não vale para a lista). */
+    onLegenda: (() -> Unit)? = null
 ): List<TopBarOverflowAction> = buildList {
     if (incluirAtalhos) add(
         if (listaForcada) {
@@ -102,6 +105,10 @@ internal fun acoesMenuHistory(
     )
     if (incluirAtalhos) {
         add(TopBarOverflowAction(label = "Ir para hoje", icon = Icons.Default.Today, onClick = onIrParaHoje))
+    }
+    // A legenda ficava só no fim do calendário contínuo; o item a deixa a um toque, onde quer que se esteja.
+    if (onLegenda != null && visualizacaoCalendario && !listaForcada) {
+        add(TopBarOverflowAction(label = "Legenda do calendário", icon = Icons.Default.Info, onClick = onLegenda))
     }
     add(
         TopBarOverflowAction(

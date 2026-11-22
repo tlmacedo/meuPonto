@@ -77,4 +77,26 @@ class HistoryMenusTest {
         assertTrue(alternou)
         assertEquals("Ver Calendário", acoes(visualizacaoCalendario = false).first().label)
     }
+
+    private fun rotulosComLegenda(visualizacaoCalendario: Boolean, listaForcada: Boolean = false) =
+        acoesMenuHistory(
+            visualizacaoCalendario = visualizacaoCalendario,
+            listaForcada = listaForcada,
+            hasRegistros = true,
+            isExporting = false,
+            onToggleVisualizacao = {},
+            onIrParaHoje = {},
+            onImportarFeriados = {},
+            onExportar = {},
+            onNavigateToGraficos = {},
+            onLegenda = {}
+        ).map { it.label }
+
+    @Test
+    fun `legenda do calendario so aparece na visao de calendario`() {
+        assertTrue("Legenda do calendário" in rotulosComLegenda(visualizacaoCalendario = true))
+        // Na lista (ou com lista forçada) a legenda não se aplica.
+        assertFalse("Legenda do calendário" in rotulosComLegenda(visualizacaoCalendario = false))
+        assertFalse("Legenda do calendário" in rotulosComLegenda(visualizacaoCalendario = true, listaForcada = true))
+    }
 }

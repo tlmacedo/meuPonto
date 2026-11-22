@@ -240,6 +240,7 @@ private fun HistoryContentEfetivo(
     filtroEsgotadoInicial: Boolean
 ) {
     var showHistoryFilters by rememberSaveable { mutableStateOf(false) }
+    var mostrarLegenda by rememberSaveable { mutableStateOf(false) }
     var detalhesResumoAbertos by rememberSaveable { mutableStateOf(detalhesResumoIniciais) }
     // A rolagem filtrada desistiu (limite de cargas sem novidade); volta a falso ao mudar o filtro ou
     // a cada "Carregar mais".
@@ -312,6 +313,11 @@ private fun HistoryContentEfetivo(
         onEditarAusencia = onEditarAusencia
     )
 
+    if (mostrarLegenda) HistoryLegendaSheet(
+        periodo = periodoDestacadoDoCalendario(uiState),
+        onDismiss = { mostrarLegenda = false }
+    )
+
     // Fora do telefone há largura para "Hoje" e Calendário/Lista como ícones na barra.
     val atalhosNaBarra = !LocalAdaptiveInfo.current.isCompactWidth
     ThemedScaffold(
@@ -337,7 +343,8 @@ private fun HistoryContentEfetivo(
                     onImportarFeriados = onImportarFeriados,
                     onExportar = onExportar,
                     onNavigateToGraficos = onNavigateToGraficos,
-                    incluirAtalhos = !atalhosNaBarra
+                    incluirAtalhos = !atalhosNaBarra,
+                    onLegenda = { mostrarLegenda = true }
                 )
             )
         },
