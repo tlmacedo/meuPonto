@@ -72,4 +72,12 @@ class ReverterConciliacaoUseCaseTest {
         reverter(repo.movimentos.single().id, "erro").getOrThrow()
         assertEquals(200, div(1L, dia).getOrThrow().retidoPendenteMin)
     }
+
+    @Test fun reverter_libera_a_chave_preservando_o_historico() = runTest {
+        aplicar(TipoMovimentoConciliacao.RESTITUIDO, CategoriaHora.DIURNA, 50)
+        val original = repo.movimentos.single()
+        reverter(original.id, "erro").getOrThrow()
+        val revertido = repo.movimentos.single()
+        assertEquals(original.chaveIdempotencia + "#rev" + original.id, revertido.chaveIdempotencia)
+    }
 }

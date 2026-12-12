@@ -129,4 +129,92 @@ class ConciliarExcedenteUseCaseTest {
         assertEquals(92, divDepois.retidoPendenteMin)
         assertNotNull(repo.movimentos.single().ajusteSaldoId)
     }
+
+    private fun tolerancia(min: Int) =
+        DecisaoConciliacao(CategoriaHora.TOLERANCIA, TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA, min, "Tolerância revertida")
+
+    @Test fun aplicar_rejeita_se_o_retido_diminuiu_entre_previa_e_aplicar() = runTest {
+        ctx.dia(dia15, 0, retidoMinutos = 108)
+        val previa = useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()
+        ctx.dia(dia15, 0, retidoMinutos = 50) // ponto editado depois da prévia
+        val r = useCase.aplicar(previa)
+        assertTrue(r.isFailure)
+        assertTrue(r.exceptionOrNull()!!.message!!.contains("pendente"))
+        assertTrue(repo.movimentos.isEmpty() && repo.ajustes.ajustes.isEmpty())
+    }
+
+    @Test fun duas_decisoes_diferentes_que_somam_acima_do_pendente_a_segunda_falha() = runTest {
+        ctx.dia(dia15, 0, retidoMinutos = 100)
+        val previaA = useCase.previa(1L, dia15, listOf(restituir(60, "a"))).getOrThrow()
+        val previaB = useCase.previa(1L, dia15, listOf(restituir(60, "b"))).getOrThrow() // ambas válidas isoladamente
+        useCase.aplicar(previaA).getOrThrow()
+        assertTrue(useCase.aplicar(previaB).isFailure)
+        assertEquals(1, repo.movimentos.size)
+        assertEquals(1, repo.ajustes.ajustes.size)
+    }
+
+    @Test fun segunda_tolerancia_revertida_com_minutos_diferentes_falha() = runTest {
+        ctx.dia(dia16, 0, 0)
+        useCase.aplicar(useCase.previa(1L, dia16, listOf(tolerancia(10))).getOrThrow()).getOrThrow()
+        val r = useCase.previa(1L, dia16, listOf(tolerancia(11)))
+        assertTrue(r.isFailure)
+        assertTrue(r.exceptionOrNull()!!.message!!.contains("tolerância revertida"))
+        assertEquals(1, repo.ajustes.ajustes.size)
+    }
+
+    @Test fun mesma_tolerancia_revertida_continua_idempotente() = runTest {
+        ctx.dia(dia16, 0, 0)
+        useCase.aplicar(useCase.previa(1L, dia16, listOf(tolerancia(10))).getOrThrow()).getOrThrow()
+        val outra = useCase.previa(1L, dia16, listOf(tolerancia(10))).getOrThrow()
+        assertTrue(outra.jaAplicado)
+        assertTrue(useCase.aplicar(outra).isSuccess)
+        assertEquals(1, repo.ajustes.ajustes.size)
+    }
+
+    @Test fun tolerancias_diferentes_na_mesma_lista_ou_aplicadas_de_previas_antigas_falham() = runTest {
+        ctx.dia(dia16, 0, 0)
+        assertTrue(useCase.previa(1L, dia16, listOf(tolerancia(10), tolerancia(11))).isFailure)
+        val a = useCase.previa(1L, dia16, listOf(tolerancia(10))).getOrThrow()
+        val b = useCase.previa(1L, dia16, listOf(tolerancia(11))).getOrThrow()
+        useCase.aplicar(a).getOrThrow()
+        assertTrue(useCase.aplicar(b).isFailure) // revalidado dentro da transação
+        assertEquals(1, repo.ajustes.ajustes.size)
+    }
+
+    @Test fun tolerancia_pode_ser_refeita_depois_de_reverter_a_anterior() = runTest {
+        ctx.dia(dia16, 0, 0)
+        useCase.aplicar(useCase.previa(1L, dia16, listOf(tolerancia(10))).getOrThrow()).getOrThrow()
+        ReverterConciliacaoUseCase(repo, repo.ajustes)(repo.movimentos.single().id, "erro").getOrThrow()
+        useCase.aplicar(useCase.previa(1L, dia16, listOf(tolerancia(11))).getOrThrow()).getOrThrow()
+        assertEquals(listOf(-10, 10, -11), repo.ajustes.ajustes.map { it.minutos })
+    }
+
+    @Test fun previa_com_movimento_revertido_trata_como_inexistente() = runTest {
+        ctx.dia(dia15, 0, 108)
+        useCase.aplicar(useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()).getOrThrow()
+        ReverterConciliacaoUseCase(repo, repo.ajustes)(repo.movimentos.single().id, "erro").getOrThrow()
+        val previa = useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()
+        assertFalse(previa.jaAplicado)
+        assertEquals(0, previa.movimentos.single().id)
+        assertEquals(600 + 108, previa.bancoDepoisMin)
+    }
+
+    @Test fun reverter_e_reaplicar_a_mesma_decisao_cria_novo_movimento_e_ajuste() = runTest {
+        ctx.dia(dia15, 0, 108)
+        useCase.aplicar(useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()).getOrThrow()
+        ReverterConciliacaoUseCase(repo, repo.ajustes)(repo.movimentos.single().id, "erro").getOrThrow()
+        useCase.aplicar(useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()).getOrThrow()
+        assertEquals(2, repo.movimentos.size) // histórico preservado + novo
+        assertEquals(listOf(108, -108, 108), repo.ajustes.ajustes.map { it.minutos })
+        assertEquals(1, repo.movimentos.count { it.revertidoEm == null })
+    }
+
+    @Test fun decisoes_identicas_na_mesma_lista_sao_deduplicadas() = runTest {
+        ctx.dia(dia15, 0, retidoMinutos = 100)
+        val previa = useCase.previa(1L, dia15, listOf(restituir(60), restituir(60))).getOrThrow()
+        assertEquals(1, previa.movimentos.size)
+        assertEquals(660, previa.bancoDepoisMin)
+        useCase.aplicar(previa).getOrThrow()
+        assertEquals(1, repo.ajustes.ajustes.size)
+    }
 }

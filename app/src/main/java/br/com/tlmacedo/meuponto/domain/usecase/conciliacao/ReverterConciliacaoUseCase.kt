@@ -12,8 +12,8 @@ import javax.inject.Inject
 /**
  * Reverte um movimento de conciliação: cria o ajuste inverso (se o movimento tinha ajuste) e carimba
  * `revertidoEm`. Nada é apagado e o histórico permanece. Reverter de novo é idempotente (sucesso sem
- * novo ajuste). Atenção: a chave do movimento revertido continua ocupada, então reaplicar a mesma
- * decisão (mesma competência e minutos) no mesmo dia não gera um novo movimento.
+ * novo ajuste). A chave do movimento revertido é renomeada (`<chave>#rev<id>`) na mesma transação, o que
+ * libera a decisão para ser reaplicada e preserva a linha de histórico.
  */
 class ReverterConciliacaoUseCase @Inject constructor(
     private val repository: ConciliacaoRepository,

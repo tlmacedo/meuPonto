@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -64,13 +65,39 @@ class ConciliacaoRepositoryImpl @Inject constructor(
             true
         }
 
+    /**
+     * Atomicidade: leitura dos movimentos do dia, [validar] e gravação ocorrem dentro de um único
+     * `withTransaction`. O SQLite admite um escritor por vez, então duas aplicações concorrentes são
+     * serializadas e a segunda enxerga os movimentos da primeira ao validar. Se [validar] lançar, o
+     * Room desfaz a transação inteira (nenhum ajuste ou movimento fica gravado).
+     */
+    override suspend fun aplicarMovimentos(
+        empregoId: Long,
+        data: LocalDate,
+        itens: List<MovimentoParaAplicar>,
+        validar: suspend (List<ConciliacaoMovimento>, List<ConciliacaoMovimento>) -> Unit
+    ): Int = database.withTransaction {
+        val existentes = movimentoDao.listarPorData(empregoId, data).toDomainSeguro()
+        val chaves = existentes.map { it.chaveIdempotencia }.toSet()
+        val novos = itens.filter { it.movimento.chaveIdempotencia !in chaves }
+        validar(existentes, novos.map { it.movimento })
+        novos.forEach { item ->
+            val ajusteId = item.ajuste?.let { ajusteSaldoRepository.inserir(it) }
+            val movimento = item.movimento.copy(id = 0, ajusteSaldoId = ajusteId, revertidoEm = null)
+            check(movimentoDao.inserir(movimento.toEntity()) != -1L) {
+                "Movimento de conciliação não gravado: ${movimento.chaveIdempotencia}"
+            }
+        }
+        novos.size
+    }
+
     override suspend fun reverterMovimento(
         id: Long, revertidoEm: LocalDateTime, ajusteInverso: AjusteSaldo?
     ): Boolean = database.withTransaction {
         val atual = movimentoDao.buscarPorId(id) ?: return@withTransaction false
         if (atual.revertidoEm != null) return@withTransaction false
         ajusteInverso?.let { ajusteSaldoRepository.inserir(it) }
-        movimentoDao.carimbarRevertido(id, revertidoEm)
+        movimentoDao.carimbarRevertidoLiberandoChave(id, revertidoEm)
         true
     }
 }

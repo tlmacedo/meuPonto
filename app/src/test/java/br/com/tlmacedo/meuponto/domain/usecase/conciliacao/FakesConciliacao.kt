@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -71,11 +72,23 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
         val ajusteId = ajuste?.let { ajustes.inserir(it) }
         return inserirMovimentoIdempotente(movimento.copy(ajusteSaldoId = ajusteId))
     }
+    override suspend fun aplicarMovimentos(
+        empregoId: Long, data: LocalDate, itens: List<MovimentoParaAplicar>,
+        validar: suspend (List<ConciliacaoMovimento>, List<ConciliacaoMovimento>) -> Unit
+    ): Int {
+        val existentes = listarMovimentosDoDia(empregoId, data)
+        val chaves = existentes.map { it.chaveIdempotencia }.toSet()
+        val novos = itens.filter { it.movimento.chaveIdempotencia !in chaves }
+        validar(existentes, novos.map { it.movimento }) // lançar aqui equivale a desfazer a transação
+        novos.forEach { aplicarMovimento(it.movimento.copy(id = 0, revertidoEm = null), it.ajuste) }
+        return novos.size
+    }
     override suspend fun reverterMovimento(id: Long, revertidoEm: LocalDateTime, ajusteInverso: AjusteSaldo?): Boolean {
         val m = buscarMovimentoPorId(id) ?: return false
         if (m.revertidoEm != null) return false
         ajusteInverso?.let { ajustes.inserir(it) }
-        carimbarRevertido(id, revertidoEm)
+        val i = movimentos.indexOfFirst { it.id == id }
+        movimentos[i] = m.copy(revertidoEm = revertidoEm, chaveIdempotencia = "${m.chaveIdempotencia}#rev$id")
         return true
     }
 }

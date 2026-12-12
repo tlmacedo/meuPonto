@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.time.LocalDate
@@ -42,7 +43,9 @@ data class PreviaConciliacao(
  *   não duplica; decisões que diferem em competência ou minutos (ex.: dois pagamentos parciais de
  *   valores diferentes) não colidem. Limite conhecido: dois pagamentos idênticos (mesma competência
  *   e mesmos minutos) no mesmo dia contam como a mesma decisão.
- * - Atomicidade: ajuste e movimento são gravados numa única transação do repositório.
+ * - Atomicidade: revalidação, ajuste e movimento ficam numa única transação do repositório.
+ * - Reverter libera a chave (renomeada com `#rev<id>`), então a mesma decisão pode ser reaplicada.
+ * - No máximo uma TOLERANCIA_REVERTIDA ativa por (emprego, data, categoria).
  */
 class ConciliarExcedenteUseCase @Inject constructor(
     private val repository: ConciliacaoRepository,
@@ -50,10 +53,13 @@ class ConciliarExcedenteUseCase @Inject constructor(
 ) {
     /**
      * Monta a prévia sem gravar nada. Falha se alguma decisão for inválida (minutos <= 0, justificativa
-     * vazia) ou se as decisões NOVAS que consomem retido (PAGO/RESTITUIDO) somarem mais que o pendente.
-     * Decisões cuja chave já existe são devolvidas como estão gravadas e não contam contra o pendente.
-     * Banco depois = banco antes + soma dos ajustes das decisões ainda não aplicadas (o banco é lido do
-     * [ContextoConciliacaoProvider]; calcular o ciclo inteiro duas vezes não é necessário).
+     * vazia), se as decisões NOVAS que consomem retido (PAGO/RESTITUIDO) somarem mais que o pendente ou se
+     * houver mais de uma tolerância revertida ativa no dia/categoria.
+     * - Decisões idênticas (mesma chave) na lista são deduplicadas antes de qualquer soma.
+     * - Movimento revertido é tratado como INEXISTENTE: a mesma decisão pode ser reaplicada.
+     * - Decisões cuja chave já existe (não revertida) voltam como estão gravadas e não contam contra o pendente.
+     * Banco depois = banco antes + soma dos ajustes das decisões ainda não aplicadas.
+     * A prévia é só informativa: [aplicar] revalida tudo dentro da transação de gravação.
      */
     suspend fun previa(
         empregoId: Long,
@@ -63,9 +69,12 @@ class ConciliarExcedenteUseCase @Inject constructor(
         return try {
             decisoes.firstNotNullOfOrNull(::validar)?.let { return Result.failure(IllegalArgumentException(it)) }
 
-            val existentes = repository.listarMovimentosDoDia(empregoId, data).associateBy { it.chaveIdempotencia }
+            val unicas = decisoes.distinctBy { chave(empregoId, data, it) }
+            val existentes = repository.listarMovimentosDoDia(empregoId, data)
+                .filter { it.revertidoEm == null }
+                .associateBy { it.chaveIdempotencia }
             val agora = LocalDateTime.now()
-            val movimentos = decisoes.map { d ->
+            val movimentos = unicas.map { d ->
                 val chave = chave(empregoId, data, d)
                 existentes[chave] ?: ConciliacaoMovimento(
                     empregoId = empregoId, dataReferencia = data, categoria = d.categoria, tipo = d.tipo,
@@ -73,31 +82,20 @@ class ConciliarExcedenteUseCase @Inject constructor(
                     competencia = d.competencia, justificativa = d.justificativa, ajusteSaldoId = null,
                     criadoEm = agora, revertidoEm = null
                 )
-        }
-        val novos = decisoes.filter { chave(empregoId, data, it) !in existentes }
-
-        val pedido = novos.filter { it.tipo in TIPOS_QUE_CONSOMEM_RETIDO }.sumOf { it.minutos }
-        if (pedido > 0) {
-            val pendente = (contexto.resumoDoDia(empregoId, data).retidoMinutos -
-                existentes.values.filter { it.revertidoEm == null && it.tipo in TIPOS_QUE_CONSOMEM_RETIDO }
-                    .sumOf { it.minutos }).coerceAtLeast(0)
-            if (pedido > pendente) {
-                Timber.w("evento=conciliacao_recusada emprego=%d data=%s esperado(max)=%d recebido=%d", empregoId, data, pendente, pedido)
-                return Result.failure(
-                    IllegalArgumentException(
-                        "A decisão ($pedido min) é maior que o excedente pendente do dia ($pendente min)."
-                    )
-                )
             }
-        }
+            val novos = movimentos.filter { it.chaveIdempotencia !in existentes }
 
-        val banco = contexto.bancoAtualMinutos(empregoId)
-        val delta = novos.sumOf { deltaAjuste(it.tipo, it.minutos) }
-        val previa = PreviaConciliacao(movimentos, banco, banco + delta, jaAplicado = novos.isEmpty())
-        Timber.i(
-            "evento=conciliacao_previa emprego=%d data=%s esperado(decisoes)=%d recebido(novas)=%d bancoAntes=%d bancoDepois=%d",
-            empregoId, data, decisoes.size, novos.size, previa.bancoAntesMin, previa.bancoDepoisMin
-        )
+            validarContraODia(empregoId, data, existentes.values.toList(), novos)?.let {
+                return Result.failure(IllegalArgumentException(it))
+            }
+
+            val banco = contexto.bancoAtualMinutos(empregoId)
+            val delta = novos.sumOf { deltaAjuste(it.tipo, it.minutos) }
+            val previa = PreviaConciliacao(movimentos, banco, banco + delta, jaAplicado = novos.isEmpty())
+            Timber.i(
+                "evento=conciliacao_previa emprego=%d data=%s esperado(decisoes)=%d recebido(novas)=%d bancoAntes=%d bancoDepois=%d",
+                empregoId, data, unicas.size, novos.size, previa.bancoAntesMin, previa.bancoDepoisMin
+            )
             Result.success(previa)
         } catch (e: CancellationException) {
             throw e
@@ -108,21 +106,82 @@ class ConciliarExcedenteUseCase @Inject constructor(
     }
 
     /**
-     * Grava os movimentos da prévia (e seus ajustes). Idempotente: movimento cuja chave já existe é
-     * ignorado, sem novo ajuste. Devolve sucesso também quando tudo já estava aplicado.
+     * Grava os movimentos da prévia (e seus ajustes) numa única transação do repositório, REVALIDANDO
+     * dentro dela: o retido do dia é relido do [ContextoConciliacaoProvider] e somado aos movimentos não
+     * revertidos já gravados naquele instante, e a regra da tolerância revertida é checada de novo. Assim,
+     * se o ponto foi editado depois da prévia ou outra aplicação entrou antes, a gravação acima do pendente
+     * é rejeitada (falha em pt-BR, nada gravado). Idempotente: movimento cuja chave já existe é ignorado,
+     * sem novo ajuste; devolve sucesso também quando tudo já estava aplicado.
      */
     suspend fun aplicar(previa: PreviaConciliacao): Result<Unit> = try {
-        var gravados = 0
-        previa.movimentos.forEach { m ->
-            if (repository.aplicarMovimento(m, ajusteDoMovimento(m))) gravados++
+        val primeiro = previa.movimentos.firstOrNull()
+        if (primeiro == null) {
+            Result.success(Unit)
+        } else if (previa.movimentos.any { it.empregoId != primeiro.empregoId || it.dataReferencia != primeiro.dataReferencia }) {
+            Result.failure(IllegalArgumentException("A prévia mistura empregos ou dias diferentes."))
+        } else {
+            val empregoId = primeiro.empregoId
+            val data = primeiro.dataReferencia
+            val itens = previa.movimentos.map { MovimentoParaAplicar(it, ajusteDoMovimento(it)) }
+            val gravados = repository.aplicarMovimentos(empregoId, data, itens) { existentes, novos ->
+                novos.firstOrNull { it.minutos <= 0 }?.let {
+                    throw IllegalArgumentException("Os minutos da decisão devem ser maiores que zero.")
+                }
+                validarContraODia(empregoId, data, existentes.filter { it.revertidoEm == null }, novos)?.let {
+                    throw IllegalArgumentException(it)
+                }
+            }
+            Timber.i("evento=conciliacao_aplicada esperado=%d recebido=%d", previa.movimentos.size, gravados)
+            Result.success(Unit)
         }
-        Timber.i("evento=conciliacao_aplicada esperado=%d recebido=%d", previa.movimentos.size, gravados)
-        Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
+    } catch (e: IllegalArgumentException) {
+        // Recusa de regra (pendente ou tolerância): a mensagem já é para o usuário e nada foi gravado.
+        Timber.w("evento=conciliacao_aplicar_recusada motivo=%s", e.message)
+        Result.failure(e)
     } catch (e: Exception) {
         Timber.e(e, "evento=conciliacao_aplicar_falha esperado=%d", previa.movimentos.size)
         Result.failure(Exception("Não foi possível aplicar a conciliação.", e))
+    }
+
+    /**
+     * Regras que dependem do estado do dia, usadas na prévia e (de novo) dentro da transação do aplicar.
+     * [existentes] são só os movimentos NÃO revertidos; [novos] são os que ainda serão gravados.
+     * Devolve a mensagem de erro ou nulo.
+     */
+    private suspend fun validarContraODia(
+        empregoId: Long,
+        data: LocalDate,
+        existentes: List<ConciliacaoMovimento>,
+        novos: List<ConciliacaoMovimento>
+    ): String? {
+        // No máximo UMA tolerância revertida ativa por categoria no dia: -10 e -11 duplicariam o débito.
+        val toleranciasNovas = novos.filter { it.tipo == TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA }
+        for (nova in toleranciasNovas) {
+            val jaExiste = existentes.any {
+                it.tipo == TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA && it.categoria == nova.categoria
+            }
+            val outraNova = toleranciasNovas.any { it !== nova && it.categoria == nova.categoria }
+            if (jaExiste || outraNova) {
+                Timber.w(
+                    "evento=conciliacao_recusada emprego=%d data=%s esperado(max)=1_tolerancia recebido=%d",
+                    empregoId, data, toleranciasNovas.size + existentes.count { it.tipo == nova.tipo }
+                )
+                return "Já existe tolerância revertida para este dia; reverta a anterior antes."
+            }
+        }
+
+        val pedido = novos.filter { it.tipo in TIPOS_QUE_CONSOMEM_RETIDO }.sumOf { it.minutos }
+        if (pedido > 0) {
+            val pendente = (contexto.resumoDoDia(empregoId, data).retidoMinutos -
+                existentes.filter { it.tipo in TIPOS_QUE_CONSOMEM_RETIDO }.sumOf { it.minutos }).coerceAtLeast(0)
+            if (pedido > pendente) {
+                Timber.w("evento=conciliacao_recusada emprego=%d data=%s esperado(max)=%d recebido=%d", empregoId, data, pendente, pedido)
+                return "A decisão ($pedido min) é maior que o excedente pendente do dia ($pendente min)."
+            }
+        }
+        return null
     }
 
     private fun validar(d: DecisaoConciliacao): String? = when {

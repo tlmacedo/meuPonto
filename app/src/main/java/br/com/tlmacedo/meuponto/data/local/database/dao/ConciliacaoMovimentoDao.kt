@@ -35,6 +35,16 @@ interface ConciliacaoMovimentoDao {
     @Query("UPDATE conciliacao_movimento SET revertidoEm = :revertidoEm WHERE id = :id")
     suspend fun carimbarRevertido(id: Long, revertidoEm: LocalDateTime)
 
+    /**
+     * Carimba a reversão e renomeia a chave para `<chave>#rev<id>`, liberando-a para uma nova aplicação
+     * da mesma decisão. A linha (histórico) é mantida.
+     */
+    @Query(
+        "UPDATE conciliacao_movimento SET revertidoEm = :revertidoEm, " +
+            "chaveIdempotencia = chaveIdempotencia || '#rev' || id WHERE id = :id"
+    )
+    suspend fun carimbarRevertidoLiberandoChave(id: Long, revertidoEm: LocalDateTime)
+
     @Query("SELECT * FROM conciliacao_movimento WHERE id = :id")
     suspend fun buscarPorId(id: Long): ConciliacaoMovimentoEntity?
 

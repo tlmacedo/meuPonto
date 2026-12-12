@@ -18,7 +18,10 @@ data class ResumoConciliacaoDia(val saldoDiaMinutos: Int, val retidoMinutos: Int
 interface ContextoConciliacaoProvider {
     suspend fun resumoDoDia(empregoId: Long, data: LocalDate): ResumoConciliacaoDia
 
-    /** Saldo atual do banco de horas, em minutos. */
+    /**
+     * Saldo atual do banco de horas, em minutos, do ciclo ATUAL. Para um dia de ciclo passado o
+     * "antes → depois" da prévia é apenas aproximado: o ajuste vai para o ciclo do dia, não para este.
+     */
     suspend fun bancoAtualMinutos(empregoId: Long): Int
 }
 

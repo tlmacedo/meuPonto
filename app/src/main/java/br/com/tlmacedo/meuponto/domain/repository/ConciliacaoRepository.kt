@@ -7,6 +7,9 @@ import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+/** Movimento a gravar junto com o ajuste de saldo dele (se houver). */
+data class MovimentoParaAplicar(val movimento: ConciliacaoMovimento, val ajuste: AjusteSaldo?)
+
 /** Acesso ao extrato oficial importado e aos movimentos de conciliação de excedentes. */
 interface ConciliacaoRepository {
     /** Grava o movimento; devolve false (sem alterar nada) se a chave de idempotência já existia. */
@@ -33,8 +36,26 @@ interface ConciliacaoRepository {
     suspend fun aplicarMovimento(movimento: ConciliacaoMovimento, ajuste: AjusteSaldo?): Boolean
 
     /**
-     * Reverte o movimento de forma atômica: grava o ajuste inverso (se houver) e carimba [revertidoEm].
-     * Nada é apagado. Devolve false, sem alterar nada, se o movimento já estava revertido.
+     * Aplica um lote de movimentos do dia numa ÚNICA transação, com revalidação no momento da gravação.
+     *
+     * Dentro da transação: lê os movimentos atuais do dia, descarta os itens cuja chave já existe
+     * (idempotência) e chama [validar] com os existentes e os novos. Se [validar] lançar exceção (por
+     * exemplo IllegalArgumentException em pt-BR) a transação é desfeita e nada é gravado. Só então grava
+     * ajuste + movimento de cada item novo. Como leitura, validação e escrita ocorrem na mesma transação,
+     * uma edição de ponto ou outra aplicação concorrente não consegue fazer a soma passar do pendente.
+     * Devolve quantos movimentos foram realmente gravados.
+     */
+    suspend fun aplicarMovimentos(
+        empregoId: Long,
+        data: LocalDate,
+        itens: List<MovimentoParaAplicar>,
+        validar: suspend (existentes: List<ConciliacaoMovimento>, novos: List<ConciliacaoMovimento>) -> Unit
+    ): Int
+
+    /**
+     * Reverte o movimento de forma atômica: grava o ajuste inverso (se houver), carimba [revertidoEm] e
+     * libera a chave de idempotência renomeando-a para `<chave>#rev<id>` (o histórico é preservado, mas
+     * a mesma decisão pode ser reaplicada depois). Devolve false, sem alterar nada, se já estava revertido.
      */
     suspend fun reverterMovimento(id: Long, revertidoEm: LocalDateTime, ajusteInverso: AjusteSaldo?): Boolean
 }
