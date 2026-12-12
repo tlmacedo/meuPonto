@@ -5,7 +5,7 @@ import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConciliacaoMovimentoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ExtratoOficialEventoDao
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
-import br.com.tlmacedo.meuponto.data.mapper.toDomainOrNull
+import br.com.tlmacedo.meuponto.data.mapper.toDomainEstrito
 import br.com.tlmacedo.meuponto.data.mapper.toDomainSeguro
 import br.com.tlmacedo.meuponto.data.mapper.toEntity
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
@@ -32,7 +32,7 @@ class ConciliacaoRepositoryImpl @Inject constructor(
         movimentoDao.inserir(movimento.toEntity()) != -1L
 
     override suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento> =
-        movimentoDao.listarPorData(empregoId, data).toDomainSeguro()
+        movimentoDao.listarPorData(empregoId, data).toDomainEstrito()
 
     override suspend fun listarMovimentosPorPeriodo(
         empregoId: Long, inicio: LocalDate, fim: LocalDate
@@ -53,7 +53,10 @@ class ConciliacaoRepositoryImpl @Inject constructor(
         extratoDao.listarPorData(empregoId, data).map { it.toDomain() }
 
     override suspend fun buscarMovimentoPorId(id: Long): ConciliacaoMovimento? =
-        movimentoDao.buscarPorId(id)?.toDomainOrNull()
+        movimentoDao.buscarPorId(id)?.toDomainEstrito()
+
+    override suspend fun existeMovimentoAtivoDoAjuste(ajusteId: Long): Boolean =
+        movimentoDao.contarAtivosDoAjuste(ajusteId) > 0
 
     override suspend fun aplicarMovimento(movimento: ConciliacaoMovimento, ajuste: AjusteSaldo?): Boolean =
         database.withTransaction {
@@ -77,7 +80,7 @@ class ConciliacaoRepositoryImpl @Inject constructor(
         itens: List<MovimentoParaAplicar>,
         validar: suspend (List<ConciliacaoMovimento>, List<ConciliacaoMovimento>) -> Unit
     ): Int = database.withTransaction {
-        val existentes = movimentoDao.listarPorData(empregoId, data).toDomainSeguro()
+        val existentes = movimentoDao.listarPorData(empregoId, data).toDomainEstrito()
         val chaves = existentes.map { it.chaveIdempotencia }.toSet()
         val novos = itens.filter { it.movimento.chaveIdempotencia !in chaves }
         validar(existentes, novos.map { it.movimento })

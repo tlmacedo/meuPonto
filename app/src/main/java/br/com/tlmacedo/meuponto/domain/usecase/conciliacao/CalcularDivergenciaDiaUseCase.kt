@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import kotlinx.coroutines.CancellationException
@@ -56,6 +57,10 @@ class CalcularDivergenciaDiaUseCase @Inject constructor(
         Result.success(divergencia)
     } catch (e: CancellationException) {
         throw e
+    } catch (e: MovimentoConciliacaoDesconhecidoException) {
+        // Ignorar o movimento desconhecido falsearia o pendente; recusa com a mensagem ao usuário.
+        Timber.w("evento=divergencia_recusada esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
+        Result.failure(e)
     } catch (e: Exception) {
         Timber.e(e, "evento=divergencia_falha emprego=%d data=%s", empregoId, data)
         Result.failure(Exception("Não foi possível calcular a divergência do dia.", e))

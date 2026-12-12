@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
@@ -45,5 +46,13 @@ class CalcularDivergenciaDiaUseCaseTest {
         conciliar.aplicar(previa).getOrThrow()
         ctx.dia(dia, 0, retidoMinutos = 40) // ponto antigo editado
         assertEquals(0, divergencia(1L, dia).getOrThrow().retidoPendenteMin)
+    }
+
+    @Test fun movimento_de_versao_futura_na_data_falha_em_vez_de_ignorar() = runTest {
+        ctx.dia(dia, 0, retidoMinutos = 100)
+        repo.datasComMovimentoDesconhecido += dia
+        val r = divergencia(1L, dia)
+        assertTrue(r.isFailure)
+        assertTrue(r.exceptionOrNull()!!.message!!.contains("versão mais nova do app"))
     }
 }

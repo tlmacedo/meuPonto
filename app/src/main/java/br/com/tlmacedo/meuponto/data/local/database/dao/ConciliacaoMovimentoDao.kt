@@ -45,6 +45,10 @@ interface ConciliacaoMovimentoDao {
     )
     suspend fun carimbarRevertidoLiberandoChave(id: Long, revertidoEm: LocalDateTime)
 
+    /** Movimentos não revertidos que apontam para o ajuste (não depende de mapear os enums). */
+    @Query("SELECT COUNT(*) FROM conciliacao_movimento WHERE ajusteSaldoId = :ajusteId AND revertidoEm IS NULL")
+    suspend fun contarAtivosDoAjuste(ajusteId: Long): Int
+
     @Query("SELECT * FROM conciliacao_movimento WHERE id = :id")
     suspend fun buscarPorId(id: Long): ConciliacaoMovimentoEntity?
 

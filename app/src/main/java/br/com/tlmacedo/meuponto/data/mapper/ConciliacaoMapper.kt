@@ -5,11 +5,12 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.ExtratoOficialEventoE
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import timber.log.Timber
 
 /**
- * Converte a entidade para o domínio de forma tolerante: categoria ou tipo desconhecidos (por exemplo,
+ * Converte a entidade para o domínio de forma tolerante (use só em listagens de UI/histórico): categoria ou tipo desconhecidos (por exemplo,
  * gravados por uma versão futura do app e restaurados de um backup) devolvem nulo e registram aviso,
  * em vez de derrubar a listagem inteira com IllegalArgumentException.
  */
@@ -31,6 +32,15 @@ fun ConciliacaoMovimentoEntity.toDomainOrNull(): ConciliacaoMovimento? {
         criadoEm = criadoEm, revertidoEm = revertidoEm
     )
 }
+
+/**
+ * Conversão estrita, para os caminhos que decidem pendente e idempotência: enum desconhecido não pode ser
+ * ignorado em silêncio, então lança [MovimentoConciliacaoDesconhecidoException] (mensagem em pt-BR).
+ */
+fun ConciliacaoMovimentoEntity.toDomainEstrito(): ConciliacaoMovimento = toDomainOrNull()
+    ?: throw MovimentoConciliacaoDesconhecidoException()
+
+fun List<ConciliacaoMovimentoEntity>.toDomainEstrito(): List<ConciliacaoMovimento> = map { it.toDomainEstrito() }
 
 /** Converte a lista pulando (e registrando) os movimentos com enum desconhecido. */
 fun List<ConciliacaoMovimentoEntity>.toDomainSeguro(): List<ConciliacaoMovimento> = mapNotNull { it.toDomainOrNull() }
