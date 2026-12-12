@@ -45,6 +45,7 @@ internal fun HomeResumoEAcaoRolavel(
             isResumoDiaCalculando = uiState.isResumoDiaCalculando,
             isBancoHorasCalculando = uiState.isBancoHorasCalculando,
             classificacaoDia = uiState.classificacaoResumoDia,
+            retidoMinutos = uiState.resumoDiaCompleto?.retidoMinutos ?: 0,
             estilo = uiState.estiloResumoDia,
             onCompartilhar = abrirCompartilhar,
             onToggleExpandido = {
@@ -134,6 +135,7 @@ internal fun HomeResumoEAcaoFixa(
             isResumoDiaCalculando = uiState.isResumoDiaCalculando,
             isBancoHorasCalculando = uiState.isBancoHorasCalculando,
             classificacaoDia = uiState.classificacaoResumoDia,
+            retidoMinutos = uiState.resumoDiaCompleto?.retidoMinutos ?: 0,
             estilo = uiState.estiloResumoDia,
             onCompartilhar = abrirCompartilhar,
             onToggleExpandido = {

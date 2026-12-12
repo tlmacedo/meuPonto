@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.presentation.components.LinhaRetidoAguardandoConciliacao
 import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
 import br.com.tlmacedo.meuponto.presentation.components.corSobreFundoDaCategoria
 import br.com.tlmacedo.meuponto.presentation.components.fundoTingidoDaCategoria
@@ -224,6 +225,11 @@ internal fun DiaCard(
                         ladoDireito(Alignment.End)
                     }
                 }
+                // Horas retidas (acima do teto diário) aguardando conciliação; some quando 0.
+                LinhaRetidoAguardandoConciliacao(
+                    retidoMinutos = resumoCompleto.retidoMinutos,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
         if (marcaPeriodo == MarcaPeriodo.NENHUMA) {

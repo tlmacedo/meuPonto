@@ -62,6 +62,8 @@ fun ResumoCard(
     exibirAlfineteFixar: Boolean = true,
     // Quando informado, mostra o ícone de compartilhar o dia no cabeçalho (CHM-20261110-DED31C20).
     onCompartilhar: (() -> Unit)? = null,
+    // Horas retidas do dia (excedente acima do teto, aguardando conciliação); 0 não exibe nada.
+    retidoMinutos: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val theme = LocalAppThemeController.current
@@ -214,6 +216,10 @@ fun ResumoCard(
                     )
                 }
             }
+            }
+
+            if (!isMinimizado && !isResumoDiaCalculando) {
+                LinhaRetidoAguardandoConciliacao(retidoMinutos)
             }
 
             // Barra de progresso única com escala de horas
