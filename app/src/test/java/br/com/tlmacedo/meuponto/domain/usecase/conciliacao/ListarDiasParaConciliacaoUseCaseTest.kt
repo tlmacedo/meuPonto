@@ -2,7 +2,11 @@ package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
+import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
+import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -14,7 +18,7 @@ import java.time.LocalDateTime
 class ListarDiasParaConciliacaoUseCaseTest {
     private val repo = FakeConciliacaoRepository()
     private val ctx = FakeContextoConciliacao()
-    private val useCase = ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx))
+    private val useCase = ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx), Dispatchers.Unconfined)
     private fun d(dia: Int) = LocalDate.of(2026, 10, dia)
 
     private fun movimento(data: LocalDate, revertido: Boolean = false) = ConciliacaoMovimento(
@@ -57,5 +61,71 @@ class ListarDiasParaConciliacaoUseCaseTest {
         val r = useCase(1L, d(10), d(1))
         assertTrue(r.isFailure)
         assertEquals("O período é inválido: o fim vem antes do início.", r.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun `faz so uma leitura de extrato e uma de movimentos por dia e nenhuma por periodo`() = runTest {
+        ctx.dia(d(15), saldoDiaMinutos = 108, retidoMinutos = 213)
+
+        useCase(1L, d(1), d(31)).getOrThrow()
+
+        // Antes: 2 leituras de extrato + 1 de movimentos por dia, mais 1 consulta de período no total.
+        assertEquals(31, repo.leiturasExtratoDia)
+        assertEquals(31, repo.leiturasMovimentosDia)
+        assertEquals(0, repo.leiturasMovimentosPeriodo)
+        assertEquals(31, ctx.leiturasResumo)
+    }
+
+    @Test
+    fun `movimento desconhecido ativo no dia falha a lista dizendo qual dia`() = runTest {
+        repo.datasComMovimentoDesconhecido += d(12)
+
+        val r = useCase(1L, d(1), d(31))
+
+        assertTrue(r.isFailure)
+        assertTrue(r.exceptionOrNull()!!.message!!.startsWith("Não foi possível calcular o dia 12/10: "))
+    }
+
+    @Test
+    fun `falha inesperada de leitura de um dia diz qual dia`() = runTest {
+        val quebrado = object : ContextoConciliacaoProvider {
+            override suspend fun resumoDoDia(empregoId: Long, data: LocalDate): ResumoConciliacaoDia = error("boom")
+            override suspend fun bancoAtualMinutos(empregoId: Long) = 0
+        }
+        val uc = ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, quebrado), Dispatchers.Unconfined)
+
+        val r = uc(1L, d(3), d(4))
+
+        assertTrue(r.exceptionOrNull()!!.message!!.startsWith("Não foi possível calcular o dia 03/10: "))
+    }
+
+    @Test
+    fun `excecao de argumento do repositorio nao vaza com mensagem crua`() = runTest {
+        val repoQuebrado = object : ConciliacaoRepository by repo {
+            override suspend fun listarExtratoDoDia(empregoId: Long, data: LocalDate): List<ExtratoOficialEvento> =
+                throw IllegalArgumentException("coluna x nula")
+        }
+        val uc = ListarDiasParaConciliacaoUseCase(repoQuebrado, CalcularDivergenciaDiaUseCase(repoQuebrado, ctx), Dispatchers.Unconfined)
+
+        val r = uc(1L, d(3), d(3))
+
+        assertTrue(r.isFailure)
+        assertTrue(!r.exceptionOrNull()!!.message!!.contains("coluna x nula"))
+    }
+
+    @Test
+    fun `o calculo roda no dispatcher injetado`() = runTest {
+        var despachos = 0
+        val contador = object : CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+                despachos++
+                block.run()
+            }
+        }
+        val uc = ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx), contador)
+
+        uc(1L, d(1), d(3)).getOrThrow()
+
+        assertTrue(despachos > 0)
     }
 }

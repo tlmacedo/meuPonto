@@ -1,10 +1,14 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
+import br.com.tlmacedo.meuponto.di.DefaultDispatcher
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 /**
@@ -25,57 +29,95 @@ data class DiaParaConciliar(
     val temExtrato: Boolean
 )
 
+/** Falha de um dia específico; a mensagem já cita o dia e é voltada ao usuário. */
+private class FalhaNoDiaException(mensagem: String, causa: Throwable) : Exception(mensagem, causa)
+
 /**
  * Lista, num período, SOMENTE os dias com retido pendente, divergência diferente de zero (com extrato)
  * ou movimentos de conciliação ativos. Os números de cada dia vêm de [CalcularDivergenciaDiaUseCase],
  * sem repetir a regra de pendente/divergência.
+ *
+ * O cálculo é pesado (um resumo de saldo por dia) e roda em [dispatcher], nunca na thread principal.
+ * Por dia são feitas 1 leitura de extrato, 1 de movimentos (estrita) e 1 resumo; as leituras são
+ * reaproveitadas entre a divergência e a montagem do [DiaParaConciliar]. Os movimentos NÃO vêm da consulta
+ * por período porque ela é tolerante (descarta movimento desconhecido) e falsearia o pendente.
  */
 class ListarDiasParaConciliacaoUseCase @Inject constructor(
     private val repository: ConciliacaoRepository,
-    private val calcularDivergencia: CalcularDivergenciaDiaUseCase
+    private val calcularDivergencia: CalcularDivergenciaDiaUseCase,
+    @DefaultDispatcher private val dispatcher: CoroutineDispatcher
 ) {
     /** Limites inclusivos. Falha de um dia falha a lista inteira (esconder o dia falsearia a conferência). */
-    suspend operator fun invoke(empregoId: Long, inicio: LocalDate, fim: LocalDate): Result<List<DiaParaConciliar>> = try {
-        require(!fim.isBefore(inicio)) { "O período é inválido: o fim vem antes do início." }
-        val diasComMovimento = repository.listarMovimentosPorPeriodo(empregoId, inicio, fim)
-            .filter { it.revertidoEm == null }
-            .map { it.dataReferencia }
-            .toSet()
-        val dias = mutableListOf<DiaParaConciliar>()
-        var data = inicio
-        while (!data.isAfter(fim)) {
-            montarDia(empregoId, data, data in diasComMovimento)?.let { dias += it }
-            data = data.plusDays(1)
+    suspend operator fun invoke(empregoId: Long, inicio: LocalDate, fim: LocalDate): Result<List<DiaParaConciliar>> {
+        if (fim.isBefore(inicio)) {
+            return Result.failure(IllegalArgumentException("O período é inválido: o fim vem antes do início."))
         }
-        Timber.i("evento=dias_conciliacao_listados emprego=%d de=%s ate=%s recebido=%d", empregoId, inicio, fim, dias.size)
-        Result.success(dias)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: IllegalArgumentException) {
-        Result.failure(e)
-    } catch (e: MovimentoConciliacaoDesconhecidoException) {
-        Timber.w("evento=dias_conciliacao_recusados esperado=movimentos_conhecidos recebido=enum_desconhecido")
-        Result.failure(e)
-    } catch (e: Exception) {
-        Timber.e(e, "evento=dias_conciliacao_falha emprego=%d de=%s ate=%s", empregoId, inicio, fim)
-        Result.failure(Exception("Não foi possível listar os dias para conciliação.", e))
+        return try {
+            val dias = withContext(dispatcher) {
+                val lista = mutableListOf<DiaParaConciliar>()
+                var data = inicio
+                while (!data.isAfter(fim)) {
+                    montarDia(empregoId, data)?.let { lista += it }
+                    data = data.plusDays(1)
+                }
+                lista
+            }
+            Timber.i("evento=dias_conciliacao_listados emprego=%d de=%s ate=%s recebido=%d", empregoId, inicio, fim, dias.size)
+            Result.success(dias)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FalhaNoDiaException) {
+            Result.failure(e)
+        } catch (e: Exception) {
+            Timber.e(e, "evento=dias_conciliacao_falha emprego=%d de=%s ate=%s", empregoId, inicio, fim)
+            Result.failure(Exception("Não foi possível listar os dias para conciliação.", e))
+        }
     }
 
-    /** Devolve o dia se ele merece atenção; nulo caso contrário. Propaga a falha do cálculo. */
-    private suspend fun montarDia(empregoId: Long, data: LocalDate, temMovimentos: Boolean): DiaParaConciliar? {
-        val div = calcularDivergencia(empregoId, data).getOrThrow()
-        val temExtrato = repository.listarExtratoDoDia(empregoId, data).isNotEmpty()
-        val diferenca = if (temExtrato) div.diferencaMin else null
-        val relevante = div.retidoPendenteMin > 0 || (diferenca != null && diferenca != 0) || temMovimentos
-        if (!relevante) return null
-        return DiaParaConciliar(
-            data = data,
-            retidoPendenteMin = div.retidoPendenteMin,
-            appMin = div.appMin,
-            oficialMin = if (temExtrato) div.oficialMin else null,
-            diferencaMin = diferenca,
-            temMovimentos = temMovimentos,
-            temExtrato = temExtrato
-        )
+    /** Devolve o dia se ele merece atenção; nulo caso contrário. Falha de leitura vira [FalhaNoDiaException]. */
+    private suspend fun montarDia(empregoId: Long, data: LocalDate): DiaParaConciliar? {
+        try {
+            val extrato = repository.listarExtratoDoDia(empregoId, data)
+            val movimentos = repository.listarMovimentosDoDia(empregoId, data)
+            // A mensagem da falha do cálculo já é voltada ao usuário; só acrescentamos o dia.
+            val div = calcularDivergencia(empregoId, data, extrato, movimentos).getOrElse { falha ->
+                if (falha is MovimentoConciliacaoDesconhecidoException) {
+                    Timber.w("evento=dias_conciliacao_recusados esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
+                }
+                throw FalhaNoDiaException("${prefixo(data)}${falha.message ?: ERRO_GENERICO}", falha)
+            }
+            val temMovimentos = movimentos.any { it.revertidoEm == null }
+            val temExtrato = extrato.isNotEmpty()
+            val diferenca = if (temExtrato) div.diferencaMin else null
+            val relevante = div.retidoPendenteMin > 0 || (diferenca != null && diferenca != 0) || temMovimentos
+            if (!relevante) return null
+            return DiaParaConciliar(
+                data = data,
+                retidoPendenteMin = div.retidoPendenteMin,
+                appMin = div.appMin,
+                oficialMin = if (temExtrato) div.oficialMin else null,
+                diferencaMin = diferenca,
+                temMovimentos = temMovimentos,
+                temExtrato = temExtrato
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: FalhaNoDiaException) {
+            throw e
+        } catch (e: MovimentoConciliacaoDesconhecidoException) {
+            Timber.w("evento=dias_conciliacao_recusados esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
+            throw FalhaNoDiaException("${prefixo(data)}${e.message}", e)
+        } catch (e: Exception) {
+            // Mensagem crua de repositório/banco não vai ao usuário.
+            Timber.e(e, "evento=dias_conciliacao_dia_falha emprego=%d data=%s", empregoId, data)
+            throw FalhaNoDiaException("${prefixo(data)}$ERRO_GENERICO", e)
+        }
+    }
+
+    private fun prefixo(data: LocalDate) = "Não foi possível calcular o dia ${data.format(FORMATO_DIA)}: "
+
+    private companion object {
+        const val ERRO_GENERICO = "erro inesperado."
+        val FORMATO_DIA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
     }
 }

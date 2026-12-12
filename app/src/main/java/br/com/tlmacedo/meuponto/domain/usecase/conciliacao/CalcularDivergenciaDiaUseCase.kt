@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
+import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
+import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import kotlinx.coroutines.CancellationException
@@ -33,11 +35,28 @@ class CalcularDivergenciaDiaUseCase @Inject constructor(
      * retido (PAGO e RESTITUIDO, de qualquer categoria), limitado a zero. Por isso editar um ponto
      * antigo muda a divergência, mas nunca altera os movimentos já gravados.
      */
-    suspend operator fun invoke(empregoId: Long, data: LocalDate): Result<DivergenciaDia> = try {
+    suspend operator fun invoke(empregoId: Long, data: LocalDate): Result<DivergenciaDia> =
+        calcular(empregoId, data) {
+            repository.listarExtratoDoDia(empregoId, data) to repository.listarMovimentosDoDia(empregoId, data)
+        }
+
+    /**
+     * Mesma conta de [invoke], mas com o extrato e os movimentos do dia já lidos pelo chamador (evita ler
+     * duas vezes). Os movimentos devem vir de `listarMovimentosDoDia` (leitura estrita), nunca de uma
+     * consulta tolerante, para o pendente não ser falseado por movimento desconhecido.
+     */
+    suspend operator fun invoke(
+        empregoId: Long, data: LocalDate, extrato: List<ExtratoOficialEvento>, movimentos: List<ConciliacaoMovimento>
+    ): Result<DivergenciaDia> = calcular(empregoId, data) { extrato to movimentos }
+
+    private suspend fun calcular(
+        empregoId: Long, data: LocalDate,
+        ler: suspend () -> Pair<List<ExtratoOficialEvento>, List<ConciliacaoMovimento>>
+    ): Result<DivergenciaDia> = try {
         val resumo = contexto.resumoDoDia(empregoId, data)
-        val extrato = repository.listarExtratoDoDia(empregoId, data)
+        val (extrato, movimentos) = ler()
         val oficial = extrato.sumOf { it.minutosCredito - it.minutosDebito }
-        val consumido = repository.listarMovimentosDoDia(empregoId, data)
+        val consumido = movimentos
             .filter { it.revertidoEm == null && it.tipo.consomeRetido }
             .sumOf { it.minutos }
         val divergencia = DivergenciaDia(

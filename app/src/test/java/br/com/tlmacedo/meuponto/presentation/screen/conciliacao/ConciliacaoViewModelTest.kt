@@ -56,7 +56,7 @@ class ConciliacaoViewModelTest {
     private fun criar(
         hoje: LocalDate = d(20),
         listar: ListarDiasParaConciliacaoUseCase =
-            ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx))
+            ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx), mainDispatcherRule.testDispatcher)
     ) = ConciliacaoViewModel(
         obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
         CalcularDivergenciaDiaUseCase(repo, ctx), ConciliarExcedenteUseCase(repo, ctx),

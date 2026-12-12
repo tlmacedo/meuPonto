@@ -9,7 +9,10 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -48,19 +51,33 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     val datasComMovimentoDesconhecido = mutableSetOf<LocalDate>()
     val idsDeMovimentoDesconhecido = mutableSetOf<Long>()
 
+    // Contadores de leitura, para medir quantas consultas cada caso de uso faz.
+    var leiturasMovimentosDia = 0
+    var leiturasMovimentosPeriodo = 0
+    var leiturasExtratoDia = 0
+    var chamadasAplicar = 0
+
+    /** Se definido, aplicarMovimentos espera aqui (sem poder ser cancelado), simulando gravação lenta. */
+    var portaoAplicar: CompletableDeferred<Unit>? = null
+
     override suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento> {
+        leiturasMovimentosDia++
         if (data in datasComMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
         return movimentos.filter { it.empregoId == empregoId && it.dataReferencia == data }
     }
-    override suspend fun listarMovimentosPorPeriodo(empregoId: Long, inicio: LocalDate, fim: LocalDate) =
-        movimentos.filter { it.empregoId == empregoId && it.dataReferencia in inicio..fim }
+    override suspend fun listarMovimentosPorPeriodo(empregoId: Long, inicio: LocalDate, fim: LocalDate): List<ConciliacaoMovimento> {
+        leiturasMovimentosPeriodo++
+        return movimentos.filter { it.empregoId == empregoId && it.dataReferencia in inicio..fim }
+    }
     override suspend fun inserirExtrato(eventos: List<ExtratoOficialEvento>): List<ExtratoOficialEvento> {
         val comId = eventos.map { it.copy(id = proximoId++) }
         extrato += comId
         return comId
     }
-    override suspend fun listarExtratoDoDia(empregoId: Long, data: LocalDate) =
-        extrato.filter { it.empregoId == empregoId && it.data == data }
+    override suspend fun listarExtratoDoDia(empregoId: Long, data: LocalDate): List<ExtratoOficialEvento> {
+        leiturasExtratoDia++
+        return extrato.filter { it.empregoId == empregoId && it.data == data }
+    }
     override suspend fun existeMovimentoAtivoDoAjuste(ajusteId: Long) =
         movimentos.any { it.ajusteSaldoId == ajusteId && it.revertidoEm == null }
 
@@ -68,6 +85,8 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
         empregoId: Long, data: LocalDate, itens: List<MovimentoParaAplicar>,
         validar: suspend (List<ConciliacaoMovimento>, List<ConciliacaoMovimento>) -> Unit
     ): Int {
+        chamadasAplicar++
+        portaoAplicar?.let { p -> withContext(NonCancellable) { p.await() } }
         val existentes = listarMovimentosDoDia(empregoId, data)
         val chaves = existentes.map { it.chaveIdempotencia }.toSet()
         val novos = itens.filter { it.movimento.chaveIdempotencia !in chaves }.distinctBy { it.movimento.chaveIdempotencia }
@@ -96,10 +115,14 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
 /** Provider com números do dia controláveis pelo teste. */
 class FakeContextoConciliacao(var banco: Int = 0) : ContextoConciliacaoProvider {
     private val dias = mutableMapOf<LocalDate, ResumoConciliacaoDia>()
+    var leiturasResumo = 0
     fun dia(data: LocalDate, saldoDiaMinutos: Int, retidoMinutos: Int) {
         dias[data] = ResumoConciliacaoDia(saldoDiaMinutos, retidoMinutos)
     }
-    override suspend fun resumoDoDia(empregoId: Long, data: LocalDate) = dias[data] ?: ResumoConciliacaoDia(0, 0)
+    override suspend fun resumoDoDia(empregoId: Long, data: LocalDate): ResumoConciliacaoDia {
+        leiturasResumo++
+        return dias[data] ?: ResumoConciliacaoDia(0, 0)
+    }
     override suspend fun bancoAtualMinutos(empregoId: Long) = banco
 }
 
