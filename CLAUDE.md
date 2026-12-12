@@ -34,8 +34,8 @@ Clean Architecture + MVVM/UDF, injeção com Hilt:
 
 ## Banco de dados (Room)
 
-- `exportSchema = true`; schemas versionados em `app/schemas/.../MeuPontoDatabase/<n>.json`. Versão atual: **77**
-  (a 77 criou `justificativas_dia`; a 76 criou `documentos_ferias`).
+- `exportSchema = true`; schemas versionados em `app/schemas/.../MeuPontoDatabase/<n>.json`. Versão atual: **79**
+  (a 79 criou `extrato_oficial_evento` e `conciliacao_movimento`; a 78 acrescentou campos de excedente e hora noturna à versão de jornada; a 77 criou `justificativas_dia`; a 76 criou `documentos_ferias`).
 - Toda mudança de entidade exige: nova `MIGRATION_X_Y` em `data/local/database/migration/`, registro na lista de
   migrations em `MeuPontoDatabase.kt`, `<n>.json` gerado e **teste de migração na JVM** (padrão `Migration75To76Test`;
   o `MigrationTest` de androidTest só é compilado, não rodado).
