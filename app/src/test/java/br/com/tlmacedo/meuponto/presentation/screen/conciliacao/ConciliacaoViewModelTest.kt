@@ -489,4 +489,15 @@ class ConciliacaoViewModelTest {
         vm.onAction(ConciliacaoAction.RegistrarExtrato)
         assertNull(vm.uiState.value.sugestaoDecisao) // 108 x 108
     }
+
+    @Test
+    fun `tocar duas vezes em Usar sugestao nao repete a linha`() = runTest {
+        val vm = criar()
+        vm.abrirQuinzeComExtrato()
+
+        vm.onAction(ConciliacaoAction.UsarSugestao)
+        vm.onAction(ConciliacaoAction.UsarSugestao)
+
+        assertEquals(1, vm.uiState.value.decisoesForm.size)
+    }
 }

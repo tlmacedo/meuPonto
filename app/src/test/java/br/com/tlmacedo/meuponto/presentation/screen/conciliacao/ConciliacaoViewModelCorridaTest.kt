@@ -23,6 +23,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -164,5 +165,72 @@ class ConciliacaoViewModelCorridaTest {
         assertEquals(YearMonth.of(2026, 9), s.mes)
         assertEquals(listOf(diaSetembro), s.dias)
         assertFalse(s.carregandoLista)
+    }
+
+    @Test
+    fun `gerar previa e registrar durante a carga do dia nao travam carregandoDia nem deixam divergencia nula sem erro`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        repo.portaoLeituraExtrato = CompletableDeferred()
+
+        vm.onAction(ConciliacaoAction.AbrirDia(d(15)))
+        advanceUntilIdle() // carga presa na leitura do extrato
+        assertTrue(vm.uiState.value.carregandoDia)
+        vm.evento("1", "03:36")
+        vm.onAction(ConciliacaoAction.AdicionarDecisao(DecisaoForm(minutos = "01:48", justificativa = "Folha")))
+        vm.onAction(ConciliacaoAction.GerarPrevia)
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        advanceUntilIdle()
+        assertTrue("a carga continua em andamento", vm.uiState.value.carregandoDia)
+        assertFalse("ações dependentes do dia esperam a carga", vm.uiState.value.ocupado)
+
+        repo.portaoLeituraExtrato!!.complete(Unit)
+        advanceUntilIdle()
+
+        val s = vm.uiState.value
+        assertFalse(s.carregandoDia)
+        assertTrue("divergência ou erro", s.divergencia != null || s.erroDivergencia != null)
+        assertNotNull(s.divergencia)
+        assertNull(s.previa)
+        assertEquals(0, repo.extrato.size)
+    }
+
+    @Test
+    fun `falha ao reler o dia depois de gravar zera a divergencia e mostra erro`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        vm.onAction(ConciliacaoAction.AbrirDia(d(15)))
+        advanceUntilIdle()
+        vm.evento("1", "03:36")
+        repo.falharLeituraMovimentos = true // a releitura depois da gravação vai falhar
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        advanceUntilIdle()
+
+        val s = vm.uiState.value
+        assertEquals(1, repo.extrato.size) // gravou
+        assertFalse(s.carregandoDia)
+        assertFalse(s.ocupado)
+        assertNull(s.divergencia)
+        assertTrue(s.extratoRegistrado.isEmpty())
+        assertTrue(s.erroDivergencia!!.contains("gravação foi feita"))
+    }
+
+    @Test
+    fun `voltar para a lista durante a gravacao e recusado`() = runTest {
+        val avanco = TestScopeAvanco { advanceUntilIdle() }
+        val vm = criar(); advanceUntilIdle()
+        with(avanco) { prepararAplicacao(vm) }
+        repo.portaoAplicar = CompletableDeferred()
+        vm.onAction(ConciliacaoAction.Aplicar)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.ocupado)
+
+        vm.onAction(ConciliacaoAction.VoltarParaLista)
+        advanceUntilIdle()
+        assertEquals(d(15), vm.uiState.value.diaSelecionado)
+
+        repo.portaoAplicar!!.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.ocupado)
+        vm.onAction(ConciliacaoAction.VoltarParaLista)
+        assertNull(vm.uiState.value.diaSelecionado)
     }
 }

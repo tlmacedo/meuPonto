@@ -58,6 +58,9 @@ data class ConciliacaoUiState(
     val diaSelecionado: LocalDate? = null,
     val carregandoDia: Boolean = false,
     val divergencia: DivergenciaDia? = null,
+    // Falha ao calcular/reler a divergência do dia: com ela, [divergencia] é nula e a tela mostra o erro
+    // (não o convite "registre o extrato"). Some quando o dia é carregado de novo com sucesso.
+    val erroDivergencia: String? = null,
     val extratoRegistrado: List<ExtratoOficialEvento> = emptyList(),
     val movimentos: List<ConciliacaoMovimento> = emptyList(),
     val eventosForm: List<EventoExtratoForm> = emptyList(),
@@ -68,13 +71,20 @@ data class ConciliacaoUiState(
     val ocupado: Boolean = false,
     val mensagemErro: String? = null
 ) {
+    /**
+     * Qualquer ação que dependa do dia (registrar, prévia, aplicar, reverter, sugestão) fica recusada
+     * enquanto há gravação em andamento OU o dia ainda está sendo carregado.
+     */
+    val bloqueado: Boolean
+        get() = ocupado || carregandoDia
+
     /** Lista carregada, sem erro e sem nenhum dia que precise de atenção no mês. */
     val listaVazia: Boolean
         get() = diaSelecionado == null && !carregandoLista && dias.isEmpty() && erroLista == null
 
     /** Aplicar só é permitido com uma prévia vigente (e ainda não aplicada por inteiro). */
     val podeAplicar: Boolean
-        get() = previa != null && previa.movimentos.isNotEmpty() && !previa.jaAplicado && !ocupado
+        get() = previa != null && previa.movimentos.isNotEmpty() && !previa.jaAplicado && !bloqueado
 
     /** Movimentos ainda ativos (não revertidos), os únicos que podem ser revertidos. */
     val movimentosAtivos: List<ConciliacaoMovimento>
@@ -115,9 +125,9 @@ data class ConciliacaoUiState(
     companion object {
         private val FORMATO_DIA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
 
-        /** Texto fixo para a tela deixar claro que a prévia e a regra por categoria são hipótese. */
+        /** Texto fixo (sob o título "Simulação") para deixar claro que a regra por categoria é hipótese. */
         const val AVISO_PREVIA =
-            "Simulação: a regra por categoria é uma hipótese ainda não confirmada pela empresa. Nada é gravado até você confirmar."
+            "A regra por categoria é uma hipótese ainda não confirmada pela empresa. Nada é gravado até você confirmar."
     }
 }
 

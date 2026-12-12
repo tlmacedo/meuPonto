@@ -60,8 +60,15 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     /** Se definido, aplicarMovimentos espera aqui (sem poder ser cancelado), simulando gravação lenta. */
     var portaoAplicar: CompletableDeferred<Unit>? = null
 
+    /** Se definido, listarExtratoDoDia espera aqui (cancelável), simulando a carga lenta do dia. */
+    var portaoLeituraExtrato: CompletableDeferred<Unit>? = null
+
+    /** Se verdadeiro, listarMovimentosDoDia falha (simula erro de leitura depois de uma gravação). */
+    var falharLeituraMovimentos = false
+
     override suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento> {
         leiturasMovimentosDia++
+        if (falharLeituraMovimentos) throw IllegalStateException("leitura falhou")
         if (data in datasComMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
         return movimentos.filter { it.empregoId == empregoId && it.dataReferencia == data }
     }
@@ -76,6 +83,7 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     }
     override suspend fun listarExtratoDoDia(empregoId: Long, data: LocalDate): List<ExtratoOficialEvento> {
         leiturasExtratoDia++
+        portaoLeituraExtrato?.await()
         return extrato.filter { it.empregoId == empregoId && it.data == data }
     }
     override suspend fun existeMovimentoAtivoDoAjuste(ajusteId: Long) =
