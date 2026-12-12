@@ -87,7 +87,7 @@ class ClassificarHorasDiaUseCase @Inject constructor() {
     operator fun invoke(trechos: List<TrechoTrabalhado>, p: ParametrosClassificacao): HorasDiaClassificadas
 }
 ```
-**Regras** (spec 7.1): convertido = `round(minutosNoturnos × 3600 / horaNoturnaSegundos)`; a carga é consumida primeiro pelas horas diurnas, depois pelas noturnas convertidas (`normaisMin = min(convertidoTotal, carga)`); `GLOBAL`: `trabalhadoParaSaldo = min(convertidoTotal, limiteDiarioMin)`, tudo acima é retido e atribuído ao diurno primeiro; `POR_CATEGORIA`: limite de cada categoria = `limiteDiarioMin − cargaMin` (mín. 0), `banco = min(extra, limite)`, `retido = extra − banco`. Trecho que cruza 00:00 é fatiado minuto a minuto no corte noturno; tudo pertence ao dia da entrada.
+**Regras** (spec 7.1): convertido = `round(minutosNoturnos × 3600 / horaNoturnaSegundos)`; a carga é consumida primeiro pelas horas diurnas, depois pelas noturnas convertidas (`normaisMin = min(convertidoTotal, carga)`); `GLOBAL`: usa **minutos físicos** (sem conversão noturna, igual ao app de hoje): `trabalhadoParaSaldo = min(trabalhadoFisico, limiteDiarioMin)`, tudo acima é retido e atribuído ao diurno primeiro (a conversão noturna só vale em `POR_CATEGORIA`); `POR_CATEGORIA`: limite de cada categoria = `limiteDiarioMin − cargaMin` (mín. 0), `banco = min(extra, limite)`, `retido = extra − banco`. Trecho que cruza 00:00 é fatiado minuto a minuto no corte noturno; tudo pertence ao dia da entrada.
 
 - [ ] **Step 1: testes que falham** (nomes e valores):
   - `dia_14_10_sem_excedente_vai_todo_ao_banco`: trechos 08:02–13:19 e 14:19–17:24, carga 492, teto 600 → `extraDiurnaMin == 10`, `bancoDiurnoMin == 10`, `retidoMin == 0`, `trabalhadoParaSaldoMin == 502`.
