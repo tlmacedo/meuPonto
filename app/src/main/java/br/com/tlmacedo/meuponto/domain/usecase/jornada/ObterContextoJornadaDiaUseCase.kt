@@ -132,6 +132,10 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
                     intervaloMinimoInterjornadaMinutos = versao.intervaloMinimoInterjornadaMinutos,
                     excedenteJornadaNaoContabilizaBanco = versao.excedenteJornadaNaoContabilizaBanco,
                     toleranciaAplicadaPrimeiroIntervalo = versao.toleranciaAplicadaPrimeiroIntervalo,
+                    modoLimiteExcedente = versao.modoLimiteExcedente,
+                    noturnoInicioMin = versao.noturnoInicioMin,
+                    noturnoFimMin = versao.noturnoFimMin,
+                    horaNoturnaSegundos = versao.horaNoturnaSegundos,
 
                     entradaIdeal = horarioDia?.entradaIdeal,
                     saidaIntervaloIdeal = horarioDia?.saidaIntervaloIdeal,

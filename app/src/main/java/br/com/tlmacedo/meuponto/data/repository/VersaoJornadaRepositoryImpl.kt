@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.toDomain
 import br.com.tlmacedo.meuponto.data.local.database.entity.toEntity
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.service.AuditService
@@ -63,6 +64,10 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
         "jornadaMaximaDiariaMinutos" to jornadaMaximaDiariaMinutos,
         "excedenteJornadaNaoContabilizaBanco" to excedenteJornadaNaoContabilizaBanco,
         "toleranciaAplicadaPrimeiroIntervalo" to toleranciaAplicadaPrimeiroIntervalo,
+        "modoLimiteExcedente" to modoLimiteExcedente.name,
+        "noturnoInicioMin" to noturnoInicioMin,
+        "noturnoFimMin" to noturnoFimMin,
+        "horaNoturnaSegundos" to horaNoturnaSegundos,
         "intervaloMinimoInterjornadaMinutos" to intervaloMinimoInterjornadaMinutos,
         "turnoMaximoMinutos" to turnoMaximoMinutos,
         "cargaHorariaDiariaMinutos" to cargaHorariaDiariaMinutos,
@@ -234,6 +239,10 @@ class VersaoJornadaRepositoryImpl @Inject constructor(
             excedenteJornadaNaoContabilizaBanco = base?.excedenteJornadaNaoContabilizaBanco
                 ?: false,
             toleranciaAplicadaPrimeiroIntervalo = base?.toleranciaAplicadaPrimeiroIntervalo ?: true,
+            modoLimiteExcedente = base?.modoLimiteExcedente ?: ModoLimiteExcedente.GLOBAL,
+            noturnoInicioMin = base?.noturnoInicioMin ?: 1320,
+            noturnoFimMin = base?.noturnoFimMin ?: 300,
+            horaNoturnaSegundos = base?.horaNoturnaSegundos ?: 3150,
 
             cargaHorariaDiariaMinutos = base?.cargaHorariaDiariaMinutos ?: 480,
             acrescimoMinutosDiasPontes = base?.acrescimoMinutosDiasPontes ?: 12,

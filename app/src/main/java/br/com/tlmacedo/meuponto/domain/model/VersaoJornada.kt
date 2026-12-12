@@ -43,6 +43,14 @@ data class VersaoJornada(
     val excedenteJornadaNaoContabilizaBanco: Boolean = false,
     /** Tolerância pode ser aplicada a qualquer pausa elegível do dia mais próxima do horário ideal de almoço, não só ao par identificado como almoço. Default: true */
     val toleranciaAplicadaPrimeiroIntervalo: Boolean = true,
+    /** Como o teto diário de horas ao banco é aplicado (CHM-20261130-3F748AF8; hipótese não confirmada, padrão GLOBAL). */
+    val modoLimiteExcedente: ModoLimiteExcedente = ModoLimiteExcedente.GLOBAL,
+    /** Início da janela noturna, em minutos desde 00:00. Default: 1320 (22:00) */
+    val noturnoInicioMin: Int = 1320,
+    /** Fim da janela noturna, em minutos desde 00:00. Default: 300 (05:00) */
+    val noturnoFimMin: Int = 300,
+    /** Duração da hora noturna em segundos. Default: 3150 (52min30s) */
+    val horaNoturnaSegundos: Int = 3150,
 
     // ════════════════════════════════════════════════════════════════════════
     // CARGA HORÁRIA (migrados de ConfiguracaoEmprego)
