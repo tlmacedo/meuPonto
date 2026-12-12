@@ -17,10 +17,16 @@ internal fun EditarVersaoUiState.comAcaoExtras(acao: EditarVersaoAcaoExtras): Ed
         is EditarVersaoAction.AlterarNoturnoInicio -> copy(noturnoInicioMin = acao.minutosDoDia)
         is EditarVersaoAction.AlterarNoturnoFim -> copy(noturnoFimMin = acao.minutosDoDia)
         is EditarVersaoAction.AlterarHoraNoturnaSegundos -> copy(horaNoturnaSegundos = acao.segundos)
+        is EditarVersaoAction.AlterarDivisorHoraMensal -> copy(divisorHoraMensalTexto = acao.texto.soDigitos())
+        is EditarVersaoAction.AlterarAdicionalHoraExtra -> copy(adicionalHoraExtraTexto = acao.texto.soDigitos())
+        is EditarVersaoAction.AlterarAdicionalNoturno -> copy(adicionalNoturnoTexto = acao.texto.soDigitos())
     }
 
+/** Mantém só dígitos, no máximo 4 (evita estouro de Int e lixo colado no campo). */
+private fun String.soDigitos(): String = filter { it in '0'..'9' }.take(4)
+
 /**
- * Copia de [versao] os quatro campos de excedente/noturno. Quando [comoOriginal] é verdadeiro,
+ * Copia de [versao] os campos de excedente/noturno, divisor e adicionais. Quando [comoOriginal] é verdadeiro,
  * também grava os valores de comparação (versão carregada para edição); caso contrário é a
  * herança de uma versão base para uma nova versão.
  */
@@ -32,13 +38,19 @@ internal fun EditarVersaoUiState.comExtrasDe(
         modoLimiteExcedente = versao.modoLimiteExcedente,
         noturnoInicioMin = versao.noturnoInicioMin,
         noturnoFimMin = versao.noturnoFimMin,
-        horaNoturnaSegundos = versao.horaNoturnaSegundos
+        horaNoturnaSegundos = versao.horaNoturnaSegundos,
+        divisorHoraMensalTexto = versao.divisorHoraMensal.toString(),
+        adicionalHoraExtraTexto = versao.adicionalHoraExtraPercentual.toString(),
+        adicionalNoturnoTexto = versao.adicionalNoturnoPercentual.toString()
     )
     return if (!comoOriginal) atualizado else atualizado.copy(
         originalModoLimiteExcedente = versao.modoLimiteExcedente,
         originalNoturnoInicioMin = versao.noturnoInicioMin,
         originalNoturnoFimMin = versao.noturnoFimMin,
-        originalHoraNoturnaSegundos = versao.horaNoturnaSegundos
+        originalHoraNoturnaSegundos = versao.horaNoturnaSegundos,
+        originalDivisorHoraMensal = versao.divisorHoraMensal,
+        originalAdicionalHoraExtraPercentual = versao.adicionalHoraExtraPercentual,
+        originalAdicionalNoturnoPercentual = versao.adicionalNoturnoPercentual
     )
 }
 
@@ -56,12 +68,18 @@ internal fun CriarVersaoJornadaUseCase.Params.comExtras(state: EditarVersaoUiSta
         modoLimiteExcedente = state.modoLimiteExcedente,
         noturnoInicioMin = state.noturnoInicioMin,
         noturnoFimMin = state.noturnoFimMin,
-        horaNoturnaSegundos = state.horaNoturnaSegundos
+        horaNoturnaSegundos = state.horaNoturnaSegundos,
+        divisorHoraMensal = state.divisorHoraMensal!!,
+        adicionalHoraExtraPercentual = state.adicionalHoraExtraPercentual!!,
+        adicionalNoturnoPercentual = state.adicionalNoturnoPercentual!!
     ) else copy(
         modoLimiteExcedente = state.originalModoLimiteExcedente,
         noturnoInicioMin = state.originalNoturnoInicioMin,
         noturnoFimMin = state.originalNoturnoFimMin,
-        horaNoturnaSegundos = state.originalHoraNoturnaSegundos
+        horaNoturnaSegundos = state.originalHoraNoturnaSegundos,
+        divisorHoraMensal = state.originalDivisorHoraMensal,
+        adicionalHoraExtraPercentual = state.originalAdicionalHoraExtraPercentual,
+        adicionalNoturnoPercentual = state.originalAdicionalNoturnoPercentual
     )
 
 /** Atualizar: com extras inválidos envia nulo, e o caso de uso mantém o valor armazenado. */
@@ -70,10 +88,16 @@ internal fun AtualizarVersaoJornadaUseCase.Params.comExtras(state: EditarVersaoU
         modoLimiteExcedente = state.modoLimiteExcedente,
         noturnoInicioMin = state.noturnoInicioMin,
         noturnoFimMin = state.noturnoFimMin,
-        horaNoturnaSegundos = state.horaNoturnaSegundos
+        horaNoturnaSegundos = state.horaNoturnaSegundos,
+        divisorHoraMensal = state.divisorHoraMensal,
+        adicionalHoraExtraPercentual = state.adicionalHoraExtraPercentual,
+        adicionalNoturnoPercentual = state.adicionalNoturnoPercentual
     ) else copy(
         modoLimiteExcedente = null,
         noturnoInicioMin = null,
         noturnoFimMin = null,
-        horaNoturnaSegundos = null
+        horaNoturnaSegundos = null,
+        divisorHoraMensal = null,
+        adicionalHoraExtraPercentual = null,
+        adicionalNoturnoPercentual = null
     )

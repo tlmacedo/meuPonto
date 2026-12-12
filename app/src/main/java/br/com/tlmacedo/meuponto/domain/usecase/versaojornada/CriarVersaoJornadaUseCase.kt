@@ -78,6 +78,9 @@ class CriarVersaoJornadaUseCase @Inject constructor(
                 noturnoInicioMin = params.noturnoInicioMin,
                 noturnoFimMin = params.noturnoFimMin,
                 horaNoturnaSegundos = params.horaNoturnaSegundos,
+                divisorHoraMensal = params.divisorHoraMensal,
+                adicionalHoraExtraPercentual = params.adicionalHoraExtraPercentual,
+                adicionalNoturnoPercentual = params.adicionalNoturnoPercentual,
                 turnoMaximoMinutos = params.turnoMaximoMinutos,
 
                 // Carga horária
@@ -171,6 +174,9 @@ class CriarVersaoJornadaUseCase @Inject constructor(
         val noturnoInicioMin: Int = 1320,
         val noturnoFimMin: Int = 300,
         val horaNoturnaSegundos: Int = 3150,
+        val divisorHoraMensal: Int = 200,
+        val adicionalHoraExtraPercentual: Int = 50,
+        val adicionalNoturnoPercentual: Int = 20,
         val turnoMaximoMinutos: Int = 360,
 
         // Carga horária

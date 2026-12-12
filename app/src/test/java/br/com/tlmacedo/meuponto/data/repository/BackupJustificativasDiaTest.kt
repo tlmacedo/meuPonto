@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.JustificativaDiaEntit
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_76_77
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_77_78
 import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_78_79
+import br.com.tlmacedo.meuponto.data.local.database.migration.MIGRATION_79_80
 import com.google.common.truth.Truth.assertThat
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -97,20 +98,20 @@ class BackupJustificativasDiaTest {
     }
 
     @Test
-    fun `backup v76 restaurado abre em 79 com justificativas_dia vazia e dados antigos intactos`() = runTest {
+    fun `backup v76 restaurado abre em 80 com justificativas_dia vazia e dados antigos intactos`() = runTest {
         val zip = zipDeBackup(bytesDeBancoV76())
-        // Aparelho com banco atual (v79) qualquer, que o backup vai substituir
+        // Aparelho com banco atual (v80) qualquer, que o backup vai substituir
         File(context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).path).apply { parentFile?.mkdirs() }
 
         repo().importarBanco(ByteArrayInputStream(zip)).getOrThrow()
 
         val room = Room.databaseBuilder(context, MeuPontoDatabase::class.java, MeuPontoDatabase.DATABASE_NAME)
-            .addMigrations(MIGRATION_76_77, MIGRATION_77_78, MIGRATION_78_79)
+            .addMigrations(MIGRATION_76_77, MIGRATION_77_78, MIGRATION_78_79, MIGRATION_79_80)
             .allowMainThreadQueries()
             .build()
         try {
             val sqlite = room.openHelper.writableDatabase
-            assertThat(sqlite.version).isEqualTo(79)
+            assertThat(sqlite.version).isEqualTo(80)
             sqlite.query("SELECT COUNT(*) FROM justificativas_dia").use {
                 it.moveToFirst(); assertThat(it.getInt(0)).isEqualTo(0)
             }

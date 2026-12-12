@@ -88,6 +88,7 @@ internal fun SecaoHorasExtrasNoturno(
             erro = uiState.erroHoraNoturna,
             onChange = { onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(it)) }
         )
+        CamposSimulacaoPagamento(uiState, onAction)
     }
 }
 

@@ -55,6 +55,9 @@ sealed interface EditarVersaoAction {
     data class AlterarNoturnoInicio(val minutosDoDia: Int) : EditarVersaoAcaoExtras
     data class AlterarNoturnoFim(val minutosDoDia: Int) : EditarVersaoAcaoExtras
     data class AlterarHoraNoturnaSegundos(val segundos: Int) : EditarVersaoAcaoExtras
+    data class AlterarDivisorHoraMensal(val texto: String) : EditarVersaoAcaoExtras
+    data class AlterarAdicionalHoraExtra(val texto: String) : EditarVersaoAcaoExtras
+    data class AlterarAdicionalNoturno(val texto: String) : EditarVersaoAcaoExtras
 
     data class MostrarDataInicioPicker(val mostrar: Boolean) : EditarVersaoAction
     data class MostrarDataFimPicker(val mostrar: Boolean) : EditarVersaoAction
