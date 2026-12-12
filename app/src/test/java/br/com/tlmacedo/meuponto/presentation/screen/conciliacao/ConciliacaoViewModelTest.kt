@@ -151,7 +151,6 @@ class ConciliacaoViewModelTest {
         assertTrue(vm.uiState.value.podeAplicar)
 
         // 3) alterar a decisão depois da prévia invalida a prévia
-        val id = vm.uiState.value.decisoesForm.single().id
         vm.onAction(ConciliacaoAction.EditarDecisao(vm.uiState.value.decisoesForm.single().copy(minutos = "01:00")))
         assertNull(vm.uiState.value.previa)
         vm.onAction(ConciliacaoAction.Aplicar)
@@ -168,7 +167,6 @@ class ConciliacaoViewModelTest {
         assertNull(vm.uiState.value.previa)
         assertTrue(vm.uiState.value.decisoesForm.isEmpty())
         assertEquals(1, vm.uiState.value.movimentosAtivos.size)
-        assertNotNull(id)
     }
 
     @Test
@@ -274,7 +272,8 @@ class ConciliacaoViewModelTest {
 
         val vm = criar(listar = listar)
 
-        assertEquals("Não foi possível listar os dias para conciliação.", vm.uiState.value.mensagemErro)
+        assertEquals("Não foi possível listar os dias para conciliação.", vm.uiState.value.erroLista)
+        assertNull(vm.uiState.value.mensagemErro)
         assertFalse(vm.uiState.value.carregandoLista)
         assertFalse(vm.uiState.value.listaVazia)
     }
@@ -304,7 +303,7 @@ class ConciliacaoViewModelTest {
     }
 
     @Test
-    fun `mudar de dia ou mes descarta formularios e previa`() = runTest {
+    fun `voltar para a lista descarta formularios e previa`() = runTest {
         val vm = criar()
         vm.abrirQuinzeComExtrato()
         vm.decisao("01:00")
@@ -321,12 +320,173 @@ class ConciliacaoViewModelTest {
     }
 
     @Test
+    fun `mudar de mes descarta o dia aberto, formularios e previa`() = runTest {
+        val vm = criar()
+        vm.abrirQuinzeComExtrato()
+        vm.decisao("01:00")
+        vm.onAction(ConciliacaoAction.GerarPrevia)
+        assertNotNull(vm.uiState.value.previa)
+
+        vm.onAction(ConciliacaoAction.MesAnterior)
+
+        val s = vm.uiState.value
+        assertEquals(YearMonth.of(2026, 9), s.mes)
+        assertNull(s.diaSelecionado)
+        assertNull(s.previa)
+        assertTrue(s.decisoesForm.isEmpty())
+        assertTrue(s.eventosForm.isEmpty())
+        assertNull(s.divergencia)
+        assertFalse(s.ocupado)
+    }
+
+    @Test
     fun `sem emprego cadastrado mostra mensagem`() = runTest {
         coEvery { obterEmprego() } returns ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado
 
         val vm = criar()
 
-        assertNotNull(vm.uiState.value.mensagemErro)
+        assertNotNull(vm.uiState.value.erroLista)
         assertFalse(vm.uiState.value.carregandoLista)
+    }
+
+    @Test
+    fun `recarregar recupera de falha do emprego ativo no inicio`() = runTest {
+        coEvery { obterEmprego() } returnsMany listOf(
+            ObterEmpregoAtivoUseCase.Resultado.Erro("Falha ao ler o emprego."),
+            ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
+        )
+        val vm = criar()
+        assertEquals("Falha ao ler o emprego.", vm.uiState.value.erroLista)
+
+        vm.onAction(ConciliacaoAction.Recarregar)
+
+        assertNull(vm.uiState.value.erroLista)
+        assertEquals(listOf(d(15)), vm.uiState.value.dias.map { it.data })
+    }
+
+    @Test
+    fun `recarregar a lista nao apaga o erro do dia`() = runTest {
+        val vm = criar()
+        vm.onAction(ConciliacaoAction.AbrirDia(d(15)))
+        vm.onAction(ConciliacaoAction.RegistrarExtrato) // sem eventos: erro do dia
+        val erroDoDia = vm.uiState.value.mensagemErro
+        assertNotNull(erroDoDia)
+
+        vm.onAction(ConciliacaoAction.Recarregar) // ignorado com dia aberto; o fluxo interno também não limpa
+
+        assertEquals(erroDoDia, vm.uiState.value.mensagemErro)
+    }
+
+    @Test
+    fun `aplicar com falha do dominio descarta a previa e mostra a mensagem`() = runTest {
+        val vm = criar()
+        vm.abrirQuinzeComExtrato()
+        vm.decisao("01:48")
+        vm.onAction(ConciliacaoAction.GerarPrevia)
+        assertTrue(vm.uiState.value.podeAplicar)
+        ctx.dia(d(15), saldoDiaMinutos = 108, retidoMinutos = 30) // ponto editado depois da prévia
+
+        vm.onAction(ConciliacaoAction.Aplicar)
+
+        val s = vm.uiState.value
+        assertTrue(s.mensagemErro!!.contains("excedente pendente"))
+        assertNull(s.previa)
+        assertFalse(s.ocupado)
+        assertTrue(repo.movimentos.isEmpty())
+    }
+
+    @Test
+    fun `registrar o mesmo extrato de novo avisa que nada novo foi gravado`() = runTest {
+        val vm = criar()
+        vm.abrirQuinzeComExtrato()
+        vm.eventos.test {
+            vm.evento("1", credito = "01:45")
+            vm.evento("2", credito = "01:51")
+            vm.onAction(ConciliacaoAction.RegistrarExtrato)
+            assertEquals(
+                ConciliacaoEvent.MostrarMensagem("Esse extrato já estava registrado; nada novo foi gravado."), awaitItem()
+            )
+        }
+        assertEquals(2, repo.extrato.size)
+        assertEquals(216, vm.uiState.value.divergencia!!.oficialMin)
+    }
+
+    @Test
+    fun `evento acima de 24h e recusado e saldo oficial grande e aceito`() = runTest {
+        val vm = criar()
+        vm.onAction(ConciliacaoAction.AbrirDia(d(15)))
+        vm.evento("1", credito = "25:00")
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        assertTrue(vm.uiState.value.mensagemErro!!.contains("24:00"))
+        assertTrue(repo.extrato.isEmpty())
+
+        vm.onAction(ConciliacaoAction.LimparErro)
+        val e = vm.uiState.value.eventosForm.single()
+        vm.onAction(ConciliacaoAction.EditarEvento(e.copy(credito = "24:00", saldoOficial = "-120:30")))
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        assertNull(vm.uiState.value.mensagemErro)
+        assertEquals(-(120 * 60 + 30), repo.extrato.single().saldoOficialMin)
+    }
+
+    @Test
+    fun `abrir dia futuro e recusado`() = runTest {
+        val vm = criar(hoje = d(20))
+
+        vm.onAction(ConciliacaoAction.AbrirDia(d(21)))
+
+        assertNull(vm.uiState.value.diaSelecionado)
+        assertNotNull(vm.uiState.value.mensagemErro)
+    }
+
+    @Test
+    fun `texto de minutos`() {
+        assertEquals(105, TextoMinutos.analisar("01:45"))
+        assertEquals(105, TextoMinutos.analisar("1:45"))
+        assertNull(TextoMinutos.analisar("1:5"))
+        assertNull(TextoMinutos.analisar("abc"))
+        assertNull(TextoMinutos.analisar(""))
+        assertNull(TextoMinutos.analisar("+1:00"))
+        assertNull(TextoMinutos.analisar("-1:00"))
+        assertEquals(-60, TextoMinutos.analisar("-1:00", permitirNegativo = true))
+        assertNull(TextoMinutos.analisar("1:60"))
+        assertEquals(1500, TextoMinutos.analisar("25:00")) // o teto de 24:00 é da ViewModel, não do parser
+    }
+
+    @Test
+    fun `sugestao do dia 15 restitui a diferenca e do dia 16 reverte a tolerancia`() = runTest {
+        ctx.dia(d(16), saldoDiaMinutos = 100, retidoMinutos = 0)
+        val vm = criar()
+        vm.abrirQuinzeComExtrato()
+
+        val s15 = vm.uiState.value.sugestaoDecisao!!
+        assertEquals(TipoMovimentoConciliacao.RESTITUIDO, s15.tipo)
+        assertEquals(CategoriaHora.DIURNA, s15.categoria)
+        assertEquals("01:48", s15.minutos)
+        assertEquals("Diferença entre o extrato oficial e o app em 15/10", s15.justificativa)
+        assertTrue(repo.movimentos.isEmpty()) // sugerir não grava
+
+        vm.onAction(ConciliacaoAction.UsarSugestao)
+        assertEquals(1, vm.uiState.value.decisoesForm.size)
+        vm.onAction(ConciliacaoAction.GerarPrevia)
+        assertEquals(331 + 108, vm.uiState.value.previa!!.bancoDepoisMin)
+
+        vm.onAction(ConciliacaoAction.VoltarParaLista)
+        vm.onAction(ConciliacaoAction.AbrirDia(d(16)))
+        vm.evento("9", credito = "01:30") // oficial 90 x app 100: diferença -10
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        val s16 = vm.uiState.value.sugestaoDecisao!!
+        assertEquals(TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA, s16.tipo)
+        assertEquals(CategoriaHora.TOLERANCIA, s16.categoria)
+        assertEquals("00:10", s16.minutos)
+    }
+
+    @Test
+    fun `sem diferenca ou sem extrato nao ha sugestao`() = runTest {
+        val vm = criar()
+        vm.onAction(ConciliacaoAction.AbrirDia(d(15)))
+        assertNull(vm.uiState.value.sugestaoDecisao) // sem extrato
+        vm.evento("1", credito = "01:48")
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        assertNull(vm.uiState.value.sugestaoDecisao) // 108 x 108
     }
 }

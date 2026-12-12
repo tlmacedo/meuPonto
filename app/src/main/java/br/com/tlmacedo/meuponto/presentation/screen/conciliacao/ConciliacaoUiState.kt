@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DivergenciaDia
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.PreviaConciliacao
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 
 /**
  * Linha editável do extrato oficial. Os campos de tempo são TEXTO no formato `HH:mm` (vazio = zero;
@@ -40,7 +41,8 @@ data class DecisaoForm(
 
 /**
  * Estado da tela de conciliação. Duas visões: a lista de dias do mês ([diaSelecionado] nulo) e o dia
- * aberto. Os estados de carga/vazio/erro da lista são [carregandoLista], [listaVazia] e [mensagemErro].
+ * aberto. Os estados de carga/vazio/erro da lista são [carregandoLista], [listaVazia] e [erroLista];
+ * [mensagemErro] é só do dia aberto (e das ações), para que recarregar a lista nunca apague o erro do dia.
  */
 data class ConciliacaoUiState(
     // Identidade do emprego ativo para a barra superior.
@@ -50,6 +52,7 @@ data class ConciliacaoUiState(
     val mes: YearMonth = YearMonth.now(),
     val podeAvancarMes: Boolean = false,
     val carregandoLista: Boolean = true,
+    val erroLista: String? = null,
     val dias: List<DiaParaConciliar> = emptyList(),
     // Dia aberto
     val diaSelecionado: LocalDate? = null,
@@ -67,7 +70,7 @@ data class ConciliacaoUiState(
 ) {
     /** Lista carregada, sem erro e sem nenhum dia que precise de atenção no mês. */
     val listaVazia: Boolean
-        get() = diaSelecionado == null && !carregandoLista && dias.isEmpty() && mensagemErro == null
+        get() = diaSelecionado == null && !carregandoLista && dias.isEmpty() && erroLista == null
 
     /** Aplicar só é permitido com uma prévia vigente (e ainda não aplicada por inteiro). */
     val podeAplicar: Boolean
@@ -77,10 +80,44 @@ data class ConciliacaoUiState(
     val movimentosAtivos: List<ConciliacaoMovimento>
         get() = movimentos.filter { it.revertidoEm == null }
 
+    /**
+     * Sugestão de decisão derivada da diferença (oficial − app) e do retido pendente; NÃO cria movimento,
+     * só preenche o formulário quando o usuário aciona [ConciliacaoAction.UsarSugestao]. A CATEGORIA é
+     * hipótese editável (a empresa não confirmou a regra por categoria): diferença positiva vira
+     * RESTITUIDO em DIURNA (limitado ao pendente) e negativa vira TOLERANCIA_REVERTIDA em TOLERANCIA.
+     * Só existe com extrato registrado (sem ele a diferença não significa nada) e some quando o dia já
+     * tem restituição/tolerância revertida ativa, para não sugerir de novo o que já foi aplicado.
+     */
+    val sugestaoDecisao: DecisaoForm?
+        get() {
+            val div = divergencia ?: return null
+            val dia = diaSelecionado ?: return null
+            if (extratoRegistrado.isEmpty()) return null
+            val jaConciliado = movimentosAtivos.any {
+                it.tipo == TipoMovimentoConciliacao.RESTITUIDO || it.tipo == TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA
+            }
+            if (jaConciliado) return null
+            val diferenca = div.diferencaMin
+            val justificativa = "Diferença entre o extrato oficial e o app em ${dia.format(FORMATO_DIA)}"
+            return when {
+                diferenca > 0 && div.retidoPendenteMin > 0 -> DecisaoForm(
+                    categoria = CategoriaHora.DIURNA, tipo = TipoMovimentoConciliacao.RESTITUIDO,
+                    minutos = TextoMinutos.formatar(minOf(diferenca, div.retidoPendenteMin)), justificativa = justificativa
+                )
+                diferenca < 0 -> DecisaoForm(
+                    categoria = CategoriaHora.TOLERANCIA, tipo = TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA,
+                    minutos = TextoMinutos.formatar(-diferenca), justificativa = justificativa
+                )
+                else -> null
+            }
+        }
+
     companion object {
+        private val FORMATO_DIA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
+
         /** Texto fixo para a tela deixar claro que a prévia e a regra por categoria são hipótese. */
         const val AVISO_PREVIA =
-            "Simulação: nada é gravado até você confirmar. O resultado depende da regra da sua versão de jornada e do que a empresa considerou."
+            "Simulação: a regra por categoria é uma hipótese ainda não confirmada pela empresa. Nada é gravado até você confirmar."
     }
 }
 
@@ -106,9 +143,13 @@ sealed interface ConciliacaoAction {
     data object DescartarPrevia : ConciliacaoAction
     data object Aplicar : ConciliacaoAction
 
+    /** Copia a [ConciliacaoUiState.sugestaoDecisao] para as decisões do formulário (editável depois). */
+    data object UsarSugestao : ConciliacaoAction
+
     // Reversão
     data class ReverterMovimento(val movimentoId: Long, val justificativa: String) : ConciliacaoAction
 
+    /** Limpa o erro do dia/ações; o erro da lista some ao recarregar. */
     data object LimparErro : ConciliacaoAction
 }
 
@@ -120,6 +161,15 @@ sealed interface ConciliacaoEvent {
 /** Conversão do texto `HH:mm` (aceita sinal `-` quando permitido) em minutos; nulo se inválido. */
 internal object TextoMinutos {
     private val padrao = Regex("""^(-)?(\d{1,3}):([0-5]\d)$""")
+
+    /**
+     * Teto de digitação de crédito/débito por evento do extrato: 24:00 (um dia). Protege de erro de
+     * digitação; o SALDO oficial, que acumula, pode passar disso e não tem teto.
+     */
+    const val TETO_EVENTO_MIN = 24 * 60
+
+    /** Minutos (não negativos) em `HH:mm`. */
+    fun formatar(minutos: Int): String = "%02d:%02d".format(minutos / 60, minutos % 60)
 
     fun analisar(texto: String, permitirNegativo: Boolean = false): Int? {
         val m = padrao.matchEntire(texto.trim()) ?: return null
