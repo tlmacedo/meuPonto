@@ -47,6 +47,9 @@ enum class TipoAjusteSaldo(
     /** Registro informativo de importação ou anotação sem impacto no saldo */
     INFORMATIVO("Informativo", "ℹ️"),
 
+    /** Ajuste gerado pela conciliação de excedentes com o extrato oficial */
+    CONCILIACAO_EXCEDENTE("Conciliação de excedente", "⚖️"),
+
     /** Outros ajustes não categorizados */
     OUTRO("Outro", "📝");
 
