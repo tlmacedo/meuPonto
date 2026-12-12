@@ -12,9 +12,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 class ConciliacaoMapperTest {
-    private fun entidade(categoria: String = "DIURNA", tipo: String = "PAGO") = ConciliacaoMovimentoEntity(
+    private fun entidade(categoria: String = "DIURNA", tipo: String = "PAGO", minutos: Int = 10) = ConciliacaoMovimentoEntity(
         id = 1, empregoId = 1, dataReferencia = LocalDate.of(2026, 10, 15), categoria = categoria, tipo = tipo,
-        minutos = 10, chaveIdempotencia = "k", extratoEventoId = null, competencia = null, justificativa = "j",
+        minutos = minutos, chaveIdempotencia = "k", extratoEventoId = null, competencia = null, justificativa = "j",
         ajusteSaldoId = null, criadoEm = LocalDateTime.of(2026, 10, 15, 8, 0), revertidoEm = null
     )
 
@@ -31,6 +31,19 @@ class ConciliacaoMapperTest {
 
     @Test fun tipo_desconhecido_devolve_nulo_sem_lancar() {
         assertNull(entidade(tipo = "NOVO_TIPO").toDomainOrNull())
+    }
+
+    @Test fun linha_corrompida_com_minutos_nao_positivos_conta_como_desconhecida() {
+        assertNull(entidade(minutos = 0).toDomainOrNull())
+        assertNull(entidade(minutos = -5).toDomainOrNull())
+        org.junit.Assert.assertThrows(MovimentoConciliacaoDesconhecidoException::class.java) {
+            entidade(minutos = 0).toDomainEstrito()
+        }
+    }
+
+    @Test fun tolerancia_revertida_fora_da_categoria_tolerancia_conta_como_desconhecida() {
+        assertNull(entidade(categoria = "DIURNA", tipo = "TOLERANCIA_REVERTIDA").toDomainOrNull())
+        assertNotNull(entidade(categoria = "TOLERANCIA", tipo = "TOLERANCIA_REVERTIDA").toDomainOrNull())
     }
 
     @Test fun lista_pula_movimento_desconhecido() {

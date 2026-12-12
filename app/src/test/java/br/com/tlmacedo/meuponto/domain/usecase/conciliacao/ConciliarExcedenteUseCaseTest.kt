@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import kotlinx.coroutines.test.runTest
@@ -18,6 +19,11 @@ class ConciliarExcedenteUseCaseTest {
     private val ctx = FakeContextoConciliacao(banco = 600)
     private val useCase = ConciliarExcedenteUseCase(repo, ctx)
     private val divergencia = CalcularDivergenciaDiaUseCase(repo, ctx)
+
+    private fun PENDENTE_EXCEDIDO(pedido: Int, pendente: Int) =
+        "A decisão ($pedido min) é maior que o excedente pendente do dia ($pendente min)."
+
+    private val TOLERANCIA_DUPLICADA = "Já existe tolerância revertida para este dia; reverta a anterior antes."
 
     private fun restituir(min: Int, competencia: String? = null) =
         DecisaoConciliacao(CategoriaHora.DIURNA, TipoMovimentoConciliacao.RESTITUIDO, min, "Empresa creditou", competencia)
@@ -74,8 +80,8 @@ class ConciliarExcedenteUseCaseTest {
     @Test fun restituir_mais_que_o_pendente_falha() = runTest {
         ctx.dia(dia15, 0, retidoMinutos = 100)
         val r = useCase.previa(1L, dia15, listOf(restituir(101)))
-        assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull()!!.message!!.contains("pendente"))
+        assertEquals(PENDENTE_EXCEDIDO(101, 100), r.exceptionOrNull()!!.message)
+        assertTrue(r.exceptionOrNull() is IllegalArgumentException)
     }
 
     @Test fun pagamento_parcial_mantem_pendencia() = runTest {
@@ -85,7 +91,10 @@ class ConciliarExcedenteUseCaseTest {
         assertEquals(60, divergencia(1L, dia15).getOrThrow().retidoPendenteMin)
         assertTrue(repo.ajustes.ajustes.isEmpty()) // PAGO não gera ajuste
         // um segundo pagamento acima do que sobrou falha
-        assertTrue(useCase.previa(1L, dia15, listOf(pago.copy(minutos = 61, competencia = "2026-11"))).isFailure)
+        assertEquals(
+            PENDENTE_EXCEDIDO(61, 60),
+            useCase.previa(1L, dia15, listOf(pago.copy(minutos = 61, competencia = "2026-11"))).exceptionOrNull()!!.message
+        )
         assertTrue(useCase.previa(1L, dia15, listOf(pago.copy(minutos = 60, competencia = "2026-11"))).isSuccess)
     }
 
@@ -99,7 +108,10 @@ class ConciliarExcedenteUseCaseTest {
 
     @Test fun decisoes_somadas_acima_do_pendente_falham() = runTest {
         ctx.dia(dia15, 0, 100)
-        assertTrue(useCase.previa(1L, dia15, listOf(restituir(60, "a"), restituir(50, "b"))).isFailure)
+        assertEquals(
+            PENDENTE_EXCEDIDO(110, 100),
+            useCase.previa(1L, dia15, listOf(restituir(60, "a"), restituir(50, "b"))).exceptionOrNull()!!.message
+        )
     }
 
     @Test fun minutos_zero_ou_negativos_e_justificativa_vazia_sao_recusados_na_construcao_da_decisao() {
@@ -140,8 +152,7 @@ class ConciliarExcedenteUseCaseTest {
         val previa = useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()
         ctx.dia(dia15, 0, retidoMinutos = 50) // ponto editado depois da prévia
         val r = useCase.aplicar(previa)
-        assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull()!!.message!!.contains("pendente"))
+        assertEquals(PENDENTE_EXCEDIDO(108, 50), r.exceptionOrNull()!!.message)
         assertTrue(repo.movimentos.isEmpty() && repo.ajustes.ajustes.isEmpty())
     }
 
@@ -150,7 +161,7 @@ class ConciliarExcedenteUseCaseTest {
         val previaA = useCase.previa(1L, dia15, listOf(restituir(60, "a"))).getOrThrow()
         val previaB = useCase.previa(1L, dia15, listOf(restituir(60, "b"))).getOrThrow() // ambas válidas isoladamente
         useCase.aplicar(previaA).getOrThrow()
-        assertTrue(useCase.aplicar(previaB).isFailure)
+        assertEquals(PENDENTE_EXCEDIDO(60, 40), useCase.aplicar(previaB).exceptionOrNull()!!.message)
         assertEquals(1, repo.movimentos.size)
         assertEquals(1, repo.ajustes.ajustes.size)
     }
@@ -159,8 +170,7 @@ class ConciliarExcedenteUseCaseTest {
         ctx.dia(dia16, 0, 0)
         useCase.aplicar(useCase.previa(1L, dia16, listOf(tolerancia(10))).getOrThrow()).getOrThrow()
         val r = useCase.previa(1L, dia16, listOf(tolerancia(11)))
-        assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull()!!.message!!.contains("tolerância revertida"))
+        assertEquals(TOLERANCIA_DUPLICADA, r.exceptionOrNull()!!.message)
         assertEquals(1, repo.ajustes.ajustes.size)
     }
 
@@ -175,11 +185,14 @@ class ConciliarExcedenteUseCaseTest {
 
     @Test fun tolerancias_diferentes_na_mesma_lista_ou_aplicadas_de_previas_antigas_falham() = runTest {
         ctx.dia(dia16, 0, 0)
-        assertTrue(useCase.previa(1L, dia16, listOf(tolerancia(10), tolerancia(11))).isFailure)
+        assertEquals(
+            TOLERANCIA_DUPLICADA,
+            useCase.previa(1L, dia16, listOf(tolerancia(10), tolerancia(11))).exceptionOrNull()!!.message
+        )
         val a = useCase.previa(1L, dia16, listOf(tolerancia(10))).getOrThrow()
         val b = useCase.previa(1L, dia16, listOf(tolerancia(11))).getOrThrow()
         useCase.aplicar(a).getOrThrow()
-        assertTrue(useCase.aplicar(b).isFailure) // revalidado dentro da transação
+        assertEquals(TOLERANCIA_DUPLICADA, useCase.aplicar(b).exceptionOrNull()!!.message) // revalidado dentro da transação
         assertEquals(1, repo.ajustes.ajustes.size)
     }
 
@@ -224,8 +237,8 @@ class ConciliarExcedenteUseCaseTest {
         ctx.dia(dia15, 0, 100)
         repo.datasComMovimentoDesconhecido += dia15
         val r = useCase.previa(1L, dia15, listOf(restituir(10)))
-        assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull()!!.message!!.contains("atualize o app antes de conciliar"))
+        assertTrue(r.exceptionOrNull() is MovimentoConciliacaoDesconhecidoException)
+        assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_PADRAO, r.exceptionOrNull()!!.message)
     }
 
     @Test fun aplicar_falha_sem_gravar_quando_ha_movimento_de_versao_futura_no_dia() = runTest {
@@ -233,8 +246,8 @@ class ConciliarExcedenteUseCaseTest {
         val previa = useCase.previa(1L, dia15, listOf(restituir(10))).getOrThrow()
         repo.datasComMovimentoDesconhecido += dia15
         val r = useCase.aplicar(previa)
-        assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull()!!.message!!.contains("atualize o app antes de conciliar"))
+        assertTrue(r.exceptionOrNull() is MovimentoConciliacaoDesconhecidoException)
+        assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_PADRAO, r.exceptionOrNull()!!.message)
         assertTrue(repo.movimentos.isEmpty() && repo.ajustes.ajustes.isEmpty())
     }
 }

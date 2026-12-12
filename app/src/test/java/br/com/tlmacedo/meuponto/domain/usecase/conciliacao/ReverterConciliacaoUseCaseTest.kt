@@ -1,6 +1,8 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -56,13 +58,14 @@ class ReverterConciliacaoUseCaseTest {
 
     @Test fun reverter_movimento_inexistente_falha() = runTest {
         val r = reverter(999L, "x")
-        assertTrue(r.isFailure)
+        assertTrue(r.exceptionOrNull() is IllegalArgumentException)
+        assertEquals("Movimento de conciliação não encontrado.", r.exceptionOrNull()!!.message)
         assertNull(repo.movimentos.firstOrNull())
     }
 
     @Test fun reverter_sem_justificativa_falha() = runTest {
         aplicar(TipoMovimentoConciliacao.PAGO, CategoriaHora.DIURNA, 30)
-        assertTrue(reverter(repo.movimentos.single().id, " ").isFailure)
+        assertEquals("Informe a justificativa da reversão.", reverter(repo.movimentos.single().id, " ").exceptionOrNull()!!.message)
     }
 
     @Test fun movimento_revertido_libera_o_pendente() = runTest {
@@ -78,7 +81,7 @@ class ReverterConciliacaoUseCaseTest {
         val original = repo.movimentos.single()
         reverter(original.id, "erro").getOrThrow()
         val revertido = repo.movimentos.single()
-        assertEquals(original.chaveIdempotencia + "#rev" + original.id, revertido.chaveIdempotencia)
+        assertEquals(ChaveConciliacao.revertida(original.chaveIdempotencia, original.id), revertido.chaveIdempotencia)
     }
 
     @Test fun ajuste_original_inexistente_carimba_sem_criar_inverso() = runTest {
@@ -95,8 +98,8 @@ class ReverterConciliacaoUseCaseTest {
         val id = repo.movimentos.single().id
         repo.idsDeMovimentoDesconhecido += id
         val r = reverter(id, "erro")
-        assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull()!!.message!!.contains("versão mais nova"))
+        assertTrue(r.exceptionOrNull() is MovimentoConciliacaoDesconhecidoException)
+        assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_REVERSAO, r.exceptionOrNull()!!.message)
         assertNull(repo.movimentos.single().revertidoEm)
     }
 }

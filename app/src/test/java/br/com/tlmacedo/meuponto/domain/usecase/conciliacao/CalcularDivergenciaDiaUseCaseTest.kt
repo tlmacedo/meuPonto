@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -52,7 +53,7 @@ class CalcularDivergenciaDiaUseCaseTest {
         ctx.dia(dia, 0, retidoMinutos = 100)
         repo.datasComMovimentoDesconhecido += dia
         val r = divergencia(1L, dia)
-        assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull()!!.message!!.contains("versão mais nova do app"))
+        assertTrue(r.exceptionOrNull() is MovimentoConciliacaoDesconhecidoException)
+        assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_PADRAO, r.exceptionOrNull()!!.message)
     }
 }
