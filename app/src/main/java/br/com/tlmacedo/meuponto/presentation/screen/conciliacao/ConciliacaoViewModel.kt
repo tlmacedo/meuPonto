@@ -2,7 +2,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.CalcularDivergenciaDiaUseCase
@@ -294,31 +293,12 @@ class ConciliacaoViewModel @Inject constructor(
             erro("Adicione ao menos um evento do extrato.")
             return
         }
-        val agora = LocalDateTime.now(clock)
-        val eventos = mutableListOf<ExtratoOficialEvento>()
-        s.eventosForm.forEachIndexed { i, f ->
-            val n = i + 1
-            val credito = TextoMinutos.analisar(f.credito.ifBlank { "0:00" })
-            val debito = TextoMinutos.analisar(f.debito.ifBlank { "0:00" })
-            val saldo = if (f.saldoOficial.isBlank()) null else TextoMinutos.analisar(f.saldoOficial, permitirNegativo = true)
-            val problema = when {
-                credito == null -> "Evento $n do extrato: crédito inválido; use o formato HH:mm."
-                debito == null -> "Evento $n do extrato: débito inválido; use o formato HH:mm."
-                credito > TextoMinutos.TETO_EVENTO_MIN -> "Evento $n do extrato: o crédito passa de 24:00; confira o valor digitado."
-                debito > TextoMinutos.TETO_EVENTO_MIN -> "Evento $n do extrato: o débito passa de 24:00; confira o valor digitado."
-                f.saldoOficial.isNotBlank() && saldo == null -> "Evento $n do extrato: saldo oficial inválido; use HH:mm (aceita sinal de menos)."
-                f.status.isBlank() -> "Evento $n do extrato: informe o status."
-                else -> null
-            }
-            if (problema != null) {
-                erro(problema)
+        val eventos = when (val c = converterEventosDoExtrato(s.eventosForm, emprego, data, LocalDateTime.now(clock))) {
+            is ConversaoExtrato.Invalido -> {
+                erro(c.mensagem)
                 return
             }
-            eventos += ExtratoOficialEvento(
-                empregoId = emprego, data = data, codigoEvento = f.codigo.trim(), descricao = f.descricao.trim(),
-                minutosCredito = credito!!, minutosDebito = debito!!, saldoOficialMin = saldo,
-                statusOficial = f.status.trim(), criadoEm = agora
-            )
+            is ConversaoExtrato.Valido -> c.eventos
         }
         val geracao = geracaoDia
         _uiState.update { it.copy(ocupado = true, mensagemErro = null) }
