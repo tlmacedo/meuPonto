@@ -120,6 +120,7 @@ class HomeViewModel @Inject constructor(
     private val feriadoRepository: FeriadoRepository,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val registrarAjusteSaldoUseCase: RegistrarAjusteSaldoUseCase,
+    private val verificarAjusteEditavelUseCase: br.com.tlmacedo.meuponto.domain.usecase.ajuste.VerificarAjusteEditavelUseCase,
     private val salvarImagemAusenciaUseCase: SalvarImagemAusenciaUseCase,
     private val validarIntegridadeDiaUseCase: ValidarIntegridadeDiaUseCase,
     private val listarPendenciasPontoUseCase: ListarPendenciasPontoUseCase,
@@ -154,6 +155,7 @@ class HomeViewModel @Inject constructor(
         uiState = uiState,
         ajusteSaldoRepository = ajusteSaldoRepository,
         registrarAjusteSaldoUseCase = registrarAjusteSaldoUseCase,
+        verificarAjusteEditavel = verificarAjusteEditavelUseCase,
         carregarBancoHoras = { saldo.carregarBancoHoras() }
     )
 

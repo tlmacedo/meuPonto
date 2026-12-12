@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
@@ -99,6 +100,10 @@ class ConciliarExcedenteUseCase @Inject constructor(
             Result.success(previa)
         } catch (e: CancellationException) {
             throw e
+        } catch (e: MovimentoConciliacaoDesconhecidoException) {
+            // Movimento de versão futura no dia: recusa segura, a mensagem já é para o usuário.
+            Timber.w("evento=conciliacao_previa_recusada esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
+            Result.failure(e)
         } catch (e: Exception) {
             Timber.e(e, "evento=conciliacao_previa_falha emprego=%d data=%s", empregoId, data)
             Result.failure(Exception("Não foi possível calcular a prévia da conciliação.", e))
@@ -112,6 +117,14 @@ class ConciliarExcedenteUseCase @Inject constructor(
      * se o ponto foi editado depois da prévia ou outra aplicação entrou antes, a gravação acima do pendente
      * é rejeitada (falha em pt-BR, nada gravado). Idempotente: movimento cuja chave já existe é ignorado,
      * sem novo ajuste; devolve sucesso também quando tudo já estava aplicado.
+     *
+     * Tratamento de erros (o que o usuário vê):
+     * - [IllegalArgumentException] lançada pelo `validar` (pendente excedido, tolerância duplicada, minutos
+     *   inválidos) vira `Result.failure` com a PRÓPRIA mensagem, que já é em pt-BR e voltada ao usuário.
+     * - [MovimentoConciliacaoDesconhecidoException] (movimento de versão futura no dia) também passa a
+     *   mensagem adiante e nada é gravado.
+     * - Qualquer outro erro inesperado vira a mensagem genérica "Não foi possível aplicar a conciliação.",
+     *   sem vazar detalhes internos (a causa fica só no log e como `cause` da exceção).
      */
     suspend fun aplicar(previa: PreviaConciliacao): Result<Unit> = try {
         val primeiro = previa.movimentos.firstOrNull()
@@ -136,6 +149,10 @@ class ConciliarExcedenteUseCase @Inject constructor(
         }
     } catch (e: CancellationException) {
         throw e
+    } catch (e: MovimentoConciliacaoDesconhecidoException) {
+        // Movimento de versão futura no dia: nada foi gravado e a mensagem já é para o usuário.
+        Timber.w("evento=conciliacao_aplicar_recusada esperado=movimentos_conhecidos recebido=enum_desconhecido")
+        Result.failure(e)
     } catch (e: IllegalArgumentException) {
         // Recusa de regra (pendente ou tolerância): a mensagem já é para o usuário e nada foi gravado.
         Timber.w("evento=conciliacao_aplicar_recusada motivo=%s", e.message)

@@ -217,4 +217,22 @@ class ConciliarExcedenteUseCaseTest {
         useCase.aplicar(previa).getOrThrow()
         assertEquals(1, repo.ajustes.ajustes.size)
     }
+
+    @Test fun previa_falha_quando_ha_movimento_de_versao_futura_no_dia() = runTest {
+        ctx.dia(dia15, 0, 100)
+        repo.datasComMovimentoDesconhecido += dia15
+        val r = useCase.previa(1L, dia15, listOf(restituir(10)))
+        assertTrue(r.isFailure)
+        assertTrue(r.exceptionOrNull()!!.message!!.contains("atualize o app antes de conciliar"))
+    }
+
+    @Test fun aplicar_falha_sem_gravar_quando_ha_movimento_de_versao_futura_no_dia() = runTest {
+        ctx.dia(dia15, 0, 100)
+        val previa = useCase.previa(1L, dia15, listOf(restituir(10))).getOrThrow()
+        repo.datasComMovimentoDesconhecido += dia15
+        val r = useCase.aplicar(previa)
+        assertTrue(r.isFailure)
+        assertTrue(r.exceptionOrNull()!!.message!!.contains("atualize o app antes de conciliar"))
+        assertTrue(repo.movimentos.isEmpty() && repo.ajustes.ajustes.isEmpty())
+    }
 }

@@ -205,6 +205,9 @@ internal class HomeViewModelFixture(
             feriadoRepository = feriadoRepository,
             ajusteSaldoRepository = ajusteSaldoRepository,
             registrarAjusteSaldoUseCase = registrarAjusteSaldoUseCase,
+            verificarAjusteEditavelUseCase = br.com.tlmacedo.meuponto.domain.usecase.ajuste.VerificarAjusteEditavelUseCase(
+                io.mockk.mockk(relaxed = true)
+            ),
             salvarImagemAusenciaUseCase = salvarImagemAusenciaUseCase,
             cloudSyncQueueDao = cloudSyncQueueDao,
             validarIntegridadeDiaUseCase = validarIntegridadeDiaUseCase,

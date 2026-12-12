@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.ExcluirAjusteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.ListarAjustesUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ajuste.VerificarAjusteEditavelUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -31,6 +32,7 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
     private val listarAjustesUseCase: ListarAjustesUseCase,
     private val registrarAjusteUseCase: RegistrarAjusteSaldoUseCase,
     private val excluirAjusteUseCase: ExcluirAjusteUseCase,
+    private val verificarAjusteEditavel: VerificarAjusteEditavelUseCase,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
 ) : ViewModel() {
 
@@ -138,6 +140,11 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
 
             val ajusteEmEdicao = state.ajusteEmEdicao
             if (ajusteEmEdicao != null) {
+                val bloqueio = verificarAjusteEditavel(ajusteEmEdicao).exceptionOrNull()
+                if (bloqueio != null) {
+                    _uiState.update { it.copy(isSaving = false, formErro = bloqueio.message) }
+                    return@launch
+                }
                 try {
                     ajusteSaldoRepository.atualizar(
                         ajusteEmEdicao.atualizar(

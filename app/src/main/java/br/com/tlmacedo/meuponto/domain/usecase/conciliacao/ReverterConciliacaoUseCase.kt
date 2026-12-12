@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
@@ -14,6 +15,10 @@ import javax.inject.Inject
  * `revertidoEm`. Nada é apagado e o histórico permanece. Reverter de novo é idempotente (sucesso sem
  * novo ajuste). A chave do movimento revertido é renomeada (`<chave>#rev<id>`) na mesma transação, o que
  * libera a decisão para ser reaplicada e preserva a linha de histórico.
+ *
+ * Robustez: se o ajuste original do movimento já não existe, o movimento é carimbado como revertido SEM
+ * criar inverso (não há o que desfazer) e o fato é registrado em log (esperado × recebido). Movimento
+ * criado por versão futura do app falha com mensagem específica em vez de "não encontrado".
  */
 class ReverterConciliacaoUseCase @Inject constructor(
     private val repository: ConciliacaoRepository,
@@ -33,7 +38,14 @@ class ReverterConciliacaoUseCase @Inject constructor(
                 else -> {
                     val original = movimento.ajusteSaldoId?.let { ajusteSaldoRepository.buscarPorId(it) }
                     if (movimento.ajusteSaldoId != null && original == null) {
-                        Result.failure(IllegalStateException("O ajuste de saldo deste movimento não foi encontrado."))
+                        // Ajuste original já não existe: não há o que inverter e travar a reversão para sempre
+                        // deixaria o movimento ativo consumindo o pendente. Carimba sem criar inverso.
+                        Timber.w(
+                            "evento=conciliacao_reversao_sem_ajuste movimento=%d esperado=ajuste_%d_existente recebido=ausente",
+                            movimentoId, movimento.ajusteSaldoId
+                        )
+                        repository.reverterMovimento(movimentoId, LocalDateTime.now(), null)
+                        Result.success(Unit)
                     } else {
                         val inverso = original?.let {
                             AjusteSaldo(
@@ -54,6 +66,9 @@ class ReverterConciliacaoUseCase @Inject constructor(
         }
     } catch (e: CancellationException) {
         throw e
+    } catch (e: MovimentoConciliacaoDesconhecidoException) {
+        Timber.w("evento=conciliacao_reversao_recusada movimento=%d esperado=enum_conhecido recebido=desconhecido", movimentoId)
+        Result.failure(MovimentoConciliacaoDesconhecidoException(MovimentoConciliacaoDesconhecidoException.MENSAGEM_REVERSAO))
     } catch (e: Exception) {
         Timber.e(e, "evento=conciliacao_reverter_falha movimento=%d", movimentoId)
         Result.failure(Exception("Não foi possível reverter a conciliação.", e))

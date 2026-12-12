@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
@@ -23,7 +24,7 @@ class FakeAjusteSaldoRepository : AjusteSaldoRepository {
     }
     override suspend fun buscarPorId(id: Long) = ajustes.firstOrNull { it.id == id }
     override suspend fun atualizar(ajuste: AjusteSaldo) = TODO()
-    override suspend fun excluir(ajuste: AjusteSaldo) = TODO()
+    override suspend fun excluir(ajuste: AjusteSaldo) { ajustes.removeAll { it.id == ajuste.id } }
     override suspend fun excluirPorId(id: Long) = TODO()
     override suspend fun buscarPorEmprego(empregoId: Long) = ajustes.filter { it.empregoId == empregoId }
     override suspend fun buscarPorData(empregoId: Long, data: LocalDate) = TODO()
@@ -42,13 +43,19 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     val extrato = mutableListOf<ExtratoOficialEvento>()
     private var proximoId = 1L
 
+    /** Datas e ids que, no banco real, têm movimento com categoria/tipo desconhecido (backup de versão futura). */
+    val datasComMovimentoDesconhecido = mutableSetOf<LocalDate>()
+    val idsDeMovimentoDesconhecido = mutableSetOf<Long>()
+
     override suspend fun inserirMovimentoIdempotente(movimento: ConciliacaoMovimento): Boolean {
         if (movimentos.any { it.chaveIdempotencia == movimento.chaveIdempotencia }) return false
         movimentos += movimento.copy(id = proximoId++)
         return true
     }
-    override suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate) =
-        movimentos.filter { it.empregoId == empregoId && it.dataReferencia == data }
+    override suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento> {
+        if (data in datasComMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
+        return movimentos.filter { it.empregoId == empregoId && it.dataReferencia == data }
+    }
     override suspend fun listarMovimentosPorPeriodo(empregoId: Long, inicio: LocalDate, fim: LocalDate) =
         movimentos.filter { it.empregoId == empregoId && it.dataReferencia in inicio..fim }
     override suspend fun somarNaoRevertidos(empregoId: Long, data: LocalDate, categoria: CategoriaHora) =
@@ -65,7 +72,12 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     }
     override suspend fun listarExtratoDoDia(empregoId: Long, data: LocalDate) =
         extrato.filter { it.empregoId == empregoId && it.data == data }
-    override suspend fun buscarMovimentoPorId(id: Long) = movimentos.firstOrNull { it.id == id }
+    override suspend fun buscarMovimentoPorId(id: Long): ConciliacaoMovimento? {
+        if (id in idsDeMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
+        return movimentos.firstOrNull { it.id == id }
+    }
+    override suspend fun existeMovimentoAtivoDoAjuste(ajusteId: Long) =
+        movimentos.any { it.ajusteSaldoId == ajusteId && it.revertidoEm == null }
 
     override suspend fun aplicarMovimento(movimento: ConciliacaoMovimento, ajuste: AjusteSaldo?): Boolean {
         if (movimentos.any { it.chaveIdempotencia == movimento.chaveIdempotencia }) return false

@@ -80,4 +80,23 @@ class ReverterConciliacaoUseCaseTest {
         val revertido = repo.movimentos.single()
         assertEquals(original.chaveIdempotencia + "#rev" + original.id, revertido.chaveIdempotencia)
     }
+
+    @Test fun ajuste_original_inexistente_carimba_sem_criar_inverso() = runTest {
+        aplicar(TipoMovimentoConciliacao.RESTITUIDO, CategoriaHora.DIURNA, 50)
+        val id = repo.movimentos.single().id
+        repo.ajustes.ajustes.clear() // ajuste original sumiu (ex.: excluído por outro caminho)
+        reverter(id, "erro").getOrThrow()
+        assertTrue(repo.ajustes.ajustes.isEmpty())
+        assertNotNull(repo.movimentos.single().revertidoEm)
+    }
+
+    @Test fun movimento_de_versao_futura_falha_com_mensagem_especifica() = runTest {
+        aplicar(TipoMovimentoConciliacao.PAGO, CategoriaHora.DIURNA, 30)
+        val id = repo.movimentos.single().id
+        repo.idsDeMovimentoDesconhecido += id
+        val r = reverter(id, "erro")
+        assertTrue(r.isFailure)
+        assertTrue(r.exceptionOrNull()!!.message!!.contains("versão mais nova"))
+        assertNull(repo.movimentos.single().revertidoEm)
+    }
 }

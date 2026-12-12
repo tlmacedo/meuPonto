@@ -19,7 +19,7 @@ class ExcluirAjusteUseCaseTest {
     @Before
     fun setup() {
         ajusteSaldoRepository = mockk(relaxed = true)
-        useCase = ExcluirAjusteUseCase(ajusteSaldoRepository)
+        useCase = ExcluirAjusteUseCase(ajusteSaldoRepository, VerificarAjusteEditavelUseCase(mockk(relaxed = true)))
     }
 
     private fun ajuste(id: Long) = AjusteSaldo(

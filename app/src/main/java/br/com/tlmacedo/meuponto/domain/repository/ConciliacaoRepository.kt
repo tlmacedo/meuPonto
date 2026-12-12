@@ -14,8 +14,12 @@ data class MovimentoParaAplicar(val movimento: ConciliacaoMovimento, val ajuste:
 interface ConciliacaoRepository {
     /** Grava o movimento; devolve false (sem alterar nada) se a chave de idempotência já existia. */
     suspend fun inserirMovimentoIdempotente(movimento: ConciliacaoMovimento): Boolean
+    /**
+     * Movimentos do dia para decidir pendente e idempotência. Estrito: se algum tiver categoria/tipo
+     * desconhecido (backup de versão futura) lança [br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException].
+     */
     suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento>
-    /** Limites inclusivos. */
+    /** Limites inclusivos. Tolerante (para UI/histórico): pula e registra movimentos com enum desconhecido. */
     suspend fun listarMovimentosPorPeriodo(empregoId: Long, inicio: LocalDate, fim: LocalDate): List<ConciliacaoMovimento>
     /** Soma de minutos dos movimentos não revertidos do dia na categoria. */
     suspend fun somarNaoRevertidos(empregoId: Long, data: LocalDate, categoria: CategoriaHora): Int
@@ -24,7 +28,11 @@ interface ConciliacaoRepository {
     suspend fun inserirExtrato(eventos: List<ExtratoOficialEvento>): List<ExtratoOficialEvento>
     suspend fun listarExtratoDoDia(empregoId: Long, data: LocalDate): List<ExtratoOficialEvento>
 
+    /** Estrito como [listarMovimentosDoDia]: movimento de versão futura lança a exceção em vez de virar "não encontrado". */
     suspend fun buscarMovimentoPorId(id: Long): ConciliacaoMovimento?
+
+    /** Há movimento de conciliação NÃO revertido que referencia este ajuste de saldo (independe dos enums). */
+    suspend fun existeMovimentoAtivoDoAjuste(ajusteId: Long): Boolean
 
     /**
      * Aplica um movimento e, se houver, o ajuste de saldo dele, de forma atômica (uma transação).

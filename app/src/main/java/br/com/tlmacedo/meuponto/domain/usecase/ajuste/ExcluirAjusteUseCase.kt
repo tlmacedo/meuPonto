@@ -5,7 +5,8 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import javax.inject.Inject
 
 class ExcluirAjusteUseCase @Inject constructor(
-    private val ajusteSaldoRepository: AjusteSaldoRepository
+    private val ajusteSaldoRepository: AjusteSaldoRepository,
+    private val verificarAjusteEditavel: VerificarAjusteEditavelUseCase
 ) {
     sealed class Resultado {
         object Sucesso : Resultado()
@@ -16,6 +17,10 @@ class ExcluirAjusteUseCase @Inject constructor(
     suspend operator fun invoke(ajusteId: Long): Resultado {
         val ajuste = ajusteSaldoRepository.buscarPorId(ajusteId)
             ?: return Resultado.NaoEncontrado(ajusteId)
+
+        verificarAjusteEditavel(ajuste).exceptionOrNull()?.let {
+            return Resultado.Erro(it.message ?: VerificarAjusteEditavelUseCase.MENSAGEM_BLOQUEIO)
+        }
 
         return try {
             ajusteSaldoRepository.excluir(ajuste)
