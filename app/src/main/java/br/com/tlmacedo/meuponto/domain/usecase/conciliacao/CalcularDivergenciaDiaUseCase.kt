@@ -1,0 +1,63 @@
+package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
+
+import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
+import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import kotlinx.coroutines.CancellationException
+import timber.log.Timber
+import java.time.LocalDate
+import javax.inject.Inject
+
+/**
+ * Divergência de um dia entre o app e o extrato oficial.
+ *
+ * - [appMin]: saldo creditado ao banco pelo app no dia (saldoDiaMinutos do resumo do dia).
+ * - [oficialMin]: créditos menos débitos do extrato oficial do dia.
+ * - [diferencaMin]: oficial − app (positivo = a empresa creditou mais que o app).
+ * - [retidoPendenteMin]: retido do dia ainda não conciliado; nunca negativo.
+ */
+data class DivergenciaDia(
+    val data: LocalDate,
+    val appMin: Int,
+    val oficialMin: Int,
+    val diferencaMin: Int,
+    val retidoPendenteMin: Int
+)
+
+/** Tipos de movimento que consomem o retido do dia. PENDENTE é só registro e TOLERANCIA_REVERTIDA só ajusta saldo. */
+internal val TIPOS_QUE_CONSOMEM_RETIDO = setOf(TipoMovimentoConciliacao.PAGO, TipoMovimentoConciliacao.RESTITUIDO)
+
+class CalcularDivergenciaDiaUseCase @Inject constructor(
+    private val repository: ConciliacaoRepository,
+    private val contexto: ContextoConciliacaoProvider
+) {
+    /**
+     * Pendente = retidoMinutos do resumo do dia − soma dos movimentos NÃO revertidos que consomem
+     * retido (PAGO e RESTITUIDO, de qualquer categoria), limitado a zero. Por isso editar um ponto
+     * antigo muda a divergência, mas nunca altera os movimentos já gravados.
+     */
+    suspend operator fun invoke(empregoId: Long, data: LocalDate): Result<DivergenciaDia> = try {
+        val resumo = contexto.resumoDoDia(empregoId, data)
+        val extrato = repository.listarExtratoDoDia(empregoId, data)
+        val oficial = extrato.sumOf { it.minutosCredito - it.minutosDebito }
+        val consumido = repository.listarMovimentosDoDia(empregoId, data)
+            .filter { it.revertidoEm == null && it.tipo in TIPOS_QUE_CONSOMEM_RETIDO }
+            .sumOf { it.minutos }
+        val divergencia = DivergenciaDia(
+            data = data,
+            appMin = resumo.saldoDiaMinutos,
+            oficialMin = oficial,
+            diferencaMin = oficial - resumo.saldoDiaMinutos,
+            retidoPendenteMin = (resumo.retidoMinutos - consumido).coerceAtLeast(0)
+        )
+        Timber.i(
+            "evento=divergencia_calculada emprego=%d data=%s esperado(oficial)=%d recebido(app)=%d diferenca=%d pendente=%d",
+            empregoId, data, oficial, resumo.saldoDiaMinutos, divergencia.diferencaMin, divergencia.retidoPendenteMin
+        )
+        Result.success(divergencia)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "evento=divergencia_falha emprego=%d data=%s", empregoId, data)
+        Result.failure(Exception("Não foi possível calcular a divergência do dia.", e))
+    }
+}

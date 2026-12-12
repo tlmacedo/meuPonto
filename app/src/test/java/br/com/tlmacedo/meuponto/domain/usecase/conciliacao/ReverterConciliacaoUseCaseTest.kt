@@ -1,0 +1,75 @@
+package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
+
+import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class ReverterConciliacaoUseCaseTest {
+    private val dia = LocalDate.of(2026, 10, 15)
+    private val repo = FakeConciliacaoRepository()
+    private val ctx = FakeContextoConciliacao()
+    private val conciliar = ConciliarExcedenteUseCase(repo, ctx)
+    private val reverter = ReverterConciliacaoUseCase(repo, repo.ajustes)
+
+    private suspend fun aplicar(tipo: TipoMovimentoConciliacao, cat: CategoriaHora, min: Int) {
+        ctx.dia(dia, 0, 200)
+        conciliar.aplicar(conciliar.previa(1L, dia, listOf(DecisaoConciliacao(cat, tipo, min, "j"))).getOrThrow()).getOrThrow()
+    }
+
+    @Test fun reverter_gera_ajuste_inverso_e_mantem_historico() = runTest {
+        aplicar(TipoMovimentoConciliacao.RESTITUIDO, CategoriaHora.DIURNA, 108)
+        val id = repo.movimentos.single().id
+        reverter(id, "lançamento errado").getOrThrow()
+        assertEquals(listOf(108, -108), repo.ajustes.ajustes.map { it.minutos })
+        assertEquals(0, repo.ajustes.ajustes.sumOf { it.minutos })
+        val m = repo.movimentos.single() // nada apagado
+        assertNotNull(m.revertidoEm)
+        assertEquals(108, m.minutos)
+    }
+
+    @Test fun reverter_tolerancia_devolve_os_minutos() = runTest {
+        aplicar(TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA, CategoriaHora.TOLERANCIA, 10)
+        reverter(repo.movimentos.single().id, "erro").getOrThrow()
+        assertEquals(listOf(-10, 10), repo.ajustes.ajustes.map { it.minutos })
+    }
+
+    @Test fun reverter_duas_vezes_e_idempotente() = runTest {
+        aplicar(TipoMovimentoConciliacao.RESTITUIDO, CategoriaHora.DIURNA, 50)
+        val id = repo.movimentos.single().id
+        reverter(id, "erro").getOrThrow()
+        assertTrue(reverter(id, "erro de novo").isSuccess)
+        assertEquals(2, repo.ajustes.ajustes.size)
+    }
+
+    @Test fun reverter_movimento_sem_ajuste_so_carimba() = runTest {
+        aplicar(TipoMovimentoConciliacao.PAGO, CategoriaHora.DIURNA, 30)
+        reverter(repo.movimentos.single().id, "erro").getOrThrow()
+        assertTrue(repo.ajustes.ajustes.isEmpty())
+        assertNotNull(repo.movimentos.single().revertidoEm)
+    }
+
+    @Test fun reverter_movimento_inexistente_falha() = runTest {
+        val r = reverter(999L, "x")
+        assertTrue(r.isFailure)
+        assertNull(repo.movimentos.firstOrNull())
+    }
+
+    @Test fun reverter_sem_justificativa_falha() = runTest {
+        aplicar(TipoMovimentoConciliacao.PAGO, CategoriaHora.DIURNA, 30)
+        assertTrue(reverter(repo.movimentos.single().id, " ").isFailure)
+    }
+
+    @Test fun movimento_revertido_libera_o_pendente() = runTest {
+        aplicar(TipoMovimentoConciliacao.PAGO, CategoriaHora.DIURNA, 200)
+        val div = CalcularDivergenciaDiaUseCase(repo, ctx)
+        assertEquals(0, div(1L, dia).getOrThrow().retidoPendenteMin)
+        reverter(repo.movimentos.single().id, "erro").getOrThrow()
+        assertEquals(200, div(1L, dia).getOrThrow().retidoPendenteMin)
+    }
+}

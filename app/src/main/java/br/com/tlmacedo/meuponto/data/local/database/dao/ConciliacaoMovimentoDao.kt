@@ -34,4 +34,10 @@ interface ConciliacaoMovimentoDao {
 
     @Query("UPDATE conciliacao_movimento SET revertidoEm = :revertidoEm WHERE id = :id")
     suspend fun carimbarRevertido(id: Long, revertidoEm: LocalDateTime)
+
+    @Query("SELECT * FROM conciliacao_movimento WHERE id = :id")
+    suspend fun buscarPorId(id: Long): ConciliacaoMovimentoEntity?
+
+    @Query("SELECT * FROM conciliacao_movimento WHERE chaveIdempotencia = :chave")
+    suspend fun buscarPorChave(chave: String): ConciliacaoMovimentoEntity?
 }

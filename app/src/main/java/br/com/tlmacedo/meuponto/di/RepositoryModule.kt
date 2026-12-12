@@ -61,6 +61,8 @@ import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.RemoteSplashRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ContextoConciliacaoProvider
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ContextoConciliacaoProviderImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -135,6 +137,9 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindJustificativaDiaRepository(impl: JustificativaDiaRepositoryImpl): JustificativaDiaRepository
+
+    @Binds
+    abstract fun bindContextoConciliacaoProvider(impl: ContextoConciliacaoProviderImpl): ContextoConciliacaoProvider
 
     @Binds
     @Singleton
