@@ -19,16 +19,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaParaConciliar
+import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
 import br.com.tlmacedo.meuponto.presentation.components.MensagemCentralComAcao
+import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveScreenPadding
 
@@ -63,6 +69,18 @@ internal fun ConciliacaoLista(
                     }
                 }
             }
+        }
+        // Erro de ação da própria lista (ex.: dia futuro): sem isto o toque pareceria não fazer nada.
+        state.mensagemErro?.let { erro ->
+            AlertaInlineCard(
+                tipo = TipoAlertaInline.BLOQUEANTE,
+                mensagem = erro,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            TextButton(
+                onClick = { onAction(ConciliacaoAction.LimparErro) },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) { Text("Dispensar aviso") }
         }
     }
 }

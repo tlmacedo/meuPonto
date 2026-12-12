@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.CalcularDivergenciaDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ConciliarExcedenteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DecisaoConciliacao
@@ -62,7 +63,7 @@ class ConciliacaoViewModel @Inject constructor(
     )
     val uiState: StateFlow<ConciliacaoUiState> = _uiState.asStateFlow()
 
-    private val _eventos = MutableSharedFlow<ConciliacaoEvent>()
+    private val _eventos = MutableSharedFlow<ConciliacaoEvent>(extraBufferCapacity = EVENTOS_EM_FILA)
     val eventos: SharedFlow<ConciliacaoEvent> = _eventos.asSharedFlow()
 
     private var empregoId: Long? = null
@@ -116,6 +117,8 @@ class ConciliacaoViewModel @Inject constructor(
     // ---------------------------------------------------------------- lista de dias
 
     private fun navegarMes(delta: Long) {
+        // Trocar de mês fecha o dia aberto: com gravação ou carga em andamento seria o mesmo que "voltar", recusado.
+        if (_uiState.value.bloqueado) return
         val novo = _uiState.value.mes.plusMonths(delta)
         // Não há conciliação de mês futuro: o "próximo" para no mês corrente.
         if (novo.isAfter(YearMonth.from(hoje))) return
@@ -145,8 +148,8 @@ class ConciliacaoViewModel @Inject constructor(
                 _uiState.update { it.copy(carregandoLista = false, dias = dias) }
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                Timber.w("evento=conciliacao_lista_falha esperado=dias recebido=%s", e.message)
-                _uiState.update { it.copy(carregandoLista = false, dias = emptyList(), erroLista = e.message ?: MSG_LISTA) }
+                Timber.w(e, "evento=conciliacao_lista_falha esperado=dias recebido=%s", e.message)
+                _uiState.update { it.copy(carregandoLista = false, dias = emptyList(), erroLista = mensagemDaListaComAcao(e)) }
             }
         }
     }
@@ -163,7 +166,7 @@ class ConciliacaoViewModel @Inject constructor(
             }
             is ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado ->
                 falhaInicial("Cadastre um emprego para conciliar o banco de horas.")
-            is ObterEmpregoAtivoUseCase.Resultado.Erro -> falhaInicial(r.mensagem)
+            is ObterEmpregoAtivoUseCase.Resultado.Erro -> falhaInicial("${r.mensagem} $ACAO_LISTA")
         }
     }
 
@@ -218,7 +221,12 @@ class ConciliacaoViewModel @Inject constructor(
             erro("Não é possível conciliar um dia futuro.")
             return
         }
-        if (empregoId == null) return
+        if (empregoId == null) {
+            // Sem emprego a lista nem deveria existir; sem este erro o dia ficaria sem carga nem explicação.
+            Timber.w("evento=conciliacao_abrir_dia_sem_emprego esperado=emprego_ativo recebido=nulo data=%s", data)
+            erro("Não foi possível abrir o dia: o emprego ativo ainda não foi carregado. Volte e toque em Tentar de novo.")
+            return
+        }
         val geracao = encerrarEscopoDia()
         _uiState.update {
             it.copy(
@@ -238,7 +246,12 @@ class ConciliacaoViewModel @Inject constructor(
      * [aposGravacao] só muda o texto: a gravação foi feita, o que falhou foi reler o dia.
      */
     private suspend fun carregarDadosDoDia(data: LocalDate, geracao: Long, aposGravacao: Boolean = false) {
-        val emprego = empregoId ?: return
+        val emprego = empregoId ?: run {
+            // Defesa: sem emprego a carga não pode seguir; zera o carregando e mostra o erro (nunca um return mudo).
+            Timber.w("evento=conciliacao_dia_sem_emprego esperado=emprego_ativo recebido=nulo data=%s", data)
+            atualizarDia(geracao) { it.copy(carregandoDia = false, divergencia = null, erroDivergencia = MSG_DIA) }
+            return
+        }
         fun falha(causa: String) =
             if (aposGravacao) "A gravação foi feita, mas não foi possível reler o dia ($causa). Volte à lista e abra o dia de novo."
             else causa
@@ -255,6 +268,7 @@ class ConciliacaoViewModel @Inject constructor(
                 }
             }.onFailure { e ->
                 if (e is CancellationException) throw e
+                Timber.w(e, "evento=conciliacao_divergencia_falha emprego=%d data=%s esperado=divergencia recebido=falha", emprego, data)
                 atualizarDia(geracao) {
                     it.copy(
                         carregandoDia = false, divergencia = null, extratoRegistrado = extrato, movimentos = movimentos,
@@ -265,6 +279,7 @@ class ConciliacaoViewModel @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: MovimentoConciliacaoDesconhecidoException) {
+            Timber.w(e, "evento=conciliacao_dia_recusado emprego=%d data=%s esperado=movimentos_conhecidos recebido=desconhecido", emprego, data)
             atualizarDia(geracao) {
                 it.copy(
                     carregandoDia = false, divergencia = null, extratoRegistrado = emptyList(), movimentos = emptyList(),
@@ -332,7 +347,7 @@ class ConciliacaoViewModel @Inject constructor(
         val s = _uiState.value
         if (s.bloqueado) return
         val sugestao = s.sugestaoDecisao ?: return
-        if (s.decisoesForm.any { it.copy(id = 0) == sugestao.copy(id = 0) }) return
+        if (s.decisoesForm.any { it.mesmaDecisaoQue(sugestao) }) return
         alterarDecisoes { it + sugestao.copy(id = proximoIdLocal++) }
     }
 
@@ -343,29 +358,15 @@ class ConciliacaoViewModel @Inject constructor(
 
     private fun descartarPrevia() = invalidarPrevia()
 
-    /** Converte as linhas digitadas em decisões de domínio; a validação do domínio vira mensagem. */
-    private fun montarDecisoes(formularios: List<DecisaoForm>): List<DecisaoConciliacao>? {
-        val decisoes = mutableListOf<DecisaoConciliacao>()
-        formularios.forEachIndexed { i, f ->
-            val n = i + 1
-            val minutos = TextoMinutos.analisar(f.minutos)
-            if (minutos == null) {
-                erro("Decisão $n: informe os minutos no formato HH:mm.")
-                return null
+    /** Converte as linhas digitadas em decisões de domínio; a recusa vira mensagem e devolve nulo. */
+    private fun montarDecisoes(formularios: List<DecisaoForm>): List<DecisaoConciliacao>? =
+        when (val c = converterDecisoes(formularios)) {
+            is ConversaoDecisoes.Invalida -> {
+                erro(c.mensagem)
+                null
             }
-            try {
-                decisoes += DecisaoConciliacao(
-                    categoria = f.categoria, tipo = f.tipo, minutos = minutos,
-                    justificativa = f.justificativa.trim(), competencia = f.competencia.trim().ifBlank { null }
-                )
-            } catch (e: IllegalArgumentException) {
-                // O domínio já fala em pt-BR; só dizemos qual decisão é.
-                erro("Decisão $n: ${e.message ?: "dados inválidos."}")
-                return null
-            }
+            is ConversaoDecisoes.Valida -> c.decisoes
         }
-        return decisoes
-    }
 
     private fun gerarPrevia() {
         val emprego = empregoId ?: return
@@ -446,11 +447,15 @@ class ConciliacaoViewModel @Inject constructor(
 
     private fun reverterMovimento(movimentoId: Long, justificativa: String) {
         val data = _uiState.value.diaSelecionado ?: return
-        if (_uiState.value.bloqueado) return
+        if (_uiState.value.bloqueado) {
+            // Pedido recusado: sem aviso o usuário acharia que reverteu (o diálogo da tela segue aberto).
+            emitir("Aguarde a operação em andamento.")
+            return
+        }
         val geracao = geracaoDia
         _uiState.update { it.copy(ocupado = true, mensagemErro = null) }
         lancarNoDia {
-            reverter(movimentoId, justificativa).onSuccess {
+            reverter(movimentoId, justificativa).onSuccess { resultado ->
                 if (geracao != geracaoDia) return@onSuccess
                 // O ajuste inverso muda o banco: a prévia anterior não vale mais.
                 decisoesDaPrevia = null
@@ -458,7 +463,7 @@ class ConciliacaoViewModel @Inject constructor(
                 carregarDadosDoDia(data, geracao, aposGravacao = true)
                 if (!atualizarDia(geracao) { it.copy(ocupado = false) }) return@onSuccess
                 carregarLista()
-                emitir("Conciliação revertida.")
+                emitir(mensagemDaReversao(resultado))
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: "Não foi possível reverter a conciliação.") }
@@ -472,12 +477,15 @@ class ConciliacaoViewModel @Inject constructor(
         _uiState.update { it.copy(mensagemErro = mensagem) }
     }
 
+    /** Sem suspender: o buffer (ver [EVENTOS_EM_FILA]) guarda as mensagens enquanto a tela mostra uma por vez. */
     private fun emitir(mensagem: String) {
-        viewModelScope.launch { _eventos.emit(ConciliacaoEvent.MostrarMensagem(mensagem)) }
+        if (!_eventos.tryEmit(ConciliacaoEvent.MostrarMensagem(mensagem))) {
+            Timber.w("evento=conciliacao_mensagem_descartada esperado=fila_livre recebido=cheia mensagem=%s", mensagem)
+        }
     }
 
     private companion object {
-        const val MSG_LISTA = "Não foi possível listar os dias para conciliação."
         const val MSG_DIA = "Não foi possível carregar o dia."
+        const val EVENTOS_EM_FILA = 8
     }
 }

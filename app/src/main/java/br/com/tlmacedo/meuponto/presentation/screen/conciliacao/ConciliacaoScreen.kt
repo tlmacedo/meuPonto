@@ -93,7 +93,9 @@ internal fun ConciliacaoContent(
         DialogoReverter(
             movimento = movimento,
             onConfirmar = { justificativa ->
-                movimentoParaReverter = null
+                // Com operação em andamento o pedido é recusado (a ViewModel avisa por snackbar): o diálogo
+                // fica aberto para o usuário tentar de novo, em vez de parecer que a reversão foi feita.
+                if (!uiState.bloqueado) movimentoParaReverter = null
                 onAction(ConciliacaoAction.ReverterMovimento(movimento.id, justificativa))
             },
             onCancelar = { movimentoParaReverter = null }

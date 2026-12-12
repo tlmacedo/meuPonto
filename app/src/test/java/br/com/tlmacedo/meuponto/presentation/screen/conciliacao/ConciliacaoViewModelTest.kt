@@ -272,7 +272,7 @@ class ConciliacaoViewModelTest {
 
         val vm = criar(listar = listar)
 
-        assertEquals("Não foi possível listar os dias para conciliação.", vm.uiState.value.erroLista)
+        assertEquals("Não foi possível listar os dias para conciliação. $ACAO_LISTA", vm.uiState.value.erroLista)
         assertNull(vm.uiState.value.mensagemErro)
         assertFalse(vm.uiState.value.carregandoLista)
         assertFalse(vm.uiState.value.listaVazia)
@@ -356,7 +356,7 @@ class ConciliacaoViewModelTest {
             ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
         )
         val vm = criar()
-        assertEquals("Falha ao ler o emprego.", vm.uiState.value.erroLista)
+        assertEquals("Falha ao ler o emprego. $ACAO_LISTA", vm.uiState.value.erroLista)
 
         vm.onAction(ConciliacaoAction.Recarregar)
 

@@ -67,6 +67,7 @@ class ListarDiasParaConciliacaoUseCase @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: FalhaNoDiaException) {
+            Timber.w(e, "evento=dias_conciliacao_falha emprego=%d de=%s ate=%s esperado=dias recebido=falha_no_dia", empregoId, inicio, fim)
             Result.failure(e)
         } catch (e: Exception) {
             Timber.e(e, "evento=dias_conciliacao_falha emprego=%d de=%s ate=%s", empregoId, inicio, fim)
@@ -81,9 +82,8 @@ class ListarDiasParaConciliacaoUseCase @Inject constructor(
             val movimentos = repository.listarMovimentosDoDia(empregoId, data)
             // A mensagem da falha do cálculo já é voltada ao usuário; só acrescentamos o dia.
             val div = calcularDivergencia(empregoId, data, extrato, movimentos).getOrElse { falha ->
-                if (falha is MovimentoConciliacaoDesconhecidoException) {
-                    Timber.w("evento=dias_conciliacao_recusados esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
-                }
+                // Com a causa (Throwable) no log: a mensagem do usuário não carrega o detalhe técnico.
+                Timber.w(falha, "evento=dias_conciliacao_dia_falha esperado=divergencia recebido=falha data=%s", data)
                 throw FalhaNoDiaException("${prefixo(data)}${falha.message ?: ERRO_GENERICO}", falha)
             }
             val temMovimentos = movimentos.any { it.revertidoEm == null }
@@ -105,7 +105,7 @@ class ListarDiasParaConciliacaoUseCase @Inject constructor(
         } catch (e: FalhaNoDiaException) {
             throw e
         } catch (e: MovimentoConciliacaoDesconhecidoException) {
-            Timber.w("evento=dias_conciliacao_recusados esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
+            Timber.w(e, "evento=dias_conciliacao_recusados esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
             throw FalhaNoDiaException("${prefixo(data)}${e.message}", e)
         } catch (e: Exception) {
             // Mensagem crua de repositório/banco não vai ao usuário.

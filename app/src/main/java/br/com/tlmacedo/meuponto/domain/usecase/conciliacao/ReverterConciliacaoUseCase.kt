@@ -20,7 +20,7 @@ import javax.inject.Inject
  * realmente gravado. A chave do movimento revertido é renomeada (`<chave>#rev<id>`), liberando a decisão
  * para ser reaplicada.
  *
- * Resultados (todos `success`, exceto movimento inexistente e erros):
+ * Resultados (`success` carrega o [ResultadoReversao]; falha só para movimento inexistente e erros):
  * - revertido agora, com ou sem ajuste inverso (ajuste original ausente: carimba sem inverso, com log
  *   esperado x recebido, para não travar a reversão para sempre);
  * - "já revertido" (reversão repetida ou corrida): sucesso EXPLÍCITO, sem novo ajuste e sem log de gravação.
@@ -29,22 +29,23 @@ import javax.inject.Inject
 class ReverterConciliacaoUseCase @Inject constructor(
     private val repository: ConciliacaoRepository
 ) {
-    suspend operator fun invoke(movimentoId: Long, justificativa: String): Result<Unit> = try {
+    suspend operator fun invoke(movimentoId: Long, justificativa: String): Result<ResultadoReversao> = try {
         if (justificativa.isBlank()) {
             Result.failure(IllegalArgumentException("Informe a justificativa da reversão."))
         } else {
-            when (repository.reverterMovimento(movimentoId, LocalDateTime.now()) { montarInverso(it, justificativa) }) {
+            // O resultado é devolvido ao chamador: a tela precisa distinguir reverteu, reverteu sem ajuste e já revertido.
+            when (val r = repository.reverterMovimento(movimentoId, LocalDateTime.now()) { montarInverso(it, justificativa) }) {
                 ResultadoReversao.REVERTIDO -> {
                     Timber.i("evento=conciliacao_revertida movimento=%d esperado=reverter recebido=gravou_inverso", movimentoId)
-                    Result.success(Unit)
+                    Result.success(r)
                 }
                 ResultadoReversao.REVERTIDO_SEM_AJUSTE -> {
                     Timber.i("evento=conciliacao_revertida movimento=%d esperado=reverter recebido=sem_inverso", movimentoId)
-                    Result.success(Unit)
+                    Result.success(r)
                 }
                 ResultadoReversao.JA_REVERTIDO -> {
                     Timber.i("evento=conciliacao_ja_revertida movimento=%d esperado=nao_revertido recebido=revertido", movimentoId)
-                    Result.success(Unit)
+                    Result.success(r)
                 }
                 ResultadoReversao.NAO_ENCONTRADO ->
                     Result.failure(IllegalArgumentException("Movimento de conciliação não encontrado."))

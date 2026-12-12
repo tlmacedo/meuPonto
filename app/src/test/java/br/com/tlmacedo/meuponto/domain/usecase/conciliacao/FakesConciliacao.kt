@@ -63,12 +63,32 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     /** Se definido, listarExtratoDoDia espera aqui (cancelável), simulando a carga lenta do dia. */
     var portaoLeituraExtrato: CompletableDeferred<Unit>? = null
 
-    /** Se verdadeiro, listarMovimentosDoDia falha (simula erro de leitura depois de uma gravação). */
+    /**
+     * Se verdadeiro, a leitura PÚBLICA listarMovimentosDoDia falha (simula erro de releitura depois de uma
+     * gravação). A leitura estrita que o aplicarMovimentos faz por dentro, na transação, não é afetada.
+     */
     var falharLeituraMovimentos = false
+
+    /** Portões por data que seguram a leitura do extrato SEM poder ser cancelados (carga que não obedece ao cancelamento). */
+    val portoesExtratoPorData = mutableMapOf<LocalDate, CompletableDeferred<Unit>>()
+
+    /** Se definido, inserirExtrato espera aqui (sem poder ser cancelado). */
+    var portaoInserirExtrato: CompletableDeferred<Unit>? = null
+
+    /** Se definido, reverterMovimento espera aqui (sem poder ser cancelado). */
+    var portaoReverter: CompletableDeferred<Unit>? = null
+
+    var chamadasInserirExtrato = 0
+    var chamadasReverter = 0
 
     override suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento> {
         leiturasMovimentosDia++
         if (falharLeituraMovimentos) throw IllegalStateException("leitura falhou")
+        return leituraEstrita(empregoId, data)
+    }
+
+    // Leitura estrita (a do banco real): só recusa movimento desconhecido, sem contar como releitura da tela.
+    private fun leituraEstrita(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento> {
         if (data in datasComMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
         return movimentos.filter { it.empregoId == empregoId && it.dataReferencia == data }
     }
@@ -77,6 +97,8 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
         return movimentos.filter { it.empregoId == empregoId && it.dataReferencia in inicio..fim }
     }
     override suspend fun inserirExtrato(eventos: List<ExtratoOficialEvento>): List<ExtratoOficialEvento> {
+        chamadasInserirExtrato++
+        portaoInserirExtrato?.let { p -> withContext(NonCancellable) { p.await() } }
         val comId = eventos.map { it.copy(id = proximoId++) }
         extrato += comId
         return comId
@@ -84,6 +106,7 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     override suspend fun listarExtratoDoDia(empregoId: Long, data: LocalDate): List<ExtratoOficialEvento> {
         leiturasExtratoDia++
         portaoLeituraExtrato?.await()
+        portoesExtratoPorData[data]?.let { p -> withContext(NonCancellable) { p.await() } }
         return extrato.filter { it.empregoId == empregoId && it.data == data }
     }
     override suspend fun existeMovimentoAtivoDoAjuste(ajusteId: Long) =
@@ -95,7 +118,7 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     ): Int {
         chamadasAplicar++
         portaoAplicar?.let { p -> withContext(NonCancellable) { p.await() } }
-        val existentes = listarMovimentosDoDia(empregoId, data)
+        val existentes = leituraEstrita(empregoId, data)
         val chaves = existentes.map { it.chaveIdempotencia }.toSet()
         val novos = itens.filter { it.movimento.chaveIdempotencia !in chaves }.distinctBy { it.movimento.chaveIdempotencia }
         validar(existentes.filter { it.revertidoEm == null }, novos.map { it.movimento }) // lançar aqui equivale a desfazer a transação
@@ -108,6 +131,8 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     override suspend fun reverterMovimento(
         id: Long, revertidoEm: LocalDateTime, montarInverso: (AjusteSaldo) -> AjusteSaldo
     ): ResultadoReversao {
+        chamadasReverter++
+        portaoReverter?.let { p -> withContext(NonCancellable) { p.await() } }
         if (id in idsDeMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
         val i = movimentos.indexOfFirst { it.id == id }
         if (i < 0) return ResultadoReversao.NAO_ENCONTRADO
@@ -124,6 +149,9 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
 class FakeContextoConciliacao(var banco: Int = 0) : ContextoConciliacaoProvider {
     private val dias = mutableMapOf<LocalDate, ResumoConciliacaoDia>()
     var leiturasResumo = 0
+
+    /** Se definido, bancoAtualMinutos (chamado pela prévia) espera aqui sem poder ser cancelado. */
+    var portaoBanco: CompletableDeferred<Unit>? = null
     fun dia(data: LocalDate, saldoDiaMinutos: Int, retidoMinutos: Int) {
         dias[data] = ResumoConciliacaoDia(saldoDiaMinutos, retidoMinutos)
     }
@@ -131,7 +159,10 @@ class FakeContextoConciliacao(var banco: Int = 0) : ContextoConciliacaoProvider 
         leiturasResumo++
         return dias[data] ?: ResumoConciliacaoDia(0, 0)
     }
-    override suspend fun bancoAtualMinutos(empregoId: Long) = banco
+    override suspend fun bancoAtualMinutos(empregoId: Long): Int {
+        portaoBanco?.let { p -> withContext(NonCancellable) { p.await() } }
+        return banco
+    }
 }
 
 fun extrato(data: LocalDate, credito: Int = 0, debito: Int = 0, codigo: String = "E1", empregoId: Long = 1L) =

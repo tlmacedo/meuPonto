@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.PreviaConciliacao
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Linha editável do extrato oficial. Os campos de tempo são TEXTO no formato `HH:mm` (vazio = zero;
@@ -102,11 +103,7 @@ data class ConciliacaoUiState(
         get() {
             val div = divergencia ?: return null
             val dia = diaSelecionado ?: return null
-            if (extratoRegistrado.isEmpty()) return null
-            val jaConciliado = movimentosAtivos.any {
-                it.tipo == TipoMovimentoConciliacao.RESTITUIDO || it.tipo == TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA
-            }
-            if (jaConciliado) return null
+            if (!podeSugerir) return null
             val diferenca = div.diferencaMin
             val justificativa = "Diferença entre o extrato oficial e o app em ${dia.format(FORMATO_DIA)}"
             return when {
@@ -120,6 +117,22 @@ data class ConciliacaoUiState(
                 )
                 else -> null
             }
+        }
+
+    /**
+     * A empresa creditou mais que o app, mas não há retido pendente para restituir: não existe sugestão, e a
+     * tela explica por quê (em vez de sumir sem dizer nada). Fica ao usuário registrar uma decisão manual.
+     */
+    val semRetidoParaSugerir: Boolean
+        get() {
+            val div = divergencia ?: return false
+            return podeSugerir && div.diferencaMin > 0 && div.retidoPendenteMin == 0
+        }
+
+    // Só com extrato registrado (sem ele a diferença não significa nada) e sem restituição/tolerância ativa.
+    private val podeSugerir: Boolean
+        get() = divergencia != null && diaSelecionado != null && extratoRegistrado.isNotEmpty() && movimentosAtivos.none {
+            it.tipo == TipoMovimentoConciliacao.RESTITUIDO || it.tipo == TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA
         }
 
     companion object {
@@ -179,7 +192,8 @@ internal object TextoMinutos {
     const val TETO_EVENTO_MIN = 24 * 60
 
     /** Minutos (não negativos) em `HH:mm`. */
-    fun formatar(minutos: Int): String = "%02d:%02d".format(minutos / 60, minutos % 60)
+    // Locale.ROOT: com o idioma do aparelho em árabe/persa o formato padrão sairia com dígitos não latinos.
+    fun formatar(minutos: Int): String = String.format(Locale.ROOT, "%02d:%02d", minutos / 60, minutos % 60)
 
     fun analisar(texto: String, permitirNegativo: Boolean = false): Int? {
         val m = padrao.matchEntire(texto.trim()) ?: return null

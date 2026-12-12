@@ -138,7 +138,19 @@ private fun BlocoExtratoRegistrado(state: ConciliacaoUiState) {
 
 @Composable
 private fun BlocoSugestao(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
-    val sugestao = state.sugestaoDecisao ?: return
+    val sugestao = state.sugestaoDecisao
+    if (sugestao == null) {
+        if (state.semRetidoParaSugerir) {
+            SecaoCard("Sugestão") {
+                Text(
+                    text = "Sem retido pendente neste dia; registre decisão manual se necessário.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        return
+    }
     SecaoCard("Sugestão") {
         Text(
             text = "${rotulo(sugestao.tipo)} · ${rotulo(sugestao.categoria)} · ${sugestao.minutos.ifBlank { "00:00" }}",

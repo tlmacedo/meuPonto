@@ -17,7 +17,11 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -84,14 +88,24 @@ class ConciliacaoViewModelCorridaTest {
         assertTrue(vm.uiState.value.podeAplicar)
     }
 
+    /** Coleta os eventos (snackbar) desde já; o coletor sem replay precisa estar inscrito antes da emissão. */
+    private fun TestScope.coletarEventos(vm: ConciliacaoViewModel): MutableList<ConciliacaoEvent> {
+        val lista = mutableListOf<ConciliacaoEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.eventos.toList(lista) }
+        return lista
+    }
+
+    private fun msg(texto: String) = ConciliacaoEvent.MostrarMensagem(texto)
+
     private class TestScopeAvanco(val avancar: () -> Unit) {
         operator fun invoke() = avancar()
     }
 
     @Test
-    fun `aplicar do dia A em andamento nao toca o estado do dia B`() = runTest {
+    fun `aplicar do dia A em andamento nao toca o estado do dia B nem vaza evento`() = runTest {
         val avanco = TestScopeAvanco { advanceUntilIdle() }
         val vm = criar(); advanceUntilIdle()
+        val eventos = coletarEventos(vm)
         with(avanco) { prepararAplicacao(vm) }
         repo.portaoAplicar = CompletableDeferred()
 
@@ -115,6 +129,10 @@ class ConciliacaoViewModelCorridaTest {
         assertEquals(1, s.decisoesForm.size)
         assertNull(s.mensagemErro)
         assertTrue(s.movimentos.isEmpty())
+        // A gravação de A foi concluída no banco, mas o aviso dela não aparece diante do dia B.
+        assertEquals(1, repo.movimentos.size)
+        assertEquals(d(15), repo.movimentos.single().dataReferencia)
+        assertTrue("evento vazou para o dia B: $eventos", eventos.none { it == ConciliacaoEvent.MostrarMensagem("Conciliação aplicada.") })
     }
 
     @Test
@@ -232,5 +250,200 @@ class ConciliacaoViewModelCorridaTest {
         assertFalse(vm.uiState.value.ocupado)
         vm.onAction(ConciliacaoAction.VoltarParaLista)
         assertNull(vm.uiState.value.diaSelecionado)
+    }
+
+    // ------------------------------------------------------------------ prévia velha (a)
+
+    @Test
+    fun `editar a decisao enquanto a previa calcula nao publica a previa velha`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        vm.onAction(ConciliacaoAction.AbrirDia(d(15)))
+        advanceUntilIdle()
+        vm.onAction(ConciliacaoAction.AdicionarDecisao(DecisaoForm(minutos = "01:48", justificativa = "Folha")))
+        ctx.portaoBanco = CompletableDeferred() // a prévia fica presa no cálculo do banco
+
+        vm.onAction(ConciliacaoAction.GerarPrevia)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.ocupado)
+
+        val linha = vm.uiState.value.decisoesForm.single()
+        vm.onAction(ConciliacaoAction.EditarDecisao(linha.copy(minutos = "01:00"))) // editou durante o cálculo
+        ctx.portaoBanco!!.complete(Unit)
+        advanceUntilIdle()
+
+        val s = vm.uiState.value
+        assertFalse(s.ocupado)
+        assertNull("a prévia calculada para a decisão antiga não pode aparecer", s.previa)
+        assertFalse(s.podeAplicar)
+        assertEquals("01:00", s.decisoesForm.single().minutos)
+    }
+
+    // ------------------------------------------------------------------ carga com portão não cancelável (b)
+
+    @Test
+    fun `carga lenta do dia A que ignora o cancelamento nao toca o dia B`() = runTest {
+        val vm = criar(); advanceUntilIdle() // lista carregada antes de armar o portão
+        repo.portoesExtratoPorData[d(15)] = CompletableDeferred()
+
+        vm.onAction(ConciliacaoAction.AbrirDia(d(15)))
+        advanceUntilIdle() // A presa na leitura do extrato
+        assertTrue(vm.uiState.value.carregandoDia)
+
+        vm.onAction(ConciliacaoAction.AbrirDia(d(16)))
+        advanceUntilIdle()
+        vm.evento("7", "01:00")
+        assertFalse(vm.uiState.value.carregandoDia)
+        assertEquals(d(16), vm.uiState.value.divergencia!!.data)
+
+        repo.portoesExtratoPorData[d(15)]!!.complete(Unit) // a carga velha de A termina agora
+        advanceUntilIdle()
+
+        val s = vm.uiState.value
+        assertEquals(d(16), s.diaSelecionado)
+        assertFalse(s.carregandoDia)
+        assertEquals(d(16), s.divergencia!!.data)
+        assertNull(s.erroDivergencia)
+        assertEquals(1, s.eventosForm.size)
+    }
+
+    // ------------------------------------------------------------------ registrar e reverter x trocar de dia/mês (c)
+
+    private fun TestScope.abrirQuinzeComEventoPronto(vm: ConciliacaoViewModel) {
+        vm.onAction(ConciliacaoAction.AbrirDia(d(15)))
+        advanceUntilIdle()
+        vm.evento("1", "03:36")
+    }
+
+    @Test
+    fun `registrar do dia A em andamento seguido de AbrirDia B grava A e nao vaza evento`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        val eventos = coletarEventos(vm)
+        abrirQuinzeComEventoPronto(vm)
+        repo.portaoInserirExtrato = CompletableDeferred()
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.ocupado)
+
+        vm.onAction(ConciliacaoAction.AbrirDia(d(16)))
+        advanceUntilIdle()
+        repo.portaoInserirExtrato!!.complete(Unit)
+        advanceUntilIdle()
+
+        val s = vm.uiState.value
+        assertEquals(d(16), s.diaSelecionado)
+        assertFalse(s.ocupado)
+        assertFalse(s.carregandoDia)
+        assertEquals(d(16), s.divergencia!!.data)
+        assertTrue(s.extratoRegistrado.isEmpty())
+        assertEquals("o extrato de A foi gravado", 1, repo.extrato.size)
+        assertTrue("evento vazou para o dia B: $eventos", eventos.isEmpty())
+    }
+
+    @Test
+    fun `registrar em andamento recusa trocar de mes e conclui normalmente`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        val eventos = coletarEventos(vm)
+        abrirQuinzeComEventoPronto(vm)
+        repo.portaoInserirExtrato = CompletableDeferred()
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        advanceUntilIdle()
+
+        vm.onAction(ConciliacaoAction.MesAnterior) // fecharia o dia no meio da gravação: recusado
+        advanceUntilIdle()
+        assertEquals(YearMonth.of(2026, 10), vm.uiState.value.mes)
+        assertEquals(d(15), vm.uiState.value.diaSelecionado)
+
+        repo.portaoInserirExtrato!!.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.ocupado)
+        assertEquals(listOf(msg("Extrato registrado (1 evento(s))."), ), eventos)
+        assertNotNull(vm.uiState.value.divergencia)
+    }
+
+    @Test
+    fun `clique duplo em Registrar grava uma vez so`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        abrirQuinzeComEventoPronto(vm)
+        repo.portaoInserirExtrato = CompletableDeferred()
+
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        vm.onAction(ConciliacaoAction.RegistrarExtrato)
+        advanceUntilIdle()
+        repo.portaoInserirExtrato!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, repo.chamadasInserirExtrato)
+        assertEquals(1, repo.extrato.size)
+        assertFalse(vm.uiState.value.ocupado)
+    }
+
+    private fun TestScope.aplicadoNoQuinze(vm: ConciliacaoViewModel): Long {
+        with(TestScopeAvanco { advanceUntilIdle() }) { prepararAplicacao(vm) }
+        vm.onAction(ConciliacaoAction.Aplicar)
+        advanceUntilIdle()
+        return repo.movimentos.single().id
+    }
+
+    @Test
+    fun `reverter do dia A em andamento seguido de AbrirDia B reverte A e nao vaza evento`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        val eventos = coletarEventos(vm)
+        val id = aplicadoNoQuinze(vm)
+        eventos.clear() // o aviso de "aplicada" já foi consumido
+        repo.portaoReverter = CompletableDeferred()
+        vm.onAction(ConciliacaoAction.ReverterMovimento(id, "engano"))
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.ocupado)
+
+        vm.onAction(ConciliacaoAction.AbrirDia(d(16)))
+        advanceUntilIdle()
+        repo.portaoReverter!!.complete(Unit)
+        advanceUntilIdle()
+
+        val s = vm.uiState.value
+        assertEquals(d(16), s.diaSelecionado)
+        assertFalse(s.ocupado)
+        assertEquals(d(16), s.divergencia!!.data)
+        assertNotNull("a reversão de A foi gravada", repo.movimentos.single().revertidoEm)
+        assertTrue("evento vazou para o dia B: $eventos", eventos.isEmpty())
+    }
+
+    @Test
+    fun `reverter em andamento recusa trocar de mes`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        val id = aplicadoNoQuinze(vm)
+        repo.portaoReverter = CompletableDeferred()
+        vm.onAction(ConciliacaoAction.ReverterMovimento(id, "engano"))
+        advanceUntilIdle()
+
+        vm.onAction(ConciliacaoAction.MesAnterior)
+        advanceUntilIdle()
+        assertEquals(YearMonth.of(2026, 10), vm.uiState.value.mes)
+        assertEquals(d(15), vm.uiState.value.diaSelecionado)
+
+        repo.portaoReverter!!.complete(Unit)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.ocupado)
+        assertTrue(vm.uiState.value.movimentosAtivos.isEmpty())
+    }
+
+    @Test
+    fun `clique duplo em Reverter chama o repositorio uma vez e avisa que aguarde`() = runTest {
+        val vm = criar(); advanceUntilIdle()
+        val id = aplicadoNoQuinze(vm)
+        val eventos = coletarEventos(vm)
+        repo.portaoReverter = CompletableDeferred()
+
+        vm.onAction(ConciliacaoAction.ReverterMovimento(id, "engano"))
+        vm.onAction(ConciliacaoAction.ReverterMovimento(id, "engano"))
+        advanceUntilIdle()
+        repo.portaoReverter!!.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(1, repo.chamadasReverter)
+        assertEquals(
+            listOf(msg("Aguarde a operação em andamento."), msg("Conciliação revertida.")),
+            eventos
+        )
     }
 }
