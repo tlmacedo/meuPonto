@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoEmpregoRepositoryImp
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoFeriasRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.ConfiguracaoNotificacaoEmpregoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.DocumentoFeriasRepositoryImpl
+import br.com.tlmacedo.meuponto.data.repository.ConciliacaoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.JustificativaDiaRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.PeriodoAquisitivoRepositoryImpl
 import br.com.tlmacedo.meuponto.data.repository.DropboxBackupRepositoryImpl
@@ -36,6 +37,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
+import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
@@ -59,6 +61,8 @@ import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.RemoteSplashRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ContextoConciliacaoProvider
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ContextoConciliacaoProviderImpl
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -133,6 +137,13 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindJustificativaDiaRepository(impl: JustificativaDiaRepositoryImpl): JustificativaDiaRepository
+
+    @Binds
+    abstract fun bindContextoConciliacaoProvider(impl: ContextoConciliacaoProviderImpl): ContextoConciliacaoProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindConciliacaoRepository(impl: ConciliacaoRepositoryImpl): ConciliacaoRepository
 
     @Binds
     @Singleton

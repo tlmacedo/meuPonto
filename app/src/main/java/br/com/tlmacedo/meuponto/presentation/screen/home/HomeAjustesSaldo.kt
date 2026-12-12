@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ajuste.VerificarAjusteEditavelUseCase
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,6 +29,7 @@ internal class HomeAjustesSaldo(
     private val uiState: StateFlow<HomeUiState>,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
     private val registrarAjusteSaldoUseCase: RegistrarAjusteSaldoUseCase,
+    private val verificarAjusteEditavel: VerificarAjusteEditavelUseCase,
     private val carregarBancoHoras: () -> Unit
 ) {
     internal fun observarAjustesSaldoDoDia() {
@@ -57,6 +59,7 @@ internal class HomeAjustesSaldo(
         minutos: Int
     ) {
         viewModelScope.launch {
+            if (bloqueado(ajuste)) return@launch
             val sinal = if (ajuste.minutos < 0) -1 else 1
             val totalMinutos = (horas * 60 + minutos) * sinal
 
@@ -76,11 +79,20 @@ internal class HomeAjustesSaldo(
         ajuste: br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
     ) {
         viewModelScope.launch {
+            if (bloqueado(ajuste)) return@launch
             ajusteSaldoRepository.excluirPorId(ajuste.id)
 
             recarregarAjustesSaldoDoDiaAtual()
             carregarBancoHoras()
         }
+    }
+
+    /** Ajuste de conciliação ativo não pode ser editado nem excluído aqui: avisa o usuário e devolve true. */
+    private suspend fun bloqueado(ajuste: br.com.tlmacedo.meuponto.domain.model.AjusteSaldo): Boolean {
+        // motivoDoBloqueio já trata exceção como bloqueio (mensagem pt-BR + Timber.e), nunca como liberação.
+        val motivo = verificarAjusteEditavel.motivoDoBloqueio(ajuste) ?: return false
+        _uiEvent.emit(HomeUiEvent.MostrarErro(motivo))
+        return true
     }
 
     internal suspend fun recarregarAjustesSaldoDoDiaAtual() {

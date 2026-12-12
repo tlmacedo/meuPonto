@@ -11,6 +11,8 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.ConfiguracaoFeriasEnt
 import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.HistoricoCargoEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.ConciliacaoMovimentoEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.ExtratoOficialEventoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.JustificativaDiaEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.PontoEntity
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
@@ -134,6 +136,37 @@ class ImpressaoDigitalEntidadesReaisTest {
         assertNotEquals(incluida, editada)
         assertNotEquals(editada, desfeita)
         assertEquals(vazio, desfeita)
+    }
+
+    @Test
+    fun `extrato oficial e movimento de conciliacao mudam a impressao`() = runBlocking {
+        val emp = novoEmprego()
+        val dia = LocalDate.of(2026, 10, 5)
+        val t = LocalDateTime.of(2026, 10, 18, 9, 0)
+        val vazio = calculadora.calcular()
+        room.extratoOficialEventoDao().inserirTodos(
+            listOf(
+                ExtratoOficialEventoEntity(
+                    empregoId = emp, data = dia, codigoEvento = "001", descricao = "HE", minutosCredito = 30,
+                    minutosDebito = 0, saldoOficialMin = null, statusOficial = "OK", criadoEm = t
+                )
+            )
+        )
+        val comExtrato = calculadora.calcular()
+        val id = room.conciliacaoMovimentoDao().inserir(
+            ConciliacaoMovimentoEntity(
+                empregoId = emp, dataReferencia = dia, categoria = "DIURNA", tipo = "PAGO", minutos = 30,
+                chaveIdempotencia = "k1", extratoEventoId = null, competencia = null, justificativa = "x",
+                ajusteSaldoId = null, criadoEm = t, revertidoEm = null
+            )
+        )
+        val comMovimento = calculadora.calcular()
+        room.conciliacaoMovimentoDao().carimbarRevertidoLiberandoChave(id, t.plusHours(1))
+        val revertido = calculadora.calcular()
+
+        assertNotEquals(vazio, comExtrato)
+        assertNotEquals(comExtrato, comMovimento)
+        assertNotEquals(comMovimento, revertido)
     }
 
     @Test

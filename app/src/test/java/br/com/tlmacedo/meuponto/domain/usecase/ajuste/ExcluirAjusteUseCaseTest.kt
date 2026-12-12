@@ -6,6 +6,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -19,7 +20,7 @@ class ExcluirAjusteUseCaseTest {
     @Before
     fun setup() {
         ajusteSaldoRepository = mockk(relaxed = true)
-        useCase = ExcluirAjusteUseCase(ajusteSaldoRepository)
+        useCase = ExcluirAjusteUseCase(ajusteSaldoRepository, VerificarAjusteEditavelUseCase(mockk(relaxed = true)))
     }
 
     private fun ajuste(id: Long) = AjusteSaldo(
@@ -63,6 +64,10 @@ class ExcluirAjusteUseCaseTest {
 
         val resultado = useCase(1L)
         assertTrue(resultado is ExcluirAjusteUseCase.Resultado.Erro)
-        assertTrue((resultado as ExcluirAjusteUseCase.Resultado.Erro).mensagem.contains("Erro ao excluir"))
+        // Mensagem fixa em pt-BR, sem vazar o detalhe interno da exceção ("DB error").
+        assertEquals(
+            ExcluirAjusteUseCase.Resultado.Erro(ExcluirAjusteUseCase.MENSAGEM_FALHA),
+            resultado
+        )
     }
 }

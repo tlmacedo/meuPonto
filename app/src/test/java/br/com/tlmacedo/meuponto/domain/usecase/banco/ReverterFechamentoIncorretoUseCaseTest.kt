@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.banco
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
+import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoFechamento
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
@@ -144,6 +145,20 @@ class ReverterFechamentoIncorretoUseCaseTest {
         saldoAnteriorMinutos = 120,
         tipo = TipoFechamento.BANCO_HORAS
     )
+
+    @Test
+    fun `nunca exclui ajuste de conciliacao mesmo que a justificativa pareca zeramento`() = runTest {
+        val conciliacao = criarAjuste(justificativa = "Zeramento de ciclo digitado pelo usuario")
+            .copy(id = 5L, tipo = TipoAjusteSaldo.CONCILIACAO_EXCEDENTE)
+        coEvery { fechamentoRepository.buscarFechamentosBancoHoras(empregoId) } returns emptyList()
+        coEvery { ajusteSaldoRepository.buscarPorEmprego(empregoId) } returns listOf(conciliacao)
+        coEvery { versaoJornadaRepository.buscarVigente(empregoId) } returns null
+
+        val resultado = useCase(empregoId, dataInicioCicloCorreta)
+
+        assertEquals(ReverterFechamentoIncorretoUseCase.Resultado.Sucesso(0, 0), resultado)
+        coVerify(exactly = 0) { ajusteSaldoRepository.excluir(any()) }
+    }
 
     private fun criarAjuste(justificativa: String): AjusteSaldo = AjusteSaldo(
         id = 1L,
