@@ -32,6 +32,9 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.saldo.ClassificarHorasDiaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.saldo.ParametrosClassificacao
+import br.com.tlmacedo.meuponto.domain.usecase.saldo.TrechoTrabalhado
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -63,7 +66,16 @@ data class ResumoDiaCompleto(
      */
     val jornadaConsideradaMinutosCalculada: Int? = null,
     val tempoAbonadoMinutosCalculado: Int = 0,
-    val saldoDiaMinutosCalculado: Int? = null
+    val saldoDiaMinutosCalculado: Int? = null,
+
+    /**
+     * Teto diário (CHM-20261130-3F748AF8, C-07): trabalhado que entra no saldo/banco,
+     * já limitado por ClassificarHorasDiaUseCase; null = sem teto (usa o bruto).
+     */
+    val horasTrabalhadasParaSaldoMinutosCalculado: Int? = null,
+    val retidoMinutosCalculado: Int = 0,
+    /** Teto diário vigente quando a regra está ativa; null quando desligada. */
+    val limiteParaSaldoMinutos: Int? = null
 ) {
     val intervalos: List<IntervaloPonto>
         get() = pontos.toIntervalosPonto(
@@ -99,6 +111,14 @@ data class ResumoDiaCompleto(
 
     val horasTrabalhadasMinutos: Int
         get() = intervalos.sumOf { it.duracaoTurnoMinutos }
+
+    /** Trabalhado que compõe saldo/banco e o card da Home (após o teto diário). */
+    val horasTrabalhadasParaSaldoMinutos: Int
+        get() = horasTrabalhadasParaSaldoMinutosCalculado ?: horasTrabalhadasMinutos
+
+    /** Minutos retidos acima do teto diário; 0 quando a regra está desligada. */
+    val retidoMinutos: Int
+        get() = retidoMinutosCalculado
 
     val horasTrabalhadas: Duration
         get() = Duration.ofMinutes(horasTrabalhadasMinutos.toLong())
@@ -319,6 +339,8 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
     private val calcularMetadataFeriasUseCase: CalcularMetadataFeriasUseCase,
     private val obterContextoJornadaDiaUseCase: ObterContextoJornadaDiaUseCase
 ) {
+    // Função pura e sem dependências: instanciada aqui para não alterar o construtor injetado.
+    private val classificarHorasDiaUseCase = ClassificarHorasDiaUseCase()
 
     suspend operator fun invoke(
         empregoId: Long,
@@ -448,19 +470,46 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
          * O excedente acima da jornada máxima diária é pago em folha pelo RH e
          * não deve compor o banco de horas — mas somente quando o usuário
          * habilitou essa regra em excedenteJornadaNaoContabilizaBanco. Quando
-         * desativado, o comportamento histórico é preservado (soma tudo).
-         * O valor bruto (não limitado) continua disponível via
-         * ResumoDiaCompleto.horasTrabalhadasMinutos, para exibição do tempo
-         * realmente trabalhado.
+         * desativado, o comportamento histórico é preservado (soma tudo, retido = 0).
+         * Ponto único do teto (CHM-20261130-3F748AF8, C-07): ClassificarHorasDiaUseCase
+         * decide o trabalhado para saldo e o retido; o modo POR_CATEGORIA é hipótese
+         * NÃO confirmada (padrão GLOBAL, idêntico ao comportamento anterior).
+         * O valor bruto continua em ResumoDiaCompleto.horasTrabalhadasMinutos.
          */
         val jornadaMaximaDiariaMinutos = contextoJornadaDia?.jornadaMaximaDiariaMinutos ?: 0
-        val minutosTrabalhados = if (
-            contextoJornadaDia?.excedenteJornadaNaoContabilizaBanco == true &&
+        val tetoAtivo = contextoJornadaDia?.excedenteJornadaNaoContabilizaBanco == true &&
             jornadaMaximaDiariaMinutos > 0
-        ) {
-            minutosTrabalhadosBruto.coerceAtMost(jornadaMaximaDiariaMinutos)
-        } else {
-            minutosTrabalhadosBruto
+        var minutosTrabalhados = minutosTrabalhadosBruto
+        var retidoMinutos = 0
+        if (tetoAtivo && contextoJornadaDia != null) {
+            val classificadas = classificarHorasDiaUseCase(
+                trechos = intervalosCalculados.map {
+                    TrechoTrabalhado(it.entradaParaCalculo, it.saidaParaCalculo)
+                },
+                p = ParametrosClassificacao(
+                    cargaMin = jornadaDoDiaMinutos,
+                    limiteDiarioMin = jornadaMaximaDiariaMinutos,
+                    modo = contextoJornadaDia.modoLimiteExcedente,
+                    noturnoInicioMin = contextoJornadaDia.noturnoInicioMin,
+                    noturnoFimMin = contextoJornadaDia.noturnoFimMin,
+                    horaNoturnaSegundos = contextoJornadaDia.horaNoturnaSegundos
+                )
+            )
+            minutosTrabalhados = classificadas.trabalhadoParaSaldoMin
+            retidoMinutos = classificadas.retidoMin
+            if (retidoMinutos > 0) {
+                Timber.d(
+                    "evento=excedente_retido data=%s esperado_sem_teto=%d bruto=%d teto=%d " +
+                        "banco=%d retido=%d modo=%s",
+                    data,
+                    minutosTrabalhadosBruto - jornadaDoDiaMinutos,
+                    minutosTrabalhadosBruto,
+                    jornadaMaximaDiariaMinutos,
+                    minutosTrabalhados - jornadaDoDiaMinutos,
+                    retidoMinutos,
+                    contextoJornadaDia.modoLimiteExcedente
+                )
+            }
         }
 
         val calculoAusenciaDia = calcularResultadoAusenciaDia(
@@ -496,7 +545,10 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             metadataFerias = metadataFerias,
             jornadaConsideradaMinutosCalculada = calculoAusenciaDia.jornadaConsideradaMinutos,
             tempoAbonadoMinutosCalculado = calculoAusenciaDia.tempoAbonadoMinutos,
-            saldoDiaMinutosCalculado = calculoAusenciaDia.saldoDiaMinutos
+            saldoDiaMinutosCalculado = calculoAusenciaDia.saldoDiaMinutos,
+            horasTrabalhadasParaSaldoMinutosCalculado = minutosTrabalhados,
+            retidoMinutosCalculado = retidoMinutos,
+            limiteParaSaldoMinutos = jornadaMaximaDiariaMinutos.takeIf { tetoAtivo }
         )
     }
 

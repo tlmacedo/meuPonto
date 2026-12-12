@@ -823,15 +823,14 @@ data class HomeUiState(
             val resumo = resumoDiaCompleto
                 ?: return horasTrabalhadasDiaVisualMinutos - resumoDia.jornadaConsideradaMinutos
 
-            // Regra:
-            // saldo do dia = horas trabalhadas - jornada do dia (+ abonos, se houver).
-            // Para hoje com turno aberto, usa o trabalhado visual calculado pelos pontos do dia.
+            // saldo do dia = trabalhado (já com o teto diário, C-07) - jornada (+ abonos); com turno aberto, projeção visual.
             return CalculoResumoVisualDiaUseCase.saldoDiaVisualMinutos(
                 temTurnoAberto = temTurnoAbertoHoje,
                 horasTrabalhadasVisualMinutos = horasTrabalhadasDiaVisualMinutos,
-                horasTrabalhadasConsolidadasMinutos = resumo.horasTrabalhadasMinutos,
+                horasTrabalhadasConsolidadasMinutos = resumo.horasTrabalhadasParaSaldoMinutos,
                 tempoAbonadoMinutos = resumo.tempoAbonadoMinutos,
-                cargaHorariaEfetivaMinutos = resumo.cargaHorariaEfetivaMinutos
+                cargaHorariaEfetivaMinutos = resumo.cargaHorariaEfetivaMinutos,
+                limiteParaSaldoMinutos = resumo.limiteParaSaldoMinutos
             )
         }
 

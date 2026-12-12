@@ -125,16 +125,27 @@ object CalculoResumoVisualDiaUseCase {
     /**
      * Saldo visual do dia: trabalhado (+ abono) − jornada efetiva do dia.
      * Com turno aberto, usa o trabalhado visual (projetado até [agora]).
+     *
+     * [limiteParaSaldoMinutos] (CHM-20261130-3F748AF8, C-07): teto diário vigente; quando
+     * informado, limita o trabalhado projetado do turno aberto, para o card coincidir com o
+     * banco. No modo POR_CATEGORIA a projeção é aproximada (usa o teto global sobre o
+     * trabalhado físico); o valor exato só existe com o dia fechado.
      */
     fun saldoDiaVisualMinutos(
         temTurnoAberto: Boolean,
         horasTrabalhadasVisualMinutos: Int,
         horasTrabalhadasConsolidadasMinutos: Int,
         tempoAbonadoMinutos: Int,
-        cargaHorariaEfetivaMinutos: Int
+        cargaHorariaEfetivaMinutos: Int,
+        limiteParaSaldoMinutos: Int? = null
     ): Int {
-        val trabalhado =
+        val trabalhadoBase =
             if (temTurnoAberto) horasTrabalhadasVisualMinutos else horasTrabalhadasConsolidadasMinutos
+        val trabalhado = if (temTurnoAberto && limiteParaSaldoMinutos != null) {
+            trabalhadoBase.coerceAtMost(limiteParaSaldoMinutos)
+        } else {
+            trabalhadoBase
+        }
         return trabalhado + tempoAbonadoMinutos - cargaHorariaEfetivaMinutos
     }
 

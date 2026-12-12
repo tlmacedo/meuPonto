@@ -222,19 +222,18 @@ class TetoDiarioRegressaoTest {
     // ── C-07 ────────────────────────────────────────────────────────────────
 
     @Test
-    fun `c07_card_da_home_diverge_do_banco_no_dia_acima_do_teto`() {
-        // ATENÇÃO: este teste documenta o comportamento ATUAL (com bug, C-07,
-        // CHM-20261130-3F748AF8). O card da Home usa o bruto sem teto e mostra
-        // +6h58 (418), enquanto o banco conta +1h48 (108) no mesmo dia.
-        // A Task 5 vai inverter a expectativa abaixo para 108.
+    fun `c07_card_da_home_igual_ao_banco_no_dia_acima_do_teto`() {
+        // C-07 (CHM-20261130-3F748AF8) corrigido pela Task 5: o card da Home passa a usar o
+        // trabalhado já limitado pelo teto (horasTrabalhadasParaSaldoMinutos), igual ao banco.
+        val banco = resumo(d15, pontos1510())
         val card = CalculoResumoVisualDiaUseCase.saldoDiaVisualMinutos(
             temTurnoAberto = false,
             horasTrabalhadasVisualMinutos = 910,
-            horasTrabalhadasConsolidadasMinutos = 910,
+            horasTrabalhadasConsolidadasMinutos = banco.horasTrabalhadasParaSaldoMinutos,
             tempoAbonadoMinutos = 0,
             cargaHorariaEfetivaMinutos = carga
         )
-        assertEquals(418, card)
-        assertEquals(108, resumo(d15, pontos1510()).saldoDiaMinutos) // banco
+        assertEquals(108, card)
+        assertEquals(108, banco.saldoDiaMinutos)
     }
 }
