@@ -477,7 +477,11 @@ class ConciliacaoViewModel @Inject constructor(
         _uiState.update { it.copy(mensagemErro = mensagem) }
     }
 
-    /** Sem suspender: o buffer (ver [EVENTOS_EM_FILA]) guarda as mensagens enquanto a tela mostra uma por vez. */
+    /**
+     * Sem suspender: o buffer (ver [EVENTOS_EM_FILA]) só segura mensagens para coletores já inscritos e
+     * mais lentos. Sem nenhum coletor (tela fora da composição) o evento é descartado; o estado da
+     * tela continua correto, só o snackbar se perde. Troque por um Channel se isso passar a importar.
+     */
     private fun emitir(mensagem: String) {
         if (!_eventos.tryEmit(ConciliacaoEvent.MostrarMensagem(mensagem))) {
             Timber.w("evento=conciliacao_mensagem_descartada esperado=fila_livre recebido=cheia mensagem=%s", mensagem)
