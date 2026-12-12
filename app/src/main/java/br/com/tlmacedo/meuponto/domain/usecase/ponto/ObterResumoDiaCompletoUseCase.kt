@@ -482,6 +482,17 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             jornadaMaximaDiariaMinutos > 0
         var minutosTrabalhados = minutosTrabalhadosBruto
         var retidoMinutos = 0
+        // A carga que vale para o saldo é a CONSIDERADA (feriado/folga = 0, ausência de jornada
+        // normal = jornada do dia), não a jornada cheia do dia: o retido e o classificador precisam
+        // da mesma carga que o saldo usa, senão o retido fica incoerente com o saldo exibido.
+        // A jornada considerada não depende do trabalhado, então o cálculo prévio com o bruto é seguro.
+        val calculoPrevio = calcularResultadoAusenciaDia(
+            jornadaDoDiaMinutos = jornadaDoDiaMinutos,
+            minutosTrabalhados = minutosTrabalhadosBruto,
+            ausencias = ausenciasAtivas,
+            temFeriado = feriadosDoDia.isNotEmpty()
+        )
+        val cargaConsideradaMinutos = calculoPrevio.jornadaConsideradaMinutos
         if (tetoAtivo && contextoJornadaDia != null) {
             // Aritmética legada EXATA do teto (min(bruto, teto)), por compatibilidade (RF14):
             // em GLOBAL o classificador nunca é chamado, para o resultado ser idêntico ao
@@ -491,7 +502,7 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             // mas só o que passa da carga pode ficar "aguardando conciliação".
             val retidoLegado = minOf(
                 minutosTrabalhadosBruto - legado,
-                maxOf(0, minutosTrabalhadosBruto - jornadaDoDiaMinutos)
+                maxOf(0, minutosTrabalhadosBruto - cargaConsideradaMinutos)
             )
             if (contextoJornadaDia.modoLimiteExcedente == ModoLimiteExcedente.POR_CATEGORIA) {
                 // Hipótese NÃO confirmada (CHM-20261130-3F748AF8). Dado corrompido (ex.: backup
@@ -502,7 +513,7 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
                             TrechoTrabalhado(it.entradaParaCalculo, it.saidaParaCalculo)
                         },
                         p = ParametrosClassificacao(
-                            cargaMin = jornadaDoDiaMinutos,
+                            cargaMin = cargaConsideradaMinutos,
                             limiteDiarioMin = jornadaMaximaDiariaMinutos,
                             modo = contextoJornadaDia.modoLimiteExcedente,
                             noturnoInicioMin = contextoJornadaDia.noturnoInicioMin,
@@ -517,7 +528,7 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
                         e,
                         "evento=classificacao_invalida_usa_legado data=%s carga=%d teto=%d " +
                             "noturnoInicio=%d noturnoFim=%d horaNoturnaSeg=%d",
-                        data, jornadaDoDiaMinutos, jornadaMaximaDiariaMinutos,
+                        data, cargaConsideradaMinutos, jornadaMaximaDiariaMinutos,
                         contextoJornadaDia.noturnoInicioMin, contextoJornadaDia.noturnoFimMin,
                         contextoJornadaDia.horaNoturnaSegundos
                     )
@@ -528,15 +539,18 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
                 minutosTrabalhados = legado
                 retidoMinutos = retidoLegado
             }
+            // Ausência que neutraliza o banco (ou débito integral) fixa o saldo sem olhar o trabalhado:
+            // nada foi retido do banco, então não há o que "aguardar conciliação".
+            if (calculoPrevio.saldoIndependeDoTrabalhado) retidoMinutos = 0
             if (retidoMinutos > 0) {
                 Timber.d(
                     "evento=excedente_retido data=%s esperado_sem_teto=%d bruto=%d teto=%d " +
                         "saldoSemAbono=%d retido=%d modo=%s",
                     data,
-                    minutosTrabalhadosBruto - jornadaDoDiaMinutos,
+                    minutosTrabalhadosBruto - cargaConsideradaMinutos,
                     minutosTrabalhadosBruto,
                     jornadaMaximaDiariaMinutos,
-                    minutosTrabalhados - jornadaDoDiaMinutos,
+                    minutosTrabalhados - cargaConsideradaMinutos,
                     retidoMinutos,
                     contextoJornadaDia.modoLimiteExcedente
                 )
@@ -682,7 +696,9 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
     private data class ResultadoCalculoAusenciaDia(
         val jornadaConsideradaMinutos: Int,
         val tempoAbonadoMinutos: Int,
-        val saldoDiaMinutos: Int
+        val saldoDiaMinutos: Int,
+        /** True quando o saldo é fixo (neutraliza banco / débito integral) e ignora o trabalhado. */
+        val saldoIndependeDoTrabalhado: Boolean = false
     )
 
     private fun calcularResultadoAusenciaDia(
@@ -747,7 +763,8 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             return ResultadoCalculoAusenciaDia(
                 jornadaConsideradaMinutos = jornadaConsiderada,
                 tempoAbonadoMinutos = 0,
-                saldoDiaMinutos = 0
+                saldoDiaMinutos = 0,
+                saldoIndependeDoTrabalhado = true
             )
         }
 
@@ -759,7 +776,8 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             return ResultadoCalculoAusenciaDia(
                 jornadaConsideradaMinutos = jornadaConsiderada,
                 tempoAbonadoMinutos = 0,
-                saldoDiaMinutos = debitoIntegral
+                saldoDiaMinutos = debitoIntegral,
+                saldoIndependeDoTrabalhado = true
             )
         }
 

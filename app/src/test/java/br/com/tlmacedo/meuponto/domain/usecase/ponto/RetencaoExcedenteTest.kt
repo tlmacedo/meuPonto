@@ -339,4 +339,67 @@ class RetencaoExcedenteTest {
             assertEquals(0, r.saldoDiaMinutos)
         }
     }
+
+    // ── A4: jornada considerada x retido ────────────────────────────────────
+
+    private val feriado = Feriado(
+        nome = "Feriado teste", tipo = br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado.NACIONAL,
+        dataEspecifica = d15
+    )
+    private val treinamento = Ausencia(
+        empregoId = 1L, tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Treinamento,
+        dataInicio = d15
+    )
+    private val abonoParcial = Ausencia(
+        empregoId = 1L, tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Abono,
+        dataInicio = d15, duracaoDeclaracaoMinutos = 120, duracaoAbonoMinutos = 120
+    )
+
+    @Test
+    fun `feriado_acima_do_teto_retem_o_excedente_do_teto_em_ambos_os_modos`() {
+        // Carga considerada 0 (feriado): saldo = trabalhado limitado ao teto; o retido é o que passa dele.
+        for (modo in ModoLimiteExcedente.entries) {
+            val r = resumoLivre(pontosSimples(), versao(true, modo, 0), feriados = listOf(feriado))
+            assertEquals(0, r.cargaHorariaEfetivaMinutos)
+            assertEquals(600, r.horasTrabalhadasParaSaldoMinutos)
+            assertEquals(100, r.retidoMinutos)
+            assertEquals(600, r.saldoDiaMinutos)
+        }
+    }
+
+    @Test
+    fun `feriado_com_teto_menor_que_a_jornada_do_dia_retem_tudo_que_passa_do_teto`() {
+        // Antes a carga cheia (492) limitava o retido a 208; com carga considerada 0 todo o
+        // excedente do teto (700 - 400 = 300) fica retido, coerente com o saldo (+400).
+        for (modo in ModoLimiteExcedente.entries) {
+            val r = resumoLivre(
+                pontosSimples(), versao(true, modo, 0, tetoDia = 400), feriados = listOf(feriado)
+            )
+            assertEquals(400, r.horasTrabalhadasParaSaldoMinutos)
+            assertEquals(300, r.retidoMinutos)
+            assertEquals(400, r.saldoDiaMinutos)
+        }
+    }
+
+    @Test
+    fun `ausencia_que_neutraliza_banco_nao_retem_nada`() {
+        // Treinamento: saldo fixo em 0; reter horas "aguardando conciliação" seria incoerente.
+        for (modo in ModoLimiteExcedente.entries) {
+            val r = resumoLivre(pontosSimples(), versao(true, modo, 0), listOf(treinamento))
+            assertEquals(0, r.saldoDiaMinutos)
+            assertEquals(0, r.retidoMinutos)
+        }
+    }
+
+    @Test
+    fun `abono_parcial_acima_do_teto_mantem_retido_e_soma_o_abono_ao_saldo`() {
+        // Abono parcial não altera a carga considerada (492): retido e saldo seguem coerentes.
+        for (modo in ModoLimiteExcedente.entries) {
+            val r = resumoLivre(pontosSimples(), versao(true, modo, 0), listOf(abonoParcial))
+            assertEquals(492, r.cargaHorariaEfetivaMinutos)
+            assertEquals(120, r.tempoAbonadoMinutos)
+            assertEquals(100, r.retidoMinutos)
+            assertEquals(228, r.saldoDiaMinutos)
+        }
+    }
 }
