@@ -52,6 +52,7 @@ import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
@@ -135,6 +136,7 @@ fun SettingsMainScreen(
     onNavigateToGraficos: () -> Unit,
     onNavigateToHorasExtras: () -> Unit = {},
     onNavigateToExplicacaoSaldo: () -> Unit = {},
+    onNavigateToConciliacao: () -> Unit = {},
     onNavigateToHistorico: () -> Unit = {},
     onNavigateToCalculadoraSalario: () -> Unit = {},
     onNavigateToComprovantes: () -> Unit,
@@ -188,6 +190,7 @@ fun SettingsMainScreen(
         onNavigateToGraficos = onNavigateToGraficos,
         onNavigateToHorasExtras = onNavigateToHorasExtras,
         onNavigateToExplicacaoSaldo = onNavigateToExplicacaoSaldo,
+        onNavigateToConciliacao = onNavigateToConciliacao,
         onNavigateToHistorico = onNavigateToHistorico,
         onNavigateToCalculadoraSalario = onNavigateToCalculadoraSalario,
         onNavigateToComprovantes = onNavigateToComprovantes,
@@ -232,6 +235,7 @@ fun SettingsMainContent(
     onNavigateToGraficos: () -> Unit,
     onNavigateToHorasExtras: () -> Unit = {},
     onNavigateToExplicacaoSaldo: () -> Unit = {},
+    onNavigateToConciliacao: () -> Unit = {},
     onNavigateToHistorico: () -> Unit = {},
     onNavigateToCalculadoraSalario: () -> Unit = {},
     onNavigateToComprovantes: () -> Unit,
@@ -277,6 +281,7 @@ fun SettingsMainContent(
         onNavigateToPendencias = onNavigateToPendencias,
         onNavigateToHorasExtras = onNavigateToHorasExtras,
         onNavigateToExplicacaoSaldo = onNavigateToExplicacaoSaldo,
+        onNavigateToConciliacao = onNavigateToConciliacao,
         onNavigateToHistorico = onNavigateToHistorico,
         onNavigateToCalculadoraSalario = onNavigateToCalculadoraSalario,
         onNavigateToAparencia = onNavigateToAparencia,
@@ -490,6 +495,12 @@ fun SettingsMainContent(
                             subtitle = "Dia a dia de como o saldo do banco de horas foi formado",
                             icon = Icons.Outlined.Info,
                             onClick = onNavigateToExplicacaoSaldo
+                        )
+                        SettingsNavigationItem(
+                            title = "Conciliação",
+                            subtitle = "Compare o app com o extrato da empresa",
+                            icon = Icons.Outlined.CompareArrows,
+                            onClick = onNavigateToConciliacao
                         )
                     }
                 }
@@ -1005,6 +1016,7 @@ private fun buildSettingsSearchResults(
     onNavigateToPendencias: () -> Unit,
     onNavigateToHorasExtras: () -> Unit,
     onNavigateToExplicacaoSaldo: () -> Unit,
+    onNavigateToConciliacao: () -> Unit,
     onNavigateToHistorico: () -> Unit,
     onNavigateToCalculadoraSalario: () -> Unit,
     onNavigateToAparencia: () -> Unit,
@@ -1254,6 +1266,16 @@ private fun buildSettingsSearchResults(
             icon = Icons.Outlined.Info,
             keywords = listOf("saldo", "banco de horas", "cálculo", "calculo", "explicação", "explicacao", "como foi calculado"),
             onClick = onNavigateToExplicacaoSaldo
+        )
+    )
+    add(
+        SettingsSearchResult(
+            title = "Conciliação",
+            subtitle = "Compare o app com o extrato da empresa",
+            group = "Relatórios",
+            icon = Icons.Outlined.CompareArrows,
+            keywords = listOf("conciliação", "conciliacao", "extrato", "oficial", "retido", "excedente", "banco de horas", "espelho", "empresa"),
+            onClick = onNavigateToConciliacao
         )
     )
     add(

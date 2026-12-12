@@ -148,6 +148,9 @@ object MeuPontoDestinations {
     const val EXPLICACAO_SALDO = "explicacao_saldo"
     const val CALCULADORA_SALARIO = "calculadora_salario"
 
+    // Banco de horas — conciliação do excedente retido com o extrato oficial
+    const val CONCILIACAO = "conciliacao"
+
     // Sobre e Ajuda
     const val SOBRE = "sobre"
     const val AJUDA = "ajuda"

@@ -1,0 +1,145 @@
+package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
+import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
+import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
+
+/** Visão do dia aberto: divergência, extrato, sugestão, decisões, prévia e movimentos já aplicados. */
+@Composable
+internal fun ConciliacaoDia(
+    state: ConciliacaoUiState,
+    onAction: (ConciliacaoAction) -> Unit,
+    onReverter: (Long) -> Unit
+) {
+    val dia = state.diaSelecionado ?: return
+    if (state.carregandoDia) {
+        LoadingIndicator()
+        return
+    }
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
+    ) {
+        Text(
+            text = tituloDia(dia),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        state.mensagemErro?.let { erro ->
+            AlertaInlineCard(
+                tipo = TipoAlertaInline.BLOQUEANTE,
+                mensagem = erro,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            TextButton(
+                onClick = { onAction(ConciliacaoAction.LimparErro) },
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) { Text("Dispensar aviso") }
+        }
+        BlocoDivergencia(state)
+        BlocoExtratoRegistrado(state)
+        FormularioExtrato(state, onAction)
+        BlocoSugestao(state, onAction)
+        FormularioDecisoes(state, onAction)
+        BlocoPrevia(state, onAction)
+        BlocoMovimentosAplicados(state, onReverter)
+    }
+}
+
+@Composable
+private fun BlocoDivergencia(state: ConciliacaoUiState) {
+    val div = state.divergencia
+    SecaoCard("App × Oficial × Diferença") {
+        if (div == null) {
+            Text(
+                text = "Registre o extrato oficial para comparar com o app.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            return@SecaoCard
+        }
+        LinhaValor("App", textoDuracao(div.appMin))
+        // Sem extrato registrado o "oficial" é zero e a diferença não significa nada.
+        if (state.extratoRegistrado.isNotEmpty()) {
+            LinhaValor("Oficial", textoDuracao(div.oficialMin))
+            LinhaValor("Diferença", textoSaldo(div.diferencaMin), destaque = true)
+        } else {
+            Text(
+                text = "Oficial: extrato ainda não informado.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        LinhaValor("Retido pendente", textoDuracao(div.retidoPendenteMin))
+    }
+}
+
+@Composable
+private fun BlocoExtratoRegistrado(state: ConciliacaoUiState) {
+    if (state.extratoRegistrado.isEmpty()) return
+    SecaoCard("Extrato já registrado") {
+        state.extratoRegistrado.forEach { evento ->
+            key(evento.id) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "${evento.codigoEvento} · ${evento.descricao}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        text = buildString {
+                            append("Crédito ${textoDuracao(evento.minutosCredito)} · Débito ${textoDuracao(evento.minutosDebito)}")
+                            evento.saldoOficialMin?.let { append(" · Saldo ${textoSaldo(it)}") }
+                            append(" · ${evento.statusOficial}")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BlocoSugestao(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
+    val sugestao = state.sugestaoDecisao ?: return
+    SecaoCard("Sugestão") {
+        Text(
+            text = "${rotulo(sugestao.tipo)} · ${rotulo(sugestao.categoria)} · ${sugestao.minutos.ifBlank { "00:00" }}",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
+        Text(
+            text = "Calculada pela diferença entre o extrato oficial e o app. A categoria é uma hipótese " +
+                "(a empresa ainda não confirmou a regra): você pode editar tudo depois de usar a sugestão.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        OutlinedButton(
+            onClick = { onAction(ConciliacaoAction.UsarSugestao) },
+            enabled = !state.ocupado,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        ) { Text("Usar sugestão") }
+    }
+}

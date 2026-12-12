@@ -1,0 +1,95 @@
+package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
+
+/**
+ * Tela de conciliação do excedente retido com o extrato oficial. Duas visões numa rota só: a lista de dias
+ * do mês e o dia aberto; o botão voltar (e o gesto) fecha o dia antes de sair da tela.
+ */
+@Composable
+fun ConciliacaoScreen(
+    onNavigateBack: () -> Unit = {},
+    viewModel: ConciliacaoViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(Unit) {
+        viewModel.eventos.collect { evento ->
+            when (evento) {
+                is ConciliacaoEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
+            }
+        }
+    }
+
+    // Com um dia aberto, voltar significa "voltar para a lista", não sair da tela.
+    BackHandler(enabled = uiState.diaSelecionado != null) {
+        viewModel.onAction(ConciliacaoAction.VoltarParaLista)
+    }
+
+    ConciliacaoContent(
+        uiState = uiState,
+        onAction = viewModel::onAction,
+        onNavigateBack = onNavigateBack,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    )
+}
+
+/** Conteúdo sem ViewModel (recebe estado e ações), usado também pelas capturas e testes de Compose. */
+@Composable
+internal fun ConciliacaoContent(
+    uiState: ConciliacaoUiState,
+    onAction: (ConciliacaoAction) -> Unit,
+    onNavigateBack: () -> Unit,
+    snackbarHost: @Composable () -> Unit = {}
+) {
+    // Movimento cuja reversão está pedindo justificativa (estado só da tela).
+    var movimentoParaReverter by remember { mutableStateOf<Long?>(null) }
+
+    TelaAdaptativa(
+        tipo = TipoConteudo.Lista,
+        topBar = {
+            MeuPontoTopBar(
+                title = "Conciliação",
+                subtitle = uiState.empregoNome?.uppercase(),
+                logo = uiState.empregoLogo,
+                showBackButton = true,
+                onBackClick = {
+                    if (uiState.diaSelecionado != null) onAction(ConciliacaoAction.VoltarParaLista) else onNavigateBack()
+                }
+            )
+        },
+        snackbarHost = snackbarHost
+    ) {
+        if (uiState.diaSelecionado == null) {
+            ConciliacaoLista(uiState, onAction)
+        } else {
+            ConciliacaoDia(uiState, onAction, onReverter = { movimentoParaReverter = it })
+        }
+    }
+
+    movimentoParaReverter?.let { id ->
+        DialogoReverter(
+            onConfirmar = { justificativa ->
+                movimentoParaReverter = null
+                onAction(ConciliacaoAction.ReverterMovimento(id, justificativa))
+            },
+            onCancelar = { movimentoParaReverter = null }
+        )
+    }
+}
