@@ -24,7 +24,7 @@ Decisão do dono neste chamado: escopo **completo** (retenção, conciliação, 
 - 15/10: jornada 08h12, teto 10h ⇒ 1h48 por categoria. 08:23–12:27 e 13:38–00:33; 12h26 diurnas − 8h12 = 4h14 extras diurnas; 22:00–00:33 = 2h33 noturnas físicas = ~2h55 convertidas (52min30s). Cada categoria passa de 1h48, então os dois limites travam em 1h48: 3h36 ao banco, 3h33 a pagar (hipótese do relatório).
 - Ajuste líquido: +01h48 − 00h10 = **+01h38** (banco 06h00 → 07h38).
 - 16/10: o débito da empresa (1h29) = 8h12 − 6h43 (horas **reais**, sem tolerância). Em 14/10 a empresa deu 2 min de tolerância com intervalo de 1h02; em 16/10 não deu 10 min com 1h10. **Hipótese a verificar (fatia 0):** o limite da empresa é 5 min (padrão `toleranciaRetornoIntervaloMinutos = 5`) e a versão do dono está com valor maior (o app tolerou 10 e 11 min).
-- A regra de limites separados por categoria é **hipótese não confirmada** (o relatório diz isso). O contracheque bater em R$ 283,56 não a confirma.
+- A regra de limites separados por categoria é **hipótese não confirmada** (o relatório diz isso). O valor estimado coincidir com o do contracheque não a confirma (os valores reais ficam só no relatório do chamado, fora do repositório).
 
 ## 3. Objetivos
 
@@ -123,7 +123,7 @@ Fatias 3 e 4 mexem em cálculo de saldo e banco: revisão com `/code-review:code
 2. `POR_CATEGORIA` com jornada 08h12 e teto 10h: 15/10 classifica 04h14 extra diurna + 02h33 noturna física (≈02h55 convertida); banco 03h36; retido 03h33; banco do dia 09h07 após conciliar.
 3. Conciliação aplica +01h48 (15/10) e −00h10 (16/10), líquido +01h38; banco em 16/10 = 07h38. Repetir a conciliação não altera nada.
 4. Pagamento parcial, restituição parcial/total, pendência mantida, reverter: cada um com teste.
-5. Hora física e convertida aparecem separadas; simulação mostra 03h33 e R$ 283,56 com o salário do relatório, rotulada "estimativa".
+5. Hora física e convertida aparecem separadas; simulação mostra 03h33 pagas e o valor estimado (com salário fictício de R$ 6.000,00, divisor 200 e 50%: R$ 159,75 de extras e R$ 17,50 de adicional noturno), rotulada "estimativa".
 6. Nenhum minuto fora de {banco, retido pendente, pago, restituído}: teste de conservação (soma = bruto − normal).
 7. Cenários adicionais: jornada abaixo da carga; entre carga e 10h; >10h diurna; >10h com noturno; virada de dia; só noturna; tolerância concedida/negada; mudança de regra com vigência futura; alteração salarial retroativa; reimportação do mesmo lançamento.
 8. Validação no aparelho com backup antes e restauração depois (regra do projeto), inclusive 360dp com fonte 2.0×.

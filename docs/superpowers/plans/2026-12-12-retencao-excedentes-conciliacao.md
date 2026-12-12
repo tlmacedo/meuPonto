@@ -263,7 +263,7 @@ Colunas em `versoes_jornada`: `divisorHoraMensal INTEGER NOT NULL DEFAULT 200`, 
 
 **Interfaces:** `suspend operator fun invoke(empregoId: Long, data: LocalDate, minutosDiurnos: Int, minutosNoturnosConvertidos: Int): Result<SimulacaoPagamento>`; `data class SimulacaoPagamento(val valorExtras: Double, val adicionalNoturno: Double, val salarioUsado: Double, val estimativa: Boolean = true)`. Sem cargo na data → `Result.failure` pedindo o salário (padrão das férias).
 
-- [ ] **Step 1:** teste `simula_15_10_com_salario_do_relatorio`: salário 10.650,24, divisor 200, 50%, 213 min (3h33) → `valorExtras ≈ 283,56` (tolerância 0,01) e `adicionalNoturno ≈ 30,99`; `sem_cargo_pede_salario`; `reajuste_retroativo_muda_so_a_simulacao`.
+- [ ] **Step 1:** teste `simula_15_10_com_salario_ficticio`: salário **fictício** 6.000,00, divisor 200, 50%, 213 min (3h33) → `valorExtras ≈ 159,75` (30 × 1,5 × 3,55 h) e, com adicional noturno de 20% sobre 175 min convertidos, `adicionalNoturno ≈ 17,50` (tolerância 0,01); `sem_cargo_pede_salario`; `reajuste_retroativo_muda_so_a_simulacao`.
 - [ ] **Step 2:** FALHA. **Step 3:** implementar (`salário ÷ divisor × (1 + adicional) × horas`; rótulo `estimativa`). **Step 4:** PASSA. **Step 5:** commit `feat(conciliacao): simulação de pagamento de horas extras`.
 - [ ] **Step 6:** UI mínima na tela de conciliação: bloco "Simulação (estimativa)" e campo para o valor do contracheque; diferença vira divergência, nunca baixa automática (teste no `ConciliacaoViewModelTest`).
 
