@@ -44,6 +44,22 @@ import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
 
+/**
+ * Resumo completo de um dia (pontos, ausências, feriado, jornada e saldo).
+ *
+ * Campos do teto diário / retenção (CHM-20261130-3F748AF8):
+ * - [horasTrabalhadasMinutos] é sempre o BRUTO (só pontos); [horasTrabalhadasParaSaldoMinutos] é o
+ *   que entra no saldo/banco depois do teto; [retidoMinutos] é o que ficou "aguardando conciliação".
+ * - A igualdade `horasTrabalhadasParaSaldoMinutos + retidoMinutos = bruto` só vale em GLOBAL com
+ *   teto >= carga considerada. Fora disso ela NÃO deve ser usada para reconstruir o bruto.
+ * - GLOBAL com teto < carga: o saldo segue a aritmética legada (min(bruto, teto), RF14) e a jornada
+ *   obrigatória perdida pelo teto não aparece em nenhum campo; o retido só conta o que passa da carga.
+ * - POR_CATEGORIA: há conversão da hora noturna reduzida, então trabalhado-para-saldo e retido são
+ *   medidos em minutos já convertidos e a relação com o bruto não vale.
+ * - Turno aberto: o turno em andamento não entra no consolidado; o retido é o do último cálculo
+ *   (turnos fechados) e pode divergir do saldo visual da Home até o turno ser fechado.
+ * - Ausência que neutraliza o banco ou debita integral zera o retido (o saldo ignora o trabalhado).
+ */
 data class ResumoDiaCompleto(
     val data: LocalDate,
     val resumoDia: ResumoDia,
