@@ -487,6 +487,12 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             // em GLOBAL o classificador nunca é chamado, para o resultado ser idêntico ao
             // anterior mesmo com teto < carga. Também é o fallback se o classificador falhar.
             val legado = minOf(minutosTrabalhadosBruto, jornadaMaximaDiariaMinutos)
+            // O retido nunca inclui jornada obrigatória: com teto < carga, o saldo segue o legado (RF14),
+            // mas só o que passa da carga pode ficar "aguardando conciliação".
+            val retidoLegado = minOf(
+                minutosTrabalhadosBruto - legado,
+                maxOf(0, minutosTrabalhadosBruto - jornadaDoDiaMinutos)
+            )
             if (contextoJornadaDia.modoLimiteExcedente == ModoLimiteExcedente.POR_CATEGORIA) {
                 // Hipótese NÃO confirmada (CHM-20261130-3F748AF8). Dado corrompido (ex.: backup
                 // importado) faz o require de ParametrosClassificacao lançar; a Home não pode quebrar.
@@ -516,11 +522,11 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
                         contextoJornadaDia.horaNoturnaSegundos
                     )
                     minutosTrabalhados = legado
-                    retidoMinutos = minutosTrabalhadosBruto - legado
+                    retidoMinutos = retidoLegado
                 }
             } else {
                 minutosTrabalhados = legado
-                retidoMinutos = minutosTrabalhadosBruto - legado
+                retidoMinutos = retidoLegado
             }
             if (retidoMinutos > 0) {
                 Timber.d(

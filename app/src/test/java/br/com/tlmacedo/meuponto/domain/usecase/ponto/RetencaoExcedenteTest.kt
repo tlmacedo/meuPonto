@@ -203,7 +203,7 @@ class RetencaoExcedenteTest {
 
     @Test
     fun `global_teto_menor_que_carga_identico_ao_antigo`() {
-        // 700 min, carga 492, teto 400 < carga: legado = min(700, 400) -> saldo -92, retido 300.
+        // 700 min, carga 492, teto 400 < carga: legado = min(700, 400) -> saldo -92; retido só o que passa da carga (208).
         val r = obter.invokeComDados(
             data = d15, pontos = pontosSimples(), ausencias = emptyList(),
             cargaHorariaBasePadrao = carga,
@@ -212,7 +212,7 @@ class RetencaoExcedenteTest {
         assertEquals(700, r.horasTrabalhadasMinutos)
         assertEquals(400, r.horasTrabalhadasParaSaldoMinutos)
         assertEquals(-92, r.saldoDiaMinutos)
-        assertEquals(300, r.retidoMinutos)
+        assertEquals(208, r.retidoMinutos)
     }
 
     @Test
