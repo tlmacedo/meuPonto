@@ -23,12 +23,12 @@ import java.time.LocalTime
 /**
  * CHM-20261130-3F748AF8 (C-07): rede de segurança do teto diário (jornada máxima).
  *
- * Congela o comportamento ATUAL, antes de o teto passar a ser decidido por
- * ClassificarHorasDiaUseCase. Com excedenteJornadaNaoContabilizaBanco ligado,
- * jornada máxima 600 e carga 492 (8h12), o dia 15/10/2026 (910 min, virada de
- * meia-noite) soma +108 no banco. O cálculo do teto vive em três lugares:
- * CalcularSaldoDiaUseCase, ObterResumoDiaCompletoUseCase e
- * CalculoResumoVisualDiaUseCase (card da Home, que ainda NÃO aplica o teto).
+ * Rede de segurança do modo GLOBAL (padrão): com excedenteJornadaNaoContabilizaBanco
+ * ligado, jornada máxima 600 e carga 492 (8h12), o dia 15/10/2026 (910 min, virada de
+ * meia-noite) soma +108 no banco. O teto é decidido em ObterResumoDiaCompletoUseCase
+ * (que alimenta banco e período) e o card da Home já usa esse mesmo trabalhado limitado
+ * (paridade card = banco coberta em RetencaoExcedenteTest). CalcularSaldoDiaUseCase, que
+ * calcula por aritmética de LocalTime, segue com o defeito C-37 congelado abaixo.
  */
 class TetoDiarioRegressaoTest {
 
@@ -217,23 +217,5 @@ class TetoDiarioRegressaoTest {
     @Test
     fun `obterResumo_flag_desligada_nao_capa`() {
         assertEquals(418, resumo(d15, pontos1510(), excedente = false).saldoDiaMinutos)
-    }
-
-    // ── C-07 ────────────────────────────────────────────────────────────────
-
-    @Test
-    fun `c07_card_da_home_igual_ao_banco_no_dia_acima_do_teto`() {
-        // C-07 (CHM-20261130-3F748AF8) corrigido pela Task 5: o card da Home passa a usar o
-        // trabalhado já limitado pelo teto (horasTrabalhadasParaSaldoMinutos), igual ao banco.
-        val banco = resumo(d15, pontos1510())
-        val card = CalculoResumoVisualDiaUseCase.saldoDiaVisualMinutos(
-            temTurnoAberto = false,
-            horasTrabalhadasVisualMinutos = 910,
-            horasTrabalhadasConsolidadasMinutos = banco.horasTrabalhadasParaSaldoMinutos,
-            tempoAbonadoMinutos = 0,
-            cargaHorariaEfetivaMinutos = carga
-        )
-        assertEquals(108, card)
-        assertEquals(108, banco.saldoDiaMinutos)
     }
 }

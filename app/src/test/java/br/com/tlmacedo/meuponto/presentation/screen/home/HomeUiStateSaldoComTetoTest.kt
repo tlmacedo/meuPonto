@@ -3,7 +3,12 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -11,6 +16,21 @@ import java.time.LocalTime
 
 /** CHM-20261130-3F748AF8 (C-07): o card da Home usa o trabalhado já limitado pelo teto diário. */
 class HomeUiStateSaldoComTetoTest {
+
+    /** Dia fixo tratado como "hoje" pelo HomeUiState (que lê LocalDate.now() direto). */
+    private val hojeFixo = LocalDate.of(2026, 10, 15)
+
+    @Before
+    fun fixarRelogio() {
+        // Sem depender do relógio real: LocalDate.now() devolve sempre [hojeFixo].
+        mockkStatic(LocalDate::class)
+        every { LocalDate.now() } returns hojeFixo
+    }
+
+    @After
+    fun liberarRelogio() {
+        unmockkStatic(LocalDate::class)
+    }
 
     private fun ponto(data: LocalDate, dataHora: LocalDateTime) = Ponto(
         empregoId = 1L, data = data, dataHora = dataHora, horaConsiderada = dataHora.toLocalTime()
@@ -43,7 +63,7 @@ class HomeUiStateSaldoComTetoTest {
 
     @Test
     fun `homeuistate_turno_aberto_hoje_aplica_o_limite`() {
-        val hoje = LocalDate.now()
+        val hoje = hojeFixo
         val pontos = listOf(
             ponto(hoje, hoje.atTime(8, 0)), ponto(hoje, hoje.atTime(12, 0)),
             ponto(hoje, hoje.atTime(13, 0))
