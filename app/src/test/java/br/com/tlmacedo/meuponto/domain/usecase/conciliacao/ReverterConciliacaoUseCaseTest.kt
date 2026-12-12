@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
+import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import kotlinx.coroutines.test.runTest
@@ -101,5 +102,19 @@ class ReverterConciliacaoUseCaseTest {
         assertTrue(r.exceptionOrNull() is MovimentoConciliacaoDesconhecidoException)
         assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_REVERSAO, r.exceptionOrNull()!!.message)
         assertNull(repo.movimentos.single().revertidoEm)
+    }
+
+    @Test fun devolve_o_resultado_da_reversao_para_a_tela_distinguir() = runTest {
+        aplicar(TipoMovimentoConciliacao.RESTITUIDO, CategoriaHora.DIURNA, 50)
+        val id = repo.movimentos.single().id
+        assertEquals(ResultadoReversao.REVERTIDO, reverter(id, "erro").getOrThrow())
+        assertEquals(ResultadoReversao.JA_REVERTIDO, reverter(id, "de novo").getOrThrow())
+    }
+
+    @Test fun devolve_revertido_sem_ajuste_quando_o_ajuste_original_nao_existe() = runTest {
+        aplicar(TipoMovimentoConciliacao.RESTITUIDO, CategoriaHora.DIURNA, 50)
+        val id = repo.movimentos.single().id
+        repo.ajustes.ajustes.clear()
+        assertEquals(ResultadoReversao.REVERTIDO_SEM_AJUSTE, reverter(id, "erro").getOrThrow())
     }
 }

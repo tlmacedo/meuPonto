@@ -9,7 +9,7 @@ components/ProximoPontoCard.kt:569
 components/RegistrarPontoModal.kt:955
 components/TimePickerDialog.kt:754
 components/input/TimeCompactField.kt:636
-navigation/MeuPontoNavHost.kt:1032
+navigation/MeuPontoNavHost.kt:1040
 screen/auditoria/AuditoriaScreen.kt:973
 screen/ausencias/form/AusenciaFormScreen.kt:1528
 screen/ausencias/form/AusenciaFormViewModel.kt:899
@@ -43,7 +43,7 @@ screen/settings/empregos/ciclos/IniciosCicloBancoScreen.kt:620
 screen/settings/empregos/configuracoes/OpcoesRegistroScreen.kt:534
 screen/settings/empregos/editar/EditarEmpregoScreen.kt:896
 screen/settings/feriados/editar/EditarFeriadoScreen.kt:993
-screen/settings/main/SettingsMainScreen.kt:2124
+screen/settings/main/SettingsMainScreen.kt:2146
 screen/settings/sobre/SobreScreen.kt:532
 screen/settings/versoes/EditarVersaoScreen.kt:924
 screen/settings/versoes/EditarVersaoViewModel.kt:841

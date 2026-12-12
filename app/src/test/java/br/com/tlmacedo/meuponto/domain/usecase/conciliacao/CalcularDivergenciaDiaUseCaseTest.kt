@@ -56,4 +56,39 @@ class CalcularDivergenciaDiaUseCaseTest {
         assertTrue(r.exceptionOrNull() is MovimentoConciliacaoDesconhecidoException)
         assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_PADRAO, r.exceptionOrNull()!!.message)
     }
+
+    // ---- sobrecarga de 4 argumentos (extrato e movimentos já lidos pelo chamador)
+
+    @Test fun sobrecarga_de_quatro_argumentos_equivale_a_de_dois_sem_ler_o_repositorio() = runTest {
+        ctx.dia(dia, saldoDiaMinutos = 108, retidoMinutos = 213)
+        repo.inserirExtrato(listOf(extrato(dia, credito = 216)))
+        conciliar.aplicar(
+            conciliar.previa(1L, dia, listOf(DecisaoConciliacao(CategoriaHora.DIURNA, TipoMovimentoConciliacao.PAGO, 60, "pago"))).getOrThrow()
+        ).getOrThrow()
+        val extratoLido = repo.listarExtratoDoDia(1L, dia)
+        val movimentosLidos = repo.listarMovimentosDoDia(1L, dia)
+        val leiturasExtrato = repo.leiturasExtratoDia
+        val leiturasMovimentos = repo.leiturasMovimentosDia
+
+        val com4 = divergencia(1L, dia, extratoLido, movimentosLidos).getOrThrow()
+
+        assertEquals("zero leituras de extrato", leiturasExtrato, repo.leiturasExtratoDia)
+        assertEquals("zero leituras de movimentos", leiturasMovimentos, repo.leiturasMovimentosDia)
+        assertEquals(divergencia(1L, dia).getOrThrow(), com4)
+        assertEquals(153, com4.retidoPendenteMin)
+    }
+
+    @Test fun sobrecarga_de_quatro_argumentos_nao_conta_movimento_revertido_no_pendente() = runTest {
+        ctx.dia(dia, 0, retidoMinutos = 100)
+        conciliar.aplicar(
+            conciliar.previa(1L, dia, listOf(DecisaoConciliacao(CategoriaHora.DIURNA, TipoMovimentoConciliacao.PAGO, 40, "pago"))).getOrThrow()
+        ).getOrThrow()
+        val id = repo.movimentos.single().id
+        assertEquals(60, divergencia(1L, dia, emptyList(), repo.listarMovimentosDoDia(1L, dia)).getOrThrow().retidoPendenteMin)
+
+        repo.reverterMovimento(id, java.time.LocalDateTime.of(2026, 12, 1, 9, 0)) { it }
+
+        val revertido = repo.listarMovimentosDoDia(1L, dia)
+        assertEquals(100, divergencia(1L, dia, emptyList(), revertido).getOrThrow().retidoPendenteMin)
+    }
 }

@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.ferias.ajustes.AjustesFerias
 import br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo.CicloFeriasScreen
 import br.com.tlmacedo.meuponto.presentation.screen.ferias.hub.FeriasHubScreen
 import br.com.tlmacedo.meuponto.presentation.screen.bancohoras.ExplicacaoSaldoScreen
+import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.calculadora.CalculadoraSalarioScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.create.ChamadoCreateScreen
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.detail.ChamadoDetailScreen
@@ -362,6 +363,9 @@ fun NavGraphBuilder.meuPontoNavGraph(
             },
             onNavigateToExplicacaoSaldo = {
                 navController.navigate(MeuPontoDestinations.EXPLICACAO_SALDO)
+            },
+            onNavigateToConciliacao = {
+                navController.navigate(MeuPontoDestinations.CONCILIACAO)
             },
             onNavigateToHistorico = {
                 navController.navigate(MeuPontoDestinations.HISTORY_BASE)
@@ -1024,6 +1028,10 @@ fun NavGraphBuilder.meuPontoNavGraph(
 
     composable(MeuPontoDestinations.EXPLICACAO_SALDO) {
         ExplicacaoSaldoScreen(onNavigateBack = { navController.popBackStack() })
+    }
+
+    composable(MeuPontoDestinations.CONCILIACAO) {
+        ConciliacaoScreen(onNavigateBack = { navController.popBackStack() })
     }
 
     composable(MeuPontoDestinations.CALCULADORA_SALARIO) {
