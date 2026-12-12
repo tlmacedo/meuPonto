@@ -66,4 +66,31 @@ class VerificarAjusteEditavelUseCaseTest {
         val inverso = repo.ajustes.ajustes.last()
         assertTrue(verificar(inverso).isSuccess)
     }
+
+    @Test fun falha_ao_consultar_o_repositorio_bloqueia_com_mensagem_e_nao_libera() = runTest {
+        val repoQuebrado = io.mockk.mockk<br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository>()
+        io.mockk.coEvery { repoQuebrado.existeMovimentoAtivoDoAjuste(any()) } throws IllegalStateException("SQL interno")
+        val guarda = VerificarAjusteEditavelUseCase(repoQuebrado)
+        val ajuste = AjusteSaldo(
+            id = 3, empregoId = 1, data = dia, minutos = 10, tipo = TipoAjusteSaldo.CONCILIACAO_EXCEDENTE, justificativa = "x"
+        )
+
+        val r = guarda(ajuste)
+
+        assertTrue(r.isFailure)
+        assertEquals(VerificarAjusteEditavelUseCase.MENSAGEM_INDISPONIVEL, r.exceptionOrNull()!!.message)
+        assertEquals(VerificarAjusteEditavelUseCase.MENSAGEM_INDISPONIVEL, guarda.motivoDoBloqueio(ajuste))
+        // Excluir também recusa, sem apagar nada.
+        val excluirComGuarda = ExcluirAjusteUseCase(repo.ajustes.also { it.ajustes += ajuste }, guarda)
+        assertEquals(
+            ExcluirAjusteUseCase.Resultado.Erro(VerificarAjusteEditavelUseCase.MENSAGEM_INDISPONIVEL),
+            excluirComGuarda(ajuste.id)
+        )
+        assertEquals(1, repo.ajustes.ajustes.size)
+    }
+
+    @Test fun motivoDoBloqueio_devolve_nulo_para_editavel_e_a_mensagem_para_bloqueado() = runTest {
+        assertEquals(null, verificar.motivoDoBloqueio(AjusteSaldo(id = 7, empregoId = 1, data = dia, minutos = 10, justificativa = "x")))
+        assertEquals(VerificarAjusteEditavelUseCase.MENSAGEM_BLOQUEIO, verificar.motivoDoBloqueio(restituir(50)))
+    }
 }

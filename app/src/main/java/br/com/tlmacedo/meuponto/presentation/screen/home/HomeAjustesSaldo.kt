@@ -89,8 +89,9 @@ internal class HomeAjustesSaldo(
 
     /** Ajuste de conciliação ativo não pode ser editado nem excluído aqui: avisa o usuário e devolve true. */
     private suspend fun bloqueado(ajuste: br.com.tlmacedo.meuponto.domain.model.AjusteSaldo): Boolean {
-        val erro = verificarAjusteEditavel(ajuste).exceptionOrNull() ?: return false
-        _uiEvent.emit(HomeUiEvent.MostrarErro(erro.message ?: VerificarAjusteEditavelUseCase.MENSAGEM_BLOQUEIO))
+        // motivoDoBloqueio já trata exceção como bloqueio (mensagem pt-BR + Timber.e), nunca como liberação.
+        val motivo = verificarAjusteEditavel.motivoDoBloqueio(ajuste) ?: return false
+        _uiEvent.emit(HomeUiEvent.MostrarErro(motivo))
         return true
     }
 

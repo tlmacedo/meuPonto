@@ -46,12 +46,16 @@ class ReverterFechamentoIncorretoUseCase @Inject constructor(
 
             // 2. Buscar todos os ajustes de zeramento (justificativa contém "Zeramento de ciclo")
             val todosAjustes = ajusteSaldoRepository.buscarPorEmprego(empregoId)
+            // Ajuste de conciliação de excedente NUNCA é zeramento: a justificativa digitada pelo usuário
+            // poderia conter "Zeramento de ciclo" e a exclusão direta deixaria o movimento de conciliação
+            // apontando para um ajuste inexistente. Eles saem do filtro (só se desfazem revertendo a conciliação).
             val ajustesZeramento = todosAjustes.filter {
-                it.tipo == TipoAjusteSaldo.ZERAR_BANCO ||
+                it.tipo != TipoAjusteSaldo.CONCILIACAO_EXCEDENTE && (
+                        it.tipo == TipoAjusteSaldo.ZERAR_BANCO ||
                         it.tipo == TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO ||
                         it.tipo == TipoAjusteSaldo.ZERAR_BANCO_MANUAL ||
                         it.justificativa.contains("Zeramento de ciclo", ignoreCase = true) ||
-                        it.justificativa.contains("Saldo transferido", ignoreCase = true)
+                        it.justificativa.contains("Saldo transferido", ignoreCase = true))
             }
             Timber.d("Ajustes de zeramento encontrados: ${ajustesZeramento.size}")
 

@@ -140,9 +140,10 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
 
             val ajusteEmEdicao = state.ajusteEmEdicao
             if (ajusteEmEdicao != null) {
-                val bloqueio = verificarAjusteEditavel(ajusteEmEdicao).exceptionOrNull()
+                // motivoDoBloqueio trata exceção como bloqueio (mensagem pt-BR + Timber.e), nunca como liberação.
+                val bloqueio = verificarAjusteEditavel.motivoDoBloqueio(ajusteEmEdicao)
                 if (bloqueio != null) {
-                    _uiState.update { it.copy(isSaving = false, formErro = bloqueio.message) }
+                    _uiState.update { it.copy(isSaving = false, formErro = bloqueio) }
                     return@launch
                 }
                 try {
