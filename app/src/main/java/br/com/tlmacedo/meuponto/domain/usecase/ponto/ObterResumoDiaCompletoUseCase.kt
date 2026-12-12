@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
 import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
+import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -32,6 +33,9 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.saldo.ClassificarHorasDiaUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.saldo.ParametrosClassificacao
+import br.com.tlmacedo.meuponto.domain.usecase.saldo.TrechoTrabalhado
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -40,6 +44,22 @@ import java.time.Duration
 import java.time.LocalDate
 import javax.inject.Inject
 
+/**
+ * Resumo completo de um dia (pontos, ausências, feriado, jornada e saldo).
+ *
+ * Campos do teto diário / retenção (CHM-20261130-3F748AF8):
+ * - [horasTrabalhadasMinutos] é sempre o BRUTO (só pontos); [horasTrabalhadasParaSaldoMinutos] é o
+ *   que entra no saldo/banco depois do teto; [retidoMinutos] é o que ficou "aguardando conciliação".
+ * - A igualdade `horasTrabalhadasParaSaldoMinutos + retidoMinutos = bruto` só vale em GLOBAL com
+ *   teto >= carga considerada. Fora disso ela NÃO deve ser usada para reconstruir o bruto.
+ * - GLOBAL com teto < carga: o saldo segue a aritmética legada (min(bruto, teto), RF14) e a jornada
+ *   obrigatória perdida pelo teto não aparece em nenhum campo; o retido só conta o que passa da carga.
+ * - POR_CATEGORIA: há conversão da hora noturna reduzida, então trabalhado-para-saldo e retido são
+ *   medidos em minutos já convertidos e a relação com o bruto não vale.
+ * - Turno aberto: o turno em andamento não entra no consolidado; o retido é o do último cálculo
+ *   (turnos fechados) e pode divergir do saldo visual da Home até o turno ser fechado.
+ * - Ausência que neutraliza o banco ou debita integral zera o retido (o saldo ignora o trabalhado).
+ */
 data class ResumoDiaCompleto(
     val data: LocalDate,
     val resumoDia: ResumoDia,
@@ -63,7 +83,16 @@ data class ResumoDiaCompleto(
      */
     val jornadaConsideradaMinutosCalculada: Int? = null,
     val tempoAbonadoMinutosCalculado: Int = 0,
-    val saldoDiaMinutosCalculado: Int? = null
+    val saldoDiaMinutosCalculado: Int? = null,
+
+    /**
+     * Teto diário (CHM-20261130-3F748AF8, C-07): trabalhado que entra no saldo/banco,
+     * já limitado por ClassificarHorasDiaUseCase; null = sem teto (usa o bruto).
+     */
+    val horasTrabalhadasParaSaldoMinutosCalculado: Int? = null,
+    val retidoMinutosCalculado: Int = 0,
+    /** Teto diário vigente quando a regra está ativa; null quando desligada. */
+    val limiteParaSaldoMinutos: Int? = null
 ) {
     val intervalos: List<IntervaloPonto>
         get() = pontos.toIntervalosPonto(
@@ -99,6 +128,14 @@ data class ResumoDiaCompleto(
 
     val horasTrabalhadasMinutos: Int
         get() = intervalos.sumOf { it.duracaoTurnoMinutos }
+
+    /** Trabalhado que compõe saldo/banco e o card da Home (após o teto diário). */
+    val horasTrabalhadasParaSaldoMinutos: Int
+        get() = horasTrabalhadasParaSaldoMinutosCalculado ?: horasTrabalhadasMinutos
+
+    /** Minutos retidos acima do teto diário; 0 quando a regra está desligada. */
+    val retidoMinutos: Int
+        get() = retidoMinutosCalculado
 
     val horasTrabalhadas: Duration
         get() = Duration.ofMinutes(horasTrabalhadasMinutos.toLong())
@@ -319,6 +356,8 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
     private val calcularMetadataFeriasUseCase: CalcularMetadataFeriasUseCase,
     private val obterContextoJornadaDiaUseCase: ObterContextoJornadaDiaUseCase
 ) {
+    // Função pura e sem dependências: instanciada aqui para não alterar o construtor injetado.
+    private val classificarHorasDiaUseCase = ClassificarHorasDiaUseCase()
 
     suspend operator fun invoke(
         empregoId: Long,
@@ -448,19 +487,90 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
          * O excedente acima da jornada máxima diária é pago em folha pelo RH e
          * não deve compor o banco de horas — mas somente quando o usuário
          * habilitou essa regra em excedenteJornadaNaoContabilizaBanco. Quando
-         * desativado, o comportamento histórico é preservado (soma tudo).
-         * O valor bruto (não limitado) continua disponível via
-         * ResumoDiaCompleto.horasTrabalhadasMinutos, para exibição do tempo
-         * realmente trabalhado.
+         * desativado, o comportamento histórico é preservado (soma tudo, retido = 0).
+         * Ponto único do teto (CHM-20261130-3F748AF8, C-07): ClassificarHorasDiaUseCase
+         * decide o trabalhado para saldo e o retido; o modo POR_CATEGORIA é hipótese
+         * NÃO confirmada (padrão GLOBAL, idêntico ao comportamento anterior).
+         * O valor bruto continua em ResumoDiaCompleto.horasTrabalhadasMinutos.
          */
         val jornadaMaximaDiariaMinutos = contextoJornadaDia?.jornadaMaximaDiariaMinutos ?: 0
-        val minutosTrabalhados = if (
-            contextoJornadaDia?.excedenteJornadaNaoContabilizaBanco == true &&
+        val tetoAtivo = contextoJornadaDia?.excedenteJornadaNaoContabilizaBanco == true &&
             jornadaMaximaDiariaMinutos > 0
-        ) {
-            minutosTrabalhadosBruto.coerceAtMost(jornadaMaximaDiariaMinutos)
-        } else {
-            minutosTrabalhadosBruto
+        var minutosTrabalhados = minutosTrabalhadosBruto
+        var retidoMinutos = 0
+        // A carga que vale para o saldo é a CONSIDERADA (feriado/folga = 0, ausência de jornada
+        // normal = jornada do dia), não a jornada cheia do dia: o retido e o classificador precisam
+        // da mesma carga que o saldo usa, senão o retido fica incoerente com o saldo exibido.
+        // A jornada considerada não depende do trabalhado, então o cálculo prévio com o bruto é seguro.
+        val calculoPrevio = calcularResultadoAusenciaDia(
+            jornadaDoDiaMinutos = jornadaDoDiaMinutos,
+            minutosTrabalhados = minutosTrabalhadosBruto,
+            ausencias = ausenciasAtivas,
+            temFeriado = feriadosDoDia.isNotEmpty()
+        )
+        val cargaConsideradaMinutos = calculoPrevio.jornadaConsideradaMinutos
+        if (tetoAtivo && contextoJornadaDia != null) {
+            // Aritmética legada EXATA do teto (min(bruto, teto)), por compatibilidade (RF14):
+            // em GLOBAL o classificador nunca é chamado, para o resultado ser idêntico ao
+            // anterior mesmo com teto < carga. Também é o fallback se o classificador falhar.
+            val legado = minOf(minutosTrabalhadosBruto, jornadaMaximaDiariaMinutos)
+            // O retido nunca inclui jornada obrigatória: com teto < carga, o saldo segue o legado (RF14),
+            // mas só o que passa da carga pode ficar "aguardando conciliação".
+            val retidoLegado = minOf(
+                minutosTrabalhadosBruto - legado,
+                maxOf(0, minutosTrabalhadosBruto - cargaConsideradaMinutos)
+            )
+            if (contextoJornadaDia.modoLimiteExcedente == ModoLimiteExcedente.POR_CATEGORIA) {
+                // Hipótese NÃO confirmada (CHM-20261130-3F748AF8). Dado corrompido (ex.: backup
+                // importado) faz o require de ParametrosClassificacao lançar; a Home não pode quebrar.
+                try {
+                    val classificadas = classificarHorasDiaUseCase(
+                        trechos = intervalosCalculados.map {
+                            TrechoTrabalhado(it.entradaParaCalculo, it.saidaParaCalculo)
+                        },
+                        p = ParametrosClassificacao(
+                            cargaMin = cargaConsideradaMinutos,
+                            limiteDiarioMin = jornadaMaximaDiariaMinutos,
+                            modo = contextoJornadaDia.modoLimiteExcedente,
+                            noturnoInicioMin = contextoJornadaDia.noturnoInicioMin,
+                            noturnoFimMin = contextoJornadaDia.noturnoFimMin,
+                            horaNoturnaSegundos = contextoJornadaDia.horaNoturnaSegundos
+                        )
+                    )
+                    minutosTrabalhados = classificadas.trabalhadoParaSaldoMin
+                    retidoMinutos = classificadas.retidoMin
+                } catch (e: IllegalArgumentException) {
+                    Timber.w(
+                        e,
+                        "evento=classificacao_invalida_usa_legado data=%s carga=%d teto=%d " +
+                            "noturnoInicio=%d noturnoFim=%d horaNoturnaSeg=%d",
+                        data, cargaConsideradaMinutos, jornadaMaximaDiariaMinutos,
+                        contextoJornadaDia.noturnoInicioMin, contextoJornadaDia.noturnoFimMin,
+                        contextoJornadaDia.horaNoturnaSegundos
+                    )
+                    minutosTrabalhados = legado
+                    retidoMinutos = retidoLegado
+                }
+            } else {
+                minutosTrabalhados = legado
+                retidoMinutos = retidoLegado
+            }
+            // Ausência que neutraliza o banco (ou débito integral) fixa o saldo sem olhar o trabalhado:
+            // nada foi retido do banco, então não há o que "aguardar conciliação".
+            if (calculoPrevio.saldoIndependeDoTrabalhado) retidoMinutos = 0
+            if (retidoMinutos > 0) {
+                Timber.d(
+                    "evento=excedente_retido data=%s esperado_sem_teto=%d bruto=%d teto=%d " +
+                        "saldoSemAbono=%d retido=%d modo=%s",
+                    data,
+                    minutosTrabalhadosBruto - cargaConsideradaMinutos,
+                    minutosTrabalhadosBruto,
+                    jornadaMaximaDiariaMinutos,
+                    minutosTrabalhados - cargaConsideradaMinutos,
+                    retidoMinutos,
+                    contextoJornadaDia.modoLimiteExcedente
+                )
+            }
         }
 
         val calculoAusenciaDia = calcularResultadoAusenciaDia(
@@ -496,7 +606,10 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             metadataFerias = metadataFerias,
             jornadaConsideradaMinutosCalculada = calculoAusenciaDia.jornadaConsideradaMinutos,
             tempoAbonadoMinutosCalculado = calculoAusenciaDia.tempoAbonadoMinutos,
-            saldoDiaMinutosCalculado = calculoAusenciaDia.saldoDiaMinutos
+            saldoDiaMinutosCalculado = calculoAusenciaDia.saldoDiaMinutos,
+            horasTrabalhadasParaSaldoMinutosCalculado = minutosTrabalhados,
+            retidoMinutosCalculado = retidoMinutos,
+            limiteParaSaldoMinutos = jornadaMaximaDiariaMinutos.takeIf { tetoAtivo }
         )
     }
 
@@ -599,7 +712,9 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
     private data class ResultadoCalculoAusenciaDia(
         val jornadaConsideradaMinutos: Int,
         val tempoAbonadoMinutos: Int,
-        val saldoDiaMinutos: Int
+        val saldoDiaMinutos: Int,
+        /** True quando o saldo é fixo (neutraliza banco / débito integral) e ignora o trabalhado. */
+        val saldoIndependeDoTrabalhado: Boolean = false
     )
 
     private fun calcularResultadoAusenciaDia(
@@ -664,7 +779,8 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             return ResultadoCalculoAusenciaDia(
                 jornadaConsideradaMinutos = jornadaConsiderada,
                 tempoAbonadoMinutos = 0,
-                saldoDiaMinutos = 0
+                saldoDiaMinutos = 0,
+                saldoIndependeDoTrabalhado = true
             )
         }
 
@@ -676,7 +792,8 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
             return ResultadoCalculoAusenciaDia(
                 jornadaConsideradaMinutos = jornadaConsiderada,
                 tempoAbonadoMinutos = 0,
-                saldoDiaMinutos = debitoIntegral
+                saldoDiaMinutos = debitoIntegral,
+                saldoIndependeDoTrabalhado = true
             )
         }
 
