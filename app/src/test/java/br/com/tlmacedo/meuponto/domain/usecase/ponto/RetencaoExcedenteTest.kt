@@ -52,12 +52,18 @@ class RetencaoExcedenteTest {
         p(d15, "08:23"), p(d15, "12:27"), p(d15, volta), p(d16, "00:33")
     )
 
-    private fun versao(excedente: Boolean, modo: ModoLimiteExcedente, tolerancia: Int) =
+    private fun versao(
+        excedente: Boolean,
+        modo: ModoLimiteExcedente,
+        tolerancia: Int,
+        tetoDia: Int = teto,
+        horaNoturnaSeg: Int = 3150
+    ) =
         VersaoJornada(
             id = 1L, empregoId = 1L, dataInicio = LocalDate.of(2026, 9, 1),
             intervaloMinimoAlmocoMinutos = 60, toleranciaRetornoIntervaloMinutos = tolerancia,
             cargaHorariaDiariaMinutos = carga, acrescimoMinutosDiasPontes = 0,
-            jornadaMaximaDiariaMinutos = teto,
+            jornadaMaximaDiariaMinutos = tetoDia, horaNoturnaSegundos = horaNoturnaSeg,
             excedenteJornadaNaoContabilizaBanco = excedente, modoLimiteExcedente = modo
         )
 
@@ -74,7 +80,7 @@ class RetencaoExcedenteTest {
         versaoJornada = v, horarioDiaSemana = horario(v),
         jornadaDoDiaMinutos = carga, acrescimoDiasPontesMinutos = 0,
         intervaloMinimoMinutos = 60, toleranciaVoltaIntervaloMinutos = v.toleranciaRetornoIntervaloMinutos,
-        turnoMaximoMinutos = 360, jornadaMaximaDiariaMinutos = teto,
+        turnoMaximoMinutos = 360, jornadaMaximaDiariaMinutos = v.jornadaMaximaDiariaMinutos,
         intervaloMinimoInterjornadaMinutos = 660,
         excedenteJornadaNaoContabilizaBanco = v.excedenteJornadaNaoContabilizaBanco,
         toleranciaAplicadaPrimeiroIntervalo = true,
@@ -189,5 +195,36 @@ class RetencaoExcedenteTest {
         val resultado = banco.calcularParaPeriodo(1L, d15, d15)
         // POR_CATEGORIA credita +216 (e não +108 do modo GLOBAL): os novos campos chegaram ao banco.
         assertEquals(216L, resultado.saldoTotal.toMinutes())
+    }
+
+    private fun pontosSimples() = listOf(
+        p(d15, "08:00"), p(d15, "12:00"), p(d15, "13:00"), p(d15, "20:40")
+    )
+
+    @Test
+    fun `global_teto_menor_que_carga_identico_ao_antigo`() {
+        // 700 min, carga 492, teto 400 < carga: legado = min(700, 400) -> saldo -92, retido 300.
+        val r = obter.invokeComDados(
+            data = d15, pontos = pontosSimples(), ausencias = emptyList(),
+            cargaHorariaBasePadrao = carga,
+            contextoJornadaDia = contexto(versao(true, ModoLimiteExcedente.GLOBAL, 0, tetoDia = 400))
+        )
+        assertEquals(700, r.horasTrabalhadasMinutos)
+        assertEquals(400, r.horasTrabalhadasParaSaldoMinutos)
+        assertEquals(-92, r.saldoDiaMinutos)
+        assertEquals(300, r.retidoMinutos)
+    }
+
+    @Test
+    fun `por_categoria_com_parametro_invalido_nao_quebra_e_usa_legado`() {
+        val r = obter.invokeComDados(
+            data = d15, pontos = pontos("13:27"), ausencias = emptyList(),
+            cargaHorariaBasePadrao = carga,
+            contextoJornadaDia = contexto(
+                versao(true, ModoLimiteExcedente.POR_CATEGORIA, 0, horaNoturnaSeg = 0)
+            )
+        )
+        assertEquals(108, r.saldoDiaMinutos)
+        assertEquals(310, r.retidoMinutos)
     }
 }

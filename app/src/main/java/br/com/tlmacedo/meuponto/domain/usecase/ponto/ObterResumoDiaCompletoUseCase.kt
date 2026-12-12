@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.mapper.toIntervalosPonto
 import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
+import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -482,25 +483,49 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         var minutosTrabalhados = minutosTrabalhadosBruto
         var retidoMinutos = 0
         if (tetoAtivo && contextoJornadaDia != null) {
-            val classificadas = classificarHorasDiaUseCase(
-                trechos = intervalosCalculados.map {
-                    TrechoTrabalhado(it.entradaParaCalculo, it.saidaParaCalculo)
-                },
-                p = ParametrosClassificacao(
-                    cargaMin = jornadaDoDiaMinutos,
-                    limiteDiarioMin = jornadaMaximaDiariaMinutos,
-                    modo = contextoJornadaDia.modoLimiteExcedente,
-                    noturnoInicioMin = contextoJornadaDia.noturnoInicioMin,
-                    noturnoFimMin = contextoJornadaDia.noturnoFimMin,
-                    horaNoturnaSegundos = contextoJornadaDia.horaNoturnaSegundos
-                )
-            )
-            minutosTrabalhados = classificadas.trabalhadoParaSaldoMin
-            retidoMinutos = classificadas.retidoMin
+            // Aritmética legada EXATA do teto (min(bruto, teto)), por compatibilidade (RF14):
+            // em GLOBAL o classificador nunca é chamado, para o resultado ser idêntico ao
+            // anterior mesmo com teto < carga. Também é o fallback se o classificador falhar.
+            val legado = minOf(minutosTrabalhadosBruto, jornadaMaximaDiariaMinutos)
+            if (contextoJornadaDia.modoLimiteExcedente == ModoLimiteExcedente.POR_CATEGORIA) {
+                // Hipótese NÃO confirmada (CHM-20261130-3F748AF8). Dado corrompido (ex.: backup
+                // importado) faz o require de ParametrosClassificacao lançar; a Home não pode quebrar.
+                try {
+                    val classificadas = classificarHorasDiaUseCase(
+                        trechos = intervalosCalculados.map {
+                            TrechoTrabalhado(it.entradaParaCalculo, it.saidaParaCalculo)
+                        },
+                        p = ParametrosClassificacao(
+                            cargaMin = jornadaDoDiaMinutos,
+                            limiteDiarioMin = jornadaMaximaDiariaMinutos,
+                            modo = contextoJornadaDia.modoLimiteExcedente,
+                            noturnoInicioMin = contextoJornadaDia.noturnoInicioMin,
+                            noturnoFimMin = contextoJornadaDia.noturnoFimMin,
+                            horaNoturnaSegundos = contextoJornadaDia.horaNoturnaSegundos
+                        )
+                    )
+                    minutosTrabalhados = classificadas.trabalhadoParaSaldoMin
+                    retidoMinutos = classificadas.retidoMin
+                } catch (e: IllegalArgumentException) {
+                    Timber.w(
+                        e,
+                        "evento=classificacao_invalida_usa_legado data=%s carga=%d teto=%d " +
+                            "noturnoInicio=%d noturnoFim=%d horaNoturnaSeg=%d",
+                        data, jornadaDoDiaMinutos, jornadaMaximaDiariaMinutos,
+                        contextoJornadaDia.noturnoInicioMin, contextoJornadaDia.noturnoFimMin,
+                        contextoJornadaDia.horaNoturnaSegundos
+                    )
+                    minutosTrabalhados = legado
+                    retidoMinutos = minutosTrabalhadosBruto - legado
+                }
+            } else {
+                minutosTrabalhados = legado
+                retidoMinutos = minutosTrabalhadosBruto - legado
+            }
             if (retidoMinutos > 0) {
                 Timber.d(
                     "evento=excedente_retido data=%s esperado_sem_teto=%d bruto=%d teto=%d " +
-                        "banco=%d retido=%d modo=%s",
+                        "saldoSemAbono=%d retido=%d modo=%s",
                     data,
                     minutosTrabalhadosBruto - jornadaDoDiaMinutos,
                     minutosTrabalhadosBruto,
