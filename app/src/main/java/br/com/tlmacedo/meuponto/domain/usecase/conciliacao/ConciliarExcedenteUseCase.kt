@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
@@ -14,24 +15,46 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
 
-/** Decisão do usuário sobre o excedente retido de um dia. [minutos] é sempre positivo. */
+/**
+ * Decisão do usuário sobre o excedente retido de um dia.
+ *
+ * Invariantes (validadas na construção, com mensagem em pt-BR; quem monta a decisão a partir da tela
+ * deve tratar a [IllegalArgumentException]): [minutos] positivo, [justificativa] preenchida, competência
+ * sem `|` nem `#rev` (ver [ChaveConciliacao]) e combinação tipo x categoria válida
+ * ([TipoMovimentoConciliacao.aceitaCategoria]: TOLERANCIA_REVERTIDA só na categoria TOLERANCIA).
+ */
 data class DecisaoConciliacao(
     val categoria: CategoriaHora,
     val tipo: TipoMovimentoConciliacao,
     val minutos: Int,
     val justificativa: String,
     val competencia: String? = null
-)
+) {
+    init {
+        require(minutos > 0) { "Os minutos da decisão devem ser maiores que zero." }
+        require(justificativa.isNotBlank()) { "Informe a justificativa da decisão." }
+        require(ChaveConciliacao.competenciaValida(competencia)) { "A competência informada é inválida." }
+        require(tipo.aceitaCategoria(categoria)) { "A tolerância revertida só vale para a categoria de tolerância." }
+    }
+}
 
 /**
  * Prévia da conciliação: [movimentos] que seriam (ou já foram) gravados, banco antes e depois e se
  * tudo já estava aplicado. Montada por [ConciliarExcedenteUseCase.previa], sem gravar nada.
+ *
+ * [decisoesDuplicadasIgnoradas] conta decisões repetidas (mesma chave: pagamentos idênticos) descartadas
+ * na prévia; a UI pode avisar o usuário, já que dois pagamentos idênticos contam como um só.
+ *
+ * Só [movimentos] é confiável para [ConciliarExcedenteUseCase.aplicar]: os demais campos
+ * (bancoAntesMin, bancoDepoisMin, jaAplicado, decisoesDuplicadasIgnoradas) são informativos, e o aplicar
+ * revalida tudo dentro da transação a partir dos movimentos.
  */
 data class PreviaConciliacao(
     val movimentos: List<ConciliacaoMovimento>,
     val bancoAntesMin: Int,
     val bancoDepoisMin: Int,
-    val jaAplicado: Boolean
+    val jaAplicado: Boolean,
+    val decisoesDuplicadasIgnoradas: Int = 0
 )
 
 /**
@@ -39,8 +62,8 @@ data class PreviaConciliacao(
  *
  * - RESTITUIDO soma minutos ao banco e TOLERANCIA_REVERTIDA subtrai (ambos geram um
  *   [AjusteSaldo] CONCILIACAO_EXCEDENTE); PAGO e PENDENTE não geram ajuste.
- * - Chave de idempotência: `"$empregoId|$data|$categoria|$tipo|$origem"`, com
- *   `origem = "${competencia ?: "sem-competencia"}:$minutos"`. Reaplicar a mesma decisão colide e
+ * - Chave de idempotência montada por [ChaveConciliacao.montar]
+ *   (`empregoId|data|categoria|tipo|competencia:minutos`). Reaplicar a mesma decisão colide e
  *   não duplica; decisões que diferem em competência ou minutos (ex.: dois pagamentos parciais de
  *   valores diferentes) não colidem. Limite conhecido: dois pagamentos idênticos (mesma competência
  *   e mesmos minutos) no mesmo dia contam como a mesma decisão.
@@ -53,8 +76,7 @@ class ConciliarExcedenteUseCase @Inject constructor(
     private val contexto: ContextoConciliacaoProvider
 ) {
     /**
-     * Monta a prévia sem gravar nada. Falha se alguma decisão for inválida (minutos <= 0, justificativa
-     * vazia), se as decisões NOVAS que consomem retido (PAGO/RESTITUIDO) somarem mais que o pendente ou se
+     * Monta a prévia sem gravar nada. Falha se as decisões NOVAS que consomem retido (PAGO/RESTITUIDO) somarem mais que o pendente ou se
      * houver mais de uma tolerância revertida ativa no dia/categoria.
      * - Decisões idênticas (mesma chave) na lista são deduplicadas antes de qualquer soma.
      * - Movimento revertido é tratado como INEXISTENTE: a mesma decisão pode ser reaplicada.
@@ -68,12 +90,16 @@ class ConciliarExcedenteUseCase @Inject constructor(
         decisoes: List<DecisaoConciliacao>
     ): Result<PreviaConciliacao> {
         return try {
-            decisoes.firstNotNullOfOrNull(::validar)?.let { return Result.failure(IllegalArgumentException(it)) }
-
             val unicas = decisoes.distinctBy { chave(empregoId, data, it) }
-            val existentes = repository.listarMovimentosDoDia(empregoId, data)
-                .filter { it.revertidoEm == null }
-                .associateBy { it.chaveIdempotencia }
+            val duplicadas = decisoes.size - unicas.size
+            if (duplicadas > 0) {
+                Timber.w(
+                    "evento=conciliacao_decisao_duplicada_ignorada emprego=%d data=%s esperado=decisoes_distintas recebido=%d_repetidas",
+                    empregoId, data, duplicadas
+                )
+            }
+            val ativos = repository.listarMovimentosDoDia(empregoId, data).filter { it.revertidoEm == null }
+            val existentes = ativos.associateBy { it.chaveIdempotencia }
             val agora = LocalDateTime.now()
             val movimentos = unicas.map { d ->
                 val chave = chave(empregoId, data, d)
@@ -86,16 +112,16 @@ class ConciliarExcedenteUseCase @Inject constructor(
             }
             val novos = movimentos.filter { it.chaveIdempotencia !in existentes }
 
-            validarContraODia(empregoId, data, existentes.values.toList(), novos)?.let {
+            validarContraODia(empregoId, data, ativos, novos)?.let {
                 return Result.failure(IllegalArgumentException(it))
             }
 
             val banco = contexto.bancoAtualMinutos(empregoId)
-            val delta = novos.sumOf { deltaAjuste(it.tipo, it.minutos) }
-            val previa = PreviaConciliacao(movimentos, banco, banco + delta, jaAplicado = novos.isEmpty())
+            val delta = novos.sumOf { it.tipo.deltaSaldo(it.minutos) }
+            val previa = PreviaConciliacao(movimentos, banco, banco + delta, jaAplicado = novos.isEmpty(), decisoesDuplicadasIgnoradas = duplicadas)
             Timber.i(
-                "evento=conciliacao_previa emprego=%d data=%s esperado(decisoes)=%d recebido(novas)=%d bancoAntes=%d bancoDepois=%d",
-                empregoId, data, unicas.size, novos.size, previa.bancoAntesMin, previa.bancoDepoisMin
+                "evento=conciliacao_previa emprego=%d data=%s esperado(decisoes)=%d recebido(novas)=%d duplicadasIgnoradas=%d bancoAntes=%d bancoDepois=%d",
+                empregoId, data, unicas.size, novos.size, duplicadas, previa.bancoAntesMin, previa.bancoDepoisMin
             )
             Result.success(previa)
         } catch (e: CancellationException) {
@@ -137,10 +163,8 @@ class ConciliarExcedenteUseCase @Inject constructor(
             val data = primeiro.dataReferencia
             val itens = previa.movimentos.map { MovimentoParaAplicar(it, ajusteDoMovimento(it)) }
             val gravados = repository.aplicarMovimentos(empregoId, data, itens) { existentes, novos ->
-                novos.firstOrNull { it.minutos <= 0 }?.let {
-                    throw IllegalArgumentException("Os minutos da decisão devem ser maiores que zero.")
-                }
-                validarContraODia(empregoId, data, existentes.filter { it.revertidoEm == null }, novos)?.let {
+                // [existentes] já vem só com os movimentos ATIVOS (revertidoEm nulo) do repositório.
+                validarContraODia(empregoId, data, existentes, novos)?.let {
                     throw IllegalArgumentException(it)
                 }
             }
@@ -189,10 +213,10 @@ class ConciliarExcedenteUseCase @Inject constructor(
             }
         }
 
-        val pedido = novos.filter { it.tipo in TIPOS_QUE_CONSOMEM_RETIDO }.sumOf { it.minutos }
+        val pedido = novos.filter { it.tipo.consomeRetido }.sumOf { it.minutos }
         if (pedido > 0) {
             val pendente = (contexto.resumoDoDia(empregoId, data).retidoMinutos -
-                existentes.filter { it.tipo in TIPOS_QUE_CONSOMEM_RETIDO }.sumOf { it.minutos }).coerceAtLeast(0)
+                existentes.filter { it.tipo.consomeRetido }.sumOf { it.minutos }).coerceAtLeast(0)
             if (pedido > pendente) {
                 Timber.w("evento=conciliacao_recusada emprego=%d data=%s esperado(max)=%d recebido=%d", empregoId, data, pendente, pedido)
                 return "A decisão ($pedido min) é maior que o excedente pendente do dia ($pendente min)."
@@ -201,25 +225,11 @@ class ConciliarExcedenteUseCase @Inject constructor(
         return null
     }
 
-    private fun validar(d: DecisaoConciliacao): String? = when {
-        d.minutos <= 0 -> "Os minutos da decisão devem ser maiores que zero."
-        d.justificativa.isBlank() -> "Informe a justificativa da decisão."
-        else -> null
-    }
-
-    private fun chave(empregoId: Long, data: LocalDate, d: DecisaoConciliacao): String {
-        val origem = "${d.competencia ?: "sem-competencia"}:${d.minutos}"
-        return "$empregoId|$data|${d.categoria}|${d.tipo}|$origem"
-    }
-
-    private fun deltaAjuste(tipo: TipoMovimentoConciliacao, minutos: Int): Int = when (tipo) {
-        TipoMovimentoConciliacao.RESTITUIDO -> minutos
-        TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA -> -minutos
-        else -> 0
-    }
+    private fun chave(empregoId: Long, data: LocalDate, d: DecisaoConciliacao): String =
+        ChaveConciliacao.montar(empregoId, data, d.categoria, d.tipo, d.competencia, d.minutos)
 
     private fun ajusteDoMovimento(m: ConciliacaoMovimento): AjusteSaldo? {
-        val delta = deltaAjuste(m.tipo, m.minutos)
+        val delta = m.tipo.deltaSaldo(m.minutos)
         if (delta == 0) return null
         return AjusteSaldo(
             empregoId = m.empregoId, data = m.dataReferencia, minutos = delta,

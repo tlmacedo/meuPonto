@@ -55,14 +55,14 @@ class VerificarAjusteEditavelUseCaseTest {
 
     @Test fun ajuste_de_conciliacao_com_movimento_ja_revertido_pode_ser_alterado() = runTest {
         val ajuste = restituir(50)
-        ReverterConciliacaoUseCase(repo, repo.ajustes)(repo.movimentos.single().id, "erro").getOrThrow()
+        ReverterConciliacaoUseCase(repo)(repo.movimentos.single().id, "erro").getOrThrow()
         assertTrue(verificar(ajuste).isSuccess)
         assertTrue(excluir(ajuste.id) is ExcluirAjusteUseCase.Resultado.Sucesso)
     }
 
     @Test fun ajuste_inverso_da_reversao_nao_tem_movimento_e_pode_ser_excluido() = runTest {
         restituir(50)
-        ReverterConciliacaoUseCase(repo, repo.ajustes)(repo.movimentos.single().id, "erro").getOrThrow()
+        ReverterConciliacaoUseCase(repo)(repo.movimentos.single().id, "erro").getOrThrow()
         val inverso = repo.ajustes.ajustes.last()
         assertTrue(verificar(inverso).isSuccess)
     }

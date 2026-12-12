@@ -102,12 +102,14 @@ class ConciliarExcedenteUseCaseTest {
         assertTrue(useCase.previa(1L, dia15, listOf(restituir(60, "a"), restituir(50, "b"))).isFailure)
     }
 
-    @Test fun minutos_zero_ou_negativos_e_justificativa_vazia_falham() = runTest {
-        ctx.dia(dia15, 0, 100)
-        assertTrue(useCase.previa(1L, dia15, listOf(restituir(0))).isFailure)
-        assertTrue(useCase.previa(1L, dia15, listOf(restituir(-5))).isFailure)
-        assertTrue(useCase.previa(1L, dia15, listOf(restituir(5).copy(justificativa = " "))).isFailure)
+    @Test fun minutos_zero_ou_negativos_e_justificativa_vazia_sao_recusados_na_construcao_da_decisao() {
+        assertEquals("Os minutos da decisão devem ser maiores que zero.", mensagemDe { restituir(0) })
+        assertEquals("Os minutos da decisão devem ser maiores que zero.", mensagemDe { restituir(-5) })
+        assertEquals("Informe a justificativa da decisão.", mensagemDe { restituir(5).copy(justificativa = " ") })
     }
+
+    private fun mensagemDe(bloco: () -> Unit): String? =
+        try { bloco(); null } catch (e: IllegalArgumentException) { e.message }
 
     @Test fun previa_nao_grava_nada_e_lista_vazia_e_ja_aplicada() = runTest {
         ctx.dia(dia15, 0, 100)
@@ -184,7 +186,7 @@ class ConciliarExcedenteUseCaseTest {
     @Test fun tolerancia_pode_ser_refeita_depois_de_reverter_a_anterior() = runTest {
         ctx.dia(dia16, 0, 0)
         useCase.aplicar(useCase.previa(1L, dia16, listOf(tolerancia(10))).getOrThrow()).getOrThrow()
-        ReverterConciliacaoUseCase(repo, repo.ajustes)(repo.movimentos.single().id, "erro").getOrThrow()
+        ReverterConciliacaoUseCase(repo)(repo.movimentos.single().id, "erro").getOrThrow()
         useCase.aplicar(useCase.previa(1L, dia16, listOf(tolerancia(11))).getOrThrow()).getOrThrow()
         assertEquals(listOf(-10, 10, -11), repo.ajustes.ajustes.map { it.minutos })
     }
@@ -192,7 +194,7 @@ class ConciliarExcedenteUseCaseTest {
     @Test fun previa_com_movimento_revertido_trata_como_inexistente() = runTest {
         ctx.dia(dia15, 0, 108)
         useCase.aplicar(useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()).getOrThrow()
-        ReverterConciliacaoUseCase(repo, repo.ajustes)(repo.movimentos.single().id, "erro").getOrThrow()
+        ReverterConciliacaoUseCase(repo)(repo.movimentos.single().id, "erro").getOrThrow()
         val previa = useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()
         assertFalse(previa.jaAplicado)
         assertEquals(0, previa.movimentos.single().id)
@@ -202,7 +204,7 @@ class ConciliarExcedenteUseCaseTest {
     @Test fun reverter_e_reaplicar_a_mesma_decisao_cria_novo_movimento_e_ajuste() = runTest {
         ctx.dia(dia15, 0, 108)
         useCase.aplicar(useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()).getOrThrow()
-        ReverterConciliacaoUseCase(repo, repo.ajustes)(repo.movimentos.single().id, "erro").getOrThrow()
+        ReverterConciliacaoUseCase(repo)(repo.movimentos.single().id, "erro").getOrThrow()
         useCase.aplicar(useCase.previa(1L, dia15, listOf(restituir(108))).getOrThrow()).getOrThrow()
         assertEquals(2, repo.movimentos.size) // histórico preservado + novo
         assertEquals(listOf(108, -108, 108), repo.ajustes.ajustes.map { it.minutos })

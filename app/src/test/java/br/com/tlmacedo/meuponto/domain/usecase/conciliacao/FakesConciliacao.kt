@@ -1,13 +1,14 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
-import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
+import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -47,24 +48,12 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     val datasComMovimentoDesconhecido = mutableSetOf<LocalDate>()
     val idsDeMovimentoDesconhecido = mutableSetOf<Long>()
 
-    override suspend fun inserirMovimentoIdempotente(movimento: ConciliacaoMovimento): Boolean {
-        if (movimentos.any { it.chaveIdempotencia == movimento.chaveIdempotencia }) return false
-        movimentos += movimento.copy(id = proximoId++)
-        return true
-    }
     override suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento> {
         if (data in datasComMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
         return movimentos.filter { it.empregoId == empregoId && it.dataReferencia == data }
     }
     override suspend fun listarMovimentosPorPeriodo(empregoId: Long, inicio: LocalDate, fim: LocalDate) =
         movimentos.filter { it.empregoId == empregoId && it.dataReferencia in inicio..fim }
-    override suspend fun somarNaoRevertidos(empregoId: Long, data: LocalDate, categoria: CategoriaHora) =
-        movimentos.filter { it.empregoId == empregoId && it.dataReferencia == data && it.categoria == categoria && it.revertidoEm == null }
-            .sumOf { it.minutos }
-    override suspend fun carimbarRevertido(id: Long, revertidoEm: LocalDateTime) {
-        val i = movimentos.indexOfFirst { it.id == id }
-        movimentos[i] = movimentos[i].copy(revertidoEm = revertidoEm)
-    }
     override suspend fun inserirExtrato(eventos: List<ExtratoOficialEvento>): List<ExtratoOficialEvento> {
         val comId = eventos.map { it.copy(id = proximoId++) }
         extrato += comId
@@ -72,36 +61,35 @@ class FakeConciliacaoRepository(val ajustes: FakeAjusteSaldoRepository = FakeAju
     }
     override suspend fun listarExtratoDoDia(empregoId: Long, data: LocalDate) =
         extrato.filter { it.empregoId == empregoId && it.data == data }
-    override suspend fun buscarMovimentoPorId(id: Long): ConciliacaoMovimento? {
-        if (id in idsDeMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
-        return movimentos.firstOrNull { it.id == id }
-    }
     override suspend fun existeMovimentoAtivoDoAjuste(ajusteId: Long) =
         movimentos.any { it.ajusteSaldoId == ajusteId && it.revertidoEm == null }
 
-    override suspend fun aplicarMovimento(movimento: ConciliacaoMovimento, ajuste: AjusteSaldo?): Boolean {
-        if (movimentos.any { it.chaveIdempotencia == movimento.chaveIdempotencia }) return false
-        val ajusteId = ajuste?.let { ajustes.inserir(it) }
-        return inserirMovimentoIdempotente(movimento.copy(ajusteSaldoId = ajusteId))
-    }
     override suspend fun aplicarMovimentos(
         empregoId: Long, data: LocalDate, itens: List<MovimentoParaAplicar>,
         validar: suspend (List<ConciliacaoMovimento>, List<ConciliacaoMovimento>) -> Unit
     ): Int {
         val existentes = listarMovimentosDoDia(empregoId, data)
         val chaves = existentes.map { it.chaveIdempotencia }.toSet()
-        val novos = itens.filter { it.movimento.chaveIdempotencia !in chaves }
-        validar(existentes, novos.map { it.movimento }) // lançar aqui equivale a desfazer a transação
-        novos.forEach { aplicarMovimento(it.movimento.copy(id = 0, revertidoEm = null), it.ajuste) }
+        val novos = itens.filter { it.movimento.chaveIdempotencia !in chaves }.distinctBy { it.movimento.chaveIdempotencia }
+        validar(existentes.filter { it.revertidoEm == null }, novos.map { it.movimento }) // lançar aqui equivale a desfazer a transação
+        novos.forEach { item ->
+            val ajusteId = item.ajuste?.let { ajustes.inserir(it) }
+            movimentos += item.movimento.copy(id = proximoId++, ajusteSaldoId = ajusteId, revertidoEm = null)
+        }
         return novos.size
     }
-    override suspend fun reverterMovimento(id: Long, revertidoEm: LocalDateTime, ajusteInverso: AjusteSaldo?): Boolean {
-        val m = buscarMovimentoPorId(id) ?: return false
-        if (m.revertidoEm != null) return false
-        ajusteInverso?.let { ajustes.inserir(it) }
+    override suspend fun reverterMovimento(
+        id: Long, revertidoEm: LocalDateTime, montarInverso: (AjusteSaldo) -> AjusteSaldo
+    ): ResultadoReversao {
+        if (id in idsDeMovimentoDesconhecido) throw MovimentoConciliacaoDesconhecidoException()
         val i = movimentos.indexOfFirst { it.id == id }
-        movimentos[i] = m.copy(revertidoEm = revertidoEm, chaveIdempotencia = "${m.chaveIdempotencia}#rev$id")
-        return true
+        if (i < 0) return ResultadoReversao.NAO_ENCONTRADO
+        val m = movimentos[i]
+        if (m.revertidoEm != null) return ResultadoReversao.JA_REVERTIDO
+        val original = m.ajusteSaldoId?.let { ajustes.buscarPorId(it) }
+        original?.let { ajustes.inserir(montarInverso(it)) }
+        movimentos[i] = m.copy(revertidoEm = revertidoEm, chaveIdempotencia = ChaveConciliacao.revertida(m.chaveIdempotencia, id))
+        return if (original != null) ResultadoReversao.REVERTIDO else ResultadoReversao.REVERTIDO_SEM_AJUSTE
     }
 }
 

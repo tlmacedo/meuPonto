@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.entity.ConciliacaoMovimentoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.ExtratoOficialEventoEntity
+import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -81,22 +82,17 @@ class ConciliacaoMovimentoDaoTest {
     }
 
     @Test
-    fun `soma ignora revertidos, outras categorias, dias e empregos`() = runBlocking<Unit> {
+    fun `carimbar liberando a chave renomeia com o sufixo e mantem a linha`() = runBlocking<Unit> {
         val emp = novoEmprego()
-        val outro = novoEmprego()
-        dao.inserir(mov(emp, "a", minutos = 30))
-        dao.inserir(mov(emp, "b", minutos = 20))
-        dao.inserir(mov(emp, "c", categoria = "NOTURNA", minutos = 7))
-        dao.inserir(mov(emp, "d", data = dia.plusDays(1), minutos = 5))
-        dao.inserir(mov(outro, "e", minutos = 9))
-        val revertido = dao.inserir(mov(emp, "f", minutos = 100))
+        val id = dao.inserir(mov(emp, "k"))
 
-        assertThat(dao.somarNaoRevertidos(emp, dia, "DIURNA")).isEqualTo(150)
-        dao.carimbarRevertido(revertido, t0.plusHours(1))
+        dao.carimbarRevertidoLiberandoChave(id, t0.plusHours(1))
 
-        assertThat(dao.somarNaoRevertidos(emp, dia, "DIURNA")).isEqualTo(50)
-        assertThat(dao.listarPorData(emp, dia).first { it.id == revertido }.revertidoEm).isEqualTo(t0.plusHours(1))
-        assertThat(dao.somarNaoRevertidos(emp, dia, "TOLERANCIA")).isEqualTo(0)
+        val linha = dao.buscarPorId(id)!!
+        assertThat(linha.revertidoEm).isEqualTo(t0.plusHours(1))
+        assertThat(linha.chaveIdempotencia).isEqualTo(ChaveConciliacao.revertida("k", id))
+        // A chave original ficou livre para uma nova aplicação.
+        assertThat(dao.inserir(mov(emp, "k"))).isGreaterThan(0L)
     }
 
     @Test

@@ -19,7 +19,7 @@ class CalcularDivergenciaDiaUseCaseTest {
         ctx.dia(dia, saldoDiaMinutos = 108, retidoMinutos = 108)
         repo.inserirExtrato(listOf(extrato(dia, credito = 105, codigo = "A"), extrato(dia, credito = 111, codigo = "B"), extrato(dia, debito = 6, codigo = "C")))
         val d = divergencia(1L, dia).getOrThrow()
-        assertEquals(DivergenciaDia(dia, appMin = 108, oficialMin = 210, diferencaMin = 102, retidoPendenteMin = 108), d)
+        assertEquals(DivergenciaDia(dia, appMin = 108, oficialMin = 210, retidoPendenteMin = 108), d)
     }
 
     @Test fun extrato_vazio_tem_oficial_zero() = runTest {

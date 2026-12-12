@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import br.com.tlmacedo.meuponto.data.local.database.entity.ConciliacaoMovimentoEntity
+import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -25,23 +26,14 @@ interface ConciliacaoMovimentoDao {
     )
     suspend fun listarPorPeriodo(empregoId: Long, inicio: LocalDate, fim: LocalDate): List<ConciliacaoMovimentoEntity>
 
-    /** Soma os minutos dos movimentos não revertidos de um emprego, dia e categoria. */
-    @Query(
-        "SELECT COALESCE(SUM(minutos), 0) FROM conciliacao_movimento WHERE empregoId = :empregoId " +
-            "AND dataReferencia = :data AND categoria = :categoria AND revertidoEm IS NULL"
-    )
-    suspend fun somarNaoRevertidos(empregoId: Long, data: LocalDate, categoria: String): Int
-
-    @Query("UPDATE conciliacao_movimento SET revertidoEm = :revertidoEm WHERE id = :id")
-    suspend fun carimbarRevertido(id: Long, revertidoEm: LocalDateTime)
-
     /**
      * Carimba a reversão e renomeia a chave para `<chave>#rev<id>`, liberando-a para uma nova aplicação
-     * da mesma decisão. A linha (histórico) é mantida.
+     * da mesma decisão. A linha (histórico) é mantida. O sufixo vem de [ChaveConciliacao.SUFIXO_REVERTIDA]
+     * (espelho em Kotlin: [ChaveConciliacao.revertida]); como o id é único, o renome nunca colide.
      */
     @Query(
         "UPDATE conciliacao_movimento SET revertidoEm = :revertidoEm, " +
-            "chaveIdempotencia = chaveIdempotencia || '#rev' || id WHERE id = :id"
+            "chaveIdempotencia = chaveIdempotencia || '" + ChaveConciliacao.SUFIXO_REVERTIDA + "' || id WHERE id = :id"
     )
     suspend fun carimbarRevertidoLiberandoChave(id: Long, revertidoEm: LocalDateTime)
 
@@ -51,7 +43,4 @@ interface ConciliacaoMovimentoDao {
 
     @Query("SELECT * FROM conciliacao_movimento WHERE id = :id")
     suspend fun buscarPorId(id: Long): ConciliacaoMovimentoEntity?
-
-    @Query("SELECT * FROM conciliacao_movimento WHERE chaveIdempotencia = :chave")
-    suspend fun buscarPorChave(chave: String): ConciliacaoMovimentoEntity?
 }

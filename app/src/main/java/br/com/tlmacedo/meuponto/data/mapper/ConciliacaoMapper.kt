@@ -17,10 +17,12 @@ import timber.log.Timber
 fun ConciliacaoMovimentoEntity.toDomainOrNull(): ConciliacaoMovimento? {
     val categoriaEnum = CategoriaHora.entries.find { it.name == categoria }
     val tipoEnum = TipoMovimentoConciliacao.entries.find { it.name == tipo }
-    if (categoriaEnum == null || tipoEnum == null) {
+    // Linha corrompida (minutos <= 0) ou combinação tipo x categoria inválida conta como desconhecida:
+    // o init do domínio rejeitaria e derrubaria a listagem inteira.
+    if (categoriaEnum == null || tipoEnum == null || minutos <= 0 || !tipoEnum.aceitaCategoria(categoriaEnum)) {
         Timber.w(
-            "evento=movimento_conciliacao_ignorado id=%d esperado=categoria/tipo_conhecidos recebido=%s/%s",
-            id, categoria, tipo
+            "evento=movimento_conciliacao_ignorado id=%d esperado=categoria/tipo_conhecidos_e_minutos_positivos recebido=%s/%s/%d",
+            id, categoria, tipo, minutos
         )
         return null
     }

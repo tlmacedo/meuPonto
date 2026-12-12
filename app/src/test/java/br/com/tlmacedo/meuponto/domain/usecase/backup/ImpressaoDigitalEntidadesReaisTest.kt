@@ -161,7 +161,7 @@ class ImpressaoDigitalEntidadesReaisTest {
             )
         )
         val comMovimento = calculadora.calcular()
-        room.conciliacaoMovimentoDao().carimbarRevertido(id, t.plusHours(1))
+        room.conciliacaoMovimentoDao().carimbarRevertidoLiberandoChave(id, t.plusHours(1))
         val revertido = calculadora.calcular()
 
         assertNotEquals(vazio, comExtrato)

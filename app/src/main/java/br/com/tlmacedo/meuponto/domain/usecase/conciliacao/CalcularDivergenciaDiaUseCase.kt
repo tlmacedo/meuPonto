@@ -1,7 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
-import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
@@ -13,19 +12,17 @@ import javax.inject.Inject
  *
  * - [appMin]: saldo creditado ao banco pelo app no dia (saldoDiaMinutos do resumo do dia).
  * - [oficialMin]: créditos menos débitos do extrato oficial do dia.
- * - [diferencaMin]: oficial − app (positivo = a empresa creditou mais que o app).
+ * - [diferencaMin]: oficial − app (positivo = a empresa creditou mais que o app); sempre derivada.
  * - [retidoPendenteMin]: retido do dia ainda não conciliado; nunca negativo.
  */
 data class DivergenciaDia(
     val data: LocalDate,
     val appMin: Int,
     val oficialMin: Int,
-    val diferencaMin: Int,
     val retidoPendenteMin: Int
-)
-
-/** Tipos de movimento que consomem o retido do dia. PENDENTE é só registro e TOLERANCIA_REVERTIDA só ajusta saldo. */
-internal val TIPOS_QUE_CONSOMEM_RETIDO = setOf(TipoMovimentoConciliacao.PAGO, TipoMovimentoConciliacao.RESTITUIDO)
+) {
+    val diferencaMin: Int get() = oficialMin - appMin
+}
 
 class CalcularDivergenciaDiaUseCase @Inject constructor(
     private val repository: ConciliacaoRepository,
@@ -41,13 +38,12 @@ class CalcularDivergenciaDiaUseCase @Inject constructor(
         val extrato = repository.listarExtratoDoDia(empregoId, data)
         val oficial = extrato.sumOf { it.minutosCredito - it.minutosDebito }
         val consumido = repository.listarMovimentosDoDia(empregoId, data)
-            .filter { it.revertidoEm == null && it.tipo in TIPOS_QUE_CONSOMEM_RETIDO }
+            .filter { it.revertidoEm == null && it.tipo.consomeRetido }
             .sumOf { it.minutos }
         val divergencia = DivergenciaDia(
             data = data,
             appMin = resumo.saldoDiaMinutos,
             oficialMin = oficial,
-            diferencaMin = oficial - resumo.saldoDiaMinutos,
             retidoPendenteMin = (resumo.retidoMinutos - consumido).coerceAtLeast(0)
         )
         Timber.i(

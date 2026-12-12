@@ -15,7 +15,7 @@ class ReverterConciliacaoUseCaseTest {
     private val repo = FakeConciliacaoRepository()
     private val ctx = FakeContextoConciliacao()
     private val conciliar = ConciliarExcedenteUseCase(repo, ctx)
-    private val reverter = ReverterConciliacaoUseCase(repo, repo.ajustes)
+    private val reverter = ReverterConciliacaoUseCase(repo)
 
     private suspend fun aplicar(tipo: TipoMovimentoConciliacao, cat: CategoriaHora, min: Int) {
         ctx.dia(dia, 0, 200)
