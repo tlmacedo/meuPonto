@@ -706,9 +706,9 @@ private fun EditarVersaoForm(
                 )
             }
         )
-
     }
 
+    SecaoHorasExtrasNoturno(uiState, onAction)
     Spacer(modifier = Modifier.height(16.dp))
 
     if (uiState.isNovaVersao) {
@@ -767,7 +767,7 @@ private fun TimeSelectionRow(
 }
 
 @Composable
-private fun ConfiguracaoSection(
+internal fun ConfiguracaoSection(
     title: String,
     icon: ImageVector,
     expanded: Boolean,

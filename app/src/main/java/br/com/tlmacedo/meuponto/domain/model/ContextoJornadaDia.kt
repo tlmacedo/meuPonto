@@ -50,6 +50,14 @@ data class ContextoJornadaDia(
     val intervaloMinimoInterjornadaMinutos: Int,
     val excedenteJornadaNaoContabilizaBanco: Boolean,
     val toleranciaAplicadaPrimeiroIntervalo: Boolean,
+    /** CHM-20261130-3F748AF8: modo do teto de excedente (hipótese não confirmada; padrão GLOBAL). */
+    val modoLimiteExcedente: ModoLimiteExcedente = ModoLimiteExcedente.GLOBAL,
+    /** Início da janela noturna em minutos desde 00:00. Default: 1320 (22:00) */
+    val noturnoInicioMin: Int = 1320,
+    /** Fim da janela noturna em minutos desde 00:00. Default: 300 (05:00) */
+    val noturnoFimMin: Int = 300,
+    /** Duração da hora noturna em segundos. Default: 3150 */
+    val horaNoturnaSegundos: Int = 3150,
 
     /**
      * Horários ideais do dia.

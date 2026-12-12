@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.versaojornada
 
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
@@ -73,6 +74,10 @@ class CriarVersaoJornadaUseCase @Inject constructor(
                 toleranciaRetornoIntervaloMinutos = params.toleranciaRetornoIntervaloMinutos,
                 excedenteJornadaNaoContabilizaBanco = params.excedenteJornadaNaoContabilizaBanco,
                 toleranciaAplicadaPrimeiroIntervalo = params.toleranciaAplicadaPrimeiroIntervalo,
+                modoLimiteExcedente = params.modoLimiteExcedente,
+                noturnoInicioMin = params.noturnoInicioMin,
+                noturnoFimMin = params.noturnoFimMin,
+                horaNoturnaSegundos = params.horaNoturnaSegundos,
                 turnoMaximoMinutos = params.turnoMaximoMinutos,
 
                 // Carga horária
@@ -162,6 +167,10 @@ class CriarVersaoJornadaUseCase @Inject constructor(
         val toleranciaRetornoIntervaloMinutos: Int = 5,
         val excedenteJornadaNaoContabilizaBanco: Boolean = false,
         val toleranciaAplicadaPrimeiroIntervalo: Boolean = true,
+        val modoLimiteExcedente: ModoLimiteExcedente = ModoLimiteExcedente.GLOBAL,
+        val noturnoInicioMin: Int = 1320,
+        val noturnoFimMin: Int = 300,
+        val horaNoturnaSegundos: Int = 3150,
         val turnoMaximoMinutos: Int = 360,
 
         // Carga horária

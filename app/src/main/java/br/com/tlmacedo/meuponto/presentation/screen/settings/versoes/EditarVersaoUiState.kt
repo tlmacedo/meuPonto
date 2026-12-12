@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -61,6 +62,12 @@ data class EditarVersaoUiState(
     // Validação
     val exigeJustificativaInconsistencia: Boolean = false,
 
+    // Horas extras e noturno (CHM-20261130-3F748AF8)
+    val modoLimiteExcedente: ModoLimiteExcedente = ModoLimiteExcedente.GLOBAL,
+    val noturnoInicioMin: Int = 1320,
+    val noturnoFimMin: Int = 300,
+    val horaNoturnaSegundos: Int = 3150,
+
     val horarios: List<HorarioDiaSemana> = emptyList(),
     val showDataInicioPicker: Boolean = false,
     val showDataFimPicker: Boolean = false,
@@ -100,7 +107,11 @@ data class EditarVersaoUiState(
     val originalSaldoInicialHoras: Int = 0,
     val originalSaldoInicialMinutos: Int = 0,
     val originalSaldoInicialIsCredito: Boolean = true,
-    val originalExigeJustificativaInconsistencia: Boolean = false
+    val originalExigeJustificativaInconsistencia: Boolean = false,
+    val originalModoLimiteExcedente: ModoLimiteExcedente = ModoLimiteExcedente.GLOBAL,
+    val originalNoturnoInicioMin: Int = 1320,
+    val originalNoturnoFimMin: Int = 300,
+    val originalHoraNoturnaSegundos: Int = 3150
 ) {
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -186,6 +197,34 @@ data class EditarVersaoUiState(
     val temMudancasValidacao: Boolean = !isNovaVersao && (
             exigeJustificativaInconsistencia != originalExigeJustificativaInconsistencia
             )
+
+    val temMudancasExtras: Boolean = !isNovaVersao && (
+            modoLimiteExcedente != originalModoLimiteExcedente ||
+                    noturnoInicioMin != originalNoturnoInicioMin ||
+                    noturnoFimMin != originalNoturnoFimMin ||
+                    horaNoturnaSegundos != originalHoraNoturnaSegundos
+            )
+
+    // HORAS EXTRAS E NOTURNO - VALIDAÇÃO (CHM-20261130-3F748AF8)
+
+    /** Erro do início do período noturno (faixa 00:00 a 23:59), ou nulo se válido. */
+    val erroNoturnoInicio: String?
+        get() = if (noturnoInicioMin in 0..1439) null else "Informe um horário entre 00:00 e 23:59."
+
+    /** Erro do fim do período noturno (faixa válida e diferente do início), ou nulo. */
+    val erroNoturnoFim: String?
+        get() = when {
+            noturnoFimMin !in 0..1439 -> "Informe um horário entre 00:00 e 23:59."
+            noturnoFimMin == noturnoInicioMin -> "O fim deve ser diferente do início."
+            else -> null
+        }
+
+    /** Erro da duração da hora noturna (1 segundo a 60 minutos), ou nulo se válida. */
+    val erroHoraNoturna: String?
+        get() = if (horaNoturnaSegundos in 1..3600) null else "A duração deve ficar entre 1 s e 60 min."
+
+    val extrasValidos: Boolean
+        get() = erroNoturnoInicio == null && erroNoturnoFim == null && erroHoraNoturna == null
 
     // SALDO INICIAL - COMPUTADOS
 

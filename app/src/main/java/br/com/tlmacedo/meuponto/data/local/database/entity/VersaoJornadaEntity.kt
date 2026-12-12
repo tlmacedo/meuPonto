@@ -7,6 +7,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
+import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -84,6 +85,18 @@ data class VersaoJornadaEntity(
     /** Tolerância pode ser aplicada a qualquer pausa elegível do dia, não só ao almoço. Default: true */
     @ColumnInfo(defaultValue = "1")
     val toleranciaAplicadaPrimeiroIntervalo: Boolean = true,
+    /** Como o teto diário de horas ao banco é aplicado (hipótese não confirmada; padrão GLOBAL). Gravado como texto. */
+    @ColumnInfo(defaultValue = "'GLOBAL'")
+    val modoLimiteExcedente: ModoLimiteExcedente = ModoLimiteExcedente.GLOBAL,
+    /** Início da janela noturna, em minutos desde 00:00. Default: 1320 (22:00) */
+    @ColumnInfo(defaultValue = "1320")
+    val noturnoInicioMin: Int = 1320,
+    /** Fim da janela noturna, em minutos desde 00:00. Default: 300 (05:00) */
+    @ColumnInfo(defaultValue = "300")
+    val noturnoFimMin: Int = 300,
+    /** Duração da hora noturna em segundos. Default: 3150 (52min30s) */
+    @ColumnInfo(defaultValue = "3150")
+    val horaNoturnaSegundos: Int = 3150,
 
     // ════════════════════════════════════════════════════════════════════════
     // CARGA HORÁRIA (migrados de ConfiguracaoEmprego)
@@ -178,6 +191,10 @@ fun VersaoJornadaEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.Versao
         toleranciaRetornoIntervaloMinutos = toleranciaRetornoIntervaloMinutos,
         excedenteJornadaNaoContabilizaBanco = excedenteJornadaNaoContabilizaBanco,
         toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo,
+        modoLimiteExcedente = modoLimiteExcedente,
+        noturnoInicioMin = noturnoInicioMin,
+        noturnoFimMin = noturnoFimMin,
+        horaNoturnaSegundos = horaNoturnaSegundos,
         turnoMaximoMinutos = turnoMaximoMinutos,
         // Carga Horária
         cargaHorariaDiariaMinutos = cargaHorariaDiariaMinutos,
@@ -223,6 +240,10 @@ fun br.com.tlmacedo.meuponto.domain.model.VersaoJornada.toEntity(): VersaoJornad
         toleranciaRetornoIntervaloMinutos = toleranciaRetornoIntervaloMinutos,
         excedenteJornadaNaoContabilizaBanco = excedenteJornadaNaoContabilizaBanco,
         toleranciaAplicadaPrimeiroIntervalo = toleranciaAplicadaPrimeiroIntervalo,
+        modoLimiteExcedente = modoLimiteExcedente,
+        noturnoInicioMin = noturnoInicioMin,
+        noturnoFimMin = noturnoFimMin,
+        horaNoturnaSegundos = horaNoturnaSegundos,
         turnoMaximoMinutos = turnoMaximoMinutos,
         // Carga Horária
         cargaHorariaDiariaMinutos = cargaHorariaDiariaMinutos,

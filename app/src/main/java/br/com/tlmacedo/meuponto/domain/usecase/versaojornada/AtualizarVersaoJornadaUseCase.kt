@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/versaojornada/AtualizarVersaoJornadaUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.versaojornada
 
+import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import timber.log.Timber
@@ -80,6 +81,11 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
                 toleranciaRetornoIntervaloMinutos = params.toleranciaRetornoIntervaloMinutos,
                 excedenteJornadaNaoContabilizaBanco = params.excedenteJornadaNaoContabilizaBanco,
                 toleranciaAplicadaPrimeiroIntervalo = params.toleranciaAplicadaPrimeiroIntervalo,
+                // Nulo = mantém o valor atual da versão (telas antigas não conhecem estes campos)
+                modoLimiteExcedente = params.modoLimiteExcedente ?: versaoExistente.modoLimiteExcedente,
+                noturnoInicioMin = params.noturnoInicioMin ?: versaoExistente.noturnoInicioMin,
+                noturnoFimMin = params.noturnoFimMin ?: versaoExistente.noturnoFimMin,
+                horaNoturnaSegundos = params.horaNoturnaSegundos ?: versaoExistente.horaNoturnaSegundos,
                 turnoMaximoMinutos = params.turnoMaximoMinutos,
 
                 // Carga horária
@@ -138,6 +144,11 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
         val toleranciaRetornoIntervaloMinutos: Int = 5,
         val excedenteJornadaNaoContabilizaBanco: Boolean = false,
         val toleranciaAplicadaPrimeiroIntervalo: Boolean = true,
+        /** CHM-20261130-3F748AF8: nulo mantém o valor atual da versão. */
+        val modoLimiteExcedente: ModoLimiteExcedente? = null,
+        val noturnoInicioMin: Int? = null,
+        val noturnoFimMin: Int? = null,
+        val horaNoturnaSegundos: Int? = null,
         val turnoMaximoMinutos: Int = 360,
 
         // Carga horária
