@@ -3,10 +3,17 @@ package br.com.tlmacedo.meuponto.presentation.screen.conciliacao.captura
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performTextInput
+import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoAction
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoContent
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoUiState
+import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.CorpoDialogoReverter
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -48,20 +56,20 @@ class ConciliacaoContentTest {
     @Test
     fun `Aplicar fica desabilitado sem previa`() {
         mostrar(ConciliacaoFixtures.diaAberto.copy(decisoesForm = ConciliacaoFixtures.diaComPrevia.decisoesForm))
-        composeRule.onNodeWithText("Aplicar").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("Aplicar conciliação").performScrollTo().assertIsNotEnabled()
     }
 
     @Test
     fun `Aplicar habilita com previa vigente e dispara a acao`() {
         mostrar(ConciliacaoFixtures.diaComPrevia)
-        composeRule.onNodeWithText("Aplicar").performScrollTo().assertIsEnabled().performClick()
+        composeRule.onNodeWithText("Aplicar conciliação").performScrollTo().assertIsEnabled().performClick()
         assertEquals(listOf<ConciliacaoAction>(ConciliacaoAction.Aplicar), acoes)
     }
 
     @Test
     fun `Aplicar fica desabilitado enquanto ocupado`() {
         mostrar(ConciliacaoFixtures.diaComPrevia.copy(ocupado = true))
-        composeRule.onNodeWithText("Aplicar").performScrollTo().assertIsNotEnabled()
+        composeRule.onNodeWithText("Aplicar conciliação").performScrollTo().assertIsNotEnabled()
     }
 
     @Test
@@ -70,6 +78,72 @@ class ConciliacaoContentTest {
         composeRule.onNodeWithText(ConciliacaoUiState.AVISO_PREVIA).performScrollTo()
         composeRule.onNodeWithText("+05h 50min").assertExists()
         composeRule.onNodeWithText("+07h 38min").assertExists()
+        composeRule.onNodeWithText("Efeito líquido no banco").assertExists()
+        // "+01h 48min" aparece na diferença do dia e no efeito líquido.
+        assertEquals(2, composeRule.onAllNodesWithText("+01h 48min").fetchSemanticsNodes().size)
+        composeRule.onNodeWithText("+01h 48min no banco").assertExists() // efeito do movimento
+    }
+
+    @Test
+    fun `previa distingue restituido, tolerancia revertida e pago`() {
+        val base = ConciliacaoFixtures.diaComPrevia
+        val m = base.previa!!.movimentos.first()
+        val movimentos = listOf(
+            m,
+            m.copy(tipo = TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA, categoria = CategoriaHora.TOLERANCIA, minutos = 10, chaveIdempotencia = "b"),
+            m.copy(tipo = TipoMovimentoConciliacao.PAGO, minutos = 30, chaveIdempotencia = "c")
+        )
+        mostrar(base.copy(previa = base.previa!!.copy(movimentos = movimentos)))
+        composeRule.onNodeWithText("+01h 48min no banco").performScrollTo().assertExists()
+        composeRule.onNodeWithText("-00h 10min no banco").assertExists()
+        composeRule.onNodeWithText("Sem efeito no banco").assertExists()
+    }
+
+    @Test
+    fun `erro de acao fica visivel junto da area fixa e some do corpo rolavel`() {
+        mostrar(ConciliacaoFixtures.diaComPrevia.copy(mensagemErro = "A prévia não tem movimentos para aplicar."))
+        composeRule.onNodeWithText("A prévia não tem movimentos para aplicar.").assertIsDisplayed()
+        composeRule.onNodeWithText("Dispensar aviso").performClick()
+        assertEquals(listOf<ConciliacaoAction>(ConciliacaoAction.LimparErro), acoes)
+    }
+
+    @Test
+    fun `falha ao calcular a divergencia mostra o erro e nao o convite de registrar extrato`() {
+        mostrar(ConciliacaoFixtures.diaAberto.copy(divergencia = null, extratoRegistrado = emptyList(), erroDivergencia = "Leitura falhou."))
+        composeRule.onNodeWithText("Não foi possível calcular a divergência").assertExists()
+        composeRule.onNodeWithText("Leitura falhou.").assertExists()
+        composeRule.onNodeWithText("Registre o extrato oficial para comparar com o app.").assertDoesNotExist()
+    }
+
+    @Test
+    fun `carregando o dia desabilita os botoes de gravacao`() {
+        val s = ConciliacaoFixtures.diaComPrevia.copy(carregandoDia = true)
+        assertTrue(s.bloqueado)
+        assertTrue(!s.podeAplicar)
+    }
+
+    @Test
+    fun `dialogo de reverter mostra o resumo e exige justificativa`() {
+        val mov = ConciliacaoFixtures.diaComAplicado.movimentos.first()
+        val confirmados = mutableListOf<String>()
+        composeRule.setContent {
+            MeuPontoTheme { CorpoDialogoReverter(mov, onConfirmar = { confirmados += it }, onCancelar = {}) }
+        }
+        composeRule.onNodeWithText("Restituído · Diurna · 01h 48min").assertExists()
+        composeRule.onNodeWithText("Efeito atual: +01h 48min no banco").assertExists()
+        composeRule.onNodeWithText("Ao reverter: -01h 48min no banco (ajuste inverso).").assertExists()
+        composeRule.onAllNodes(hasText("Reverter") and hasClickAction()).onFirst().assertIsNotEnabled()
+        composeRule.onNodeWithText("Justificativa").performTextInput("  Erro de digitação ")
+        composeRule.onAllNodes(hasText("Reverter") and hasClickAction()).onFirst().assertIsEnabled().performClick()
+        assertEquals(listOf("Erro de digitação"), confirmados)
+    }
+
+    @Test
+    fun `dialogo de reverter de movimento sem efeito no banco avisa que nao ha ajuste`() {
+        val mov = ConciliacaoFixtures.diaComAplicado.movimentos.first().copy(tipo = TipoMovimentoConciliacao.PAGO)
+        composeRule.setContent { MeuPontoTheme { CorpoDialogoReverter(mov, onConfirmar = {}, onCancelar = {}) } }
+        composeRule.onNodeWithText("Efeito atual: Sem efeito no banco").assertExists()
+        composeRule.onNodeWithText("Ao reverter: nenhum ajuste no banco; o movimento só deixa de valer.").assertExists()
     }
 
     @Test

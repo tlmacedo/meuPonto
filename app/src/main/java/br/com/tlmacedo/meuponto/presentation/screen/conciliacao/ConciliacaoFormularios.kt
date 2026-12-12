@@ -65,11 +65,11 @@ internal fun FormularioExtrato(state: ConciliacaoUiState, onAction: (Conciliacao
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         state.eventosForm.forEachIndexed { indice, evento ->
-            key(evento.id) { EventoExtratoCampos(indice + 1, evento, state.ocupado, onAction) }
+            key(evento.id) { EventoExtratoCampos(indice + 1, evento, state.bloqueado, onAction) }
         }
         OutlinedButton(
             onClick = { onAction(ConciliacaoAction.AdicionarEvento()) },
-            enabled = !state.ocupado,
+            enabled = !state.bloqueado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
@@ -77,7 +77,7 @@ internal fun FormularioExtrato(state: ConciliacaoUiState, onAction: (Conciliacao
         }
         OutlinedButton(
             onClick = { onAction(ConciliacaoAction.RegistrarExtrato) },
-            enabled = state.eventosForm.isNotEmpty() && !state.ocupado,
+            enabled = state.eventosForm.isNotEmpty() && !state.bloqueado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) { Text("Registrar extrato") }
     }
@@ -160,11 +160,11 @@ private fun EventoExtratoCampos(
 internal fun FormularioDecisoes(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
     SecaoCard("Decisões sobre o excedente") {
         state.decisoesForm.forEachIndexed { indice, decisao ->
-            key(decisao.id) { DecisaoCampos(indice + 1, decisao, state.ocupado, onAction) }
+            key(decisao.id) { DecisaoCampos(indice + 1, decisao, state.bloqueado, onAction) }
         }
         OutlinedButton(
             onClick = { onAction(ConciliacaoAction.AdicionarDecisao()) },
-            enabled = !state.ocupado,
+            enabled = !state.bloqueado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
             Icon(Icons.Default.Add, contentDescription = null)

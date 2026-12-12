@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
@@ -38,8 +39,10 @@ fun ConciliacaoScreen(
     }
 
     // Com um dia aberto, voltar significa "voltar para a lista", não sair da tela.
+    // Durante uma gravação o voltar é consumido sem efeito (a ViewModel também recusa): sair no meio de uma
+    // transação deixaria a lista mostrando o estado de antes.
     BackHandler(enabled = uiState.diaSelecionado != null) {
-        viewModel.onAction(ConciliacaoAction.VoltarParaLista)
+        if (!uiState.ocupado) viewModel.onAction(ConciliacaoAction.VoltarParaLista)
     }
 
     ConciliacaoContent(
@@ -59,7 +62,7 @@ internal fun ConciliacaoContent(
     snackbarHost: @Composable () -> Unit = {}
 ) {
     // Movimento cuja reversão está pedindo justificativa (estado só da tela).
-    var movimentoParaReverter by remember { mutableStateOf<Long?>(null) }
+    var movimentoParaReverter by remember { mutableStateOf<ConciliacaoMovimento?>(null) }
 
     TelaAdaptativa(
         tipo = TipoConteudo.Lista,
@@ -70,7 +73,10 @@ internal fun ConciliacaoContent(
                 logo = uiState.empregoLogo,
                 showBackButton = true,
                 onBackClick = {
-                    if (uiState.diaSelecionado != null) onAction(ConciliacaoAction.VoltarParaLista) else onNavigateBack()
+                    when {
+                        uiState.diaSelecionado == null -> onNavigateBack()
+                        !uiState.ocupado -> onAction(ConciliacaoAction.VoltarParaLista)
+                    }
                 }
             )
         },
@@ -83,11 +89,12 @@ internal fun ConciliacaoContent(
         }
     }
 
-    movimentoParaReverter?.let { id ->
+    movimentoParaReverter?.let { movimento ->
         DialogoReverter(
+            movimento = movimento,
             onConfirmar = { justificativa ->
                 movimentoParaReverter = null
-                onAction(ConciliacaoAction.ReverterMovimento(id, justificativa))
+                onAction(ConciliacaoAction.ReverterMovimento(movimento.id, justificativa))
             },
             onCancelar = { movimentoParaReverter = null }
         )

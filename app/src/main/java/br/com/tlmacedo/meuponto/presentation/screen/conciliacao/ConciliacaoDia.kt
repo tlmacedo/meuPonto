@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
@@ -29,22 +30,33 @@ import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 internal fun ConciliacaoDia(
     state: ConciliacaoUiState,
     onAction: (ConciliacaoAction) -> Unit,
-    onReverter: (Long) -> Unit
+    onReverter: (ConciliacaoMovimento) -> Unit
 ) {
     val dia = state.diaSelecionado ?: return
     if (state.carregandoDia) {
         LoadingIndicator()
         return
     }
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
-    ) {
-        Text(
-            text = tituloDia(dia),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
+    // O erro de ação fica FIXO sob a área rolável: as ações ficam no fim de uma tela longa e, no topo, o erro
+    // sumia da vista. Um só lugar, sempre visível, anunciado pelo leitor de tela (liveRegion).
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
+        ) {
+            Text(
+                text = tituloDia(dia),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            BlocoDivergencia(state)
+            BlocoExtratoRegistrado(state)
+            FormularioExtrato(state, onAction)
+            BlocoSugestao(state, onAction)
+            FormularioDecisoes(state, onAction)
+            BlocoPrevia(state, onAction)
+            BlocoMovimentosAplicados(state, onReverter)
+        }
         state.mensagemErro?.let { erro ->
             AlertaInlineCard(
                 tipo = TipoAlertaInline.BLOQUEANTE,
@@ -56,13 +68,6 @@ internal fun ConciliacaoDia(
                 modifier = Modifier.heightIn(min = 48.dp)
             ) { Text("Dispensar aviso") }
         }
-        BlocoDivergencia(state)
-        BlocoExtratoRegistrado(state)
-        FormularioExtrato(state, onAction)
-        BlocoSugestao(state, onAction)
-        FormularioDecisoes(state, onAction)
-        BlocoPrevia(state, onAction)
-        BlocoMovimentosAplicados(state, onReverter)
     }
 }
 
@@ -70,6 +75,16 @@ internal fun ConciliacaoDia(
 private fun BlocoDivergencia(state: ConciliacaoUiState) {
     val div = state.divergencia
     SecaoCard("App × Oficial × Diferença") {
+        if (state.erroDivergencia != null) {
+            // Falha ao calcular: não convidar a "registrar o extrato", que não resolve.
+            AlertaInlineCard(
+                tipo = TipoAlertaInline.BLOQUEANTE,
+                titulo = "Não foi possível calcular a divergência",
+                mensagem = state.erroDivergencia,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
+            return@SecaoCard
+        }
         if (div == null) {
             Text(
                 text = "Registre o extrato oficial para comparar com o app.",
@@ -138,7 +153,7 @@ private fun BlocoSugestao(state: ConciliacaoUiState, onAction: (ConciliacaoActio
         )
         OutlinedButton(
             onClick = { onAction(ConciliacaoAction.UsarSugestao) },
-            enabled = !state.ocupado,
+            enabled = !state.bloqueado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) { Text("Usar sugestão") }
     }

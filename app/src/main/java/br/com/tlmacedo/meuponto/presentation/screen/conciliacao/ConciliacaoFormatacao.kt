@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.util.formatarDuracao
 import br.com.tlmacedo.meuponto.domain.util.formatarSaldoComSinal
@@ -28,6 +29,16 @@ internal fun textoDuracao(minutos: Int): String = formatarDuracao(minutos)
 
 /** Valor com sinal explícito ("+01h 48min", "-00h 10min"); zero sai "00h 00min". */
 internal fun textoSaldo(minutos: Int): String = formatarSaldoComSinal(minutos)
+
+/**
+ * Efeito do movimento no banco de horas, com sinal ([TipoMovimentoConciliacao.deltaSaldo]):
+ * "+01h 48min no banco", "-00h 10min no banco" ou "Sem efeito no banco" (Pago/Pendente).
+ */
+internal fun textoEfeitoBanco(movimento: ConciliacaoMovimento): String =
+    textoEfeitoBanco(movimento.tipo.deltaSaldo(movimento.minutos))
+
+internal fun textoEfeitoBanco(deltaMin: Int): String =
+    if (deltaMin == 0) "Sem efeito no banco" else "${textoSaldo(deltaMin)} no banco"
 
 // `when` exaustivo e sem `else`: um valor novo nos enums do domínio quebra a compilação aqui.
 internal fun rotulo(categoria: CategoriaHora): String = when (categoria) {
