@@ -5,6 +5,8 @@ import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConciliacaoMovimentoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.ExtratoOficialEventoDao
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
+import br.com.tlmacedo.meuponto.data.mapper.toDomainOrNull
+import br.com.tlmacedo.meuponto.data.mapper.toDomainSeguro
 import br.com.tlmacedo.meuponto.data.mapper.toEntity
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
@@ -29,11 +31,11 @@ class ConciliacaoRepositoryImpl @Inject constructor(
         movimentoDao.inserir(movimento.toEntity()) != -1L
 
     override suspend fun listarMovimentosDoDia(empregoId: Long, data: LocalDate): List<ConciliacaoMovimento> =
-        movimentoDao.listarPorData(empregoId, data).map { it.toDomain() }
+        movimentoDao.listarPorData(empregoId, data).toDomainSeguro()
 
     override suspend fun listarMovimentosPorPeriodo(
         empregoId: Long, inicio: LocalDate, fim: LocalDate
-    ): List<ConciliacaoMovimento> = movimentoDao.listarPorPeriodo(empregoId, inicio, fim).map { it.toDomain() }
+    ): List<ConciliacaoMovimento> = movimentoDao.listarPorPeriodo(empregoId, inicio, fim).toDomainSeguro()
 
     override suspend fun somarNaoRevertidos(empregoId: Long, data: LocalDate, categoria: CategoriaHora): Int =
         movimentoDao.somarNaoRevertidos(empregoId, data, categoria.name)
@@ -50,7 +52,7 @@ class ConciliacaoRepositoryImpl @Inject constructor(
         extratoDao.listarPorData(empregoId, data).map { it.toDomain() }
 
     override suspend fun buscarMovimentoPorId(id: Long): ConciliacaoMovimento? =
-        movimentoDao.buscarPorId(id)?.toDomain()
+        movimentoDao.buscarPorId(id)?.toDomainOrNull()
 
     override suspend fun aplicarMovimento(movimento: ConciliacaoMovimento, ajuste: AjusteSaldo?): Boolean =
         database.withTransaction {

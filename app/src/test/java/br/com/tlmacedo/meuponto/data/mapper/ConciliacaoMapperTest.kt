@@ -1,0 +1,39 @@
+package br.com.tlmacedo.meuponto.data.mapper
+
+import br.com.tlmacedo.meuponto.data.local.database.entity.ConciliacaoMovimentoEntity
+import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+class ConciliacaoMapperTest {
+    private fun entidade(categoria: String = "DIURNA", tipo: String = "PAGO") = ConciliacaoMovimentoEntity(
+        id = 1, empregoId = 1, dataReferencia = LocalDate.of(2026, 10, 15), categoria = categoria, tipo = tipo,
+        minutos = 10, chaveIdempotencia = "k", extratoEventoId = null, competencia = null, justificativa = "j",
+        ajusteSaldoId = null, criadoEm = LocalDateTime.of(2026, 10, 15, 8, 0), revertidoEm = null
+    )
+
+    @Test fun enums_conhecidos_sao_convertidos() {
+        val m = entidade().toDomainOrNull()
+        assertNotNull(m)
+        assertEquals(CategoriaHora.DIURNA, m!!.categoria)
+        assertEquals(TipoMovimentoConciliacao.PAGO, m.tipo)
+    }
+
+    @Test fun categoria_desconhecida_devolve_nulo_sem_lancar() {
+        assertNull(entidade(categoria = "FUTURA").toDomainOrNull())
+    }
+
+    @Test fun tipo_desconhecido_devolve_nulo_sem_lancar() {
+        assertNull(entidade(tipo = "NOVO_TIPO").toDomainOrNull())
+    }
+
+    @Test fun lista_pula_movimento_desconhecido() {
+        val lista = listOf(entidade(), entidade(tipo = "NOVO_TIPO"), entidade(categoria = "NOTURNA"))
+        assertEquals(2, lista.toDomainSeguro().size)
+    }
+}
