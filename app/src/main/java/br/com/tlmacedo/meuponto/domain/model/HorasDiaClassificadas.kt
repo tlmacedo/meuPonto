@@ -6,6 +6,13 @@ package br.com.tlmacedo.meuponto.domain.model
  *
  * Todos os valores em minutos. "Convertido" aplica a hora noturna reduzida. A regra
  * por categoria é hipótese não confirmada (padrão GLOBAL).
+ *
+ * Unidade dos campos por modo:
+ * - GLOBAL: normaisMin, extraDiurnaMin, extraNoturnaConvertidaMin, banco* e retido* usam
+ *   minutos FÍSICOS (sem conversão noturna, como o app de hoje); só noturnoConvertidoMin e
+ *   trabalhadoConvertidoMin são informativos. extraNoturnaConvertidaMin carrega, nesse modo,
+ *   minutos noturnos físicos.
+ * - POR_CATEGORIA: os mesmos campos usam minutos CONVERTIDOS (hora noturna reduzida).
  */
 data class HorasDiaClassificadas(
     val trabalhadoFisicoMin: Int,

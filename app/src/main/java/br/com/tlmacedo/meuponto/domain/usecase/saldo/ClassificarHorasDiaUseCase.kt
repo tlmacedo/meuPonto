@@ -27,7 +27,17 @@ data class ParametrosClassificacao(
     val noturnoInicioMin: Int = 1320,
     val noturnoFimMin: Int = 300,
     val horaNoturnaSegundos: Int = 3150
-)
+) {
+    init {
+        require(horaNoturnaSegundos > 0) { "A duração da hora noturna deve ser maior que zero." }
+        require(limiteDiarioMin >= 0 && cargaMin >= 0) {
+            "A carga e o limite diário não podem ser negativos."
+        }
+        require(noturnoInicioMin in 0..1439 && noturnoFimMin in 0..1439) {
+            "O início e o fim do período noturno devem estar entre 0 e 1439 minutos."
+        }
+    }
+}
 
 /**
  * Classifica as horas de um dia em normais, extras diurnas/noturnas, banco e retido.
@@ -53,8 +63,11 @@ class ClassificarHorasDiaUseCase @Inject constructor() {
         var noturnoFisico = 0
         for (trecho in trechos) {
             // Fatia minuto a minuto: o corte noturno pode cair no meio do trecho.
-            val total = ChronoUnit.MINUTES.between(trecho.inicio, trecho.fim).coerceAtLeast(0)
-            val minutoInicial = trecho.inicio.hour * 60 + trecho.inicio.minute
+            // Trunca para minutos antes de fatiar: 21:59:45-22:00:30 vira 21:59-22:00 (1 min diurno).
+            val inicio = trecho.inicio.truncatedTo(ChronoUnit.MINUTES)
+            val fim = trecho.fim.truncatedTo(ChronoUnit.MINUTES)
+            val total = ChronoUnit.MINUTES.between(inicio, fim).coerceAtLeast(0)
+            val minutoInicial = inicio.hour * 60 + inicio.minute
             for (i in 0 until total.toInt()) {
                 val m = (minutoInicial + i) % MINUTOS_DIA
                 // Janela noturna cruza a meia-noite (inicio > fim).
@@ -82,9 +95,9 @@ class ClassificarHorasDiaUseCase @Inject constructor() {
 
         val normais = minOf(totalEfetivo, p.cargaMin)
         val extraDiurna = maxOf(0, diurnoFisico - p.cargaMin)
-        // Sobra da carga depois do diurno e consumida pelo noturno.
-        val sobraCarga = maxOf(0, p.cargaMin - diurnoFisico)
-        val extraNoturna = maxOf(0, noturnoEfetivo - sobraCarga)
+        // Extra total = efetivo - normais; o noturno recebe o que o diurno não cobriu.
+        // Derivar por diferença evita extras negativos e mantém normais + extras == total.
+        val extraNoturna = (totalEfetivo - normais) - extraDiurna
 
         val bancoDiurno: Int
         val bancoNoturno: Int
@@ -92,8 +105,9 @@ class ClassificarHorasDiaUseCase @Inject constructor() {
         val retidoNoturno: Int
         when (p.modo) {
             ModoLimiteExcedente.GLOBAL -> {
-                val paraSaldo = minOf(totalEfetivo, p.limiteDiarioMin)
-                val retido = totalEfetivo - paraSaldo
+                // Retido = o que passa do teto, limitado ao extra (a carga nunca é retida,
+                // mesmo com teto < carga). Atribuído ao diurno primeiro.
+                val retido = minOf(maxOf(0, totalEfetivo - p.limiteDiarioMin), extraDiurna + extraNoturna)
                 retidoDiurno = minOf(retido, extraDiurna)
                 retidoNoturno = retido - retidoDiurno
                 bancoDiurno = extraDiurna - retidoDiurno
