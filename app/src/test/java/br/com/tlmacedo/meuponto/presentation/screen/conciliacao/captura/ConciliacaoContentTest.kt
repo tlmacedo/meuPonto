@@ -194,6 +194,22 @@ class ConciliacaoContentTest {
     }
 
     @Test
+    fun `erro de acao na lista (dia futuro) fica visivel e pode ser dispensado`() {
+        mostrar(ConciliacaoFixtures.lista.copy(mensagemErro = "Não é possível conciliar um dia futuro."))
+        composeRule.onNodeWithText("Não é possível conciliar um dia futuro.").assertIsDisplayed()
+        composeRule.onNodeWithText("Dispensar aviso").performClick()
+        assertEquals(listOf<ConciliacaoAction>(ConciliacaoAction.LimparErro), acoes)
+    }
+
+    @Test
+    fun `sem retido pendente a tela explica por que nao ha sugestao`() {
+        val dia = ConciliacaoFixtures.diaAberto
+        mostrar(dia.copy(divergencia = dia.divergencia!!.copy(retidoPendenteMin = 0)))
+        composeRule.onNodeWithText("Sem retido pendente neste dia; registre decisão manual se necessário.").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Usar sugestão").assertDoesNotExist()
+    }
+
+    @Test
     fun `a 328dp com fonte 2x nenhum texto passa da largura`() {
         RuntimeEnvironment.setQualifiers("w328dp-h4800dp-xxhdpi")
         RuntimeEnvironment.setFontScale(2.0f)

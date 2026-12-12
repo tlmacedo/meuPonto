@@ -3,8 +3,11 @@ package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -127,5 +130,33 @@ class ListarDiasParaConciliacaoUseCaseTest {
         uc(1L, d(1), d(3)).getOrThrow()
 
         assertTrue(despachos > 0)
+    }
+
+    @Test
+    fun `movimento desconhecido na leitura do dia falha a lista citando o dia`() = runTest {
+        ctx.dia(d(15), saldoDiaMinutos = 108, retidoMinutos = 213)
+        repo.datasComMovimentoDesconhecido += d(15)
+
+        val r = useCase(1L, d(14), d(16))
+
+        val e = r.exceptionOrNull()!!
+        assertTrue(e.cause is MovimentoConciliacaoDesconhecidoException)
+        assertTrue(e.message!!.startsWith("Não foi possível calcular o dia 15/10: "))
+    }
+
+    @Test
+    fun `movimento desconhecido que vem do calculo da divergencia passa pelo caminho getOrElse`() = runTest {
+        val calcular = mockk<CalcularDivergenciaDiaUseCase>()
+        coEvery { calcular(any(), any(), any(), any()) } returns Result.failure(MovimentoConciliacaoDesconhecidoException())
+        val comMock = ListarDiasParaConciliacaoUseCase(repo, calcular, Dispatchers.Unconfined)
+
+        val r = comMock(1L, d(15), d(15))
+
+        val e = r.exceptionOrNull()!!
+        assertTrue(e.cause is MovimentoConciliacaoDesconhecidoException)
+        assertEquals(
+            "Não foi possível calcular o dia 15/10: ${MovimentoConciliacaoDesconhecidoException.MENSAGEM_PADRAO}",
+            e.message
+        )
     }
 }
