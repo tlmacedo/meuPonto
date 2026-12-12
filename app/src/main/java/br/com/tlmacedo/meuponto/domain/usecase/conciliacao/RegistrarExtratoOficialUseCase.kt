@@ -6,11 +6,16 @@ import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import javax.inject.Inject
 
-/** Valida e grava em lote os eventos do extrato oficial (espelho da empresa). */
+/**
+ * Valida e grava em lote os eventos do extrato oficial (espelho da empresa).
+ *
+ * Reimportar o mesmo extrato não duplica: um evento idêntico a outro já gravado (mesmo emprego, data,
+ * código, créditos, débitos e status) é ignorado, senão o `oficialMin` da divergência dobraria.
+ */
 class RegistrarExtratoOficialUseCase @Inject constructor(
     private val repository: ConciliacaoRepository
 ) {
-    /** Devolve a quantidade de eventos gravados. Lote vazio é sucesso com 0. Lote inválido não grava nada. */
+    /** Devolve a quantidade de eventos realmente gravados (duplicatas já existentes não contam). Lote vazio é sucesso com 0. Lote inválido não grava nada. */
     suspend operator fun invoke(eventos: List<ExtratoOficialEvento>): Result<Int> {
         eventos.forEachIndexed { i, e ->
             val erro = when {
@@ -27,7 +32,16 @@ class RegistrarExtratoOficialUseCase @Inject constructor(
         }
         if (eventos.isEmpty()) return Result.success(0)
         return try {
-            val gravados = repository.inserirExtrato(eventos)
+            // Comparado só com o que já existia antes do lote: dois eventos idênticos no mesmo lote são legítimos.
+            val jaGravados = eventos.map { it.empregoId to it.data }.distinct()
+                .flatMap { (emprego, data) -> repository.listarExtratoDoDia(emprego, data) }
+                .map(::assinatura).toSet()
+            val novos = eventos.filter { assinatura(it) !in jaGravados }
+            if (novos.isEmpty()) {
+                Timber.i("evento=extrato_reimportado esperado=%d recebido=0 (todos ja existiam)", eventos.size)
+                return Result.success(0)
+            }
+            val gravados = repository.inserirExtrato(novos)
             Timber.i("evento=extrato_registrado esperado=%d recebido=%d", eventos.size, gravados.size)
             Result.success(gravados.size)
         } catch (e: CancellationException) {
@@ -37,4 +51,7 @@ class RegistrarExtratoOficialUseCase @Inject constructor(
             Result.failure(Exception("Não foi possível gravar o extrato oficial.", e))
         }
     }
+
+    private fun assinatura(e: ExtratoOficialEvento) =
+        listOf(e.empregoId, e.data, e.codigoEvento, e.minutosCredito, e.minutosDebito, e.statusOficial)
 }

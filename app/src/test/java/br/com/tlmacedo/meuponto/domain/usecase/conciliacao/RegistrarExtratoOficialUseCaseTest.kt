@@ -32,4 +32,24 @@ class RegistrarExtratoOficialUseCaseTest {
         assertTrue(useCase(listOf(extrato(dia, credito = 1, codigo = " "))).isFailure)
         assertTrue(useCase(listOf(extrato(dia, credito = 1).copy(descricao = ""))).isFailure)
     }
+
+    @Test fun reimportar_o_mesmo_extrato_nao_duplica_e_devolve_zero() = runTest {
+        val lote = listOf(extrato(dia, credito = 105, codigo = "A"), extrato(dia, credito = 111, codigo = "B"))
+        assertEquals(2, useCase(lote).getOrThrow())
+        assertEquals(0, useCase(lote).getOrThrow())
+        assertEquals(2, repo.extrato.size)
+        assertEquals(216, repo.extrato.sumOf { it.minutosCredito - it.minutosDebito })
+    }
+
+    @Test fun reimportacao_parcial_grava_so_o_evento_novo() = runTest {
+        useCase(listOf(extrato(dia, credito = 105, codigo = "A"))).getOrThrow()
+        val r = useCase(listOf(extrato(dia, credito = 105, codigo = "A"), extrato(dia, credito = 111, codigo = "B")))
+        assertEquals(1, r.getOrThrow())
+        assertEquals(2, repo.extrato.size)
+    }
+
+    @Test fun evento_com_minutos_diferentes_nao_e_duplicata() = runTest {
+        useCase(listOf(extrato(dia, credito = 105, codigo = "A"))).getOrThrow()
+        assertEquals(1, useCase(listOf(extrato(dia, credito = 106, codigo = "A"))).getOrThrow())
+    }
 }
