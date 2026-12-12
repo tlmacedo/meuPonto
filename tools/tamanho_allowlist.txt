@@ -46,7 +46,7 @@ screen/settings/feriados/editar/EditarFeriadoScreen.kt:993
 screen/settings/main/SettingsMainScreen.kt:2124
 screen/settings/sobre/SobreScreen.kt:532
 screen/settings/versoes/EditarVersaoScreen.kt:924
-screen/settings/versoes/EditarVersaoViewModel.kt:857
+screen/settings/versoes/EditarVersaoViewModel.kt:842
 screen/settings/versoes/VersoesJornadaScreen.kt:681
 widget/MeuPontoWidget.kt:2404
 widget/WidgetConfigActivity.kt:644

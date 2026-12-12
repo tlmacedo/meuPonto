@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import java.time.LocalDate
 
 /**
@@ -49,6 +50,12 @@ sealed interface EditarVersaoAction {
     data class AlterarSaldoInicialIsCredito(val credito: Boolean) : EditarVersaoAction
     data class AlterarExigeJustificativaInconsistencia(val exige: Boolean) : EditarVersaoAction
 
+    // Horas extras e noturno (CHM-20261130-3F748AF8)
+    data class AlterarModoLimiteExcedente(val modo: ModoLimiteExcedente) : EditarVersaoAcaoExtras
+    data class AlterarNoturnoInicio(val minutosDoDia: Int) : EditarVersaoAcaoExtras
+    data class AlterarNoturnoFim(val minutosDoDia: Int) : EditarVersaoAcaoExtras
+    data class AlterarHoraNoturnaSegundos(val segundos: Int) : EditarVersaoAcaoExtras
+
     data class MostrarDataInicioPicker(val mostrar: Boolean) : EditarVersaoAction
     data class MostrarDataFimPicker(val mostrar: Boolean) : EditarVersaoAction
     data class MostrarDataInicioCicloBancoPicker(val mostrar: Boolean) : EditarVersaoAction
@@ -64,7 +71,11 @@ sealed interface EditarVersaoAction {
     data object SalvarFechamento : EditarVersaoAction
     data object SalvarBancoHoras : EditarVersaoAction
     data object SalvarValidacao : EditarVersaoAction
+    data object SalvarExtras : EditarVersaoAction
 }
+
+/** Ações dos campos de horas extras e noturno (CHM-20261130-3F748AF8). */
+sealed interface EditarVersaoAcaoExtras : EditarVersaoAction
 
 /**
  * Seções expansíveis na tela de edição de versão.
@@ -74,6 +85,7 @@ enum class SecaoVersao {
     JORNADA_CARGA,
     FECHAMENTO_SALDO,
     BANCO_HORAS,
-    VALIDACAO
+    VALIDACAO,
+    HORAS_EXTRAS_NOTURNO
 }
 

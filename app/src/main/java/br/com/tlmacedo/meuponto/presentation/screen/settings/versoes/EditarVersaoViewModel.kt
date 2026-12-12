@@ -104,6 +104,8 @@ class EditarVersaoViewModel @Inject constructor(
                         empregoLogo = emprego?.logo
                     )
                 }
+                // Nova versão herda modo do limite e hora noturna da versão base (CHM-20261130-3F748AF8)
+                versaoJornadaRepository.buscarVersaoBase(id)?.let { b -> _uiState.update { it.comExtrasDe(b, comoOriginal = false) } }
                 carregarSaldoInicial(id)
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar dados do emprego")
@@ -155,23 +157,11 @@ class EditarVersaoViewModel @Inject constructor(
                 action.minutos
             )
 
-            is EditarVersaoAction.AlterarIntervaloAlmoco -> _uiState.update {
-                it.copy(
-                    intervaloMinimoAlmocoMinutos = action.minutos
-                )
-            }
+            is EditarVersaoAction.AlterarIntervaloAlmoco -> _uiState.update { it.copy(intervaloMinimoAlmocoMinutos = action.minutos) }
 
-            is EditarVersaoAction.AlterarIntervaloDescanso -> _uiState.update {
-                it.copy(
-                    intervaloMinimoDescansoMinutos = action.minutos
-                )
-            }
+            is EditarVersaoAction.AlterarIntervaloDescanso -> _uiState.update { it.copy(intervaloMinimoDescansoMinutos = action.minutos) }
 
-            is EditarVersaoAction.AlterarToleranciaRetornoIntervalo -> _uiState.update {
-                it.copy(
-                    toleranciaRetornoIntervaloMinutos = action.minutos
-                )
-            }
+            is EditarVersaoAction.AlterarToleranciaRetornoIntervalo -> _uiState.update { it.copy(toleranciaRetornoIntervaloMinutos = action.minutos) }
 
             is EditarVersaoAction.AlterarToleranciaAplicadaPrimeiroIntervalo -> _uiState.update {
                 it.copy(toleranciaAplicadaPrimeiroIntervalo = action.ativo)
@@ -180,36 +170,16 @@ class EditarVersaoViewModel @Inject constructor(
             is EditarVersaoAction.AlterarTurnoMaximo -> _uiState.update { it.copy(turnoMaximoMinutos = action.minutos) }
 
             // Carga horária
-            is EditarVersaoAction.AlterarCargaHorariaDiaria -> _uiState.update {
-                it.copy(
-                    cargaHorariaDiariaMinutos = action.minutos
-                )
-            }
+            is EditarVersaoAction.AlterarCargaHorariaDiaria -> _uiState.update { it.copy(cargaHorariaDiariaMinutos = action.minutos) }
 
-            is EditarVersaoAction.AlterarAcrescimoDiasPontes -> _uiState.update {
-                it.copy(
-                    acrescimoMinutosDiasPontes = action.minutos
-                )
-            }
+            is EditarVersaoAction.AlterarAcrescimoDiasPontes -> _uiState.update { it.copy(acrescimoMinutosDiasPontes = action.minutos) }
 
-            is EditarVersaoAction.AlterarCargaHorariaSemanal -> _uiState.update {
-                it.copy(
-                    cargaHorariaSemanalMinutos = action.minutos
-                )
-            }
+            is EditarVersaoAction.AlterarCargaHorariaSemanal -> _uiState.update { it.copy(cargaHorariaSemanalMinutos = action.minutos) }
 
             // Período/Saldo
-            is EditarVersaoAction.AlterarPrimeiroDiaSemana -> _uiState.update {
-                it.copy(
-                    primeiroDiaSemana = action.dia
-                )
-            }
+            is EditarVersaoAction.AlterarPrimeiroDiaSemana -> _uiState.update { it.copy(primeiroDiaSemana = action.dia) }
 
-            is EditarVersaoAction.AlterarDiaInicioFechamentoRH -> _uiState.update {
-                it.copy(
-                    diaInicioFechamentoRH = action.dia.coerceIn(1, 28)
-                )
-            }
+            is EditarVersaoAction.AlterarDiaInicioFechamentoRH -> _uiState.update { it.copy(diaInicioFechamentoRH = action.dia.coerceIn(1, 28)) }
 
             is EditarVersaoAction.AlterarZerarSaldoSemanal -> _uiState.update {
                 it.copy(
@@ -306,6 +276,8 @@ class EditarVersaoViewModel @Inject constructor(
                 )
             }
 
+            is EditarVersaoAcaoExtras -> _uiState.update { it.comAcaoExtras(action) }
+
             is EditarVersaoAction.MostrarDataInicioPicker -> mostrarDataInicioPicker(action.mostrar)
             is EditarVersaoAction.MostrarDataFimPicker -> mostrarDataFimPicker(action.mostrar)
             is EditarVersaoAction.MostrarDataInicioCicloBancoPicker -> _uiState.update {
@@ -321,6 +293,7 @@ class EditarVersaoViewModel @Inject constructor(
             is EditarVersaoAction.SalvarFechamento -> salvarFechamento()
             is EditarVersaoAction.SalvarBancoHoras -> salvarBancoHoras()
             is EditarVersaoAction.SalvarValidacao -> salvarValidacao()
+            is EditarVersaoAction.SalvarExtras -> salvarExtras()
             is EditarVersaoAction.Cancelar -> cancelar()
             is EditarVersaoAction.LimparErro -> limparErro()
             is EditarVersaoAction.ConfigurarHorarios -> configurarHorarios()
@@ -431,7 +404,7 @@ class EditarVersaoViewModel @Inject constructor(
                             originalExigeJustificativaInconsistencia = versao.exigeJustificativaInconsistencia,
 
                             horarios = horarios
-                        )
+                        ).comExtrasDe(versao)
                     }
                     // Carrega o saldo inicial separadamente (AjusteSaldo)
                     carregarSaldoInicial(empregoId)
@@ -585,6 +558,13 @@ class EditarVersaoViewModel @Inject constructor(
         )
     }
 
+    private fun salvarExtras() {
+        val state = _uiState.value
+        if (state.extrasValidos) {
+            executarAtualizacaoGranular(criarParams(state).comExtras(state), "Horas extras e noturno atualizados")
+        }
+    }
+
     private fun criarParams(state: EditarVersaoUiState) = AtualizarVersaoJornadaUseCase.Params(
         versaoId = state.versaoId!!,
         dataInicio = state.originalDataInicio,
@@ -708,6 +688,11 @@ class EditarVersaoViewModel @Inject constructor(
             return
         }
 
+        if (!state.extrasValidos) {
+            viewModelScope.launch { _eventos.emit(EditarVersaoEvent.MostrarMensagem("Corrija os dados de horas extras e noturno")) }
+            return
+        }
+
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
 
@@ -755,7 +740,7 @@ class EditarVersaoViewModel @Inject constructor(
 
                         criarHorariosPadrao = true
                     )
-                    versaoJornadaUseCases.criar(params)
+                    versaoJornadaUseCases.criar(params.comExtras(state))
                 } else {
                     val params = AtualizarVersaoJornadaUseCase.Params(
                         versaoId = state.versaoId!!,
@@ -798,7 +783,7 @@ class EditarVersaoViewModel @Inject constructor(
                         // Validação
                         exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia
                     )
-                    versaoJornadaUseCases.atualizar(params)
+                    versaoJornadaUseCases.atualizar(params.comExtras(state))
                 }
 
                 resultado.onSuccess {
