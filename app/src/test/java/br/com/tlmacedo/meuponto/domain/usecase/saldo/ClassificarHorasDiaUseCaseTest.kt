@@ -82,4 +82,17 @@ class ClassificarHorasDiaUseCaseTest {
         assertEquals(0, r.retidoMin)
         assertEquals(0, r.normaisMin)
     }
+
+    @Test
+    fun global_ignora_conversao_noturna() {
+        // Mesmo fisico (720 min): com 240 min noturnos e sem nenhum.
+        val comNoite = useCase(listOf(t(15, "06:00", 15, "14:00"), t(15, "22:00", 16, "02:00")), p(ModoLimiteExcedente.GLOBAL))
+        val semNoite = useCase(listOf(t(15, "06:00", 15, "14:00"), t(15, "15:00", 15, "19:00")), p(ModoLimiteExcedente.GLOBAL))
+        assertEquals(240, comNoite.noturnoFisicoMin)
+        assertEquals(0, semNoite.noturnoFisicoMin)
+        assertEquals(600, comNoite.trabalhadoParaSaldoMin)
+        assertEquals(semNoite.trabalhadoParaSaldoMin, comNoite.trabalhadoParaSaldoMin)
+        assertEquals(120, comNoite.retidoMin)
+        assertEquals(semNoite.retidoMin, comNoite.retidoMin)
+    }
 }

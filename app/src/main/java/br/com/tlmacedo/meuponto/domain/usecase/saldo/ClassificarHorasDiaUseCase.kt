@@ -39,7 +39,8 @@ data class ParametrosClassificacao(
  * - minutos noturnos físicos são somados no dia e convertidos de uma vez:
  *   round(noturnoFisico * 3600 / horaNoturnaSegundos), arredondando meio para cima;
  * - a carga é consumida primeiro pelo diurno físico, depois pelo noturno convertido;
- * - GLOBAL: teto único sobre o total convertido; o retido é atribuído ao diurno primeiro;
+ * - GLOBAL: teto único sobre os minutos FÍSICOS (sem conversão noturna, como o app de hoje);
+ *   o retido é atribuído ao diurno primeiro;
  * - POR_CATEGORIA: limite de cada categoria = max(0, teto - carga).
  */
 class ClassificarHorasDiaUseCase @Inject constructor() {
@@ -72,11 +73,18 @@ class ClassificarHorasDiaUseCase @Inject constructor() {
                 (2L * p.horaNoturnaSegundos)).toInt()
         val totalConvertido = diurnoFisico + noturnoConvertido
 
-        val normais = minOf(totalConvertido, p.cargaMin)
+        // GLOBAL usa minutos FISICOS (sem conversao noturna), igual ao app de hoje;
+        // a conversao noturna so vale em POR_CATEGORIA. Em GLOBAL, extraNoturnaConvertidaMin
+        // carrega, portanto, os minutos noturnos fisicos excedentes.
+        val global = p.modo == ModoLimiteExcedente.GLOBAL
+        val noturnoEfetivo = if (global) noturnoFisico else noturnoConvertido
+        val totalEfetivo = diurnoFisico + noturnoEfetivo
+
+        val normais = minOf(totalEfetivo, p.cargaMin)
         val extraDiurna = maxOf(0, diurnoFisico - p.cargaMin)
-        // Sobra da carga depois do diurno é consumida pelo noturno convertido.
+        // Sobra da carga depois do diurno e consumida pelo noturno.
         val sobraCarga = maxOf(0, p.cargaMin - diurnoFisico)
-        val extraNoturna = maxOf(0, noturnoConvertido - sobraCarga)
+        val extraNoturna = maxOf(0, noturnoEfetivo - sobraCarga)
 
         val bancoDiurno: Int
         val bancoNoturno: Int
@@ -84,8 +92,8 @@ class ClassificarHorasDiaUseCase @Inject constructor() {
         val retidoNoturno: Int
         when (p.modo) {
             ModoLimiteExcedente.GLOBAL -> {
-                val paraSaldo = minOf(totalConvertido, p.limiteDiarioMin)
-                val retido = totalConvertido - paraSaldo
+                val paraSaldo = minOf(totalEfetivo, p.limiteDiarioMin)
+                val retido = totalEfetivo - paraSaldo
                 retidoDiurno = minOf(retido, extraDiurna)
                 retidoNoturno = retido - retidoDiurno
                 bancoDiurno = extraDiurna - retidoDiurno
