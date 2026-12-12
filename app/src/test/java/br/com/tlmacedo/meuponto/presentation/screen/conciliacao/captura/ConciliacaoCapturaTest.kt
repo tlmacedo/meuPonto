@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoContent
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoUiState
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -66,7 +67,7 @@ class ConciliacaoCapturaTest {
             }
         }
         val arquivo = "$DIRETORIO/conciliacao_${nome}_${janela.rotulo}${if (tema == "dark") "_escuro" else ""}.png"
-        composeRule.onRoot().captureRoboImage(arquivo)
+        composeRule.onRoot().captureRoboImage(arquivo, roborazziOptions = OPCOES)
     }
 
     @androidx.compose.runtime.Composable
@@ -105,5 +106,9 @@ class ConciliacaoCapturaTest {
 
     private companion object {
         const val DIRETORIO = "src/test/snapshots/conciliacao"
+
+        // O limite padrão do Roborazzi (1% dos pixels) deixaria passar mudanças pequenas em imagens grandes
+        // (um botão, uma linha de texto). Explícito e baixo só para as capturas da conciliação.
+        val OPCOES = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f))
     }
 }
