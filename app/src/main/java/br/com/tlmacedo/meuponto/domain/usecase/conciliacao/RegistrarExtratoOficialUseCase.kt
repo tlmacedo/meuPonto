@@ -9,8 +9,10 @@ import javax.inject.Inject
 /**
  * Valida e grava em lote os eventos do extrato oficial (espelho da empresa).
  *
- * Reimportar o mesmo extrato não duplica: um evento idêntico a outro já gravado (mesmo emprego, data,
- * código, créditos, débitos e status) é ignorado, senão o `oficialMin` da divergência dobraria.
+ * Reimportar não duplica, por multiset: para cada assinatura (emprego, data, código, créditos, débitos e
+ * status) grava só `max(0, ocorrências no lote − ocorrências já gravadas)`. Assim duas linhas idênticas
+ * legítimas na mesma importação são mantidas, reimportar o mesmo arquivo não grava nada e importar um
+ * arquivo parcial depois do total também não (senão o `oficialMin` da divergência dobraria).
  */
 class RegistrarExtratoOficialUseCase @Inject constructor(
     private val repository: ConciliacaoRepository
@@ -32,11 +34,18 @@ class RegistrarExtratoOficialUseCase @Inject constructor(
         }
         if (eventos.isEmpty()) return Result.success(0)
         return try {
-            // Comparado só com o que já existia antes do lote: dois eventos idênticos no mesmo lote são legítimos.
-            val jaGravados = eventos.map { it.empregoId to it.data }.distinct()
+            // Multiset: conta ocorrências por assinatura no lote e já gravadas e insere só a diferença
+            // (lote − gravado, mínimo 0). Linhas idênticas legítimas do mesmo lote são mantidas.
+            val gravadas = eventos.map { it.empregoId to it.data }.distinct()
                 .flatMap { (emprego, data) -> repository.listarExtratoDoDia(emprego, data) }
-                .map(::assinatura).toSet()
-            val novos = eventos.filter { assinatura(it) !in jaGravados }
+                .groupingBy(::assinatura).eachCount()
+            val ocupadas = mutableMapOf<List<Any?>, Int>()
+            val novos = eventos.filter { e ->
+                val chave = assinatura(e)
+                val vistas = (ocupadas[chave] ?: 0) + 1
+                ocupadas[chave] = vistas
+                vistas > (gravadas[chave] ?: 0)
+            }
             if (novos.isEmpty()) {
                 Timber.i("evento=extrato_reimportado esperado=%d recebido=0 (todos ja existiam)", eventos.size)
                 return Result.success(0)
@@ -52,6 +61,6 @@ class RegistrarExtratoOficialUseCase @Inject constructor(
         }
     }
 
-    private fun assinatura(e: ExtratoOficialEvento) =
+    private fun assinatura(e: ExtratoOficialEvento): List<Any?> =
         listOf(e.empregoId, e.data, e.codigoEvento, e.minutosCredito, e.minutosDebito, e.statusOficial)
 }
