@@ -105,7 +105,11 @@ class EditarVersaoViewModel @Inject constructor(
                     )
                 }
                 // Nova versão herda modo do limite e hora noturna da versão base (CHM-20261130-3F748AF8)
-                versaoJornadaRepository.buscarVersaoBase(id)?.let { b -> _uiState.update { it.comExtrasDe(b, comoOriginal = false) } }
+                try {
+                    versaoJornadaRepository.buscarVersaoBase(id)?.let { b -> _uiState.update { it.comExtrasDe(b) } }
+                } catch (e: Exception) {
+                    Timber.w(e, "Falha ao carregar a versão base do emprego %d; mantendo padrões", id)
+                }
                 carregarSaldoInicial(id)
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar dados do emprego")
@@ -685,11 +689,6 @@ class EditarVersaoViewModel @Inject constructor(
             viewModelScope.launch {
                 _eventos.emit(EditarVersaoEvent.MostrarMensagem("Emprego inválido"))
             }
-            return
-        }
-
-        if (!state.extrasValidos) {
-            viewModelScope.launch { _eventos.emit(EditarVersaoEvent.MostrarMensagem("Corrija os dados de horas extras e noturno")) }
             return
         }
 

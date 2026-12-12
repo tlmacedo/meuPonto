@@ -149,7 +149,7 @@ data class EditarVersaoUiState(
         )
 
     val podeSalvar: Boolean
-        get() = !isSaving && empregoId > 0L && extrasValidos
+        get() = !isSaving && empregoId > 0L
 
     val titulo: String
         get() = if (descricao.isNotBlank()) descricao else "Versão $numeroVersao"

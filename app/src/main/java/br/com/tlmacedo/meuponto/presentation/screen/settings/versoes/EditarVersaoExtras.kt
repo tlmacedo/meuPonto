@@ -47,16 +47,33 @@ internal suspend fun VersaoJornadaRepository.buscarVersaoBase(empregoId: Long): 
     buscarVigente(empregoId)
         ?: buscarPorEmprego(empregoId).maxWithOrNull(compareBy({ it.dataInicio }, { it.numeroVersao }))
 
-internal fun CriarVersaoJornadaUseCase.Params.comExtras(state: EditarVersaoUiState) = copy(
-    modoLimiteExcedente = state.modoLimiteExcedente,
-    noturnoInicioMin = state.noturnoInicioMin,
-    noturnoFimMin = state.noturnoFimMin,
-    horaNoturnaSegundos = state.horaNoturnaSegundos
-)
+/**
+ * Criar (Params não nulos): com extras inválidos, usa os valores da versão base (originais do
+ * estado) em vez dos inválidos. A validação dos extras só bloqueia a ação da própria seção.
+ */
+internal fun CriarVersaoJornadaUseCase.Params.comExtras(state: EditarVersaoUiState) =
+    if (state.extrasValidos) copy(
+        modoLimiteExcedente = state.modoLimiteExcedente,
+        noturnoInicioMin = state.noturnoInicioMin,
+        noturnoFimMin = state.noturnoFimMin,
+        horaNoturnaSegundos = state.horaNoturnaSegundos
+    ) else copy(
+        modoLimiteExcedente = state.originalModoLimiteExcedente,
+        noturnoInicioMin = state.originalNoturnoInicioMin,
+        noturnoFimMin = state.originalNoturnoFimMin,
+        horaNoturnaSegundos = state.originalHoraNoturnaSegundos
+    )
 
-internal fun AtualizarVersaoJornadaUseCase.Params.comExtras(state: EditarVersaoUiState) = copy(
-    modoLimiteExcedente = state.modoLimiteExcedente,
-    noturnoInicioMin = state.noturnoInicioMin,
-    noturnoFimMin = state.noturnoFimMin,
-    horaNoturnaSegundos = state.horaNoturnaSegundos
-)
+/** Atualizar: com extras inválidos envia nulo, e o caso de uso mantém o valor armazenado. */
+internal fun AtualizarVersaoJornadaUseCase.Params.comExtras(state: EditarVersaoUiState) =
+    if (state.extrasValidos) copy(
+        modoLimiteExcedente = state.modoLimiteExcedente,
+        noturnoInicioMin = state.noturnoInicioMin,
+        noturnoFimMin = state.noturnoFimMin,
+        horaNoturnaSegundos = state.horaNoturnaSegundos
+    ) else copy(
+        modoLimiteExcedente = null,
+        noturnoInicioMin = null,
+        noturnoFimMin = null,
+        horaNoturnaSegundos = null
+    )

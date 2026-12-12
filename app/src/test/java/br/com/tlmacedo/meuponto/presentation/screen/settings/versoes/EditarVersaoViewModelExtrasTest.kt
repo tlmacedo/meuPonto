@@ -115,7 +115,7 @@ class EditarVersaoViewModelExtrasTest {
     }
 
     @Test
-    fun `horaNoturna invalida bloqueia salvar`() {
+    fun `horaNoturna invalida bloqueia salvar da secao`() {
         val casos = listOf<(EditarVersaoViewModel) -> Unit>(
             // início igual ao fim
             { it.onAction(EditarVersaoAction.AlterarNoturnoInicio(300)) },
@@ -136,14 +136,13 @@ class EditarVersaoViewModelExtrasTest {
 
             val s = vm.uiState.value
             assertFalse("caso $indice deveria ser inválido", s.extrasValidos)
-            assertFalse("caso $indice não deveria permitir salvar", s.podeSalvar)
             assertTrue(
                 "caso $indice deveria ter mensagem de erro",
                 s.erroNoturnoInicio != null || s.erroNoturnoFim != null || s.erroHoraNoturna != null
             )
 
+            // a validação bloqueia só a ação da própria seção
             vm.onAction(EditarVersaoAction.SalvarExtras)
-            vm.onAction(EditarVersaoAction.Salvar)
         }
         coVerify(exactly = 0) { useCases.atualizar(any()) }
         coVerify(exactly = 0) { useCases.criar(any()) }
@@ -222,5 +221,86 @@ class EditarVersaoViewModelExtrasTest {
         vm.onAction(EditarVersaoAction.SalvarValidacao)
 
         assertNull(capturado.captured.modoLimiteExcedente)
+    }
+
+    @Test
+    fun `podeSalvar nao depende de extras invalidos`() {
+        val vm = viewModelDeVersaoExistente()
+        vm.onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(0))
+
+        assertFalse(vm.uiState.value.extrasValidos)
+        assertTrue(vm.uiState.value.podeSalvar)
+    }
+
+    @Test
+    fun `salvar global com extras invalidos preserva valores armazenados`() {
+        val base = versao(modo = ModoLimiteExcedente.POR_CATEGORIA)
+        val vm = viewModelDeVersaoExistente(base)
+        val capturado = slot<AtualizarVersaoJornadaUseCase.Params>()
+        coEvery { useCases.atualizar(capture(capturado)) } returns Result.success(base)
+
+        vm.onAction(EditarVersaoAction.AlterarNoturnoInicio(300)) // igual ao fim: inválido
+        vm.onAction(EditarVersaoAction.Salvar)
+
+        assertNull(capturado.captured.modoLimiteExcedente)
+        assertNull(capturado.captured.noturnoInicioMin)
+        assertNull(capturado.captured.noturnoFimMin)
+        assertNull(capturado.captured.horaNoturnaSegundos)
+    }
+
+    @Test
+    fun `criar com extras invalidos usa valores da base`() {
+        val base = versao(modo = ModoLimiteExcedente.POR_CATEGORIA, inicio = 1260, fim = 360, horaNoturna = 3600)
+        coEvery { versaoRepository.buscarVigente(1L) } returns base
+        val capturado = slot<CriarVersaoJornadaUseCase.Params>()
+        coEvery { useCases.criar(capture(capturado)) } returns Result.success(base)
+
+        val vm = criarViewModel(versaoId = -1L)
+        vm.onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(0))
+        vm.onAction(EditarVersaoAction.Salvar)
+
+        assertEquals(ModoLimiteExcedente.POR_CATEGORIA, capturado.captured.modoLimiteExcedente)
+        assertEquals(1260, capturado.captured.noturnoInicioMin)
+        assertEquals(360, capturado.captured.noturnoFimMin)
+        assertEquals(3600, capturado.captured.horaNoturnaSegundos)
+    }
+
+    @Test
+    fun `base lancando excecao ainda carrega saldo inicial e mantem padroes`() {
+        coEvery { versaoRepository.buscarVigente(1L) } throws RuntimeException("falha")
+        val vm = criarViewModel(versaoId = -1L)
+
+        assertEquals(ModoLimiteExcedente.GLOBAL, vm.uiState.value.modoLimiteExcedente)
+        assertEquals(1320, vm.uiState.value.noturnoInicioMin)
+        io.mockk.coVerify { ajusteRepository.buscarPorEmprego(1L) }
+    }
+
+    @Test
+    fun `sem versao vigente usa a de inicio mais recente`() {
+        val antiga = versao(id = 1L, modo = ModoLimiteExcedente.GLOBAL, inicio = 1000)
+            .copy(dataInicio = LocalDate.of(2025, 1, 1))
+        val recente = versao(id = 2L, modo = ModoLimiteExcedente.POR_CATEGORIA, inicio = 1260)
+            .copy(dataInicio = LocalDate.of(2026, 1, 1))
+        coEvery { versaoRepository.buscarVigente(1L) } returns null
+        coEvery { versaoRepository.buscarPorEmprego(1L) } returns listOf(antiga, recente)
+
+        val vm = criarViewModel(versaoId = -1L)
+
+        assertEquals(ModoLimiteExcedente.POR_CATEGORIA, vm.uiState.value.modoLimiteExcedente)
+        assertEquals(1260, vm.uiState.value.noturnoInicioMin)
+    }
+
+    @Test
+    fun `nova versao sem nenhuma base mantem padroes`() {
+        coEvery { versaoRepository.buscarVigente(1L) } returns null
+        coEvery { versaoRepository.buscarPorEmprego(1L) } returns emptyList()
+
+        val vm = criarViewModel(versaoId = -1L)
+        val s = vm.uiState.value
+
+        assertEquals(ModoLimiteExcedente.GLOBAL, s.modoLimiteExcedente)
+        assertEquals(1320, s.noturnoInicioMin)
+        assertEquals(300, s.noturnoFimMin)
+        assertEquals(3150, s.horaNoturnaSegundos)
     }
 }

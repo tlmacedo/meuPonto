@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 
@@ -33,6 +34,8 @@ internal fun SecaoHorasExtrasNoturno(
     uiState: EditarVersaoUiState,
     onAction: (EditarVersaoAction) -> Unit
 ) {
+    // oculta em release até a fatia 3 ligar o cálculo (CHM-20261130-3F748AF8)
+    if (!BuildConfig.DEBUG) return
     ConfiguracaoSection(
         title = "Horas extras e noturno",
         icon = Icons.Default.NightsStay,
@@ -145,7 +148,8 @@ private fun SeletorDuracaoHoraNoturna(
     onChange: (Int) -> Unit
 ) {
     val minutosPart = (segundos / 60).coerceIn(0, 60)
-    val segundosPart = (segundos % 60).coerceIn(0, 59)
+    // com 60 min os segundos ficam em 0 (evita 60 min 59 s)
+    val segundosPart = if (minutosPart == 60) 0 else (segundos % 60).coerceIn(0, 59)
     CampoComPickers(
         rotulo = "Duração da hora noturna",
         valorFormatado = formatarDuracaoHoraNoturna(segundos),
@@ -153,7 +157,7 @@ private fun SeletorDuracaoHoraNoturna(
     ) {
         NumberPicker(
             value = minutosPart,
-            onValueChange = { onChange(it * 60 + segundosPart) },
+            onValueChange = { onChange(it * 60 + (if (it == 60) 0 else segundosPart)) },
             range = 0..60,
             suffix = "min"
         )
@@ -161,7 +165,7 @@ private fun SeletorDuracaoHoraNoturna(
         NumberPicker(
             value = segundosPart,
             onValueChange = { onChange(minutosPart * 60 + it) },
-            range = 0..59,
+            range = 0..(if (minutosPart == 60) 0 else 59),
             suffix = "s"
         )
     }
@@ -201,7 +205,7 @@ private fun CampoComPickers(
 
 /** Formata minutos do dia como HH:mm (ex.: 1320 vira 22:00). */
 internal fun formatarHorarioDoDia(minutosDoDia: Int): String =
-    String.format("%02d:%02d", minutosDoDia / 60, minutosDoDia % 60)
+    String.format(java.util.Locale("pt", "BR"), "%02d:%02d", minutosDoDia / 60, minutosDoDia % 60)
 
 /** Formata a duração da hora noturna (ex.: 3150 vira "52 min 30 s"). */
 internal fun formatarDuracaoHoraNoturna(segundos: Int): String =
