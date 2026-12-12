@@ -20,6 +20,7 @@ import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ObterResumoPeriodoCompletoUseCase
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -171,21 +172,31 @@ class RetencaoExcedenteTest {
         assertEquals(108, card)
     }
 
-    @Test
-    fun `banco_usa_valor_capado_em_por_categoria`() = runTest {
+    private val d22 = LocalDate.of(2026, 10, 22) // mesma quinta-feira da semana seguinte
+
+    /** Ponto de outro dia (competência = [dia]). */
+    private fun pDia(dia: LocalDate, hora: String): Ponto {
+        val h = LocalTime.parse(hora)
+        return Ponto(empregoId = 1L, dataHora = LocalDateTime.of(dia, h), horaConsiderada = h, data = dia)
+    }
+
+    /** Dia normal de 480 min (08-12 e 13-17), abaixo da carga: saldo -12. */
+    private fun pontosNormais(dia: LocalDate) =
+        listOf(pDia(dia, "08:00"), pDia(dia, "12:00"), pDia(dia, "13:00"), pDia(dia, "17:00"))
+
+    private fun montarBanco(v: VersaoJornada, todos: List<Ponto>, inicio: LocalDate, fim: LocalDate): CalcularBancoHorasUseCase {
         val pontoRepo = mockk<PontoRepository>(relaxed = true)
         val versaoRepo = mockk<VersaoJornadaRepository>(relaxed = true)
         val horarioRepo = mockk<HorarioDiaSemanaRepository>(relaxed = true)
         val empregoRepo = mockk<EmpregoRepository>(relaxed = true)
         val configRepo = mockk<ConfiguracaoEmpregoRepository>(relaxed = true)
-        val v = versao(true, ModoLimiteExcedente.POR_CATEGORIA, 0)
         coEvery { versaoRepo.buscarVigente(1L) } returns v
         coEvery { versaoRepo.buscarPorEmprego(1L) } returns listOf(v)
         coEvery { empregoRepo.buscarPorId(1L) } returns mockk<Emprego>(relaxed = true)
         coEvery { configRepo.buscarPorEmpregoId(1L) } returns mockk<ConfiguracaoEmprego>(relaxed = true)
         coEvery { horarioRepo.buscarPorVersaoJornada(1L) } returns listOf(horario(v))
-        coEvery { pontoRepo.buscarPorEmpregoEPeriodo(1L, d15, d15) } returns pontos("13:38")
-        val banco = CalcularBancoHorasUseCase(
+        coEvery { pontoRepo.buscarPorEmpregoEPeriodo(1L, inicio, fim) } returns todos
+        return CalcularBancoHorasUseCase(
             pontoRepository = pontoRepo,
             fechamentoPeriodoRepository = mockk<FechamentoPeriodoRepository>(relaxed = true),
             ajusteSaldoRepository = mockk<AjusteSaldoRepository>(relaxed = true),
@@ -198,9 +209,69 @@ class RetencaoExcedenteTest {
             obterResumoDiaCompletoUseCase = obter,
             eventoBancoHorasRepository = mockk<EventoBancoHorasRepository>(relaxed = true)
         )
+    }
+
+    @Test
+    fun `banco_usa_valor_capado_em_por_categoria`() = runTest {
+        val v = versao(true, ModoLimiteExcedente.POR_CATEGORIA, 0)
+        val banco = montarBanco(v, pontos("13:38"), d15, d15)
         val resultado = banco.calcularParaPeriodo(1L, d15, d15)
         // POR_CATEGORIA credita +216 (e não +108 do modo GLOBAL): os novos campos chegaram ao banco.
         assertEquals(216L, resultado.saldoTotal.toMinutes())
+    }
+
+    @Test
+    fun `banco_soma_dois_dias_capado_e_normal_com_paridade_por_categoria_e_global`() = runTest {
+        for ((modo, voltaDia15) in listOf(
+            ModoLimiteExcedente.POR_CATEGORIA to "13:38", ModoLimiteExcedente.GLOBAL to "13:27"
+        )) {
+            val v = versao(true, modo, 0)
+            val todos = pontos(voltaDia15) + pontosNormais(d22)
+            val esperadoDia15 = obter.invokeComDados(
+                data = d15, pontos = pontos(voltaDia15), ausencias = emptyList(),
+                cargaHorariaBasePadrao = carga, contextoJornadaDia = contexto(v)
+            ).saldoDiaMinutos
+            val esperadoDia22 = obter.invokeComDados(
+                data = d22, pontos = pontosNormais(d22), ausencias = emptyList(),
+                cargaHorariaBasePadrao = carga, contextoJornadaDia = contexto(v)
+            ).saldoDiaMinutos
+            assertEquals(-12, esperadoDia22)
+            val total = montarBanco(v, todos, d15, d22).calcularParaPeriodo(1L, d15, d22)
+            // Paridade: o banco é a soma exata dos saldoDiaMinutos já capados.
+            assertEquals("modo=$modo", (esperadoDia15 + esperadoDia22).toLong(), total.saldoTotal.toMinutes())
+            // Valor fixo: +216 - 12 (por categoria) e +108 - 12 (global).
+            assertEquals(if (modo == ModoLimiteExcedente.GLOBAL) 96L else 204L, total.saldoTotal.toMinutes())
+        }
+    }
+
+    @Test
+    fun `periodo_repassa_o_modo_e_bate_com_o_banco`() = runTest {
+        val v = versao(true, ModoLimiteExcedente.POR_CATEGORIA, 0)
+        val pontoRepo = mockk<PontoRepository>(relaxed = true)
+        val versaoRepo = mockk<VersaoJornadaRepository>(relaxed = true)
+        val horarioRepo = mockk<HorarioDiaSemanaRepository>(relaxed = true)
+        val empregoRepo = mockk<EmpregoRepository>(relaxed = true)
+        val configRepo = mockk<ConfiguracaoEmpregoRepository>(relaxed = true)
+        coEvery { versaoRepo.buscarPorEmprego(1L) } returns listOf(v)
+        coEvery { empregoRepo.buscarPorId(1L) } returns mockk<Emprego>(relaxed = true)
+        coEvery { configRepo.buscarPorEmpregoId(1L) } returns mockk<ConfiguracaoEmprego>(relaxed = true)
+        coEvery { horarioRepo.buscarPorVersaoJornada(1L) } returns listOf(horario(v))
+        coEvery { pontoRepo.buscarPorEmpregoEPeriodo(1L, d15, d15) } returns pontos("13:38")
+        val periodo = ObterResumoPeriodoCompletoUseCase(
+            pontoRepository = pontoRepo,
+            ausenciaRepository = mockk<AusenciaRepository>(relaxed = true),
+            feriadoRepository = mockk<FeriadoRepository>(relaxed = true),
+            ajusteSaldoRepository = mockk<AjusteSaldoRepository>(relaxed = true),
+            empregoRepository = empregoRepo,
+            configuracaoEmpregoRepository = configRepo,
+            versaoJornadaRepository = versaoRepo,
+            horarioDiaSemanaRepository = horarioRepo,
+            calcularMetadataFeriasUseCase = mockk(),
+            obterResumoDiaCompletoUseCase = obter
+        )(1L, d15, d15)
+        // Mesmo valor do banco (+216) e retido do dia presente: o período repassa modoLimiteExcedente.
+        assertEquals(216, periodo.saldoPeriodoMinutos)
+        assertEquals(213, periodo.resumos.single().retidoMinutos)
     }
 
     private fun pontosSimples() = listOf(
