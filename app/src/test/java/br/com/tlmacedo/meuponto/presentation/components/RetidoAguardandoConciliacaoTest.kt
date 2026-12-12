@@ -6,9 +6,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextLayoutResult
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,11 +46,22 @@ class RetidoAguardandoConciliacaoTest {
     }
 
     @Test
-    fun `fonte 2x a 360dp continua exibida`() {
+    fun `fonte 2x a 360dp nao corta o texto`() {
         RuntimeEnvironment.setFontScale(2.0f)
+        var layout: TextLayoutResult? = null
         composeRule.setContent {
-            MeuPontoTheme { LinhaRetidoAguardandoConciliacao(310, Modifier.width(328.dp)) }
+            MeuPontoTheme {
+                LinhaRetidoAguardandoConciliacao(310, Modifier.width(328.dp), onTextLayout = { layout = it })
+            }
         }
         composeRule.onNodeWithText("Retido 05h 10min · aguardando conciliação").assertIsDisplayed()
+        composeRule.runOnIdle {
+            val l = checkNotNull(layout)
+            assertFalse("texto estourou a altura (cortado)", l.didOverflowHeight)
+            assertFalse("texto estourou a largura", l.didOverflowWidth)
+            assertTrue("linhas: ${l.lineCount}", l.lineCount <= 2)
+            // Nenhuma linha foi truncada com reticências.
+            for (i in 0 until l.lineCount) assertFalse(l.isLineEllipsized(i))
+        }
     }
 }

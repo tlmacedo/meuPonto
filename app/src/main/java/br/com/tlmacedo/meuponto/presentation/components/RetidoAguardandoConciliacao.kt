@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import br.com.tlmacedo.meuponto.domain.util.formatarDuracao
 
@@ -24,7 +25,9 @@ internal fun textoRetidoAguardandoConciliacao(retidoMinutos: Int): String? =
 @Composable
 internal fun LinhaRetidoAguardandoConciliacao(
     retidoMinutos: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Expõe o layout do texto (usado nos testes de corte com fonte grande).
+    onTextLayout: (TextLayoutResult) -> Unit = {}
 ) {
     val texto = textoRetidoAguardandoConciliacao(retidoMinutos) ?: return
     Text(
@@ -33,6 +36,7 @@ internal fun LinhaRetidoAguardandoConciliacao(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
+        onTextLayout = onTextLayout,
         modifier = modifier.fillMaxWidth()
     )
 }
