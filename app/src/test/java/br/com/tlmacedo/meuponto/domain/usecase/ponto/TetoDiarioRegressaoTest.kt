@@ -101,33 +101,39 @@ class TetoDiarioRegressaoTest {
     }
 
     @Test
-    fun `global_15_10 CalcularSaldoDia congela limitacao atual da virada de meia-noite`() {
-        // CHM-20261130-3F748AF8: CalcularSaldoDiaUseCase subtrai só LocalTime (ignora a
-        // data), então 13:27 -> 00:33 vira -774 min: 244 - 774 = -530; -530 - 492 = -1022.
-        // Esperado pelo banco seria +108 (ver caminho de ObterResumoDiaCompleto abaixo).
-        // Documenta o comportamento ATUAL; a Task 5 deve revisar esta expectativa.
-        assertEquals(-1022L, saldoDia(d15, pontos1510()))
+    fun `calcularSaldoDia_15_10_BUG_C37_valor_errado_congelado`() {
+        // DEFEITO CONHECIDO (C-37, CHM-20261130-3F748AF8): este valor está ERRADO.
+        // O saldo correto do dia seria SALDO_CORRETO_ESPERADO_C37 (+108), como o banco
+        // já conta via ObterResumoDiaCompleto. Causa: CalcularSaldoDiaUseCase calcula o
+        // trabalhado por aritmética de LocalTime e ignora a virada de meia-noite, então
+        // 13:27 -> 00:33 vira -774 min (244 - 774 = -530; -530 - 492 = -1022).
+        // Congelado só para a correção do C-37 inverter a expectativa para o valor correto.
+        val SALDO_ATUAL_ERRADO_C37 = -1022L
+        @Suppress("UNUSED_VARIABLE")
+        val SALDO_CORRETO_ESPERADO_C37 = 108L
+        assertEquals(SALDO_ATUAL_ERRADO_C37, saldoDia(d15, pontos1510()))
     }
 
     @Test
-    fun `global_14_10_inalterado CalcularSaldoDia`() {
+    fun `calcularSaldoDia_global_14_10_inalterado`() {
         assertEquals(10L, saldoDia(d14, pontos1410()))
     }
 
     @Test
-    fun `global_16_10_inalterado CalcularSaldoDia`() {
+    fun `calcularSaldoDia_global_16_10_inalterado`() {
         assertEquals(-79L, saldoDia(d16, pontos1610()))
     }
 
     @Test
-    fun `flag_desligada_nao_capa CalcularSaldoDia sem virada de meia-noite`() {
-        // 14/10 (502 min) é inferior ao teto, então o mesmo valor com a flag ligada ou
-        // desligada; o caso 910 min não é expressável aqui (limitação da meia-noite acima).
+    fun `calcularSaldoDia_flag_desligada_so_guarda_vazamento_de_flag`() {
+        // 502 min < teto: NÃO prova o teto; só garante que a flag não vaza em dia abaixo dele.
+        // O caso de 910 min não é expressável aqui (defeito C-37 acima).
         assertEquals(10L, saldoDia(d14, pontos1410(), excedente = false))
     }
 
     // ── ObterResumoDiaCompletoUseCase (alimenta o banco) ────────────────────
 
+    // mockk() estrito basta: invokeComDados não usa nenhum destes colaboradores.
     private val obter = ObterResumoDiaCompletoUseCase(
         pontoRepository = mockk(),
         ausenciaRepository = mockk(),
@@ -180,30 +186,36 @@ class TetoDiarioRegressaoTest {
     )
 
     @Test
-    fun `global_15_10_banco_soma_1h48 ObterResumo`() {
+    fun `obterResumo_global_15_10_banco_soma_1h48`() {
         val r = resumo(d15, pontos1510())
         assertEquals(910, r.horasTrabalhadasMinutos) // bruto, sem teto
         assertEquals(108, r.saldoDiaMinutos)
     }
 
     @Test
-    fun `global_14_10_inalterado ObterResumo`() {
+    fun `obterResumo_global_14_10_inalterado`() {
         assertEquals(10, resumo(d14, pontos1410()).saldoDiaMinutos)
     }
 
     @Test
-    fun `global_16_10_inalterado ObterResumo`() {
+    fun `obterResumo_global_16_10_inalterado`() {
         assertEquals(-79, resumo(d16, pontos1610()).saldoDiaMinutos)
     }
 
     @Test
-    fun `global_16_10_sem_tolerancia ObterResumo`() {
+    fun `obterResumo_global_16_10_volta_real_1514_com_tolerancia_10`() {
+        // Caso real do dono: volta REAL 15:14, tolerância 10 min -> considerada 15:04 -> -79.
+        assertEquals(-79, resumo(d16, pontos1610("15:14"), tolerancia = 10).saldoDiaMinutos)
+    }
+
+    @Test
+    fun `obterResumo_global_16_10_sem_tolerancia`() {
         // Volta às 15:14 e tolerância de retorno zerada: 129 + 274 = 403 -> -89.
         assertEquals(-89, resumo(d16, pontos1610("15:14"), tolerancia = 0).saldoDiaMinutos)
     }
 
     @Test
-    fun `flag_desligada_nao_capa ObterResumo`() {
+    fun `obterResumo_flag_desligada_nao_capa`() {
         assertEquals(418, resumo(d15, pontos1510(), excedente = false).saldoDiaMinutos)
     }
 
