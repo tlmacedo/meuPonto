@@ -8,6 +8,8 @@ import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
+import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -22,6 +24,7 @@ import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -57,14 +60,17 @@ class RetencaoExcedenteTest {
         modo: ModoLimiteExcedente,
         tolerancia: Int,
         tetoDia: Int = teto,
-        horaNoturnaSeg: Int = 3150
+        horaNoturnaSeg: Int = 3150,
+        noturnoInicioMin: Int = 1320,
+        noturnoFimMin: Int = 300
     ) =
         VersaoJornada(
             id = 1L, empregoId = 1L, dataInicio = LocalDate.of(2026, 9, 1),
             intervaloMinimoAlmocoMinutos = 60, toleranciaRetornoIntervaloMinutos = tolerancia,
             cargaHorariaDiariaMinutos = carga, acrescimoMinutosDiasPontes = 0,
             jornadaMaximaDiariaMinutos = tetoDia, horaNoturnaSegundos = horaNoturnaSeg,
-            excedenteJornadaNaoContabilizaBanco = excedente, modoLimiteExcedente = modo
+            excedenteJornadaNaoContabilizaBanco = excedente, modoLimiteExcedente = modo,
+            noturnoInicioMin = noturnoInicioMin, noturnoFimMin = noturnoFimMin
         )
 
     private fun horario(v: VersaoJornada) = HorarioDiaSemana(
@@ -215,16 +221,122 @@ class RetencaoExcedenteTest {
         assertEquals(208, r.retidoMinutos)
     }
 
+    /** Resumo genérico do dia 15/10 com pontos/ausências/feriados livres e versão parametrizável. */
+    private fun resumoLivre(
+        pontos: List<Ponto>,
+        v: VersaoJornada,
+        ausencias: List<Ausencia> = emptyList(),
+        feriados: List<Feriado> = emptyList()
+    ) = obter.invokeComDados(
+        data = d15, pontos = pontos, ausencias = ausencias, feriados = feriados,
+        cargaHorariaBasePadrao = carga, contextoJornadaDia = contexto(v)
+    )
+
+    /** Um único turno de [brutoMin] minutos a partir das 08:00 (sem virada de meia-noite). */
+    private fun turnoUnico(brutoMin: Int): List<Ponto> {
+        val fim = LocalTime.of(8, 0).plusMinutes(brutoMin.toLong())
+        return listOf(p(d15, "08:00"), p(d15, fim.toString()))
+    }
+
+    // ── A1: limites do GLOBAL (teto 600, carga 492) ─────────────────────────
+
+    private fun retidoGlobal(brutoMin: Int, tetoDia: Int = teto) = resumoLivre(
+        turnoUnico(brutoMin), versao(true, ModoLimiteExcedente.GLOBAL, 0, tetoDia = tetoDia)
+    ).retidoMinutos
+
+    @Test
+    fun `global_bruto_igual_a_carga_nao_retem`() = assertEquals(0, retidoGlobal(carga))
+
+    @Test
+    fun `global_bruto_igual_ao_teto_nao_retem`() = assertEquals(0, retidoGlobal(teto))
+
+    @Test
+    fun `global_bruto_um_minuto_acima_do_teto_retem_1`() = assertEquals(1, retidoGlobal(teto + 1))
+
+    @Test
+    fun `global_entre_carga_e_teto_nao_retem`() = assertEquals(0, retidoGlobal(550))
+
+    @Test
+    fun `global_teto_menor_que_carga_com_bruto_abaixo_da_carga_nao_retem`() {
+        val r = resumoLivre(
+            turnoUnico(450), versao(true, ModoLimiteExcedente.GLOBAL, 0, tetoDia = 400)
+        )
+        assertEquals(0, r.retidoMinutos)
+        assertEquals(400, r.horasTrabalhadasParaSaldoMinutos)
+    }
+
+    // ── A2: controle positivo do fallback ───────────────────────────────────
+
+    private fun resumoPorCategoria1338(horaNoturnaSeg: Int = 3150, ini: Int = 1320, fim: Int = 300) =
+        resumoLivre(
+            pontos("13:38"),
+            versao(true, ModoLimiteExcedente.POR_CATEGORIA, 0, horaNoturnaSeg = horaNoturnaSeg,
+                noturnoInicioMin = ini, noturnoFimMin = fim)
+        )
+
     @Test
     fun `por_categoria_com_parametro_invalido_nao_quebra_e_usa_legado`() {
-        val r = obter.invokeComDados(
-            data = d15, pontos = pontos("13:27"), ausencias = emptyList(),
-            cargaHorariaBasePadrao = carga,
-            contextoJornadaDia = contexto(
-                versao(true, ModoLimiteExcedente.POR_CATEGORIA, 0, horaNoturnaSeg = 0)
-            )
-        )
+        // Controle: mesmo dia com parâmetros VÁLIDOS dá o resultado do classificador (216/213).
+        val valido = resumoPorCategoria1338()
+        assertEquals(216, valido.saldoDiaMinutos)
+        assertEquals(213, valido.retidoMinutos)
+        // Hora noturna zerada -> require falha -> fallback legado: min(899, 600) = 600 -> saldo 108.
+        val invalido = resumoPorCategoria1338(horaNoturnaSeg = 0)
+        assertEquals(108, invalido.saldoDiaMinutos)
+        assertEquals(299, invalido.retidoMinutos)
+        assertNotEquals(valido.saldoDiaMinutos, invalido.saldoDiaMinutos)
+    }
+
+    @Test
+    fun `por_categoria_com_periodo_noturno_fora_de_0_a_1439_usa_legado`() {
+        val invalido = resumoPorCategoria1338(ini = 1500)
+        assertEquals(108, invalido.saldoDiaMinutos)
+        assertEquals(299, invalido.retidoMinutos)
+        val invalido2 = resumoPorCategoria1338(fim = -1)
+        assertEquals(108, invalido2.saldoDiaMinutos)
+        assertEquals(299, invalido2.retidoMinutos)
+    }
+
+    // ── A3: turno aberto e dia sem pontos ───────────────────────────────────
+
+    private val abertos get() = listOf(p(d15, "08:00"), p(d15, "12:00"), p(d15, "13:00"))
+
+    @Test
+    fun `turno_aberto_com_teto_nao_quebra_em_global_e_por_categoria`() {
+        // O turno aberto não conta no consolidado (só o card projeta): bruto = só o turno fechado.
+        for (modo in ModoLimiteExcedente.entries) {
+            val r = resumoLivre(abertos, versao(true, modo, 0))
+            assertEquals(240, r.horasTrabalhadasMinutos)
+            assertEquals(240, r.horasTrabalhadasParaSaldoMinutos)
+            assertEquals(0, r.retidoMinutos)
+            assertEquals(-252, r.saldoDiaMinutos)
+        }
+    }
+
+    @Test
+    fun `turno_aberto_apos_turno_fechado_acima_do_teto_retem_so_o_fechado`() {
+        // 08:00-19:00 (660, fechado) + entrada 20:00 aberta: o retido é o do último cálculo
+        // fechado (60 em GLOBAL) e pode divergir do saldo visual até o turno fechar.
+        val pts = listOf(p(d15, "08:00"), p(d15, "19:00"), p(d15, "20:00"))
+        val r = resumoLivre(pts, versao(true, ModoLimiteExcedente.GLOBAL, 0))
+        assertEquals(660, r.horasTrabalhadasMinutos)
+        assertEquals(600, r.horasTrabalhadasParaSaldoMinutos)
+        assertEquals(60, r.retidoMinutos)
         assertEquals(108, r.saldoDiaMinutos)
-        assertEquals(310, r.retidoMinutos)
+        // POR_CATEGORIA não quebra com turno aberto.
+        val c = resumoLivre(pts, versao(true, ModoLimiteExcedente.POR_CATEGORIA, 0))
+        assertEquals(660, c.horasTrabalhadasMinutos)
+        assertEquals(600, c.horasTrabalhadasParaSaldoMinutos)
+        assertEquals(60, c.retidoMinutos)
+    }
+
+    @Test
+    fun `dia_sem_pontos_com_teto_nao_quebra_e_nao_retem`() {
+        for (modo in ModoLimiteExcedente.entries) {
+            val r = resumoLivre(emptyList(), versao(true, modo, 0))
+            assertEquals(0, r.retidoMinutos)
+            assertEquals(0, r.horasTrabalhadasParaSaldoMinutos)
+            assertEquals(0, r.saldoDiaMinutos)
+        }
     }
 }
