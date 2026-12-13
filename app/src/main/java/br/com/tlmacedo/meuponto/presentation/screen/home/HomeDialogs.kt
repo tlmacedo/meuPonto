@@ -136,7 +136,8 @@ internal fun HomeDialogs(
                         onAction(HomeAction.FecharAvisoRegistro)
                         if (noRegistro) onAction(HomeAction.AbrirTimePickerRegistroModal)
                     }
-                    is AvisoRegistro.DataDivergente -> onAction(HomeAction.ConfirmarDataComprovante)
+                    is AvisoRegistro.DataDivergente, is AvisoRegistro.DatasNoLote ->
+                        onAction(HomeAction.ConfirmarDataComprovante)
                     is AvisoRegistro.DiaSeguinte -> onAction(HomeAction.ConfirmarSaidaDiaSeguinte)
                     is AvisoRegistro.DataFutura -> onAction(HomeAction.FecharAvisoRegistro)
                 }

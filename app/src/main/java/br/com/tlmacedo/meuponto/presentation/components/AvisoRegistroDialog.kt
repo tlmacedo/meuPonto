@@ -71,6 +71,9 @@ fun AvisoRegistroDialog(
                     is AvisoRegistro.DiaSeguinte ->
                         ConteudoDiaSeguinte(aviso, onPrincipal, onSecundario, onCancelar)
 
+                    is AvisoRegistro.DatasNoLote ->
+                        ConteudoDatasNoLote(aviso, onPrincipal, onCancelar)
+
                     is AvisoRegistro.DataFutura -> ConteudoDataFutura(aviso, onCancelar)
                 }
             }
@@ -138,6 +141,22 @@ private fun ConteudoDiaSeguinte(
     }
     OutlinedButton(onClick = onPontoDoDia, modifier = Modifier.fillMaxWidth()) {
         Text("Ponto do dia ${aviso.dataComprovante.format(DIA_MES)}", textAlign = TextAlign.Center)
+    }
+    TextButton(onClick = onCancelar) { Text("Cancelar") }
+}
+
+@Composable
+private fun ConteudoDatasNoLote(
+    aviso: AvisoRegistro.DatasNoLote,
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Cabecalho("Datas diferentes nos comprovantes", MaterialTheme.appColors.warning)
+    Texto("Estas datas não são a do dia aberto na tela:")
+    Texto(aviso.datas.joinToString("\n") { it.format(DIA).replace(".", "") })
+    Texto("Cada ponto entra na data lida no seu comprovante.", secundario = true)
+    Button(onClick = onConfirmar, modifier = Modifier.fillMaxWidth()) {
+        Text("Registrar nas datas lidas", textAlign = TextAlign.Center)
     }
     TextButton(onClick = onCancelar) { Text("Cancelar") }
 }

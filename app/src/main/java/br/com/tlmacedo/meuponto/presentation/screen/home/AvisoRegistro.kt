@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.domain.model.PontoOcrResult
 import java.time.LocalDate
 import java.time.LocalTime
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ConflitoIntervalo
@@ -23,6 +24,9 @@ sealed interface AvisoRegistro {
         val dataTela: LocalDate,
         val hora: LocalTime?
     ) : AvisoRegistro
+
+    /** C-60: vários comprovantes, com pelo menos uma data que não é a da tela. */
+    data class DatasNoLote(val resultados: List<PontoOcrResult>, val datas: List<LocalDate>) : AvisoRegistro
 
     /** C-60: a data ainda não chegou; a leitura está errada. */
     data class DataFutura(val dataComprovante: LocalDate) : AvisoRegistro

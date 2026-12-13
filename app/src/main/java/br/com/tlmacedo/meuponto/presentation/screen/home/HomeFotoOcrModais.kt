@@ -6,18 +6,13 @@ import br.com.tlmacedo.meuponto.domain.usecase.ocr.DecisaoDataComprovante
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.service.OcrService
-import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
-import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
-import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,8 +21,8 @@ import kotlinx.coroutines.launch
 
 /**
  * Foto e OCR dos modais de registro e de edição de ponto: bloqueio de duplicidade por hash,
- * leitura do comprovante, validações (data, trabalhador, empresa) e registro de vários
- * comprovantes de uma mesma imagem.
+ * leitura do comprovante e validações (data, trabalhador, empresa). Vários comprovantes
+ * de uma mesma imagem ficam em [HomeMultiplosComprovantes].
  *
  * Extraído do [HomeViewModel] sem alterar a lógica: o corpo das funções é o original.
  */
@@ -35,16 +30,12 @@ internal class HomeFotoOcrModais(
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
-    private val registrarPontoUseCase: RegistrarPontoUseCase,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
     private val ocrService: OcrService,
     private val fotoComprovanteDao: FotoComprovanteDao,
     private val imageHashCalculator: ImageHashCalculator,
-    private val agendarLembretesProximoEventoUseCase: AgendarLembretesProximoEventoUseCase,
     private val compartilhado: HomeEstadoCompartilhado,
-    private val carregarBancoHoras: () -> Unit,
-    private val carregarPontosDoDia: () -> Unit,
-    private val salvarFotoComprovante: suspend (Uri, Long, Long, LocalDateTime, br.com.tlmacedo.meuponto.domain.model.FotoOrigem) -> Unit
+    private val multiplosComprovantes: HomeMultiplosComprovantes
 ) {
     private val usuarioLogado get() = compartilhado.usuarioLogado
 
@@ -316,15 +307,7 @@ internal class HomeFotoOcrModais(
                         val resumo = construirResumoOcr(resultado)
                         _uiEvent.emit(HomeUiEvent.MostrarMensagem(resumo))
                     } else {
-                        // Múltiplos comprovantes (o processarMultiplosComprovantes também deve respeitar a flag)
-                        _uiState.update { it.copy(registrarPontoModal = null) }
-                        processarMultiplosComprovantes(
-                            resultadosOcr,
-                            dataSelecionada,
-                            nomeUsuario,
-                            empregoAtivo,
-                            configuracao
-                        )
+                        multiplosComprovantes.avaliar(resultadosOcr)
                     }
                 } else {
                     _uiState.update { state ->
@@ -338,117 +321,6 @@ internal class HomeFotoOcrModais(
                     _uiEvent.emit(HomeUiEvent.MostrarMensagem("Não foi possível extrair dados automaticamente."))
                 }
             }
-        }
-    }
-
-    private suspend fun processarMultiplosComprovantes(
-        resultados: List<br.com.tlmacedo.meuponto.domain.model.PontoOcrResult>,
-        dataSelecionada: LocalDate,
-        nomeUsuario: String,
-        empregoAtivo: Emprego?,
-        configuracao: ConfiguracaoEmprego
-    ) {
-        val pontosParaRegistrar = mutableListOf<RegistrarPontoUseCase.Parametros>()
-        val imagensParaSalvar = mutableListOf<Pair<Int, Uri>>()
-        var erros = 0
-        val validarComprovante = configuracao.fotoValidarComprovante
-
-        for (resultado in resultados) {
-            // 1. Verificação de Duplicidade por Hash (Sempre obrigatória)
-            var isDuplicado = false
-            resultado.imagemRecortadaPath?.let { path ->
-                val hash = imageHashCalculator.calculateSha256(File(path))
-                if (hash != null && fotoComprovanteDao.buscarPorHash(hash) != null) {
-                    isDuplicado = true
-                }
-            }
-            if (isDuplicado) {
-                erros++
-                continue
-            }
-
-            // 2. Validações Condicionais
-            val dataValida =
-                !validarComprovante || resultado.data == null || resultado.data == dataSelecionada
-            val nomeValido = !validarComprovante || resultado.nomeTrabalhador?.let {
-                it.contains(nomeUsuario, ignoreCase = true) ||
-                        nomeUsuario.contains(it, ignoreCase = true)
-            } ?: true
-            val cnpjValido =
-                if (validarComprovante && resultado.cnpj != null && !empregoAtivo?.cnpj.isNullOrBlank()) {
-                    resultado.cnpj.replace(Regex("[^0-9]"), "") ==
-                            empregoAtivo?.cnpj?.replace(Regex("[^0-9]"), "")
-                } else true
-            val empresaValida =
-                if (validarComprovante && resultado.cnpj.isNullOrBlank() && !resultado.nomeEmpresaOcr.isNullOrBlank()) {
-                    val nomeAtual =
-                        (empregoAtivo?.razaoSocial ?: empregoAtivo?.nome ?: "").uppercase()
-                    val nomeOcr = resultado.nomeEmpresaOcr.uppercase()
-                    nomeOcr.contains(nomeAtual.take(8), ignoreCase = true) ||
-                            nomeAtual.contains(nomeOcr.take(8), ignoreCase = true)
-                } else true
-
-            if (dataValida && nomeValido && cnpjValido && empresaValida) {
-                val dataHora = LocalDateTime.of(dataSelecionada, resultado.hora ?: LocalTime.now())
-                val nsr =
-                    resultado.nsr?.replace(Regex("[^0-9]"), "")?.replaceFirst("^0+".toRegex(), "")
-
-                pontosParaRegistrar.add(
-                    RegistrarPontoUseCase.Parametros(
-                        empregoId = empregoAtivo?.id ?: 0L,
-                        dataHora = dataHora,
-                        nsr = if (configuracao.habilitarNsr) nsr else null
-                    )
-                )
-
-                resultado.imagemRecortadaPath?.let {
-                    imagensParaSalvar.add(
-                        pontosParaRegistrar.size - 1 to Uri.fromFile(
-                            File(
-                                it
-                            )
-                        )
-                    )
-                }
-            } else {
-                erros++
-            }
-        }
-
-        if (pontosParaRegistrar.isNotEmpty()) {
-            var registrados = 0
-            for (i in pontosParaRegistrar.indices) {
-                val result = registrarPontoUseCase(pontosParaRegistrar[i])
-                if (result is RegistrarPontoUseCase.Resultado.Sucesso) {
-                    registrados++
-                    // Salvar imagem se houver
-                    val imgUri = imagensParaSalvar.find { it.first == i }?.second
-                    val dataHora = pontosParaRegistrar[i].dataHora ?: LocalDateTime.now()
-                    if (imgUri != null) {
-                        salvarFotoComprovante(
-                            imgUri,
-                            result.pontoId,
-                            empregoAtivo?.id ?: 0L,
-                            dataHora,
-                            br.com.tlmacedo.meuponto.domain.model.FotoOrigem.GALERIA
-                        )
-                    }
-                }
-            }
-            _uiEvent.emit(HomeUiEvent.MostrarMensagem("Registrados $registrados pontos com sucesso.${if (erros > 0) " $erros ignorados por divergência de dados." else ""}"))
-            carregarPontosDoDia()
-            carregarBancoHoras()
-
-            // Reagenda notificações com base no horário real do último ponto registrado
-            if (registrados > 0 && dataSelecionada == LocalDate.now()) {
-                val ultimoDataHora = pontosParaRegistrar.last().dataHora ?: LocalDateTime.now()
-                agendarLembretesProximoEventoUseCase(
-                    empregoId = empregoAtivo?.id,
-                    dataHoraRegistrada = ultimoDataHora
-                )
-            }
-        } else if (erros > 0) {
-            _uiEvent.emit(HomeUiEvent.MostrarErro("Nenhum comprovante válido encontrado na imagem."))
         }
     }
 

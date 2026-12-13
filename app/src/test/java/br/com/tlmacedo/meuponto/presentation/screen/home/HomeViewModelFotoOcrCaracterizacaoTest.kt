@@ -26,6 +26,7 @@ import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 
 /** Caracteriza o fluxo de foto do comprovante: diálogos, OCR no registro/edição e múltiplos comprovantes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -285,7 +286,7 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
             fixture.registrarPontoUseCase(match<RegistrarPontoUseCase.Parametros> { it.nsr == "1" })
         }
         assertEquals(
-            listOf<HomeUiEvent>(HomeUiEvent.MostrarMensagem("Registrados 2 pontos com sucesso.")),
+            listOf<HomeUiEvent>(HomeUiEvent.MostrarMensagem("Registrados 2 pontos.")),
             fixture.eventos
         )
         coVerify {
@@ -294,6 +295,93 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
                 dataHoraRegistrada = LocalDateTime.of(hoje, LocalTime.of(12, 0))
             )
         }
+    }
+
+    private val anteontem = hoje.minusDays(2)
+
+    private fun loteDeDuasDatas() = listOf(
+        PontoOcrResult(data = anteontem, hora = LocalTime.of(8, 0), nsr = "0001"),
+        PontoOcrResult(data = hoje, hora = LocalTime.of(12, 0), nsr = "0002")
+    )
+
+    private fun ultimaMensagem() = (fixture.eventos.last() as HomeUiEvent.MostrarMensagem).mensagem
+
+    @Test
+    fun loteComDataDiferente_pedeUmaConfirmacao_eRegistraCadaUmNaSuaData() {
+        diaDisponivel()
+        registroAceito()
+        abrirModalComFoto(loteDeDuasDatas())
+
+        val aviso = fixture.estado.registrarPontoModal!!.aviso as AvisoRegistro.DatasNoLote
+        assertEquals(listOf(anteontem), aviso.datas)
+        coVerify(exactly = 0) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+
+        fixture.agir(HomeAction.ConfirmarDataComprovante)
+
+        assertNull(fixture.estado.registrarPontoModal)
+        coVerify(exactly = 1) {
+            fixture.registrarPontoUseCase(match<RegistrarPontoUseCase.Parametros> { it.dataHora == anteontem.atTime(8, 0) })
+        }
+        coVerify(exactly = 1) {
+            fixture.registrarPontoUseCase(match<RegistrarPontoUseCase.Parametros> { it.dataHora == hoje.atTime(12, 0) })
+        }
+        val dia = DateTimeFormatter.ofPattern("dd/MM")
+        assertEquals("Registrados 2 pontos em ${anteontem.format(dia)}, ${hoje.format(dia)}.", ultimaMensagem())
+    }
+
+    @Test
+    fun loteCancelado_naoRegistra() {
+        abrirModalComFoto(loteDeDuasDatas())
+
+        fixture.agir(HomeAction.CancelarDataComprovante)
+
+        assertNull(fixture.estado.registrarPontoModal!!.aviso)
+        assertNull(fixture.estado.registrarPontoModal!!.fotoUri)
+        coVerify(exactly = 0) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+    }
+
+    @Test
+    fun loteComDoisProximos_resumoContaORecusado() {
+        registroAceito()
+        coEvery {
+            fixture.registrarPontoUseCase(match<RegistrarPontoUseCase.Parametros> { it.nsr == "2" })
+        } returns RegistrarPontoUseCase.Resultado.IntervaloMinimo(mockk())
+
+        abrirModalComFoto(
+            listOf(
+                PontoOcrResult(hora = LocalTime.of(8, 0), nsr = "0001"),
+                PontoOcrResult(hora = LocalTime.of(8, 2), nsr = "0002")
+            )
+        )
+
+        assertEquals("Registrado 1 ponto. 1 a menos de 5 min de outro.", ultimaMensagem())
+    }
+
+    @Test
+    fun loteComDataFutura_ignoraEConta() {
+        registroAceito()
+        abrirModalComFoto(
+            listOf(
+                PontoOcrResult(data = hoje, hora = LocalTime.of(8, 0)),
+                PontoOcrResult(data = hoje.plusDays(1), hora = LocalTime.of(12, 0))
+            )
+        )
+
+        assertNull(fixture.estado.registrarPontoModal)
+        coVerify(exactly = 1) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+        assertEquals("Registrado 1 ponto. 1 com data no futuro.", ultimaMensagem())
+    }
+
+    @Test
+    fun loteEmDiaDeFerias_naoRegistraEConta() {
+        diaDisponivel(TipoAusencia.Ferias)
+        registroAceito()
+        abrirModalComFoto(loteDeDuasDatas())
+
+        fixture.agir(HomeAction.ConfirmarDataComprovante)
+
+        coVerify(exactly = 1) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+        assertTrue(ultimaMensagem().endsWith(" 1 em dia sem registro (férias ou falta)."))
     }
 
     @Test

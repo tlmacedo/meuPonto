@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.domain.model.PontoOcrResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +20,8 @@ internal class HomeAvisoRegistro(
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
     private val selecionarData: (LocalDate) -> Unit,
-    private val confirmarRegistro: () -> Unit
+    private val confirmarRegistro: () -> Unit,
+    private val registrarLote: suspend (List<PontoOcrResult>) -> Unit
 ) {
     private val dataDoComprovante: LocalDate?
         get() = when (val aviso = _uiState.value.registrarPontoModal?.aviso) {
@@ -33,6 +35,12 @@ internal class HomeAvisoRegistro(
      * registro (horas extras, inconsistências, férias) precisam dos dados daquele dia.
      */
     internal fun registrarNaDataDoComprovante() {
+        val lote = _uiState.value.registrarPontoModal?.aviso as? AvisoRegistro.DatasNoLote
+        if (lote != null) {
+            atualizarModal { it.copy(aviso = null) }
+            viewModelScope.launch { registrarLote(lote.resultados) }
+            return
+        }
         val alvo = dataDoComprovante ?: return
         viewModelScope.launch {
             atualizarModal { it.copy(aviso = null) }

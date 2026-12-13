@@ -266,13 +266,11 @@ class HomeViewModel @Inject constructor(
         atualizarFotoRegistroModal = { a, b -> fotoOcr.atualizarFotoRegistroModal(a, b) }
     )
 
-    private val fotoOcr: HomeFotoOcrModais = HomeFotoOcrModais(
+    private val multiplosComprovantes: HomeMultiplosComprovantes = HomeMultiplosComprovantes(
         _uiState = _uiState,
         _uiEvent = _uiEvent,
-        viewModelScope = viewModelScope,
         registrarPontoUseCase = registrarPontoUseCase,
-        horarioDiaSemanaRepository = horarioDiaSemanaRepository,
-        ocrService = ocrService,
+        obterResumoDiaCompletoUseCase = obterResumoDiaCompletoUseCase,
         fotoComprovanteDao = fotoComprovanteDao,
         imageHashCalculator = imageHashCalculator,
         agendarLembretesProximoEventoUseCase = agendarLembretesProximoEventoUseCase,
@@ -280,6 +278,18 @@ class HomeViewModel @Inject constructor(
         carregarBancoHoras = { saldo.carregarBancoHoras() },
         carregarPontosDoDia = { carga.carregarPontosDoDia() },
         salvarFotoComprovante = { a, b, c, d, e -> fotoComprovante.salvarFotoComprovante(a, b, c, d, e) }
+    )
+
+    private val fotoOcr: HomeFotoOcrModais = HomeFotoOcrModais(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        horarioDiaSemanaRepository = horarioDiaSemanaRepository,
+        ocrService = ocrService,
+        fotoComprovanteDao = fotoComprovanteDao,
+        imageHashCalculator = imageHashCalculator,
+        compartilhado = compartilhado,
+        multiplosComprovantes = multiplosComprovantes
     )
 
     private val registroPonto: HomeRegistroPontoModal = HomeRegistroPontoModal(
@@ -306,7 +316,8 @@ class HomeViewModel @Inject constructor(
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
         selecionarData = { navegacaoData.selecionarData(it) },
-        confirmarRegistro = { registroPonto.confirmarRegistroPontoModal() }
+        confirmarRegistro = { registroPonto.confirmarRegistroPontoModal() },
+        registrarLote = { multiplosComprovantes.registrar(it) }
     )
 
     private val ausencias: HomeAusencias = HomeAusencias(
