@@ -55,7 +55,9 @@ fun ConciliacaoScreen(
                 reprocessando = false
                 viewModel.onAction(ConciliacaoAction.AbrirDia(data))
             },
-            onVoltar = { reprocessando = false }
+            onVoltar = { reprocessando = false },
+            empregoNome = uiState.empregoNome,
+            empregoLogo = uiState.empregoLogo
         )
     } else {
         ConciliacaoContent(
