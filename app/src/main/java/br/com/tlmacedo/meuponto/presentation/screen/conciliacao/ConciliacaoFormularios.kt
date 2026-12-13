@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
+import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
@@ -200,20 +200,20 @@ private fun DecisaoCampos(
             Text("Categoria", style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CategoriaHora.entries.forEach { categoria ->
-                    FilterChip(
+                    AppFilterChip(
                         selected = decisao.categoria == categoria,
-                        onClick = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(categoria = categoria))) },
-                        label = { Text(rotulo(categoria)) }
+                        label = rotulo(categoria),
+                        onClick = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(categoria = categoria))) }
                     )
                 }
             }
             Text("Tipo", style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TipoMovimentoConciliacao.entries.forEach { tipo ->
-                    FilterChip(
+                    AppFilterChip(
                         selected = decisao.tipo == tipo,
-                        onClick = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(tipo = tipo))) },
-                        label = { Text(rotulo(tipo)) }
+                        label = rotulo(tipo),
+                        onClick = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(tipo = tipo))) }
                     )
                 }
             }
