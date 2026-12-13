@@ -76,7 +76,7 @@ internal class HomeMultiplosComprovantes(
         if (diferentes.isEmpty()) {
             registrar(resultados)
         } else {
-            val aviso = AvisoRegistro.DatasNoLote(resultados, diferentes)
+            val aviso = AvisoRegistro.DatasNoLote(resultados, diferentes, tela)
             _uiState.update {
                 it.copy(registrarPontoModal = it.registrarPontoModal?.copy(aviso = aviso, isProcessingOcr = false))
             }

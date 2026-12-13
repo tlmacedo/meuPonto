@@ -152,7 +152,7 @@ private fun ConteudoDatasNoLote(
 ) {
     Cabecalho("Datas diferentes nos comprovantes", MaterialTheme.appColors.warning)
     Texto("Estas datas não são a do dia aberto na tela:")
-    Texto(aviso.datas.joinToString("\n") { diaCompleto(it, LocalDate.now()) })
+    Texto(aviso.datas.joinToString("\n") { diaCompleto(it, aviso.dataTela) })
     Texto("Cada ponto entra na data lida no seu comprovante.", secundario = true)
     Button(onClick = onConfirmar, modifier = Modifier.fillMaxWidth()) {
         Text("Registrar nas datas lidas", textAlign = TextAlign.Center)

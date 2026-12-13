@@ -74,7 +74,7 @@ class AvisoRegistroCapturaTest {
     @Test
     fun avisoDatasNoLote_fonteGrande() = capturar(
         "aviso_datas_no_lote_fonte2",
-        AvisoRegistro.DatasNoLote(emptyList(), listOf(tela.minusDays(1), tela)),
+        AvisoRegistro.DatasNoLote(emptyList(), listOf(tela.minusDays(1), tela), tela.plusDays(1)),
         2f
     )
 

@@ -6,6 +6,7 @@ import io.mockk.mockkObject
 import io.mockk.runs
 import io.mockk.just
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
+import br.com.tlmacedo.meuponto.presentation.components.diaMes
 import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -32,7 +33,6 @@ import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 /** Caracteriza o fluxo de foto do comprovante: diálogos, OCR no registro/edição e múltiplos comprovantes. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -343,8 +343,8 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
         coVerify(exactly = 1) {
             fixture.registrarPontoUseCase(match<RegistrarPontoUseCase.Parametros> { it.dataHora == hoje.atTime(12, 0) })
         }
-        val dia = DateTimeFormatter.ofPattern("dd/MM")
-        assertEquals("Registrados 2 pontos em ${anteontem.format(dia)}, ${hoje.format(dia)}.", ultimaMensagem())
+        // Mesmo formato do app: na virada do ano a data de anteontem ganha o ano.
+        assertEquals("Registrados 2 pontos em ${diaMes(anteontem, hoje)}, ${diaMes(hoje, hoje)}.", ultimaMensagem())
     }
 
     @Test

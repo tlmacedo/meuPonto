@@ -26,7 +26,11 @@ sealed interface AvisoRegistro {
     ) : AvisoRegistro
 
     /** C-60: vários comprovantes, com pelo menos uma data que não é a da tela. */
-    data class DatasNoLote(val resultados: List<PontoOcrResult>, val datas: List<LocalDate>) : AvisoRegistro
+    data class DatasNoLote(
+        val resultados: List<PontoOcrResult>,
+        val datas: List<LocalDate>,
+        val dataTela: LocalDate
+    ) : AvisoRegistro
 
     /** C-60: a data ainda não chegou; a leitura está errada. */
     data class DataFutura(val dataComprovante: LocalDate) : AvisoRegistro
