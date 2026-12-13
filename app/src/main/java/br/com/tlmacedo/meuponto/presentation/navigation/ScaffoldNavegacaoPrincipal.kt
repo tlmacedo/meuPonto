@@ -11,10 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoBottomBar
+import br.com.tlmacedo.meuponto.presentation.screen.home.HomeAction
+import br.com.tlmacedo.meuponto.presentation.screen.home.HomeViewModel
 
 /**
  * Rota-base da aba (`home`, `history`, `settings`) a que uma rota atual pertence, ou null.
@@ -26,6 +29,19 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoBottomBar
 internal fun abaPrincipalDaRota(rota: String?): String? =
     BottomNavItem.getItems().map { it.route }
         .firstOrNull { base -> rota == base || rota?.startsWith("$base?") == true }
+
+/** O que um toque na barra inferior faz. */
+internal enum class ToqueNaBarra { TROCAR_DE_ABA, IR_PARA_HOJE, NADA }
+
+/**
+ * C-63: de outra aba, o toque só troca de aba (a Home volta no dia em que estava);
+ * já na Home, um novo toque em Início leva para hoje.
+ */
+internal fun toqueNaBarra(abaAtual: String, destino: String): ToqueNaBarra = when {
+    destino != abaAtual -> ToqueNaBarra.TROCAR_DE_ABA
+    destino == MeuPontoDestinations.HOME_BASE -> ToqueNaBarra.IR_PARA_HOJE
+    else -> ToqueNaBarra.NADA
+}
 
 /**
  * Envolve o NavHost com a barra inferior das 3 abas (Início, Histórico, Configurações).
@@ -42,6 +58,11 @@ internal fun ScaffoldNavegacaoPrincipal(
     val entradaAtual by navController.currentBackStackEntryAsState()
     val aba = abaPrincipalDaRota(entradaAtual?.destination?.route)
 
+    // Mesma instância que a HomeScreen usa: o ViewModel é o da entrada de navegação atual.
+    val homeViewModel: HomeViewModel? = entradaAtual
+        ?.takeIf { aba == MeuPontoDestinations.HOME_BASE }
+        ?.let { hiltViewModel<HomeViewModel>(it) }
+
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
@@ -50,7 +71,11 @@ internal fun ScaffoldNavegacaoPrincipal(
                 MeuPontoBottomBar(
                     currentRoute = aba,
                     onNavigate = { destino ->
-                        if (destino != aba) navegarParaAba(navController, destino)
+                        when (toqueNaBarra(aba, destino)) {
+                            ToqueNaBarra.TROCAR_DE_ABA -> navegarParaAba(navController, destino)
+                            ToqueNaBarra.IR_PARA_HOJE -> homeViewModel?.onAction(HomeAction.IrParaHoje)
+                            ToqueNaBarra.NADA -> Unit
+                        }
                     },
                     modifier = Modifier.navigationBarsPadding()
                 )

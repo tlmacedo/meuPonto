@@ -292,11 +292,7 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(dataSelecionadaInicial) {
-        if (dataSelecionadaInicial != null) {
-            viewModel.onAction(HomeAction.SelecionarData(LocalDate.parse(dataSelecionadaInicial)))
-        }
-    }
+    AplicarDataInicial(dataSelecionadaInicial) { viewModel.onAction(HomeAction.SelecionarData(it)) }
 
     // ══════════════════════════════════════════════════════════════════════
     // UI COMPOSITION
