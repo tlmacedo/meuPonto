@@ -22,7 +22,7 @@ import javax.inject.Inject
  * Minutos PAGOS do dia que alimentam a simulação: [totalMin] (todas as categorias, base do valor das extras)
  * e [noturnoMin] (só a categoria NOTURNA, base do adicional noturno).
  */
-internal data class MinutosPagos(val totalMin: Int, val noturnoMin: Int) {
+data class MinutosPagos(val totalMin: Int, val noturnoMin: Int) {
     val vazio: Boolean get() = totalMin <= 0
 }
 
@@ -112,16 +112,15 @@ internal object ValorMonetario {
     }
 
     /** "R$ 1.234,56" com símbolos pt-BR explícitos (não depende do idioma do aparelho). */
-    fun formatar(valor: Double): String =
-        MascaraCampo.formatarMoeda(BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact())
+    fun formatar(valor: Double): String = formatar(BigDecimal.valueOf(valor))
+
+    /** Mesmo formato a partir de [BigDecimal] (arredonda a centavos, HALF_UP). */
+    fun formatar(valor: BigDecimal): String =
+        MascaraCampo.formatarMoeda(valor.setScale(2, RoundingMode.HALF_UP).movePointRight(2).longValueExact())
 }
 
-/** Total exibido: extras e adicional arredondados separadamente e somados (a tela nunca mostra soma que não fecha). */
-internal fun SimulacaoPagamento.totalExibido(): Double =
-    SimulacaoPagamento.arredondarCentavos(valorExtras) + SimulacaoPagamento.arredondarCentavos(adicionalNoturno)
-
 /** O que alimenta a simulação; quando não muda, a simulação não é recalculada. */
-internal data class ChaveSimulacao(val dia: LocalDate?, val pagos: MinutosPagos, val salario: Double?)
+data class ChaveSimulacao(val dia: LocalDate?, val pagos: MinutosPagos, val salario: Double?)
 
 internal fun ConciliacaoUiState.chaveSimulacao() = ChaveSimulacao(
     dia = diaSelecionado,
@@ -142,12 +141,13 @@ internal suspend fun Flow<ConciliacaoUiState>.coletarSimulacao(
     map { it.chaveSimulacao() }.distinctUntilChanged().collectLatest { chave ->
         val geracao = geracaoAtual()
         val emprego = empregoDoDia()
+        // Chave nova: a simulação anterior sai na hora (nunca comparar contracheque com resultado de outra chave).
+        escrever(geracao) { it.copy(simulacao = null, chaveDaSimulacao = null, erroSimulacao = null) }
         if (chave.dia == null || chave.pagos.vazio || emprego == null) {
-            escrever(geracao) { it.copy(simulacao = null, erroSimulacao = null) }
             return@collectLatest
         }
         simulador.simular(emprego, chave.dia, chave.pagos, chave.salario)
-            .onSuccess { sim -> escrever(geracao) { it.copy(simulacao = sim, erroSimulacao = null) } }
+            .onSuccess { sim -> escrever(geracao) { it.copy(simulacao = sim, chaveDaSimulacao = chave, erroSimulacao = null) } }
             .onFailure { e ->
                 if (e is CancellationException) throw e
                 val pedeSalario = e is SalarioNecessarioException

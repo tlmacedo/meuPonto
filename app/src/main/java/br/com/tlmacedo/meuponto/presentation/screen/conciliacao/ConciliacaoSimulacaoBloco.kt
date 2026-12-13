@@ -21,6 +21,10 @@ private val TECLADO_VALOR = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 /** Texto fixo do bloco: a simulação nunca substitui o contracheque. */
 internal const val AVISO_SIMULACAO = "Simulação: estimativa, não substitui o contracheque."
 
+/** Premissa da estimativa (regra ainda sem decisão do dono, C-44): o que NÃO entra na conta. */
+internal const val PREMISSA_SIMULACAO =
+    "Considera as extras pagas e só o adicional noturno sobre a hora reduzida. Não inclui reflexos (DSR, férias, 13º)."
+
 /**
  * Bloco "Simulação (estimativa)": só aparece com minutos PAGO. Mostra o valor das extras, o adicional noturno,
  * o total e o salário usado; o campo de salário aparece quando a simulação o pediu; o valor do contracheque
@@ -35,7 +39,12 @@ internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAct
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        val sim = state.simulacao
+        Text(
+            text = PREMISSA_SIMULACAO,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        val sim = state.simulacaoVigente
         if (sim != null) {
             ResultadoSimulacao(sim)
         } else if (state.erroSimulacao != null) {
@@ -64,7 +73,7 @@ internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAct
             CleanOutlinedTextField(
                 value = state.contrachequeTexto,
                 onValueChange = { onAction(ConciliacaoAction.AlterarContracheque(it)) },
-                label = "Valor no contracheque (R$)",
+                label = "Contracheque (R$)",
                 placeholder = "Ex.: 1.234,56",
                 isError = state.contrachequeTexto.isNotBlank() && ValorMonetario.analisar(state.contrachequeTexto, permitirZero = true) == null,
                 supportingText = { Text("Opcional. Só compara; nada é ajustado automaticamente.") },
@@ -79,9 +88,9 @@ internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAct
 
 @Composable
 private fun ResultadoSimulacao(sim: SimulacaoPagamento) {
-    LinhaValor("Valor das extras", ValorMonetario.formatar(SimulacaoPagamento.arredondarCentavos(sim.valorExtras)))
-    LinhaValor("Adicional noturno", ValorMonetario.formatar(SimulacaoPagamento.arredondarCentavos(sim.adicionalNoturno)))
-    LinhaValor("Total estimado", ValorMonetario.formatar(sim.totalExibido()), destaque = true)
+    LinhaValor("Valor das extras", ValorMonetario.formatar(sim.valorExtrasCentavos))
+    LinhaValor("Adicional noturno", ValorMonetario.formatar(sim.adicionalNoturnoCentavos))
+    LinhaValor("Total estimado", ValorMonetario.formatar(sim.totalCentavos), destaque = true)
     Text(
         text = "Salário usado: ${ValorMonetario.formatar(sim.salarioUsado)} · divisor ${sim.divisor} · " +
             "extras +${sim.adicionalExtrasPercentual}% · noturno +${sim.adicionalNoturnoPercentual}%",

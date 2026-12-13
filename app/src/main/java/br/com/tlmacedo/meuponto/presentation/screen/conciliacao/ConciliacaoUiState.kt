@@ -8,6 +8,8 @@ import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaParaConciliar
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DivergenciaDia
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.PreviaConciliacao
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SimulacaoPagamento
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -74,6 +76,8 @@ data class ConciliacaoUiState(
     val mensagemErro: String? = null,
     // Simulação de pagamento (estimativa; nunca grava): resultado, falha, salário digitado e contracheque.
     val simulacao: SimulacaoPagamento? = null,
+    // Chave (dia, minutos PAGO, salário) para a qual [simulacao] foi calculada; ver [simulacaoVigente].
+    val chaveDaSimulacao: ChaveSimulacao? = null,
     val erroSimulacao: String? = null,
     // Liga quando a simulação pediu o salário e fica ligada no dia (o campo não some ao digitar).
     val pedeSalario: Boolean = false,
@@ -95,15 +99,19 @@ data class ConciliacaoUiState(
     val exibirSimulacao: Boolean
         get() = diaSelecionado != null && !minutosPagosParaSimular().vazio
 
+    /** A simulação só vale se foi calculada para a chave de AGORA; senão (recalculando) é como se não houvesse. */
+    val simulacaoVigente: SimulacaoPagamento?
+        get() = simulacao?.takeIf { chaveDaSimulacao == chaveSimulacao() }
+
     /**
      * Contracheque − simulação (extras + adicional noturno, cada um arredondado a centavos), só para
      * MOSTRAR a divergência. Nula sem simulação ou sem valor válido digitado. Nada grava a partir dela.
      */
     val diferencaContracheque: Double?
         get() {
-            val sim = simulacao ?: return null
+            val sim = simulacaoVigente ?: return null
             val contracheque = ValorMonetario.analisar(contrachequeTexto, permitirZero = true) ?: return null
-            return SimulacaoPagamento.arredondarCentavos(contracheque - sim.totalExibido())
+            return BigDecimal.valueOf(contracheque).subtract(sim.totalCentavos).setScale(2, RoundingMode.HALF_UP).toDouble()
         }
 
     /** Salário digitado que não é um valor válido (a simulação segue com o do cargo, se houver). */
@@ -212,7 +220,7 @@ internal fun ConciliacaoUiState.limparDia(selecionado: LocalDate? = null, carreg
     diaSelecionado = selecionado, carregandoDia = carregando, divergencia = null, erroDivergencia = null,
     extratoRegistrado = emptyList(), movimentos = emptyList(), eventosForm = emptyList(), decisoesForm = emptyList(),
     previa = null, ocupado = false, mensagemErro = null,
-    simulacao = null, erroSimulacao = null, pedeSalario = false, salarioTexto = "", contrachequeTexto = ""
+    simulacao = null, chaveDaSimulacao = null, erroSimulacao = null, pedeSalario = false, salarioTexto = "", contrachequeTexto = ""
 )
 
 /** Eventos de uma vez só (snackbar), no padrão das demais telas. */

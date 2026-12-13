@@ -80,7 +80,8 @@ class ConciliacaoViewModel @Inject constructor(
 
     init {
         carregarLista()
-        observarSimulacao()
+        // Simulação: coletor próprio (ver coletarSimulacao); não usa diaJob/cargaJob nem mexe em ocupado.
+        viewModelScope.launch { _uiState.coletarSimulacao(simulador, { empregoId }, { geracaoDia }, ::atualizarDia) }
     }
 
     fun onAction(action: ConciliacaoAction) {
@@ -109,7 +110,7 @@ class ConciliacaoViewModel @Inject constructor(
             is ConciliacaoAction.RemoverDecisao -> alterarDecisoes { lista -> lista.filterNot { it.id == action.id } }
             ConciliacaoAction.UsarSugestao -> usarSugestao()
             ConciliacaoAction.GerarPrevia -> gerarPrevia()
-            ConciliacaoAction.DescartarPrevia -> descartarPrevia()
+            ConciliacaoAction.DescartarPrevia -> invalidarPrevia()
             ConciliacaoAction.Aplicar -> aplicar()
             is ConciliacaoAction.ReverterMovimento -> reverterMovimento(action.movimentoId, action.justificativa)
             is ConciliacaoAction.AlterarSalarioSimulacao -> _uiState.update { it.copy(salarioTexto = action.texto) }
@@ -197,11 +198,7 @@ class ConciliacaoViewModel @Inject constructor(
         return true
     }
 
-    /**
-     * Lança uma operação de gravação do dia. Só cancela a operação anterior de gravação: a carga do dia
-     * ([cargaJob]) nunca é cancelada por aqui (era ela quem zerava `carregandoDia`), e as ações só chegam
-     * a este ponto com a carga já concluída (ver [ConciliacaoUiState.bloqueado]).
-     */
+    /** Lança uma gravação do dia; cancela só a gravação anterior, nunca a carga ([cargaJob], que zera `carregandoDia`). */
     private fun lancarNoDia(bloco: suspend () -> Unit) {
         diaJob?.cancel()
         diaJob = viewModelScope.launch { bloco() }
@@ -231,11 +228,9 @@ class ConciliacaoViewModel @Inject constructor(
     }
 
     /**
-     * Relê divergência, extrato e movimentos do dia aberto (cada um lido uma vez só); falha vira erro de
-     * divergência sem derrubar a tela. Descarta o resultado se o dia/geração já não for o desta operação.
-     * Em QUALQUER falha a divergência é zerada (e os dados não lidos também): depois de uma gravação, o que
-     * a tela mostrava antes ficou velho e não pode continuar passando por atual.
-     * [aposGravacao] só muda o texto: a gravação foi feita, o que falhou foi reler o dia.
+     * Relê divergência, extrato e movimentos do dia aberto; falha vira erro de divergência sem derrubar a
+     * tela e descarta o resultado se a geração mudou. Em QUALQUER falha a divergência é zerada (o que a tela
+     * mostrava antes ficou velho). [aposGravacao] só muda o texto: a gravação foi feita, reler o dia falhou.
      */
     private suspend fun carregarDadosDoDia(data: LocalDate, geracao: Long, aposGravacao: Boolean = false) {
         val emprego = empregoId ?: run {
@@ -348,8 +343,6 @@ class ConciliacaoViewModel @Inject constructor(
         _uiState.update { it.copy(previa = null) }
     }
 
-    private fun descartarPrevia() = invalidarPrevia()
-
     /** Converte as linhas digitadas em decisões de domínio; a recusa vira mensagem e devolve nulo. */
     private fun montarDecisoes(formularios: List<DecisaoForm>): List<DecisaoConciliacao>? =
         when (val c = converterDecisoes(formularios)) {
@@ -460,19 +453,6 @@ class ConciliacaoViewModel @Inject constructor(
                 if (e is CancellationException) throw e
                 atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: "Não foi possível reverter a conciliação.") }
             }
-        }
-    }
-
-    // ---------------------------------------------------------------- simulação (só cálculo, nunca grava)
-
-    /**
-     * Recalcula a simulação quando muda o que a alimenta (dia, minutos PAGO, salário digitado). É um coletor
-     * próprio: não usa [diaJob]/[cargaJob] nem mexe em `ocupado`, então não trava nem compete com gravações.
-     * O resultado só entra se o dia (geração) ainda for o mesmo.
-     */
-    private fun observarSimulacao() {
-        viewModelScope.launch {
-            _uiState.coletarSimulacao(simulador, empregoDoDia = { empregoId }, geracaoAtual = { geracaoDia }, escrever = ::atualizarDia)
         }
     }
 

@@ -124,4 +124,23 @@ class SimularPagamentoHorasExtrasUseCaseTest {
         assertEquals(159.75, SimulacaoPagamento.arredondarCentavos(159.7499999), 0.0)
         assertEquals(1.24, SimulacaoPagamento.arredondarCentavos(1.235), 0.0)
     }
+
+    @Test
+    fun `meio_centavo_exato_arredonda_para_cima_em_BigDecimal`() = runTest {
+        // 1500 ÷ 220 × 1,5 × 99/60 = 16,875 exato; em Double dava 16,874999999999996 (-> 16,87).
+        preparar(salarioDoCargo = 1500.0, versao = versao(divisor = 220, he = 50))
+        val r = useCase(1L, data, minutosExtrasPagos = 99, minutosNoturnosConvertidos = 0).getOrThrow()
+        assertEquals(java.math.BigDecimal("16.88"), r.valorExtrasCentavos)
+        assertEquals(java.math.BigDecimal("0.00"), r.adicionalNoturnoCentavos)
+        assertEquals(java.math.BigDecimal("16.88"), r.totalCentavos)
+    }
+
+    @Test
+    fun `centavos_dos_valores_do_exemplo`() = runTest {
+        preparar()
+        val r = useCase(1L, data, 213, 175).getOrThrow()
+        assertEquals(java.math.BigDecimal("159.75"), r.valorExtrasCentavos)
+        assertEquals(java.math.BigDecimal("17.50"), r.adicionalNoturnoCentavos)
+        assertEquals(java.math.BigDecimal("177.25"), r.totalCentavos)
+    }
 }

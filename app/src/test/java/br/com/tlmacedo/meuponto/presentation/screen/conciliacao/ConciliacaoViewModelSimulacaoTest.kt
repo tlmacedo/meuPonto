@@ -185,6 +185,87 @@ class ConciliacaoViewModelSimulacaoTest {
         assertFalse(s.exibirSimulacao)
     }
 
+    @Test
+    fun `decisao PAGO igual a movimento ativo conta uma vez so`() = runTest {
+        val vm = fx.criar()
+        advanceUntilIdle()
+        abrir15(vm)
+        vm.pago("03:33")
+        vm.onAction(ConciliacaoAction.GerarPrevia)
+        advanceUntilIdle()
+        vm.onAction(ConciliacaoAction.Aplicar)
+        advanceUntilIdle()
+        vm.pago("03:33") // mesma decisão (categoria, competência, minutos) do movimento ativo
+        advanceUntilIdle()
+        assertEquals(213, vm.uiState.value.minutosPagosParaSimular().totalMin)
+        assertEquals(159.75, vm.uiState.value.simulacao!!.valorExtras, 0.01)
+    }
+
+    @Test
+    fun `previa nao e somada aos minutos da simulacao`() = runTest {
+        val vm = fx.criar()
+        advanceUntilIdle()
+        abrir15(vm)
+        vm.pago("01:00")
+        advanceUntilIdle()
+        val antes = vm.uiState.value.minutosPagosParaSimular()
+        vm.onAction(ConciliacaoAction.GerarPrevia)
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.previa)
+        assertEquals(antes, vm.uiState.value.minutosPagosParaSimular())
+        assertEquals(60, antes.totalMin)
+    }
+
+    @Test
+    fun `decisao PAGO duplicada no formulario conta uma vez so`() = runTest {
+        val vm = fx.criar()
+        advanceUntilIdle()
+        abrir15(vm)
+        vm.pago("01:00"); vm.pago("01:00")
+        advanceUntilIdle()
+        assertEquals(60, vm.uiState.value.minutosPagosParaSimular().totalMin)
+    }
+
+    @Test
+    fun `diferenca nunca e calculada contra simulacao antiga`() = runTest {
+        val vm = fx.criar()
+        advanceUntilIdle()
+        abrir15(vm)
+        vm.pago("03:33")
+        advanceUntilIdle()
+        vm.onAction(ConciliacaoAction.AlterarContracheque("200,00"))
+        assertEquals(40.25, vm.uiState.value.diferencaContracheque!!, 0.001)
+
+        // Muda o salário e NÃO deixa o coletor rodar: a simulação antiga ainda está no estado, mas não vale.
+        vm.onAction(ConciliacaoAction.AlterarSalarioSimulacao("5.000,00"))
+        assertNull(vm.uiState.value.simulacaoVigente)
+        assertNull(vm.uiState.value.diferencaContracheque)
+
+        advanceUntilIdle()
+        // 5000 ÷ 200 × 1,5 × 213 ÷ 60 = 133,125 -> 133,13; 200,00 - 133,13 = 66,87
+        assertEquals(66.87, vm.uiState.value.diferencaContracheque!!, 0.001)
+    }
+
+    @Test
+    fun `mudar a chave zera a simulacao mesmo quando a nova falha`() = runTest {
+        coEvery { fx.salarioVigente.invoke(any(), any()) } returns null
+        val vm = fx.criar()
+        advanceUntilIdle()
+        abrir15(vm)
+        vm.pago("03:33")
+        vm.onAction(ConciliacaoAction.AlterarSalarioSimulacao("5.000,00"))
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.simulacao)
+        vm.onAction(ConciliacaoAction.AlterarContracheque("200,00"))
+
+        vm.onAction(ConciliacaoAction.AlterarSalarioSimulacao("")) // volta a não haver salário
+        advanceUntilIdle()
+        val s = vm.uiState.value
+        assertNull(s.simulacao)
+        assertNull(s.chaveDaSimulacao)
+        assertNull(s.diferencaContracheque)
+    }
+
     // ---------------------------------------------------------------- parsing e conversões puras
 
     @Test

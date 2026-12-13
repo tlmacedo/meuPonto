@@ -4,32 +4,64 @@ import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.ObterSalarioVigenteUseCase
 import kotlinx.coroutines.CancellationException
 import java.math.BigDecimal
+import java.math.MathContext
 import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
 
 /**
  * Resultado da simulação de pagamento de horas extras. É sempre uma ESTIMATIVA ([estimativa]): não
- * substitui o contracheque. Os valores NÃO são arredondados aqui; use [arredondarCentavos] só na
- * apresentação.
+ * substitui o contracheque. Os valores exatos ([valorExtrasExato], [adicionalNoturnoExato]) são
+ * [BigDecimal] sem arredondar; [valorExtras] e [adicionalNoturno] são só a versão Double derivada. O
+ * arredondamento a centavos (HALF_UP, uma vez só, ao final) fica em [valorExtrasCentavos],
+ * [adicionalNoturnoCentavos] e [totalCentavos], usados na apresentação e na comparação com o contracheque.
  */
 data class SimulacaoPagamento(
-    val valorExtras: Double,
-    val adicionalNoturno: Double,
+    val valorExtrasExato: BigDecimal,
+    val adicionalNoturnoExato: BigDecimal,
     val salarioUsado: Double,
     val divisor: Int,
     val adicionalExtrasPercentual: Int,
     val adicionalNoturnoPercentual: Int,
     val estimativa: Boolean = true
 ) {
+    /** Compatível com a API antiga: valores em Double (convertidos sem perda de representação decimal). */
+    constructor(
+        valorExtras: Double,
+        adicionalNoturno: Double,
+        salarioUsado: Double,
+        divisor: Int,
+        adicionalExtrasPercentual: Int,
+        adicionalNoturnoPercentual: Int,
+        estimativa: Boolean = true
+    ) : this(
+        BigDecimal.valueOf(valorExtras), BigDecimal.valueOf(adicionalNoturno), salarioUsado, divisor,
+        adicionalExtrasPercentual, adicionalNoturnoPercentual, estimativa
+    )
+
     init {
-        require(valorExtras >= 0 && adicionalNoturno >= 0) { "Os valores simulados não podem ser negativos." }
+        require(valorExtrasExato.signum() >= 0 && adicionalNoturnoExato.signum() >= 0) { "Os valores simulados não podem ser negativos." }
         require(salarioUsado > 0) { "O salário usado na simulação deve ser maior que zero." }
         require(divisor > 0) { "O divisor da hora mensal deve ser maior que zero." }
     }
 
-    /** Extras mais adicional noturno (sem arredondar). */
-    val total: Double get() = valorExtras + adicionalNoturno
+    /** Valor das extras em Double (derivado do exato; sem arredondar). */
+    val valorExtras: Double get() = valorExtrasExato.toDouble()
+
+    /** Adicional noturno em Double (derivado do exato; sem arredondar). */
+    val adicionalNoturno: Double get() = adicionalNoturnoExato.toDouble()
+
+    /** Extras mais adicional noturno (Double, sem arredondar). */
+    val total: Double get() = (valorExtrasExato + adicionalNoturnoExato).toDouble()
+
+    /** Valor das extras em centavos (HALF_UP). */
+    val valorExtrasCentavos: BigDecimal get() = valorExtrasExato.setScale(2, RoundingMode.HALF_UP)
+
+    /** Adicional noturno em centavos (HALF_UP). */
+    val adicionalNoturnoCentavos: BigDecimal get() = adicionalNoturnoExato.setScale(2, RoundingMode.HALF_UP)
+
+    /** Total exibido: extras e adicional arredondados separadamente e somados (a tela nunca mostra soma que não fecha). */
+    val totalCentavos: BigDecimal get() = valorExtrasCentavos + adicionalNoturnoCentavos
 
     companion object {
         /** Arredonda a centavos (HALF_UP); só para exibir ou comparar com o contracheque. */
@@ -53,6 +85,14 @@ class SalarioNecessarioException(mensagem: String) : IllegalStateException(mensa
  * [minutosExtrasPagos] é o TOTAL de minutos de extras pagas (todas as categorias): é a base do valor das
  * extras. [minutosNoturnosConvertidos] são os minutos da parte noturna já convertidos pela hora noturna
  * reduzida, base do adicional noturno.
+ *
+ * PREMISSA (estimativa, regra ainda sem decisão do dono, ver C-44): o valor das extras usa os minutos PAGO
+ * como estão; o adicional noturno é só o adicional (ex.: 20%) sobre os minutos noturnos convertidos para hora
+ * reduzida; a categoria NOTURNA do movimento é tratada como minutos físicos; NÃO soma a hora base da hora
+ * noturna reduzida nem reflexos (DSR, férias, 13º). Por isso é estimativa, não o valor do contracheque.
+ *
+ * Cálculo em [BigDecimal] (um só quociente com [MathContext.DECIMAL128]); o arredondamento a centavos
+ * (HALF_UP) acontece só ao final, em [SimulacaoPagamento].
  *
  * Salário: [salarioInformado], se vier; senão o salário vigente do cargo na [data] (um reajuste
  * retroativo muda só a simulação, nunca dados gravados). Divisor e adicionais vêm da versão de jornada
@@ -90,11 +130,16 @@ class SimularPagamentoHorasExtrasUseCase @Inject constructor(
             if (versao.divisorHoraMensal <= 0) {
                 return Result.failure(IllegalStateException("O divisor da hora mensal da jornada deve ser maior que zero."))
             }
-            val valorHora = salario / versao.divisorHoraMensal
+            val salarioBd = BigDecimal.valueOf(salario)
+            val denominadorBase = BigDecimal(versao.divisorHoraMensal.toLong() * 100L * 60L)
+            // salário × (100 + adicional) × minutos ÷ (divisor × 100 × 60): um único quociente, sem erro de Double.
+            fun valor(percentual: Int, minutos: Int): BigDecimal =
+                salarioBd.multiply(BigDecimal(percentual.toLong())).multiply(BigDecimal(minutos.toLong()))
+                    .divide(denominadorBase, MathContext.DECIMAL128)
             Result.success(
                 SimulacaoPagamento(
-                    valorExtras = valorHora * (1 + versao.adicionalHoraExtraPercentual / 100.0) * minutosExtrasPagos / 60.0,
-                    adicionalNoturno = valorHora * (versao.adicionalNoturnoPercentual / 100.0) * minutosNoturnosConvertidos / 60.0,
+                    valorExtrasExato = valor(100 + versao.adicionalHoraExtraPercentual, minutosExtrasPagos),
+                    adicionalNoturnoExato = valor(versao.adicionalNoturnoPercentual, minutosNoturnosConvertidos),
                     salarioUsado = salario,
                     divisor = versao.divisorHoraMensal,
                     adicionalExtrasPercentual = versao.adicionalHoraExtraPercentual,
