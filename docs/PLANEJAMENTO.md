@@ -135,3 +135,9 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
   insistente no permitido. **Backup só com alteração (#85):** impressão digital SHA-256. **Documentos das férias
   (#86, v76):** vários por férias (aviso/recibo/outro), foto/escaneador/imagem/PDF.
 - **Spike de shared elements (10/10):** avaliado durante a fundação; sem adoção registrada.
+- **Retenção de excedentes e conciliação com o banco da empresa (CHM-3F748AF8, #159–#168, banco v80):** teto diário com
+  excedente retido (hora física e convertida separadas; modo GLOBAL por padrão, POR_CATEGORIA é hipótese não confirmada);
+  tela de Conciliação (extrato oficial, decisões Pago/Restituído, prévia, aplicar/reverter idempotentes via ajuste
+  `CONCILIACAO_EXCEDENTE`); reprocessamento somente leitura; simulação de pagamento só em debug (estimativa). Validado no
+  aparelho em 2026-12-12 (migrações 77→80, fluxo completo, 360dp com fonte 2.0×, Home com retido). Pendentes: C-44 (regra
+  da simulação), C-46/C-48 (backup e migração), C-49 (retrato do retido), C-52 (ícone a 2.0×).
