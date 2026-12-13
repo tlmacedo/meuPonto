@@ -95,6 +95,34 @@ class RegistrarPontoUseCaseTest {
     }
 
     @Test
+    fun `ponto a menos de cinco minutos de outro nao e gravado`() = runTest {
+        coEvery {
+            pontoRepository.buscarPorEmpregoEPeriodo(empregoId, data.minusDays(1), data.plusDays(1))
+        } returns listOf(ponto("13:00"))
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(empregoId = empregoId, dataHora = data.atTime(13, 3))
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.IntervaloMinimo)
+        coVerify(exactly = 0) { pontoRepository.inserir(any()) }
+    }
+
+    @Test
+    fun `ponto a cinco minutos de outro e gravado`() = runTest {
+        coEvery {
+            pontoRepository.buscarPorEmpregoEPeriodo(empregoId, data.minusDays(1), data.plusDays(1))
+        } returns listOf(ponto("13:00"))
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(empregoId = empregoId, dataHora = data.atTime(13, 5))
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+        coVerify(exactly = 1) { pontoRepository.inserir(any()) }
+    }
+
+    @Test
     fun `deve bloquear hora extra acima do limite quando comentario obrigatorio estiver ativo e observacao vazia`() = runTest {
         configurarComentarioObrigatorio(
             obrigatorio = true,
