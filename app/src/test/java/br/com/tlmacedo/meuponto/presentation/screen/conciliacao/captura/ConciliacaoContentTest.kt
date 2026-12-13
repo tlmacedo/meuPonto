@@ -232,7 +232,7 @@ class ConciliacaoContentTest {
         composeRule.onNodeWithText("R$ 17,50").assertExists()
         composeRule.onNodeWithText("R$ 177,25").assertExists()
         composeRule.onNodeWithText("Divergência com o contracheque").assertExists()
-        composeRule.onNodeWithText("Valor no contracheque (R$)", substring = true).assertExists()
+        composeRule.onNodeWithText("Contracheque (R$)", substring = true).assertExists()
         // Digitar só dispara a ação de texto; nenhuma ação de gravação.
         composeRule.onNodeWithText("180,00").performTextInput("1")
         assertTrue(acoes.all { it is ConciliacaoAction.AlterarContracheque })
@@ -248,6 +248,6 @@ class ConciliacaoContentTest {
     fun `sem cargo o campo de salario para simular aparece`() {
         mostrar(ConciliacaoFixtures.diaPedeSalario)
         composeRule.onNodeWithText("Salário para simular", substring = true).performScrollTo().assertExists()
-        composeRule.onNodeWithText("Valor no contracheque (R$)", substring = true).assertDoesNotExist()
+        composeRule.onNodeWithText("Contracheque (R$)", substring = true).assertDoesNotExist()
     }
 }
