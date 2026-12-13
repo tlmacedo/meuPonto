@@ -37,6 +37,9 @@ sealed class VersaoJornadaException(override val message: String) : Exception(me
         "Data de fim inválida: $motivo"
     )
 
+    /** Divisor ou adicional da simulação de pagamento fora da faixa permitida ([br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao]). */
+    data class ParametroSimulacaoInvalido(val motivo: String) : VersaoJornadaException(motivo)
+
     data class ErroInterno(override val message: String) : VersaoJornadaException(message)
 }
 

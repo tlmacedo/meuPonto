@@ -143,4 +143,101 @@ class SimularPagamentoHorasExtrasUseCaseTest {
         assertEquals(java.math.BigDecimal("17.50"), r.adicionalNoturnoCentavos)
         assertEquals(java.math.BigDecimal("177.25"), r.totalCentavos)
     }
+
+    @Test
+    fun `total e a soma das parcelas arredondadas e nao o arredondamento da soma exata`() = runTest {
+        // Salário 1,00, divisor 400: extras 64 min = 0,004 exato; noturno 480 min = 0,004 exato. Soma exata 0,008 (0,01),
+        // mas a tela mostra cada parcela arredondada (0,00 + 0,00), então o total exibido é 0,00.
+        preparar(salarioDoCargo = 1.0, versao = versao(divisor = 400, he = 50, noturno = 20))
+        val r = useCase(1L, data, minutosExtrasPagos = 64, minutosNoturnosConvertidos = 480).getOrThrow()
+        assertEquals(0, java.math.BigDecimal("0.004").compareTo(r.valorExtrasExato))
+        assertEquals(0, java.math.BigDecimal("0.004").compareTo(r.adicionalNoturnoExato))
+        assertEquals(java.math.BigDecimal("0.00"), r.valorExtrasCentavos)
+        assertEquals(java.math.BigDecimal("0.00"), r.adicionalNoturnoCentavos)
+        assertEquals(java.math.BigDecimal("0.00"), r.totalCentavos)
+    }
+
+    @Test
+    fun `um pouco abaixo de 16 875 arredonda para 16 87`() = runTest {
+        // 1499,9999 ÷ 220 × 1,5 × 99/60 = 16,87499888...
+        preparar(salarioDoCargo = 1499.9999, versao = versao(divisor = 220, he = 50))
+        val r = useCase(1L, data, minutosExtrasPagos = 99, minutosNoturnosConvertidos = 0).getOrThrow()
+        assertEquals(java.math.BigDecimal("16.87"), r.valorExtrasCentavos)
+    }
+
+    @Test
+    fun `meio centavo exato do adicional noturno arredonda para cima`() = runTest {
+        // Salário 1,00 ÷ 200 × 0,20 × 300/60 = 0,005 exato.
+        preparar(salarioDoCargo = 1.0, versao = versao(divisor = 200, he = 50, noturno = 20))
+        val r = useCase(1L, data, minutosExtrasPagos = 0, minutosNoturnosConvertidos = 300).getOrThrow()
+        assertEquals(0, java.math.BigDecimal("0.005").compareTo(r.adicionalNoturnoExato))
+        assertEquals(java.math.BigDecimal("0.01"), r.adicionalNoturnoCentavos)
+    }
+
+    @Test
+    fun `6000 sobre 220 dobrado por 2h em centavos`() = runTest {
+        preparar(versao = versao(divisor = 220, he = 100, noturno = 25))
+        val r = useCase(1L, data, minutosExtrasPagos = 120, minutosNoturnosConvertidos = 60).getOrThrow()
+        // 27,2727... × 2 × 2h = 109,0909...; 27,2727... × 0,25 × 1h = 6,8181...
+        assertEquals(java.math.BigDecimal("109.09"), r.valorExtrasCentavos)
+        assertEquals(java.math.BigDecimal("6.82"), r.adicionalNoturnoCentavos)
+        assertEquals(java.math.BigDecimal("115.91"), r.totalCentavos)
+    }
+
+    @Test
+    fun `salario informado infinito falha`() = runTest {
+        preparar()
+        assertTrue(useCase(1L, data, 60, 0, salarioInformado = Double.POSITIVE_INFINITY).isFailure)
+        assertTrue(useCase(1L, data, 60, 0, salarioInformado = Double.NEGATIVE_INFINITY).isFailure)
+    }
+
+    @Test
+    fun `salario do cargo zero negativo NaN ou infinito pede o salario`() = runTest {
+        listOf(0.0, -10.0, Double.NaN, Double.POSITIVE_INFINITY).forEach { invalido ->
+            preparar(salarioDoCargo = invalido)
+            val e = useCase(1L, data, 60, 0).exceptionOrNull()
+            assertTrue("salário $invalido", e is SalarioNecessarioException)
+        }
+    }
+
+    @Test
+    fun `divisor zero ou negativo falha em pt-BR`() = runTest {
+        listOf(0, -5).forEach { d ->
+            preparar(versao = versao(divisor = d))
+            val e = useCase(1L, data, 60, 0).exceptionOrNull()
+            assertTrue(e is IllegalStateException)
+            assertTrue(e!!.message!!.contains("divisor"))
+        }
+    }
+
+    @Test
+    fun `adicional percentual negativo falha com mensagem especifica`() = runTest {
+        preparar(versao = versao(he = -10))
+        val e1 = useCase(1L, data, 60, 0).exceptionOrNull()
+        assertTrue(e1 is IllegalStateException)
+        assertTrue(e1!!.message!!.contains("não podem ser negativos"))
+        preparar(versao = versao(noturno = -1))
+        assertTrue(useCase(1L, data, 60, 60).exceptionOrNull()!!.message!!.contains("não podem ser negativos"))
+    }
+
+    @Test
+    fun `excecao inesperada vira IllegalStateException com a causa`() = runTest {
+        val causa = RuntimeException("falha no banco")
+        coEvery { salario.invoke(1L, any()) } throws causa
+        val e = useCase(1L, data, 60, 0).exceptionOrNull()
+        assertTrue(e is IllegalStateException)
+        assertEquals(causa, e!!.cause)
+        assertEquals("Não foi possível simular o pagamento.", e.message)
+    }
+
+    @Test
+    fun `cancelamento e relancado e nao vira falha`() = runTest {
+        coEvery { salario.invoke(1L, any()) } throws kotlinx.coroutines.CancellationException("cancelado")
+        try {
+            useCase(1L, data, 60, 0)
+            org.junit.Assert.fail("deveria relançar")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            assertEquals("cancelado", e.message)
+        }
+    }
 }

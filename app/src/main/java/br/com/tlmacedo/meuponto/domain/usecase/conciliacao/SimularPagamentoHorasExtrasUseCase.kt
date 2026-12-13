@@ -41,7 +41,7 @@ data class SimulacaoPagamento(
 
     init {
         require(valorExtrasExato.signum() >= 0 && adicionalNoturnoExato.signum() >= 0) { "Os valores simulados não podem ser negativos." }
-        require(salarioUsado > 0) { "O salário usado na simulação deve ser maior que zero." }
+        require(salarioUsado.isFinite() && salarioUsado > 0) { "O salário usado na simulação deve ser maior que zero." }
         require(divisor > 0) { "O divisor da hora mensal deve ser maior que zero." }
     }
 
@@ -129,6 +129,10 @@ class SimularPagamentoHorasExtrasUseCase @Inject constructor(
                 )
             if (versao.divisorHoraMensal <= 0) {
                 return Result.failure(IllegalStateException("O divisor da hora mensal da jornada deve ser maior que zero."))
+            }
+            // Percentual negativo faria o valor sair negativo e estourar o init de SimulacaoPagamento sem explicar o motivo.
+            if (versao.adicionalHoraExtraPercentual < 0 || versao.adicionalNoturnoPercentual < 0) {
+                return Result.failure(IllegalStateException("Os adicionais de hora extra e noturno da jornada não podem ser negativos."))
             }
             val salarioBd = BigDecimal.valueOf(salario)
             val denominadorBase = BigDecimal(versao.divisorHoraMensal.toLong() * 100L * 60L)

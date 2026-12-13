@@ -52,11 +52,11 @@ data class VersaoJornada(
     /** Duração da hora noturna em segundos. Default: 3150 (52min30s) */
     val horaNoturnaSegundos: Int = 3150,
     /** Divisor da hora mensal da simulação de pagamento (estimativa). Default: 200 */
-    val divisorHoraMensal: Int = 200,
+    val divisorHoraMensal: Int = LimitesSimulacao.DIVISOR_PADRAO,
     /** Adicional de hora extra, em %, da simulação de pagamento (estimativa). Default: 50 */
-    val adicionalHoraExtraPercentual: Int = 50,
+    val adicionalHoraExtraPercentual: Int = LimitesSimulacao.ADICIONAL_HORA_EXTRA_PADRAO,
     /** Adicional noturno, em %, da simulação de pagamento (estimativa). Default: 20 */
-    val adicionalNoturnoPercentual: Int = 20,
+    val adicionalNoturnoPercentual: Int = LimitesSimulacao.ADICIONAL_NOTURNO_PADRAO,
 
     // ════════════════════════════════════════════════════════════════════════
     // CARGA HORÁRIA (migrados de ConfiguracaoEmprego)

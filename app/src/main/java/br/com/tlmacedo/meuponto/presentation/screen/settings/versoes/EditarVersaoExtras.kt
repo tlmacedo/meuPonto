@@ -69,9 +69,9 @@ internal fun CriarVersaoJornadaUseCase.Params.comExtras(state: EditarVersaoUiSta
         noturnoInicioMin = state.noturnoInicioMin,
         noturnoFimMin = state.noturnoFimMin,
         horaNoturnaSegundos = state.horaNoturnaSegundos,
-        divisorHoraMensal = state.divisorHoraMensal!!,
-        adicionalHoraExtraPercentual = state.adicionalHoraExtraPercentual!!,
-        adicionalNoturnoPercentual = state.adicionalNoturnoPercentual!!
+        divisorHoraMensal = state.divisorHoraMensal ?: state.originalDivisorHoraMensal,
+        adicionalHoraExtraPercentual = state.adicionalHoraExtraPercentual ?: state.originalAdicionalHoraExtraPercentual,
+        adicionalNoturnoPercentual = state.adicionalNoturnoPercentual ?: state.originalAdicionalNoturnoPercentual
     ) else copy(
         modoLimiteExcedente = state.originalModoLimiteExcedente,
         noturnoInicioMin = state.originalNoturnoInicioMin,

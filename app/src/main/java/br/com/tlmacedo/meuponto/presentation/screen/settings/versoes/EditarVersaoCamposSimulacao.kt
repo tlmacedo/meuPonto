@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
 
 /**
  * Campos do divisor da hora mensal e dos adicionais de hora extra e noturno
@@ -37,21 +38,24 @@ internal fun CamposSimulacaoPagamento(
             modifier = Modifier.padding(bottom = 8.dp)
         )
         CampoNumerico(
-            rotulo = "Divisor da hora mensal (1 a 400)",
+            rotulo = "Divisor da hora mensal",
+            faixa = "De ${LimitesSimulacao.DIVISOR_MIN} a ${LimitesSimulacao.DIVISOR_MAX}",
             texto = uiState.divisorHoraMensalTexto,
             erro = uiState.erroDivisorHoraMensal,
             onChange = { onAction(EditarVersaoAction.AlterarDivisorHoraMensal(it)) }
         )
         Spacer(modifier = Modifier.height(8.dp))
         CampoNumerico(
-            rotulo = "Adicional de hora extra (% de 0 a 300)",
+            rotulo = "Adicional de hora extra (%)",
+            faixa = "De ${LimitesSimulacao.PERCENTUAL_MIN} a ${LimitesSimulacao.PERCENTUAL_MAX}",
             texto = uiState.adicionalHoraExtraTexto,
             erro = uiState.erroAdicionalHoraExtra,
             onChange = { onAction(EditarVersaoAction.AlterarAdicionalHoraExtra(it)) }
         )
         Spacer(modifier = Modifier.height(8.dp))
         CampoNumerico(
-            rotulo = "Adicional noturno (% de 0 a 300)",
+            rotulo = "Adicional noturno (%)",
+            faixa = "De ${LimitesSimulacao.PERCENTUAL_MIN} a ${LimitesSimulacao.PERCENTUAL_MAX}",
             texto = uiState.adicionalNoturnoTexto,
             erro = uiState.erroAdicionalNoturno,
             onChange = { onAction(EditarVersaoAction.AlterarAdicionalNoturno(it)) }
@@ -62,6 +66,7 @@ internal fun CamposSimulacaoPagamento(
 @Composable
 private fun CampoNumerico(
     rotulo: String,
+    faixa: String,
     texto: String,
     erro: String?,
     onChange: (String) -> Unit
@@ -71,7 +76,8 @@ private fun CampoNumerico(
         onValueChange = onChange,
         label = { Text(rotulo) },
         isError = erro != null,
-        supportingText = erro?.let { { Text(it) } },
+        // Faixa sempre à mostra (o erro a substitui): rótulo curto não trunca com fonte 2.0× em 360dp.
+        supportingText = { Text(erro ?: faixa) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth()
