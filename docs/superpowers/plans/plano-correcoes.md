@@ -64,3 +64,6 @@ Status: `Pendente` → `Implementada` → `Revisada` → `OK`.
 | C-56 | **DESIGN.md dizia não haver barra inferior.** | Análise da Home, 2026-12-13 | PR `fix/home-escuro1-correcoes` | OK |
 | C-57 | **Data do cabeçalho cortada com fonte 2.0×** ("12 de outubro d…"). | Análise da Home, 2026-12-13 | PR próprio (visual da Home) | Pendente |
 | C-58 | **"Considerado" cortado ("Considera…") no cartão de intervalo com fonte 2.0× em 360dp.** Já ocorria antes do PR #174. | Teste no aparelho, 2026-12-13 | PR próprio (visual da Home) | Pendente |
+| C-59 | **Alerta e trava ao registrar ponto em dia anterior.** O usuário precisa ser avisado de que está registrando em outro dia. | Pedido do dono, 2026-12-13 | Spec própria antes do PR 2 do redesenho da Home (muda regra de registro) | Pendente |
+| C-60 | **Data do comprovante × data aberta na tela.** Comparar e informar, ou registrar no dia do comprovante. Hoje, com um comprovante só, o OCR aproveita a hora e ignora a data (`HomeFotoOcrModais.kt`). | Pedido do dono, 2026-12-13 | Spec própria antes do PR 2 do redesenho da Home (muda regra de registro) | Pendente |
+| C-61 | **Impedir ponto duplicado ou a menos de 5 min de outro já registrado.** Hoje o `RegistrarPontoUseCase` não verifica nenhum dos dois. | Pedido do dono, 2026-12-13 | Spec própria antes do PR 2 do redesenho da Home (muda regra de registro) | Pendente |
