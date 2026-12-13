@@ -143,7 +143,8 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
   da simulação), C-46/C-48 (backup e migração), C-49 (retrato do retido), C-52 (ícone a 2.0×).
 - **Redesenho da Home (a fazer, 2026-12-13):** resumo compacto, botão de ponto fixo embaixo com o "+" ao lado, linha do
   tempo e blocos baixos, e a variação **A (ícones discretos)** escolhida pelo dono: câmera, pino e balão só avisam; Editar,
-  Excluir, comprovante e localização abrem pelo ⋮ de cada batida. Mockups só locais em `docs/mockups/home/`. Pede spec e plano.
+  Excluir, comprovante e localização abrem pelo ⋮ de cada batida. Mockups só locais em `docs/mockups/home/`. Spec aprovada:
+  `docs/superpowers/specs/2026-12-13-redesenho-home-design.md` (seis PRs; inclui relógio do modal e marcador de outro dia).
 - **Paleta "Escuro 1" (#171; Desktop de chamados #7, 2026-12-13):** fundo #15171C, texto Pergaminho #E6DCC8, destaque
   Verde Lanterna #3BE38B e verde-água #78C8C4 para concluído/saldo, em 60/30/10 (verde só no botão principal, controles e
   foco; `acentoSecundario()` no app, `AppColors.Accent` no Desktop). No app vale para Escuro e Escuro Premium (padrão do
