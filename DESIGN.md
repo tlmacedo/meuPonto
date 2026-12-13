@@ -3,22 +3,22 @@ name: MeuPonto
 description: Registro de ponto e banco de horas para trabalhadores CLT — direção "A, claro e arejado" (Material 3 próprio), com visual alternativo opcional só na Home (Painel de Embarque).
 colors:
   primary: "#3059E3"
-  primary-dark: "#7C94FF"
+  primary-dark: "#3BE38B"
   primary-container: "#E4EAFF"
   on-primary-container: "#1B2E73"
   secondary-success: "#0F9D74"
-  secondary-success-dark: "#34D399"
+  secondary-success-dark: "#78C8C4"
   secondary-container: "#DCF3EA"
   neutral-bg: "#F7F8FA"
-  neutral-bg-dark: "#10131A"
+  neutral-bg-dark: "#15171C"
   neutral-surface: "#FFFFFF"
-  neutral-surface-dark: "#171B24"
+  neutral-surface-dark: "#15171C"
   neutral-surface-variant: "#EEF1F5"
-  neutral-surface-variant-dark: "#232834"
+  neutral-surface-variant-dark: "#23262D"
   neutral-text: "#181C25"
-  neutral-text-dark: "#F0F2F5"
+  neutral-text-dark: "#E6DCC8"
   neutral-text-variant: "#5B6472"
-  neutral-text-variant-dark: "#9AA3B2"
+  neutral-text-variant-dark: "#A9A18F"
   entrada: "#10B981"
   entrada-dark: "#34D399"
   saida: "#EF4444"
@@ -86,16 +86,16 @@ MeuPonto é um app Android nativo (Jetpack Compose + Material 3) para registro d
 
 **Direção visual escolhida pelo dono: "A, claro e arejado".**
 
-- Fundo claro com bastante respiro; o modo escuro é uma **variante** completa da mesma direção, não uma segunda identidade.
+- Fundo claro com bastante respiro; o modo escuro é uma **variante** completa da mesma direção, com paleta própria ("Escuro 1"), não uma segunda identidade.
 - Cartões grandes e arredondados (20dp; folhas e diálogos 28dp), separados por degraus tonais de superfície e borda fina, não por sombra pesada.
-- **Um botão de ação em destaque por tela** (o azul #3059E3). Nada mais disputa a atenção com ele.
-- Um único acento de marca (azul); verde e vermelho só para significado (entrada/saída, saldo positivo/negativo).
+- **Um botão de ação em destaque por tela** (azul #3059E3 no claro, Verde Lanterna #3BE38B no escuro). Nada mais disputa a atenção com ele.
+- Um único acento de marca (azul no claro, Verde Lanterna no escuro); verde e vermelho só para significado (entrada/saída, saldo positivo/negativo).
 - Tipografia do sistema (Roboto), que escala corretamente com a fonte do Android.
 
 O app tem ainda um **visual alternativo opcional**, o **Painel de Embarque**, selecionável em Configurações → Aparência → "Visual do app". Por decisão do dono ele existe **somente na Home** (resumo do dia, ação de bater ponto e lista de batidas); todas as outras telas sempre usam a direção A. Não é um sistema paralelo: é uma pele aplicada a poucos componentes, atrás de `LocalVisualStyle` (`AppVisualStyle.kt`). Ver a seção **Visual alternativo: Painel de Embarque**.
 
 **Key Characteristics:**
-- Um único acento de marca (azul #3059E3), nunca decoração por decoração.
+- Um único acento de marca (azul #3059E3 no claro, Verde Lanterna #3BE38B no escuro), nunca decoração por decoração.
 - Tipografia 100% do sistema (Roboto / Material Type Scale) no visual padrão: nenhuma face customizada, nenhum componente de largura fixa que quebre com fonte grande.
 - Verde/vermelho reservados ao significado semântico de entrada/saída e saldo positivo/negativo.
 - Claro e escuro são esquemas de cor completos e testados, não "escuro = inverter cores".
@@ -104,31 +104,46 @@ O app tem ainda um **visual alternativo opcional**, o **Painel de Embarque**, se
 
 ## Colors
 
-Paleta restrita: neutros frios (cinza-azulado) como base, um único azul como acento, verde/vermelho para significado. Fontes de verdade no código: `Color.kt` (valores base), `Theme.kt` (esquemas claro/escuro e `AppShapes`), `AppColors.kt` (tokens semânticos) e `SemanticThemeColors.kt` (saldo, aviso, info).
+Paleta restrita: base neutra (cinza-azulado no claro; Preto Cadeado e Pergaminho no escuro), um único acento (azul no claro, Verde Lanterna no escuro) e verde/vermelho para significado. Fontes de verdade no código: `Color.kt` (valores base), `Theme.kt` (esquemas claro/escuro e `AppShapes`), `AppColors.kt` (tokens semânticos) e `SemanticThemeColors.kt` (saldo, aviso, info).
+
+### Escuro 1 (tema escuro padrão)
+Vale para **Escuro**, **Escuro Premium** e o modo "sistema" quando o aparelho está escuro. **Claro, Claro Premium, Darkula e AMOLED não mudam** (Darkula e AMOLED mantêm seus próprios tokens). O Painel de Embarque segue o tema escolhido; o widget ainda usa as cores antigas.
+
+| Papel | Valor | Token em `Color.kt` |
+| --- | --- | --- |
+| Preto Cadeado (fundo e superfície) | #15171C | `Escuro1Fundo` |
+| Pergaminho (texto e ícones) | #E6DCC8 | `Escuro1Texto` |
+| Pergaminho apagado (texto secundário) | #A9A18F | `Escuro1TextoApagado` |
+| Verde Lanterna (destaque) | #3BE38B | `Escuro1Destaque` |
+| Verde Lanterna pressionado | #6EE19D | `Escuro1DestaqueHover` |
+| Verde-água (concluído e saldo positivo) | #78C8C4 | `Escuro1Concluido` |
+
+Hierarquia **60/30/10**: cerca de 60% Preto Cadeado, 30% Pergaminho e 10% Verde Lanterna. O Lanterna fica no botão principal, nos controles e no foco; texto, ícones e chips de acento que não são a ação principal usam Pergaminho, por `acentoSecundario()` (`SemanticThemeColors.kt`).
 
 ### Primary
-- **Azul** (#3059E3 claro / #7C94FF escuro; `SidiaBlue` / `DarkPrimary`): ação primária, a do botão de bater ponto, links, seleção ativa. Container #E4EAFF claro / #1F2C50 escuro.
+- **Azul** (#3059E3 claro; `SidiaBlue`): ação primária, a do botão de bater ponto, links, seleção ativa. Container #E4EAFF.
+- **Verde Lanterna** (#3BE38B no Escuro 1): mesma função, sob a regra 60/30/10, com conteúdo escuro (#04210F) sobre ele. Container #0F3A26.
 
 ### Secondary
-- **Verde Banco de Horas** (#0F9D74 claro / #34D399 escuro): saldo positivo e confirmações. Container #DCF3EA claro / #10352C escuro.
+- **Verde Banco de Horas** (#0F9D74 claro) / **Verde-água** (#78C8C4 no Escuro 1): saldo positivo e confirmações. Container #DCF3EA claro / #133B3A escuro. O verde-água não compete com o destaque.
 
 ### Neutral
-- **Fundo** (#F7F8FA claro / #10131A escuro).
-- **Superfície** (#FFFFFF claro / #171B24 escuro): cartões e superfícies elevadas.
-- **Superfície variante** (#EEF1F5 claro / #232834 escuro): divisores e fundos secundários.
-- **Texto principal** (#181C25 claro / #F0F2F5 escuro).
-- **Texto secundário** (#5B6472 claro / #9AA3B2 escuro).
-- **Contorno** (#C6CCD6 claro / #3A4150 escuro) e contorno variante (#E0E4EA claro / #232834 escuro).
+- **Fundo** (#F7F8FA claro / #15171C escuro).
+- **Superfície** (#FFFFFF claro / #15171C escuro): cartões e superfícies elevadas; no escuro os degraus sobem por `surfaceContainer*` (#111317, #16181D, #191B21, #1D2026, #23262D).
+- **Superfície variante** (#EEF1F5 claro / #23262D escuro): divisores e fundos secundários.
+- **Texto principal** (#181C25 claro / #E6DCC8 escuro).
+- **Texto secundário** (#5B6472 claro / #A9A18F escuro).
+- **Contorno** (#C6CCD6 claro / #45484F escuro) e contorno variante (#E0E4EA claro / #2A2D34 escuro).
 
 ### Cores de Ponto
-- **Entrada** (#10B981 claro / #34D399 escuro) e **Saída** (#EF4444 claro / #F87171 escuro): ícone, texto e fundo suave de batidas. O botão sólido de bater ponto usa fundos mais escuros para ter texto branco legível (`BotaoEntradaFundo` #0D8A64, `BotaoSaidaFundo` #D23B3B).
+- **Entrada** (#10B981 claro / #34D399 escuro) e **Saída** (#EF4444 claro / #F87171 escuro): ícone, texto e fundo suave de batidas. O botão sólido de bater ponto usa fundos mais escuros para ter texto branco legível (`BotaoEntradaFundo` #0D8A64, `BotaoSaidaFundo` #D23B3B). No Escuro 1 a Entrada é a exceção: fundo Verde Lanterna com texto escuro; a Saída segue vermelha com texto branco, e o botão desabilitado usa `onSurfaceVariant` (`conteudoBotaoRegistro`).
 - **Erro** (#DC3545 claro / #F87171 escuro).
 
 ### Tokens semânticos (`MaterialTheme.appColors`)
 `AppColors` entrega pares claro/escuro de `positive` (#22C55E / #34D399), `negative` (#E53935 / #F87171), `warning` (#F59E0B / #FBBF24), `info` (#2196F3 / #60A5FA), além de matizes legados (`purple`, `teal`, `cyan`, `rose`, `indigo`, `amber`) e do conjunto de aviso (`warningContainer`, `onWarningContainer`, `warningAccent`, `warningBlock`). Para saldo, aviso e info use as funções de `SemanticThemeColors.kt` (`saldoColor`, `saldoContainerColor`, `warningColor`, `infoColor`), que resolvem do `colorScheme`.
 
 ### Named Rules
-**A Regra do Acento Único.** O azul primário nunca cobre mais que um elemento de destaque por tela (o botão de ação, ou um estado selecionado). Nunca é fundo de cartão ou de seção inteira.
+**A Regra do Acento Único.** O acento primário (azul no claro, Verde Lanterna no Escuro 1) nunca cobre mais que um elemento de destaque por tela (o botão de ação, ou um estado selecionado). Nunca é fundo de cartão ou de seção inteira.
 
 **A Regra do Estado Neutro.** Avisos e pendências usam cor de aviso ou superfície neutra. Verde não é cor de aviso: fica para saldo positivo e confirmação (nas férias, por exemplo, o estado de atenção é neutro, com aviso em cor de warning).
 
@@ -184,12 +199,12 @@ O movimento liga causa e efeito: mostra de onde veio e para onde foi, e nunca de
 
 Profundidade por **degraus tonais de superfície** e **borda fina de 1dp**, nunca por brilho: superfícies em camadas (`surface`, `surfaceContainerLowest…Highest`), sombra neutra e suave (1–2dp) só nos temas claros, nenhuma sombra nos escuros. Todos os temas (Claro, Escuro, Claro/Escuro Premium, Darkula, AMOLED) definem os papéis `surfaceContainer*`, `errorContainer` e `tertiaryContainer`, para que qualquer componente Material padrão caia na mesma paleta.
 
-Os temas Premium mantêm identidade por tons azul-marinho (escuro) ou azul-gelo (claro) e uma vinheta vertical quase imperceptível no fundo; cartões e ícones são sólidos.
+O Claro Premium mantém identidade por tons azul-gelo e uma vinheta vertical quase imperceptível no fundo. O Escuro Premium usa o mesmo esquema do Escuro 1, com fundo sólido #15171C, cartão #16181D, superfície elevada #1D2026 e borda #2A2D34 (`Escuro1PremiumTokens`). Cartões e ícones são sólidos.
 
 ### Named Rules
-**A Regra da Profundidade Tonal.** Permitidas: superfícies em camadas e formas que se transformam (raio e tamanho mudam para ligar causa e efeito). Proibidos: degradê decorativo (`radialGradient` incluso) e sombra colorida (`ambientColor`/`spotColor`) em cartões, tiles de ícone, botões de ação e barras. Degradê só existe em gráficos de área e na vinheta do fundo Premium.
+**A Regra da Profundidade Tonal.** Permitidas: superfícies em camadas e formas que se transformam (raio e tamanho mudam para ligar causa e efeito). Proibidos: degradê decorativo (`radialGradient` incluso) e sombra colorida (`ambientColor`/`spotColor`) em cartões, tiles de ícone, botões de ação e barras. Degradê só existe em gráficos de área e na vinheta do fundo Claro Premium.
 
-**A Regra do Tom Neutro.** `surfaceTint` é igual a `surface` em todos os temas (nenhum diálogo ou superfície elevada ganha matiz azul); diálogos e folhas usam `surfaceContainerHigh`. Os papéis `primaryContainer` e `secondaryContainer` dos temas escuros são discretos para que blocos de destaque não virem faixas de cor sólida. Mapas seguem o tema.
+**A Regra do Tom Neutro.** `surfaceTint` é igual a `surface` em todos os temas (nenhum diálogo ou superfície elevada ganha matiz do acento); diálogos e folhas usam `surfaceContainerHigh`. Os papéis `primaryContainer` e `secondaryContainer` dos temas escuros são discretos para que blocos de destaque não virem faixas de cor sólida. Mapas seguem o tema.
 
 **A Regra da Sombra Contida.** Sombras existem apenas neutras, ≤2dp, e nunca em tema escuro.
 
@@ -212,8 +227,8 @@ A catraca `tools/check_tokens.sh` barra novos `Color(0x…)` e `RoundedCornerSha
 
 ### Buttons
 - **Shape:** 16dp (`Raio.Grande`) nos botões de ação; pílula/círculo para FAB.
-- **Primary:** fundo `colorScheme.primary`, texto branco, padding 16dp vertical / 24dp horizontal. **Um botão primário por tela.**
-- **Bater ponto:** fundo sólido de entrada (verde) ou saída (vermelho), raio 16dp, sem sombra e sem degradê; destaque por superfície tonal e borda de 1dp (`onSurface` a 14%). É o componente de maior peso visual da Home.
+- **Primary:** fundo `colorScheme.primary`, texto `colorScheme.onPrimary` (branco no claro, #04210F no Escuro 1), padding 16dp vertical / 24dp horizontal. **Um botão primário por tela.**
+- **Bater ponto:** fundo sólido de entrada (verde; Verde Lanterna no Escuro 1) ou saída (vermelho), raio 16dp, sem sombra e sem degradê; destaque por superfície tonal e borda de 1dp (`onSurface` a 14%). É o componente de maior peso visual da Home.
 
 ### Cards
 - **Corner Style:** 20dp (`Raio.Card`).
