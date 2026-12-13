@@ -47,7 +47,7 @@ Assinatura **Premium**, com um nível gratuito útil por si só.
 
 ## Brand Commitments
 
-A direção visual está definida pelo dono: **"A, claro e arejado"** — azul #3059E3 como único acento, cartões grandes arredondados, um botão de ação em destaque por tela, modo escuro como variante. A paleta verde antiga foi abandonada; verde fica restrito ao significado (entrada, saldo positivo). O visual opcional Painel de Embarque existe somente na Home. Detalhes e tokens em `DESIGN.md`. Nome de exibição e logo seguem os atuais.
+A direção visual está definida pelo dono: **"A, claro e arejado"** — azul #3059E3 como único acento, cartões grandes arredondados, um botão de ação em destaque por tela, modo escuro como variante. A paleta verde antiga foi abandonada; verde fica restrito ao significado (entrada, saldo positivo). O app tem um só visual; o usuário escolhe apenas o tema. Detalhes e tokens em `DESIGN.md`. Nome de exibição e logo seguem os atuais.
 
 ## Evidence on Hand
 

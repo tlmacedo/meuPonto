@@ -96,11 +96,10 @@ O app tem um só visual. Os antigos visuais opcionais da Home (Painel de Embarqu
 
 **Key Characteristics:**
 - Um único acento de marca (azul #3059E3 no claro, Verde Lanterna #3BE38B no escuro), nunca decoração por decoração.
-- Tipografia 100% do sistema (Roboto / Material Type Scale) no visual padrão: nenhuma face customizada, nenhum componente de largura fixa que quebre com fonte grande.
+- Tipografia 100% do sistema (Roboto / Material Type Scale): fora do relógio de plaquinhas, nenhuma face customizada, nenhum componente de largura fixa que quebre com fonte grande.
 - Verde/vermelho reservados ao significado semântico de entrada/saída e saldo positivo/negativo.
 - Claro e escuro são esquemas de cor completos e testados, não "escuro = inverter cores".
 - Movimento orientado a continuidade: cada animação liga causa e efeito.
-- **Visual e tema são eixos independentes**: o usuário escolhe claro/escuro e, separadamente, o visual da Home.
 
 ## Colors
 
