@@ -40,6 +40,9 @@ sealed interface HomeAction {
     /** Fecha o modal de registro unificado */
     data object FecharRegistrarPontoModal : HomeAction
 
+    /** Fecha o diálogo de aviso, mantendo o modal que está por baixo. */
+    data object FecharAvisoRegistro : HomeAction
+
     /** Atualiza o NSR no modal de registro */
     data class AtualizarNsrRegistroModal(val nsr: String) : HomeAction
 

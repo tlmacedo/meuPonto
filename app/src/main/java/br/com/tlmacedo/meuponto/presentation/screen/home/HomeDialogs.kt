@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.presentation.components.AvisoRegistroDialog
 import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
@@ -121,6 +122,24 @@ internal fun HomeDialogs(
                 )
             },
             onDismiss = { onAction(HomeAction.FecharEdicaoModal) }
+        )
+    }
+
+    // Aviso de trava por cima do modal de registro ou de edição.
+    (uiState.registrarPontoModal?.aviso ?: uiState.edicaoModal?.aviso)?.let { aviso ->
+        AvisoRegistroDialog(
+            aviso = aviso,
+            onPrincipal = {
+                onAction(HomeAction.FecharAvisoRegistro)
+                if (uiState.registrarPontoModal != null) onAction(HomeAction.AbrirTimePickerRegistroModal)
+            },
+            onSecundario = {},
+            onCancelar = {
+                onAction(
+                    if (uiState.registrarPontoModal != null) HomeAction.FecharRegistrarPontoModal
+                    else HomeAction.FecharEdicaoModal
+                )
+            }
         )
     }
 

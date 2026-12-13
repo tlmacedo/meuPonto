@@ -171,6 +171,7 @@ internal class HomeDespachanteDeAcoes(
             // NOVO MODAL DE REGISTRO
             is HomeAction.AbrirRegistrarPontoModal -> registroPonto.abrirRegistrarPontoModal(action.dataHora)
             is HomeAction.FecharRegistrarPontoModal -> registroPonto.fecharRegistrarPontoModal()
+            is HomeAction.FecharAvisoRegistro -> modaisPonto.fecharAvisoRegistro()
             is HomeAction.AtualizarNsrRegistroModal -> registroPonto.atualizarNsrRegistroModal(action.nsr)
             is HomeAction.AtualizarFotoRegistroModal -> fotoOcr.atualizarFotoRegistroModal(
                 action.uri,

@@ -435,7 +435,8 @@ internal class HomeRegistroPontoModal(
 
                 is RegistrarPontoUseCase.Resultado.IntervaloMinimo -> {
                     pararSalvamento()
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("Já existe um ponto a menos de 5 minutos."))
+                    val aviso = AvisoRegistro.IntervaloMinimo(resultado.conflito, modalState.dataHora)
+                    _uiState.update { it.copy(registrarPontoModal = it.registrarPontoModal?.copy(aviso = aviso)) }
                 }
 
                 is RegistrarPontoUseCase.Resultado.VersaoNaoEncontrada -> {

@@ -54,6 +54,16 @@ internal class HomeModaisPonto(
         }
     }
 
+    /** Limpa o aviso de qualquer dos modais de ponto, que continuam abertos. */
+    internal fun fecharAvisoRegistro() {
+        _uiState.update { state ->
+            state.copy(
+                registrarPontoModal = state.registrarPontoModal?.copy(aviso = null),
+                edicaoModal = state.edicaoModal?.copy(aviso = null)
+            )
+        }
+    }
+
     internal fun fecharEdicaoModal() {
         _uiState.update { it.copy(edicaoModal = null) }
     }
