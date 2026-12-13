@@ -15,6 +15,9 @@ Só o tema escuro; o claro não muda.
 O dono decidiu seguir o 60/30/10 (2026-12-12): o Lanterna fica no botão principal e no foco; texto, ícones e data
 da Home usam Pergaminho (`acentoSecundario()`). Erro (vermelho) e aviso (âmbar) não mudam.
 
+**Decisões de 2026-12-13:** o Escuro Premium (padrão do onboarding) também usa o Escuro 1; a linha do tempo deixa de
+usar o Lanterna em chip, conector e pausa; o Painel de Embarque segue o tema escolhido. Claro, Darkula e Amoled não mudam.
+
 ## App mobile (`presentation/theme`)
 - Trocar só tokens: `DarkPrimary`, `DarkBackground`, `DarkSurface*`, `DarkOnSurface*`, `DarkSecondary`/`DarkSuccess`/`DarkEntradaColor`
   (para o verde-água) e os containers do `SidiaDarkColorScheme` (`Theme.kt`); nada de `Color(0x…)` solto (`tools/check_tokens.sh`).

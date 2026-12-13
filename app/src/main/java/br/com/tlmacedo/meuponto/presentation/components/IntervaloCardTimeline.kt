@@ -1,7 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardTimeline.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
+import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,8 +63,6 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
-import br.com.tlmacedo.meuponto.presentation.theme.Warning
-import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDateTime
@@ -90,7 +88,7 @@ internal fun IntervaloCardTimeline(
     onVerFoto: (Ponto) -> Unit,
     onVerLocalizacao: (Ponto) -> Unit
 ) {
-    val timelineLineColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.46f)
+    val timelineLineColor = acentoSecundario().copy(alpha = 0.46f)
 
     Box(
         modifier = modifier
@@ -458,7 +456,7 @@ private fun TimelineConnector(
             VerticalDivider(
                 modifier = Modifier.fillMaxHeight(),
                 thickness = 2.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.46f)
+                color = acentoSecundario().copy(alpha = 0.46f)
             )
         }
     }
@@ -489,7 +487,7 @@ private fun DuracaoTurnoTimelineChip(
         "${normalizarTempoHomeHHMM(intervalo.formatarDuracaoCompacta())} - trabalhados"
     }
 
-    val corMarcador = if (turnoEmAndamento) Warning else MaterialTheme.colorScheme.primary
+    val corMarcador = if (turnoEmAndamento) Warning else acentoSecundario()
     val corFundoMarcador = if (turnoEmAndamento) {
         WarningLight.copy(alpha = 0.24f)
     } else {
@@ -498,7 +496,7 @@ private fun DuracaoTurnoTimelineChip(
     val corBordaMarcador = if (turnoEmAndamento) {
         Warning.copy(alpha = 0.52f)
     } else {
-        MaterialTheme.colorScheme.primary.copy(alpha = 0.26f)
+        acentoSecundario().copy(alpha = 0.26f)
     }
 
     Row(
@@ -577,7 +575,7 @@ private fun PausaTimelineCard(
         TipoPausa.SAIDA_RAPIDA -> Triple(
             "Saída rápida",
             Icons.Default.DirectionsWalk,
-            MaterialTheme.colorScheme.primary
+            acentoSecundario()
         )
         /*
          * Documentação técnica: estes rótulos são a representação visual da
@@ -587,7 +585,7 @@ private fun PausaTimelineCard(
         TipoPausa.SAIDA_COM_RETORNO -> Triple(
             "Saída com retorno",
             Icons.Default.DirectionsWalk,
-            MaterialTheme.colorScheme.primary
+            acentoSecundario()
         )
 
         TipoPausa.LANCHE -> Triple(
@@ -793,8 +791,8 @@ private fun RegistroIndicadores(
         if (ponto.temFotoComprovante) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)),
+                color = acentoSecundario().copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, acentoSecundario().copy(alpha = 0.24f)),
                 modifier = Modifier
                     .size(30.dp)
                     .clickable(onClick = onVerFoto, role = Role.Button)
@@ -803,7 +801,7 @@ private fun RegistroIndicadores(
                     Icon(
                         imageVector = Icons.Default.CameraAlt,
                         contentDescription = "Ver comprovante do ponto",
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = acentoSecundario(),
                         modifier = Modifier.size(16.dp)
                     )
                 }

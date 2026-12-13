@@ -39,6 +39,17 @@ val DarkPremiumTokens = PremiumThemeTokens(
     purpleGlow = Color(0xFFB794F6)
 )
 
+// Escuro 1: superfícies em degraus sobre o Preto Cadeado, sem azul.
+val Escuro1PremiumTokens = DarkPremiumTokens.copy(
+    backgroundBrush = SolidColor(Escuro1Fundo),
+    cardBrush = SolidColor(Color(0xFF16181D)),
+    elevatedCardBrush = SolidColor(Color(0xFF1D2026)),
+    iconContainerBrush = SolidColor(Color(0xFF23262D)),
+    cardBorder = Color(0xFF2A2D34),
+    primaryGlow = Escuro1Texto,
+    successGlow = Escuro1Concluido
+)
+
 val LightPremiumTokens = PremiumThemeTokens(
     backgroundBrush = Brush.verticalGradient(
         colors = listOf(

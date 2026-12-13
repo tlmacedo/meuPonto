@@ -125,47 +125,8 @@ private val SidiaPremiumLightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
-private val SidiaPremiumDarkColorScheme = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = Color(0xFF0F1830),
-    primaryContainer = Color(0xFF1F2C50),
-    onPrimaryContainer = Color(0xFFDCE3FF),
-
-    secondary = DarkSecondary,
-    onSecondary = Color(0xFF00321F),
-    secondaryContainer = Color(0xFF10352C),
-    onSecondaryContainer = Color(0xFFD1FAE5),
-
-    tertiary = Color(0xFFB794F6),
-    onTertiary = Color(0xFF241046),
-    tertiaryContainer = Color(0xFF232C45),
-    onTertiaryContainer = Color(0xFFE1E6F5),
-
-    background = Color(0xFF0A0F19),
-    onBackground = Color(0xFFEDF1F7),
-
-    surface = Color(0xFF131B2A),
-    onSurface = Color(0xFFEDF1F7),
-
-    surfaceVariant = Color(0xFF1B2538),
-    onSurfaceVariant = Color(0xFF9FAABB),
-
-    outline = Color(0xFF3B4862),
-    outlineVariant = Color(0xFF243049),
-
-    surfaceTint = Color(0xFF131B2A),
-    surfaceContainerLowest = Color(0xFF0E1420),
-    surfaceContainerLow = Color(0xFF111826),
-    surfaceContainer = Color(0xFF131B2A),
-    surfaceContainerHigh = Color(0xFF161F31),
-    surfaceContainerHighest = Color(0xFF1A2437),
-    surfaceBright = Color(0xFF202B41),
-    surfaceDim = Color(0xFF0A0F19),
-    error = DarkError,
-    errorContainer = Color(0xFF4A1F27),
-    onErrorContainer = Color(0xFFFFD9DC),
-    onError = Color.White
-)
+// Escuro Premium (padrão do onboarding no modo escuro): mesma paleta Escuro 1; o que muda são os tokens de superfície.
+private val SidiaPremiumDarkColorScheme = SidiaDarkColorScheme
 
 /**
  * Darkula inspirado em IDEs JetBrains:
@@ -310,9 +271,10 @@ fun MeuPontoTheme(
         }
     }
 
-    val premiumTokens = when (temaForcado) {
-        "light_premium" -> LightPremiumTokens
-        "dark_premium" -> DarkPremiumTokens
+    // Quem usa o esquema Escuro 1 (Escuro, Escuro Premium e "sistema" no modo escuro) recebe as superfícies dele.
+    val premiumTokens = when {
+        colorScheme === SidiaDarkColorScheme -> Escuro1PremiumTokens
+        temaForcado == "light_premium" -> LightPremiumTokens
         else -> if (darkTheme) DarkPremiumTokens else LightPremiumTokens
     }
 

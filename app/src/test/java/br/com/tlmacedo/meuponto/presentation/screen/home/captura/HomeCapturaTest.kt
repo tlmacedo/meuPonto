@@ -185,6 +185,9 @@ class HomeCapturaTest {
     )
     @Test fun semPoderRegistrar_escuro_telefone() =
         capturar("sem_registrar_escuro_telefone", HomeFixtures.semPoderRegistrar(), HomeConfig.TELEFONE, tema = "dark")
+    // Escuro Premium é o padrão do onboarding no modo escuro: precisa sair com a mesma paleta.
+    @Test fun diaCompletoTimeline_escuroPremium_telefone() =
+        capturar("dia_completo_timeline_escuro_premium_telefone", HomeFixtures.diaCompleto(), HomeConfig.TELEFONE, tema = "dark_premium")
     @Test fun diaCompletoBlocos_escuro_fonte2x() =
         capturar("dia_completo_blocos_escuro_fonte2x", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.FONTE_GRANDE, tema = "dark")
 
