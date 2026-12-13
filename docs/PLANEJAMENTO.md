@@ -146,4 +146,4 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
   foco; `acentoSecundario()` no app, `AppColors.Accent` no Desktop). No app vale para Escuro e Escuro Premium (padrão do
   onboarding no modo escuro); no Desktop, Escuro e AMOLED. Claro, Darkula, Amoled do app e Meu Ponto do Desktop não
   mudam; o Painel de Embarque segue o tema escolhido. Validado no aparelho e no Desktop em 2026-12-13; vai na 1.2.40.
-  Pendentes: C-53 (blocos de turno a 2.0×), widget com as cores antigas e `DESIGN.md` com os tokens escuros antigos.
+  Pendentes: C-53 (blocos de turno a 2.0×) e widget com as cores antigas.
