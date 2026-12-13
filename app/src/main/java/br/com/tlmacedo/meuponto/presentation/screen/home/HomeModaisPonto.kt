@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeModaisPonto.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -98,6 +99,25 @@ internal class HomeModaisPonto(
                 val pontoAtual = _uiState.value.pontosHoje.find { it.id == pontoId }
 
                 if (pontoAtual != null) {
+                    // C-61: só confere quando a hora muda, e antes de mexer em qualquer foto.
+                    if (hora != pontoAtual.hora) {
+                        val tentativa = LocalDateTime.of(pontoAtual.data, hora)
+                        val conflito = IntervaloMinimoPontosRegra.buscarConflito(
+                            pontoRepository, pontoAtual.empregoId, tentativa, ignorarPontoId = pontoId
+                        )
+                        if (conflito != null) {
+                            _uiState.update { state ->
+                                state.copy(
+                                    edicaoModal = state.edicaoModal?.copy(
+                                        isSaving = false,
+                                        aviso = AvisoRegistro.IntervaloMinimo(conflito, tentativa)
+                                    )
+                                )
+                            }
+                            return@launch
+                        }
+                    }
+
                     var novoPath = pontoAtual.fotoComprovantePath
 
                     // Lógica de foto

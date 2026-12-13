@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import io.mockk.coVerify
+import org.junit.Assert.assertTrue
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.data.service.OcrService
@@ -77,6 +79,56 @@ class EditPontoViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    private val outroEmprego = Emprego(id = 2L, nome = "Outro")
+
+    private fun vizinho(empregoId: Long, dataHora: LocalDateTime) {
+        coEvery { pontoRepository.buscarPorEmpregoEPeriodo(empregoId, any(), any()) } returns listOf(
+            Ponto(id = 9, empregoId = empregoId, dataHora = dataHora, horaConsiderada = dataHora.toLocalTime())
+        )
+    }
+
+    @Test
+    fun `mudar a data para perto de outro ponto nao salva`() = runTest {
+        vizinho(1L, LocalDateTime.of(2026, 5, 11, 8, 3))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(EditPontoAction.AlterarData(LocalDate.of(2026, 5, 11)))
+        viewModel.onAction(EditPontoAction.Salvar)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 0) { pontoRepository.atualizar(any()) }
+        assertNotNull(viewModel.uiState.value.erro)
+        assertFalse(viewModel.uiState.value.isSalvo)
+    }
+
+    @Test
+    fun `mudar o emprego com conflito no destino nao salva`() = runTest {
+        coEvery { empregoRepository.buscarAtivos() } returns listOf(empregoFake, outroEmprego)
+        vizinho(2L, LocalDateTime.of(2026, 5, 10, 8, 2))
+        val vm = criarViewModel()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        vm.onAction(EditPontoAction.AlterarEmprego(outroEmprego))
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(outroEmprego, vm.uiState.value.empregoSelecionado)
+        vm.onAction(EditPontoAction.Salvar)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 0) { pontoRepository.atualizar(any()) }
+    }
+
+    @Test
+    fun `editar so a observacao de um par proximo salva`() = runTest {
+        vizinho(1L, LocalDateTime.of(2026, 5, 10, 8, 2))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(EditPontoAction.AlterarObservacao("nota"))
+        viewModel.onAction(EditPontoAction.Salvar)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { pontoRepository.atualizar(any()) }
     }
 
     @Test
