@@ -103,7 +103,8 @@ internal class HomeFotoOcrModais(
                                         LocalDateTime.of(state.edicaoModal.ponto.data, it)
                                     } ?: state.edicaoModal.ponto.dataHora,
                                     horaAutoFilled = resultado.hora != null,
-                                    dataAutoFilled = resultado.data != null
+                                    // Na edição a data não é aplicada: só marca quando a lida é a do ponto.
+                                    dataAutoFilled = resultado.data == state.edicaoModal.ponto.data
                                 )
                             )
                         )
@@ -288,14 +289,18 @@ internal class HomeFotoOcrModais(
                                     nsr = if (configuracao.habilitarNsr) (nsrLimpissimo
                                         ?: state.registrarPontoModal.nsr) else state.registrarPontoModal.nsr,
                                     nsrAutoFilled = configuracao.habilitarNsr && nsrLimpissimo != null,
-                                    dataHora = LocalDateTime.of(
-                                        // Data igual à da tela desfaz um "dia seguinte" marcado antes.
-                                        resultado.data?.takeIf { aviso == null }
-                                            ?: state.registrarPontoModal.dataHora.toLocalDate(),
-                                        resultado.hora ?: state.registrarPontoModal.dataHora.toLocalTime()
-                                    ),
+                                    // Com aviso aberto, a hora lida só entra se o usuário confirmar.
+                                    dataHora = if (aviso != null) {
+                                        state.registrarPontoModal.dataHora
+                                    } else {
+                                        LocalDateTime.of(
+                                            // Data igual à da tela desfaz um "dia seguinte" marcado antes.
+                                            resultado.data ?: state.registrarPontoModal.dataHora.toLocalDate(),
+                                            resultado.hora ?: state.registrarPontoModal.dataHora.toLocalTime()
+                                        )
+                                    },
                                     aviso = aviso,
-                                    horaAutoFilled = resultado.hora != null,
+                                    horaAutoFilled = aviso == null && resultado.hora != null,
                                     dataAutoFilled = resultado.data != null,
                                     fotoUri = finalUri,
                                     isProcessingOcr = false,

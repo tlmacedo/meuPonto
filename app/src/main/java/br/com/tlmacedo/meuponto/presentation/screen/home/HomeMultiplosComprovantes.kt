@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeMultiplosComprovantes.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.components.diaMes
+import kotlin.coroutines.cancellation.CancellationException
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.domain.extensions.isFaltaInjustificadaOrFalse
@@ -15,15 +17,11 @@ import br.com.tlmacedo.meuponto.util.foto.ImageHashCalculator
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
-
-private val DIA_MES = DateTimeFormatter.ofPattern("dd/MM")
 
 /**
  * Registro de vários comprovantes lidos numa mesma imagem. Cada um entra na data que foi
@@ -53,6 +51,8 @@ internal class HomeMultiplosComprovantes(
         var proximos = 0
         var futuros = 0
         var diaSemRegistro = 0
+        var semHora = 0
+        var erros = 0
         var outros = 0
 
         fun texto(): String = listOf(
@@ -60,6 +60,8 @@ internal class HomeMultiplosComprovantes(
             proximos to "a menos de 5 min de outro",
             futuros to "com data no futuro",
             diaSemRegistro to "em dia sem registro (férias ou falta)",
+            semHora to "sem hora legível",
+            erros to "com erro ao registrar",
             outros to "recusados por outra regra do ponto"
         ).filter { it.first > 0 }.joinToString("") { " ${it.first} ${it.second}." }
     }
@@ -90,26 +92,32 @@ internal class HomeMultiplosComprovantes(
         val recusas = Recusas()
         val candidatos = mutableListOf<Candidato>()
         for (resultado in resultados) {
-            val data = resultado.data ?: tela
-            when {
-                jaUsado(resultado) -> recusas.divergencia++
-                data.isAfter(LocalDate.now()) -> recusas.futuros++
-                configuracao.fotoValidarComprovante && !pertenceAoEmprego(resultado, emprego) ->
-                    recusas.divergencia++
-                // O dia da tela já é barrado pelo botão; os outros precisam ser conferidos aqui.
-                data != tela && diaSemRegistro(emprego.id, data) -> recusas.diaSemRegistro++
-                else -> {
-                    val nsr = resultado.nsr?.replace(Regex("[^0-9]"), "")?.replaceFirst("^0+".toRegex(), "")
-                    candidatos.add(
-                        Candidato(
-                            parametros = RegistrarPontoUseCase.Parametros(
-                                empregoId = emprego.id,
-                                dataHora = LocalDateTime.of(data, resultado.hora ?: LocalTime.now()),
-                                nsr = if (configuracao.habilitarNsr) nsr else null
-                            ),
-                            imagem = resultado.imagemRecortadaPath?.let { Uri.fromFile(File(it)) }
+            // Uma falha de leitura não derruba o lote: conta e segue para o próximo.
+            protegendo(recusas) {
+                val data = resultado.data ?: tela
+                val hora = resultado.hora
+                when {
+                    jaUsado(resultado) -> recusas.divergencia++
+                    data.isAfter(LocalDate.now()) -> recusas.futuros++
+                    configuracao.fotoValidarComprovante && !pertenceAoEmprego(resultado, emprego) ->
+                        recusas.divergencia++
+                    // No lote não há revisão: sem hora lida, não se inventa uma.
+                    hora == null -> recusas.semHora++
+                    // O dia da tela já é barrado pelo botão; os outros precisam ser conferidos aqui.
+                    data != tela && diaSemRegistro(emprego.id, data) -> recusas.diaSemRegistro++
+                    else -> {
+                        val nsr = resultado.nsr?.replace(Regex("[^0-9]"), "")?.replaceFirst("^0+".toRegex(), "")
+                        candidatos.add(
+                            Candidato(
+                                parametros = RegistrarPontoUseCase.Parametros(
+                                    empregoId = emprego.id,
+                                    dataHora = LocalDateTime.of(data, hora),
+                                    nsr = if (configuracao.habilitarNsr) nsr else null
+                                ),
+                                imagem = resultado.imagemRecortadaPath?.let { Uri.fromFile(File(it)) }
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -118,18 +126,20 @@ internal class HomeMultiplosComprovantes(
         // Em ordem cronológica, para o índice de cada ponto (e a tolerância) sair certo.
         for (candidato in candidatos.sortedBy { it.parametros.dataHora }) {
             val dataHora = candidato.parametros.dataHora ?: continue
-            when (val resultado = registrarPontoUseCase(candidato.parametros)) {
-                is RegistrarPontoUseCase.Resultado.Sucesso -> {
-                    registrados.add(dataHora)
-                    candidato.imagem?.let {
-                        salvarFotoComprovante(it, resultado.pontoId, emprego.id, dataHora, FotoOrigem.GALERIA)
+            protegendo(recusas) {
+                when (val resultado = registrarPontoUseCase(candidato.parametros)) {
+                    is RegistrarPontoUseCase.Resultado.Sucesso -> {
+                        registrados.add(dataHora)
+                        candidato.imagem?.let {
+                            salvarFotoComprovante(it, resultado.pontoId, emprego.id, dataHora, FotoOrigem.GALERIA)
+                        }
                     }
-                }
 
-                is RegistrarPontoUseCase.Resultado.IntervaloMinimo -> recusas.proximos++
-                else -> {
-                    Timber.w("evento=home_lote_recusado dataHora=%s recebido=%s", dataHora, resultado)
-                    recusas.outros++
+                    is RegistrarPontoUseCase.Resultado.IntervaloMinimo -> recusas.proximos++
+                    else -> {
+                        Timber.w("evento=home_lote_recusado dataHora=%s recebido=%s", dataHora, resultado)
+                        recusas.outros++
+                    }
                 }
             }
         }
@@ -142,6 +152,17 @@ internal class HomeMultiplosComprovantes(
         // Reagenda notificações com base no horário real do último ponto de hoje.
         registrados.filter { it.toLocalDate() == LocalDate.now() }.maxOrNull()?.let {
             agendarLembretesProximoEventoUseCase(empregoId = emprego.id, dataHoraRegistrada = it)
+        }
+    }
+
+    private inline fun protegendo(recusas: Recusas, bloco: () -> Unit) {
+        try {
+            bloco()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "evento=home_lote_falha")
+            recusas.erros++
         }
     }
 
@@ -158,7 +179,7 @@ internal class HomeMultiplosComprovantes(
         }
         val datas = registrados.map { it.toLocalDate() }.distinct().sorted()
         // Registrou fora do dia aberto: o resumo diz em quais dias.
-        val emQuais = if (datas.all { it == tela }) "" else datas.joinToString(prefix = " em ") { it.format(DIA_MES) }
+        val emQuais = if (datas.all { it == tela }) "" else datas.joinToString(prefix = " em ") { diaMes(it, LocalDate.now()) }
         val quantos = if (registrados.size == 1) "Registrado 1 ponto" else "Registrados ${registrados.size} pontos"
         _uiEvent.emit(HomeUiEvent.MostrarMensagem("$quantos$emQuais.${recusas.texto()}"))
     }

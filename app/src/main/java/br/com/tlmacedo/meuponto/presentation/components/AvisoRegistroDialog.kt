@@ -32,7 +32,6 @@ import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val DIA_MES = DateTimeFormatter.ofPattern("dd/MM")
 private val DIA = DateTimeFormatter.ofPattern("EEE, dd/MM", Locale.forLanguageTag("pt-BR"))
 
 /**
@@ -112,13 +111,13 @@ private fun ConteudoDataDivergente(
 ) {
     Cabecalho("Data diferente no comprovante", MaterialTheme.appColors.warning)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CaixaData("Tela", aviso.dataTela, destaque = false, modifier = Modifier.weight(1f))
-        CaixaData("Comprovante", aviso.dataComprovante, destaque = true, modifier = Modifier.weight(1f))
+        CaixaData("Tela", aviso.dataTela, aviso.dataTela, destaque = false, modifier = Modifier.weight(1f))
+        CaixaData("Comprovante", aviso.dataComprovante, aviso.dataTela, destaque = true, modifier = Modifier.weight(1f))
     }
     val hora = aviso.hora?.let { "Hora lida: ${it.format(DateFormatters.HORA)}. " }.orEmpty()
     Texto(hora + "Confira a foto antes de confirmar.", secundario = true)
     Button(onClick = onConfirmar, modifier = Modifier.fillMaxWidth()) {
-        Text("Registrar em ${aviso.dataComprovante.format(DIA_MES)}", textAlign = TextAlign.Center)
+        Text("Registrar em ${diaMes(aviso.dataComprovante, aviso.dataTela)}", textAlign = TextAlign.Center)
     }
     TextButton(onClick = onCancelar) { Text("Cancelar") }
 }
@@ -137,10 +136,10 @@ private fun ConteudoDiaSeguinte(
                 "está em ${aviso.dataTela.format(DIA).replace(".", "")}."
     )
     Button(onClick = onSaida, modifier = Modifier.fillMaxWidth()) {
-        Text("Saída da jornada de ${aviso.dataTela.format(DIA_MES)}", textAlign = TextAlign.Center)
+        Text("Saída da jornada de ${diaMes(aviso.dataTela, aviso.dataComprovante)}", textAlign = TextAlign.Center)
     }
     OutlinedButton(onClick = onPontoDoDia, modifier = Modifier.fillMaxWidth()) {
-        Text("Ponto do dia ${aviso.dataComprovante.format(DIA_MES)}", textAlign = TextAlign.Center)
+        Text("Ponto do dia ${diaMes(aviso.dataComprovante, aviso.dataTela)}", textAlign = TextAlign.Center)
     }
     TextButton(onClick = onCancelar) { Text("Cancelar") }
 }
@@ -153,7 +152,7 @@ private fun ConteudoDatasNoLote(
 ) {
     Cabecalho("Datas diferentes nos comprovantes", MaterialTheme.appColors.warning)
     Texto("Estas datas não são a do dia aberto na tela:")
-    Texto(aviso.datas.joinToString("\n") { it.format(DIA).replace(".", "") })
+    Texto(aviso.datas.joinToString("\n") { diaCompleto(it, LocalDate.now()) })
     Texto("Cada ponto entra na data lida no seu comprovante.", secundario = true)
     Button(onClick = onConfirmar, modifier = Modifier.fillMaxWidth()) {
         Text("Registrar nas datas lidas", textAlign = TextAlign.Center)
@@ -171,8 +170,12 @@ private fun ConteudoDataFutura(aviso: AvisoRegistro.DataFutura, onEntendi: () ->
     Button(onClick = onEntendi, modifier = Modifier.fillMaxWidth()) { Text("Entendi") }
 }
 
+/** "sáb, 13/12", com o ano quando ele não é o de [referencia]. */
+private fun diaCompleto(data: LocalDate, referencia: LocalDate): String =
+    data.format(DIA).replace(".", "") + if (data.year == referencia.year) "" else "/${data.year}"
+
 @Composable
-private fun CaixaData(rotulo: String, data: LocalDate, destaque: Boolean, modifier: Modifier) {
+private fun CaixaData(rotulo: String, data: LocalDate, referencia: LocalDate, destaque: Boolean, modifier: Modifier) {
     val borda = if (destaque) MaterialTheme.appColors.warning else MaterialTheme.colorScheme.outlineVariant
     Surface(
         modifier = modifier,
@@ -183,7 +186,7 @@ private fun CaixaData(rotulo: String, data: LocalDate, destaque: Boolean, modifi
         Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Texto(rotulo, secundario = true)
             Text(
-                data.format(DIA).replace(".", ""),
+                diaCompleto(data, referencia),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center

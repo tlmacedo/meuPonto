@@ -175,7 +175,8 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
         val modal = fixture.estado.registrarPontoModal!!
         assertEquals(AvisoRegistro.DataDivergente(outraData, hoje, LocalTime.of(17, 31)), modal.aviso)
         assertEquals(hoje, modal.dataCompetencia)
-        assertEquals(LocalDateTime.of(hoje, LocalTime.of(17, 31)), modal.dataHora)
+        assertEquals(oito, modal.dataHora)
+        assertFalse(modal.horaAutoFilled)
         assertEquals(uri, modal.fotoUri)
     }
 
@@ -241,7 +242,7 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
 
     @Test
     fun `cancelar a data do comprovante descarta a foto e mantem o modal`() {
-        abrirModalComFoto(listOf(PontoOcrResult(data = hoje.minusDays(3))))
+        abrirModalComFoto(listOf(PontoOcrResult(data = hoje.minusDays(3), hora = LocalTime.of(17, 31))))
 
         fixture.agir(HomeAction.CancelarDataComprovante)
 
@@ -249,6 +250,7 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
         assertNull(modal.aviso)
         assertNull(modal.fotoUri)
         assertEquals(hoje, modal.dataCompetencia)
+        assertEquals(oito, modal.dataHora)
     }
 
     @Test
@@ -386,6 +388,48 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
         assertNull(fixture.estado.registrarPontoModal)
         coVerify(exactly = 1) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
         assertEquals("Registrado 1 ponto. 1 com data no futuro.", ultimaMensagem())
+    }
+
+    @Test
+    fun loteComFalhaDeLeitura_naoDerrubaEConta() {
+        diaDisponivel()
+        registroAceito()
+        every { fixture.obterResumoDiaCompletoUseCase.observar(5, anteontem) } throws IllegalStateException("falha")
+        abrirModalComFoto(loteDeDuasDatas())
+
+        fixture.agir(HomeAction.ConfirmarDataComprovante)
+
+        assertTrue(ultimaMensagem().endsWith(" 1 com erro ao registrar."))
+    }
+
+    @Test
+    fun loteSemHoraLegivel_naoInventaHorario() {
+        registroAceito()
+        abrirModalComFoto(listOf(PontoOcrResult(hora = LocalTime.of(8, 0)), PontoOcrResult(nsr = "0002")))
+
+        coVerify(exactly = 1) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+        assertEquals("Registrado 1 ponto. 1 sem hora legível.", ultimaMensagem())
+    }
+
+    @Test
+    fun loteDeOutraEmpresa_eRecusadoSoComValidacaoLigada() {
+        comConfig(
+            ConfiguracaoEmprego(empregoId = 5, fotoRegistrarPontoOcr = true, fotoValidarComprovante = true)
+        )
+        registroAceito()
+        val outro = "22.222.222/0001-22"
+        abrirModalComFoto(
+            listOf(
+                PontoOcrResult(hora = LocalTime.of(8, 0), cnpj = outro),
+                PontoOcrResult(hora = LocalTime.of(12, 0), cnpj = outro)
+            )
+        )
+
+        coVerify(exactly = 0) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+        assertEquals(
+            HomeUiEvent.MostrarErro("Nenhum comprovante válido encontrado na imagem."),
+            fixture.eventos.last()
+        )
     }
 
     @Test

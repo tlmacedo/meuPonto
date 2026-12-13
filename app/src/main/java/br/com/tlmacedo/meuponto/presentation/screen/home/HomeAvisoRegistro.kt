@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.components.diaMes
 import br.com.tlmacedo.meuponto.domain.model.PontoOcrResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -10,9 +11,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-
-private val DIA_MES = DateTimeFormatter.ofPattern("dd/MM")
+import java.time.LocalTime
 
 /** C-60: respostas do usuário aos avisos sobre a data do comprovante. */
 internal class HomeAvisoRegistro(
@@ -30,6 +29,19 @@ internal class HomeAvisoRegistro(
             else -> null
         }
 
+    private val horaDoComprovante: LocalTime?
+        get() = when (val aviso = _uiState.value.registrarPontoModal?.aviso) {
+            is AvisoRegistro.DataDivergente -> aviso.hora
+            is AvisoRegistro.DiaSeguinte -> aviso.hora
+            else -> null
+        }
+
+    /** Aplica a data confirmada e a hora lida; sem hora legível, fica a que já estava. */
+    private fun RegistrarPontoModalState.comDataHora(data: LocalDate, horaLida: LocalTime?) = copy(
+        dataHora = LocalDateTime.of(data, horaLida ?: dataHora.toLocalTime()),
+        horaAutoFilled = horaLida != null
+    )
+
     /**
      * Leva a Home para o dia do comprovante antes de registrar: as validações do
      * registro (horas extras, inconsistências, férias) precisam dos dados daquele dia.
@@ -42,6 +54,7 @@ internal class HomeAvisoRegistro(
             return
         }
         val alvo = dataDoComprovante ?: return
+        val horaLida = horaDoComprovante
         viewModelScope.launch {
             atualizarModal { it.copy(aviso = null) }
             selecionarData(alvo)
@@ -50,22 +63,19 @@ internal class HomeAvisoRegistro(
                 Timber.i("evento=home_comprovante_data_sem_registro data=%s", alvo)
                 _uiState.update { it.copy(registrarPontoModal = null) }
                 _uiEvent.emit(
-                    HomeUiEvent.MostrarErro("Não é possível registrar ponto em ${alvo.format(DIA_MES)}.")
+                    HomeUiEvent.MostrarErro("Não é possível registrar ponto em ${diaMes(alvo, LocalDate.now())}.")
                 )
                 return@launch
             }
-            atualizarModal {
-                it.copy(dataCompetencia = alvo, dataHora = LocalDateTime.of(alvo, it.dataHora.toLocalTime()))
-            }
+            atualizarModal { it.copy(dataCompetencia = alvo).comDataHora(alvo, horaLida) }
             confirmarRegistro()
         }
     }
 
     internal fun registrarComoSaidaDoDiaSeguinte() {
         val dataReal = dataDoComprovante ?: return
-        atualizarModal {
-            it.copy(aviso = null, dataHora = LocalDateTime.of(dataReal, it.dataHora.toLocalTime()))
-        }
+        val horaLida = horaDoComprovante
+        atualizarModal { it.copy(aviso = null).comDataHora(dataReal, horaLida) }
         confirmarRegistro()
     }
 

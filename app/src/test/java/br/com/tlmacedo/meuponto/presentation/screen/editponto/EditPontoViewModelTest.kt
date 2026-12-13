@@ -120,6 +120,18 @@ class EditPontoViewModelTest {
     }
 
     @Test
+    fun `ajustar poucos minutos o proprio ponto salva`() = runTest {
+        coEvery { pontoRepository.buscarPorEmpregoEPeriodo(any(), any(), any()) } returns listOf(pontoFake)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(EditPontoAction.AlterarHora(LocalTime.of(8, 2)))
+        viewModel.onAction(EditPontoAction.Salvar)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify(exactly = 1) { pontoRepository.atualizar(any()) }
+    }
+
+    @Test
     fun `editar so a observacao de um par proximo salva`() = runTest {
         vizinho(1L, LocalDateTime.of(2026, 5, 10, 8, 2))
         testDispatcher.scheduler.advanceUntilIdle()

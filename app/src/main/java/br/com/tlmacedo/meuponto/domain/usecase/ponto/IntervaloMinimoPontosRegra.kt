@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
+import kotlinx.coroutines.sync.Mutex
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
@@ -22,6 +23,9 @@ data class ConflitoIntervalo(val ponto: Ponto, val descricao: String, val minuto
 object IntervaloMinimoPontosRegra {
 
     const val MINUTOS_MINIMOS = 5L
+
+    /** Conferir e gravar precisam ser um passo só: dois toques juntos não podem passar os dois. */
+    val gravacao = Mutex()
 
     /** Compara data e hora reais, sem segundos; havendo vários, devolve o mais próximo. */
     fun conflito(

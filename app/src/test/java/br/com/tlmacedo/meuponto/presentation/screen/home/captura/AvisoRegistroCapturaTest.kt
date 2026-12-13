@@ -77,4 +77,10 @@ class AvisoRegistroCapturaTest {
         AvisoRegistro.DatasNoLote(emptyList(), listOf(tela.minusDays(1), tela)),
         2f
     )
+
+    @Test
+    fun avisoDataDeOutroAno() = capturar(
+        "aviso_data_outro_ano",
+        AvisoRegistro.DataDivergente(tela.minusYears(1), tela, LocalTime.of(17, 31))
+    )
 }

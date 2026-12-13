@@ -1,7 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeRegistroPontoModal.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
-import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.components.diaMes
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
@@ -170,9 +170,9 @@ internal class HomeRegistroPontoModal(
         }
     }
 
-    /** " em dd/MM" quando o ponto entra em um dia que não é hoje. */
+    /** " em 09/12" quando o ponto entra em um dia que não é hoje (com o ano, se for outro). */
     private fun emQualDia(data: LocalDate): String =
-        if (data == LocalDate.now()) "" else " em ${data.format(DateTimeFormatter.ofPattern("dd/MM"))}"
+        if (data == LocalDate.now()) "" else " em ${diaMes(data, LocalDate.now())}"
 
     /** Libera o botão do modal quando o registro é recusado. */
     private fun pararSalvamento() {

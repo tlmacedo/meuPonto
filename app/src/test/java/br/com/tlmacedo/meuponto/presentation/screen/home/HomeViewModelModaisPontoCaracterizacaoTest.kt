@@ -69,6 +69,17 @@ class HomeViewModelModaisPontoCaracterizacaoTest {
     }
 
     @Test
+    fun `ajustar poucos minutos o proprio ponto salva`() {
+        iniciarComPontoDoDia()
+        coEvery { fixture.pontoRepository.buscarPorEmpregoEPeriodo(any(), any(), any()) } returns listOf(ponto)
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        fixture.agir(HomeAction.SalvarEdicaoModal(7, LocalTime.of(8, 2), null, MotivoEdicao.ERRO_HORARIO, null))
+
+        coVerify(exactly = 1) { fixture.pontoRepository.atualizar(any()) }
+    }
+
+    @Test
     fun `editar so o NSR de um par antigo proximo salva`() {
         iniciarComPontoDoDia()
         vizinhoAs(LocalTime.of(8, 2))

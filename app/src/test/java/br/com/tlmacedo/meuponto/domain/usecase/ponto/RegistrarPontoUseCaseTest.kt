@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
+import org.junit.Assert.assertEquals
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
@@ -619,4 +623,25 @@ class RegistrarPontoUseCaseTest {
             horaConsiderada = localTime
         )
     }
+
+    @Test
+    fun `dois registros ao mesmo tempo gravam um ponto so`() = runTest {
+        val gravados = mutableListOf<Ponto>()
+        coEvery { pontoRepository.buscarPorEmpregoEPeriodo(any(), any(), any()) } coAnswers {
+            val lidos = gravados.toList()
+            delay(10)
+            lidos
+        }
+        coEvery { pontoRepository.inserir(any()) } coAnswers {
+            gravados.add(firstArg<Ponto>().copy(id = 99L))
+            99L
+        }
+        val parametros = RegistrarPontoUseCase.Parametros(empregoId = empregoId, dataHora = data.atTime(8, 0))
+
+        val resultados = listOf(async { useCase(parametros) }, async { useCase(parametros) }).awaitAll()
+
+        assertEquals(1, gravados.size)
+        assertEquals(1, resultados.count { it is RegistrarPontoUseCase.Resultado.IntervaloMinimo })
+    }
 }
+

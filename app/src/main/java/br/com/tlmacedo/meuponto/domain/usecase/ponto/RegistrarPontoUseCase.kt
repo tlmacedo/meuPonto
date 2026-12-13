@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -68,7 +69,10 @@ class RegistrarPontoUseCase @Inject constructor(
         val origemRegistro: OrigemRegistro = OrigemRegistro.MANUAL
     )
 
-    suspend operator fun invoke(parametros: Parametros = Parametros()): Resultado {
+    suspend operator fun invoke(parametros: Parametros = Parametros()): Resultado =
+        IntervaloMinimoPontosRegra.gravacao.withLock { registrar(parametros) }
+
+    private suspend fun registrar(parametros: Parametros): Resultado {
         return try {
             val empregoId = parametros.empregoId
                 ?: preferenciasRepository.obterEmpregoAtivoId()
