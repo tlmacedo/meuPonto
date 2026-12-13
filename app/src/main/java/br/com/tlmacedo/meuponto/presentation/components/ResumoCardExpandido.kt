@@ -32,13 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
-import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.presentation.theme.LocalVisualStyle
-import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixa
-import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfimApagado
 
 @Composable
 internal fun ExpandedMetricCardsRow(
@@ -116,22 +110,6 @@ private fun MetricMiniCard(
     color: Color,
     modifier: Modifier = Modifier
 ) {
-    when (LocalVisualStyle.current) {
-        AppVisualStyle.PAINEL_AEROPORTO -> MetricMiniCardPainel(title, value, icon, color, modifier)
-        AppVisualStyle.EXTRATO_BANCARIO -> MetricMiniCardExtrato(title, value, icon, color, modifier)
-        AppVisualStyle.CARTEIRA_TRABALHO -> MetricMiniCardCtps(title, value, icon, color, modifier)
-        AppVisualStyle.MATERIAL3 -> MetricMiniCardMaterial3(title, value, icon, color, modifier)
-    }
-}
-
-@Composable
-private fun MetricMiniCardMaterial3(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
     val shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
     Column(
         modifier = modifier
@@ -165,137 +143,6 @@ private fun MetricMiniCardMaterial3(
             fontWeight = FontWeight.ExtraBold,
             textAlign = TextAlign.Center,
             maxLines = 1
-        )
-    }
-}
-
-@Composable
-private fun MetricMiniCardPainel(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Pequeno)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(PainelCaixa)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(13.dp)
-            )
-            Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = PainelMarfimApagado,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                letterSpacing = 0.8.sp,
-                textAlign = TextAlign.Center
-            )
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val charW = (maxWidth / value.length.coerceAtLeast(1)).coerceIn(11.dp, 18.dp)
-            SplitFlapRow(
-                text = value,
-                charWidth = charW,
-                charHeight = charW * 1.5f,
-                gap = 1.dp,
-                textColor = color,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
-    }
-}
-
-@Composable
-private fun MetricMiniCardExtrato(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
-    val papel = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoPapelClaro
-    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.ExtratoTintaApagadaClaro
-    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(papel)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = tintaApagada,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            letterSpacing = 0.6.sp,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-            fontWeight = FontWeight.Bold,
-            color = color,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun MetricMiniCardCtps(
-    title: String,
-    value: String,
-    icon: ImageVector,
-    color: Color,
-    modifier: Modifier = Modifier
-) {
-    val dark = br.com.tlmacedo.meuponto.presentation.theme.isDarkSurface
-    val kraft = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsKraftClaro
-    val tintaApagada = if (dark) br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaEscuro else br.com.tlmacedo.meuponto.presentation.theme.CtpsTintaApagadaClaro
-    val shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(kraft)
-            .border(1.dp, tintaApagada.copy(alpha = 0.3f), shape)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = tintaApagada,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            letterSpacing = 0.6.sp,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = color,
-            textAlign = TextAlign.Center
         )
     }
 }

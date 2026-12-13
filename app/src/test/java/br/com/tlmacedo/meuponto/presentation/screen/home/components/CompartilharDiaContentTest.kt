@@ -30,7 +30,7 @@ class CompartilharDiaContentTest {
         aoCompartilhar: () -> Unit = {}
     ) {
         compose.setContent {
-            MeuPontoTheme(temaForcado = "light", estiloVisualForcado = "material3") {
+            MeuPontoTheme(temaForcado = "light") {
                 CompartilharDiaContent(
                     dataTitulo = "terça, 10 de novembro de 2026",
                     opcoes = opcoes,

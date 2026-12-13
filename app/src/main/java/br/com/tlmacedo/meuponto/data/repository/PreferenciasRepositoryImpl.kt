@@ -47,7 +47,6 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val PRIMEIRA_EXECUCAO = booleanPreferencesKey("primeira_execucao")
         val ONBOARDING_CONCLUIDO = booleanPreferencesKey("onboarding_concluido")
         val TEMA = stringPreferencesKey("tema")
-        val ESTILO_VISUAL = stringPreferencesKey("estilo_visual")
         val ESTILO_VISUALIZACAO_TURNO = stringPreferencesKey("estilo_visualizacao_turno")
         val NOTIFICACOES_HABILITADAS = booleanPreferencesKey("notificacoes_habilitadas")
 
@@ -140,7 +139,6 @@ class PreferenciasRepositoryImpl @Inject constructor(
 
     private object Defaults {
         const val TEMA = "system"
-        const val ESTILO_VISUAL = "material3"
         const val ESTILO_VISUALIZACAO_TURNO = "timeline"
         const val NOTIFICACOES_HABILITADAS = true
         const val PRIMEIRA_EXECUCAO = true
@@ -368,22 +366,6 @@ class PreferenciasRepositoryImpl @Inject constructor(
     override fun observarTema(): Flow<String> {
         return context.dataStore.data.map { preferences ->
             preferences[PreferencesKeys.TEMA] ?: Defaults.TEMA
-        }
-    }
-
-    override suspend fun obterEstiloVisual(): String {
-        return context.dataStore.data.first()[PreferencesKeys.ESTILO_VISUAL] ?: Defaults.ESTILO_VISUAL
-    }
-
-    override suspend fun definirEstiloVisual(estilo: String) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.ESTILO_VISUAL] = estilo
-        }
-    }
-
-    override fun observarEstiloVisual(): Flow<String> {
-        return context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.ESTILO_VISUAL] ?: Defaults.ESTILO_VISUAL
         }
     }
 

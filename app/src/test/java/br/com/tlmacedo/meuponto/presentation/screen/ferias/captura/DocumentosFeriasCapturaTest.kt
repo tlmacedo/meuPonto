@@ -83,7 +83,7 @@ class DocumentosFeriasCapturaTest {
         RuntimeEnvironment.setFontScale(config.fonte)
         composeRule.mainClock.autoAdvance = !congelarRelogio
         composeRule.setContent {
-            MeuPontoTheme(temaForcado = tema, estiloVisualForcado = "material3") {
+            MeuPontoTheme(temaForcado = tema) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (config.comCascaDoAparelho) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

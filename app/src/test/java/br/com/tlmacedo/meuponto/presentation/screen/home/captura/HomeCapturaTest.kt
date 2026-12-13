@@ -25,7 +25,6 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.search.DiaSearchResult
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchContentState
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.github.takahirom.roborazzi.captureRoboImage
-import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -65,7 +64,6 @@ class HomeCapturaTest {
         estado: HomeUiState,
         config: HomeConfig,
         tema: String = "light",
-        estilo: String = "material3",
     ) {
         configurar(config)
         // Com fonte 2x o resumo e o botão fixos ocupam a janela toda e escondem o resto da Home; nessa config
@@ -76,7 +74,7 @@ class HomeCapturaTest {
             estado
         }
         composeRule.setContent {
-            MeuPontoTheme(temaForcado = tema, estiloVisualForcado = estilo) {
+            MeuPontoTheme(temaForcado = tema) {
                 // Surface com o fundo do tema: sem ele a janela do Robolectric aparece clara no tema escuro.
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val conteudo: @Composable () -> Unit = {
@@ -191,29 +189,14 @@ class HomeCapturaTest {
     @Test fun diaCompletoBlocos_escuro_fonte2x() =
         capturar("dia_completo_blocos_escuro_fonte2x", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.FONTE_GRANDE, tema = "dark")
 
-    // Ignorado: no estilo Painel de Embarque o ResumoCard (MetricMiniCardPainel, BoxWithConstraints) fica dentro de
-    // um Row com height(IntrinsicSize.Min) e o Compose lança IllegalStateException (intrinsics de SubcomposeLayout).
-    // É um defeito do app, não do harness; reativar quando o ResumoCard for corrigido.
-    @Ignore("Painel de Embarque quebra em ResumoCard: BoxWithConstraints dentro de IntrinsicSize.Min")
-    @Test fun diaNormal_painelEmbarque_telefone() =
-        capturar("dia_normal_painel_telefone", HomeFixtures.diaNormal(), HomeConfig.TELEFONE, estilo = "painel_aeroporto")
-
-    // --- Modos do ResumoCard (EstiloResumoDia) x peles visuais, telefone (rede de segurança do ResumoCard) ---
+    // --- Modos do ResumoCard (EstiloResumoDia) telefone (rede de segurança do ResumoCard) ---
     // Modo: EXPANDIDO (MetricMiniCard*), COMPACTO = "resumido" (CompactMetricLine*), MINIMIZADO (só cabeçalho + barra).
-    private fun resumo(nome: String, modo: EstiloResumoDia, pele: String) =
-        capturar(nome, HomeFixtures.diaNormal().comResumo(modo), HomeConfig.TELEFONE, estilo = pele)
+    private fun resumo(nome: String, modo: EstiloResumoDia) =
+        capturar(nome, HomeFixtures.diaNormal().comResumo(modo), HomeConfig.TELEFONE)
 
-    @Test fun resumoExpandido_material3() = resumo("resumo_expandido_material3_telefone", EstiloResumoDia.EXPANDIDO, "material3")
-    @Test fun resumoResumido_material3() = resumo("resumo_resumido_material3_telefone", EstiloResumoDia.COMPACTO, "material3")
-    @Test fun resumoMinimizado_material3() = resumo("resumo_minimizado_material3_telefone", EstiloResumoDia.MINIMIZADO, "material3")
-    @Test fun resumoExpandido_extrato() = resumo("resumo_expandido_extrato_telefone", EstiloResumoDia.EXPANDIDO, "extrato_bancario")
-    @Test fun resumoResumido_extrato() = resumo("resumo_resumido_extrato_telefone", EstiloResumoDia.COMPACTO, "extrato_bancario")
-    @Test fun resumoMinimizado_extrato() = resumo("resumo_minimizado_extrato_telefone", EstiloResumoDia.MINIMIZADO, "extrato_bancario")
-    @Test fun resumoExpandido_ctps() = resumo("resumo_expandido_ctps_telefone", EstiloResumoDia.EXPANDIDO, "carteira_trabalho")
-    @Test fun resumoResumido_ctps() = resumo("resumo_resumido_ctps_telefone", EstiloResumoDia.COMPACTO, "carteira_trabalho")
-    @Test fun resumoMinimizado_ctps() = resumo("resumo_minimizado_ctps_telefone", EstiloResumoDia.MINIMIZADO, "carteira_trabalho")
-    @Test fun resumoResumido_painel() = resumo("resumo_resumido_painel_telefone", EstiloResumoDia.COMPACTO, "painel_aeroporto")
-    @Test fun resumoMinimizado_painel() = resumo("resumo_minimizado_painel_telefone", EstiloResumoDia.MINIMIZADO, "painel_aeroporto")
+    @Test fun resumoExpandido_material3() = resumo("resumo_expandido_material3_telefone", EstiloResumoDia.EXPANDIDO)
+    @Test fun resumoResumido_material3() = resumo("resumo_resumido_material3_telefone", EstiloResumoDia.COMPACTO)
+    @Test fun resumoMinimizado_material3() = resumo("resumo_minimizado_material3_telefone", EstiloResumoDia.MINIMIZADO)
 
     // --- Busca do dia ---
     private fun capturarBusca(nome: String, query: String, estado: HomeDaySearchContentState) {

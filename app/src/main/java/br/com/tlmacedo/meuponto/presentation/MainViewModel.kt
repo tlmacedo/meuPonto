@@ -382,17 +382,6 @@ class MainViewModel @Inject constructor(
         )
 
     /**
-     * Observa o visual do app (Material 3 Moderno, Painel de Embarque, ...),
-     * independente do tema claro/escuro.
-     */
-    val estiloVisual: StateFlow<String> = preferenciasRepository.observarEstiloVisual()
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = "material3"
-        )
-
-    /**
      * Determina se é a primeira execução.
      * Considera 'true' apenas se:
      * 1. A flag de onboarding não estiver concluída nas preferências.

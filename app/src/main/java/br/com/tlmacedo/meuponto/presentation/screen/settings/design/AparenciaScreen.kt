@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.ViewTimeline
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +70,6 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSear
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
-import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.flow.collectLatest
 
@@ -416,34 +414,6 @@ fun AparenciaScreen(
                 }
 
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SectionHeader(
-                            title = "Visual do app",
-                            icon = Icons.Outlined.Widgets
-                        )
-                        Text(
-                            text = "Escolha a linguagem visual dos componentes — independente do tema claro/escuro.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AppVisualStyle.todos.forEach { estilo ->
-                                EstiloVisualOption(
-                                    estilo = estilo,
-                                    isSelected = uiState.estiloVisualSelecionado == estilo.key,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.SelecionarEstiloVisual(estilo.key)
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
                     Column(
                         modifier = Modifier.searchTargetHighlight(
                             highlightedTarget == SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO,
@@ -706,54 +676,6 @@ private fun TemaOption(
 
                     bloqueado -> PremiumBadge()
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EstiloVisualOption(
-    estilo: AppVisualStyle,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    ThemedSectionSurface(
-        onClick = onClick,
-        selected = isSelected,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
-        ) {
-            ThemedIconTile(
-                icon = Icons.Outlined.Widgets,
-                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = estilo.titulo,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = estilo.subtitulo,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (isSelected) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = "Selecionado",
-                    tint = MaterialTheme.colorScheme.primary
-                )
             }
         }
     }

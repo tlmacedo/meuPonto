@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/theme/AppColors.kt
 package br.com.tlmacedo.meuponto.presentation.theme
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -82,3 +83,13 @@ val MaterialTheme.appColors: AppColors
         isDarkSurface -> darkAppColors
         else -> lightAppColors
     }
+
+/**
+ * O fundo do tema ativo é escuro? Usa a luminosidade do fundo, mesmo critério do
+ * [br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard].
+ */
+val isDarkSurface: Boolean
+    @Composable
+    @ReadOnlyComposable
+    get() = MaterialTheme.colorScheme.background.luminance() < 0.35f
+

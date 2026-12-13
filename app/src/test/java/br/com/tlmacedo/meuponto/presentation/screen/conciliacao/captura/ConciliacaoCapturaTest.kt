@@ -64,7 +64,7 @@ class ConciliacaoCapturaTest {
         RuntimeEnvironment.setQualifiers(if (alta) janela.altaQualifiers else janela.normalQualifiers)
         RuntimeEnvironment.setFontScale(janela.fonte)
         composeRule.setContent {
-            MeuPontoTheme(temaForcado = tema, estiloVisualForcado = "material3") {
+            MeuPontoTheme(temaForcado = tema) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (janela.tablet) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

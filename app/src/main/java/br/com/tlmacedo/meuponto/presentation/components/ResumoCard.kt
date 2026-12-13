@@ -28,14 +28,8 @@ import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
-import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
-import br.com.tlmacedo.meuponto.presentation.theme.LocalVisualStyle
-import br.com.tlmacedo.meuponto.presentation.theme.PainelAmbar
-import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfim
-import br.com.tlmacedo.meuponto.presentation.theme.PainelVerde
-import br.com.tlmacedo.meuponto.presentation.theme.PainelVermelho
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -69,7 +63,6 @@ fun ResumoCard(
 ) {
     val theme = LocalAppThemeController.current
     val adaptive = LocalAdaptiveInfo.current
-    val isPainel = LocalVisualStyle.current == AppVisualStyle.PAINEL_AEROPORTO
 
     val minutosTrabalhados =
         horasTrabalhadasCalculadasMinutos ?: resumoDia.horasTrabalhadasComAndamentoMinutos
@@ -179,7 +172,7 @@ fun ResumoCard(
                         workedTitle = if (temAbono) "Total computado" else status.tituloTrabalhado,
                         workedValue = workedDisplayValue,
                         workedIcon = status.iconeTrabalhado,
-                        workedColor = if (isPainel) PainelMarfim else corTrabalhadoDoDia(status.corTrabalhado, minutosComputados),
+                        workedColor = corTrabalhadoDoDia(status.corTrabalhado, minutosComputados),
                         saldoValue = saldoDisplayValue,
                         saldoIcon = when {
                             saldoDiaMinutos > 0 -> Icons.Default.TrendingUp
@@ -187,15 +180,15 @@ fun ResumoCard(
                             else -> Icons.Default.TrendingFlat
                         },
                         saldoColor = when {
-                            saldoDiaMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
-                            saldoDiaMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
-                            else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.onSurfaceVariant
+                            saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
+                            saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         bancoValue = bancoDisplayValue,
                         bancoColor = when {
-                            bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
-                            bancoTotalMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
-                            else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.onSurfaceVariant
+                            bancoTotalMinutos > 0 -> MaterialTheme.appColors.positive
+                            bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
                     )
                 } else if (estiloAtual == EstiloResumoDia.COMPACTO) {
@@ -203,16 +196,16 @@ fun ResumoCard(
                         workedValue = workedDisplayValue,
                         saldoValue = saldoDisplayValue,
                         bancoValue = bancoDisplayValue,
-                        corTrabalhado = if (isPainel) PainelMarfim else corTrabalhadoDoDia(status.corTrabalhado, minutosComputados),
+                        corTrabalhado = corTrabalhadoDoDia(status.corTrabalhado, minutosComputados),
                         corSaldo = when {
-                            saldoDiaMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
-                            saldoDiaMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
-                            else -> if (isPainel) PainelMarfim else MaterialTheme.colorScheme.onSurfaceVariant
+                            saldoDiaMinutos > 0 -> MaterialTheme.appColors.positive
+                            saldoDiaMinutos < 0 -> MaterialTheme.appColors.negative
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         corBanco = when {
-                            bancoTotalMinutos > 0 -> if (isPainel) PainelVerde else MaterialTheme.appColors.positive
-                            bancoTotalMinutos < 0 -> if (isPainel) PainelVermelho else MaterialTheme.appColors.negative
-                            else -> if (isPainel) PainelAmbar else MaterialTheme.colorScheme.onSurfaceVariant
+                            bancoTotalMinutos > 0 -> MaterialTheme.appColors.positive
+                            bancoTotalMinutos < 0 -> MaterialTheme.appColors.negative
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
                     )
                 }
