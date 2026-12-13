@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -17,14 +17,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
-/** Cartão de seção da conciliação: título e conteúdo em coluna (nada em linha, para caber com fonte 2.0×). */
+/** Cartão de seção da conciliação (fundo tonal sem borda, igual ao cartão da lista e às telas aprovadas): título e conteúdo em coluna (nada em linha, para caber com fonte 2.0×). */
 @Composable
 internal fun SecaoCard(
     titulo: String,
     modifier: Modifier = Modifier,
     conteudo: @Composable ColumnScope.() -> Unit
 ) {
-    OutlinedCard(modifier = modifier.fillMaxWidth()) {
+    Card(modifier = modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(LocalAdaptiveInfo.current.cardPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp)

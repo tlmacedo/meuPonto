@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +43,11 @@ internal fun BlocoPrevia(state: ConciliacaoUiState, onAction: (ConciliacaoAction
         FilledTonalButton(
             onClick = { onAction(ConciliacaoAction.GerarPrevia) },
             enabled = state.decisoesForm.isNotEmpty() && !state.bloqueado,
+            // Tonal da cor primária do tema (verde só para sucesso/aviso).
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) { Text("Gerar prévia") }
 

@@ -55,13 +55,15 @@ import java.time.LocalDate
 internal fun ReprocessamentoTela(
     onAbrirDia: (LocalDate) -> Unit,
     onVoltar: () -> Unit,
+    empregoNome: String? = null,
+    empregoLogo: String? = null,
     viewModel: ReprocessamentoViewModel = hiltViewModel()
 ) {
     val estado by viewModel.uiState.collectAsStateWithLifecycle()
     BackHandler(onBack = onVoltar)
     // O resultado de uma visita anterior pode estar velho (o dia pode ter sido conciliado nesse meio tempo).
     LaunchedEffect(Unit) { viewModel.onAction(ReprocessamentoAction.AoEntrar) }
-    ReprocessamentoConteudo(estado, viewModel::onAction, onAbrirDia, onVoltar)
+    ReprocessamentoConteudo(estado, viewModel::onAction, onAbrirDia, onVoltar, empregoNome, empregoLogo)
 }
 
 /** Conteúdo sem ViewModel (recebe estado e ações), usado também pelas capturas e testes de Compose. */
@@ -70,11 +72,22 @@ internal fun ReprocessamentoConteudo(
     estado: ReprocessamentoUiState,
     onAction: (ReprocessamentoAction) -> Unit,
     onAbrirDia: (LocalDate) -> Unit,
-    onVoltar: () -> Unit
+    onVoltar: () -> Unit,
+    empregoNome: String? = null,
+    empregoLogo: String? = null
 ) {
     TelaAdaptativa(
         tipo = TipoConteudo.Lista,
-        topBar = { MeuPontoTopBar(title = "Reprocessar período", showBackButton = true, onBackClick = onVoltar) }
+        topBar = {
+            // Mesmo cabeçalho da Conciliação: título + empresa em caixa alta (nome vem da tela da conciliação).
+            MeuPontoTopBar(
+                title = "Reprocessar período",
+                subtitle = empregoNome?.uppercase(),
+                logo = empregoLogo,
+                showBackButton = true,
+                onBackClick = onVoltar
+            )
+        }
     ) {
         // Uma lista só: com fonte 2.0× o cabeçalho (período + botão) ocupa a tela e precisa rolar junto com o resultado.
         LazyColumn(

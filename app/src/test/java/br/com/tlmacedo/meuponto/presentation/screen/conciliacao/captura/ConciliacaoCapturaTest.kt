@@ -57,7 +57,7 @@ class ConciliacaoCapturaTest {
 
     private fun capturarReprocessamento(nome: String, janela: Janela, estado: ReprocessamentoUiState, tema: String = "light") =
         capturarTela(nome, janela, tema, alta = false) {
-            ReprocessamentoConteudo(estado = estado, onAction = {}, onAbrirDia = {}, onVoltar = {})
+            ReprocessamentoConteudo(estado = estado, onAction = {}, onAbrirDia = {}, onVoltar = {}, empregoNome = "Empresa Exemplo")
         }
 
     private fun capturarTela(nome: String, janela: Janela, tema: String, alta: Boolean, tela: @androidx.compose.runtime.Composable () -> Unit) {
