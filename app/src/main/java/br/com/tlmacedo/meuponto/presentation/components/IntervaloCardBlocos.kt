@@ -62,6 +62,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
@@ -322,13 +324,8 @@ private fun RegistroBlocoColuna(
                     onVerLocalizacao = onVerLocalizacao
                 )
             }
-            if (LocalAdaptiveInfo.current.isLargeFont) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(36.dp),
-                    contentAlignment = Alignment.Center
-                ) { menu() }
+            RotuloComMenu(menuNoFinal = menuNoFinal, forcarEmpilhado = LocalAdaptiveInfo.current.isLargeFont) {
+                menu()
                 Text(
                     text = tipo.label,
                     style = MaterialTheme.typography.labelLarge,
@@ -336,26 +333,15 @@ private fun RegistroBlocoColuna(
                     color = tipo.color,
                     maxLines = 1
                 )
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 36.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    // Entrada: menu à esquerda do rótulo. Saída: menu à direita (lado externo de cada coluna).
-                    if (!menuNoFinal) menu()
-                    Text(
-                        text = tipo.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = tipo.color,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (menuNoFinal) menu()
-                }
+                // Medida de referência (não desenhada): o rótulo mais largo decide o modo para Entrada e Saída
+                // ficarem sempre no mesmo modo e com as horas alinhadas.
+                Text(
+                    text = TipoRegistroTimeline.Entrada.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.alpha(0f).clearAndSetSemantics { }
+                )
             }
 
             Box(

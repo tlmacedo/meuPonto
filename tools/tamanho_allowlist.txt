@@ -1,7 +1,7 @@
 components/AusenciaBanner.kt:1175
 components/EdicaoPontoModal.kt:600
 components/FotoPontoModal.kt:531
-components/IntervaloCardBlocos.kt:777
+components/IntervaloCardBlocos.kt:763
 components/IntervaloCardTimeline.kt:854
 components/LocationPickerDialog.kt:522
 components/PontoItem.kt:777

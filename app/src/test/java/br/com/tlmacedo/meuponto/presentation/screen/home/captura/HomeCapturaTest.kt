@@ -168,6 +168,16 @@ class HomeCapturaTest {
     @Test fun diaNormal_escuro_telefone() =
         capturar("dia_normal_escuro_telefone", HomeFixtures.diaNormal(), HomeConfig.TELEFONE, tema = "dark")
 
+    // Paleta "Escuro 1": as duas visualizações da Home (linha do tempo e blocos de turno) no tema escuro.
+    @Test fun diaCompletoTimeline_escuro_telefone() =
+        capturar("dia_completo_timeline_escuro_telefone", HomeFixtures.diaCompleto(), HomeConfig.TELEFONE, tema = "dark")
+    @Test fun diaCompletoBlocos_escuro_telefone() =
+        capturar("dia_completo_blocos_escuro_telefone", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.TELEFONE, tema = "dark")
+    @Test fun entradaAbertaBlocos_escuro_telefone() =
+        capturar("entrada_aberta_blocos_escuro_telefone", HomeFixtures.entradaAberta().emBlocos(), HomeConfig.TELEFONE, tema = "dark")
+    @Test fun diaCompletoBlocos_escuro_fonte2x() =
+        capturar("dia_completo_blocos_escuro_fonte2x", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.FONTE_GRANDE, tema = "dark")
+
     // Ignorado: no estilo Painel de Embarque o ResumoCard (MetricMiniCardPainel, BoxWithConstraints) fica dentro de
     // um Row com height(IntrinsicSize.Min) e o Compose lança IllegalStateException (intrinsics de SubcomposeLayout).
     // É um defeito do app, não do harness; reativar quando o ResumoCard for corrigido.
