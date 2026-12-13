@@ -16,12 +16,15 @@ import javax.inject.Inject
  * - [oficialMin]: créditos menos débitos do extrato oficial do dia.
  * - [diferencaMin]: oficial − app (positivo = a empresa creditou mais que o app); sempre derivada.
  * - [retidoPendenteMin]: retido do dia ainda não conciliado; nunca negativo.
+ * - [ajustesManuaisMin]: soma dos ajustes MANUAIS já lançados no dia; diferente de zero, a tela avisa que
+ *   aplicar a conciliação pode duplicar o crédito.
  */
 data class DivergenciaDia(
     val data: LocalDate,
     val appMin: Int,
     val oficialMin: Int,
-    val retidoPendenteMin: Int
+    val retidoPendenteMin: Int,
+    val ajustesManuaisMin: Int = 0
 ) {
     val diferencaMin: Int get() = oficialMin - appMin
 }
@@ -63,7 +66,8 @@ class CalcularDivergenciaDiaUseCase @Inject constructor(
             data = data,
             appMin = resumo.saldoDiaMinutos,
             oficialMin = oficial,
-            retidoPendenteMin = (resumo.retidoMinutos - consumido).coerceAtLeast(0)
+            retidoPendenteMin = (resumo.retidoMinutos - consumido).coerceAtLeast(0),
+            ajustesManuaisMin = resumo.ajustesManuaisMinutos
         )
         Timber.i(
             "evento=divergencia_calculada emprego=%d data=%s esperado(oficial)=%d recebido(app)=%d diferenca=%d pendente=%d",

@@ -40,6 +40,16 @@ private fun resumoMovimento(m: ConciliacaoMovimento): String =
 @Composable
 internal fun BlocoPrevia(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
     SecaoCard("Prévia e aplicação") {
+        // Ajuste manual já lançado no dia: aplicar a conciliação creditaria o excedente de novo.
+        val manuaisMin = state.divergencia?.ajustesManuaisMin ?: 0
+        if (manuaisMin != 0) {
+            AlertaInlineCard(
+                tipo = TipoAlertaInline.ATENCAO,
+                titulo = "Ajuste manual já lançado",
+                mensagem = "Este dia já tem ${textoSaldo(manuaisMin)} em ajustes manuais no banco de horas. " +
+                    "Aplicar a conciliação credita o excedente de novo e pode duplicar o ajuste."
+            )
+        }
         FilledTonalButton(
             onClick = { onAction(ConciliacaoAction.GerarPrevia) },
             enabled = state.decisoesForm.isNotEmpty() && !state.bloqueado,

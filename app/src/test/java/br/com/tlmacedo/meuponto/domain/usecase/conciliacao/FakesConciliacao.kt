@@ -162,8 +162,8 @@ class FakeContextoConciliacao(var banco: Int = 0) : ContextoConciliacaoProvider 
 
     /** Falhas injetadas por data em [resumoDoDia] (qualquer Throwable, inclusive CancellationException). */
     val falhasResumoPorData = mutableMapOf<LocalDate, Throwable>()
-    fun dia(data: LocalDate, saldoDiaMinutos: Int, retidoMinutos: Int) {
-        dias[data] = ResumoConciliacaoDia(saldoDiaMinutos, retidoMinutos)
+    fun dia(data: LocalDate, saldoDiaMinutos: Int, retidoMinutos: Int, ajustesManuaisMinutos: Int = 0) {
+        dias[data] = ResumoConciliacaoDia(saldoDiaMinutos, retidoMinutos, ajustesManuaisMinutos)
     }
     override suspend fun resumoDoDia(empregoId: Long, data: LocalDate): ResumoConciliacaoDia {
         leiturasResumo++
