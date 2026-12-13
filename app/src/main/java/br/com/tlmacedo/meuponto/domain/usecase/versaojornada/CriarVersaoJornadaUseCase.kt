@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.versaojornada
 
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -27,6 +28,9 @@ class CriarVersaoJornadaUseCase @Inject constructor(
     private val empregoRepository: EmpregoRepository
 ) {
     suspend operator fun invoke(params: Params): Result<VersaoJornada> {
+        // Divisor e adicionais da simulação: falha antes de tocar no banco (a UI já valida, mas o domínio não confia nela).
+        LimitesSimulacao.validar(params.divisorHoraMensal, params.adicionalHoraExtraPercentual, params.adicionalNoturnoPercentual)
+            ?.let { return Result.failure(VersaoJornadaException.ParametroSimulacaoInvalido(it)) }
         return try {
             val emprego = empregoRepository.buscarAtivos().firstOrNull()
                 ?: return Result.failure(VersaoJornadaException.EmpregoNaoEncontrado())
@@ -78,6 +82,9 @@ class CriarVersaoJornadaUseCase @Inject constructor(
                 noturnoInicioMin = params.noturnoInicioMin,
                 noturnoFimMin = params.noturnoFimMin,
                 horaNoturnaSegundos = params.horaNoturnaSegundos,
+                divisorHoraMensal = params.divisorHoraMensal,
+                adicionalHoraExtraPercentual = params.adicionalHoraExtraPercentual,
+                adicionalNoturnoPercentual = params.adicionalNoturnoPercentual,
                 turnoMaximoMinutos = params.turnoMaximoMinutos,
 
                 // Carga horária
@@ -171,6 +178,9 @@ class CriarVersaoJornadaUseCase @Inject constructor(
         val noturnoInicioMin: Int = 1320,
         val noturnoFimMin: Int = 300,
         val horaNoturnaSegundos: Int = 3150,
+        val divisorHoraMensal: Int = LimitesSimulacao.DIVISOR_PADRAO,
+        val adicionalHoraExtraPercentual: Int = LimitesSimulacao.ADICIONAL_HORA_EXTRA_PADRAO,
+        val adicionalNoturnoPercentual: Int = LimitesSimulacao.ADICIONAL_NOTURNO_PADRAO,
         val turnoMaximoMinutos: Int = 360,
 
         // Carga horária

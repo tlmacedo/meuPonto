@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
+import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -67,6 +68,10 @@ data class EditarVersaoUiState(
     val noturnoInicioMin: Int = 1320,
     val noturnoFimMin: Int = 300,
     val horaNoturnaSegundos: Int = 3150,
+    // Texto digitado; o valor numérico é derivado (nulo quando não numérico)
+    val divisorHoraMensalTexto: String = LimitesSimulacao.DIVISOR_PADRAO.toString(),
+    val adicionalHoraExtraTexto: String = LimitesSimulacao.ADICIONAL_HORA_EXTRA_PADRAO.toString(),
+    val adicionalNoturnoTexto: String = LimitesSimulacao.ADICIONAL_NOTURNO_PADRAO.toString(),
 
     val horarios: List<HorarioDiaSemana> = emptyList(),
     val showDataInicioPicker: Boolean = false,
@@ -111,7 +116,10 @@ data class EditarVersaoUiState(
     val originalModoLimiteExcedente: ModoLimiteExcedente = ModoLimiteExcedente.GLOBAL,
     val originalNoturnoInicioMin: Int = 1320,
     val originalNoturnoFimMin: Int = 300,
-    val originalHoraNoturnaSegundos: Int = 3150
+    val originalHoraNoturnaSegundos: Int = 3150,
+    val originalDivisorHoraMensal: Int = LimitesSimulacao.DIVISOR_PADRAO,
+    val originalAdicionalHoraExtraPercentual: Int = LimitesSimulacao.ADICIONAL_HORA_EXTRA_PADRAO,
+    val originalAdicionalNoturnoPercentual: Int = LimitesSimulacao.ADICIONAL_NOTURNO_PADRAO
 ) {
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -202,7 +210,10 @@ data class EditarVersaoUiState(
             modoLimiteExcedente != originalModoLimiteExcedente ||
                     noturnoInicioMin != originalNoturnoInicioMin ||
                     noturnoFimMin != originalNoturnoFimMin ||
-                    horaNoturnaSegundos != originalHoraNoturnaSegundos
+                    horaNoturnaSegundos != originalHoraNoturnaSegundos ||
+                    divisorHoraMensal != originalDivisorHoraMensal ||
+                    adicionalHoraExtraPercentual != originalAdicionalHoraExtraPercentual ||
+                    adicionalNoturnoPercentual != originalAdicionalNoturnoPercentual
             )
 
     // HORAS EXTRAS E NOTURNO - VALIDAÇÃO (CHM-20261130-3F748AF8)
@@ -223,8 +234,30 @@ data class EditarVersaoUiState(
     val erroHoraNoturna: String?
         get() = if (horaNoturnaSegundos in 1..3600) null else "A duração deve ficar entre 1 s e 60 min."
 
+    /** Divisor da hora mensal digitado, ou nulo se vazio/não numérico. */
+    val divisorHoraMensal: Int? get() = divisorHoraMensalTexto.toIntOrNull()
+
+    /** Adicional de hora extra digitado (%), ou nulo se vazio/não numérico. */
+    val adicionalHoraExtraPercentual: Int? get() = adicionalHoraExtraTexto.toIntOrNull()
+
+    /** Adicional noturno digitado (%), ou nulo se vazio/não numérico. */
+    val adicionalNoturnoPercentual: Int? get() = adicionalNoturnoTexto.toIntOrNull()
+
+    val erroDivisorHoraMensal: String?
+        get() = if (divisorHoraMensal in LimitesSimulacao.FAIXA_DIVISOR) null
+        else "Informe um divisor entre ${LimitesSimulacao.DIVISOR_MIN} e ${LimitesSimulacao.DIVISOR_MAX}."
+
+    val erroAdicionalHoraExtra: String?
+        get() = if (adicionalHoraExtraPercentual in LimitesSimulacao.FAIXA_PERCENTUAL) null
+        else "Informe um percentual entre ${LimitesSimulacao.PERCENTUAL_MIN} e ${LimitesSimulacao.PERCENTUAL_MAX}."
+
+    val erroAdicionalNoturno: String?
+        get() = if (adicionalNoturnoPercentual in LimitesSimulacao.FAIXA_PERCENTUAL) null
+        else "Informe um percentual entre ${LimitesSimulacao.PERCENTUAL_MIN} e ${LimitesSimulacao.PERCENTUAL_MAX}."
+
     val extrasValidos: Boolean
-        get() = erroNoturnoInicio == null && erroNoturnoFim == null && erroHoraNoturna == null
+        get() = erroNoturnoInicio == null && erroNoturnoFim == null && erroHoraNoturna == null &&
+            erroDivisorHoraMensal == null && erroAdicionalHoraExtra == null && erroAdicionalNoturno == null
 
     // SALDO INICIAL - COMPUTADOS
 

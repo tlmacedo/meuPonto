@@ -53,6 +53,7 @@ class ConciliacaoViewModel @Inject constructor(
     private val calcularDivergencia: CalcularDivergenciaDiaUseCase,
     private val conciliar: ConciliarExcedenteUseCase,
     private val reverter: ReverterConciliacaoUseCase,
+    private val simulador: SimuladorDoDia,
     private val clock: Clock
 ) : ViewModel() {
 
@@ -79,6 +80,8 @@ class ConciliacaoViewModel @Inject constructor(
 
     init {
         carregarLista()
+        // Simulação: coletor próprio (ver coletarSimulacao); não usa diaJob/cargaJob nem mexe em ocupado.
+        viewModelScope.launch { _uiState.coletarSimulacao(simulador, { empregoId }, { geracaoDia }, ::atualizarDia) }
     }
 
     fun onAction(action: ConciliacaoAction) {
@@ -107,9 +110,11 @@ class ConciliacaoViewModel @Inject constructor(
             is ConciliacaoAction.RemoverDecisao -> alterarDecisoes { lista -> lista.filterNot { it.id == action.id } }
             ConciliacaoAction.UsarSugestao -> usarSugestao()
             ConciliacaoAction.GerarPrevia -> gerarPrevia()
-            ConciliacaoAction.DescartarPrevia -> descartarPrevia()
+            ConciliacaoAction.DescartarPrevia -> invalidarPrevia()
             ConciliacaoAction.Aplicar -> aplicar()
             is ConciliacaoAction.ReverterMovimento -> reverterMovimento(action.movimentoId, action.justificativa)
+            is ConciliacaoAction.AlterarSalarioSimulacao -> _uiState.update { it.copy(salarioTexto = action.texto) }
+            is ConciliacaoAction.AlterarContracheque -> _uiState.update { it.copy(contrachequeTexto = action.texto) }
             ConciliacaoAction.LimparErro -> _uiState.update { it.copy(mensagemErro = null) }
         }
     }
@@ -193,11 +198,7 @@ class ConciliacaoViewModel @Inject constructor(
         return true
     }
 
-    /**
-     * Lança uma operação de gravação do dia. Só cancela a operação anterior de gravação: a carga do dia
-     * ([cargaJob]) nunca é cancelada por aqui (era ela quem zerava `carregandoDia`), e as ações só chegam
-     * a este ponto com a carga já concluída (ver [ConciliacaoUiState.bloqueado]).
-     */
+    /** Lança uma gravação do dia; cancela só a gravação anterior, nunca a carga ([cargaJob], que zera `carregandoDia`). */
     private fun lancarNoDia(bloco: suspend () -> Unit) {
         diaJob?.cancel()
         diaJob = viewModelScope.launch { bloco() }
@@ -205,13 +206,7 @@ class ConciliacaoViewModel @Inject constructor(
 
     private fun voltarParaLista(recarregar: Boolean = true) {
         encerrarEscopoDia()
-        _uiState.update {
-            it.copy(
-                diaSelecionado = null, carregandoDia = false, divergencia = null, erroDivergencia = null, extratoRegistrado = emptyList(),
-                movimentos = emptyList(), eventosForm = emptyList(), decisoesForm = emptyList(), previa = null,
-                ocupado = false, mensagemErro = null
-            )
-        }
+        _uiState.update { it.limparDia() }
         // Ao voltar, a lista reflete o que foi aplicado/revertido no dia.
         if (recarregar) carregarLista()
     }
@@ -228,22 +223,14 @@ class ConciliacaoViewModel @Inject constructor(
             return
         }
         val geracao = encerrarEscopoDia()
-        _uiState.update {
-            it.copy(
-                diaSelecionado = data, carregandoDia = true, divergencia = null, erroDivergencia = null, extratoRegistrado = emptyList(),
-                movimentos = emptyList(), eventosForm = emptyList(), decisoesForm = emptyList(), previa = null,
-                ocupado = false, mensagemErro = null
-            )
-        }
+        _uiState.update { it.limparDia(selecionado = data, carregando = true) }
         cargaJob = viewModelScope.launch { carregarDadosDoDia(data, geracao) }
     }
 
     /**
-     * Relê divergência, extrato e movimentos do dia aberto (cada um lido uma vez só); falha vira erro de
-     * divergência sem derrubar a tela. Descarta o resultado se o dia/geração já não for o desta operação.
-     * Em QUALQUER falha a divergência é zerada (e os dados não lidos também): depois de uma gravação, o que
-     * a tela mostrava antes ficou velho e não pode continuar passando por atual.
-     * [aposGravacao] só muda o texto: a gravação foi feita, o que falhou foi reler o dia.
+     * Relê divergência, extrato e movimentos do dia aberto; falha vira erro de divergência sem derrubar a
+     * tela e descarta o resultado se a geração mudou. Em QUALQUER falha a divergência é zerada (o que a tela
+     * mostrava antes ficou velho). [aposGravacao] só muda o texto: a gravação foi feita, reler o dia falhou.
      */
     private suspend fun carregarDadosDoDia(data: LocalDate, geracao: Long, aposGravacao: Boolean = false) {
         val emprego = empregoId ?: run {
@@ -355,8 +342,6 @@ class ConciliacaoViewModel @Inject constructor(
         decisoesDaPrevia = null
         _uiState.update { it.copy(previa = null) }
     }
-
-    private fun descartarPrevia() = invalidarPrevia()
 
     /** Converte as linhas digitadas em decisões de domínio; a recusa vira mensagem e devolve nulo. */
     private fun montarDecisoes(formularios: List<DecisaoForm>): List<DecisaoConciliacao>? =

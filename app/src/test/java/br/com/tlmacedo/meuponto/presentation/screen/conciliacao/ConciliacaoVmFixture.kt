@@ -1,6 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.Emprego
+import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.cargo.ObterSalarioVigenteUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SimularPagamentoHorasExtrasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.CalcularDivergenciaDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ConciliarExcedenteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.FakeConciliacaoRepository
@@ -31,10 +35,17 @@ internal class ConciliacaoVmFixture(private val despachante: CoroutineDispatcher
     val ctx = FakeContextoConciliacao(banco = 331)
     val obterEmprego = mockk<ObterEmpregoAtivoUseCase>()
     private val emprego = mockk<Emprego>(relaxed = true) { every { id } returns 1L }
+    val salarioVigente = mockk<ObterSalarioVigenteUseCase>()
+    val versoes = mockk<VersaoJornadaRepository>()
+    val simulador = SimuladorDoDia(SimularPagamentoHorasExtrasUseCase(salarioVigente, versoes), versoes)
 
     init {
         coEvery { obterEmprego() } returns ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
         // 15/10 do chamado: app creditou 01h48, a empresa 03h36; retido de 03h33. 16/10: sem retido.
+        // Simulação: salário FICTÍCIO de 6.000,00 e versão de jornada padrão (divisor 200, 50%, 20%).
+        coEvery { salarioVigente.invoke(any(), any()) } returns 6000.0
+        coEvery { versoes.buscarPorEmpregoEData(any(), any()) } returns
+            VersaoJornada(empregoId = 1, dataInicio = LocalDate.of(2026, 1, 1))
         ctx.dia(d(15), saldoDiaMinutos = 108, retidoMinutos = 213)
         ctx.dia(d(16), saldoDiaMinutos = 100, retidoMinutos = 0)
     }
@@ -48,7 +59,7 @@ internal class ConciliacaoVmFixture(private val despachante: CoroutineDispatcher
     ) = ConciliacaoViewModel(
         obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
         CalcularDivergenciaDiaUseCase(repo, ctx), ConciliarExcedenteUseCase(repo, ctx),
-        ReverterConciliacaoUseCase(repo), Clock.fixed(hoje.atStartOfDay(fuso).toInstant(), fuso)
+        ReverterConciliacaoUseCase(repo), simulador, Clock.fixed(hoje.atStartOfDay(fuso).toInstant(), fuso)
     )
 }
 
@@ -66,3 +77,13 @@ internal fun TestScope.coletarEventos(vm: ConciliacaoViewModel): MutableList<Con
 }
 
 internal fun msg(texto: String) = ConciliacaoEvent.MostrarMensagem(texto)
+
+/** Simulador com salário FICTÍCIO de 6.000,00 e versão de jornada padrão, para os testes que não o exercitam. */
+internal fun simuladorDeTeste(): SimuladorDoDia {
+    val salario = mockk<ObterSalarioVigenteUseCase>()
+    val versoes = mockk<VersaoJornadaRepository>()
+    coEvery { salario.invoke(any(), any()) } returns 6000.0
+    coEvery { versoes.buscarPorEmpregoEData(any(), any()) } returns
+        VersaoJornada(empregoId = 1, dataInicio = LocalDate.of(2026, 1, 1))
+    return SimuladorDoDia(SimularPagamentoHorasExtrasUseCase(salario, versoes), versoes)
+}

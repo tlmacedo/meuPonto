@@ -104,6 +104,14 @@ class ConciliacaoCapturaTest {
     @Test fun aplicado_telefone() = capturar("aplicado", Janela.TELEFONE, ConciliacaoFixtures.diaComAplicado, alta = true)
     @Test fun aplicado_fonte2x() = capturar("aplicado", Janela.FONTE_2X, ConciliacaoFixtures.diaComAplicado, alta = true)
 
+    // Simulação de pagamento (estimativa) e divergência com o contracheque
+    @Test fun simulacao_telefone() = capturar("simulacao", Janela.TELEFONE, ConciliacaoFixtures.diaComContracheque, alta = true)
+    @Test fun simulacao_telefoneEscuro() = capturar("simulacao", Janela.TELEFONE, ConciliacaoFixtures.diaComContracheque, "dark", alta = true)
+    @Test fun simulacao_fonte2x() = capturar("simulacao", Janela.FONTE_2X, ConciliacaoFixtures.diaComContracheque, alta = true)
+    @Test fun simulacao_tablet() = capturar("simulacao", Janela.TABLET, ConciliacaoFixtures.diaComContracheque, alta = true)
+    @Test fun simulacaoPedeSalario_telefone() = capturar("simulacao_pede_salario", Janela.TELEFONE, ConciliacaoFixtures.diaPedeSalario, alta = true)
+    @Test fun simulacaoPedeSalario_fonte2x() = capturar("simulacao_pede_salario", Janela.FONTE_2X, ConciliacaoFixtures.diaPedeSalario, alta = true)
+
     private companion object {
         const val DIRETORIO = "src/test/snapshots/conciliacao"
 

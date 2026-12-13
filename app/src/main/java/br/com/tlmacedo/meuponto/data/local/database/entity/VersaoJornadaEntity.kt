@@ -97,6 +97,15 @@ data class VersaoJornadaEntity(
     /** Duração da hora noturna em segundos. Default: 3150 (52min30s) */
     @ColumnInfo(defaultValue = "3150")
     val horaNoturnaSegundos: Int = 3150,
+    /** Divisor da hora mensal para a simulação de pagamento (estimativa). Default: 200 */
+    @ColumnInfo(defaultValue = "200")
+    val divisorHoraMensal: Int = 200,
+    /** Adicional de hora extra, em %, na simulação de pagamento (estimativa). Default: 50 */
+    @ColumnInfo(defaultValue = "50")
+    val adicionalHoraExtraPercentual: Int = 50,
+    /** Adicional noturno, em %, na simulação de pagamento (estimativa). Default: 20 */
+    @ColumnInfo(defaultValue = "20")
+    val adicionalNoturnoPercentual: Int = 20,
 
     // ════════════════════════════════════════════════════════════════════════
     // CARGA HORÁRIA (migrados de ConfiguracaoEmprego)
@@ -195,6 +204,9 @@ fun VersaoJornadaEntity.toDomain(): br.com.tlmacedo.meuponto.domain.model.Versao
         noturnoInicioMin = noturnoInicioMin,
         noturnoFimMin = noturnoFimMin,
         horaNoturnaSegundos = horaNoturnaSegundos,
+        divisorHoraMensal = divisorHoraMensal,
+        adicionalHoraExtraPercentual = adicionalHoraExtraPercentual,
+        adicionalNoturnoPercentual = adicionalNoturnoPercentual,
         turnoMaximoMinutos = turnoMaximoMinutos,
         // Carga Horária
         cargaHorariaDiariaMinutos = cargaHorariaDiariaMinutos,
@@ -244,6 +256,9 @@ fun br.com.tlmacedo.meuponto.domain.model.VersaoJornada.toEntity(): VersaoJornad
         noturnoInicioMin = noturnoInicioMin,
         noturnoFimMin = noturnoFimMin,
         horaNoturnaSegundos = horaNoturnaSegundos,
+        divisorHoraMensal = divisorHoraMensal,
+        adicionalHoraExtraPercentual = adicionalHoraExtraPercentual,
+        adicionalNoturnoPercentual = adicionalNoturnoPercentual,
         turnoMaximoMinutos = turnoMaximoMinutos,
         // Carga Horária
         cargaHorariaDiariaMinutos = cargaHorariaDiariaMinutos,

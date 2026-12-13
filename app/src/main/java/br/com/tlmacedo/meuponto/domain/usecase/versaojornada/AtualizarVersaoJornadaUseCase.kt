@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.versaojornada
 
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
+import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import timber.log.Timber
@@ -30,6 +31,9 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
      * @return Result com a versão atualizada ou erro
      */
     suspend operator fun invoke(params: Params): Result<VersaoJornada> {
+        // Nulo preserva o valor armazenado; informado tem de estar na faixa (falha antes de tocar no banco).
+        LimitesSimulacao.validar(params.divisorHoraMensal, params.adicionalHoraExtraPercentual, params.adicionalNoturnoPercentual)
+            ?.let { return Result.failure(VersaoJornadaException.ParametroSimulacaoInvalido(it)) }
         return try {
             // 1. Buscar versão existente
             val versaoExistente = versaoJornadaRepository.buscarPorId(params.versaoId)
@@ -86,6 +90,11 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
                 noturnoInicioMin = params.noturnoInicioMin ?: versaoExistente.noturnoInicioMin,
                 noturnoFimMin = params.noturnoFimMin ?: versaoExistente.noturnoFimMin,
                 horaNoturnaSegundos = params.horaNoturnaSegundos ?: versaoExistente.horaNoturnaSegundos,
+                divisorHoraMensal = params.divisorHoraMensal ?: versaoExistente.divisorHoraMensal,
+                adicionalHoraExtraPercentual = params.adicionalHoraExtraPercentual
+                    ?: versaoExistente.adicionalHoraExtraPercentual,
+                adicionalNoturnoPercentual = params.adicionalNoturnoPercentual
+                    ?: versaoExistente.adicionalNoturnoPercentual,
                 turnoMaximoMinutos = params.turnoMaximoMinutos,
 
                 // Carga horária
@@ -149,6 +158,9 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
         val noturnoInicioMin: Int? = null,
         val noturnoFimMin: Int? = null,
         val horaNoturnaSegundos: Int? = null,
+        val divisorHoraMensal: Int? = null,
+        val adicionalHoraExtraPercentual: Int? = null,
+        val adicionalNoturnoPercentual: Int? = null,
         val turnoMaximoMinutos: Int = 360,
 
         // Carga horária

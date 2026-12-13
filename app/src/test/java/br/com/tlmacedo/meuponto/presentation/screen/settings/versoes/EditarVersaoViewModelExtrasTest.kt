@@ -52,7 +52,10 @@ class EditarVersaoViewModelExtrasTest {
         modo: ModoLimiteExcedente = ModoLimiteExcedente.GLOBAL,
         inicio: Int = 1320,
         fim: Int = 300,
-        horaNoturna: Int = 3150
+        horaNoturna: Int = 3150,
+        divisor: Int = 200,
+        adicionalHe: Int = 50,
+        adicionalNoturno: Int = 20
     ) = VersaoJornada(
         id = id,
         empregoId = 1L,
@@ -60,7 +63,10 @@ class EditarVersaoViewModelExtrasTest {
         modoLimiteExcedente = modo,
         noturnoInicioMin = inicio,
         noturnoFimMin = fim,
-        horaNoturnaSegundos = horaNoturna
+        horaNoturnaSegundos = horaNoturna,
+        divisorHoraMensal = divisor,
+        adicionalHoraExtraPercentual = adicionalHe,
+        adicionalNoturnoPercentual = adicionalNoturno
     )
 
     private fun criarViewModel(versaoId: Long): EditarVersaoViewModel = EditarVersaoViewModel(
@@ -302,5 +308,118 @@ class EditarVersaoViewModelExtrasTest {
         assertEquals(1320, s.noturnoInicioMin)
         assertEquals(300, s.noturnoFimMin)
         assertEquals(3150, s.horaNoturnaSegundos)
+    }
+
+    @Test
+    fun `divisor e adicionais tem padrao 200 50 e 20 e validos`() {
+        val s = viewModelDeVersaoExistente().uiState.value
+
+        assertEquals(200, s.divisorHoraMensal)
+        assertEquals(50, s.adicionalHoraExtraPercentual)
+        assertEquals(20, s.adicionalNoturnoPercentual)
+        assertFalse(s.temMudancasExtras)
+        assertTrue(s.extrasValidos)
+    }
+
+    @Test
+    fun `divisor e adicionais invalidos bloqueiam so a secao`() {
+        val casos = listOf<EditarVersaoAction>(
+            EditarVersaoAction.AlterarDivisorHoraMensal(""),
+            EditarVersaoAction.AlterarDivisorHoraMensal("0"),
+            EditarVersaoAction.AlterarDivisorHoraMensal("401"),
+            EditarVersaoAction.AlterarAdicionalHoraExtra(""),
+            EditarVersaoAction.AlterarAdicionalHoraExtra("301"),
+            EditarVersaoAction.AlterarAdicionalNoturno(""),
+            EditarVersaoAction.AlterarAdicionalNoturno("301")
+        )
+        casos.forEachIndexed { indice, acao ->
+            val vm = viewModelDeVersaoExistente()
+            vm.onAction(acao)
+            val s = vm.uiState.value
+            assertFalse("caso $indice deveria ser inválido", s.extrasValidos)
+            assertTrue(
+                "caso $indice deveria ter erro",
+                s.erroDivisorHoraMensal != null || s.erroAdicionalHoraExtra != null || s.erroAdicionalNoturno != null
+            )
+            assertTrue(s.podeSalvar)
+            vm.onAction(EditarVersaoAction.SalvarExtras)
+        }
+        coVerify(exactly = 0) { useCases.atualizar(any()) }
+    }
+
+    @Test
+    fun `limites do divisor 1 a 400 e adicionais 0 a 300 sao validos e texto nao numerico e filtrado`() {
+        val vm = viewModelDeVersaoExistente()
+        vm.onAction(EditarVersaoAction.AlterarDivisorHoraMensal("1"))
+        vm.onAction(EditarVersaoAction.AlterarAdicionalHoraExtra("0"))
+        vm.onAction(EditarVersaoAction.AlterarAdicionalNoturno("300"))
+        assertTrue(vm.uiState.value.extrasValidos)
+        vm.onAction(EditarVersaoAction.AlterarDivisorHoraMensal("4a0-0"))
+        assertEquals(400, vm.uiState.value.divisorHoraMensal)
+        assertTrue(vm.uiState.value.extrasValidos)
+    }
+
+    @Test
+    fun `salvar extras envia divisor e adicionais alterados`() {
+        val vm = viewModelDeVersaoExistente()
+        val capturado = slot<AtualizarVersaoJornadaUseCase.Params>()
+        coEvery { useCases.atualizar(capture(capturado)) } returns Result.success(versao())
+
+        vm.onAction(EditarVersaoAction.AlterarDivisorHoraMensal("220"))
+        vm.onAction(EditarVersaoAction.AlterarAdicionalHoraExtra("60"))
+        vm.onAction(EditarVersaoAction.AlterarAdicionalNoturno("25"))
+        assertTrue(vm.uiState.value.temMudancasExtras)
+        vm.onAction(EditarVersaoAction.SalvarExtras)
+
+        assertEquals(220, capturado.captured.divisorHoraMensal)
+        assertEquals(60, capturado.captured.adicionalHoraExtraPercentual)
+        assertEquals(25, capturado.captured.adicionalNoturnoPercentual)
+    }
+
+    @Test
+    fun `salvar outra secao ou global com divisor invalido envia nulo e preserva armazenado`() {
+        val base = versao(divisor = 180)
+        val vm = viewModelDeVersaoExistente(base)
+        val capturado = slot<AtualizarVersaoJornadaUseCase.Params>()
+        coEvery { useCases.atualizar(capture(capturado)) } returns Result.success(base)
+
+        vm.onAction(EditarVersaoAction.AlterarDivisorHoraMensal("0"))
+        vm.onAction(EditarVersaoAction.Salvar)
+
+        assertNull(capturado.captured.divisorHoraMensal)
+        assertNull(capturado.captured.adicionalHoraExtraPercentual)
+        assertNull(capturado.captured.adicionalNoturnoPercentual)
+    }
+
+    @Test
+    fun `nova versao herda divisor e adicionais da base e cria com eles`() {
+        val base = versao(divisor = 180, adicionalHe = 100, adicionalNoturno = 30)
+        coEvery { versaoRepository.buscarVigente(1L) } returns base
+        val capturado = slot<CriarVersaoJornadaUseCase.Params>()
+        coEvery { useCases.criar(capture(capturado)) } returns Result.success(base)
+
+        val vm = criarViewModel(versaoId = -1L)
+        assertEquals(180, vm.uiState.value.divisorHoraMensal)
+        vm.onAction(EditarVersaoAction.Salvar)
+
+        assertEquals(180, capturado.captured.divisorHoraMensal)
+        assertEquals(100, capturado.captured.adicionalHoraExtraPercentual)
+        assertEquals(30, capturado.captured.adicionalNoturnoPercentual)
+    }
+
+    @Test
+    fun `criar com divisor invalido usa os valores da base`() {
+        val base = versao(divisor = 180, adicionalHe = 100, adicionalNoturno = 30)
+        coEvery { versaoRepository.buscarVigente(1L) } returns base
+        val capturado = slot<CriarVersaoJornadaUseCase.Params>()
+        coEvery { useCases.criar(capture(capturado)) } returns Result.success(base)
+
+        val vm = criarViewModel(versaoId = -1L)
+        vm.onAction(EditarVersaoAction.AlterarDivisorHoraMensal("999"))
+        vm.onAction(EditarVersaoAction.Salvar)
+
+        assertEquals(180, capturado.captured.divisorHoraMensal)
+        assertEquals(100, capturado.captured.adicionalHoraExtraPercentual)
+        assertEquals(30, capturado.captured.adicionalNoturnoPercentual)
     }
 }
