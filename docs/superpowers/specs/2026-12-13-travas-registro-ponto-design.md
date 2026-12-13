@@ -1,6 +1,6 @@
 # Travas de registro de ponto (C-59 a C-61)
 
-**Estado:** aguardando aprovação do dono.
+**Estado:** aprovada pelo dono em 2026-12-13.
 
 ## Objetivo
 
@@ -31,7 +31,7 @@ Impedir que um ponto entre duas vezes, perto demais de outro ou no dia errado. P
 - Widget e relógio: não registram e mandam abrir o app, com o motivo.
 - Localização: não grava; só registra no log o horário pretendido e o do ponto em conflito.
 - Vários comprovantes: a regra vale também entre eles; o resumo diz quantos foram recusados e por quê.
-- **Edição:** a regra vale quando a data ou a hora muda, ignorando o próprio ponto. Editar só outros campos de um
+- **Edição (decidido pelo dono):** a regra vale quando a data ou a hora muda, ignorando o próprio ponto. Editar só outros campos de um
   par antigo já próximo continua permitido.
 - Fora da regra: importação (PontoFácil), restauração da lixeira e de backup, e pontos já gravados.
 
