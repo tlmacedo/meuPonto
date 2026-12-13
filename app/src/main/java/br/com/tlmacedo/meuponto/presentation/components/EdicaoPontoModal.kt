@@ -2,6 +2,8 @@
 
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.corSaida
+import br.com.tlmacedo.meuponto.presentation.theme.corEntrada
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -71,8 +73,6 @@ import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import java.io.File
@@ -135,7 +135,7 @@ fun EdicaoModal(
     var dataAutoFilled by remember { mutableStateOf(ponto.dataAutoFilled) }
 
     val corPrincipal =
-        if (tipoDescricao.contains("Entrada", ignoreCase = true)) EntradaColor else SaidaColor
+        if (tipoDescricao.contains("Entrada", ignoreCase = true)) corEntrada() else corSaida()
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
 

@@ -177,7 +177,7 @@ Compose com `ResponsiveLayout.kt` / `LocalAdaptiveInfo` próprios do projeto. Os
 - **`PainelListaDetalhe`:** dois painéis (lista e detalhe) a partir de 840dp, desde que a fonte não seja ≥ 1.6×; caso contrário, empilha.
 - **Teto global de 840dp:** o limite em `MainActivity` permanece até todas as telas usarem `TelaAdaptativa`; nesse momento ele sai.
 
-Navegação: não há barra inferior em uso (`MeuPontoBottomBar` e `BottomNavItem` existem no código, sem uso). A navegação parte da Home por callbacks e as telas usam `MeuPontoTopBar`.
+Navegação: barra inferior com três abas (Início, Histórico, Configurações) em `ScaffoldNavegacaoPrincipal` / `MeuPontoBottomBar`, visível só nas telas-raiz de cada aba; a escala de fonte da barra para em 1,15×. As telas usam `MeuPontoTopBar`.
 
 ## Motion & Leitura por OCR
 
@@ -238,7 +238,7 @@ A catraca `tools/check_tokens.sh` barra novos `Color(0x…)` e `RoundedCornerSha
 - **Padding:** `AdaptiveInfo.cardPadding` (18dp; encolhe com fonte grande).
 
 ### Navigation
-- Sem barra inferior em uso; top bar é `MeuPontoTopBar`.
+- Barra inferior de três abas nas telas-raiz (a aba selecionada usa `acentoSecundario()`); top bar é `MeuPontoTopBar`.
 - Transições: ver os três perfis na seção **Motion & Leitura por OCR**.
 
 ## Padrão de fluxo de tela

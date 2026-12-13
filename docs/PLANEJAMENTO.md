@@ -141,6 +141,9 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
   `CONCILIACAO_EXCEDENTE`); reprocessamento somente leitura; simulação de pagamento só em debug (estimativa). Validado no
   aparelho em 2026-12-12 (migrações 77→80, fluxo completo, 360dp com fonte 2.0×, Home com retido). Pendentes: C-44 (regra
   da simulação), C-46/C-48 (backup e migração), C-49 (retrato do retido), C-52 (ícone a 2.0×).
+- **Redesenho da Home (a fazer, 2026-12-13):** resumo compacto, botão de ponto fixo embaixo com o "+" ao lado, linha do
+  tempo e blocos baixos, e a variação **A (ícones discretos)** escolhida pelo dono: câmera, pino e balão só avisam; Editar,
+  Excluir, comprovante e localização abrem pelo ⋮ de cada batida. Mockups só locais em `docs/mockups/home/`. Pede spec e plano.
 - **Paleta "Escuro 1" (#171; Desktop de chamados #7, 2026-12-13):** fundo #15171C, texto Pergaminho #E6DCC8, destaque
   Verde Lanterna #3BE38B e verde-água #78C8C4 para concluído/saldo, em 60/30/10 (verde só no botão principal, controles e
   foco; `acentoSecundario()` no app, `AppColors.Accent` no Desktop). No app vale para Escuro e Escuro Premium (padrão do
