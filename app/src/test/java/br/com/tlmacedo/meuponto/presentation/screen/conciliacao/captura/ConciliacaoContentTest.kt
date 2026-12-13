@@ -222,4 +222,32 @@ class ConciliacaoContentTest {
             assertTrue("texto fora da largura: ${no.config} $limites", limites.right <= larguraPx + 1f)
         }
     }
+
+    @Test
+    fun `bloco de simulacao mostra valores, aviso fixo e divergencia informativa sem acao de gravar`() {
+        mostrar(ConciliacaoFixtures.diaComContracheque)
+        composeRule.onNodeWithText("Simulação (estimativa)").performScrollTo().assertExists()
+        composeRule.onNodeWithText("Simulação: estimativa, não substitui o contracheque.").assertExists()
+        composeRule.onNodeWithText("R$ 159,75").assertExists()
+        composeRule.onNodeWithText("R$ 17,50").assertExists()
+        composeRule.onNodeWithText("R$ 177,25").assertExists()
+        composeRule.onNodeWithText("Divergência com o contracheque").assertExists()
+        composeRule.onNodeWithText("Valor no contracheque (R$)", substring = true).assertExists()
+        // Digitar só dispara a ação de texto; nenhuma ação de gravação.
+        composeRule.onNodeWithText("180,00").performTextInput("1")
+        assertTrue(acoes.all { it is ConciliacaoAction.AlterarContracheque })
+    }
+
+    @Test
+    fun `sem minutos PAGO o bloco de simulacao nao aparece`() {
+        mostrar(ConciliacaoFixtures.diaAberto)
+        composeRule.onNodeWithText("Simulação (estimativa)").assertDoesNotExist()
+    }
+
+    @Test
+    fun `sem cargo o campo de salario para simular aparece`() {
+        mostrar(ConciliacaoFixtures.diaPedeSalario)
+        composeRule.onNodeWithText("Salário para simular", substring = true).performScrollTo().assertExists()
+        composeRule.onNodeWithText("Valor no contracheque (R$)", substring = true).assertDoesNotExist()
+    }
 }

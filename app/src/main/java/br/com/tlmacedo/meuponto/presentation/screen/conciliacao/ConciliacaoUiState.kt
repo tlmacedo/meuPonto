@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaParaConciliar
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DivergenciaDia
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.PreviaConciliacao
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SimulacaoPagamento
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -70,7 +71,14 @@ data class ConciliacaoUiState(
     val previa: PreviaConciliacao? = null,
     // Há operação de gravação em andamento (registrar, prévia, aplicar, reverter): bloqueia cliques repetidos.
     val ocupado: Boolean = false,
-    val mensagemErro: String? = null
+    val mensagemErro: String? = null,
+    // Simulação de pagamento (estimativa; nunca grava): resultado, falha, salário digitado e contracheque.
+    val simulacao: SimulacaoPagamento? = null,
+    val erroSimulacao: String? = null,
+    // Liga quando a simulação pediu o salário e fica ligada no dia (o campo não some ao digitar).
+    val pedeSalario: Boolean = false,
+    val salarioTexto: String = "",
+    val contrachequeTexto: String = ""
 ) {
     /**
      * Qualquer ação que dependa do dia (registrar, prévia, aplicar, reverter, sugestão) fica recusada
@@ -82,6 +90,25 @@ data class ConciliacaoUiState(
     /** Lista carregada, sem erro e sem nenhum dia que precise de atenção no mês. */
     val listaVazia: Boolean
         get() = diaSelecionado == null && !carregandoLista && dias.isEmpty() && erroLista == null
+
+    /** Há minutos PAGO (ativos ou nas decisões) e, portanto, o bloco de simulação aparece. */
+    val exibirSimulacao: Boolean
+        get() = diaSelecionado != null && !minutosPagosParaSimular().vazio
+
+    /**
+     * Contracheque − simulação (extras + adicional noturno, cada um arredondado a centavos), só para
+     * MOSTRAR a divergência. Nula sem simulação ou sem valor válido digitado. Nada grava a partir dela.
+     */
+    val diferencaContracheque: Double?
+        get() {
+            val sim = simulacao ?: return null
+            val contracheque = ValorMonetario.analisar(contrachequeTexto, permitirZero = true) ?: return null
+            return SimulacaoPagamento.arredondarCentavos(contracheque - sim.totalExibido())
+        }
+
+    /** Salário digitado que não é um valor válido (a simulação segue com o do cargo, se houver). */
+    val salarioTextoInvalido: Boolean
+        get() = salarioTexto.isNotBlank() && ValorMonetario.analisar(salarioTexto) == null
 
     /** Aplicar só é permitido com uma prévia vigente (e ainda não aplicada por inteiro). */
     val podeAplicar: Boolean
@@ -172,9 +199,21 @@ sealed interface ConciliacaoAction {
     // Reversão
     data class ReverterMovimento(val movimentoId: Long, val justificativa: String) : ConciliacaoAction
 
+    // Simulação de pagamento: salário opcional para simular e valor do contracheque (só informativo)
+    data class AlterarSalarioSimulacao(val texto: String) : ConciliacaoAction
+    data class AlterarContracheque(val texto: String) : ConciliacaoAction
+
     /** Limpa o erro do dia/ações; o erro da lista some ao recarregar. */
     data object LimparErro : ConciliacaoAction
 }
+
+/** Zera tudo o que é do dia aberto (e da simulação), deixando-o sem dia selecionado ou pronto para carregar. */
+internal fun ConciliacaoUiState.limparDia(selecionado: LocalDate? = null, carregando: Boolean = false) = copy(
+    diaSelecionado = selecionado, carregandoDia = carregando, divergencia = null, erroDivergencia = null,
+    extratoRegistrado = emptyList(), movimentos = emptyList(), eventosForm = emptyList(), decisoesForm = emptyList(),
+    previa = null, ocupado = false, mensagemErro = null,
+    simulacao = null, erroSimulacao = null, pedeSalario = false, salarioTexto = "", contrachequeTexto = ""
+)
 
 /** Eventos de uma vez só (snackbar), no padrão das demais telas. */
 sealed interface ConciliacaoEvent {

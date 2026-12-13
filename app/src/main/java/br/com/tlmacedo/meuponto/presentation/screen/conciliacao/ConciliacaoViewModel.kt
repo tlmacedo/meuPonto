@@ -53,6 +53,7 @@ class ConciliacaoViewModel @Inject constructor(
     private val calcularDivergencia: CalcularDivergenciaDiaUseCase,
     private val conciliar: ConciliarExcedenteUseCase,
     private val reverter: ReverterConciliacaoUseCase,
+    private val simulador: SimuladorDoDia,
     private val clock: Clock
 ) : ViewModel() {
 
@@ -79,6 +80,7 @@ class ConciliacaoViewModel @Inject constructor(
 
     init {
         carregarLista()
+        observarSimulacao()
     }
 
     fun onAction(action: ConciliacaoAction) {
@@ -110,6 +112,8 @@ class ConciliacaoViewModel @Inject constructor(
             ConciliacaoAction.DescartarPrevia -> descartarPrevia()
             ConciliacaoAction.Aplicar -> aplicar()
             is ConciliacaoAction.ReverterMovimento -> reverterMovimento(action.movimentoId, action.justificativa)
+            is ConciliacaoAction.AlterarSalarioSimulacao -> _uiState.update { it.copy(salarioTexto = action.texto) }
+            is ConciliacaoAction.AlterarContracheque -> _uiState.update { it.copy(contrachequeTexto = action.texto) }
             ConciliacaoAction.LimparErro -> _uiState.update { it.copy(mensagemErro = null) }
         }
     }
@@ -205,13 +209,7 @@ class ConciliacaoViewModel @Inject constructor(
 
     private fun voltarParaLista(recarregar: Boolean = true) {
         encerrarEscopoDia()
-        _uiState.update {
-            it.copy(
-                diaSelecionado = null, carregandoDia = false, divergencia = null, erroDivergencia = null, extratoRegistrado = emptyList(),
-                movimentos = emptyList(), eventosForm = emptyList(), decisoesForm = emptyList(), previa = null,
-                ocupado = false, mensagemErro = null
-            )
-        }
+        _uiState.update { it.limparDia() }
         // Ao voltar, a lista reflete o que foi aplicado/revertido no dia.
         if (recarregar) carregarLista()
     }
@@ -228,13 +226,7 @@ class ConciliacaoViewModel @Inject constructor(
             return
         }
         val geracao = encerrarEscopoDia()
-        _uiState.update {
-            it.copy(
-                diaSelecionado = data, carregandoDia = true, divergencia = null, erroDivergencia = null, extratoRegistrado = emptyList(),
-                movimentos = emptyList(), eventosForm = emptyList(), decisoesForm = emptyList(), previa = null,
-                ocupado = false, mensagemErro = null
-            )
-        }
+        _uiState.update { it.limparDia(selecionado = data, carregando = true) }
         cargaJob = viewModelScope.launch { carregarDadosDoDia(data, geracao) }
     }
 
@@ -468,6 +460,19 @@ class ConciliacaoViewModel @Inject constructor(
                 if (e is CancellationException) throw e
                 atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: "Não foi possível reverter a conciliação.") }
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- simulação (só cálculo, nunca grava)
+
+    /**
+     * Recalcula a simulação quando muda o que a alimenta (dia, minutos PAGO, salário digitado). É um coletor
+     * próprio: não usa [diaJob]/[cargaJob] nem mexe em `ocupado`, então não trava nem compete com gravações.
+     * O resultado só entra se o dia (geração) ainda for o mesmo.
+     */
+    private fun observarSimulacao() {
+        viewModelScope.launch {
+            _uiState.coletarSimulacao(simulador, empregoDoDia = { empregoId }, geracaoAtual = { geracaoDia }, escrever = ::atualizarDia)
         }
     }
 

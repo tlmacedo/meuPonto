@@ -55,6 +55,7 @@ internal fun ConciliacaoDia(
             BlocoSugestao(state, onAction)
             FormularioDecisoes(state, onAction)
             BlocoPrevia(state, onAction)
+            BlocoSimulacao(state, onAction)
             BlocoMovimentosAplicados(state, onReverter)
         }
         state.mensagemErro?.let { erro ->

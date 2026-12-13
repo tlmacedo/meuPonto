@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaParaConciliar
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DivergenciaDia
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.PreviaConciliacao
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SimulacaoPagamento
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoUiState
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.DecisaoForm
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.EventoExtratoForm
@@ -81,5 +82,27 @@ internal object ConciliacaoFixtures {
     /** Dia aberto com um movimento já aplicado (para a ação Reverter). */
     val diaComAplicado = diaAberto.copy(
         movimentos = listOf(movimentoPrevia.copy(id = 7, ajusteSaldoId = 3))
+    )
+
+    private val movimentoPago = movimentoPrevia.copy(
+        id = 8, tipo = TipoMovimentoConciliacao.PAGO, minutos = 213, justificativa = "Pago em folha",
+        chaveIdempotencia = "1|2026-10-15|DIURNA|PAGO|213"
+    )
+
+    private val simulacao = SimulacaoPagamento(
+        valorExtras = 159.75, adicionalNoturno = 17.50, salarioUsado = 6000.0, divisor = 200,
+        adicionalExtrasPercentual = 50, adicionalNoturnoPercentual = 20
+    )
+
+    /** Dia 15/10 com 03h33 pagas e simulação com salário FICTÍCIO de R$ 6.000,00 (sem contracheque ainda). */
+    val diaComSimulacao = diaAberto.copy(movimentos = listOf(movimentoPago), simulacao = simulacao)
+
+    /** Mesma simulação com o contracheque digitado: mostra a divergência informativa. */
+    val diaComContracheque = diaComSimulacao.copy(contrachequeTexto = "180,00")
+
+    /** Sem cargo na data: a simulação pede o salário (campo obrigatório visível). */
+    val diaPedeSalario = diaAberto.copy(
+        movimentos = listOf(movimentoPago), pedeSalario = true,
+        erroSimulacao = "Informe o salário para simular: não há cargo cadastrado para 15/10/2026."
     )
 }

@@ -60,7 +60,7 @@ class ConciliacaoViewModelTest {
     ) = ConciliacaoViewModel(
         obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
         CalcularDivergenciaDiaUseCase(repo, ctx), ConciliarExcedenteUseCase(repo, ctx),
-        ReverterConciliacaoUseCase(repo), Clock.fixed(hoje.atStartOfDay(fuso).toInstant(), fuso)
+        ReverterConciliacaoUseCase(repo), simuladorDeTeste(), Clock.fixed(hoje.atStartOfDay(fuso).toInstant(), fuso)
     )
 
     private fun ConciliacaoViewModel.evento(codigo: String, credito: String = "", debito: String = "") =
