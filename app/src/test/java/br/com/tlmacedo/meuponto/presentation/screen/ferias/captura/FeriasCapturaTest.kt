@@ -52,7 +52,7 @@ class FeriasCapturaTest {
         RuntimeEnvironment.setQualifiers(qualifiers)
         RuntimeEnvironment.setFontScale(config.fonte)
         composeRule.setContent {
-            MeuPontoTheme(temaForcado = tema, estiloVisualForcado = "material3") {
+            MeuPontoTheme(temaForcado = tema) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (config.comCascaDoAparelho) {
                         // Mesmo teto de 840dp da MainActivity; a TelaAdaptativa já está dentro dos *Content.

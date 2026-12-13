@@ -239,7 +239,6 @@ fun MeuPontoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     temaForcado: String = "system",
-    estiloVisualForcado: String = "material3",
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -286,8 +285,7 @@ fun MeuPontoTheme(
 
     CompositionLocalProvider(
         LocalPremiumTokens provides premiumTokens,
-        LocalAppThemeController provides themeController,
-        LocalVisualStyle provides AppVisualStyle.fromKey(estiloVisualForcado)
+        LocalAppThemeController provides themeController
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

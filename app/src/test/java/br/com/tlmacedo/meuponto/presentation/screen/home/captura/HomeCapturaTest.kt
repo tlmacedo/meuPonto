@@ -74,7 +74,7 @@ class HomeCapturaTest {
             estado
         }
         composeRule.setContent {
-            MeuPontoTheme(temaForcado = tema, estiloVisualForcado = "material3") {
+            MeuPontoTheme(temaForcado = tema) {
                 // Surface com o fundo do tema: sem ele a janela do Robolectric aparece clara no tema escuro.
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val conteudo: @Composable () -> Unit = {
