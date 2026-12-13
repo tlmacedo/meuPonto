@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.temaEscuro1
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -366,7 +367,7 @@ private fun EventoSaldoDiaLinha(
     val permiteEditarExcluir = !isZeramentoAutomatico
     val valorColor = when {
         isMarcadorZeramento -> MaterialTheme.colorScheme.onSurfaceVariant
-        evento.minutos > 0 -> MaterialTheme.colorScheme.secondary
+        evento.minutos > 0 -> if (temaEscuro1()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
         evento.minutos < 0 -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }

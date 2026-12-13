@@ -128,7 +128,7 @@ val DarkOnBackground = Color(0xFFF0F2F5)
 val Escuro1Fundo = Color(0xFF15171C)          // Preto Cadeado: fundo e superfícies
 val Escuro1Texto = Color(0xFFE6DCC8)          // Pergaminho: texto e contornos
 val Escuro1TextoApagado = Color(0xFFA9A18F)   // Pergaminho apagado (contraste ≥ 4,5:1 sobre o fundo)
-val Escuro1Destaque = Color(0xFF3BE38B)       // Verde Lanterna: botão principal, foco, data, abas
+val Escuro1Destaque = Color(0xFF3BE38B)       // Verde Lanterna: botão principal e foco (60/30/10)
 val Escuro1DestaqueHover = Color(0xFF6EE19D)  // Destaque ao passar o mouse / pressionado
 val Escuro1Concluido = Color(0xFF78C8C4)      // Verde-água: concluído e saldo positivo (não compete com o destaque)
 

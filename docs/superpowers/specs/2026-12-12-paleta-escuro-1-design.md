@@ -8,12 +8,12 @@ Só o tema escuro; o claro não muda.
 |---|---|---|
 | Fundo / superfícies | `#15171C` (Preto Cadeado) | ~60% da tela |
 | Texto e contornos | `#E6DCC8` (Pergaminho) | ~30% |
-| Destaque (primário) | `#3BE38B` (Verde Lanterna) | botão principal, foco, data, abas, links |
+| Destaque (primário) | `#3BE38B` (Verde Lanterna) | botão principal e foco |
 | Destaque em hover/pressionado | `#6EE19D` | |
 | Concluído / saldo positivo | `#78C8C4` (verde-água) | sai do verde do primário para não competir |
 
-A regra do `design.md` colado ("verde só no botão principal e no foco") é de outro projeto e **não** foi adotada:
-o app usa o primário também em data, abas e links. Erro (vermelho) e aviso (âmbar) não mudam.
+O dono decidiu seguir o 60/30/10 (2026-12-12): o Lanterna fica no botão principal e no foco; texto, ícones e data
+da Home usam Pergaminho (`acentoSecundario()`). Erro (vermelho) e aviso (âmbar) não mudam.
 
 ## App mobile (`presentation/theme`)
 - Trocar só tokens: `DarkPrimary`, `DarkBackground`, `DarkSurface*`, `DarkOnSurface*`, `DarkSecondary`/`DarkSuccess`/`DarkEntradaColor`

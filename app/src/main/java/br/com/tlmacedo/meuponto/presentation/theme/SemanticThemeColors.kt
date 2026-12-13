@@ -45,6 +45,14 @@ fun temaEscuro1(): Boolean = MaterialTheme.colorScheme.primary == Escuro1Destaqu
 fun acentoSecundario(): Color =
     if (temaEscuro1()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
 
-/** Cor do conteúdo sobre o botão principal de registro (escuro sobre o Lanterna, branco nos demais). */
+/**
+ * Cor do conteúdo do botão de registro. Na paleta Escuro 1 só a Entrada habilitada (fundo Lanterna) usa texto escuro;
+ * a Saída (vermelho) segue branca e o desabilitado usa a cor de conteúdo da superfície, para continuar legível.
+ */
 @Composable
-fun conteudoBotaoRegistro(): Color = if (temaEscuro1()) MaterialTheme.colorScheme.onPrimary else Color.White
+fun conteudoBotaoRegistro(habilitado: Boolean, isEntrada: Boolean): Color = when {
+    !temaEscuro1() -> Color.White
+    !habilitado -> MaterialTheme.colorScheme.onSurfaceVariant
+    isEntrada -> MaterialTheme.colorScheme.onPrimary
+    else -> Color.White
+}

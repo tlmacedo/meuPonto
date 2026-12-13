@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Rótulo (Entrada/Saída) e menu ⋮: lado a lado quando cabem; senão o menu ganha uma linha própria acima, para o
- * rótulo nunca ser cortado (na captura escura da Home o rótulo aparecia como "Entrad"). Usa um Layout próprio
+ * rótulo não ser cortado em fonte normal (a 2.0× ainda corta, ver C-53) (na captura escura da Home o rótulo aparecia como "Entrad"). Usa um Layout próprio
  * (não BoxWithConstraints) porque a linha do turno usa IntrinsicSize.Min, que SubcomposeLayout não suporta.
  * Filhos: menu, rótulo e uma medida de referência invisível (o rótulo mais largo, só para decidir o modo). Entrada: menu à esquerda; Saída ([menuNoFinal]): à direita.
  */

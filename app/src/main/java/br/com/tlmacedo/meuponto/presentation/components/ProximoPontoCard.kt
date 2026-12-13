@@ -164,12 +164,12 @@ private fun ProximoPontoCardMaterial3(
                         modifier = Modifier
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(conteudoBotaoRegistro().copy(alpha = 0.2f))
+                            .background(conteudoBotaoRegistro(habilitado, isEntrada).copy(alpha = 0.2f))
                     ) {
                         Icon(
                             imageVector = icone,
                             contentDescription = null,
-                            tint = conteudoBotaoRegistro(),
+                            tint = conteudoBotaoRegistro(habilitado, isEntrada),
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -179,7 +179,7 @@ private fun ProximoPontoCardMaterial3(
                             text = "Registrar $descricao",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = conteudoBotaoRegistro(),
+                            color = conteudoBotaoRegistro(habilitado, isEntrada),
                             maxLines = if (adaptive.isLargeFont) 2 else 1
                         )
                     }
@@ -195,7 +195,7 @@ private fun ProximoPontoCardMaterial3(
                         MaterialTheme.typography.headlineSmall.tabular()
                     },
                     fontWeight = FontWeight.ExtraBold,
-                    color = conteudoBotaoRegistro(),
+                    color = conteudoBotaoRegistro(habilitado, isEntrada),
                     letterSpacing = 0.5.sp
                 )
 
@@ -203,7 +203,7 @@ private fun ProximoPontoCardMaterial3(
                     Text(
                         text = "Indisponível",
                         style = MaterialTheme.typography.labelSmall,
-                        color = conteudoBotaoRegistro().copy(alpha = 0.7f),
+                        color = conteudoBotaoRegistro(habilitado, isEntrada).copy(alpha = 0.7f),
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }

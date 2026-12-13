@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryProgressoMeta.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.presentation.theme.temaEscuro1
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -201,7 +202,8 @@ fun ProgressoMeta(
                                         ) {
                                             Text(
                                                 percentualTexto,
-                                                color = Color.White,
+                                                // Escuro 1: os acentos são claros, então o texto do balão é escuro.
+                                                color = if (temaEscuro1()) MaterialTheme.colorScheme.surface else Color.White,
                                                 fontSize = MaterialTheme.typography.labelSmall.fontSize,
                                                 fontWeight = FontWeight.Bold
                                             )
