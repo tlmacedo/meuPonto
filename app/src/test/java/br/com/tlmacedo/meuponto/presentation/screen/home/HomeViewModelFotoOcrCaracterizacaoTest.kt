@@ -1,5 +1,11 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import org.junit.Before
+import io.mockk.unmockkObject
+import io.mockk.mockkObject
+import io.mockk.runs
+import io.mockk.just
+import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -46,8 +52,18 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
         fixture = HomeViewModelFixture(empregoAtivo = emprego, configuracao = config)
     }
 
+    @Before
+    fun setUp() {
+        // Registrar ponto loga no Analytics; sem o mock a exceção vaza para o teste seguinte.
+        mockkObject(AnalyticsHelper)
+        every { AnalyticsHelper.logPontoRegistrado(any()) } just runs
+    }
+
     @After
-    fun tearDown() = fixture.encerrar()
+    fun tearDown() {
+        fixture.encerrar()
+        unmockkObject(AnalyticsHelper)
+    }
 
     private fun abrirModalComFoto(resultados: List<PontoOcrResult>) {
         coEvery { fixture.fotoComprovanteDao.buscarPorHash(any()) } returns null
