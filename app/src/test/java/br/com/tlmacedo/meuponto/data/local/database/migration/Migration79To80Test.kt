@@ -90,4 +90,46 @@ class Migration79To80Test {
         assertThat(colunas["adicionalHoraExtraPercentual"]).isEqualTo(Pair(1, "50"))
         assertThat(colunas["adicionalNoturnoPercentual"]).isEqualTo(Pair(1, "20"))
     }
+
+    @Test
+    fun `linha com valores nao padrao sobrevive e horarios_dia_semana fica intacta`() {
+        val preservadas = "id, empregoId, dataInicio, numeroVersao, vigente, jornadaMaximaDiariaMinutos, " +
+            "excedenteJornadaNaoContabilizaBanco, modoLimiteExcedente, noturnoInicioMin, noturnoFimMin, " +
+            "horaNoturnaSegundos, criadoEm, atualizadoEm"
+        var antes: List<List<String?>> = emptyList()
+        var horariosAntes: List<List<String?>> = emptyList()
+        val colunasHorario = "id, empregoId, versaoJornadaId, diaSemana, ativo, cargaHorariaMinutos, entradaIdeal, " +
+            "saidaIntervaloIdeal, voltaIntervaloIdeal, saidaIdeal, criadoEm, atualizadoEm, pontosHorariosJson"
+        fun horarios(db: SupportSQLiteDatabase): List<List<String?>> =
+            db.query("SELECT $colunasHorario FROM horarios_dia_semana ORDER BY id").use { c ->
+                buildList { while (c.moveToNext()) add((0 until c.columnCount).map { i -> if (c.isNull(i)) null else c.getString(i) }) }
+            }
+        helper.createDatabase(banco, 79).use { db ->
+            inserirEmprego(db, 1)
+            db.execSQL(
+                "INSERT INTO versoes_jornada (id, empregoId, dataInicio, numeroVersao, vigente, " +
+                    "jornadaMaximaDiariaMinutos, excedenteJornadaNaoContabilizaBanco, modoLimiteExcedente, " +
+                    "noturnoInicioMin, noturnoFimMin, horaNoturnaSegundos, criadoEm, atualizadoEm) " +
+                    "VALUES (1, 1, '2026-03-01', 3, 0, 480, 0, 'POR_CATEGORIA', 1260, 360, 3000, " +
+                    "'2026-03-01T00:00:00', '2026-03-02T00:00:00')"
+            )
+            db.execSQL(
+                "INSERT INTO horarios_dia_semana (id, empregoId, versaoJornadaId, diaSemana, ativo, cargaHorariaMinutos, " +
+                    "entradaIdeal, saidaIntervaloIdeal, voltaIntervaloIdeal, saidaIdeal, criadoEm, atualizadoEm, pontosHorariosJson) " +
+                    "VALUES (1, 1, 1, 'SEGUNDA', 1, 492, '08:00', '12:00', '13:00', '17:00', " +
+                    "'2026-03-01T00:00:00', '2026-03-01T00:00:00', NULL)"
+            )
+            antes = linhas(db, preservadas)
+            horariosAntes = horarios(db)
+        }
+
+        val db = helper.runMigrationsAndValidate(banco, 80, true, MIGRATION_79_80)
+
+        assertThat(linhas(db, preservadas)).isEqualTo(antes)
+        assertThat(linhas(db, "modoLimiteExcedente, horaNoturnaSegundos")).containsExactly(listOf("POR_CATEGORIA", "3000"))
+        assertThat(horarios(db)).isEqualTo(horariosAntes)
+        assertThat(horarios(db)).hasSize(1)
+        assertThat(linhas(db, "divisorHoraMensal, adicionalHoraExtraPercentual, adicionalNoturnoPercentual"))
+            .containsExactly(listOf("200", "50", "20"))
+    }
 }
