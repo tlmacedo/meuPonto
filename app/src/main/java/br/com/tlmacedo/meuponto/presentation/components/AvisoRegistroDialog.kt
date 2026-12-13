@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
+import java.time.LocalDate
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,6 +32,7 @@ import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+private val DIA_MES = DateTimeFormatter.ofPattern("dd/MM")
 private val DIA = DateTimeFormatter.ofPattern("EEE, dd/MM", Locale.forLanguageTag("pt-BR"))
 
 /**
@@ -59,6 +64,14 @@ fun AvisoRegistroDialog(
                 when (aviso) {
                     is AvisoRegistro.IntervaloMinimo ->
                         ConteudoIntervaloMinimo(aviso, onPrincipal, onCancelar)
+
+                    is AvisoRegistro.DataDivergente ->
+                        ConteudoDataDivergente(aviso, onPrincipal, onCancelar)
+
+                    is AvisoRegistro.DiaSeguinte ->
+                        ConteudoDiaSeguinte(aviso, onPrincipal, onSecundario, onCancelar)
+
+                    is AvisoRegistro.DataFutura -> ConteudoDataFutura(aviso, onCancelar)
                 }
             }
         }
@@ -86,6 +99,78 @@ private fun ConteudoIntervaloMinimo(
     Texto("São necessários pelo menos 5 minutos entre dois pontos.", secundario = true)
     Button(onClick = onMudar, modifier = Modifier.fillMaxWidth()) { Text("Mudar o horário") }
     TextButton(onClick = onCancelar) { Text("Cancelar") }
+}
+
+@Composable
+private fun ConteudoDataDivergente(
+    aviso: AvisoRegistro.DataDivergente,
+    onConfirmar: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Cabecalho("Data diferente no comprovante", MaterialTheme.appColors.warning)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CaixaData("Tela", aviso.dataTela, destaque = false, modifier = Modifier.weight(1f))
+        CaixaData("Comprovante", aviso.dataComprovante, destaque = true, modifier = Modifier.weight(1f))
+    }
+    val hora = aviso.hora?.let { "Hora lida: ${it.format(DateFormatters.HORA)}. " }.orEmpty()
+    Texto(hora + "Confira a foto antes de confirmar.", secundario = true)
+    Button(onClick = onConfirmar, modifier = Modifier.fillMaxWidth()) {
+        Text("Registrar em ${aviso.dataComprovante.format(DIA_MES)}", textAlign = TextAlign.Center)
+    }
+    TextButton(onClick = onCancelar) { Text("Cancelar") }
+}
+
+@Composable
+private fun ConteudoDiaSeguinte(
+    aviso: AvisoRegistro.DiaSeguinte,
+    onSaida: () -> Unit,
+    onPontoDoDia: () -> Unit,
+    onCancelar: () -> Unit
+) {
+    Cabecalho("Comprovante do dia seguinte", MaterialTheme.appColors.warning)
+    val hora = aviso.hora?.let { ", ${it.format(DateFormatters.HORA)}" }.orEmpty()
+    Texto(
+        "O comprovante é de ${aviso.dataComprovante.format(DIA).replace(".", "")}$hora e a tela " +
+                "está em ${aviso.dataTela.format(DIA).replace(".", "")}."
+    )
+    Button(onClick = onSaida, modifier = Modifier.fillMaxWidth()) {
+        Text("Saída da jornada de ${aviso.dataTela.format(DIA_MES)}", textAlign = TextAlign.Center)
+    }
+    OutlinedButton(onClick = onPontoDoDia, modifier = Modifier.fillMaxWidth()) {
+        Text("Ponto do dia ${aviso.dataComprovante.format(DIA_MES)}", textAlign = TextAlign.Center)
+    }
+    TextButton(onClick = onCancelar) { Text("Cancelar") }
+}
+
+@Composable
+private fun ConteudoDataFutura(aviso: AvisoRegistro.DataFutura, onEntendi: () -> Unit) {
+    Cabecalho("Data no futuro", MaterialTheme.appColors.warning)
+    Texto(
+        "O comprovante informa ${aviso.dataComprovante.format(DateFormatters.DATA)}, que ainda não " +
+                "chegou. A leitura da data parece errada."
+    )
+    Button(onClick = onEntendi, modifier = Modifier.fillMaxWidth()) { Text("Entendi") }
+}
+
+@Composable
+private fun CaixaData(rotulo: String, data: LocalDate, destaque: Boolean, modifier: Modifier) {
+    val borda = if (destaque) MaterialTheme.appColors.warning else MaterialTheme.colorScheme.outlineVariant
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, borda)
+    ) {
+        Column(modifier = Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Texto(rotulo, secundario = true)
+            Text(
+                data.format(DIA).replace(".", ""),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
 }
 
 @Composable

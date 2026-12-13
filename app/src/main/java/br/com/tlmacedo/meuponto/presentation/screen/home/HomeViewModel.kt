@@ -301,6 +301,14 @@ class HomeViewModel @Inject constructor(
         salvarFotoComprovante = { a, b, c, d, e -> fotoComprovante.salvarFotoComprovante(a, b, c, d, e) }
     )
 
+    private val avisoRegistro: HomeAvisoRegistro = HomeAvisoRegistro(
+        _uiState = _uiState,
+        _uiEvent = _uiEvent,
+        viewModelScope = viewModelScope,
+        selecionarData = { navegacaoData.selecionarData(it) },
+        confirmarRegistro = { registroPonto.confirmarRegistroPontoModal() }
+    )
+
     private val ausencias: HomeAusencias = HomeAusencias(
         _uiState = _uiState,
         _uiEvent = _uiEvent,
@@ -340,6 +348,7 @@ class HomeViewModel @Inject constructor(
         fotoComprovante = fotoComprovante,
         fotoOcr = fotoOcr,
         registroPonto = registroPonto,
+        avisoRegistro = avisoRegistro,
         ausencias = ausencias,
         compartilharDia = compartilharDia
     )

@@ -43,6 +43,15 @@ sealed interface HomeAction {
     /** Fecha o diálogo de aviso, mantendo o modal que está por baixo. */
     data object FecharAvisoRegistro : HomeAction
 
+    /** Registra no dia lido no comprovante. */
+    data object ConfirmarDataComprovante : HomeAction
+
+    /** Conta o comprovante do dia seguinte como saída da jornada da tela. */
+    data object ConfirmarSaidaDiaSeguinte : HomeAction
+
+    /** Desiste do comprovante com outra data; o modal de registro continua aberto. */
+    data object CancelarDataComprovante : HomeAction
+
     /** Atualiza o NSR no modal de registro */
     data class AtualizarNsrRegistroModal(val nsr: String) : HomeAction
 

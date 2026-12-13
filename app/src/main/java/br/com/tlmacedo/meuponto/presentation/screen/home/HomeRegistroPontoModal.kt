@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeRegistroPontoModal.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import java.time.format.DateTimeFormatter
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
@@ -168,6 +169,10 @@ internal class HomeRegistroPontoModal(
             )
         }
     }
+
+    /** " em dd/MM" quando o ponto entra em um dia que não é hoje. */
+    private fun emQualDia(data: LocalDate): String =
+        if (data == LocalDate.now()) "" else " em ${data.format(DateTimeFormatter.ofPattern("dd/MM"))}"
 
     /** Libera o botão do modal quando o registro é recusado. */
     private fun pararSalvamento() {
@@ -391,7 +396,7 @@ internal class HomeRegistroPontoModal(
                     }
                     val tipoDescricao = _uiState.value.proximoTipo.descricao
                     _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada$sufixoDia")
+                        HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia)}")
                     )
 
                     AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)

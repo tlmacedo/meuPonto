@@ -30,6 +30,7 @@ internal class HomeDespachanteDeAcoes(
     private val fotoComprovante: HomeFotoComprovante,
     private val fotoOcr: HomeFotoOcrModais,
     private val registroPonto: HomeRegistroPontoModal,
+    private val avisoRegistro: HomeAvisoRegistro,
     private val ausencias: HomeAusencias,
     private val compartilharDia: HomeCompartilharDia
 ) {
@@ -172,6 +173,9 @@ internal class HomeDespachanteDeAcoes(
             is HomeAction.AbrirRegistrarPontoModal -> registroPonto.abrirRegistrarPontoModal(action.dataHora)
             is HomeAction.FecharRegistrarPontoModal -> registroPonto.fecharRegistrarPontoModal()
             is HomeAction.FecharAvisoRegistro -> modaisPonto.fecharAvisoRegistro()
+            is HomeAction.ConfirmarDataComprovante -> avisoRegistro.registrarNaDataDoComprovante()
+            is HomeAction.ConfirmarSaidaDiaSeguinte -> avisoRegistro.registrarComoSaidaDoDiaSeguinte()
+            is HomeAction.CancelarDataComprovante -> avisoRegistro.descartarComprovante()
             is HomeAction.AtualizarNsrRegistroModal -> registroPonto.atualizarNsrRegistroModal(action.nsr)
             is HomeAction.AtualizarFotoRegistroModal -> fotoOcr.atualizarFotoRegistroModal(
                 action.uri,

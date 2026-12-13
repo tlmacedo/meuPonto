@@ -127,17 +127,29 @@ internal fun HomeDialogs(
 
     // Aviso de trava por cima do modal de registro ou de edição.
     (uiState.registrarPontoModal?.aviso ?: uiState.edicaoModal?.aviso)?.let { aviso ->
+        val noRegistro = uiState.registrarPontoModal != null
         AvisoRegistroDialog(
             aviso = aviso,
             onPrincipal = {
-                onAction(HomeAction.FecharAvisoRegistro)
-                if (uiState.registrarPontoModal != null) onAction(HomeAction.AbrirTimePickerRegistroModal)
+                when (aviso) {
+                    is AvisoRegistro.IntervaloMinimo -> {
+                        onAction(HomeAction.FecharAvisoRegistro)
+                        if (noRegistro) onAction(HomeAction.AbrirTimePickerRegistroModal)
+                    }
+                    is AvisoRegistro.DataDivergente -> onAction(HomeAction.ConfirmarDataComprovante)
+                    is AvisoRegistro.DiaSeguinte -> onAction(HomeAction.ConfirmarSaidaDiaSeguinte)
+                    is AvisoRegistro.DataFutura -> onAction(HomeAction.FecharAvisoRegistro)
+                }
             },
-            onSecundario = {},
+            onSecundario = { onAction(HomeAction.ConfirmarDataComprovante) },
             onCancelar = {
                 onAction(
-                    if (uiState.registrarPontoModal != null) HomeAction.FecharRegistrarPontoModal
-                    else HomeAction.FecharEdicaoModal
+                    when {
+                        aviso is AvisoRegistro.DataFutura -> HomeAction.FecharAvisoRegistro
+                        aviso !is AvisoRegistro.IntervaloMinimo -> HomeAction.CancelarDataComprovante
+                        noRegistro -> HomeAction.FecharRegistrarPontoModal
+                        else -> HomeAction.FecharEdicaoModal
+                    }
                 )
             }
         )

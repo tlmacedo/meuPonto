@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.PontoOcrResult
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import io.mockk.coEvery
@@ -128,27 +129,118 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
         )
     }
 
-    @Test
-    fun `validacao de comprovante rejeita data diferente do dia e descarta a foto`() {
+    private fun diaDisponivel(tipoAusencia: TipoAusencia? = null) {
+        every { fixture.obterResumoDiaCompletoUseCase.observar(5, any()) } answers {
+            val dia = secondArg<LocalDate>()
+            flowOf(ResumoDiaCompleto(data = dia, resumoDia = ResumoDia(data = dia, tipoAusencia = tipoAusencia)))
+        }
+    }
+
+    private fun registroAceito() {
+        coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } answers {
+            val p = firstArg<RegistrarPontoUseCase.Parametros>()
+            RegistrarPontoUseCase.Resultado.Sucesso(
+                Ponto(id = 90, empregoId = 5, dataHora = p.dataHora!!, horaConsiderada = p.dataHora!!.toLocalTime()),
+                "ok"
+            )
+        }
+    }
+
+    private fun conferirAvisoDeDataDiferente(validar: Boolean) {
         comConfig(
             ConfiguracaoEmprego(
-                empregoId = 5, habilitarNsr = true, fotoRegistrarPontoOcr = true, fotoValidarComprovante = true
+                empregoId = 5, habilitarNsr = true, fotoRegistrarPontoOcr = true, fotoValidarComprovante = validar
             )
         )
         val outraData = hoje.minusDays(3)
-        abrirModalComFoto(listOf(PontoOcrResult(data = outraData)))
+        abrirModalComFoto(listOf(PontoOcrResult(data = outraData, hora = LocalTime.of(17, 31))))
 
-        assertNull(fixture.estado.registrarPontoModal!!.fotoUri)
-        assertEquals(
-            listOf<HomeUiEvent>(
-                HomeUiEvent.MostrarErro(
-                    "COMPROVANTE INVÁLIDO\n\nA data extraída (${outraData.format(
-                        br.com.tlmacedo.meuponto.util.DateFormatters.DATA
-                    )}) não corresponde ao dia selecionado."
-                )
-            ),
-            fixture.eventos
-        )
+        val modal = fixture.estado.registrarPontoModal!!
+        assertEquals(AvisoRegistro.DataDivergente(outraData, hoje, LocalTime.of(17, 31)), modal.aviso)
+        assertEquals(hoje, modal.dataCompetencia)
+        assertEquals(LocalDateTime.of(hoje, LocalTime.of(17, 31)), modal.dataHora)
+        assertEquals(uri, modal.fotoUri)
+    }
+
+    @Test
+    fun `data diferente no comprovante abre o aviso com validacao ligada`() = conferirAvisoDeDataDiferente(true)
+
+    @Test
+    fun `data diferente no comprovante abre o aviso com validacao desligada`() = conferirAvisoDeDataDiferente(false)
+
+    @Test
+    fun `confirmar a data do comprovante vai para o dia e registra nele`() {
+        val outraData = hoje.minusDays(3)
+        diaDisponivel()
+        registroAceito()
+        abrirModalComFoto(listOf(PontoOcrResult(data = outraData, hora = LocalTime.of(17, 31))))
+
+        fixture.agir(HomeAction.ConfirmarDataComprovante)
+
+        assertEquals(outraData, fixture.estado.dataSelecionada)
+        assertNull(fixture.estado.registrarPontoModal)
+        coVerify(exactly = 1) {
+            fixture.registrarPontoUseCase(match<RegistrarPontoUseCase.Parametros> {
+                it.dataCompetencia == outraData && it.dataHora == outraData.atTime(17, 31)
+            })
+        }
+    }
+
+    @Test
+    fun `confirmar a data em dia de ferias nao registra`() {
+        val outraData = hoje.minusDays(3)
+        diaDisponivel(TipoAusencia.Ferias)
+        abrirModalComFoto(listOf(PontoOcrResult(data = outraData, hora = LocalTime.of(17, 31))))
+
+        fixture.agir(HomeAction.ConfirmarDataComprovante)
+
+        assertNull(fixture.estado.registrarPontoModal)
+        coVerify(exactly = 0) { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) }
+        assertTrue(fixture.eventos.last() is HomeUiEvent.MostrarErro)
+    }
+
+    @Test
+    fun `saida da jornada anterior registra como dia seguinte`() {
+        val ontem = hoje.minusDays(1)
+        diaDisponivel()
+        registroAceito()
+        coEvery { fixture.fotoComprovanteDao.buscarPorHash(any()) } returns null
+        coEvery { fixture.ocrService.extrairDadosMultiplosComprovantes(uri, any(), 5L) } returns
+                listOf(PontoOcrResult(data = hoje, hora = LocalTime.of(0, 40)))
+        fixture.iniciar()
+        fixture.agir(HomeAction.SelecionarData(ontem))
+        fixture.agir(HomeAction.AbrirRegistrarPontoModal(ontem.atTime(23, 0)))
+        fixture.agir(HomeAction.AtualizarFotoRegistroModal(uri, FotoOrigem.GALERIA))
+        assertTrue(fixture.estado.registrarPontoModal!!.aviso is AvisoRegistro.DiaSeguinte)
+
+        fixture.agir(HomeAction.ConfirmarSaidaDiaSeguinte)
+
+        coVerify(exactly = 1) {
+            fixture.registrarPontoUseCase(match<RegistrarPontoUseCase.Parametros> {
+                it.dataCompetencia == ontem && it.dataHora == hoje.atTime(0, 40)
+            })
+        }
+    }
+
+    @Test
+    fun `cancelar a data do comprovante descarta a foto e mantem o modal`() {
+        abrirModalComFoto(listOf(PontoOcrResult(data = hoje.minusDays(3))))
+
+        fixture.agir(HomeAction.CancelarDataComprovante)
+
+        val modal = fixture.estado.registrarPontoModal!!
+        assertNull(modal.aviso)
+        assertNull(modal.fotoUri)
+        assertEquals(hoje, modal.dataCompetencia)
+    }
+
+    @Test
+    fun `data no futuro descarta a foto e avisa`() {
+        abrirModalComFoto(listOf(PontoOcrResult(data = hoje.plusDays(1), hora = LocalTime.of(8, 5))))
+
+        val modal = fixture.estado.registrarPontoModal!!
+        assertEquals(AvisoRegistro.DataFutura(hoje.plusDays(1)), modal.aviso)
+        assertNull(modal.fotoUri)
     }
 
     @Test

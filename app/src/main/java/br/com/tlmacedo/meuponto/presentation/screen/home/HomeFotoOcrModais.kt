@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeFotoOcrModais.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.domain.usecase.ocr.decidirDataComprovante
+import br.com.tlmacedo.meuponto.domain.usecase.ocr.DecisaoDataComprovante
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.service.OcrService
@@ -214,17 +216,6 @@ internal class HomeFotoOcrModais(
 
                         // Validações Condicionais (Somente se fotoValidarComprovante estiver ativa)
                         if (validarComprovante) {
-                            // 1. Validação de Data
-                            if (resultado.data != null && resultado.data != (_uiState.value.registrarPontoModal?.dataHora?.toLocalDate()
-                                    ?: dataSelecionada)
-                            ) {
-                                limparFotoOcrInvalida()
-                                val dataFormatada =
-                                    resultado.data.format(DateFormatters.DATA)
-                                _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nA data extraída ($dataFormatada) não corresponde ao dia selecionado."))
-                                return@launch
-                            }
-
                             // 2. Validação de Usuário
                             val nomeValido = resultado.nomeTrabalhador?.let { nomeExtraido ->
                                 nomeExtraido.contains(nomeUsuario, ignoreCase = true) ||
@@ -278,6 +269,23 @@ internal class HomeFotoOcrModais(
                         val nsrLimpissimo = resultado.nsr?.replace(Regex("[^0-9]"), "")
                             ?.replaceFirst("^0+".toRegex(), "")
 
+                        // C-60: a data do comprovante decide se preenche direto ou pergunta antes.
+                        val dataTela = _uiState.value.registrarPontoModal?.dataCompetencia ?: dataSelecionada
+                        val decisao = decidirDataComprovante(resultado.data, dataTela, LocalDate.now())
+                        if (decisao == DecisaoDataComprovante.FUTURA) {
+                            limparFotoOcrInvalida()
+                            val futura = AvisoRegistro.DataFutura(resultado.data!!)
+                            _uiState.update { it.copy(registrarPontoModal = it.registrarPontoModal?.copy(aviso = futura)) }
+                            return@launch
+                        }
+                        val aviso = when (decisao) {
+                            DecisaoDataComprovante.DIVERGENTE ->
+                                AvisoRegistro.DataDivergente(resultado.data!!, dataTela, resultado.hora)
+                            DecisaoDataComprovante.DIA_SEGUINTE ->
+                                AvisoRegistro.DiaSeguinte(resultado.data!!, dataTela, resultado.hora)
+                            else -> null
+                        }
+
                         // Substituir imagem pela imagem recortada se disponível
                         val finalUri =
                             resultado.imagemRecortadaPath?.let { Uri.fromFile(File(it)) }
@@ -289,12 +297,13 @@ internal class HomeFotoOcrModais(
                                     nsr = if (configuracao.habilitarNsr) (nsrLimpissimo
                                         ?: state.registrarPontoModal.nsr) else state.registrarPontoModal.nsr,
                                     nsrAutoFilled = configuracao.habilitarNsr && nsrLimpissimo != null,
-                                    dataHora = resultado.hora?.let {
-                                        LocalDateTime.of(
-                                            state.registrarPontoModal.dataHora.toLocalDate(),
-                                            it
-                                        )
-                                    } ?: state.registrarPontoModal.dataHora,
+                                    dataHora = LocalDateTime.of(
+                                        // Data igual à da tela desfaz um "dia seguinte" marcado antes.
+                                        resultado.data?.takeIf { aviso == null }
+                                            ?: state.registrarPontoModal.dataHora.toLocalDate(),
+                                        resultado.hora ?: state.registrarPontoModal.dataHora.toLocalTime()
+                                    ),
+                                    aviso = aviso,
                                     horaAutoFilled = resultado.hora != null,
                                     dataAutoFilled = resultado.data != null,
                                     fotoUri = finalUri,

@@ -15,7 +15,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 
 /** Capturas dos avisos de registro (tema escuro, 360dp, fonte normal e 2.0×). */
 @RunWith(RobolectricTestRunner::class)
@@ -50,4 +52,22 @@ class AvisoRegistroCapturaTest {
 
     @Test
     fun avisoIntervaloMinimo_fonteGrande() = capturar("aviso_intervalo_minimo_fonte2", intervalo, 2f)
+
+    private val tela = LocalDate.of(2026, 10, 11)
+
+    @Test
+    fun avisoDataDivergente() = capturar(
+        "aviso_data_divergente",
+        AvisoRegistro.DataDivergente(tela, tela.plusDays(1), LocalTime.of(17, 31))
+    )
+
+    @Test
+    fun avisoDiaSeguinte_fonteGrande() = capturar(
+        "aviso_dia_seguinte_fonte2",
+        AvisoRegistro.DiaSeguinte(tela.plusDays(1), tela, LocalTime.of(0, 40)),
+        2f
+    )
+
+    @Test
+    fun avisoDataFutura() = capturar("aviso_data_futura", AvisoRegistro.DataFutura(tela))
 }
