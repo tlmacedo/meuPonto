@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao.captura
 
+import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.chaveSimulacao
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
@@ -95,7 +96,10 @@ internal object ConciliacaoFixtures {
     )
 
     /** Dia 15/10 com 03h33 pagas e simulação com salário FICTÍCIO de R$ 6.000,00 (sem contracheque ainda). */
-    val diaComSimulacao = diaAberto.copy(movimentos = listOf(movimentoPago), simulacao = simulacao)
+    val diaComSimulacao = diaAberto.copy(movimentos = listOf(movimentoPago)).let {
+        // A simulação só vale com a chave do estado atual (ver simulacaoVigente).
+        it.copy(simulacao = simulacao, chaveDaSimulacao = it.chaveSimulacao())
+    }
 
     /** Mesma simulação com o contracheque digitado: mostra a divergência informativa. */
     val diaComContracheque = diaComSimulacao.copy(contrachequeTexto = "180,00")
