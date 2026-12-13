@@ -7,6 +7,9 @@ import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
+/** Aviso curto dos canais sem tela de registro (widget e registro rápido). */
+const val MENSAGEM_INTERVALO_MINIMO = "Ponto não registrado: já existe um a menos de 5 minutos."
+
 /** Ponto já gravado que impede o novo horário. */
 data class ConflitoIntervalo(val ponto: Ponto, val descricao: String, val minutos: Long)
 
