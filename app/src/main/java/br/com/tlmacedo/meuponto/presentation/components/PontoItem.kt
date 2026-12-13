@@ -1,6 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
+import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,19 +41,6 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import br.com.tlmacedo.meuponto.presentation.components.swipe.SwipeablePontoRow
-import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
-import br.com.tlmacedo.meuponto.presentation.theme.LocalVisualStyle
-import br.com.tlmacedo.meuponto.presentation.theme.PainelAmbar
-import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixa
-import br.com.tlmacedo.meuponto.presentation.theme.PainelCostura
-import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfim
-import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfimApagado
-import br.com.tlmacedo.meuponto.presentation.theme.PainelVerde
-import br.com.tlmacedo.meuponto.presentation.theme.PainelVermelho
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import java.time.format.DateTimeFormatter
 
 /**
@@ -294,7 +281,7 @@ private fun PontoItemMaterial3(
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = "Editar",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = acentoSecundario(),
                             modifier = Modifier.size(18.dp)
                         )
                     }

@@ -1,7 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeAvisos.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
+import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.foundation.shape.CircleShape
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.AnimatedVisibility
@@ -72,7 +72,6 @@ import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
-import br.com.tlmacedo.meuponto.presentation.theme.appColors
 
 @Composable
 internal fun FeriasCountdownHomeCard(
@@ -89,7 +88,7 @@ internal fun FeriasCountdownHomeCard(
             .clickable(onClick = onClick, role = Role.Button)
             .animateContentSize(),
         shape = RoundedCornerShape(MeuPontoTokens.Raio.Folha),
-        accentColor = MaterialTheme.colorScheme.primary
+        accentColor = acentoSecundario()
     ) {
         Row(
             modifier = Modifier
@@ -100,7 +99,7 @@ internal fun FeriasCountdownHomeCard(
         ) {
             ThemedIconTile(
                 icon = Icons.Default.Event,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = acentoSecundario(),
                 size = 54.dp,
                 iconSize = 28.dp
             )
@@ -126,7 +125,7 @@ internal fun FeriasCountdownHomeCard(
                     Text(
                         text = detalhe,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = acentoSecundario(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -136,7 +135,7 @@ internal fun FeriasCountdownHomeCard(
             Text(
                 text = if (countdown.diasRestantes == 1L) "1 dia" else "${countdown.diasRestantes} dias",
                 style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = acentoSecundario(),
                 fontWeight = FontWeight.Bold
             )
 
@@ -214,7 +213,7 @@ internal fun InconsistenciaBottomSheet(
     val iconeTint = when (pendencia.status) {
         StatusDiaPonto.BLOQUEADO -> MaterialTheme.colorScheme.error
         StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.primary
+        else -> acentoSecundario()
     }
 
     ThemedModalBottomSheet(

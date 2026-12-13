@@ -30,3 +30,21 @@ fun infoColor(): Color = MaterialTheme.colorScheme.primary
 @Composable
 fun infoContainerColor(): Color = MaterialTheme.colorScheme.primaryContainer
 
+
+/** O tema escuro padrão usa a paleta "Escuro 1" (o primário é o Verde Lanterna). */
+@Composable
+fun temaEscuro1(): Boolean = MaterialTheme.colorScheme.primary == Escuro1Destaque
+
+/**
+ * Cor de acento para texto, ícones e chips que NÃO são a ação principal.
+ *
+ * Na paleta Escuro 1 o Verde Lanterna é reservado ao botão principal e ao foco (cerca de 10% da tela);
+ * o resto usa Pergaminho. Nos demais temas continua sendo o primário.
+ */
+@Composable
+fun acentoSecundario(): Color =
+    if (temaEscuro1()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+
+/** Cor do conteúdo sobre o botão principal de registro (escuro sobre o Lanterna, branco nos demais). */
+@Composable
+fun conteudoBotaoRegistro(): Color = if (temaEscuro1()) MaterialTheme.colorScheme.onPrimary else Color.White

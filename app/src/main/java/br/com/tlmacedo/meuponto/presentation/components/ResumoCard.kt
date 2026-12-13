@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
@@ -242,6 +243,6 @@ fun ResumoCard(
  */
 @Composable
 private fun corTrabalhadoDoDia(corDoStatus: Color, minutosComputados: Int): Color =
-    if (minutosComputados == 0 && corDoStatus == MaterialTheme.colorScheme.primary)
+    if (minutosComputados == 0 && corDoStatus == acentoSecundario())
         MaterialTheme.colorScheme.onSurfaceVariant
     else corDoStatus

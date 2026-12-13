@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeBuscaDia.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.clickable
@@ -319,7 +320,7 @@ private fun HomeDaySearchMessage(
                 Icon(
                     imageVector = Icons.Default.Search,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = acentoSecundario(),
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -352,7 +353,7 @@ private fun HomeDaySearchResultRow(
             .fillMaxWidth()
             .clickable(onClick = onClick, role = Role.Button),
         shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-        accentColor = MaterialTheme.colorScheme.primary
+        accentColor = acentoSecundario()
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -374,7 +375,7 @@ private fun HomeDaySearchResultRow(
                         ?: result.category.label,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = acentoSecundario()
                 )
             }
             Text(

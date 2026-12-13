@@ -1,16 +1,14 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardBlocos.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.VisibilityThreshold
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
-import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.material.icons.filled.DinnerDining
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.DirectionsRun
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -70,8 +68,6 @@ import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
-import br.com.tlmacedo.meuponto.presentation.theme.Warning
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDateTime
@@ -229,7 +225,7 @@ private fun DuracaoTurnoBlocoBox(
         textoRodape = "Trabalhados"
     }
 
-    val cor = if (turnoEmAndamento) Warning else MaterialTheme.colorScheme.primary
+    val cor = if (turnoEmAndamento) Warning else acentoSecundario()
 
     Column(
         modifier = modifier,
@@ -384,7 +380,7 @@ private fun RegistroBlocoColuna(
                         IndicadorIconeBloco(
                             icon = Icons.Default.CameraAlt,
                             contentDescription = "Ver comprovante do ponto",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = acentoSecundario(),
                             onClick = { onVerFoto(ponto) }
                         )
                     }
@@ -610,8 +606,8 @@ private fun PausaBlocoCard(
     val (tituloPausa, iconePausa, corPausa) = when (tipoPausa) {
         TipoPausa.ALMOCO -> Triple("Almoço", Icons.Default.Restaurant, MaterialTheme.colorScheme.tertiary)
         TipoPausa.CAFE -> Triple("Café", Icons.Default.Coffee, MaterialTheme.colorScheme.secondary)
-        TipoPausa.SAIDA_RAPIDA -> Triple("Saída rápida", Icons.Default.DirectionsRun, MaterialTheme.colorScheme.primary)
-        TipoPausa.SAIDA_COM_RETORNO -> Triple("Saída com retorno", Icons.Default.DirectionsWalk, MaterialTheme.colorScheme.primary)
+        TipoPausa.SAIDA_RAPIDA -> Triple("Saída rápida", Icons.Default.DirectionsRun, acentoSecundario())
+        TipoPausa.SAIDA_COM_RETORNO -> Triple("Saída com retorno", Icons.Default.DirectionsWalk, acentoSecundario())
         TipoPausa.LANCHE -> Triple("Lanche", Icons.Default.Fastfood, MaterialTheme.colorScheme.secondary)
         TipoPausa.JANTAR -> Triple("Jantar", Icons.Default.DinnerDining, MaterialTheme.colorScheme.tertiary)
     }
