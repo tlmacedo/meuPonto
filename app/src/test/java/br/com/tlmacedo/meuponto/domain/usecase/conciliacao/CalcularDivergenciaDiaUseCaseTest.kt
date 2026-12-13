@@ -23,6 +23,11 @@ class CalcularDivergenciaDiaUseCaseTest {
         assertEquals(DivergenciaDia(dia, appMin = 108, oficialMin = 210, retidoPendenteMin = 108), d)
     }
 
+    @Test fun ajuste_manual_ja_lancado_no_dia_vem_na_divergencia_para_a_tela_avisar() = runTest {
+        ctx.dia(dia, saldoDiaMinutos = 108, retidoMinutos = 108, ajustesManuaisMinutos = 98)
+        assertEquals(98, divergencia(1L, dia).getOrThrow().ajustesManuaisMin)
+    }
+
     @Test fun extrato_vazio_tem_oficial_zero() = runTest {
         ctx.dia(dia, saldoDiaMinutos = 30, retidoMinutos = 0)
         val d = divergencia(1L, dia).getOrThrow()
