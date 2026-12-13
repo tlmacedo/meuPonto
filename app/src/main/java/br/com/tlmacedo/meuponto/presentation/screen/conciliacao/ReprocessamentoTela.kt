@@ -1,0 +1,155 @@
+package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CompareArrows
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaReprocessado
+import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
+import br.com.tlmacedo.meuponto.presentation.components.EmptyState
+import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
+import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
+import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
+import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
+import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
+import java.time.LocalDate
+
+/**
+ * Prévia de reprocessamento (spec 7.7), aberta pela lista da conciliação. Somente leitura: escolhe o período,
+ * mostra os dias em que o retido gravado difere do atual e [onAbrirDia] leva cada um ao fluxo de conciliação
+ * existente (prévia + aplicar), onde a confirmação acontece. Não há baixa automática.
+ */
+@Composable
+internal fun ReprocessamentoTela(
+    onAbrirDia: (LocalDate) -> Unit,
+    onVoltar: () -> Unit,
+    viewModel: ReprocessamentoViewModel = hiltViewModel()
+) {
+    val estado by viewModel.uiState.collectAsStateWithLifecycle()
+    BackHandler(onBack = onVoltar)
+    ReprocessamentoConteudo(estado, viewModel::onAction, onAbrirDia, onVoltar)
+}
+
+/** Conteúdo sem ViewModel (recebe estado e ações), usado também pelas capturas e testes de Compose. */
+@Composable
+internal fun ReprocessamentoConteudo(
+    estado: ReprocessamentoUiState,
+    onAction: (ReprocessamentoAction) -> Unit,
+    onAbrirDia: (LocalDate) -> Unit,
+    onVoltar: () -> Unit
+) {
+    TelaAdaptativa(
+        tipo = TipoConteudo.Lista,
+        topBar = { MeuPontoTopBar(title = "Reprocessar período", showBackButton = true, onBackClick = onVoltar) }
+    ) {
+        // Uma lista só: com fonte 2.0× o cabeçalho (período + botão) ocupa a tela e precisa rolar junto com o resultado.
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().semantics { liveRegion = LiveRegionMode.Polite },
+            verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
+        ) {
+            item {
+                AlertaInlineCard(
+                    tipo = TipoAlertaInline.INFO,
+                    mensagem = "Só consulta: nada é alterado aqui. Para ajustar um dia, abra-o e confirme a conciliação."
+                )
+            }
+            item {
+                OutlinedDatePicker(
+                    value = estado.de, onValueChange = { it?.let { d -> onAction(ReprocessamentoAction.AlterarDe(d)) } },
+                    label = "De", modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                OutlinedDatePicker(
+                    value = estado.ate, onValueChange = { it?.let { d -> onAction(ReprocessamentoAction.AlterarAte(d)) } },
+                    label = "Até", modifier = Modifier.fillMaxWidth()
+                )
+            }
+            item {
+                Button(
+                    onClick = { onAction(ReprocessamentoAction.Calcular) },
+                    enabled = !estado.carregando && !estado.periodoInvalido,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                ) { Text("Ver dias afetados") }
+            }
+            if (estado.periodoInvalido) {
+                item {
+                    Text(
+                        text = "O fim vem antes do início.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+            when {
+                estado.carregando -> item { LoadingIndicator(Modifier.heightIn(min = ALTURA_ESTADO)) }
+                estado.erro != null -> {
+                    item { AlertaInlineCard(tipo = TipoAlertaInline.BLOQUEANTE, mensagem = estado.erro) }
+                    item {
+                        Button(
+                            onClick = { onAction(ReprocessamentoAction.Calcular) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        ) { Text("Tentar de novo") }
+                    }
+                }
+                estado.nadaAReprocessar -> item {
+                    EmptyState(
+                        title = "Nada a reprocessar",
+                        message = "A regra vigente concorda com tudo o que foi decidido neste período",
+                        icon = Icons.Outlined.CompareArrows,
+                        modifier = Modifier.heightIn(min = ALTURA_ESTADO)
+                    )
+                }
+                estado.calculado -> items(estado.dias, key = { it.data.toEpochDay() }) { dia ->
+                    CartaoReprocessado(dia = dia, onAbrir = { onAbrirDia(dia.data) })
+                }
+            }
+        }
+    }
+}
+
+private val ALTURA_ESTADO = 240.dp
+
+/** Um dia afetado: retido gravado × atual e a diferença; tocar abre o dia no fluxo de conciliação. */
+@Composable
+private fun CartaoReprocessado(dia: DiaReprocessado, onAbrir: () -> Unit) {
+    Card(onClick = onAbrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(text = tituloDia(dia.data), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            LinhaValor("Retido gravado", textoDuracao(dia.retidoGravadoMin))
+            LinhaValor("Retido atual", textoDuracao(dia.retidoAtualMin))
+            LinhaValor("Diferença", textoSaldo(dia.diferencaMin), destaque = true)
+            Text(
+                text = "Toque para abrir o dia e conciliar",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

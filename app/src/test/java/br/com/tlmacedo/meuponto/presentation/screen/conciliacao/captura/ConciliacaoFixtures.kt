@@ -12,6 +12,8 @@ import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SimulacaoPagamento
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoUiState
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.DecisaoForm
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.EventoExtratoForm
+import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ReprocessamentoUiState
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaReprocessado
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
@@ -108,5 +110,19 @@ internal object ConciliacaoFixtures {
     val diaPedeSalario = diaAberto.copy(
         movimentos = listOf(movimentoPago), pedeSalario = true,
         erroSimulacao = "Informe o salário para simular: não há cargo cadastrado para 15/10/2026."
+    )
+
+    /** Prévia de reprocessamento: 15/10 passou de 03h33 para 03h44 (regra por categoria) e 16/10 ficou com decisões acima do retido. */
+    val reprocessamento = ReprocessamentoUiState(
+        de = LocalDate.of(2026, 10, 1), ate = LocalDate.of(2026, 10, 20), calculado = true,
+        dias = listOf(
+            DiaReprocessado(data = dia15, retidoGravadoMin = 213, retidoAtualMin = 224),
+            DiaReprocessado(data = LocalDate.of(2026, 10, 16), retidoGravadoMin = 100, retidoAtualMin = 40)
+        )
+    )
+    val reprocessamentoVazio = reprocessamento.copy(dias = emptyList())
+    val reprocessamentoCarregando = reprocessamento.copy(calculado = false, carregando = true, dias = emptyList())
+    val reprocessamentoErro = reprocessamento.copy(
+        calculado = false, dias = emptyList(), erro = "Não foi possível reprocessar o dia 15/10: erro inesperado."
     )
 }

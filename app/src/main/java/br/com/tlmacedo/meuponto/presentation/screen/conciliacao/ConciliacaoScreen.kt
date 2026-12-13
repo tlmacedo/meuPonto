@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -29,6 +30,8 @@ fun ConciliacaoScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    // Prévia de reprocessamento aberta por cima da lista (estado só da tela; sobrevive à rotação).
+    var reprocessando by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collect { evento ->
@@ -45,12 +48,24 @@ fun ConciliacaoScreen(
         if (!uiState.ocupado) viewModel.onAction(ConciliacaoAction.VoltarParaLista)
     }
 
-    ConciliacaoContent(
-        uiState = uiState,
-        onAction = viewModel::onAction,
-        onNavigateBack = onNavigateBack,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
-    )
+    if (reprocessando) {
+        ReprocessamentoTela(
+            onAbrirDia = { data ->
+                // Confirmar é no fluxo de conciliação existente: abre o dia lá (prévia + aplicar).
+                reprocessando = false
+                viewModel.onAction(ConciliacaoAction.AbrirDia(data))
+            },
+            onVoltar = { reprocessando = false }
+        )
+    } else {
+        ConciliacaoContent(
+            uiState = uiState,
+            onAction = viewModel::onAction,
+            onNavigateBack = onNavigateBack,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            onReprocessar = { reprocessando = true }
+        )
+    }
 }
 
 /** Conteúdo sem ViewModel (recebe estado e ações), usado também pelas capturas e testes de Compose. */
@@ -59,7 +74,8 @@ internal fun ConciliacaoContent(
     uiState: ConciliacaoUiState,
     onAction: (ConciliacaoAction) -> Unit,
     onNavigateBack: () -> Unit,
-    snackbarHost: @Composable () -> Unit = {}
+    snackbarHost: @Composable () -> Unit = {},
+    onReprocessar: () -> Unit = {}
 ) {
     // Movimento cuja reversão está pedindo justificativa (estado só da tela).
     var movimentoParaReverter by remember { mutableStateOf<ConciliacaoMovimento?>(null) }
@@ -83,7 +99,7 @@ internal fun ConciliacaoContent(
         snackbarHost = snackbarHost
     ) {
         if (uiState.diaSelecionado == null) {
-            ConciliacaoLista(uiState, onAction)
+            ConciliacaoLista(uiState, onAction, onReprocessar)
         } else {
             ConciliacaoDia(uiState, onAction, onReverter = { movimentoParaReverter = it })
         }

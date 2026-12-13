@@ -42,10 +42,15 @@ import br.com.tlmacedo.meuponto.presentation.theme.adaptiveScreenPadding
 @Composable
 internal fun ConciliacaoLista(
     state: ConciliacaoUiState,
-    onAction: (ConciliacaoAction) -> Unit
+    onAction: (ConciliacaoAction) -> Unit,
+    onReprocessar: () -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())) {
         NavegacaoMes(state, onAction)
+        // Visível também com a lista vazia/erro: reprocessar é justamente para dias que a regra nova alterou.
+        TextButton(onClick = onReprocessar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text("Reprocessar período")
+        }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.carregandoLista -> LoadingIndicator()
