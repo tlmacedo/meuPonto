@@ -112,12 +112,13 @@ internal object ConciliacaoFixtures {
         erroSimulacao = "Informe o salário para simular: não há cargo cadastrado para 15/10/2026."
     )
 
-    /** Prévia de reprocessamento: 15/10 passou de 03h33 para 03h44 (regra por categoria) e 16/10 ficou com decisões acima do retido. */
+    /** Prévia de reprocessamento: 16/10 (classe certa) tem decisões acima do retido atual e 15/10 (classe incerta) tem retido maior que o decidido. */
     val reprocessamento = ReprocessamentoUiState(
         de = LocalDate.of(2026, 10, 1), ate = LocalDate.of(2026, 10, 20), calculado = true,
         dias = listOf(
-            DiaReprocessado(data = dia15, retidoGravadoMin = 213, retidoAtualMin = 224),
-            DiaReprocessado(data = LocalDate.of(2026, 10, 16), retidoGravadoMin = 100, retidoAtualMin = 40)
+            // Certa primeiro (o retido caiu abaixo do decidido), depois a incerta (retido maior que o decidido).
+            DiaReprocessado(data = LocalDate.of(2026, 10, 16), decididoMin = 100, retidoAtualMin = 40),
+            DiaReprocessado(data = dia15, decididoMin = 213, retidoAtualMin = 224)
         )
     )
     val reprocessamentoVazio = reprocessamento.copy(dias = emptyList())

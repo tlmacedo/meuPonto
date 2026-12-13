@@ -31,7 +31,7 @@ data class ReprocessamentoUiState(
     val dias: List<DiaReprocessado> = emptyList(),
     val erro: String? = null
 ) {
-    /** Calculou, sem erro, e nenhum dia difere: a regra vigente concorda com tudo o que foi decidido. */
+    /** Calculou, sem erro, e nenhum dia com decisão difere da regra vigente. */
     val nadaAReprocessar: Boolean
         get() = calculado && !carregando && erro == null && dias.isEmpty()
 
@@ -43,7 +43,9 @@ sealed interface ReprocessamentoAction {
     data class AlterarDe(val data: LocalDate) : ReprocessamentoAction
     data class AlterarAte(val data: LocalDate) : ReprocessamentoAction
     data object Calcular : ReprocessamentoAction
-    data object LimparErro : ReprocessamentoAction
+
+    /** A tela foi (re)aberta: um resultado de visita anterior pode estar velho e é recalculado. */
+    data object AoEntrar : ReprocessamentoAction
 }
 
 /**
@@ -71,7 +73,7 @@ class ReprocessamentoViewModel @Inject constructor(
             is ReprocessamentoAction.AlterarDe -> alterarPeriodo { it.copy(de = action.data) }
             is ReprocessamentoAction.AlterarAte -> alterarPeriodo { it.copy(ate = action.data) }
             ReprocessamentoAction.Calcular -> calcular()
-            ReprocessamentoAction.LimparErro -> _uiState.update { it.copy(erro = null) }
+            ReprocessamentoAction.AoEntrar -> if (_uiState.value.calculado) calcular()
         }
     }
 

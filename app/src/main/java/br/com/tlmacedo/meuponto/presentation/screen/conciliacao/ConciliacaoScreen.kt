@@ -75,7 +75,7 @@ internal fun ConciliacaoContent(
     onAction: (ConciliacaoAction) -> Unit,
     onNavigateBack: () -> Unit,
     snackbarHost: @Composable () -> Unit = {},
-    onReprocessar: () -> Unit = {}
+    onReprocessar: () -> Unit
 ) {
     // Movimento cuja reversão está pedindo justificativa (estado só da tela).
     var movimentoParaReverter by remember { mutableStateOf<ConciliacaoMovimento?>(null) }

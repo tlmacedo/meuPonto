@@ -82,7 +82,7 @@ class ConciliacaoCapturaTest {
 
     @androidx.compose.runtime.Composable
     private fun conteudo(estado: ConciliacaoUiState) =
-        ConciliacaoContent(uiState = estado, onAction = {}, onNavigateBack = {})
+        ConciliacaoContent(uiState = estado, onAction = {}, onNavigateBack = {}, onReprocessar = {})
 
     // Lista com dias
     @Test fun lista_telefone() = capturar("lista", Janela.TELEFONE, ConciliacaoFixtures.lista)

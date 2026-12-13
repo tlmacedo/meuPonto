@@ -43,7 +43,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.adaptiveScreenPadding
 internal fun ConciliacaoLista(
     state: ConciliacaoUiState,
     onAction: (ConciliacaoAction) -> Unit,
-    onReprocessar: () -> Unit = {}
+    onReprocessar: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())) {
         NavegacaoMes(state, onAction)
