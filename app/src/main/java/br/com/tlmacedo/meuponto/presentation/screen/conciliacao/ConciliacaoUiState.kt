@@ -97,7 +97,7 @@ data class ConciliacaoUiState(
 
     /** Há minutos PAGO (ativos ou nas decisões) e, portanto, o bloco de simulação aparece. */
     val exibirSimulacao: Boolean
-        get() = diaSelecionado != null && !minutosPagosParaSimular().vazio
+        get() = SIMULACAO_HABILITADA && diaSelecionado != null && !minutosPagosParaSimular().vazio
 
     /** A simulação só vale se foi calculada para a chave de AGORA; senão (recalculando) é como se não houvesse. */
     val simulacaoVigente: SimulacaoPagamento?

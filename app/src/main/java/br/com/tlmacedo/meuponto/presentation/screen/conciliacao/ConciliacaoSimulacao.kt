@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -17,6 +18,13 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
+
+/**
+ * Ponto ÚNICO que liga a simulação de pagamento. Só em debug: o valor em R$ depende da regra C-44, ainda sem
+ * decisão do dono, e não deve chegar ao usuário final. A UI ([ConciliacaoUiState.exibirSimulacao]) e o
+ * coletor ([coletarSimulacao]) leem daqui; em release o coletor nem calcula.
+ */
+internal val SIMULACAO_HABILITADA: Boolean = BuildConfig.DEBUG
 
 /**
  * Minutos PAGOS do dia que alimentam a simulação: [totalMin] (todas as categorias, base do valor das extras)
@@ -76,13 +84,19 @@ class SimuladorDoDia @Inject constructor(
         pagos: MinutosPagos,
         salario: Double?
     ): Result<SimulacaoPagamento> {
+        // Sem ler a versão não dá para converter a hora noturna, e seguir sem converter SUBESTIMARIA o adicional
+        // noturno sem avisar: a falha da leitura vira falha da simulação (versão ausente não é falha: o domínio
+        // devolve a mensagem "sem versão vigente").
         val horaNoturnaSeg = try {
             versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)?.horaNoturnaSegundos
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Sem a versão o domínio devolve a falha em pt-BR (sem versão vigente); aqui só não converte.
-            null
+            Timber.w(
+                e, "evento=conciliacao_simulacao_leitura_versao_falha esperado=versao_jornada recebido=excecao empregoId=%d data=%s",
+                empregoId, data
+            )
+            return Result.failure(IllegalStateException("Não foi possível ler a jornada para simular o pagamento.", e))
         }
         return simular(
             empregoId, data, pagos.totalMin,
@@ -136,14 +150,24 @@ internal suspend fun Flow<ConciliacaoUiState>.coletarSimulacao(
     simulador: SimuladorDoDia,
     empregoDoDia: () -> Long?,
     geracaoAtual: () -> Long,
-    escrever: (Long, (ConciliacaoUiState) -> ConciliacaoUiState) -> Boolean
+    escrever: (Long, (ConciliacaoUiState) -> ConciliacaoUiState) -> Boolean,
+    habilitada: Boolean = SIMULACAO_HABILITADA
 ) {
+    // Release: nem calcula (a UI também não mostra; ver SIMULACAO_HABILITADA).
+    if (!habilitada) return
     map { it.chaveSimulacao() }.distinctUntilChanged().collectLatest { chave ->
         val geracao = geracaoAtual()
         val emprego = empregoDoDia()
         // Chave nova: a simulação anterior sai na hora (nunca comparar contracheque com resultado de outra chave).
         escrever(geracao) { it.copy(simulacao = null, chaveDaSimulacao = null, erroSimulacao = null) }
-        if (chave.dia == null || chave.pagos.vazio || emprego == null) {
+        if (chave.dia == null || chave.pagos.vazio) return@collectLatest
+        if (emprego == null) {
+            // Há minutos PAGO mas o emprego do dia não foi identificado: avisar em vez de deixar o bloco vazio.
+            Timber.w(
+                "evento=conciliacao_simulacao_sem_emprego esperado=empregoId recebido=nulo data=%s totalMin=%d noturnoMin=%d",
+                chave.dia, chave.pagos.totalMin, chave.pagos.noturnoMin
+            )
+            escrever(geracao) { it.copy(erroSimulacao = "Emprego não identificado para simular") }
             return@collectLatest
         }
         simulador.simular(emprego, chave.dia, chave.pagos, chave.salario)
@@ -151,7 +175,10 @@ internal suspend fun Flow<ConciliacaoUiState>.coletarSimulacao(
             .onFailure { e ->
                 if (e is CancellationException) throw e
                 val pedeSalario = e is SalarioNecessarioException
-                if (!pedeSalario) Timber.w(e, "evento=conciliacao_simulacao_falha esperado=simulacao recebido=falha")
+                if (!pedeSalario) Timber.w(
+                    e, "evento=conciliacao_simulacao_falha esperado=simulacao recebido=falha empregoId=%d data=%s totalMin=%d noturnoMin=%d",
+                    emprego, chave.dia, chave.pagos.totalMin, chave.pagos.noturnoMin
+                )
                 escrever(geracao) {
                     it.copy(
                         simulacao = null, erroSimulacao = e.message ?: "Não foi possível simular o pagamento.",
