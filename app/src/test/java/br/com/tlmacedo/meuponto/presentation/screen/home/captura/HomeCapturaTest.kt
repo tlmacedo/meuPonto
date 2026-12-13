@@ -13,6 +13,7 @@ import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeContent
 import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures.comResumo
@@ -175,6 +176,15 @@ class HomeCapturaTest {
         capturar("dia_completo_blocos_escuro_telefone", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.TELEFONE, tema = "dark")
     @Test fun entradaAbertaBlocos_escuro_telefone() =
         capturar("entrada_aberta_blocos_escuro_telefone", HomeFixtures.entradaAberta().emBlocos(), HomeConfig.TELEFONE, tema = "dark")
+    // Botão de registro nos estados sem fundo Lanterna: o texto precisa continuar legível no escuro.
+    @Test fun registrarSaida_escuro_telefone() = capturar(
+        "registrar_saida_escuro_telefone",
+        HomeFixtures.entradaAberta().copy(proximoTipo = ProximoPonto(isEntrada = false, descricao = "Saída", indice = 1)),
+        HomeConfig.TELEFONE,
+        tema = "dark",
+    )
+    @Test fun semPoderRegistrar_escuro_telefone() =
+        capturar("sem_registrar_escuro_telefone", HomeFixtures.semPoderRegistrar(), HomeConfig.TELEFONE, tema = "dark")
     @Test fun diaCompletoBlocos_escuro_fonte2x() =
         capturar("dia_completo_blocos_escuro_fonte2x", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.FONTE_GRANDE, tema = "dark")
 
