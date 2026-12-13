@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoContent
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ConciliacaoUiState
+import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ReprocessamentoConteudo
+import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.ReprocessamentoUiState
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -50,7 +52,15 @@ class ConciliacaoCapturaTest {
             }
     }
 
-    private fun capturar(nome: String, janela: Janela, estado: ConciliacaoUiState, tema: String = "light", alta: Boolean = false) {
+    private fun capturar(nome: String, janela: Janela, estado: ConciliacaoUiState, tema: String = "light", alta: Boolean = false) =
+        capturarTela(nome, janela, tema, alta) { conteudo(estado) }
+
+    private fun capturarReprocessamento(nome: String, janela: Janela, estado: ReprocessamentoUiState, tema: String = "light") =
+        capturarTela(nome, janela, tema, alta = false) {
+            ReprocessamentoConteudo(estado = estado, onAction = {}, onAbrirDia = {}, onVoltar = {})
+        }
+
+    private fun capturarTela(nome: String, janela: Janela, tema: String, alta: Boolean, tela: @androidx.compose.runtime.Composable () -> Unit) {
         RuntimeEnvironment.setQualifiers(if (alta) janela.altaQualifiers else janela.normalQualifiers)
         RuntimeEnvironment.setFontScale(janela.fonte)
         composeRule.setContent {
@@ -58,10 +68,10 @@ class ConciliacaoCapturaTest {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (janela.tablet) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                            Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) { conteudo(estado) }
+                            Box(Modifier.widthIn(max = 840.dp).fillMaxSize()) { tela() }
                         }
                     } else {
-                        conteudo(estado)
+                        tela()
                     }
                 }
             }
@@ -72,7 +82,7 @@ class ConciliacaoCapturaTest {
 
     @androidx.compose.runtime.Composable
     private fun conteudo(estado: ConciliacaoUiState) =
-        ConciliacaoContent(uiState = estado, onAction = {}, onNavigateBack = {})
+        ConciliacaoContent(uiState = estado, onAction = {}, onNavigateBack = {}, onReprocessar = {})
 
     // Lista com dias
     @Test fun lista_telefone() = capturar("lista", Janela.TELEFONE, ConciliacaoFixtures.lista)
@@ -111,6 +121,16 @@ class ConciliacaoCapturaTest {
     @Test fun simulacao_tablet() = capturar("simulacao", Janela.TABLET, ConciliacaoFixtures.diaComContracheque, alta = true)
     @Test fun simulacaoPedeSalario_telefone() = capturar("simulacao_pede_salario", Janela.TELEFONE, ConciliacaoFixtures.diaPedeSalario, alta = true)
     @Test fun simulacaoPedeSalario_fonte2x() = capturar("simulacao_pede_salario", Janela.FONTE_2X, ConciliacaoFixtures.diaPedeSalario, alta = true)
+
+    // Prévia de reprocessamento (somente leitura): lista de dias afetados, vazio, carregando e erro
+    @Test fun reprocessamento_telefone() = capturarReprocessamento("reprocessamento", Janela.TELEFONE, ConciliacaoFixtures.reprocessamento)
+    @Test fun reprocessamento_telefoneEscuro() = capturarReprocessamento("reprocessamento", Janela.TELEFONE, ConciliacaoFixtures.reprocessamento, "dark")
+    @Test fun reprocessamento_fonte2x() = capturarReprocessamento("reprocessamento", Janela.FONTE_2X, ConciliacaoFixtures.reprocessamento)
+    @Test fun reprocessamentoVazio_telefone() = capturarReprocessamento("reprocessamento_vazio", Janela.TELEFONE, ConciliacaoFixtures.reprocessamentoVazio)
+    @Test fun reprocessamentoVazio_fonte2x() = capturarReprocessamento("reprocessamento_vazio", Janela.FONTE_2X, ConciliacaoFixtures.reprocessamentoVazio)
+    @Test fun reprocessamentoErro_telefone() = capturarReprocessamento("reprocessamento_erro", Janela.TELEFONE, ConciliacaoFixtures.reprocessamentoErro)
+    @Test fun reprocessamentoErro_fonte2x() = capturarReprocessamento("reprocessamento_erro", Janela.FONTE_2X, ConciliacaoFixtures.reprocessamentoErro)
+    @Test fun reprocessamentoCarregando_telefone() = capturarReprocessamento("reprocessamento_carregando", Janela.TELEFONE, ConciliacaoFixtures.reprocessamentoCarregando)
 
     private companion object {
         const val DIRETORIO = "src/test/snapshots/conciliacao"

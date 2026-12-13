@@ -152,11 +152,23 @@ class FakeContextoConciliacao(var banco: Int = 0) : ContextoConciliacaoProvider 
 
     /** Se definido, bancoAtualMinutos (chamado pela prévia) espera aqui sem poder ser cancelado. */
     var portaoBanco: CompletableDeferred<Unit>? = null
+
+    /**
+     * Gate CANCELÁVEL e de uso único: a primeira chamada de [resumoDoDia] depois de definido espera aqui (e o
+     * gate é consumido), sem [NonCancellable]. Serve para suspender uma prévia de reprocessamento no meio,
+     * deixar a segunda correr e provar o descarte da primeira.
+     */
+    var portaoResumo: CompletableDeferred<Unit>? = null
+
+    /** Falhas injetadas por data em [resumoDoDia] (qualquer Throwable, inclusive CancellationException). */
+    val falhasResumoPorData = mutableMapOf<LocalDate, Throwable>()
     fun dia(data: LocalDate, saldoDiaMinutos: Int, retidoMinutos: Int) {
         dias[data] = ResumoConciliacaoDia(saldoDiaMinutos, retidoMinutos)
     }
     override suspend fun resumoDoDia(empregoId: Long, data: LocalDate): ResumoConciliacaoDia {
         leiturasResumo++
+        portaoResumo?.let { p -> portaoResumo = null; p.await() }
+        falhasResumoPorData[data]?.let { throw it }
         return dias[data] ?: ResumoConciliacaoDia(0, 0)
     }
     override suspend fun bancoAtualMinutos(empregoId: Long): Int {

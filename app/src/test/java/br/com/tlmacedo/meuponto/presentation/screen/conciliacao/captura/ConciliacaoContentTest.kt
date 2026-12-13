@@ -47,7 +47,7 @@ class ConciliacaoContentTest {
         composeRule.setContent {
             MeuPontoTheme {
                 androidx.compose.foundation.layout.Box(modifier) {
-                    ConciliacaoContent(uiState = estado, onAction = { acoes += it }, onNavigateBack = {})
+                    ConciliacaoContent(uiState = estado, onAction = { acoes += it }, onNavigateBack = {}, onReprocessar = {})
                 }
             }
         }
