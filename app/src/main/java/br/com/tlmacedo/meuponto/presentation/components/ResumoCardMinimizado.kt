@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCardMinimizado.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +87,7 @@ internal fun ResumoHeader(
                             "Fixar resumo e botão de registro no topo."
                         },
                         tint = if (isResumoBotaoRegistroFixo) {
-                            MaterialTheme.colorScheme.primary
+                            acentoSecundario()
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },

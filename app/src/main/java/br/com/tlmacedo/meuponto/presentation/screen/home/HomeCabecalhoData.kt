@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeCabecalhoData.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -91,7 +92,7 @@ Column(
                     contentDescription = "Anterior",
                     modifier = Modifier.size(18.dp),
                     tint = if (uiState.podeNavegarAnterior) {
-                        MaterialTheme.colorScheme.primary
+                        acentoSecundario()
                     } else {
                         MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
                     }
@@ -106,7 +107,7 @@ Column(
                     Icons.Default.CalendarToday,
                     contentDescription = null,
                     modifier = Modifier.size(15.dp),
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.88f)
+                    tint = acentoSecundario().copy(alpha = 0.88f)
                 )
                 Spacer(Modifier.width(5.dp))
 
@@ -125,6 +126,8 @@ Column(
                             .fillMaxWidth()
                             .padding(vertical = 2.dp),
                         style = MaterialTheme.typography.titleSmall,
+                        // Escuro 1: a data fica em Pergaminho; o Lanterna é reservado ao botão principal e ao foco.
+                        color = acentoSecundario(),
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
@@ -137,7 +140,7 @@ Column(
                     Icon(
                         imageVector = Icons.Default.AutoAwesome,
                         contentDescription = "Extraído do comprovante",
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = acentoSecundario(),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -153,7 +156,7 @@ Column(
                     contentDescription = "Próximo",
                     modifier = Modifier.size(18.dp),
                     tint = if (uiState.podeNavegarProximo) {
-                        MaterialTheme.colorScheme.primary
+                        acentoSecundario()
                     } else {
                         MaterialTheme.colorScheme.outline.copy(0.3f)
                     }

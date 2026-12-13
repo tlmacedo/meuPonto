@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ResumoCardComum.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -75,7 +76,7 @@ internal fun ResumoProgressBar(
     }
 
     val corSaldoPositivo = MaterialTheme.appColors.positive
-    val corFaltante = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+    val corFaltante = acentoSecundario().copy(alpha = 0.15f)
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -409,7 +410,7 @@ internal data class ResumoVisualStatus(
 internal fun resumoDiaStatus(resumoDia: ResumoDia): ResumoVisualStatus {
     val positive = MaterialTheme.colorScheme.secondary
     val warning = MaterialTheme.appColors.warning
-    val primary = MaterialTheme.colorScheme.primary
+    val primary = acentoSecundario()
     return when {
         !resumoDia.isNormal -> ResumoVisualStatus(
             tituloTrabalhado = resumoDia.tipoAusencia?.descricao ?: "",

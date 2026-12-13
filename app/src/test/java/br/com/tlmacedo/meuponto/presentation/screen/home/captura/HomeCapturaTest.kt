@@ -13,6 +13,7 @@ import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeContent
 import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
 import br.com.tlmacedo.meuponto.presentation.screen.home.captura.HomeFixtures.comResumo
@@ -167,6 +168,28 @@ class HomeCapturaTest {
     // --- Variações de tema e estilo visual (telefone) ---
     @Test fun diaNormal_escuro_telefone() =
         capturar("dia_normal_escuro_telefone", HomeFixtures.diaNormal(), HomeConfig.TELEFONE, tema = "dark")
+
+    // Paleta "Escuro 1": as duas visualizações da Home (linha do tempo e blocos de turno) no tema escuro.
+    @Test fun diaCompletoTimeline_escuro_telefone() =
+        capturar("dia_completo_timeline_escuro_telefone", HomeFixtures.diaCompleto(), HomeConfig.TELEFONE, tema = "dark")
+    @Test fun diaCompletoBlocos_escuro_telefone() =
+        capturar("dia_completo_blocos_escuro_telefone", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.TELEFONE, tema = "dark")
+    @Test fun entradaAbertaBlocos_escuro_telefone() =
+        capturar("entrada_aberta_blocos_escuro_telefone", HomeFixtures.entradaAberta().emBlocos(), HomeConfig.TELEFONE, tema = "dark")
+    // Botão de registro nos estados sem fundo Lanterna: o texto precisa continuar legível no escuro.
+    @Test fun registrarSaida_escuro_telefone() = capturar(
+        "registrar_saida_escuro_telefone",
+        HomeFixtures.entradaAberta().copy(proximoTipo = ProximoPonto(isEntrada = false, descricao = "Saída", indice = 1)),
+        HomeConfig.TELEFONE,
+        tema = "dark",
+    )
+    @Test fun semPoderRegistrar_escuro_telefone() =
+        capturar("sem_registrar_escuro_telefone", HomeFixtures.semPoderRegistrar(), HomeConfig.TELEFONE, tema = "dark")
+    // Escuro Premium é o padrão do onboarding no modo escuro: precisa sair com a mesma paleta.
+    @Test fun diaCompletoTimeline_escuroPremium_telefone() =
+        capturar("dia_completo_timeline_escuro_premium_telefone", HomeFixtures.diaCompleto(), HomeConfig.TELEFONE, tema = "dark_premium")
+    @Test fun diaCompletoBlocos_escuro_fonte2x() =
+        capturar("dia_completo_blocos_escuro_fonte2x", HomeFixtures.diaCompleto().emBlocos(), HomeConfig.FONTE_GRANDE, tema = "dark")
 
     // Ignorado: no estilo Painel de Embarque o ResumoCard (MetricMiniCardPainel, BoxWithConstraints) fica dentro de
     // um Row com height(IntrinsicSize.Min) e o Compose lança IllegalStateException (intrinsics de SubcomposeLayout).

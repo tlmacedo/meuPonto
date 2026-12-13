@@ -1,11 +1,11 @@
 components/AusenciaBanner.kt:1175
 components/EdicaoPontoModal.kt:600
 components/FotoPontoModal.kt:531
-components/IntervaloCardBlocos.kt:777
-components/IntervaloCardTimeline.kt:854
+components/IntervaloCardBlocos.kt:759
+components/IntervaloCardTimeline.kt:852
 components/LocationPickerDialog.kt:522
-components/PontoItem.kt:777
-components/ProximoPontoCard.kt:569
+components/PontoItem.kt:764
+components/ProximoPontoCard.kt:553
 components/RegistrarPontoModal.kt:955
 components/TimePickerDialog.kt:754
 components/input/TimeCompactField.kt:636
@@ -21,7 +21,7 @@ screen/ferias/ciclo/CicloFeriasScreen.kt:695
 screen/graficos/GraficosComponents.kt:989
 screen/graficos/GraficosViewModel.kt:595
 screen/historicociclos/HistoricoCiclosScreen.kt:709
-screen/home/HomeAvisos.kt:555
+screen/home/HomeAvisos.kt:554
 screen/home/HomeScreen.kt:927
 screen/home/HomeUiState.kt:999
 screen/lixeira/LixeiraScreen.kt:948

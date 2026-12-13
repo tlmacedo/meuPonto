@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeEventosSaldo.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.temaEscuro1
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -305,7 +307,7 @@ internal fun EventosSaldoDiaCard(
                     modifier = Modifier
                         .size(46.dp)
                         .background(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            color = acentoSecundario().copy(alpha = 0.10f),
                             shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande)
                         ),
                     contentAlignment = Alignment.Center
@@ -313,7 +315,7 @@ internal fun EventosSaldoDiaCard(
                     Icon(
                         imageVector = Icons.Default.History,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = acentoSecundario(),
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -365,7 +367,7 @@ private fun EventoSaldoDiaLinha(
     val permiteEditarExcluir = !isZeramentoAutomatico
     val valorColor = when {
         isMarcadorZeramento -> MaterialTheme.colorScheme.onSurfaceVariant
-        evento.minutos > 0 -> MaterialTheme.colorScheme.primary
+        evento.minutos > 0 -> if (temaEscuro1()) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary
         evento.minutos < 0 -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }

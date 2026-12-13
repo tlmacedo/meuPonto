@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeListaDoDia.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
@@ -138,7 +139,7 @@ LazyColumn(
                     },
                     modifier = Modifier.searchTargetHighlight(
                         highlightedItemKey == "feriados",
-                        MaterialTheme.colorScheme.primary
+                        acentoSecundario()
                     )
                 )
             }
@@ -170,7 +171,7 @@ LazyColumn(
                     .fillMaxWidth()
                     .searchTargetHighlight(
                         highlightedItemKey == "ausencia-${ausencia.id}",
-                        MaterialTheme.colorScheme.primary
+                        acentoSecundario()
                     ),
                 onVerAnexo = {
                     onAction(HomeAction.VerAnexoAusencia(ausencia))
@@ -256,7 +257,7 @@ LazyColumn(
                     mensagem = detectada.detalhes ?: "",
                     modifier = Modifier.searchTargetHighlight(
                         highlightedItemKey == "${data}_${detectada.inconsistencia.name}",
-                        MaterialTheme.colorScheme.primary
+                        acentoSecundario()
                     ),
                     onClick = if (isOutroDia) {
                         /*
@@ -295,7 +296,7 @@ LazyColumn(
                         .fillMaxWidth()
                         .searchTargetHighlight(
                             highlightedItemKey == "eventos_saldo_dia",
-                            MaterialTheme.colorScheme.primary
+                            acentoSecundario()
                         )
                 )
             }
@@ -326,7 +327,7 @@ LazyColumn(
                     ) {
                         ThemedIconTile(
                             icon = Icons.Default.History,
-                            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.72f),
+                            tint = acentoSecundario().copy(alpha = 0.72f),
                             size = 72.dp,
                             iconSize = 34.dp
                         )
@@ -374,7 +375,7 @@ LazyColumn(
                 intervalo = intervalo,
                 modifier = Modifier.searchTargetHighlight(
                     highlightedItemKey == "intervalo-${intervalo.entrada.id}",
-                    MaterialTheme.colorScheme.primary
+                    acentoSecundario()
                 ),
                 sharedTransitionScope = sharedTransitionScope,
                 animatedVisibilityScope = animatedVisibilityScope,

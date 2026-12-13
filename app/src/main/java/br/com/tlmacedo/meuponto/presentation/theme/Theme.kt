@@ -48,38 +48,39 @@ private val SidiaLightColorScheme = lightColorScheme(
     outlineVariant = Color(0xFFE0E4EA)
 )
 
-// Escuro — Material 3 Expressive próprio: neutros frios profundos, mesmo acento azul.
+// Escuro padrão — paleta "Escuro 1" (Preto Cadeado, Pergaminho, Verde Lanterna e verde-água concluído).
 private val SidiaDarkColorScheme = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = Color(0xFF0F1830),
-    primaryContainer = Color(0xFF1F2C50),
-    onPrimaryContainer = Color(0xFFDCE3FF),
-    secondary = DarkSecondary,
-    onSecondary = Color(0xFF00321F),
-    secondaryContainer = Color(0xFF10352C),
-    onSecondaryContainer = Color(0xFFD1FAE5),
-    tertiary = DarkOnSurfaceVariant,
+    primary = Escuro1Destaque,
+    onPrimary = Color(0xFF04210F),
+    primaryContainer = Color(0xFF0F3A26),
+    onPrimaryContainer = Color(0xFFBDF5D6),
+    inversePrimary = Escuro1DestaqueHover,
+    secondary = Escuro1Concluido,
+    onSecondary = Color(0xFF00302E),
+    secondaryContainer = Color(0xFF133B3A),
+    onSecondaryContainer = Color(0xFFCDEFEC),
+    tertiary = Escuro1TextoApagado,
     onTertiary = Color.Black,
-    background = DarkBackground,
-    onBackground = DarkOnBackground,
-    surface = DarkSurface,
-    onSurface = DarkOnSurface,
-    surfaceVariant = DarkSurfaceVariant,
-    onSurfaceVariant = DarkOnSurfaceVariant,
-    surfaceTint = Color(0xFF171B24),
-    surfaceContainerLowest = Color(0xFF13161E),
-    surfaceContainerLow = Color(0xFF151920),
-    surfaceContainer = Color(0xFF171B24),
-    surfaceContainerHigh = Color(0xFF1B202B),
-    surfaceContainerHighest = Color(0xFF202632),
-    surfaceBright = Color(0xFF262C3A),
-    surfaceDim = Color(0xFF10131A),
+    background = Escuro1Fundo,
+    onBackground = Escuro1Texto,
+    surface = Escuro1Fundo,
+    onSurface = Escuro1Texto,
+    surfaceVariant = Color(0xFF23262D),
+    onSurfaceVariant = Escuro1TextoApagado,
+    surfaceTint = Escuro1Fundo, // sem tinta verde na elevação tonal (60/30/10)
+    surfaceContainerLowest = Color(0xFF111317),
+    surfaceContainerLow = Color(0xFF16181D),
+    surfaceContainer = Color(0xFF191B21),
+    surfaceContainerHigh = Color(0xFF1D2026),
+    surfaceContainerHighest = Color(0xFF23262D),
+    surfaceBright = Color(0xFF292C34),
+    surfaceDim = Escuro1Fundo,
     error = DarkError,
     errorContainer = Color(0xFF4A1F27),
     onErrorContainer = Color(0xFFFFD9DC),
     onError = Color.White,
-    outline = Color(0xFF3A4150),
-    outlineVariant = Color(0xFF232834)
+    outline = Color(0xFF45484F),
+    outlineVariant = Color(0xFF2A2D34)
 )
 
 private val SidiaPremiumLightColorScheme = lightColorScheme(
@@ -124,47 +125,8 @@ private val SidiaPremiumLightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
-private val SidiaPremiumDarkColorScheme = darkColorScheme(
-    primary = DarkPrimary,
-    onPrimary = Color(0xFF0F1830),
-    primaryContainer = Color(0xFF1F2C50),
-    onPrimaryContainer = Color(0xFFDCE3FF),
-
-    secondary = DarkSecondary,
-    onSecondary = Color(0xFF00321F),
-    secondaryContainer = Color(0xFF10352C),
-    onSecondaryContainer = Color(0xFFD1FAE5),
-
-    tertiary = Color(0xFFB794F6),
-    onTertiary = Color(0xFF241046),
-    tertiaryContainer = Color(0xFF232C45),
-    onTertiaryContainer = Color(0xFFE1E6F5),
-
-    background = Color(0xFF0A0F19),
-    onBackground = Color(0xFFEDF1F7),
-
-    surface = Color(0xFF131B2A),
-    onSurface = Color(0xFFEDF1F7),
-
-    surfaceVariant = Color(0xFF1B2538),
-    onSurfaceVariant = Color(0xFF9FAABB),
-
-    outline = Color(0xFF3B4862),
-    outlineVariant = Color(0xFF243049),
-
-    surfaceTint = Color(0xFF131B2A),
-    surfaceContainerLowest = Color(0xFF0E1420),
-    surfaceContainerLow = Color(0xFF111826),
-    surfaceContainer = Color(0xFF131B2A),
-    surfaceContainerHigh = Color(0xFF161F31),
-    surfaceContainerHighest = Color(0xFF1A2437),
-    surfaceBright = Color(0xFF202B41),
-    surfaceDim = Color(0xFF0A0F19),
-    error = DarkError,
-    errorContainer = Color(0xFF4A1F27),
-    onErrorContainer = Color(0xFFFFD9DC),
-    onError = Color.White
-)
+// Escuro Premium (padrão do onboarding no modo escuro): mesma paleta Escuro 1; o que muda são os tokens de superfície.
+private val SidiaPremiumDarkColorScheme = SidiaDarkColorScheme
 
 /**
  * Darkula inspirado em IDEs JetBrains:
@@ -309,9 +271,10 @@ fun MeuPontoTheme(
         }
     }
 
-    val premiumTokens = when (temaForcado) {
-        "light_premium" -> LightPremiumTokens
-        "dark_premium" -> DarkPremiumTokens
+    // Quem usa o esquema Escuro 1 (Escuro, Escuro Premium e "sistema" no modo escuro) recebe as superfícies dele.
+    val premiumTokens = when {
+        colorScheme === SidiaDarkColorScheme -> Escuro1PremiumTokens
+        temaForcado == "light_premium" -> LightPremiumTokens
         else -> if (darkTheme) DarkPremiumTokens else LightPremiumTokens
     }
 

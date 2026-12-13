@@ -1,8 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/ProximoPontoCard.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
-import br.com.tlmacedo.meuponto.presentation.theme.tabular
+import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
@@ -43,21 +42,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
-import br.com.tlmacedo.meuponto.presentation.theme.AppVisualStyle
-import br.com.tlmacedo.meuponto.presentation.theme.BotaoEntradaFundo
-import br.com.tlmacedo.meuponto.presentation.theme.BotaoSaidaFundo
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
-import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
-import br.com.tlmacedo.meuponto.presentation.theme.LocalVisualStyle
-import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixa
-import br.com.tlmacedo.meuponto.presentation.theme.PainelCaixaClara
-import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfim
-import br.com.tlmacedo.meuponto.presentation.theme.PainelMarfimApagado
-import br.com.tlmacedo.meuponto.presentation.theme.PainelVerde
-import br.com.tlmacedo.meuponto.presentation.theme.PainelVermelho
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -126,7 +110,7 @@ private fun ProximoPontoCardMaterial3(
     val fundoBotao by animateColorAsState(
         targetValue = when {
             !habilitado -> MaterialTheme.colorScheme.surfaceVariant
-            isEntrada -> BotaoEntradaFundo
+            isEntrada -> if (temaEscuro1()) MaterialTheme.colorScheme.primary else BotaoEntradaFundo
             else -> BotaoSaidaFundo
         },
         animationSpec = MotionSpecs.respeitando(desligado, MotionSpecs.rapido()),
@@ -180,12 +164,12 @@ private fun ProximoPontoCardMaterial3(
                         modifier = Modifier
                             .size(22.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.2f))
+                            .background(conteudoBotaoRegistro(habilitado, isEntrada).copy(alpha = 0.2f))
                     ) {
                         Icon(
                             imageVector = icone,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = conteudoBotaoRegistro(habilitado, isEntrada),
                             modifier = Modifier.size(13.dp)
                         )
                     }
@@ -195,7 +179,7 @@ private fun ProximoPontoCardMaterial3(
                             text = "Registrar $descricao",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = conteudoBotaoRegistro(habilitado, isEntrada),
                             maxLines = if (adaptive.isLargeFont) 2 else 1
                         )
                     }
@@ -211,7 +195,7 @@ private fun ProximoPontoCardMaterial3(
                         MaterialTheme.typography.headlineSmall.tabular()
                     },
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
+                    color = conteudoBotaoRegistro(habilitado, isEntrada),
                     letterSpacing = 0.5.sp
                 )
 
@@ -219,7 +203,7 @@ private fun ProximoPontoCardMaterial3(
                     Text(
                         text = "Indisponível",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.7f),
+                        color = conteudoBotaoRegistro(habilitado, isEntrada).copy(alpha = 0.7f),
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }

@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardComum.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import androidx.compose.foundation.BorderStroke
@@ -54,7 +55,7 @@ import java.util.Locale
 
 @Composable
 internal fun TurnoNumeroBadge(numero: Int) {
-    RotuloBadge(texto = "Turno $numero", cor = MaterialTheme.colorScheme.primary)
+    RotuloBadge(texto = "Turno $numero", cor = acentoSecundario())
 }
 
 @Composable
@@ -239,7 +240,7 @@ internal fun HoraRegistroLinha(
             Icon(
                 imageVector = Icons.Default.AutoAwesome,
                 contentDescription = "Hora preenchida por OCR",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = acentoSecundario(),
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -269,7 +270,7 @@ internal fun NsrLinha(
             Icon(
                 imageVector = Icons.Default.AutoAwesome,
                 contentDescription = "NSR preenchido por OCR",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = acentoSecundario(),
                 modifier = Modifier.size(13.dp)
             )
         }
@@ -301,8 +302,8 @@ internal fun IntervaloAbertoTimelineCard(
     ) {
         TimelineNodeColumn(
             icon = Icons.Default.Timer,
-            color = MaterialTheme.colorScheme.primary,
-            backgroundColor = MaterialTheme.colorScheme.primary.copy(alpha = 1f),
+            color = acentoSecundario(),
+            backgroundColor = acentoSecundario().copy(alpha = 1f),
             hasComprovante = false,
             mostrarLinhaSuperior = true,
             mostrarLinhaInferior = false
@@ -315,8 +316,8 @@ internal fun IntervaloAbertoTimelineCard(
                 .weight(1f)
                 .padding(top = 8.dp, bottom = 12.dp),
             shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.09f),
-            border = BorderStroke(1.3.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f))
+            color = acentoSecundario().copy(alpha = 0.09f),
+            border = BorderStroke(1.3.dp, acentoSecundario().copy(alpha = 0.30f))
         ) {
             Column(
                 modifier = Modifier
@@ -328,14 +329,14 @@ internal fun IntervaloAbertoTimelineCard(
                     text = "Intervalo em andamento",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
+                    color = acentoSecundario()
                 )
 
                 Text(
                     text = texto,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
+                    color = acentoSecundario()
                 )
             }
         }

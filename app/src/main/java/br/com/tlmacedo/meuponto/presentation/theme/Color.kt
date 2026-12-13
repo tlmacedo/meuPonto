@@ -121,6 +121,17 @@ val DarkOnSurface = Color(0xFFF0F2F5)
 val DarkOnSurfaceVariant = Color(0xFF9AA3B2)
 val DarkOnBackground = Color(0xFFF0F2F5)
 
+// ----------------------------------------------------------------------------
+// Paleta "Escuro 1" (spec 2026-12-12): só o esquema escuro padrão (Sidia) a usa; Premium, Darkula e
+// Amoled continuam com os tokens Dark* acima. Tokens próprios para não vazar a troca para os outros.
+// ----------------------------------------------------------------------------
+val Escuro1Fundo = Color(0xFF15171C)          // Preto Cadeado: fundo e superfícies
+val Escuro1Texto = Color(0xFFE6DCC8)          // Pergaminho: texto e contornos
+val Escuro1TextoApagado = Color(0xFFA9A18F)   // Pergaminho apagado (contraste ≥ 4,5:1 sobre o fundo)
+val Escuro1Destaque = Color(0xFF3BE38B)       // Verde Lanterna: botão principal e foco (60/30/10)
+val Escuro1DestaqueHover = Color(0xFF6EE19D)  // Destaque ao passar o mouse / pressionado
+val Escuro1Concluido = Color(0xFF78C8C4)      // Verde-água: concluído e saldo positivo (não compete com o destaque)
+
 // Cores de Ponto - Tema Escuro (mais vibrantes)
 val DarkEntradaColor = Color(0xFF34D399)   // Verde mais vibrante
 val DarkEntradaBg = Color(0xFF064E3B)      // Fundo verde escuro
