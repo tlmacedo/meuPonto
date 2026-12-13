@@ -71,7 +71,14 @@ val darkAppColors = AppColors(
     onWarningBlock = Color(0xFF2B2200),
 )
 
+// Escuro 1: saldo positivo em verde-água, para não competir com o botão principal.
+private val escuro1AppColors = darkAppColors.copy(positive = Escuro1Concluido)
+
 val MaterialTheme.appColors: AppColors
     @Composable
     @ReadOnlyComposable
-    get() = if (isDarkSurface) darkAppColors else lightAppColors
+    get() = when {
+        MaterialTheme.colorScheme.primary == Escuro1Destaque -> escuro1AppColors
+        isDarkSurface -> darkAppColors
+        else -> lightAppColors
+    }

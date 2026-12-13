@@ -56,3 +56,13 @@ fun conteudoBotaoRegistro(habilitado: Boolean, isEntrada: Boolean): Color = when
     isEntrada -> MaterialTheme.colorScheme.onPrimary
     else -> Color.White
 }
+
+/** Entrada, Saída e "concluído": no Escuro 1 usam os tons do tema escuro; nos demais temas não mudam. */
+@Composable
+fun corEntrada(): Color = if (temaEscuro1()) DarkEntradaColor else EntradaColor
+
+@Composable
+fun corSaida(): Color = if (temaEscuro1()) DarkSaidaColor else SaidaColor
+
+@Composable
+fun corConcluido(): Color = if (temaEscuro1()) Escuro1Concluido else EntradaColor

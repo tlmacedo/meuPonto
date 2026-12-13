@@ -97,7 +97,7 @@ private fun PontoItemMaterial3(
 ) {
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
     val isEntrada = tipoPonto == TipoPonto.ENTRADA
-    val corPrimaria = if (isEntrada) EntradaColor else SaidaColor
+    val corPrimaria = if (isEntrada) corEntrada() else corSaida()
     val corFundo = if (isEntrada) EntradaBg else SaidaBg
     val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
 

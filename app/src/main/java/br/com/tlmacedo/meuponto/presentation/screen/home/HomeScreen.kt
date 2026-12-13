@@ -90,9 +90,7 @@ import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.screen.camera.CameraCaptureScreen
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.HomeDaySearchViewModel
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
-import br.com.tlmacedo.meuponto.presentation.theme.warningColor
+import br.com.tlmacedo.meuponto.presentation.theme.*
 import br.com.tlmacedo.meuponto.util.findActivity
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos.TextosDocumentosFerias
@@ -441,7 +439,7 @@ fun HomeScreen(
                     )
                 } else {
                     // Resolver cores composable antes de montar a lista overflowActions
-                    val syncPrimary = MaterialTheme.colorScheme.primary
+                    val syncPrimary = acentoSecundario()
                     val syncError = MaterialTheme.colorScheme.error
                     val syncVariant = MaterialTheme.colorScheme.onSurfaceVariant
                     val syncWarning = warningColor()

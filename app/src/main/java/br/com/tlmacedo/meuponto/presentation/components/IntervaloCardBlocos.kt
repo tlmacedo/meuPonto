@@ -129,12 +129,10 @@ internal fun IntervaloCardBloco(
                     StatusTurnoBadge(concluido = intervalo.saida != null)
                 }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    verticalAlignment = Alignment.Top
-                ) {
+                // Fonte grande em telefone: as três colunas não cabem lado a lado (C-53), então empilham.
+                val adaptive = LocalAdaptiveInfo.current
+                val empilhar = adaptive.isLargeFont && adaptive.isCompactWidth
+                val entrada: @Composable (Modifier) -> Unit = { modifier ->
                     RegistroBlocoColuna(
                         ponto = intervalo.entrada,
                         tipo = TipoRegistroTimeline.Entrada,
@@ -153,17 +151,10 @@ internal fun IntervaloCardBloco(
                         onExcluir = onExcluir,
                         onVerFoto = onVerFoto,
                         onVerLocalizacao = onVerLocalizacao,
-                        modifier = Modifier.weight(1f)
+                        modifier = modifier
                     )
-
-                    DuracaoTurnoBlocoBox(
-                        intervalo = intervalo,
-                        mostrarContadorTempoReal = mostrarContadorTempoReal,
-                        modifier = Modifier
-                            .padding(horizontal = 10.dp)
-                            .align(Alignment.CenterVertically)
-                    )
-
+                }
+                val saida: @Composable (Modifier) -> Unit = { modifier ->
                     if (intervalo.saida != null) {
                         RegistroBlocoColuna(
                             ponto = intervalo.saida,
@@ -176,13 +167,40 @@ internal fun IntervaloCardBloco(
                             onExcluir = onExcluir,
                             onVerFoto = onVerFoto,
                             onVerLocalizacao = onVerLocalizacao,
-                            modifier = Modifier.weight(1f)
+                            modifier = modifier
                         )
                     } else {
                         SaidaAguardandoBlocoColuna(
                             horaPrevisao = horaPrevisaoSaida,
-                            modifier = Modifier.weight(1f)
+                            modifier = modifier
                         )
+                    }
+                }
+
+                if (empilhar) {
+                    entrada(Modifier.fillMaxWidth())
+                    DuracaoTurnoBlocoBox(
+                        intervalo = intervalo,
+                        mostrarContadorTempoReal = mostrarContadorTempoReal,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    )
+                    saida(Modifier.fillMaxWidth())
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        entrada(Modifier.weight(1f))
+                        DuracaoTurnoBlocoBox(
+                            intervalo = intervalo,
+                            mostrarContadorTempoReal = mostrarContadorTempoReal,
+                            modifier = Modifier
+                                .padding(horizontal = 10.dp)
+                                .align(Alignment.CenterVertically)
+                        )
+                        saida(Modifier.weight(1f))
                     }
                 }
             }
@@ -192,87 +210,6 @@ internal fun IntervaloCardBloco(
             IntervaloAbertoTimelineCard(inicio = inicio)
         }
     }
-}
-
-@Composable
-private fun DuracaoTurnoBlocoBox(
-    intervalo: IntervaloPonto,
-    mostrarContadorTempoReal: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val turnoEmAndamento = intervalo.aberto && mostrarContadorTempoReal
-    var agoraMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-
-    LaunchedEffect(turnoEmAndamento, intervalo.entrada.dataHoraEfetiva) {
-        if (turnoEmAndamento) {
-            while (true) {
-                agoraMillis = System.currentTimeMillis()
-                delay(1_000)
-            }
-        }
-    }
-
-    val textoValor: String
-    val textoRodape: String
-
-    if (turnoEmAndamento) {
-        val agora = remember(agoraMillis) { LocalDateTime.now() }
-        val duracao = Duration.between(intervalo.entrada.dataHoraEfetiva, agora)
-        textoValor = formatarDuracaoTimelineHHMMSS(duracao)
-        textoRodape = "Em andamento"
-    } else {
-        textoValor = intervalo.formatarDuracaoCompacta()
-        textoRodape = "Trabalhados"
-    }
-
-    val cor = if (turnoEmAndamento) Warning else acentoSecundario()
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Duração do turno",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Surface(
-            shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
-            color = cor.copy(alpha = 0.08f),
-            border = BorderStroke(1.4.dp, cor.copy(alpha = 0.40f))
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                Text(
-                    text = textoValor,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black,
-                    color = cor,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = textoRodape,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = cor.copy(alpha = 0.82f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-
-    // Leitura intencional para manter recomposição a cada segundo no turno aberto.
-    agoraMillis
 }
 
 @Composable
@@ -635,7 +572,7 @@ private fun PausaBlocoCard(
             ) {
                 RotuloBadge(texto = "Intervalo", cor = corPausa)
                 if (intervalo.toleranciaAplicada) {
-                    StatusBadge(texto = "Tolerância aplicada", icone = Icons.Default.CheckCircle, cor = EntradaColor)
+                    StatusBadge(texto = "Tolerância aplicada", icone = Icons.Default.CheckCircle, cor = corConcluido())
                 }
             }
 

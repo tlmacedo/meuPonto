@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardComum.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.corSaida
+import br.com.tlmacedo.meuponto.presentation.theme.corEntrada
+import br.com.tlmacedo.meuponto.presentation.theme.corConcluido
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
@@ -44,9 +47,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
-import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
-import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import br.com.tlmacedo.meuponto.presentation.theme.Warning
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -63,7 +64,7 @@ internal fun StatusTurnoBadge(concluido: Boolean) {
     StatusBadge(
         texto = if (concluido) "Concluído" else "Em andamento",
         icone = if (concluido) Icons.Default.CheckCircle else Icons.Default.Timer,
-        cor = if (concluido) EntradaColor else Warning
+        cor = if (concluido) corConcluido() else Warning
     )
 }
 
@@ -413,19 +414,20 @@ private fun corFundoTimelineSolida(
 internal enum class TipoRegistroTimeline(
     val label: String,
     val icon: ImageVector,
-    val color: Color,
     val backgroundColor: Color
 ) {
     Entrada(
         label = "Entrada",
         icon = Icons.AutoMirrored.Filled.Login,
-        color = EntradaColor,
         backgroundColor = EntradaBg
     ),
     Saida(
         label = "Saída",
         icon = Icons.AutoMirrored.Filled.Logout,
-        color = SaidaColor,
         backgroundColor = SaidaBg
-    )
+    );
+
+    // Getter composable: a cor depende do tema (Escuro 1 usa os tons escuros).
+    val color: Color
+        @Composable get() = if (this == Entrada) corEntrada() else corSaida()
 }
