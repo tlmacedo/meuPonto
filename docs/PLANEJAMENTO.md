@@ -141,3 +141,9 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
   `CONCILIACAO_EXCEDENTE`); reprocessamento somente leitura; simulação de pagamento só em debug (estimativa). Validado no
   aparelho em 2026-12-12 (migrações 77→80, fluxo completo, 360dp com fonte 2.0×, Home com retido). Pendentes: C-44 (regra
   da simulação), C-46/C-48 (backup e migração), C-49 (retrato do retido), C-52 (ícone a 2.0×).
+- **Paleta "Escuro 1" (#171; Desktop de chamados #7, 2026-12-13):** fundo #15171C, texto Pergaminho #E6DCC8, destaque
+  Verde Lanterna #3BE38B e verde-água #78C8C4 para concluído/saldo, em 60/30/10 (verde só no botão principal, controles e
+  foco; `acentoSecundario()` no app, `AppColors.Accent` no Desktop). No app vale para Escuro e Escuro Premium (padrão do
+  onboarding no modo escuro); no Desktop, Escuro e AMOLED. Claro, Darkula, Amoled do app e Meu Ponto do Desktop não
+  mudam; o Painel de Embarque segue o tema escolhido. Validado no aparelho e no Desktop em 2026-12-13; vai na 1.2.40.
+  Pendentes: C-53 (blocos de turno a 2.0×), widget com as cores antigas e `DESIGN.md` com os tokens escuros antigos.
