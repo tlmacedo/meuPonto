@@ -16,7 +16,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -90,7 +91,11 @@ private fun EventoExtratoCampos(
     ocupado: Boolean,
     onAction: (ConciliacaoAction) -> Unit
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    // Item dentro do cartão tonal da seção: fundo de superfície (sem borda) para se destacar do fundo da seção.
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -181,7 +186,11 @@ private fun DecisaoCampos(
     ocupado: Boolean,
     onAction: (ConciliacaoAction) -> Unit
 ) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    // Item dentro do cartão tonal da seção: fundo de superfície (sem borda) para se destacar do fundo da seção.
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
