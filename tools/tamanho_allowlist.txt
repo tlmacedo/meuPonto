@@ -4,8 +4,6 @@ components/FotoPontoModal.kt:531
 components/IntervaloCardBlocos.kt:696
 components/IntervaloCardTimeline.kt:852
 components/LocationPickerDialog.kt:522
-components/PontoItem.kt:764
-components/ProximoPontoCard.kt:553
 components/RegistrarPontoModal.kt:955
 components/TimePickerDialog.kt:754
 components/input/TimeCompactField.kt:636
@@ -32,7 +30,7 @@ screen/settings/backup/BackupViewModel.kt:1278
 screen/settings/backup/importacao/ImportarPontoFacilScreen.kt:2276
 screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:547
 screen/settings/comprovantes/ComprovantesScreen.kt:604
-screen/settings/design/AparenciaScreen.kt:808
+screen/settings/design/AparenciaScreen.kt:730
 screen/settings/design/NotificacoesScreen.kt:920
 screen/settings/empregos/EmpregoSettingsDetailScreen.kt:705
 screen/settings/empregos/GerenciarEmpregosScreen.kt:723
