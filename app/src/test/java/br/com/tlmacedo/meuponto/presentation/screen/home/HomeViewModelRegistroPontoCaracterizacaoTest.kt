@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.FonteLocalizacao
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ConflitoIntervalo
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import android.net.Uri
@@ -61,6 +62,37 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
     private fun abrirModal() {
         fixture.iniciar()
         fixture.agir(HomeAction.AbrirRegistrarPontoModal(oito))
+    }
+
+    private fun recusarPorIntervalo() {
+        val existente = Ponto(id = 1, empregoId = 5, dataHora = oito.minusMinutes(3), horaConsiderada = oito.toLocalTime())
+        coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
+                RegistrarPontoUseCase.Resultado.IntervaloMinimo(ConflitoIntervalo(existente, "Entrada", 3))
+    }
+
+    @Test
+    fun `ponto perto de outro mantem o modal aberto com o aviso`() {
+        abrirModal()
+        recusarPorIntervalo()
+
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+
+        val modal = fixture.estado.registrarPontoModal!!
+        val aviso = modal.aviso as AvisoRegistro.IntervaloMinimo
+        assertEquals(3L, aviso.conflito.minutos)
+        assertEquals(oito, aviso.tentativa)
+        assertFalse(modal.isSaving)
+    }
+
+    @Test
+    fun `fechar o aviso mantem o modal`() {
+        abrirModal()
+        recusarPorIntervalo()
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+
+        fixture.agir(HomeAction.FecharAvisoRegistro)
+
+        assertNull(fixture.estado.registrarPontoModal!!.aviso)
     }
 
     @Test

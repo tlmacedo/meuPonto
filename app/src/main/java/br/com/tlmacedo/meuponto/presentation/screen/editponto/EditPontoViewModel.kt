@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/editponto/EditPontoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -253,6 +255,28 @@ class EditPontoViewModel @Inject constructor(
                     nsr = state.nsr.trim().ifBlank { null },
                     fotoComprovantePath = if (state.fotoRemovida) null else state.fotoRelativePath
                 )
+
+                // C-61: só confere quando data, hora ou emprego mudam; o próprio ponto não conta.
+                val mudouHorarioOuEmprego = pontoAtualizado.empregoId != pontoOriginal.empregoId ||
+                        pontoAtualizado.dataHora != pontoOriginal.dataHora.truncatedTo(ChronoUnit.MINUTES)
+                if (mudouHorarioOuEmprego) {
+                    val conflito = IntervaloMinimoPontosRegra.buscarConflito(
+                        pontoRepository, pontoAtualizado.empregoId, pontoAtualizado.dataHora,
+                        ignorarPontoId = pontoOriginal.id
+                    )
+                    if (conflito != null) {
+                        val existente = conflito.ponto.dataHora
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                erro = "Já existe ${conflito.descricao} às ${existente.format(DateFormatters.HORA)} " +
+                                        "em ${existente.format(DateFormatters.DATA)}. São necessários pelo " +
+                                        "menos 5 minutos entre dois pontos."
+                            )
+                        }
+                        return@launch
+                    }
+                }
 
                 pontoRepository.atualizar(pontoAtualizado)
 

@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -43,6 +44,7 @@ class RegistrarPontoUseCase @Inject constructor(
         data object SemEmpregoAtivo : Resultado()
         data class HorarioInvalido(val motivo: String) : Resultado()
         data class LimiteAtingido(val limite: Int) : Resultado()
+        data class IntervaloMinimo(val conflito: ConflitoIntervalo) : Resultado()
         data class Validacao(val erros: List<String>) : Resultado()
         data class NsrObrigatorio(val tipoNsr: br.com.tlmacedo.meuponto.domain.model.TipoNsr) :
             Resultado()
@@ -67,7 +69,10 @@ class RegistrarPontoUseCase @Inject constructor(
         val origemRegistro: OrigemRegistro = OrigemRegistro.MANUAL
     )
 
-    suspend operator fun invoke(parametros: Parametros = Parametros()): Resultado {
+    suspend operator fun invoke(parametros: Parametros = Parametros()): Resultado =
+        IntervaloMinimoPontosRegra.gravacao.withLock { registrar(parametros) }
+
+    private suspend fun registrar(parametros: Parametros): Resultado {
         return try {
             val empregoId = parametros.empregoId
                 ?: preferenciasRepository.obterEmpregoAtivoId()
@@ -110,6 +115,15 @@ class RegistrarPontoUseCase @Inject constructor(
             // 5. Verifica limite de pontos
             if (pontosNoDia.size >= PontoConstants.MAX_PONTOS) {
                 return Resultado.LimiteAtingido(PontoConstants.MAX_PONTOS)
+            }
+
+            // 5.1 C-61: nada a menos de 5 minutos de um ponto já gravado (inclui duplicado).
+            IntervaloMinimoPontosRegra.buscarConflito(pontoRepository, empregoId, dataHora)?.let {
+                Timber.i(
+                    "evento=registro_recusado_intervalo_minimo empregoId=%d pretendido=%s conflito=%s",
+                    empregoId, dataHora, it.ponto.dataHora
+                )
+                return Resultado.IntervaloMinimo(it)
             }
 
             // 6. Determina o índice correto baseado na ordem cronológica (mesmo se inserido fora de ordem)

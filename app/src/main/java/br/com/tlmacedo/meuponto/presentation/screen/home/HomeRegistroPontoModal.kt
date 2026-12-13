@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeRegistroPontoModal.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.presentation.components.diaMes
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
@@ -166,6 +167,17 @@ internal class HomeRegistroPontoModal(
                     dataAutoFilled = false
                 )
             )
+        }
+    }
+
+    /** " em 09/12" quando o ponto entra em um dia que não é hoje (com o ano, se for outro). */
+    private fun emQualDia(data: LocalDate): String =
+        if (data == LocalDate.now()) "" else " em ${diaMes(data, LocalDate.now())}"
+
+    /** Libera o botão do modal quando o registro é recusado. */
+    private fun pararSalvamento() {
+        _uiState.update { state ->
+            state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
         }
     }
 
@@ -384,7 +396,7 @@ internal class HomeRegistroPontoModal(
                     }
                     val tipoDescricao = _uiState.value.proximoTipo.descricao
                     _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada$sufixoDia")
+                        HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia)}")
                     )
 
                     AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)
@@ -407,58 +419,48 @@ internal class HomeRegistroPontoModal(
                 }
 
                 is RegistrarPontoUseCase.Resultado.LocalizacaoObrigatoria -> {
-                    _uiState.update { state ->
-                        state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
-                    }
+                    pararSalvamento()
                     _uiEvent.emit(HomeUiEvent.MostrarErro("A localização é obrigatória para este registro. Verifique as permissões de GPS."))
                 }
 
                 is RegistrarPontoUseCase.Resultado.NsrObrigatorio -> {
-                    _uiState.update { state ->
-                        state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
-                    }
+                    pararSalvamento()
                     _uiEvent.emit(HomeUiEvent.MostrarErro("O NSR é obrigatório para este registro."))
                 }
 
                 is RegistrarPontoUseCase.Resultado.HorarioInvalido -> {
-                    _uiState.update { state ->
-                        state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
-                    }
+                    pararSalvamento()
                     _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.motivo))
                 }
 
                 is RegistrarPontoUseCase.Resultado.LimiteAtingido -> {
-                    _uiState.update { state ->
-                        state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
-                    }
+                    pararSalvamento()
                     _uiEvent.emit(HomeUiEvent.MostrarErro("Limite de registros diários atingido."))
                 }
 
+                is RegistrarPontoUseCase.Resultado.IntervaloMinimo -> {
+                    pararSalvamento()
+                    val aviso = AvisoRegistro.IntervaloMinimo(resultado.conflito, modalState.dataHora)
+                    _uiState.update { it.copy(registrarPontoModal = it.registrarPontoModal?.copy(aviso = aviso)) }
+                }
+
                 is RegistrarPontoUseCase.Resultado.VersaoNaoEncontrada -> {
-                    _uiState.update { state ->
-                        state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
-                    }
+                    pararSalvamento()
                     _uiEvent.emit(HomeUiEvent.MostrarErro("Configuração de jornada não encontrada."))
                 }
 
                 is RegistrarPontoUseCase.Resultado.Validacao -> {
-                    _uiState.update { state ->
-                        state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
-                    }
+                    pararSalvamento()
                     _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.erros.joinToString("\n")))
                 }
 
                 is RegistrarPontoUseCase.Resultado.Erro -> {
-                    _uiState.update { state ->
-                        state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
-                    }
+                    pararSalvamento()
                     _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.mensagem))
                 }
 
                 else -> {
-                    _uiState.update { state ->
-                        state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
-                    }
+                    pararSalvamento()
                     _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao registrar ponto."))
                 }
             }

@@ -49,6 +49,47 @@ class HomeViewModelModaisPontoCaracterizacaoTest {
         fixture.iniciar()
     }
 
+    private fun vizinhoAs(hora: LocalTime) {
+        val vizinho = ponto.copy(id = 8, dataHora = LocalDateTime.of(hoje, hora), horaConsiderada = hora)
+        coEvery { fixture.pontoRepository.buscarPorEmpregoEPeriodo(5, any(), any()) } returns listOf(ponto, vizinho)
+    }
+
+    @Test
+    fun `mudar a hora para perto de outro ponto nao salva e mostra o aviso`() {
+        iniciarComPontoDoDia()
+        vizinhoAs(LocalTime.of(12, 0))
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        fixture.agir(HomeAction.SalvarEdicaoModal(7, LocalTime.of(11, 57), null, MotivoEdicao.ERRO_HORARIO, null))
+
+        coVerify(exactly = 0) { fixture.pontoRepository.atualizar(any()) }
+        val modal = fixture.estado.edicaoModal!!
+        assertTrue(modal.aviso is AvisoRegistro.IntervaloMinimo)
+        assertFalse(modal.isSaving)
+    }
+
+    @Test
+    fun `ajustar poucos minutos o proprio ponto salva`() {
+        iniciarComPontoDoDia()
+        coEvery { fixture.pontoRepository.buscarPorEmpregoEPeriodo(any(), any(), any()) } returns listOf(ponto)
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        fixture.agir(HomeAction.SalvarEdicaoModal(7, LocalTime.of(8, 2), null, MotivoEdicao.ERRO_HORARIO, null))
+
+        coVerify(exactly = 1) { fixture.pontoRepository.atualizar(any()) }
+    }
+
+    @Test
+    fun `editar so o NSR de um par antigo proximo salva`() {
+        iniciarComPontoDoDia()
+        vizinhoAs(LocalTime.of(8, 2))
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        fixture.agir(HomeAction.SalvarEdicaoModal(7, LocalTime.of(8, 0), "55", MotivoEdicao.ERRO_HORARIO, null))
+
+        coVerify(exactly = 1) { fixture.pontoRepository.atualizar(any()) }
+    }
+
     @Test
     fun `abrir edicao resolve o caminho absoluto da foto a partir do diretorio de comprovantes`() {
         iniciarComPontoDoDia()

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.worker
 
+import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -8,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
 import com.google.android.gms.location.Geofence
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -45,14 +47,26 @@ class GeofenceWorker @AssistedInject constructor(
                 "Registro automático: Saída detectada via Geofencing"
             }
 
-            val ponto = Ponto.criar(
-                empregoId = empregoAtivo.id,
-                dataHora = agora,
-                observacao = observacao
-            )
+            // C-61: a cerca pode disparar de novo em seguida; não grava perto de outro ponto.
+            // Devolve sucesso de propósito: repetir o worker só repetiria a recusa.
+            IntervaloMinimoPontosRegra.gravacao.withLock {
+                IntervaloMinimoPontosRegra.buscarConflito(pontoRepository, empregoAtivo.id, agora)?.let {
+                    Timber.w(
+                        "evento=geofence_recusado_intervalo_minimo pretendido=%s conflito=%s",
+                        agora, it.ponto.dataHora
+                    )
+                    return Result.success()
+                }
 
-            // 3. Salva no banco de dados
-            pontoRepository.inserir(ponto)
+                // 3. Salva no banco de dados
+                pontoRepository.inserir(
+                    Ponto.criar(
+                        empregoId = empregoAtivo.id,
+                        dataHora = agora,
+                        observacao = observacao
+                    )
+                )
+            }
 
             Timber.i("Ponto registrado automaticamente via Geofencing: ${agora}")
             Result.success()

@@ -52,6 +52,7 @@ class RegistrarPontoSemUiUseCase @Inject constructor(
         LOCALIZACAO_OBRIGATORIA_INDISPONIVEL,
         INCONSISTENCIA_REAL_EXIGE_JUSTIFICATIVA,
         REGISTRO_RAPIDO_NAO_HABILITADO,
+        INTERVALO_MINIMO,
         RESULTADO_INESPERADO
     }
 
@@ -126,6 +127,9 @@ class RegistrarPontoSemUiUseCase @Inject constructor(
         return when (val resultado = registrarPontoUseCase(parametros)) {
             is RegistrarPontoUseCase.Resultado.Sucesso ->
                 Resultado.Sucesso(resultado.ponto, resultado.mensagem)
+
+            is RegistrarPontoUseCase.Resultado.IntervaloMinimo ->
+                Resultado.PrecisaAbrirApp(Motivo.INTERVALO_MINIMO)
 
             else -> {
                 Timber.w(

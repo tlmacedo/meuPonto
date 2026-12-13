@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.presentation.components.AvisoRegistroDialog
 import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
@@ -121,6 +122,37 @@ internal fun HomeDialogs(
                 )
             },
             onDismiss = { onAction(HomeAction.FecharEdicaoModal) }
+        )
+    }
+
+    // Aviso de trava por cima do modal de registro ou de edição.
+    (uiState.registrarPontoModal?.aviso ?: uiState.edicaoModal?.aviso)?.let { aviso ->
+        val noRegistro = uiState.registrarPontoModal != null
+        AvisoRegistroDialog(
+            aviso = aviso,
+            onPrincipal = {
+                when (aviso) {
+                    is AvisoRegistro.IntervaloMinimo -> {
+                        onAction(HomeAction.FecharAvisoRegistro)
+                        if (noRegistro) onAction(HomeAction.AbrirTimePickerRegistroModal)
+                    }
+                    is AvisoRegistro.DataDivergente, is AvisoRegistro.DatasNoLote ->
+                        onAction(HomeAction.ConfirmarDataComprovante)
+                    is AvisoRegistro.DiaSeguinte -> onAction(HomeAction.ConfirmarSaidaDiaSeguinte)
+                    is AvisoRegistro.DataFutura -> onAction(HomeAction.FecharAvisoRegistro)
+                }
+            },
+            onSecundario = { onAction(HomeAction.ConfirmarDataComprovante) },
+            onCancelar = {
+                onAction(
+                    when {
+                        aviso is AvisoRegistro.DataFutura -> HomeAction.FecharAvisoRegistro
+                        aviso !is AvisoRegistro.IntervaloMinimo -> HomeAction.CancelarDataComprovante
+                        noRegistro -> HomeAction.FecharRegistrarPontoModal
+                        else -> HomeAction.FecharEdicaoModal
+                    }
+                )
+            }
         )
     }
 

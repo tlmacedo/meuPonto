@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
+import org.junit.Assert.assertEquals
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
@@ -92,6 +96,34 @@ class RegistrarPontoUseCaseTest {
                 horaConsiderada = LocalTime.of(8, 0)
             )
         }
+    }
+
+    @Test
+    fun `ponto a menos de cinco minutos de outro nao e gravado`() = runTest {
+        coEvery {
+            pontoRepository.buscarPorEmpregoEPeriodo(empregoId, data.minusDays(1), data.plusDays(1))
+        } returns listOf(ponto("13:00"))
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(empregoId = empregoId, dataHora = data.atTime(13, 3))
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.IntervaloMinimo)
+        coVerify(exactly = 0) { pontoRepository.inserir(any()) }
+    }
+
+    @Test
+    fun `ponto a cinco minutos de outro e gravado`() = runTest {
+        coEvery {
+            pontoRepository.buscarPorEmpregoEPeriodo(empregoId, data.minusDays(1), data.plusDays(1))
+        } returns listOf(ponto("13:00"))
+
+        val resultado = useCase(
+            RegistrarPontoUseCase.Parametros(empregoId = empregoId, dataHora = data.atTime(13, 5))
+        )
+
+        assertTrue(resultado is RegistrarPontoUseCase.Resultado.Sucesso)
+        coVerify(exactly = 1) { pontoRepository.inserir(any()) }
     }
 
     @Test
@@ -591,4 +623,25 @@ class RegistrarPontoUseCaseTest {
             horaConsiderada = localTime
         )
     }
+
+    @Test
+    fun `dois registros ao mesmo tempo gravam um ponto so`() = runTest {
+        val gravados = mutableListOf<Ponto>()
+        coEvery { pontoRepository.buscarPorEmpregoEPeriodo(any(), any(), any()) } coAnswers {
+            val lidos = gravados.toList()
+            delay(10)
+            lidos
+        }
+        coEvery { pontoRepository.inserir(any()) } coAnswers {
+            gravados.add(firstArg<Ponto>().copy(id = 99L))
+            99L
+        }
+        val parametros = RegistrarPontoUseCase.Parametros(empregoId = empregoId, dataHora = data.atTime(8, 0))
+
+        val resultados = listOf(async { useCase(parametros) }, async { useCase(parametros) }).awaitAll()
+
+        assertEquals(1, gravados.size)
+        assertEquals(1, resultados.count { it is RegistrarPontoUseCase.Resultado.IntervaloMinimo })
+    }
 }
+

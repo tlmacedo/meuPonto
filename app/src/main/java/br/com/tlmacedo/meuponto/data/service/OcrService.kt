@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/service/OcrService.kt
 package br.com.tlmacedo.meuponto.data.service
 
+import br.com.tlmacedo.meuponto.domain.usecase.ocr.extrairDataComprovante
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -43,10 +44,10 @@ import javax.inject.Singleton
 
 /*
  * REGRA DO OCR:
- * O OCR deve preencher somente Hora e NSR.
+ * O OCR preenche Hora e NSR e devolve a data lida (C-60).
  * Não deve validar comprovante como bloqueio.
  * Não deve bloquear por NSR duplicado.
- * Não deve extrair, retornar ou alterar a data do ponto.
+ * Não altera a data do ponto sozinho: quando a data lida difere do dia da tela, a tela pergunta.
  */
 
 class OcrService @Inject constructor(
@@ -178,7 +179,7 @@ class OcrService @Inject constructor(
 
                 // 7) Extração de campos principais
                 val nsr = extrairNsr(fullText)
-                val data = extrairData(fullText)
+                val data = extrairDataComprovante(fullText, LocalDate.now())
                 val hora = extrairHoraMelhorada(fullText, horariosHabituais)
                 val nome = extrairNomeTrabalhador(fullText)
                 val pis = extrairPis(fullText)
@@ -219,7 +220,7 @@ class OcrService @Inject constructor(
                     resultados.add(
                         PontoOcrResult(
                             nsr = nsr,
-                            data = null,
+                            data = data,
                             hora = hora,
                             nomeTrabalhador = nome,
                             pis = pis,
@@ -373,36 +374,6 @@ class OcrService @Inject constructor(
                 val valor = rawDigitos.toLongOrNull() ?: continue
                 if (valor <= 0L || valor > 999_999_999L) continue
                 return valor.toString()
-            }
-        }
-        return null
-    }
-
-    private fun extrairData(text: String): LocalDate? {
-        val hoje = LocalDate.now()
-        val limitePassado = hoje.minusYears(5)
-
-        val patterns = listOf(
-            Pattern.compile("\\b(\\d{2}/\\d{2}/\\d{4})\\b"),
-            Pattern.compile("\\b(\\d{2}-\\d{2}-\\d{4})\\b"),
-            Pattern.compile("\\b(\\d{2}/\\d{2}/\\d{2})\\b")
-        )
-        val formatters = listOf(
-            DateFormatters.DATA,
-            DateTimeFormatter.ofPattern("dd-MM-yyyy"),
-            DateFormatters.DATA_CURTA_ANO_2D
-        )
-
-        for (i in patterns.indices) {
-            val matcher = patterns[i].matcher(text)
-            while (matcher.find()) {
-                val dateStr = matcher.group(1) ?: continue
-                try {
-                    val data = LocalDate.parse(dateStr, formatters[i])
-                    // rejeita datas futuras ou muito antigas (>5 anos)
-                    if (!data.isAfter(hoje) && !data.isBefore(limitePassado)) return data
-                } catch (_: Exception) {
-                }
             }
         }
         return null

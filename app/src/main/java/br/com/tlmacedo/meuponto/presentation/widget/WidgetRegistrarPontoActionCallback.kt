@@ -11,6 +11,7 @@ import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.MENSAGEM_INTERVALO_MINIMO
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoSemUiUseCase
 import br.com.tlmacedo.meuponto.presentation.MainActivity
 import dagger.hilt.EntryPoint
@@ -80,7 +81,14 @@ class WidgetRegistrarPontoActionCallback : ActionCallback {
                     "evento=widget_registro_ponto_fallback_app motivo=%s",
                     resultado.motivo
                 )
-                abrirAppParaRegistro(context)
+                if (resultado.motivo == RegistrarPontoSemUiUseCase.Motivo.INTERVALO_MINIMO) {
+                    // Toque repetido: informa e não abre o modal, que só repetiria a recusa.
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, MENSAGEM_INTERVALO_MINIMO, Toast.LENGTH_LONG).show()
+                    }
+                } else {
+                    abrirAppParaRegistro(context)
+                }
             }
 
             is RegistrarPontoSemUiUseCase.Resultado.PrecisaConfirmarRegistroRapido -> {

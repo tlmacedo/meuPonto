@@ -96,6 +96,9 @@ class WearSyncListenerService : WearableListenerService() {
             RegistrarPontoSemUiUseCase.Motivo.REGISTRO_RAPIDO_NAO_HABILITADO ->
                 "NSR ou foto do comprovante são obrigatórios: complete pelo celular"
 
+            RegistrarPontoSemUiUseCase.Motivo.INTERVALO_MINIMO ->
+                "Já existe um ponto a menos de 5 minutos: complete pelo celular"
+
             RegistrarPontoSemUiUseCase.Motivo.RESULTADO_INESPERADO ->
                 "Não foi possível registrar: complete pelo celular"
         }
