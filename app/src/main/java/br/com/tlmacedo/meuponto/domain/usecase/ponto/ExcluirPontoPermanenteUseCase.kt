@@ -63,9 +63,14 @@ class ExcluirPontoPermanenteUseCase @Inject constructor(
             pontoRepository.excluirPermanente(pontoId)
 
             // Os arquivos saem depois do banco: uma falha aqui deixa sobra, nunca ponto sem foto.
-            imageTrashManager.listTrashItems()
-                .filter { it.pontoId == pontoId }
-                .forEach { imageTrashManager.deletePermanently(it.trashFileName) }
+            try {
+                imageTrashManager.listTrashItems()
+                    .filter { it.pontoId == pontoId }
+                    .forEach { imageTrashManager.deletePermanently(it.trashFileName) }
+            } catch (e: Exception) {
+                // O ponto já saiu do banco; a limpeza por idade leva a sobra.
+                Timber.e(e, "Fotos do ponto $pontoId não foram apagadas da lixeira")
+            }
 
             Timber.i("Ponto excluído permanentemente: $pontoId")
             Result.success(Unit)

@@ -215,4 +215,47 @@ class LixeiraIdaEVoltaTest {
 
         assertTrue(db.fotoComprovanteDao().buscarTodasPorEmprego(emprego).isEmpty())
     }
+
+    @Test
+    fun `lixeira ilegivel nao restaura o ponto sem a foto`() = runTest {
+        mandarParaLixeira()
+        // Um arquivo no lugar da pasta faz a listagem falhar.
+        val pasta = File(contexto.filesDir, ".trash")
+        pasta.deleteRecursively()
+        pasta.writeText("x")
+
+        assertTrue(restaurar(alvo).isFailure)
+
+        assertEquals(listOf(alvo), repositorio.listarDeletados().map { it.id })
+        pasta.delete()
+    }
+
+    @Test
+    fun `se o banco falha ao restaurar, a foto volta para a lixeira`() = runTest {
+        mandarParaLixeira()
+        val comFalha = object : br.com.tlmacedo.meuponto.domain.repository.PontoRepository by repositorio {
+            override suspend fun atualizar(ponto: Ponto) = error("banco")
+        }
+        val useCase = RestaurarPontoUseCase(
+            comFalha, mockk(relaxed = true), ImageTrashManager(contexto), Gson(), recalcular
+        )
+
+        assertTrue(useCase(alvo).isFailure)
+
+        assertFalse(arquivo.exists())
+        assertEquals(1, naLixeira.size)
+    }
+
+    @Test
+    fun `falha na auditoria nao transforma a restauracao feita em erro`() = runTest {
+        mandarParaLixeira()
+        val auditoria = mockk<br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository>()
+        io.mockk.coEvery { auditoria.inserir(any()) } throws IllegalStateException("auditoria")
+        val useCase = RestaurarPontoUseCase(
+            repositorio, auditoria, ImageTrashManager(contexto), Gson(), recalcular
+        )
+
+        assertTrue(useCase(alvo).isSuccess)
+        assertTrue(arquivo.exists())
+    }
 }

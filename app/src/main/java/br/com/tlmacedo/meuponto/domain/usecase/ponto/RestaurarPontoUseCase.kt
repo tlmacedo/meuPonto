@@ -69,6 +69,7 @@ class RestaurarPontoUseCase @Inject constructor(
 
             // O ponto guarda o caminho original; na lixeira o arquivo é o desse caminho e desse id.
             // Se ele existe e não volta, o ponto fica na lixeira junto com a foto.
+            var fotoDevolvida: String? = null
             ponto.fotoComprovantePath?.let { caminho ->
                 val naLixeira = imageTrashManager.listTrashItems()
                     .firstOrNull { it.pontoId == ponto.id && it.originalPath == caminho }
@@ -80,6 +81,7 @@ class RestaurarPontoUseCase @Inject constructor(
                         IllegalStateException("não foi possível recuperar a foto do comprovante.")
                     )
                 }
+                fotoDevolvida = caminho
             }
 
             // Restaura o ponto
@@ -89,21 +91,33 @@ class RestaurarPontoUseCase @Inject constructor(
                 atualizadoEm = LocalDateTime.now()
             )
 
-            pontoRepository.atualizar(pontoRestaurado)
+            try {
+                pontoRepository.atualizar(pontoRestaurado)
+            } catch (e: Exception) {
+                // O ponto segue na lixeira: a foto volta para junto dele.
+                fotoDevolvida?.let {
+                    imageTrashManager.moveToTrash(it, ponto.id, "Restauração não concluída")
+                }
+                throw e
+            }
             val recalculo = recalcularPontosDiaUseCase(empregoId = ponto.empregoId, data = ponto.data)
             Timber.d("Recálculo do dia após restaurar o ponto $pontoId: $recalculo")
 
-            // Registra na auditoria
-            val auditLog = AuditLog(
-                entidade = "pontos",
-                entidadeId = pontoId,
-                acao = AcaoAuditoria.RESTORE,
-                motivo = "Ponto restaurado da lixeira",
-                dadosAnteriores = gson.toJson(ponto.toAuditMap()),
-                dadosNovos = gson.toJson(pontoRestaurado.toAuditMap()),
-                criadoEm = LocalDateTime.now()
-            )
-            auditLogRepository.inserir(auditLog)
+            // Falha na auditoria não desfaz nem esconde a restauração já gravada.
+            try {
+                val auditLog = AuditLog(
+                    entidade = "pontos",
+                    entidadeId = pontoId,
+                    acao = AcaoAuditoria.RESTORE,
+                    motivo = "Ponto restaurado da lixeira",
+                    dadosAnteriores = gson.toJson(ponto.toAuditMap()),
+                    dadosNovos = gson.toJson(pontoRestaurado.toAuditMap()),
+                    criadoEm = LocalDateTime.now()
+                )
+                auditLogRepository.inserir(auditLog)
+            } catch (e: Exception) {
+                Timber.e(e, "Ponto $pontoId restaurado sem registro na auditoria")
+            }
 
             Timber.i("Ponto restaurado com sucesso: $pontoId")
             Result.success(pontoRestaurado)

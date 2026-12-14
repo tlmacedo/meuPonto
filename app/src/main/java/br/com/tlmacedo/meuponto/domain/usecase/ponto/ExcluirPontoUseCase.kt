@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager
 import br.com.tlmacedo.meuponto.util.foto.TrashResult
 import com.google.gson.Gson
+import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -66,10 +67,11 @@ class ExcluirPontoUseCase @Inject constructor(
             return Resultado.Validacao(erros)
         }
 
-        val ponto = pontoRepository.buscarPorId(parametros.pontoId)
-            ?: return Resultado.NaoEncontrado(parametros.pontoId)
-
+        // A leitura também fica no try: a tela de edição não captura exceção.
         return try {
+            val ponto = pontoRepository.buscarPorId(parametros.pontoId)
+                ?: return Resultado.NaoEncontrado(parametros.pontoId)
+
             // 1. Auditoria antes de excluir
             val auditLog = AuditLog(
                 entidade = "pontos",
@@ -122,6 +124,8 @@ class ExcluirPontoUseCase @Inject constructor(
                 imagemMovidaParaLixeira = imagemMovidaParaLixeira,
                 trashPath = trashPath
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Erro ao excluir ponto")
             Resultado.Erro("Erro ao excluir ponto: ${e.message}")

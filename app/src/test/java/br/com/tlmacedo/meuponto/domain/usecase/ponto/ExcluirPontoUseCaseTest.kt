@@ -32,4 +32,15 @@ class ExcluirPontoUseCaseTest {
         assertTrue(resultado is ExcluirPontoUseCase.Resultado.Erro)
         coVerify(exactly = 0) { fotos.moveToTrash(any(), any(), any()) }
     }
+
+    @Test
+    fun `falha ao ler o ponto vira erro em vez de derrubar quem chamou`() = runTest {
+        val pontos = mockk<PontoRepository>()
+        coEvery { pontos.buscarPorId(1) } throws IllegalStateException("banco")
+        val useCase = ExcluirPontoUseCase(pontos, mockk(relaxed = true), mockk(relaxed = true), Gson(), mockk(relaxed = true))
+
+        val resultado = useCase(ExcluirPontoUseCase.Parametros(1, "engano"))
+
+        assertTrue(resultado is ExcluirPontoUseCase.Resultado.Erro)
+    }
 }
