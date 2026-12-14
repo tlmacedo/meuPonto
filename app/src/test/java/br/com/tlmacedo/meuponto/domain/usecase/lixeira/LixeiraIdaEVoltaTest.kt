@@ -1,0 +1,171 @@
+package br.com.tlmacedo.meuponto.domain.usecase.lixeira
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
+import br.com.tlmacedo.meuponto.data.local.database.entity.FotoComprovanteEntity
+import br.com.tlmacedo.meuponto.data.repository.PontoRepositoryImpl
+import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.TipoJornadaDia
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoPermanenteUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.RestaurarPontoUseCase
+import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager
+import com.google.gson.Gson
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import java.io.File
+import java.time.Instant
+import java.time.LocalDateTime
+import java.util.concurrent.TimeUnit
+
+/** C-68: excluir manda para a Lixeira; banco e arquivos reais, ida e volta. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
+class LixeiraIdaEVoltaTest {
+
+    private val contexto = ApplicationProvider.getApplicationContext<Context>()
+    private lateinit var db: MeuPontoDatabase
+    private lateinit var repositorio: PontoRepositoryImpl
+    private lateinit var excluir: ExcluirPontoUseCase
+    private lateinit var restaurar: RestaurarPontoUseCase
+    private lateinit var apagarDeVez: ExcluirPontoPermanenteUseCase
+    private lateinit var limpar: LimparPontosExpiradosDaLixeiraUseCase
+    private val recalcular = mockk<br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularPontosDiaUseCase>(relaxed = true)
+
+    private val oito = LocalDateTime.of(2026, 12, 10, 8, 0)
+    private var emprego = 0L
+    private var vivo = 0L
+    private var alvo = 0L
+    private val caminho = "emprego_1/2026/12/alvo.jpg"
+    private val arquivo get() = File(contexto.filesDir, "comprovantes/$caminho")
+
+    @Before
+    fun montar() = runTest {
+        db = Room.inMemoryDatabaseBuilder(contexto, MeuPontoDatabase::class.java)
+            .allowMainThreadQueries().build()
+        repositorio = PontoRepositoryImpl(db.pontoDao(), mockk(relaxed = true))
+        val fotos = ImageTrashManager(contexto)
+        excluir = ExcluirPontoUseCase(repositorio, mockk(relaxed = true), fotos, Gson(), recalcular)
+        restaurar = RestaurarPontoUseCase(repositorio, mockk(relaxed = true), fotos, Gson(), recalcular)
+        apagarDeVez = ExcluirPontoPermanenteUseCase(repositorio, mockk(relaxed = true), fotos, Gson())
+        limpar = LimparPontosExpiradosDaLixeiraUseCase(repositorio, apagarDeVez)
+
+        emprego = db.empregoDao().inserir(EmpregoEntity(nome = "E"))
+        vivo = repositorio.inserir(ponto(oito, "1", null))
+        alvo = repositorio.inserir(ponto(oito.plusHours(4), "2", caminho))
+        arquivo.parentFile!!.mkdirs()
+        arquivo.writeText("comprovante")
+        db.fotoComprovanteDao().inserir(foto(alvo))
+    }
+
+    @After
+    fun fechar() {
+        db.close()
+        File(contexto.filesDir, "comprovantes").deleteRecursively()
+        File(contexto.filesDir, "trash").deleteRecursively()
+    }
+
+    private fun ponto(dataHora: LocalDateTime, nsr: String, foto: String?) = Ponto(
+        empregoId = emprego, dataHora = dataHora, horaConsiderada = dataHora.toLocalTime(),
+        nsr = nsr, fotoComprovantePath = foto
+    )
+
+    private fun foto(pontoId: Long) = FotoComprovanteEntity(
+        pontoId = pontoId, empregoId = emprego, data = oito.toLocalDate(),
+        diaSemana = oito.dayOfWeek, hora = oito.toLocalTime().plusHours(4), indicePontoDia = 2,
+        versaoJornada = 1, tipoJornadaDia = TipoJornadaDia.NORMAL, horasTrabalhadasDiaMinutos = 0,
+        saldoDiaMinutos = 0, saldoBancoHorasMinutos = 0, fotoPath = caminho,
+        fotoTimestamp = Instant.now(), fotoOrigem = FotoOrigem.GALERIA, fotoTamanhoBytes = 11,
+        fotoHashSha256 = "hash"
+    )
+
+    private suspend fun mandarParaLixeira() {
+        val resultado = excluir(ExcluirPontoUseCase.Parametros(alvo, "engano"))
+        assertTrue(resultado.toString(), resultado is ExcluirPontoUseCase.Resultado.Sucesso)
+    }
+
+    @Test
+    fun `excluir guarda o ponto, move a foto e recalcula o dia`() = runTest {
+        mandarParaLixeira()
+
+        assertEquals(listOf(alvo), repositorio.listarDeletados().map { it.id })
+        assertFalse(arquivo.exists())
+        coVerify { recalcular(empregoId = emprego, data = oito.toLocalDate()) }
+    }
+
+    @Test
+    fun `nenhuma leitura devolve o ponto que esta na lixeira`() = runTest {
+        mandarParaLixeira()
+        val dao = db.pontoDao()
+        val dia = oito.toLocalDate()
+        val ids = listOf(
+            dao.listarTodos().first(), dao.observarTodos().first(), dao.listarPorEmprego(emprego).first(),
+            dao.observarPorEmprego(emprego).first(), dao.listarPorData(dia).first(),
+            dao.buscarPorEmpregoEData(emprego, dia), dao.observarPorEmpregoEData(emprego, dia).first(),
+            dao.listarPorPeriodo(dia, dia).first(), dao.listarPorEmpregoEPeriodo(emprego, dia, dia).first(),
+            dao.buscarPorEmpregoEPeriodo(emprego, dia, dia),
+            dao.observarPorEmpregoEPeriodo(emprego, dia, dia).first()
+        ).map { lista -> lista.map { it.id } }
+
+        assertEquals(List(ids.size) { listOf(vivo) }, ids)
+        assertNull(dao.buscarPorId(alvo))
+        assertNull(dao.observarPorId(alvo).first())
+        assertEquals(1, dao.contarPorEmprego(emprego))
+        assertFalse(dao.existeNsr("2", emprego))
+        assertNull(dao.buscarPorNsr("2", emprego))
+    }
+
+    @Test
+    fun `galeria e comprovante repetido ignoram a foto do ponto excluido`() = runTest {
+        mandarParaLixeira()
+        val dao = db.fotoComprovanteDao()
+        val dia = oito.toLocalDate()
+
+        assertTrue(dao.listarPorEmprego(emprego).first().isEmpty())
+        assertTrue(dao.listarPorEmpregoEData(emprego, dia).first().isEmpty())
+        assertTrue(dao.listarPorEmpregoEPeriodo(emprego, dia, dia).first().isEmpty())
+        assertTrue(dao.buscarPorEmpregoEPeriodo(emprego, dia, dia).isEmpty())
+        assertNull(dao.buscarPorHash("hash"))
+    }
+
+    @Test
+    fun `restaurar devolve o ponto, o arquivo, o caminho e o hash`() = runTest {
+        mandarParaLixeira()
+
+        val resultado = restaurar(alvo)
+
+        assertEquals(caminho, resultado.getOrThrow().fotoComprovantePath)
+        assertEquals("comprovante", arquivo.readText())
+        assertEquals(caminho, repositorio.buscarPorId(alvo)?.fotoComprovantePath)
+        assertNotNull(db.fotoComprovanteDao().buscarPorHash("hash"))
+    }
+
+    @Test
+    fun `limpeza apaga o que passou de 30 dias e mantem o resto`() = runTest {
+        mandarParaLixeira()
+        val agora = System.currentTimeMillis()
+
+        assertEquals(0, limpar(agora + TimeUnit.DAYS.toMillis(29)))
+        assertEquals(1, limpar(agora + TimeUnit.DAYS.toMillis(31)))
+
+        assertTrue(repositorio.listarDeletados().isEmpty())
+        assertTrue(File(contexto.filesDir, "trash").walk().none { it.isFile })
+    }
+}

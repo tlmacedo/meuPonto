@@ -49,9 +49,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerField
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
@@ -380,32 +380,15 @@ fun EditPontoScreen(
     // ========================================================================
     // DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO
     // ========================================================================
-    if (mostrarConfirmacaoExclusao) {
-        ThemedAlertDialog(
-            onDismissRequest = { mostrarConfirmacaoExclusao = false },
-            title = {
-                Text(stringResource(R.string.editar_ponto_confirmar_exclusao))
-            },
-            text = {
-                Text(stringResource(R.string.editar_ponto_confirmar_exclusao_descricao))
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        mostrarConfirmacaoExclusao = false
-                        viewModel.onAction(EditPontoAction.Excluir)
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error
-                    )
-                ) {
-                    Text(stringResource(R.string.btn_excluir))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { mostrarConfirmacaoExclusao = false }) {
-                    Text(stringResource(R.string.btn_cancelar))
-                }
+    val pontoParaExcluir = uiState.ponto
+    if (mostrarConfirmacaoExclusao && pontoParaExcluir != null) {
+        ExclusaoModal(
+            ponto = pontoParaExcluir,
+            tipoDescricao = uiState.tipoDescricao,
+            onDismiss = { mostrarConfirmacaoExclusao = false },
+            onConfirmar = { motivo ->
+                mostrarConfirmacaoExclusao = false
+                viewModel.onAction(EditPontoAction.Excluir(motivo))
             }
         )
     }

@@ -20,7 +20,7 @@ class RestaurarPontoUseCaseTest {
     private val pontos = mockk<PontoRepository>(relaxUnitFun = true)
     private val auditoria = mockk<AuditLogRepository>(relaxed = true)
     private val lixeiraDeFotos = mockk<ImageTrashManager>(relaxed = true)
-    private val useCase = RestaurarPontoUseCase(pontos, auditoria, lixeiraDeFotos, Gson())
+    private val useCase = RestaurarPontoUseCase(pontos, auditoria, lixeiraDeFotos, Gson(), mockk(relaxed = true))
 
     /** Pontos vivos, como o repositório devolveria (sem os excluídos). */
     private val vivos = mutableListOf<Ponto>()

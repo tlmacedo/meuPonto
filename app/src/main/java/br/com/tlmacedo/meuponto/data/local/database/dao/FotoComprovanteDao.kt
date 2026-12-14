@@ -62,10 +62,10 @@ interface FotoComprovanteDao {
     @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId ORDER BY data ASC, hora ASC")
     suspend fun buscarTodasPorEmprego(empregoId: Long): List<FotoComprovanteEntity>
 
-    @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId ORDER BY data DESC, hora DESC")
+    @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId AND EXISTS (SELECT 1 FROM pontos p WHERE p.id = pontoId AND p.is_deleted = 0) ORDER BY data DESC, hora DESC")
     fun listarPorEmprego(empregoId: Long): Flow<List<FotoComprovanteEntity>>
 
-    @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId AND data = :data ORDER BY hora ASC")
+    @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId AND data = :data AND EXISTS (SELECT 1 FROM pontos p WHERE p.id = pontoId AND p.is_deleted = 0) ORDER BY hora ASC")
     fun listarPorEmpregoEData(empregoId: Long, data: LocalDate): Flow<List<FotoComprovanteEntity>>
 
     @Query(
@@ -73,6 +73,7 @@ interface FotoComprovanteDao {
         SELECT * FROM fotos_comprovante
         WHERE empregoId = :empregoId
         AND data BETWEEN :dataInicio AND :dataFim
+        AND EXISTS (SELECT 1 FROM pontos p WHERE p.id = pontoId AND p.is_deleted = 0)
         ORDER BY data ASC, hora ASC
     """
     )
@@ -87,6 +88,7 @@ interface FotoComprovanteDao {
         SELECT * FROM fotos_comprovante
         WHERE empregoId = :empregoId
         AND data BETWEEN :dataInicio AND :dataFim
+        AND EXISTS (SELECT 1 FROM pontos p WHERE p.id = pontoId AND p.is_deleted = 0)
         ORDER BY data ASC, hora ASC
     """
     )
@@ -146,7 +148,7 @@ interface FotoComprovanteDao {
     @Query("SELECT fotoPath FROM fotos_comprovante WHERE empregoId = :empregoId")
     suspend fun listarPathsPorEmprego(empregoId: Long): List<String>
 
-    @Query("SELECT * FROM fotos_comprovante WHERE fotoHashSha256 = :hash")
+    @Query("SELECT * FROM fotos_comprovante WHERE fotoHashSha256 = :hash AND EXISTS (SELECT 1 FROM pontos p WHERE p.id = pontoId AND p.is_deleted = 0)")
     suspend fun buscarPorHash(hash: String): FotoComprovanteEntity?
 
     // ════════════════════════════════════════════════════════════════════════

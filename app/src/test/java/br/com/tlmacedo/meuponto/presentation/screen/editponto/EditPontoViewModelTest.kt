@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.editponto
 import io.mockk.coVerify
 import org.junit.Assert.assertTrue
 import android.content.Context
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.data.service.OcrService
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -41,6 +42,7 @@ class EditPontoViewModelTest {
     private val imageStorage = mockk<ComprovanteImageStorage>(relaxed = true)
     private val ocrService = mockk<OcrService>(relaxed = true)
     private val context = mockk<Context>(relaxed = true)
+    private val excluirPontoUseCase = mockk<ExcluirPontoUseCase>()
 
     private val empregoFake = Emprego(
         id = 1L,
@@ -64,7 +66,8 @@ class EditPontoViewModelTest {
             marcadorRepository = marcadorRepository,
             imageStorage = imageStorage,
             ocrService = ocrService,
-            context = context
+            context = context,
+            excluirPontoUseCase = excluirPontoUseCase
         )
 
     @Before
@@ -207,5 +210,19 @@ class EditPontoViewModelTest {
         assertNotNull(vm.uiState.value.erro)
         vm.onAction(EditPontoAction.LimparErro)
         assertNull(vm.uiState.value.erro)
+    }
+
+    @Test
+    fun `excluir manda para a lixeira com o motivo informado`() = runTest {
+        coEvery { excluirPontoUseCase(any<ExcluirPontoUseCase.Parametros>()) } returns
+            ExcluirPontoUseCase.Resultado.Sucesso(1)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.onAction(EditPontoAction.Excluir("engano"))
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { excluirPontoUseCase(ExcluirPontoUseCase.Parametros(1, "engano")) }
+        coVerify(exactly = 0) { pontoRepository.excluir(any()) }
+        assertTrue(viewModel.uiState.value.isSalvo)
     }
 }

@@ -38,15 +38,10 @@ class ExcluirPontoPermanenteUseCase @Inject constructor(
             val ponto = pontoRepository.buscarPorIdIncluindoDeletados(pontoId)
                 ?: return Result.failure(IllegalArgumentException("Ponto não encontrado: $pontoId"))
 
-            // Remove a foto permanentemente da lixeira
-            ponto.fotoComprovantePath?.let { fotoPath ->
-                val removida = imageTrashManager.deletePermanently(fotoPath)
-                if (removida) {
-                    Timber.d("Foto removida permanentemente: $fotoPath")
-                } else {
-                    Timber.w("Foto não encontrada na lixeira")
-                }
-            }
+            // Remove da lixeira todas as fotos deste ponto (a atual e as substituídas em edições)
+            imageTrashManager.listTrashItems()
+                .filter { it.pontoId == pontoId }
+                .forEach { imageTrashManager.deletePermanently(it.trashFileName) }
 
             // Registra na auditoria ANTES de excluir (para manter os dados)
             val auditLog = AuditLog(

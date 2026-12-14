@@ -37,7 +37,8 @@ class RestaurarPontoUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val auditLogRepository: AuditLogRepository,
     private val imageTrashManager: ImageTrashManager,
-    private val gson: Gson
+    private val gson: Gson,
+    private val recalcularPontosDiaUseCase: RecalcularPontosDiaUseCase
 ) {
     /**
      * Restaura um ponto específico.
@@ -66,29 +67,12 @@ class RestaurarPontoUseCase @Inject constructor(
                 pontoRepository, ponto.empregoId, ponto.dataHora, ponto.id
             )?.let { return Result.failure(RestauracaoEmConflito(it)) }
 
-            // Restaura a foto da lixeira, se existir
-            var fotoRestauradaPath: String? = ponto.fotoComprovantePath
-            ponto.fotoComprovantePath?.let { fotoPath ->
-                when (val resultado = imageTrashManager.restoreFromTrash(fotoPath)) {
-                    is RestoreResult.Success -> {
-                        Timber.d("Foto restaurada da lixeira: ${resultado.originalPath}")
-                        fotoRestauradaPath = resultado.originalPath
-                    }
-
-                    is RestoreResult.FileNotFound -> {
-                        Timber.w("Foto não encontrada na lixeira")
-                        fotoRestauradaPath = null // Foto perdida
-                    }
-
-                    is RestoreResult.InvalidMetadata -> {
-                        Timber.w("Metadados inválidos para foto")
-                        fotoRestauradaPath = null
-                    }
-
-                    is RestoreResult.Error -> {
-                        Timber.w("Erro ao restaurar foto")
-                        // Mantém o path original, pode ser que a foto ainda exista
-                    }
+            // O ponto guarda o caminho original; na lixeira o arquivo é achado pelo id do ponto.
+            ponto.fotoComprovantePath?.let {
+                val naLixeira = imageTrashManager.findByPontoId(ponto.id) ?: return@let
+                val resultado = imageTrashManager.restoreFromTrash(naLixeira.trashFileName)
+                if (resultado !is RestoreResult.Success) {
+                    Timber.w("Foto do ponto ${ponto.id} não voltou da lixeira: $resultado")
                 }
             }
 
@@ -96,11 +80,12 @@ class RestaurarPontoUseCase @Inject constructor(
             val pontoRestaurado = ponto.copy(
                 isDeleted = false,
                 deletedAt = null,
-                fotoComprovantePath = fotoRestauradaPath,
                 atualizadoEm = LocalDateTime.now()
             )
 
             pontoRepository.atualizar(pontoRestaurado)
+            val recalculo = recalcularPontosDiaUseCase(empregoId = ponto.empregoId, data = ponto.data)
+            Timber.d("Recálculo do dia após restaurar o ponto $pontoId: $recalculo")
 
             // Registra na auditoria
             val auditLog = AuditLog(

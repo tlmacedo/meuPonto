@@ -45,6 +45,7 @@ import java.time.LocalTime
 data class EditPontoUiState(
     val isLoading: Boolean = false,
     val ponto: Ponto? = null,
+    val tipoDescricao: String = "Entrada",
     val empregos: List<Emprego> = emptyList(),
     val marcadores: List<Marcador> = emptyList(),
     val empregoSelecionado: Emprego? = null,

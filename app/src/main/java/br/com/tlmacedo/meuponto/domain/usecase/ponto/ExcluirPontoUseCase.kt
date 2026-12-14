@@ -30,7 +30,8 @@ class ExcluirPontoUseCase @Inject constructor(
     private val pontoRepository: PontoRepository,
     private val auditLogRepository: AuditLogRepository,
     private val imageTrashManager: ImageTrashManager,
-    private val gson: Gson
+    private val gson: Gson,
+    private val recalcularPontosDiaUseCase: RecalcularPontosDiaUseCase
 ) {
     data class Parametros(
         val pontoId: Long,
@@ -68,10 +69,10 @@ class ExcluirPontoUseCase @Inject constructor(
         val ponto = pontoRepository.buscarPorId(parametros.pontoId)
             ?: return Resultado.NaoEncontrado(parametros.pontoId)
 
-        return try {
-            var imagemMovidaParaLixeira = false
-            var trashPath: String? = null
+        var imagemMovidaParaLixeira = false
+        var trashPath: String? = null
 
+        return try {
             // 1. Mover imagem para lixeira (se existir)
             if (ponto.temFotoComprovante && ponto.fotoComprovantePath != null) {
                 val trashResult = imageTrashManager.moveToTrash(
@@ -115,8 +116,11 @@ class ExcluirPontoUseCase @Inject constructor(
             )
             auditLogRepository.inserir(auditLog)
 
-            // 3. Excluir ponto do banco
-            pontoRepository.excluir(ponto)
+            // 3. C-68: o ponto fica no banco, marcado, até ser restaurado ou passar dos 30 dias
+            pontoRepository.softDelete(ponto.id)
+
+            val recalculo = recalcularPontosDiaUseCase(empregoId = ponto.empregoId, data = ponto.data)
+            Timber.d("Recálculo do dia após excluir o ponto ${ponto.id}: $recalculo")
 
             Timber.i("Ponto excluído com sucesso: id=${ponto.id}, imagem na lixeira=$imagemMovidaParaLixeira")
 
@@ -127,6 +131,8 @@ class ExcluirPontoUseCase @Inject constructor(
             )
         } catch (e: Exception) {
             Timber.e(e, "Erro ao excluir ponto")
+            // O ponto continua ativo: a foto volta para o lugar dele.
+            trashPath?.let { imageTrashManager.restoreFromTrash(it) }
             Resultado.Erro("Erro ao excluir ponto: ${e.message}")
         }
     }
