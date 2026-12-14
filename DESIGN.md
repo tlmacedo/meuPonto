@@ -92,11 +92,11 @@ MeuPonto é um app Android nativo (Jetpack Compose + Material 3) para registro d
 - Um único acento de marca (azul no claro, Verde Lanterna no escuro); verde e vermelho só para significado (entrada/saída, saldo positivo/negativo).
 - Tipografia do sistema (Roboto), que escala corretamente com a fonte do Android.
 
-O app tem um só visual. Os antigos visuais opcionais da Home (Painel de Embarque, Extrato Bancário e Carteira de Trabalho) foram removidos em 2026-12-13; do Painel sobra o relógio de plaquinhas no modal de registro e nas boas-vindas (ver a seção **Relógio de plaquinhas**).
+O app tem um só visual. Os antigos visuais opcionais da Home (Painel de Embarque, Extrato Bancário e Carteira de Trabalho) foram removidos em 2026-12-13.
 
 **Key Characteristics:**
 - Um único acento de marca (azul #3059E3 no claro, Verde Lanterna #3BE38B no escuro), nunca decoração por decoração.
-- Tipografia 100% do sistema (Roboto / Material Type Scale): fora do relógio de plaquinhas, nenhuma face customizada, nenhum componente de largura fixa que quebre com fonte grande.
+- Tipografia 100% do sistema (Roboto / Material Type Scale): nenhuma face customizada, nenhum componente de largura fixa que quebre com fonte grande.
 - Verde/vermelho reservados ao significado semântico de entrada/saída e saldo positivo/negativo.
 - Claro e escuro são esquemas de cor completos e testados, não "escuro = inverter cores".
 - Movimento orientado a continuidade: cada animação liga causa e efeito.
@@ -106,7 +106,7 @@ O app tem um só visual. Os antigos visuais opcionais da Home (Painel de Embarqu
 Paleta restrita: base neutra (cinza-azulado no claro; Preto Cadeado e Pergaminho no escuro), um único acento (azul no claro, Verde Lanterna no escuro) e verde/vermelho para significado. Fontes de verdade no código: `Color.kt` (valores base), `Theme.kt` (esquemas claro/escuro e `AppShapes`), `AppColors.kt` (tokens semânticos) e `SemanticThemeColors.kt` (saldo, aviso, info).
 
 ### Escuro 1 (tema escuro padrão)
-Vale para **Escuro**, **Escuro Premium** e o modo "sistema" quando o aparelho está escuro. **Claro, Claro Premium, Darkula e AMOLED não mudam** (Darkula e AMOLED mantêm seus próprios tokens). O relógio de plaquinhas segue o tema escolhido; o widget ainda usa as cores antigas.
+Vale para **Escuro**, **Escuro Premium** e o modo "sistema" quando o aparelho está escuro. **Claro, Claro Premium, Darkula e AMOLED não mudam** (Darkula e AMOLED mantêm seus próprios tokens). O widget ainda usa as cores antigas.
 
 | Papel | Valor | Token em `Color.kt` |
 | --- | --- | --- |
@@ -270,17 +270,17 @@ Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` 
 - **Don't** animar sem causa e efeito, nem deixar animação contínua ornamental.
 - **Don't** definir raios fora da escala 4·8·12·16·20·28·pílula, nem cores com `Color(0x…)` fora do tema.
 - **Don't** usar uma cor de borda diferente por tile: o acento vive no ícone e no valor; a borda é sempre neutra.
-- **Don't** introduzir uma segunda face de exibição; a Archivo é exclusiva do relógio de plaquinhas.
+- **Don't** introduzir uma face de exibição; o app usa só a tipografia do sistema.
 - **Don't** usar roxo (`appColors.purple`) em telas novas; não é token do sistema atual.
 - **Don't** adicionar borda colorida lateral em cartões/itens de lista como decoração; indicador de status vai em cor no ícone/texto.
-- **Don't** usar o relógio de plaquinhas fora do modal de registro e das boas-vindas.
 
 ---
 
-## Relógio de plaquinhas
+## Relógio do registro
 
-`SplitFlapChar` / `SplitFlapRow` e `PainelBox` (`presentation/components/painel/SplitFlap.kt`), usados só no modal de registro de ponto e nas boas-vindas. Sai no PR 2 do redesenho da Home.
+`RelogioDigitos` e `CartaoHorarioPonto` (`presentation/components/relogio/`).
 
-- **Cores:** `PainelCaixa` / `PainelCaixaClara` (caixa e azulejo de cada régua) e `PainelMarfim` (dígitos), que acompanham o tema.
-- **Tipografia:** Archivo variável, self-hosted (`res/font/archivo_variable.ttf`; `PainelDigitFontFamily` em `Type.kt`), usada só aqui.
-- A linha escala com a fonte do sistema (até 2×), limitada pela largura, e é lida pelo leitor de tela como um único texto.
+- **Dígitos:** `displayLarge` em negrito, algarismos de largura fixa (`tnum`), lidos como "17 e 31". No modal o número é um botão que abre a digitação; nas boas-vindas é só o relógio.
+- **Ajuste direto:** `−` e `+` (1 minuto), `−5 min`, `Agora`, `+5 min`, todos com pelo menos 48dp. Com fonte muito grande, `−`/`+` descem para baixo do horário e `Agora` ocupa uma linha.
+- **Hora lida do comprovante:** linha "Lido do comprovante" com a confiança; some quando a hora é ajustada à mão.
+- **Outro dia:** faixa em cor de aviso no alto, dia por extenso no cabeçalho e data no botão de confirmar, que ocupa a largura toda (fechar é pelo X).

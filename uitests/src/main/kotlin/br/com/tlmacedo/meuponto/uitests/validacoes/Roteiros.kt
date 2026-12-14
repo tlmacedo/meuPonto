@@ -4,15 +4,8 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiObject2
 import br.com.tlmacedo.meuponto.uitests.Robo
-import java.util.regex.Pattern
 
 /** Caminhos até as telas validadas. Somente navegação e leitura: nenhum deles grava dado. */
-
-/** Linhas do painel (SplitFlapRow) são lidas como um único texto, ex.: "08:30" ou "+01:15 h". */
-val PADRAO_PAINEL: Pattern = Pattern.compile("^[+\\-−]?\\d{1,3}:\\d{2}.*")
-
-/** Só dentro do app: o relógio da barra de status ("12:06") também casaria com o padrão. */
-fun Robo.painelDaHome(): List<UiObject2> = device.findObjects(By.desc(PADRAO_PAINEL).pkg(Robo.PACOTE))
 
 /** Na Home o histórico é um ícone da barra superior (não há barra de navegação inferior). */
 fun Robo.irParaHistorico() = clicar(By.descContains("Histórico"))

@@ -14,8 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
 import kotlinx.coroutines.delay
-import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
-import br.com.tlmacedo.meuponto.presentation.components.painel.PainelBox
+import br.com.tlmacedo.meuponto.presentation.components.relogio.RelogioDigitos
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -902,45 +901,19 @@ private fun ValueChip(text: String, color: Color = MaterialTheme.colorScheme.pri
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-/** Painel de partidas com a hora real do aparelho: os dígitos "viram" da esquerda para a direita. */
+/** Hora real do aparelho em dígitos grandes, atualizada a cada virada de minuto. */
 @Composable
 private fun RelogioBoasVindas() {
-    val reduzido = rememberAnimacoesDesligadas()
     var horaAtual by remember { mutableStateOf(LocalTime.now().format(FORMATO_HORA)) }
-    var exibida by remember { mutableStateOf(if (reduzido) horaAtual else "00:00") }
 
-    LaunchedEffect(horaAtual) {
-        if (reduzido) {
-            exibida = horaAtual
-        } else {
-            val alvo = horaAtual
-            val chars = exibida.toCharArray()
-            alvo.forEachIndexed { i, c ->
-                if (chars[i] != c) {
-                    chars[i] = c
-                    exibida = String(chars)
-                    delay(140)
-                }
-            }
-        }
-    }
     LaunchedEffect(Unit) {
         while (true) {
             delay(15_000)
-            val agora = LocalTime.now().format(FORMATO_HORA)
-            if (agora != horaAtual) horaAtual = agora
+            horaAtual = LocalTime.now().format(FORMATO_HORA)
         }
     }
 
-    PainelBox {
-        SplitFlapRow(
-            text = exibida,
-            charWidth = 30.dp,
-            charHeight = 46.dp,
-            gap = 3.dp,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
-        )
-    }
+    RelogioDigitos(hora = horaAtual, style = MaterialTheme.typography.displayLarge)
 }
 
 @Composable
