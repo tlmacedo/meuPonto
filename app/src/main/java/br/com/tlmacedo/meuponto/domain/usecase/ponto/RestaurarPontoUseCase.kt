@@ -67,12 +67,18 @@ class RestaurarPontoUseCase @Inject constructor(
                 pontoRepository, ponto.empregoId, ponto.dataHora, ponto.id
             )?.let { return Result.failure(RestauracaoEmConflito(it)) }
 
-            // O ponto guarda o caminho original; na lixeira o arquivo é achado pelo id do ponto.
-            ponto.fotoComprovantePath?.let {
-                val naLixeira = imageTrashManager.findByPontoId(ponto.id) ?: return@let
+            // O ponto guarda o caminho original; na lixeira o arquivo é o desse caminho e desse id.
+            // Se ele existe e não volta, o ponto fica na lixeira junto com a foto.
+            ponto.fotoComprovantePath?.let { caminho ->
+                val naLixeira = imageTrashManager.listTrashItems()
+                    .firstOrNull { it.pontoId == ponto.id && it.originalPath == caminho }
+                    ?: return@let
                 val resultado = imageTrashManager.restoreFromTrash(naLixeira.trashFileName)
                 if (resultado !is RestoreResult.Success) {
                     Timber.w("Foto do ponto ${ponto.id} não voltou da lixeira: $resultado")
+                    return Result.failure(
+                        IllegalStateException("não foi possível recuperar a foto do comprovante.")
+                    )
                 }
             }
 

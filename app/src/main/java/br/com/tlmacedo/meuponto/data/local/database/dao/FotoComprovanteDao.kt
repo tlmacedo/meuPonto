@@ -59,7 +59,7 @@ interface FotoComprovanteDao {
     // LISTAGENS POR EMPREGO
     // ════════════════════════════════════════════════════════════════════════
 
-    @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId ORDER BY data ASC, hora ASC")
+    @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId AND EXISTS (SELECT 1 FROM pontos p WHERE p.id = pontoId AND p.is_deleted = 0) ORDER BY data ASC, hora ASC")
     suspend fun buscarTodasPorEmprego(empregoId: Long): List<FotoComprovanteEntity>
 
     @Query("SELECT * FROM fotos_comprovante WHERE empregoId = :empregoId AND EXISTS (SELECT 1 FROM pontos p WHERE p.id = pontoId AND p.is_deleted = 0) ORDER BY data DESC, hora DESC")

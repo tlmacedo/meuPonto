@@ -69,11 +69,25 @@ class ExcluirPontoUseCase @Inject constructor(
         val ponto = pontoRepository.buscarPorId(parametros.pontoId)
             ?: return Resultado.NaoEncontrado(parametros.pontoId)
 
-        var imagemMovidaParaLixeira = false
-        var trashPath: String? = null
-
         return try {
-            // 1. Mover imagem para lixeira (se existir)
+            // 1. Auditoria antes de excluir
+            val auditLog = AuditLog(
+                entidade = "pontos",
+                entidadeId = parametros.pontoId,
+                acao = AcaoAuditoria.DELETE,
+                motivo = parametros.motivo,
+                dadosAnteriores = gson.toJson(ponto.toAuditMapLocal()),
+                dadosNovos = null,
+                criadoEm = LocalDateTime.now()
+            )
+            auditLogRepository.inserir(auditLog)
+
+            // 2. C-68: o ponto fica no banco, marcado, até ser restaurado ou passar dos 30 dias
+            pontoRepository.softDelete(ponto.id)
+
+            // 3. Só depois a foto sai do lugar: uma falha no meio deixa sobra, nunca perda.
+            var imagemMovidaParaLixeira = false
+            var trashPath: String? = null
             if (ponto.temFotoComprovante && ponto.fotoComprovantePath != null) {
                 val trashResult = imageTrashManager.moveToTrash(
                     relativePath = ponto.fotoComprovantePath,
@@ -89,35 +103,14 @@ class ExcluirPontoUseCase @Inject constructor(
                     }
 
                     is TrashResult.FileNotFound -> {
-                        Timber.w("Imagem não encontrada para ponto")
+                        Timber.w("Imagem não encontrada para ponto ${ponto.id}")
                     }
 
                     is TrashResult.Error -> {
-                        Timber.e("Erro ao mover imagem para lixeira")
-                        // Não falha a operação, apenas loga
+                        Timber.e("Erro ao mover imagem do ponto ${ponto.id} para lixeira; ela fica no lugar")
                     }
                 }
             }
-
-            // 2. Registrar auditoria ANTES de excluir (inclui trashPath para rollback)
-            val auditData = ponto.toAuditMapLocal().toMutableMap()
-            if (trashPath != null) {
-                auditData["_trashPath"] = trashPath
-            }
-
-            val auditLog = AuditLog(
-                entidade = "pontos",
-                entidadeId = parametros.pontoId,
-                acao = AcaoAuditoria.DELETE,
-                motivo = parametros.motivo,
-                dadosAnteriores = gson.toJson(auditData),
-                dadosNovos = null,
-                criadoEm = LocalDateTime.now()
-            )
-            auditLogRepository.inserir(auditLog)
-
-            // 3. C-68: o ponto fica no banco, marcado, até ser restaurado ou passar dos 30 dias
-            pontoRepository.softDelete(ponto.id)
 
             val recalculo = recalcularPontosDiaUseCase(empregoId = ponto.empregoId, data = ponto.data)
             Timber.d("Recálculo do dia após excluir o ponto ${ponto.id}: $recalculo")
@@ -131,8 +124,6 @@ class ExcluirPontoUseCase @Inject constructor(
             )
         } catch (e: Exception) {
             Timber.e(e, "Erro ao excluir ponto")
-            // O ponto continua ativo: a foto volta para o lugar dele.
-            trashPath?.let { imageTrashManager.restoreFromTrash(it) }
             Resultado.Erro("Erro ao excluir ponto: ${e.message}")
         }
     }

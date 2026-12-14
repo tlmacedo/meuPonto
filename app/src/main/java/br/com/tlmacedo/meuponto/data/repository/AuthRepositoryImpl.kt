@@ -182,6 +182,8 @@ class AuthRepositoryImpl @Inject constructor(
             if (comprovantesDir.exists()) {
                 comprovantesDir.deleteRecursively()
             }
+            // Fotos de pontos na Lixeira também são dados do usuário.
+            File(context.filesDir, ".trash").deleteRecursively()
         } catch (e: Exception) {
             Timber.e(e, "Erro ao deletar arquivos locais")
         }

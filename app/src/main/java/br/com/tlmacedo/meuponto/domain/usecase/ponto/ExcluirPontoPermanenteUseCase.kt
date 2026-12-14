@@ -10,6 +10,7 @@ import com.google.gson.Gson
 import timber.log.Timber
 import java.time.LocalDateTime
 import javax.inject.Inject
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Use case para exclusão permanente de pontos.
@@ -31,17 +32,20 @@ class ExcluirPontoPermanenteUseCase @Inject constructor(
      * @param pontoId ID do ponto a ser excluído permanentemente
      * @return Result indicando sucesso ou falha
      */
-    suspend operator fun invoke(pontoId: Long): Result<Unit> {
+    // Mesma trava do restaurar: um ponto recém-restaurado não pode ser apagado junto.
+    suspend operator fun invoke(pontoId: Long): Result<Unit> =
+        IntervaloMinimoPontosRegra.gravacao.withLock { apagar(pontoId) }
+
+    private suspend fun apagar(pontoId: Long): Result<Unit> {
         return try {
             Timber.d("Excluindo permanentemente ponto ID: $pontoId")
 
             val ponto = pontoRepository.buscarPorIdIncluindoDeletados(pontoId)
                 ?: return Result.failure(IllegalArgumentException("Ponto não encontrado: $pontoId"))
 
-            // Remove da lixeira todas as fotos deste ponto (a atual e as substituídas em edições)
-            imageTrashManager.listTrashItems()
-                .filter { it.pontoId == pontoId }
-                .forEach { imageTrashManager.deletePermanently(it.trashFileName) }
+            if (!ponto.isDeleted) {
+                return Result.failure(IllegalStateException("Ponto não está na lixeira"))
+            }
 
             // Registra na auditoria ANTES de excluir (para manter os dados)
             val auditLog = AuditLog(
@@ -57,6 +61,11 @@ class ExcluirPontoPermanenteUseCase @Inject constructor(
 
             // Remove o ponto do banco de dados
             pontoRepository.excluirPermanente(pontoId)
+
+            // Os arquivos saem depois do banco: uma falha aqui deixa sobra, nunca ponto sem foto.
+            imageTrashManager.listTrashItems()
+                .filter { it.pontoId == pontoId }
+                .forEach { imageTrashManager.deletePermanently(it.trashFileName) }
 
             Timber.i("Ponto excluído permanentemente: $pontoId")
             Result.success(Unit)

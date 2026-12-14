@@ -1,0 +1,35 @@
+package br.com.tlmacedo.meuponto.domain.usecase.ponto
+
+import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager
+import com.google.gson.Gson
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDateTime
+
+/** C-68: se o ponto não pôde ser marcado, a foto não pode ter saído do lugar. */
+class ExcluirPontoUseCaseTest {
+
+    @Test
+    fun `falha ao marcar o ponto nao move a foto`() = runTest {
+        val pontos = mockk<PontoRepository>(relaxUnitFun = true)
+        val fotos = mockk<ImageTrashManager>(relaxed = true)
+        val dataHora = LocalDateTime.of(2026, 12, 10, 8, 0)
+        coEvery { pontos.buscarPorId(1) } returns Ponto(
+            id = 1, empregoId = 1, dataHora = dataHora, horaConsiderada = dataHora.toLocalTime(),
+            fotoComprovantePath = "a.jpg"
+        )
+        coEvery { pontos.softDelete(1) } throws IllegalStateException("banco")
+        val useCase = ExcluirPontoUseCase(pontos, mockk(relaxed = true), fotos, Gson(), mockk(relaxed = true))
+
+        val resultado = useCase(ExcluirPontoUseCase.Parametros(1, "engano"))
+
+        assertTrue(resultado is ExcluirPontoUseCase.Resultado.Erro)
+        coVerify(exactly = 0) { fotos.moveToTrash(any(), any(), any()) }
+    }
+}

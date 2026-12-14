@@ -79,7 +79,7 @@ class LixeiraIdaEVoltaTest {
     fun fechar() {
         db.close()
         File(contexto.filesDir, "comprovantes").deleteRecursively()
-        File(contexto.filesDir, "trash").deleteRecursively()
+        File(contexto.filesDir, ".trash").deleteRecursively()
     }
 
     private fun ponto(dataHora: LocalDateTime, nsr: String, foto: String?) = Ponto(
@@ -166,6 +166,53 @@ class LixeiraIdaEVoltaTest {
         assertEquals(1, limpar(agora + TimeUnit.DAYS.toMillis(31)))
 
         assertTrue(repositorio.listarDeletados().isEmpty())
-        assertTrue(File(contexto.filesDir, "trash").walk().none { it.isFile })
+        assertTrue(File(contexto.filesDir, ".trash").walk().none { it.isFile })
+    }
+
+    private val naLixeira get() = File(contexto.filesDir, ".trash").walk().filter { it.isFile }.toList()
+
+    @Test
+    fun `a foto vai para a pasta da lixeira`() = runTest {
+        mandarParaLixeira()
+
+        assertEquals(1, naLixeira.size)
+    }
+
+    @Test
+    fun `se a foto nao consegue voltar, o ponto continua na lixeira`() = runTest {
+        mandarParaLixeira()
+        // Uma pasta não vazia no lugar do arquivo faz a volta falhar.
+        File(arquivo, "ocupado").apply { parentFile!!.mkdirs() }.writeText("x")
+
+        assertTrue(restaurar(alvo).isFailure)
+
+        assertEquals(listOf(alvo), repositorio.listarDeletados().map { it.id })
+        assertEquals(1, naLixeira.size)
+    }
+
+    @Test
+    fun `restaurar ignora foto antiga de outro caminho do mesmo ponto`() = runTest {
+        mandarParaLixeira()
+        val antiga = File(contexto.filesDir, ".trash/comprovantes/9999999999999_##_${alvo}_##_emprego_1__antiga.jpg")
+        antiga.writeText("velha")
+
+        restaurar(alvo).getOrThrow()
+
+        assertEquals("comprovante", arquivo.readText())
+    }
+
+    @Test
+    fun `apagar de vez nao toca em ponto ativo`() = runTest {
+        assertTrue(apagarDeVez(alvo).isFailure)
+
+        assertNotNull(repositorio.buscarPorId(alvo))
+        assertTrue(arquivo.exists())
+    }
+
+    @Test
+    fun `a sincronizacao de fotos nao leva as da lixeira`() = runTest {
+        mandarParaLixeira()
+
+        assertTrue(db.fotoComprovanteDao().buscarTodasPorEmprego(emprego).isEmpty())
     }
 }
