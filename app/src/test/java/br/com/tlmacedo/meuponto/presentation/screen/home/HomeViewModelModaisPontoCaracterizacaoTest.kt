@@ -164,7 +164,7 @@ class HomeViewModelModaisPontoCaracterizacaoTest {
         fixture.agir(HomeAction.ConfirmarExclusaoModal(7, "duplicado"))
 
         assertNull(fixture.estado.exclusaoModal)
-        assertTrue(fixture.eventos.contains(HomeUiEvent.MostrarMensagem("Ponto excluído com sucesso")))
+        assertTrue(fixture.eventos.contains(HomeUiEvent.MostrarMensagem("Ponto movido para a Lixeira")))
     }
 
     @Test
