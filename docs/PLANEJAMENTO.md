@@ -153,3 +153,6 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
   onboarding no modo escuro); no Desktop, Escuro e AMOLED. Claro, Darkula, Amoled do app e Meu Ponto do Desktop não
   mudam; o Painel de Embarque segue o tema escolhido. Validado no aparelho e no Desktop em 2026-12-13; vai na 1.2.40.
   Pendentes: C-53 (blocos de turno a 2.0×) e widget com as cores antigas.
+- **Excluir ponto manda para a Lixeira (#184, C-68):** o registro e a foto ficam 30 dias e voltam juntos ao restaurar
+  (a restauração respeita a trava de 5 min, #181); depois disso o worker de limpeza apaga de vez. As fotos da lixeira
+  não entram no backup.
