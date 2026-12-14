@@ -1,0 +1,190 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/relogio/CartaoHorarioPonto.kt
+package br.com.tlmacedo.meuponto.presentation.components.relogio
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.screen.home.AjusteHora
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
+
+/**
+ * Cartão "Horário do ponto" do registro: dígitos grandes (toque para digitar) e ajuste direto.
+ * Com fonte muito grande, − e + descem para baixo do horário e "Agora" ocupa uma linha.
+ */
+@Composable
+internal fun CartaoHorarioPonto(
+    hora: String,
+    enabled: Boolean,
+    horaAutoFilled: Boolean,
+    ocrSucesso: Boolean,
+    confianca: Float,
+    onDigitar: () -> Unit,
+    onAjustar: (AjusteHora) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val fonteMuitoGrande = LocalAdaptiveInfo.current.isVeryLargeFont
+    val menosUm: @Composable () -> Unit = {
+        BotaoMinuto(Icons.Default.Remove, "Diminuir 1 minuto", enabled) { onAjustar(AjusteHora.Minutos(-1)) }
+    }
+    val maisUm: @Composable () -> Unit = {
+        BotaoMinuto(Icons.Default.Add, "Aumentar 1 minuto", enabled) { onAjustar(AjusteHora.Minutos(1)) }
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Horário do ponto",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (!fonteMuitoGrande) menosUm()
+                RelogioDigitos(
+                    hora = hora,
+                    style = if (fonteMuitoGrande) {
+                        MaterialTheme.typography.displayMedium
+                    } else {
+                        MaterialTheme.typography.displayLarge
+                    },
+                    enabled = enabled,
+                    onClick = onDigitar
+                )
+                if (!fonteMuitoGrande) maisUm()
+            }
+
+            if (fonteMuitoGrande) {
+                Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                    menosUm()
+                    maisUm()
+                }
+            }
+
+            if (horaAutoFilled) MarcaDoComprovante(ocrSucesso, confianca)
+
+            BotoesDeAjuste(enabled, fonteMuitoGrande, onAjustar)
+
+            Text(
+                text = "Toque no horário para digitar",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+private fun BotaoMinuto(
+    icone: ImageVector,
+    descricao: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    OutlinedIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(48.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Icon(icone, contentDescription = descricao)
+    }
+}
+
+@Composable
+private fun BotoesDeAjuste(enabled: Boolean, fonteMuitoGrande: Boolean, onAjustar: (AjusteHora) -> Unit) {
+    val botao: @Composable (String, AjusteHora, Modifier) -> Unit = { rotulo, ajuste, modifier ->
+        OutlinedButton(
+            onClick = { onAjustar(ajuste) },
+            enabled = enabled,
+            modifier = modifier.heightIn(min = 48.dp),
+            shape = MaterialTheme.shapes.small,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            contentPadding = PaddingValues(horizontal = 4.dp)
+        ) {
+            Text(rotulo, textAlign = TextAlign.Center)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        botao("−5 min", AjusteHora.Minutos(-5), Modifier.weight(1f))
+        if (!fonteMuitoGrande) botao("Agora", AjusteHora.Agora, Modifier.weight(1f))
+        botao("+5 min", AjusteHora.Minutos(5), Modifier.weight(1f))
+    }
+    if (fonteMuitoGrande) botao("Agora", AjusteHora.Agora, Modifier.fillMaxWidth())
+}
+
+/** Marca de hora lida por OCR, com a confiança quando houver. Some quando a hora é ajustada à mão. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MarcaDoComprovante(ocrSucesso: Boolean, confianca: Float) {
+    val cor = when {
+        !ocrSucesso -> MaterialTheme.colorScheme.primary
+        confianca > 0.8f -> MaterialTheme.appColors.positive
+        confianca > 0.5f -> MaterialTheme.appColors.amber
+        else -> MaterialTheme.appColors.negative
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            Icons.Default.AutoAwesome,
+            contentDescription = null,
+            tint = cor,
+            modifier = Modifier.size(16.dp).align(Alignment.CenterVertically)
+        )
+        Text("Lido do comprovante", style = MaterialTheme.typography.labelMedium, color = cor)
+        if (ocrSucesso) {
+            LinearProgressIndicator(
+                progress = { confianca },
+                modifier = Modifier.width(72.dp).align(Alignment.CenterVertically),
+                color = cor,
+                trackColor = cor.copy(alpha = 0.18f)
+            )
+            Text("${(confianca * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = cor)
+        }
+    }
+}

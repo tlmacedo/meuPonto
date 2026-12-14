@@ -1,10 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.captura
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import br.com.tlmacedo.meuponto.presentation.components.RegistrarTimeHeroCard
+import br.com.tlmacedo.meuponto.presentation.components.relogio.CartaoHorarioPonto
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -24,21 +23,19 @@ class RegistroPontoCapturaTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun capturar(nome: String, fonte: Float) {
+    private fun capturar(nome: String, fonte: Float, doComprovante: Boolean = false) {
         RuntimeEnvironment.setFontScale(fonte)
         composeRule.setContent {
             MeuPontoTheme(temaForcado = "dark") {
                 Surface {
-                    RegistrarTimeHeroCard(
+                    CartaoHorarioPonto(
                         hora = "17:31",
                         enabled = true,
-                        horaAutoFilled = false,
-                        ocrSucesso = false,
-                        confianca = 0f,
-                        accentColor = MaterialTheme.colorScheme.error,
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        onClick = {}
+                        horaAutoFilled = doComprovante,
+                        ocrSucesso = doComprovante,
+                        confianca = 0.92f,
+                        onDigitar = {},
+                        onAjustar = {}
                     )
                 }
             }
@@ -51,4 +48,7 @@ class RegistroPontoCapturaTest {
 
     @Test
     fun cartaoHorario_fonteGrande() = capturar("registro_cartao_horario_fonte2", 2f)
+
+    @Test
+    fun cartaoHorario_doComprovante() = capturar("registro_cartao_horario_ocr", 1f, doComprovante = true)
 }

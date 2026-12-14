@@ -11,24 +11,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import br.com.tlmacedo.meuponto.presentation.components.ocr.VarreduraOcr
-import br.com.tlmacedo.meuponto.presentation.components.painel.PainelBox
-import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,12 +31,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Numbers
@@ -96,6 +79,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.presentation.components.relogio.CartaoHorarioPonto
+import br.com.tlmacedo.meuponto.presentation.screen.home.AjusteHora
 
 /**
  * Modal unificado para registro de ponto.
@@ -126,6 +111,7 @@ fun RegistrarPontoModal(
     onAbrirTimePicker: () -> Unit,
     onFecharTimePicker: () -> Unit,
     onHoraSelecionada: (LocalTime) -> Unit,
+    onAjustarHora: (AjusteHora) -> Unit,
     onDiaSeguinteChange: (Boolean) -> Unit,
     onConfirmar: () -> Unit,
     onDismiss: () -> Unit
@@ -195,16 +181,14 @@ fun RegistrarPontoModal(
                 )
             }
         ) {
-            RegistrarTimeHeroCard(
+            CartaoHorarioPonto(
                 hora = state.horaFormatada,
                 enabled = !state.isSaving,
                 horaAutoFilled = state.horaAutoFilled,
                 ocrSucesso = state.ocrSucesso,
                 confianca = state.confianca,
-                accentColor = corPrincipal,
-                containerColor = corContainer,
-                contentColor = corOnContainer,
-                onClick = onAbrirTimePicker
+                onDigitar = onAbrirTimePicker,
+                onAjustar = onAjustarHora
             )
 
             Spacer(modifier = Modifier.height(gap))
@@ -417,142 +401,6 @@ private fun RegistrarModalHeader(
                         Icons.Default.Close,
                         contentDescription = "Fechar",
                         modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun RegistrarTimeHeroCard(
-    hora: String,
-    enabled: Boolean,
-    horaAutoFilled: Boolean,
-    ocrSucesso: Boolean,
-    confianca: Float,
-    accentColor: Color,
-    containerColor: Color,
-    contentColor: Color,
-    onClick: () -> Unit
-) {
-    val adaptive = LocalAdaptiveInfo.current
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .clickable(enabled = enabled, onClick = onClick, role = Role.Button),
-        shape = RoundedCornerShape(28.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.52f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = if (adaptive.isLargeFont) 14.dp else 18.dp,
-                    vertical = if (adaptive.isShortHeight) 14.dp else 20.dp
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.AccessTime,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Horário do ponto",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                PainelBox(modifier = Modifier.weight(1f, fill = false)) {
-                    SplitFlapRow(
-                        text = hora,
-                        charWidth = if (adaptive.isLargeFont) 30.dp else 38.dp,
-                        charHeight = if (adaptive.isLargeFont) 46.dp else 60.dp,
-                        gap = 4.dp,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = accentColor,
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = "Editar horário",
-                            modifier = Modifier.size(22.dp)
-                        )
-                        if (horaAutoFilled) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "Extraído do comprovante",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Toque para ajustar",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            AnimatedVisibility(
-                visible = ocrSucesso,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                val corConfianca = when {
-                    confianca > 0.8f -> MaterialTheme.appColors.positive
-                    confianca > 0.5f -> MaterialTheme.appColors.amber
-                    else -> MaterialTheme.appColors.negative
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 10.dp)
-                ) {
-                    LinearProgressIndicator(
-                        progress = { confianca },
-                        modifier = Modifier
-                            .width(72.dp)
-                            .height(5.dp)
-                            .clip(CircleShape),
-                        color = corConfianca,
-                        trackColor = corConfianca.copy(alpha = 0.18f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "Confiança: ${(confianca * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = corConfianca,
-                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
