@@ -95,11 +95,22 @@ internal fun ScaffoldNavegacaoPrincipal(
 /**
  * Troca de aba sem empilhar telas: volta à raiz do grafo, guarda o estado da aba que sai e
  * restaura o da que entra (rolagem, filtros), com uma única cópia de cada destino.
+ *
+ * C-64: o estado guardado de uma aba pode trazer outra tela por cima (o dia aberto pelo Histórico,
+ * ou o Histórico aberto de dentro da Home). Como o toque na barra pede a tela da aba, o que voltar
+ * por cima dela é desempilhado.
  */
-private fun navegarParaAba(navController: NavHostController, rota: String) {
+internal fun navegarParaAba(navController: NavHostController, rota: String) {
     navController.navigate(rota) {
         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
+    // popBackStack casa pelo padrão da rota (com os argumentos), não pela rota-base da aba.
+    val telaDaAba = when (rota) {
+        MeuPontoDestinations.HOME_BASE -> MeuPontoDestinations.HOME
+        MeuPontoDestinations.HISTORY_BASE -> MeuPontoDestinations.HISTORY
+        else -> rota
+    }
+    navController.popBackStack(telaDaAba, inclusive = false)
 }
