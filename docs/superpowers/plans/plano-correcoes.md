@@ -72,4 +72,4 @@ Status: `Pendente` → `Implementada` → `Revisada` → `OK`.
 | C-64 | **Aba Histórico mostrava a Home.** Depois de abrir um dia pelo Histórico ("Corrigir ponto") e trocar de aba, tocar em Histórico trazia o dia por cima do calendário. O mesmo ocorria com Início depois de abrir o Histórico por dentro da Home. | Teste no aparelho, 2026-12-13 | PR próprio | Implementada |
 | C-65 | **Restaurar da Lixeira ignora a trava de 5 min.** Decisão do dono em 2026-12-13: bloquear também (`RestaurarPontoUseCase`). | Revisão das travas, 2026-12-13 | PR próprio | Pendente |
 
-**Conferências no aparelho pendentes (desde 2026-12-13), sobre C-60/C-61:** widget, Wear, geofence, telas de edição e comprovantes em lote (cobertos só por testes JVM com OCR simulado).
+**Conferências no aparelho pendentes (desde 2026-12-13), sobre C-60/C-61:** widget, Wear, geofence, telas de edição e comprovantes em lote (cobertos só por testes JVM com OCR simulado). C-64: repetir a sequência das abas no aparelho e observar a animação ao voltar para a aba.
