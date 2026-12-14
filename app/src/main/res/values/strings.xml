@@ -114,8 +114,6 @@
          EDIÇÃO DE PONTO
          ==================================================================== -->
     <string name="editar_ponto_titulo">Editar Ponto</string>
-    <string name="editar_ponto_confirmar_exclusao">Deseja excluir este ponto?</string>
-    <string name="editar_ponto_confirmar_exclusao_descricao">Esta ação não pode ser desfeita. O ponto será removido permanentemente.</string>
 
     <!-- ====================================================================
          MENSAGENS DE FEEDBACK (Snackbars / Toasts)

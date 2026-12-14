@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -249,36 +250,33 @@ class ImageTrashManager @Inject constructor(
      * Lista todos os itens atualmente na lixeira, ordenados por data de exclusão.
      *
      * @return Lista de [TrashItem] ordenada da mais recente para a mais antiga
+     * @throws IOException se a pasta não puder ser lida: lista vazia faria a restauração
+     * devolver o ponto sem a foto.
      */
     suspend fun listTrashItems(): List<TrashItem> = withContext(Dispatchers.IO) {
-        try {
-            val trashDir = getOrCreateTrashDirectory()
-            trashDir.listFiles()
-                ?.mapNotNull { file ->
-                    val metadata = parseTrashFileName(file.name) ?: return@mapNotNull null
-                    TrashItem(
-                        trashFileName = file.name,
-                        originalPath = metadata.originalPath,
-                        pontoId = metadata.pontoId,
-                        deletedAt = LocalDateTime.ofInstant(
-                            Instant.ofEpochMilli(metadata.timestamp),
-                            ZoneId.systemDefault()
+        val arquivos = getOrCreateTrashDirectory().listFiles()
+            ?: throw IOException("Não foi possível ler a lixeira de fotos")
+        arquivos
+            .mapNotNull { file ->
+                val metadata = parseTrashFileName(file.name) ?: return@mapNotNull null
+                TrashItem(
+                    trashFileName = file.name,
+                    originalPath = metadata.originalPath,
+                    pontoId = metadata.pontoId,
+                    deletedAt = LocalDateTime.ofInstant(
+                        Instant.ofEpochMilli(metadata.timestamp),
+                        ZoneId.systemDefault()
+                    ),
+                    sizeBytes = file.length(),
+                    expiresAt = LocalDateTime.ofInstant(
+                        Instant.ofEpochMilli(
+                            metadata.timestamp + RETENTION_DAYS * 24 * 60 * 60 * 1000
                         ),
-                        sizeBytes = file.length(),
-                        expiresAt = LocalDateTime.ofInstant(
-                            Instant.ofEpochMilli(
-                                metadata.timestamp + RETENTION_DAYS * 24 * 60 * 60 * 1000
-                            ),
-                            ZoneId.systemDefault()
-                        )
+                        ZoneId.systemDefault()
                     )
-                }
-                ?.sortedByDescending { it.deletedAt }
-                ?: emptyList()
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao listar itens da lixeira")
-            emptyList()
-        }
+                )
+            }
+            .sortedByDescending { it.deletedAt }
     }
 
     /**

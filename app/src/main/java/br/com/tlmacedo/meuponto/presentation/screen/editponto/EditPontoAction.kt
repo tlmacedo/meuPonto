@@ -73,7 +73,7 @@ sealed class EditPontoAction {
     object Salvar : EditPontoAction()
 
     /** Confirma a exclusão do ponto */
-    object Excluir : EditPontoAction()
+    data class Excluir(val motivo: String) : EditPontoAction()
 
     /** Limpa a mensagem de erro atual */
     object LimparErro : EditPontoAction()

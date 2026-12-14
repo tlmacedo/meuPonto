@@ -9,6 +9,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.domain.usecase.lixeira.LimparPontosExpiradosDaLixeiraUseCase
 import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager
 import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker.Companion.REPEAT_INTERVAL_HOURS
 import dagger.assisted.Assisted
@@ -38,7 +39,8 @@ import java.util.concurrent.TimeUnit
 class TrashCleanupWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
-    private val imageTrashManager: ImageTrashManager
+    private val imageTrashManager: ImageTrashManager,
+    private val limparPontosExpirados: LimparPontosExpiradosDaLixeiraUseCase
 ) : CoroutineWorker(appContext, workerParams) {
 
     companion object {
@@ -100,6 +102,9 @@ class TrashCleanupWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         return try {
             Timber.d("Iniciando limpeza automática da lixeira...")
+            // Primeiro os pontos (levam as próprias fotos); depois arquivos soltos expirados.
+            val pontos = limparPontosExpirados()
+            Timber.i("Limpeza da lixeira: $pontos ponto(s) removido(s)")
             val removedCount = imageTrashManager.cleanupExpiredFiles()
             Timber.i("Limpeza da lixeira concluída: $removedCount arquivo(s) removido(s)")
             Result.success()

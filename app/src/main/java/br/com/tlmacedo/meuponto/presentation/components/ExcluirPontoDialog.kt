@@ -10,8 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -68,7 +67,7 @@ fun ExclusaoModal(
         onDismissRequest = { if (!isDeleting) onDismiss() },
         icon = {
             Icon(
-                imageVector = Icons.Default.Warning,
+                imageVector = Icons.Default.Delete,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(48.dp)
@@ -76,7 +75,7 @@ fun ExclusaoModal(
         },
         title = {
             Text(
-                text = "Excluir Registro",
+                text = "Mover para a Lixeira",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -119,7 +118,7 @@ fun ExclusaoModal(
                 }
 
                 Text(
-                    text = "Esta ação não pode ser desfeita. O registro será removido permanentemente.",
+                    text = "Você pode restaurar este registro pela Lixeira, em Configurações, por 30 dias.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -160,12 +159,12 @@ fun ExclusaoModal(
                     Spacer(modifier = Modifier.width(8.dp))
                 }
                 Icon(
-                    imageVector = Icons.Default.DeleteForever,
+                    imageVector = Icons.Default.Delete,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Excluir")
+                Text("Mover")
             }
         },
         dismissButton = {

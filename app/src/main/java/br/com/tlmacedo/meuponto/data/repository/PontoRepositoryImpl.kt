@@ -199,23 +199,9 @@ class PontoRepositoryImpl @Inject constructor(
     override fun observarDeletados(): Flow<List<Ponto>> =
         pontoDao.observarDeletados().map { entities -> entities.map { it.toDomain() } }
 
-    override suspend fun softDelete(pontoId: Long) {
-        val ponto = daoBuscarPorId(pontoId)
+    // Sem auditoria aqui: quem chama (ExcluirPontoUseCase) registra com o motivo.
+    override suspend fun softDelete(pontoId: Long) =
         pontoDao.softDelete(pontoId, System.currentTimeMillis())
-
-        auditService.logDelete(
-            entidade = ENTIDADE,
-            entidadeId = pontoId,
-            motivo = ponto?.let {
-                "Ponto movido para lixeira: ${it.data.format(dateFormatterSimples)} às ${
-                    it.hora.format(
-                        horaFormatter
-                    )
-                }"
-            } ?: "Ponto movido para lixeira",
-            dadosAnteriores = ponto?.let { auditService.toJson(it.toAuditMap()) }
-        )
-    }
 
     override suspend fun excluirPermanente(pontoId: Long) {
         val ponto = pontoDao.buscarPorIdIncluindoDeletados(pontoId)?.toDomain()

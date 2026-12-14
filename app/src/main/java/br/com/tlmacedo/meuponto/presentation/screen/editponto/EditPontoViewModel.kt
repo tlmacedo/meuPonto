@@ -4,6 +4,8 @@ package br.com.tlmacedo.meuponto.presentation.screen.editponto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import android.content.Context
+import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -38,7 +40,8 @@ class EditPontoViewModel @Inject constructor(
     private val marcadorRepository: MarcadorRepository,
     private val imageStorage: ComprovanteImageStorage,
     private val ocrService: OcrService,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val excluirPontoUseCase: ExcluirPontoUseCase
 ) : ViewModel() {
 
     private val pontoId: Long = checkNotNull(savedStateHandle["pontoId"])
@@ -65,7 +68,7 @@ class EditPontoViewModel @Inject constructor(
             EditPontoAction.AbrirVisualizadorFoto -> { /* implementar visualizador */ }
             EditPontoAction.RemoverFoto -> removerFoto()
             EditPontoAction.Salvar -> salvar()
-            EditPontoAction.Excluir -> excluir()
+            is EditPontoAction.Excluir -> excluir(action.motivo)
             EditPontoAction.LimparErro -> limparErro()
             is EditPontoAction.ProcessarOcr -> processarOcr(action.uri)
             EditPontoAction.LimparDestaquesOcr -> _uiState.update {
@@ -90,10 +93,15 @@ class EditPontoViewModel @Inject constructor(
                     marcadorRepository.buscarAtivosPorEmprego(it.id)
                 } ?: emptyList()
 
+                // Entrada ou Saída pela posição no dia, para o diálogo de exclusão.
+                val anterioresNoDia = pontoRepository.buscarPorEmpregoEData(ponto.empregoId, ponto.data)
+                    .count { it.dataHora.isBefore(ponto.dataHora) }
+
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         ponto = ponto,
+                        tipoDescricao = proximoPontoDescricao(anterioresNoDia),
                         empregos = empregos,
                         marcadores = marcadores,
                         empregoSelecionado = empregoAtual,
@@ -289,21 +297,23 @@ class EditPontoViewModel @Inject constructor(
         }
     }
 
-    private fun excluir() {
-        val pontoOriginal = _uiState.value.ponto ?: return
-
+    /** C-68: mesmo caminho da Home — o ponto vai para a Lixeira, com o motivo. */
+    private fun excluir(motivo: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            try {
-                _uiState.value.fotoRelativePath?.let { path -> imageStorage.delete(path) }
-                pontoRepository.excluir(pontoOriginal)
-                Timber.i("Ponto $pontoId excluído com sucesso")
-                _uiState.update { it.copy(isLoading = false, isSalvo = true) }
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao excluir ponto")
-                _uiState.update { it.copy(isLoading = false, erro = "Erro ao excluir: ${e.message}") }
+            when (val resultado = excluirPontoUseCase(ExcluirPontoUseCase.Parametros(pontoId, motivo))) {
+                is ExcluirPontoUseCase.Resultado.Sucesso ->
+                    _uiState.update { it.copy(isLoading = false, isSalvo = true) }
+
+                is ExcluirPontoUseCase.Resultado.Erro -> falharExclusao(resultado.mensagem)
+                is ExcluirPontoUseCase.Resultado.Validacao -> falharExclusao(resultado.erros.joinToString("\n"))
+                is ExcluirPontoUseCase.Resultado.NaoEncontrado -> falharExclusao("Ponto não encontrado")
             }
         }
+    }
+
+    private fun falharExclusao(mensagem: String) {
+        _uiState.update { it.copy(isLoading = false, erro = mensagem) }
     }
 
     private fun limparErro() {
