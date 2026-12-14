@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeRegistroPontoModal.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
-import br.com.tlmacedo.meuponto.presentation.components.diaMes
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
@@ -170,29 +169,11 @@ internal class HomeRegistroPontoModal(
         }
     }
 
-    /** " em 09/12" quando o ponto entra em um dia que não é hoje (com o ano, se for outro). */
-    private fun emQualDia(data: LocalDate): String =
-        if (data == LocalDate.now()) "" else " em ${diaMes(data, LocalDate.now())}"
-
     /** Libera o botão do modal quando o registro é recusado. */
     private fun pararSalvamento() {
         _uiState.update { state ->
             state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
         }
-    }
-
-    private fun montarDataHoraRegistro(
-        dataCompetencia: LocalDate,
-        hora: LocalTime,
-        isDiaSeguinte: Boolean
-    ): LocalDateTime {
-        val dataReal = if (isDiaSeguinte) {
-            dataCompetencia.plusDays(1)
-        } else {
-            dataCompetencia
-        }
-
-        return LocalDateTime.of(dataReal, hora)
     }
 
     internal fun abrirTimePickerRegistroModal() {
@@ -396,7 +377,7 @@ internal class HomeRegistroPontoModal(
                     }
                     // Não usar proximoTipo da tela: após gravar ele já aponta para o ponto seguinte.
                     _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem("${resultado.tipoDescricao} registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia)}")
+                        HomeUiEvent.MostrarMensagem("${resultado.tipoDescricao} registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia, LocalDate.now())}")
                     )
 
                     AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)

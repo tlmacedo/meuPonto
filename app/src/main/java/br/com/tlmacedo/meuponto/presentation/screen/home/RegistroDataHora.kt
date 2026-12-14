@@ -1,0 +1,21 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/RegistroDataHora.kt
+package br.com.tlmacedo.meuponto.presentation.screen.home
+
+import br.com.tlmacedo.meuponto.presentation.components.diaMes
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+
+/** Data e hora reais da batida: "do dia seguinte" soma um dia ao dia da jornada. */
+internal fun montarDataHoraRegistro(
+    dataCompetencia: LocalDate,
+    hora: LocalTime,
+    isDiaSeguinte: Boolean
+): LocalDateTime {
+    val dataReal = if (isDiaSeguinte) dataCompetencia.plusDays(1) else dataCompetencia
+    return LocalDateTime.of(dataReal, hora)
+}
+
+/** " em 09/12" quando o ponto entra em um dia que não é hoje (com o ano, se for outro). */
+internal fun emQualDia(data: LocalDate, hoje: LocalDate): String =
+    if (data == hoje) "" else " em ${diaMes(data, hoje)}"

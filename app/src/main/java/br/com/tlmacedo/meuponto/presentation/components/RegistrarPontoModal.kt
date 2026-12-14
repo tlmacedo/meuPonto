@@ -425,7 +425,7 @@ private fun RegistrarModalHeader(
 }
 
 @Composable
-private fun RegistrarTimeHeroCard(
+internal fun RegistrarTimeHeroCard(
     hora: String,
     enabled: Boolean,
     horaAutoFilled: Boolean,
