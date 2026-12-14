@@ -33,7 +33,8 @@ Impedir que um ponto entre duas vezes, perto demais de outro ou no dia errado. P
 - Vários comprovantes: a regra vale também entre eles; o resumo diz quantos foram recusados e por quê.
 - **Edição (decidido pelo dono):** a regra vale quando a data ou a hora muda, ignorando o próprio ponto. Editar só outros campos de um
   par antigo já próximo continua permitido.
-- Fora da regra: importação (PontoFácil), restauração da lixeira e de backup, e pontos já gravados.
+- Fora da regra: importação (PontoFácil), restauração de backup e pontos já gravados. A restauração da
+  lixeira passou a respeitar a regra (C-65, decisão do dono em 2026-12-13).
 
 ## C-60: data do comprovante (decidido: perguntar e usar a data lida)
 
