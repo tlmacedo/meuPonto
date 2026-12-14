@@ -64,6 +64,9 @@ sealed interface HomeAction {
     /** Atualiza a hora no modal de registro */
     data class AtualizarHoraRegistroModal(val hora: LocalTime) : HomeAction
 
+    /** Ajusta a hora pelos botões do cartão (±1 min, ±5 min, agora) */
+    data class AjustarHoraRegistroModal(val ajuste: AjusteHora) : HomeAction
+
     /** Define se o horário pertence ao dia seguinte dentro do ciclo selecionado */
     data class DefinirDiaSeguinteRegistroModal(val ativo: Boolean) : HomeAction
 

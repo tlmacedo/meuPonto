@@ -126,27 +126,28 @@ internal class HomeRegistroPontoModal(
         }
     }
 
-    internal fun atualizarHoraRegistroModal(hora: LocalTime) {
+    internal fun atualizarHoraRegistroModal(hora: LocalTime) = mudarHora { hora }
+
+    internal fun ajustarHoraRegistroModal(ajuste: AjusteHora) =
+        mudarHora { aplicarAjuste(it, ajuste, LocalTime.now()) }
+
+    /**
+     * A hora entra sobre o estado atual do modal; depois da consulta da jornada só a obrigatoriedade
+     * do comentário é gravada, para não desfazer o que GPS, OCR ou o usuário escreveram no intervalo.
+     */
+    private fun mudarHora(novaHora: (LocalTime) -> LocalTime) {
+        _uiState.update { state ->
+            val modal = state.registrarPontoModal ?: return@update state
+            state.copy(registrarPontoModal = modal.comHora(novaHora(modal.dataHora.toLocalTime())))
+        }
         viewModelScope.launch {
             val modal = _uiState.value.registrarPontoModal ?: return@launch
             val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
-            val novaDataHora = montarDataHoraRegistro(
-                dataCompetencia = modal.dataCompetencia,
-                hora = hora,
-                isDiaSeguinte = modal.isDiaSeguinte
-            )
-
-            val observacaoObrigatoria = exigeComentarioHoraExtra(empregoId, modal.dataCompetencia, novaDataHora)
-
+            val obrigatoria = exigeComentarioHoraExtra(empregoId, modal.dataCompetencia, modal.dataHora)
             _uiState.update { state ->
-                state.copy(
-                    registrarPontoModal = modal.copy(
-                        dataHora = novaDataHora,
-                        showTimePicker = false,
-                        horaAutoFilled = false,
-                        isObservacaoObrigatoria = observacaoObrigatoria
-                    )
-                )
+                val atual = state.registrarPontoModal
+                if (atual?.dataHora != modal.dataHora) return@update state
+                state.copy(registrarPontoModal = atual.copy(isObservacaoObrigatoria = obrigatoria))
             }
         }
     }

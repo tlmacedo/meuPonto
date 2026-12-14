@@ -19,3 +19,10 @@ internal fun montarDataHoraRegistro(
 /** " em 09/12" quando o ponto entra em um dia que não é hoje (com o ano, se for outro). */
 internal fun emQualDia(data: LocalDate, hoje: LocalDate): String =
     if (data == hoje) "" else " em ${diaMes(data, hoje)}"
+
+/** Troca a hora à mão: mantém o dia da batida (inclusive "do dia seguinte") e apaga a marca de OCR. */
+internal fun RegistrarPontoModalState.comHora(hora: LocalTime): RegistrarPontoModalState = copy(
+    dataHora = montarDataHoraRegistro(dataCompetencia, hora, isDiaSeguinte),
+    showTimePicker = false,
+    horaAutoFilled = false
+)
