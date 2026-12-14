@@ -18,7 +18,7 @@ data class ConflitoIntervalo(val ponto: Ponto, val descricao: String, val minuto
  * C-61: um ponto não pode ficar a menos de [MINUTOS_MINIMOS] de outro do mesmo emprego.
  *
  * Regra única para todo caminho que grava ponto (tela, comprovante, widget, relógio,
- * localização e edição). Importação e restauração ficam de fora: são dados históricos.
+ * localização, edição e restauração da lixeira). Só a importação fica de fora: são dados históricos.
  */
 object IntervaloMinimoPontosRegra {
 

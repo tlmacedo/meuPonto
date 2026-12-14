@@ -7,7 +7,9 @@ import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoPermanenteUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.RestauracaoEmConflito
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RestaurarPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResultadoRestauracao
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -250,7 +252,11 @@ class LixeiraViewModel @Inject constructor(
                         it.copy(
                             showConfirmacaoRestaurar = false,
                             pontoParaAcao = null,
-                            mensagemErro = "Erro ao restaurar: ${e.message}"
+                            mensagemErro = if (e is RestauracaoEmConflito) {
+                                e.message
+                            } else {
+                                "Erro ao restaurar: ${e.message}"
+                            }
                         )
                     }
                 }
@@ -262,9 +268,15 @@ class LixeiraViewModel @Inject constructor(
             val selecionados = _uiState.value.pontosSelecionados.toList()
 
             restaurarPontoUseCase.restaurarMultiplos(selecionados)
-                .onSuccess { quantidade ->
+                .onSuccess { resultado ->
                     desativarModoSelecao()
-                    emitirEvento(LixeiraUiEvent.ItensRestaurados(quantidade))
+                    emitirEvento(
+                        if (resultado.emConflito > 0) {
+                            LixeiraUiEvent.MostrarMensagem(mensagemDeConflitoNoLote(resultado))
+                        } else {
+                            LixeiraUiEvent.ItensRestaurados(resultado.restaurados)
+                        }
+                    )
                 }
                 .onFailure { e ->
                     emitirEvento(LixeiraUiEvent.MostrarMensagem("Erro ao restaurar: ${e.message}"))
@@ -408,4 +420,15 @@ class LixeiraViewModel @Inject constructor(
             _eventos.emit(evento)
         }
     }
+}
+
+/** Texto do lote quando algum ponto ficou na lixeira pelos 5 minutos (C-65). */
+internal fun mensagemDeConflitoNoLote(resultado: ResultadoRestauracao): String {
+    val restaurados = when (resultado.restaurados) {
+        0 -> "Nenhum restaurado."
+        1 -> "1 restaurado."
+        else -> "${resultado.restaurados} restaurados."
+    }
+    val ficaram = if (resultado.emConflito == 1) "1 ficou" else "${resultado.emConflito} ficaram"
+    return "$restaurados $ficaram na lixeira: há outro ponto a menos de 5 min."
 }
