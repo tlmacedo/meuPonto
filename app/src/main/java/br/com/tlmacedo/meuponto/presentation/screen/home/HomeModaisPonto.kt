@@ -215,7 +215,7 @@ internal class HomeModaisPonto(
                 when (val resultado = excluirPontoUseCase(parametros)) {
                     is ExcluirPontoUseCase.Resultado.Sucesso -> {
                         _uiState.update { it.copy(exclusaoModal = null) }
-                        _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto excluído com sucesso"))
+                        _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto movido para a Lixeira"))
                         carregarPontosDoDia()
                         carregarBancoHoras()
                         atualizarWidget()
