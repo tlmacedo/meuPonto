@@ -158,7 +158,8 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
             val p = firstArg<RegistrarPontoUseCase.Parametros>()
             RegistrarPontoUseCase.Resultado.Sucesso(
                 Ponto(id = 90, empregoId = 5, dataHora = p.dataHora!!, horaConsiderada = p.dataHora!!.toLocalTime()),
-                "ok"
+                "ok",
+                "Entrada"
             )
         }
     }
@@ -288,7 +289,8 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
             val p = firstArg<RegistrarPontoUseCase.Parametros>()
             RegistrarPontoUseCase.Resultado.Sucesso(
                 Ponto(id = 90, empregoId = 5, dataHora = p.dataHora!!, horaConsiderada = p.dataHora!!.toLocalTime()),
-                "ok"
+                "ok",
+                "Entrada"
             )
         }
         abrirModalComFoto(
