@@ -187,7 +187,7 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
     fun `confirmar com sucesso registra, fecha o modal e reagenda lembretes`() {
         val registrado = Ponto(id = 70, empregoId = 5, dataHora = oito, horaConsiderada = oito.toLocalTime())
         coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
-            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok")
+            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok", "Entrada")
         abrirModal()
         fixture.agir(HomeAction.AtualizarObservacaoRegistroModal("anotacao"))
 
@@ -204,6 +204,21 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
         assertTrue(fixture.eventos.single() is HomeUiEvent.MostrarMensagem)
         assertTrue((fixture.eventos.single() as HomeUiEvent.MostrarMensagem).mensagem.endsWith(" registrada às 08:00"))
         coVerify { fixture.agendarLembretesProximoEventoUseCase(empregoId = 5, dataHoraRegistrada = oito) }
+    }
+
+    @Test
+    fun `aviso usa o tipo do ponto gravado e nao o proximo da tela`() {
+        val registrado = Ponto(id = 72, empregoId = 5, dataHora = oito, horaConsiderada = oito.toLocalTime())
+        coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
+            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok", "Saída")
+        abrirModal()
+
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+
+        assertEquals(
+            "Saída registrada às 08:00",
+            (fixture.eventos.single() as HomeUiEvent.MostrarMensagem).mensagem
+        )
     }
 
     @Test
@@ -259,7 +274,7 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
         val registrado = Ponto(id = 71, empregoId = 5, dataHora = oito, horaConsiderada = oito.toLocalTime())
         coEvery { fixture.fotoComprovanteDao.buscarPorHash(any()) } returns null
         coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
-            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok")
+            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok", "Entrada")
         coEvery { fixture.comprovanteImageStorage.saveFromUri(uri, 5L, 71L, oito) } returns "rel.jpg"
         abrirModal()
         fixture.agir(HomeAction.AtualizarFotoRegistroModal(uri, FotoOrigem.GALERIA))

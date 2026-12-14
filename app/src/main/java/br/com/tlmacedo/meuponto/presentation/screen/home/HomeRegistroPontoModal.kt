@@ -394,9 +394,9 @@ internal class HomeRegistroPontoModal(
                     } else {
                         ""
                     }
-                    val tipoDescricao = _uiState.value.proximoTipo.descricao
+                    // Não usar proximoTipo da tela: após gravar ele já aponta para o ponto seguinte.
                     _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem("$tipoDescricao registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia)}")
+                        HomeUiEvent.MostrarMensagem("${resultado.tipoDescricao} registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia)}")
                     )
 
                     AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)

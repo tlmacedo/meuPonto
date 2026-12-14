@@ -36,7 +36,9 @@ class RegistrarPontoUseCase @Inject constructor(
     sealed class Resultado {
         data class Sucesso(
             val ponto: Ponto,
-            val mensagem: String
+            val mensagem: String,
+            /** "Entrada" ou "Saída" do ponto gravado, na ordem do dia dele. */
+            val tipoDescricao: String
         ) : Resultado() {
             val pontoId: Long get() = ponto.id
         }
@@ -214,7 +216,7 @@ class RegistrarPontoUseCase @Inject constructor(
                 }
             }
 
-            Resultado.Sucesso(pontoSalvo, mensagem)
+            Resultado.Sucesso(pontoSalvo, mensagem, tipoDescricao)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao registrar ponto")
             Resultado.Erro("Erro ao registrar ponto: ${e.message}")
