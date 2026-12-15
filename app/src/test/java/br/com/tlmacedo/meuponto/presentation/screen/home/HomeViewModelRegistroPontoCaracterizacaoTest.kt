@@ -171,6 +171,7 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
             listOf<HomeUiEvent>(HomeUiEvent.MostrarErro("A foto do comprovante é obrigatória.")),
             fixture.eventos
         )
+        assertFalse(fixture.estado.registrarPontoModal!!.isSaving)
     }
 
     @Test
@@ -181,6 +182,7 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
         fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
 
         assertEquals(listOf<HomeUiEvent>(HomeUiEvent.MostrarErro("O NSR é obrigatório.")), fixture.eventos)
+        assertFalse(fixture.estado.registrarPontoModal!!.isSaving)
     }
 
     @Test

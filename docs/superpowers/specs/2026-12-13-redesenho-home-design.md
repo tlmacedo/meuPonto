@@ -105,6 +105,8 @@ duas visões, sem contar o anúncio.
 - **Relógio:** dígitos grandes, sem plaquinhas. Tocar no horário abre o ajuste atual, para digitar.
 - **Ajuste direto** no próprio cartão: `−` e `+` (1 minuto), `−5 min`, `Agora`, `+5 min`. Passar da
   meia-noite não marca "Do dia seguinte" sozinho (a regra de data não muda).
+  **Decisão de 2026-12-14:** o ajuste nem dá a volta: `−` e `+` param em 00:00 e 23:59, e `Agora` só vale
+  quando hoje é o dia da batida. O botão de confirmar ocupa a largura toda; "Cancelar" sai (fecha pelo X).
 - **Marcador de outro dia:** quando o dia do registro não é hoje, faixa em cor de aviso no alto
   (`Registro do dia anterior · Jornada de domingo, 11/10 · não é de hoje`; mais antigo:
   `Registro de outro dia`) e o botão de confirmar leva a data (`Confirmar saída de 11/10`).
