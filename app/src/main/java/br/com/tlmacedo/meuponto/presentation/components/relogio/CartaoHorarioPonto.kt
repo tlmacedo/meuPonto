@@ -46,6 +46,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 @Composable
 internal fun CartaoHorarioPonto(
     hora: String,
+    agoraDisponivel: Boolean,
     enabled: Boolean,
     horaAutoFilled: Boolean,
     ocrSucesso: Boolean,
@@ -55,11 +56,14 @@ internal fun CartaoHorarioPonto(
     modifier: Modifier = Modifier
 ) {
     val fonteMuitoGrande = LocalAdaptiveInfo.current.isVeryLargeFont
+    // O ajuste não troca o dia: nas pontas o botão que passaria da meia-noite desliga.
+    val podeDiminuir = enabled && hora != "00:00"
+    val podeAumentar = enabled && hora != "23:59"
     val menosUm: @Composable () -> Unit = {
-        BotaoMinuto(Icons.Default.Remove, "Diminuir 1 minuto", enabled) { onAjustar(AjusteHora.Minutos(-1)) }
+        BotaoMinuto(Icons.Default.Remove, "Diminuir 1 minuto", podeDiminuir) { onAjustar(AjusteHora.Minutos(-1)) }
     }
     val maisUm: @Composable () -> Unit = {
-        BotaoMinuto(Icons.Default.Add, "Aumentar 1 minuto", enabled) { onAjustar(AjusteHora.Minutos(1)) }
+        BotaoMinuto(Icons.Default.Add, "Aumentar 1 minuto", podeAumentar) { onAjustar(AjusteHora.Minutos(1)) }
     }
 
     Surface(
@@ -121,7 +125,27 @@ internal fun CartaoHorarioPonto(
 
             if (horaAutoFilled) MarcaDoComprovante(ocrSucesso, confianca)
 
-            BotoesDeAjuste(enabled, fonteMuitoGrande, onAjustar)
+            BotoesDeAjuste(
+                podeDiminuir = podeDiminuir,
+                podeAumentar = podeAumentar,
+                podeAgora = enabled && agoraDisponivel,
+                fonteMuitoGrande = fonteMuitoGrande,
+                onAjustar = onAjustar
+            )
+
+            val limite = when {
+                !agoraDisponivel -> "“Agora” é de outro dia. Depois da meia-noite, marque “Do dia seguinte”."
+                hora == "00:00" || hora == "23:59" -> "Para passar da meia-noite, use “Do dia seguinte”."
+                else -> null
+            }
+            if (limite != null) {
+                Text(
+                    text = limite,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
 
             Text(
                 text = "Toque no horário para digitar",
@@ -151,8 +175,18 @@ private fun BotaoMinuto(
 }
 
 @Composable
-private fun BotoesDeAjuste(enabled: Boolean, fonteMuitoGrande: Boolean, onAjustar: (AjusteHora) -> Unit) {
+private fun BotoesDeAjuste(
+    podeDiminuir: Boolean,
+    podeAumentar: Boolean,
+    podeAgora: Boolean,
+    fonteMuitoGrande: Boolean,
+    onAjustar: (AjusteHora) -> Unit
+) {
     val botao: @Composable (String, AjusteHora, Modifier) -> Unit = { rotulo, ajuste, modifier ->
+        val enabled = when (ajuste) {
+            AjusteHora.Agora -> podeAgora
+            is AjusteHora.Minutos -> if (ajuste.delta < 0) podeDiminuir else podeAumentar
+        }
         OutlinedButton(
             onClick = { onAjustar(ajuste) },
             enabled = enabled,

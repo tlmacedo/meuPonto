@@ -8,6 +8,8 @@ import io.mockk.coEvery
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -34,32 +36,45 @@ class AjusteHoraTest {
         fixture.agir(HomeAction.AbrirRegistrarPontoModal(LocalDateTime.of(hoje, hora)))
     }
 
+    private fun em(hora: Int, minuto: Int, segundo: Int = 0) = LocalDateTime.of(hoje, LocalTime.of(hora, minuto, segundo))
+
     @Test
-    fun `somar e subtrair dao a volta na meia-noite`() {
-        val agora = LocalTime.NOON
-        assertEquals(LocalTime.of(0, 3), aplicarAjuste(LocalTime.of(23, 58), AjusteHora.Minutos(5), agora))
-        assertEquals(LocalTime.of(23, 57), aplicarAjuste(LocalTime.of(0, 2), AjusteHora.Minutos(-5), agora))
+    fun `somar e subtrair param na meia-noite`() {
+        val agora = em(12, 0)
+        assertEquals(LocalTime.of(23, 59), aplicarAjuste(em(23, 58), AjusteHora.Minutos(5), agora))
+        assertEquals(LocalTime.of(0, 0), aplicarAjuste(em(0, 2), AjusteHora.Minutos(-5), agora))
+        assertEquals(LocalTime.of(17, 26), aplicarAjuste(em(17, 31), AjusteHora.Minutos(-5), agora))
     }
 
     @Test
     fun `agora descarta os segundos`() {
-        assertEquals(
-            LocalTime.of(17, 31),
-            aplicarAjuste(LocalTime.of(8, 0), AjusteHora.Agora, LocalTime.of(17, 31, 42))
-        )
+        assertEquals(LocalTime.of(17, 31), aplicarAjuste(em(8, 0), AjusteHora.Agora, em(17, 31, 42)))
     }
 
     @Test
-    fun `ajuste passando da meia-noite nao muda o dia do registro`() {
+    fun `agora nao vale quando a batida e de outro dia`() {
+        assertNull(aplicarAjuste(em(8, 0), AjusteHora.Agora, em(0, 30).plusDays(1)))
+    }
+
+    @Test
+    fun `somar no fim do dia nao volta para o comeco`() {
         abrirEm(LocalTime.of(23, 58))
-        val competencia = modal.dataCompetencia
         val diaDaBatida = modal.dataHora.toLocalDate()
 
         fixture.agir(HomeAction.AjustarHoraRegistroModal(AjusteHora.Minutos(5)))
 
-        assertEquals(LocalTime.of(0, 3), modal.dataHora.toLocalTime())
-        assertEquals(diaDaBatida, modal.dataHora.toLocalDate())
-        assertEquals(competencia, modal.dataCompetencia)
+        assertEquals(LocalDateTime.of(diaDaBatida, LocalTime.of(23, 59)), modal.dataHora)
+    }
+
+    @Test
+    fun `agora em batida de outro dia mantem a hora e avisa`() {
+        fixture.iniciar()
+        fixture.agir(HomeAction.AbrirRegistrarPontoModal(em(8, 0).minusDays(1)))
+
+        fixture.agir(HomeAction.AjustarHoraRegistroModal(AjusteHora.Agora))
+
+        assertEquals(LocalTime.of(8, 0), modal.dataHora.toLocalTime())
+        assertTrue(fixture.eventos.any { it is HomeUiEvent.MostrarErro })
     }
 
     @Test

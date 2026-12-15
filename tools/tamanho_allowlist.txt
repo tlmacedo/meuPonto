@@ -4,7 +4,7 @@ components/FotoPontoModal.kt:531
 components/IntervaloCardBlocos.kt:696
 components/IntervaloCardTimeline.kt:852
 components/LocationPickerDialog.kt:522
-components/RegistrarPontoModal.kt:769
+components/RegistrarPontoModal.kt:770
 components/TimePickerDialog.kt:754
 components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:1040

@@ -196,6 +196,7 @@ fun RegistrarPontoModal(
 
             CartaoHorarioPonto(
                 hora = state.horaFormatada,
+                agoraDisponivel = state.dataHora.toLocalDate() == hoje,
                 // Durante a leitura o ajuste seria desfeito pelo resultado do OCR.
                 enabled = !state.isSaving && !state.isProcessingOcr,
                 horaAutoFilled = state.horaAutoFilled,

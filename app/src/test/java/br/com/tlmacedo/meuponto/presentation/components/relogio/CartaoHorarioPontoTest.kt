@@ -28,10 +28,16 @@ class CartaoHorarioPontoTest {
     private val ajustes = mutableListOf<AjusteHora>()
     private var digitacoes = 0
 
-    private fun cartao(enabled: Boolean = true, doComprovante: Boolean = false) = composeRule.setContent {
+    private fun cartao(
+        enabled: Boolean = true,
+        doComprovante: Boolean = false,
+        hora: String = "17:31",
+        agoraDisponivel: Boolean = true
+    ) = composeRule.setContent {
         MeuPontoTheme(temaForcado = "dark") {
             CartaoHorarioPonto(
-                hora = "17:31",
+                hora = hora,
+                agoraDisponivel = agoraDisponivel,
                 enabled = enabled,
                 horaAutoFilled = doComprovante,
                 ocrSucesso = doComprovante,
@@ -88,5 +94,28 @@ class CartaoHorarioPontoTest {
     fun `hora digitada nao tem marca do comprovante`() {
         cartao()
         composeRule.onNodeWithText("Lido do comprovante").assertDoesNotExist()
+    }
+
+    @Test
+    fun `batida de outro dia desliga o agora e explica`() {
+        cartao(agoraDisponivel = false)
+        composeRule.onNodeWithText("Agora").performClick()
+        assertEquals(emptyList<AjusteHora>(), ajustes)
+        composeRule.onNodeWithText("\u201CAgora\u201D é de outro dia", substring = true).assertExists()
+    }
+
+    @Test
+    fun `no limite do dia o botao de passar fica desligado e explica`() {
+        cartao(hora = "23:59")
+        composeRule.onNodeWithContentDescription("Aumentar 1 minuto").performClick()
+        composeRule.onNodeWithText("+5 min").performClick()
+        assertEquals(emptyList<AjusteHora>(), ajustes)
+        composeRule.onNodeWithText("Para passar da meia-noite", substring = true).assertExists()
+    }
+
+    @Test
+    fun `fora do limite nao ha aviso de meia-noite`() {
+        cartao()
+        composeRule.onNodeWithText("Do dia seguinte", substring = true).assertDoesNotExist()
     }
 }

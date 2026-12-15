@@ -30,6 +30,7 @@ class RegistroPontoCapturaTest {
                 Surface {
                     CartaoHorarioPonto(
                         hora = "17:31",
+                        agoraDisponivel = true,
                         enabled = true,
                         horaAutoFilled = doComprovante,
                         ocrSucesso = doComprovante,

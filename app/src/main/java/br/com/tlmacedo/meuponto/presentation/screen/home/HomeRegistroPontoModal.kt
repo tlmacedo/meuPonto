@@ -128,8 +128,18 @@ internal class HomeRegistroPontoModal(
 
     internal fun atualizarHoraRegistroModal(hora: LocalTime) = mudarHora { hora }
 
-    internal fun ajustarHoraRegistroModal(ajuste: AjusteHora) =
-        mudarHora { aplicarAjuste(it, ajuste, LocalTime.now()) }
+    internal fun ajustarHoraRegistroModal(ajuste: AjusteHora) {
+        val modal = _uiState.value.registrarPontoModal ?: return
+        val hora = aplicarAjuste(modal.dataHora, ajuste, LocalDateTime.now())
+        if (hora != null) {
+            mudarHora { hora }
+        } else {
+            // O modal pode ter ficado aberto na virada do dia, com o botão ainda habilitado.
+            viewModelScope.launch {
+                _uiEvent.emit(HomeUiEvent.MostrarErro("Agora já é outro dia. Marque \"Do dia seguinte\" ou digite a hora."))
+            }
+        }
+    }
 
     /**
      * A hora entra sobre o estado atual do modal; depois da consulta da jornada só a obrigatoriedade
