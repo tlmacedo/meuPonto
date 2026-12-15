@@ -162,7 +162,7 @@ Hierarquia **60/30/10**: cerca de 60% Preto Cadeado, 30% Pergaminho e 10% Verde 
 ### Named Rules
 **A Regra da Fonte do Sistema.** Nenhum valor numérico crítico (saldo, horário, contador) é renderizado em componente de tamanho fixo em dp: sempre `Text` com `MaterialTheme.typography`, para herdar a escala de fonte do sistema.
 
-**A Regra do Numeral Fixo.** Horários, durações e saldos que mudam ao vivo ou se alinham em colunas usam `TextStyle.tabular()` (numerais de largura fixa, `tnum`). No Resumo do Dia os modos são: minimizado (só barra com marcadores), resumido (linhas empilhadas, rótulo curto "Banco") e expandido (três cartões lado a lado, de mesma altura, valores alinhados na base; rótulo "Banco de horas"). Só com fonte grande ou área estreita o expandido empilha.
+**A Regra do Numeral Fixo.** Horários, durações e saldos que mudam ao vivo ou se alinham em colunas usam `TextStyle.tabular()` (numerais de largura fixa, `tnum`). Os tamanhos do resumo da Home estão em "Data e resumo do dia".
 
 ## Layout
 
@@ -275,6 +275,12 @@ Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` 
 - **Don't** adicionar borda colorida lateral em cartões/itens de lista como decoração; indicador de status vai em cor no ícone/texto.
 
 ---
+
+## Data e resumo do dia (Home)
+
+- **Data em uma linha:** `‹ [calendário] Hoje · seg, 12 out ›`; outro dia `Sex, 9 out` (com o ano fora do corrente). Sem reticências: com fonte muito grande o ícone some e o texto quebra. O leitor de tela fala a data por extenso.
+- **Número grande:** turno aberto (`Trabalhando há`, HH:MM:SS), intervalo aberto (`Em intervalo há`), `Trabalhado` com `faltam X` ou `jornada completa`, ou a jornada quando não há batidas. O tipo do dia só aparece quando não é dia útil.
+- **Três tamanhos** (a seta alterna): expandido (número, barra, trabalhado × jornada, saldo, banco), resumido (número, barra, saldo e banco em linha) e minimizado (só a barra com a escala de horas). Valores sem cartões dentro do cartão; ícones com 48dp.
 
 ## Relógio do registro
 

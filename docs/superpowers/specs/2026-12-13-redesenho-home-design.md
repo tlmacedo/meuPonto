@@ -154,6 +154,19 @@ Material 3, sem aviso e sem migração de banco.
 - Anúncio: o dono escolheu acima do botão (a recomendação era no alto, abaixo da data, longe do toque).
   Antes de religar a propaganda, conferir a política do AdMob sobre anúncio perto de controles.
 
+## PR 3: decisões de 2026-12-14 (modelo aprovado pelo dono)
+
+- "% da jornada", "Jornada do Dia" e a escala de horas saem do expandido e do resumido; a escala fica no minimizado.
+- O tipo do dia só aparece quando não é "Dia Útil", junto do rótulo (`Trabalhado · Folga Semanal`).
+- Com fonte muito grande o ícone de calendário some (tocar na data ainda abre o calendário).
+- "Ontem" e "Amanhã" continuam, no formato do "Hoje" (`Ontem · dom, 11 out`).
+- Intervalo aberto sem contador pela regra atual: o resumo mostra "Trabalhado … faltam …".
+- Fixar, compartilhar e a seta: 48dp, nos três tamanhos.
+
+Plano: (1) `RotuloData` com teste; (2) `DestaqueResumo` com teste; (3) `ResumoCard` novo nos três tamanhos,
+removendo os componentes que sobram; (4) data na Home; (5) capturas antes × depois, lint, catracas e
+aparelho.
+
 ## Entrega (cada item é um PR, nesta ordem)
 
 1. Remover os três visuais (o Material 3 não muda).
