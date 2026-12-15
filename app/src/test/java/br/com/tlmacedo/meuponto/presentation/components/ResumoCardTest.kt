@@ -82,6 +82,13 @@ class ResumoCardTest {
     }
 
     @Test
+    fun `jornada com minutos nao se parte no meio`() {
+        mostrar(EstiloResumoDia.EXPANDIDO, jornada = 492)
+        // Espaços rígidos: o valor da jornada desce inteiro, junto com o "de".
+        existe("Trabalhado de\u00A008h\u00A012min")
+    }
+
+    @Test
     fun `resumido leva o texto para o rotulo e deixa saldo e banco`() {
         mostrar(EstiloResumoDia.COMPACTO, turnoDesde = data.atTime(8, 2))
         existe("Trabalhando há · desde 08:02")

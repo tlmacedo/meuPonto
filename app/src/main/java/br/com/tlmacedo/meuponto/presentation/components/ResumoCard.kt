@@ -100,7 +100,7 @@ fun ResumoCard(
         !jornadaNormal && (minutosTrabalhados <= 0 || (resumoDia.isNormal && !contando && !temAbono)) -> null
         else -> ValorResumo(
             // Espaço rígido: se quebrar, a jornada desce junto com o "de".
-            if (jornadaNormal) "Trabalhado de\u00A0${jornadaCurta(jornadaMinutos)}" else "Trabalhado",
+            if (jornadaNormal) "Trabalhado de\u00A0${jornadaCurta(jornadaMinutos).replace(' ', '\u00A0')}" else "Trabalhado",
             if (isResumoDiaCalculando) VALOR_CALCULANDO else formatarMinutos(minutosTrabalhados),
             MaterialTheme.colorScheme.onSurface
         )
