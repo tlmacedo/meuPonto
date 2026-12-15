@@ -74,7 +74,7 @@ class HomeAvisoDiasSemRegistroTest {
             pendenciasGerais = listOf(pendencia(hoje.minusDays(1)))
         )
         val inc = listOf(hoje to InconsistenciaDetectada(Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE))
-        val keys = itemKeysDaListaDoDia(state, resumoBotaoFixos = true, inconsistencias = inc)
+        val keys = itemKeysDaListaDoDia(state, resumoEstaFixo = true, inconsistencias = inc)
         val iErro = keys.indexOf("erro_inline")
         assertEquals("aviso_dias_sem_registro", keys[iErro + 1])
         assertEquals("${hoje}_INTERVALO_MINIMO_INSUFICIENTE", keys[iErro + 2])

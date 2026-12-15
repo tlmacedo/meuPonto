@@ -6,21 +6,9 @@ import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,25 +18,17 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.NoteAlt
-import androidx.compose.material.icons.filled.PunchClock
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material3.FabPosition
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -68,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -83,7 +62,6 @@ import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.MotionSpecs
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
@@ -326,103 +304,39 @@ fun HomeScreen(
         }
 
         // Painel: até 1200dp, então não estreita o telefone (a MainActivity já limita a 840dp).
+        // Telefone em pé: "+" e botão de ponto ficam na barra do pé (com o anúncio logo acima).
+        val barraFixa = barraDeAcoesFixa(LocalAdaptiveInfo.current)
+        // Sem piscar "Indisponível" enquanto o emprego ainda carrega.
+        val exibirBarra = barraFixa && !searchActive &&
+            !(uiState.isLoading && uiState.empregoAtivo == null)
+
         TelaAdaptativa(
             tipo = TipoConteudo.Painel,
-            showAdBanner = true,
+            showAdBanner = !exibirBarra,
+            floatingActionButtonPosition = if (barraFixa) FabPosition.Start else FabPosition.End,
             floatingActionButton = {
                 if (!searchActive) {
-                    val fabDesligado = rememberAnimacoesDesligadas()
-                    val fabRotacao by animateFloatAsState(
-                        targetValue = if (fabMenuExpandido) 45f else 0f,
-                        animationSpec = MotionSpecs.respeitando(fabDesligado, tween(durationMillis = 300)),
-                        label = "fab_rotation"
+                    HomeBotoesFlutuantes(
+                        uiState = uiState,
+                        barraFixa = barraFixa,
+                        menuAberto = fabMenuExpandido,
+                        onMenuChange = { fabMenuExpandido = it },
+                        exibirRegistroCompacto = exibirFabRegistroCompacto,
+                        onAction = viewModel::onAction
                     )
-
-                    if (fabMenuExpandido) {
-                        BackHandler { fabMenuExpandido = false }
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        AnimatedVisibility(
-                            visible = exibirFabRegistroCompacto &&
-                                    uiState.podeRegistrarPonto &&
-                                    !fabMenuExpandido,
-                            // FAB compacto: fade + escala (spring rápido); sem movimento com "Remover animações"
-                            enter = if (fabDesligado) EnterTransition.None else
-                                fadeIn(MotionSpecs.rapido()) + scaleIn(MotionSpecs.rapido(), initialScale = 0.8f),
-                            exit = if (fabDesligado) ExitTransition.None else
-                                fadeOut(MotionSpecs.rapido()) + scaleOut(MotionSpecs.rapido(), targetScale = 0.8f)
-                        ) {
-                            SmallFloatingActionButton(
-                                onClick = { viewModel.onAction(HomeAction.RegistrarPontoAgora) },
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                shape = FloatingActionButtonDefaults.smallShape,
-                                elevation = FloatingActionButtonDefaults.elevation(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.PunchClock,
-                                    contentDescription = "Registrar ponto"
-                                )
-                            }
-                        }
-
-                        AnimatedVisibility(
-                            visible = fabMenuExpandido,
-                            // Speed dial (anterior à Onda): mesmos tweens, sem movimento com "Remover animações"
-                            enter = if (fabDesligado) EnterTransition.None else
-                                fadeIn(tween(220)) + slideInVertically(tween(220)) { it / 2 },
-                            exit = if (fabDesligado) ExitTransition.None else
-                                fadeOut(tween(180)) + slideOutVertically(tween(180)) { it / 2 }
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.End,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                SpeedDialItem(
-                                    label = "Registrar ausência",
-                                    icon = Icons.Default.NoteAlt,
-                                    onClick = {
-                                        fabMenuExpandido = false
-                                        viewModel.onAction(HomeAction.AdicionarAusencia)
-                                    }
-                                )
-                                SpeedDialItem(
-                                    label = "Registrar feriado",
-                                    icon = Icons.Default.Event,
-                                    onClick = {
-                                        fabMenuExpandido = false
-                                        viewModel.onAction(HomeAction.AdicionarFeriado)
-                                    }
-                                )
-                                SpeedDialItem(
-                                    label = "Ajuste de saldo",
-                                    icon = Icons.Default.SwapVert,
-                                    onClick = {
-                                        fabMenuExpandido = false
-                                        viewModel.onAction(HomeAction.AbrirNovoAjusteSaldo)
-                                    }
-                                )
-                            }
-                        }
-
-                        FloatingActionButton(
-                            onClick = { fabMenuExpandido = !fabMenuExpandido },
-                            containerColor = MaterialTheme.colorScheme.primaryContainer, // tonal: ação secundária; destaque só no registrar ponto
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            shape = FloatingActionButtonDefaults.shape,
-                            elevation = FloatingActionButtonDefaults.elevation()
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = if (fabMenuExpandido) "Fechar menu" else "Adicionar",
-                                modifier = Modifier.graphicsLayer { rotationZ = fabRotacao }
-                            )
-                        }
-                    }
+                }
+            },
+            bottomBar = {
+                if (exibirBarra) {
+                    HomeBarraAcoes(
+                        uiState = uiState,
+                        onAction = {
+                            fabMenuExpandido = false
+                            viewModel.onAction(it)
+                        },
+                        menuAberto = fabMenuExpandido,
+                        onAlternarMenu = { fabMenuExpandido = !fabMenuExpandido }
+                    )
                 }
             },
             modifier = Modifier.fillMaxSize(),
@@ -709,16 +623,18 @@ internal fun HomeContent(
 ) {
     val adaptive = LocalAdaptiveInfo.current
     // Em paisagem de telefone o resumo fixo ocuparia a tela inteira e esconderia a lista: aí ele rola junto.
-    // Em dois painéis (tela larga) o resumo e o botão são sempre fixos (painel esquerdo).
-    val resumoBotaoFixos = resumoEBotaoFixos(uiState.manterResumoBotaoRegistroFixos, adaptive)
+    // Em dois painéis (tela larga) o resumo é sempre fixo (painel esquerdo).
+    val resumoEstaFixo = resumoFixo(uiState.manterResumoBotaoRegistroFixos, adaptive)
+    val barraFixa = barraDeAcoesFixa(adaptive)
     val listState = rememberLazyListState()
+    // Só deitado o botão sai da tela ao rolar: aí o mini botão flutuante o substitui.
     val deveExibirFabRegistroCompacto by remember(
-        resumoBotaoFixos,
+        barraFixa,
         uiState.podeRegistrarPonto,
         listState
     ) {
         derivedStateOf {
-            !resumoBotaoFixos &&
+            !barraFixa &&
                     uiState.podeRegistrarPonto &&
                     (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 240)
         }
@@ -768,8 +684,8 @@ internal fun HomeContent(
     }
 
     // Keys da LazyColumn na ordem real dos itens, usada só para localizar o item a destacar na busca.
-    val itemKeysEmOrdem = remember(uiState, resumoBotaoFixos, inconsistencias) {
-        itemKeysDaListaDoDia(uiState, resumoBotaoFixos, inconsistencias)
+    val itemKeysEmOrdem = remember(uiState, resumoEstaFixo, inconsistencias) {
+        itemKeysDaListaDoDia(uiState, resumoEstaFixo, inconsistencias)
     }
 
     val highlightedItemKey = rememberSearchTargetHighlight(uiState.itemKeyParaDestacar)
@@ -846,7 +762,7 @@ internal fun HomeContent(
                     onNavigateToPendencias = onNavigateToPendencias,
                     paddingHorizontal = 0.dp
                 )
-                HomeResumoEAcaoFixa(
+                HomeResumoFixo(
                     uiState = uiState,
                     onAction = onAction,
                     adaptive = adaptive,
@@ -862,7 +778,7 @@ internal fun HomeContent(
                         uiState = uiState,
                         onAction = onAction,
                         adaptive = adaptive,
-                        resumoBotaoFixos = resumoBotaoFixos,
+                        resumoEstaFixo = resumoEstaFixo,
                         listState = listState,
                         highlightedItemKey = highlightedItemKey,
                         inconsistencias = inconsistencias,
@@ -890,9 +806,9 @@ internal fun HomeContent(
                 onNavigateToPendencias = onNavigateToPendencias
             )
 
-            // Apenas resumo e botão obedecem o modo fixo/desafixado
-            if (resumoBotaoFixos) {
-                HomeResumoEAcaoFixa(
+            // O resumo obedece o alfinete; o botão mora na barra do pé
+            if (resumoEstaFixo) {
+                HomeResumoFixo(
                     uiState = uiState,
                     onAction = onAction,
                     adaptive = adaptive,
@@ -904,7 +820,7 @@ internal fun HomeContent(
                 uiState = uiState,
                 onAction = onAction,
                 adaptive = adaptive,
-                resumoBotaoFixos = resumoBotaoFixos,
+                resumoEstaFixo = resumoEstaFixo,
                 listState = listState,
                 highlightedItemKey = highlightedItemKey,
                 inconsistencias = inconsistencias,

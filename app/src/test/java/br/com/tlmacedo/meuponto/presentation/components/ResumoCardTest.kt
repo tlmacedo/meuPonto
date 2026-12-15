@@ -175,7 +175,7 @@ class ResumoCardTest {
     @Test
     fun `os tres icones tem alvo de 48dp em todos os tamanhos`() {
         mostrar(EstiloResumoDia.MINIMIZADO)
-        listOf("Fixar resumo e botão de registro no topo.", "Compartilhar o dia", "Expandir")
+        listOf("Fixar o resumo no topo.", "Compartilhar o dia", "Expandir")
             .forEach {
                 composeRule.onNodeWithContentDescription(it)
                     .assertWidthIsAtLeast(48.dp)

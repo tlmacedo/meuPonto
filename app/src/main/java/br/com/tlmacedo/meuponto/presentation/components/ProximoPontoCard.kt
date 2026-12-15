@@ -59,7 +59,9 @@ fun ProximoPontoCard(
     horaAtual: () -> LocalTime,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    habilitado: Boolean = true
+    habilitado: Boolean = true,
+    // Dia passado: "no dia 09/10" no lugar do relógio, que não vale para registro manual.
+    noDia: String? = null
 ) {
     val hora = horaAtual()
     val isEntrada = proximo.isEntrada
@@ -157,7 +159,7 @@ fun ProximoPontoCard(
                 Spacer(modifier = Modifier.height(if (adaptive.isShortHeight) 2.dp else 4.dp))
 
                 Text(
-                    text = hora.format(formatadorHora),
+                    text = noDia ?: hora.format(formatadorHora),
                     style = if (adaptive.isLargeFont) {
                         MaterialTheme.typography.titleLarge.tabular()
                     } else {

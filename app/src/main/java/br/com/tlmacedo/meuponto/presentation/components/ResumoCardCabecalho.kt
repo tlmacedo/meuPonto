@@ -77,9 +77,9 @@ private fun Icones(acoes: AcoesResumo) {
             Icon(
                 imageVector = if (acoes.fixado) Icons.Default.PushPin else Icons.Outlined.PushPin,
                 contentDescription = if (acoes.fixado) {
-                    "Resumo e botão de registro fixados. Toque para soltar."
+                    "Resumo fixado. Toque para soltar."
                 } else {
-                    "Fixar resumo e botão de registro no topo."
+                    "Fixar o resumo no topo."
                 },
                 tint = if (acoes.fixado) acentoSecundario() else cor,
                 modifier = Modifier.size(18.dp)

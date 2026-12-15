@@ -1,5 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.captura
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.barraDeAcoesFixa
+import br.com.tlmacedo.meuponto.presentation.screen.home.HomeBotoesFlutuantes
+import br.com.tlmacedo.meuponto.presentation.screen.home.HomeBarraAcoes
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import androidx.compose.material3.FabPosition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
@@ -65,22 +70,16 @@ class HomeCapturaTest {
         estado: HomeUiState,
         config: HomeConfig,
         tema: String = "light",
+        menuAberto: Boolean = false,
     ) {
         configurar(config)
-        // Com fonte 2x o resumo e o botão fixos ocupam a janela toda e escondem o resto da Home; nessa config
-        // eles rolam junto com a lista, para a captura mostrar o que distingue cada cenário.
-        val estadoCaptura = if (config == HomeConfig.FONTE_GRANDE || config == HomeConfig.TABLET_PAISAGEM_FONTE_GRANDE) {
-            estado.copy(manterResumoBotaoRegistroFixos = false)
-        } else {
-            estado
-        }
         composeRule.setContent {
             MeuPontoTheme(temaForcado = tema) {
                 // Surface com o fundo do tema: sem ele a janela do Robolectric aparece clara no tema escuro.
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    val conteudo: @Composable () -> Unit = {
+                    CascaDoAparelho(estado, menuAberto) {
                         HomeContent(
-                            uiState = estadoCaptura,
+                            uiState = estado,
                             onAction = {},
                             onNavigateToFotoVisualizacao = {},
                             verificarDiaEspecialUseCase = null,
@@ -88,7 +87,6 @@ class HomeCapturaTest {
                             onNavigateToPendencias = {},
                         )
                     }
-                    if (config.comCascaDoAparelho) CascaDoAparelho(conteudo) else conteudo()
                 }
             }
         }
@@ -97,15 +95,23 @@ class HomeCapturaTest {
 
     /**
      * Mesma casca do aparelho: MainActivity centraliza o app com teto de 840dp e a HomeScreen usa
-     * TelaAdaptativa(Painel) → ThemedScaffold, que aplica o padding lateral/vertical do AdaptiveInfo.
-     * Renderiza os componentes reais (sem Hilt: só tema e AdaptiveInfo), sem barra superior nem FAB.
+     * TelaAdaptativa(Painel) → ThemedScaffold, com o padding do AdaptiveInfo, a barra de ações no pé e o
+     * menu do "+" acima dela. Sem a barra superior nem as abas (sem Hilt).
      * Ex.: tablet 1280dp → conteúdo de 840 − 2×32 = 776dp, não 1280dp.
      */
     @Composable
-    private fun CascaDoAparelho(conteudo: @Composable () -> Unit) {
+    private fun CascaDoAparelho(estado: HomeUiState, menuAberto: Boolean, conteudo: @Composable () -> Unit) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Box(modifier = Modifier.widthIn(max = LARGURA_MAXIMA_APP).fillMaxSize()) {
-                TelaAdaptativa(tipo = TipoConteudo.Painel) { conteudo() }
+                val barraFixa = barraDeAcoesFixa(LocalAdaptiveInfo.current)
+                TelaAdaptativa(
+                    tipo = TipoConteudo.Painel,
+                    floatingActionButtonPosition = if (barraFixa) FabPosition.Start else FabPosition.End,
+                    floatingActionButton = {
+                        HomeBotoesFlutuantes(estado, barraFixa, menuAberto, {}, false, {})
+                    },
+                    bottomBar = { if (barraFixa) HomeBarraAcoes(estado, {}, menuAberto, {}) },
+                ) { conteudo() }
             }
         }
     }
@@ -219,6 +225,25 @@ class HomeCapturaTest {
         HomeFixtures.diaVazio().copy(dataSelecionada = HomeFixtures.DATA.minusYears(1)),
         HomeConfig.FONTE_GRANDE,
         tema = "dark",
+    )
+
+    // Barra fixa (PR 4): dia passado, também de outro ano com fonte 2x, e o menu do "+".
+    private val passado = HomeFixtures.diaCompleto().copy(dataSelecionada = HomeFixtures.DATA.minusDays(3))
+
+    @Test fun barraDiaPassado_escuro() =
+        capturar("barra_dia_passado_escuro_telefone", passado, HomeConfig.TELEFONE, tema = "dark")
+    @Test fun barraOutroAno_escuro_fonte2x() = capturar(
+        "barra_dia_passado_outro_ano_escuro_fonte2x",
+        HomeFixtures.diaCompleto().copy(dataSelecionada = HomeFixtures.DATA.minusYears(1)),
+        HomeConfig.FONTE_GRANDE,
+        tema = "dark",
+    )
+    @Test fun barraMenu_escuro() = capturar(
+        "barra_menu_escuro_telefone",
+        HomeFixtures.entradaAberta(),
+        HomeConfig.TELEFONE,
+        tema = "dark",
+        menuAberto = true,
     )
 
     @Test fun resumoExpandido_material3() = resumo("resumo_expandido_material3_telefone", EstiloResumoDia.EXPANDIDO)

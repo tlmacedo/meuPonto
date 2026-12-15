@@ -60,7 +60,7 @@ internal fun ColumnScope.HomeListaDoDia(
     uiState: HomeUiState,
     onAction: (HomeAction) -> Unit,
     adaptive: AdaptiveInfo,
-    resumoBotaoFixos: Boolean,
+    resumoEstaFixo: Boolean,
     listState: LazyListState,
     highlightedItemKey: String?,
     inconsistencias: List<Pair<LocalDate, InconsistenciaDetectada>>,
@@ -85,15 +85,16 @@ LazyColumn(
         // card de data (HomeDateCardSpacing), não some com este top.
         top = 0.dp,
         end = paddingHorizontal,
-        bottom = 96.dp
+        // Só com o telefone deitado há botões flutuando sobre o fim da lista.
+        bottom = if (barraDeAcoesFixa(adaptive)) HomeCardSpacing else 96.dp
     ),
     verticalArrangement = Arrangement.spacedBy(HomeCardSpacing)
 ) {
     // Posição visual de cada item na cascata de entrada; com o resumo fixo ele é a posição 0
     // (aparecer()), e a lista começa na 1. Local ao bloco: o LazyColumn pode reexecutá-lo.
-    var posicao = if (resumoBotaoFixos) 1 else 0
+    var posicao = if (resumoEstaFixo) 1 else 0
 
-    if (!resumoBotaoFixos) {
+    if (!resumoEstaFixo) {
         val i = posicao++
         item(key = "home_resumo_botao_rolavel") {
             EntradaDoItem(i, animarEntrada) {
