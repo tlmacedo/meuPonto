@@ -281,6 +281,7 @@ Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` 
 `RelogioDigitos` e `CartaoHorarioPonto` (`presentation/components/relogio/`).
 
 - **Dígitos:** `displayLarge` em negrito, algarismos de largura fixa (`tnum`), lidos como "17 e 31". No modal o número é um botão que abre a digitação; nas boas-vindas é só o relógio.
-- **Ajuste direto:** `−` e `+` (1 minuto), `−5 min`, `Agora`, `+5 min`, todos com pelo menos 48dp. Com fonte muito grande, `−`/`+` descem para baixo do horário e `Agora` ocupa uma linha.
+- **Ajuste direto:** `−` e `+` (1 minuto), `−5 min`, `Agora`, `+5 min`, todos com pelo menos 48dp. Quando o número não cabe entre eles, `−`/`+` descem para baixo do horário; com fonte muito grande, `Agora` ocupa uma linha.
+- **Meia-noite:** o ajuste não troca o dia. `−` e `+` param em 00:00 e 23:59 e `Agora` só vale quando hoje é o dia da batida; uma linha manda marcar "Do dia seguinte".
 - **Hora lida do comprovante:** linha "Lido do comprovante" com a confiança; some quando a hora é ajustada à mão.
 - **Outro dia:** faixa em cor de aviso no alto, dia por extenso no cabeçalho e data no botão de confirmar, que ocupa a largura toda (fechar é pelo X).
