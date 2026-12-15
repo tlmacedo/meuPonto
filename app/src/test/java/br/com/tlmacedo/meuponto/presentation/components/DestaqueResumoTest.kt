@@ -56,6 +56,8 @@ class DestaqueResumoTest {
     fun `sem jornada ou com abono nao ha texto ao lado`() {
         assertNull(entrada(jornada = 0, saldo = 370).complemento)
         assertNull(entrada(temAbono = true, computados = 480, saldo = 0).complemento)
+        // O número inclui o abono: o rótulo não pode dizer "Trabalhado".
+        assertEquals("Total computado", entrada(temAbono = true, computados = 480).rotulo)
     }
 
     @Test

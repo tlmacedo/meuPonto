@@ -92,12 +92,16 @@ fun ResumoCard(
         if (isBancoHorasCalculando) VALOR_CALCULANDO else formatarSaldo(bancoTotalMinutos),
         corDoSaldo(bancoTotalMinutos)
     )
-    // Sem jornada (ou em ausência) não há "trabalhado de X": o número grande já diz o que houve.
+    // A coluna mostra o que foi trabalhado de fato. Sem jornada (ou em ausência) ela só entra quando o
+    // número grande não é o total do dia (contador em andamento ou "—"), para não sumir com a informação.
+    val contando = turnoDesde != null || intervaloDesde != null
+    val jornadaNormal = resumoDia.isNormal && jornadaMinutos > 0
     val trabalhado = when {
-        !temAbono && (!resumoDia.isNormal || jornadaMinutos <= 0) -> null
+        !jornadaNormal && (minutosTrabalhados <= 0 || (resumoDia.isNormal && !contando && !temAbono)) -> null
         else -> ValorResumo(
-            if (temAbono) "Total computado" else "Trabalhado de ${jornadaCurta(jornadaMinutos)}",
-            if (isResumoDiaCalculando) VALOR_CALCULANDO else formatarMinutos(minutosComputados),
+            // Espaço rígido: se quebrar, a jornada desce junto com o "de".
+            if (jornadaNormal) "Trabalhado de\u00A0${jornadaCurta(jornadaMinutos)}" else "Trabalhado",
+            if (isResumoDiaCalculando) VALOR_CALCULANDO else formatarMinutos(minutosTrabalhados),
             MaterialTheme.colorScheme.onSurface
         )
     }
@@ -147,8 +151,10 @@ fun ResumoCard(
             if (expandido) {
                 ValoresExpandidos(listOfNotNull(trabalhado, saldo, banco))
                 if (temAbono) {
+                    // Com o contador no alto, o total computado não aparece em outro lugar.
+                    val total = if (contando) " · total computado ${formatarMinutos(minutosComputados)}" else ""
                     Text(
-                        text = "Abono de ${formatarMinutos(tempoAbonadoMinutos)}",
+                        text = "Abono de ${formatarMinutos(tempoAbonadoMinutos)}$total",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

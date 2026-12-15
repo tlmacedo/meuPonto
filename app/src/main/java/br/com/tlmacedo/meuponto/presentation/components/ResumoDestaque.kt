@@ -53,7 +53,8 @@ internal fun destaqueResumo(e: EntradaDestaque, agora: LocalDateTime): DestaqueR
             formatarMinutos(e.jornadaMinutos)
         )
         else -> DestaqueResumo(
-            comTipo("Trabalhado"),
+            // Com abono o número inclui horas não trabalhadas.
+            comTipo(if (e.temAbono) "Total computado" else "Trabalhado"),
             formatarMinutos(e.minutosComputados),
             when {
                 !e.temPontos || e.jornadaMinutos <= 0 || e.temAbono -> null

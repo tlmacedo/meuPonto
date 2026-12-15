@@ -63,7 +63,11 @@ internal fun ValoresExpandidos(valores: List<ValorResumo>) {
             valores.forEach { Coluna(it) }
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Pela base: um rótulo que quebre em duas linhas não desalinha o valor dos vizinhos.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
             valores.forEach { Coluna(it, Modifier.weight(1f)) }
         }
     }

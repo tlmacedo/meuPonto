@@ -199,7 +199,7 @@ class HomeCapturaTest {
     private fun resumoEscuro(nome: String, modo: EstiloResumoDia, config: HomeConfig = HomeConfig.TELEFONE) =
         capturar(
             nome,
-            // Dia útil de 8h: o caso comum, com barra e "Trabalhado de 08h".
+            // Dia útil de 8h: o caso comum, com barra e "Trabalhado de\u00A008h".
             HomeFixtures.entradaAberta().let {
                 it.copy(resumoDia = ResumoDia(data = HomeFixtures.DATA, jornadaPrevistaMinutos = 480))
             }.comResumo(modo),
