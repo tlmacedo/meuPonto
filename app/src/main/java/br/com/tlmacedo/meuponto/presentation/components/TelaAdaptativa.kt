@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.FabPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,8 @@ fun TelaAdaptativa(
     topBar: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
+    floatingActionButtonPosition: FabPosition = FabPosition.End,
+    bottomBar: @Composable () -> Unit = {},
     showAdBanner: Boolean = false,
     conteudo: @Composable BoxScope.() -> Unit
 ) {
@@ -35,6 +38,8 @@ fun TelaAdaptativa(
         topBar = topBar,
         snackbarHost = snackbarHost,
         floatingActionButton = floatingActionButton,
+        floatingActionButtonPosition = floatingActionButtonPosition,
+        bottomBar = bottomBar,
         showAdBanner = showAdBanner
     ) { _ ->
         Box(

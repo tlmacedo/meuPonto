@@ -158,36 +158,6 @@ internal fun NovoAjusteSaldoDialog(
 }
 
 @Composable
-internal fun SpeedDialItem(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        ThemedOutlinedSurface(shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        SmallFloatingActionButton(
-            onClick = onClick,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            shape = FloatingActionButtonDefaults.smallShape,
-            elevation = FloatingActionButtonDefaults.elevation(4.dp)
-        ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.size(20.dp))
-        }
-    }
-}
-
-@Composable
 internal fun EventosSaldoDiaCard(
     eventos: List<AjusteSaldo>,
     onEditarConfirm: (AjusteSaldo, Int, Int) -> Unit,

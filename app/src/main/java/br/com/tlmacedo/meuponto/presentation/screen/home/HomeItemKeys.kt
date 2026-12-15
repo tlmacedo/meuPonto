@@ -9,10 +9,10 @@ import java.time.LocalDate
  */
 internal fun itemKeysDaListaDoDia(
     uiState: HomeUiState,
-    resumoBotaoFixos: Boolean,
+    resumoEstaFixo: Boolean,
     inconsistencias: List<Pair<LocalDate, InconsistenciaDetectada>>
 ): List<String> = buildList {
-    if (!resumoBotaoFixos) add("home_resumo_botao_rolavel")
+    if (!resumoEstaFixo) add("home_resumo_botao_rolavel")
     if (uiState.feriasCountdown != null) add("ferias_countdown")
     if (uiState.feriadosDoDia.isNotEmpty()) add("feriados")
     uiState.ausenciasDoDia.forEach { add("ausencia-${it.id}") }

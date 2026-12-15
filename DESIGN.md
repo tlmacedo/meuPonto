@@ -282,6 +282,15 @@ Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` 
 - **Número grande:** turno aberto (`Trabalhando há`, HH:MM:SS), intervalo aberto (`Em intervalo há`), `Trabalhado` com `faltam X` ou `jornada completa`, ou a jornada quando não há batidas. O tipo do dia só aparece quando não é dia útil.
 - **Três tamanhos** (a seta alterna): expandido (número, barra, trabalhado × jornada, saldo, banco), resumido (número, barra, saldo e banco em linha) e minimizado (só a barra com a escala de horas). Valores sem cartões dentro do cartão; ícones com 48dp.
 
+## Barra de ações fixa (Home)
+
+`HomeBarraAcoes` e `BotaoRegistroBarra`.
+
+- **Barra inferior fixa:** o botão "Registrar entrada/saída" (um só primário da tela) fica na base, fora da rolagem, com o menu "+" à esquerda. Em dia passado o texto vira "no dia dd/MM" no lugar da hora.
+- **Fixo só o resumo:** o resumo fixo no alto vale apenas para o resumo; o botão não depende mais dele.
+- **Deitado:** só em paisagem de telefone resta o mini botão (FAB); em retrato não há FAB.
+- **Fonte grande:** a 360dp com 2.0× o rótulo quebra em linhas sem cortar o relógio; alvos com pelo menos 48dp.
+
 ## Relógio do registro
 
 `RelogioDigitos` e `CartaoHorarioPonto` (`presentation/components/relogio/`).

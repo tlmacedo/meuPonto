@@ -86,7 +86,7 @@ class HomeResumoLigacaoTest {
     @Test
     fun `alfinete e seta disparam cada um a sua acao`() {
         abrir(HomeFixtures.entradaAberta())
-        composeRule.onNodeWithContentDescription("Resumo e botão de registro fixados. Toque para soltar.")
+        composeRule.onNodeWithContentDescription("Resumo fixado. Toque para soltar.")
             .performClick()
         composeRule.onNodeWithContentDescription("Recolher para compacto").performClick()
         assertTrue(HomeAction.DefinirResumoBotaoRegistroFixos(false) in acoes)

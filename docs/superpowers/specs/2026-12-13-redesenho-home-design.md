@@ -167,6 +167,15 @@ Plano: (1) `RotuloData` com teste; (2) `DestaqueResumo` com teste; (3) `ResumoCa
 removendo os componentes que sobram; (4) data na Home; (5) capturas antes × depois, lint, catracas e
 aparelho.
 
+## PR 4: decisões de 2026-12-14 (modelo aprovado pelo dono)
+
+- Dia passado: o botão mostra só `no dia 09/10` no lugar do relógio (com o ano, se não for o corrente).
+- Telefone deitado: o botão segue rolando junto do resumo, e o "+" e o mini botão continuam como antes. Em pé, o
+  mini botão deixa de existir.
+- "+" neutro à esquerda do botão; o menu abre à esquerda, acima da barra.
+- A barra usa o respiro simples da tela (16dp), um pouco mais larga que os cartões: com o recuo deles, a 360dp
+  o rótulo e o relógio não cabiam.
+
 ## Entrega (cada item é um PR, nesta ordem)
 
 1. Remover os três visuais (o Material 3 não muda).

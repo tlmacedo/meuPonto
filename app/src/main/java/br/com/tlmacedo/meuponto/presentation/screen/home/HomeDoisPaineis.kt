@@ -46,4 +46,4 @@ internal fun HomeDoisPaineis(
     }
 }
 
-private const val PESO_PAINEL_ESQUERDO = 0.45f
+internal const val PESO_PAINEL_ESQUERDO = 0.45f

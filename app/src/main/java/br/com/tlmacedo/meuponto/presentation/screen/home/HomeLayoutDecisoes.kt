@@ -13,10 +13,17 @@ fun modoPainelHome(adaptive: AdaptiveInfo): ModoPainelHome =
     if (adaptive.screenWidthDp >= 840 && !adaptive.isVeryLargeFont) ModoPainelHome.DoisPaineis
     else ModoPainelHome.UmaColuna
 
-/** Em dois painéis o resumo e o botão ficam sempre fixos; fora deles vale a regra atual. */
-fun resumoEBotaoFixos(preferencia: Boolean, adaptive: AdaptiveInfo): Boolean =
+/**
+ * O resumo fica fixo no alto pela preferência (alfinete). Em dois painéis, sempre; deitado ou com fonte
+ * muito grande, nunca: ele tomaria a tela e rola com a lista.
+ */
+fun resumoFixo(preferencia: Boolean, adaptive: AdaptiveInfo): Boolean =
     modoPainelHome(adaptive) == ModoPainelHome.DoisPaineis ||
-        (preferencia && !adaptive.isCompactHeight)
+        (preferencia && !adaptive.isCompactHeight && !adaptive.isVeryLargeFont)
+
+/** A barra de ações fica fixa no pé, menos com o telefone deitado (lá o botão rola junto do resumo). */
+fun barraDeAcoesFixa(adaptive: AdaptiveInfo): Boolean =
+    modoPainelHome(adaptive) == ModoPainelHome.DoisPaineis || !adaptive.isCompactHeight
 
 /** Salto de página do pager: spring `padrao`, ou instantâneo com "Remover animações". */
 fun <T> especTrocaDia(desligado: Boolean, visibilityThreshold: T? = null): FiniteAnimationSpec<T> =

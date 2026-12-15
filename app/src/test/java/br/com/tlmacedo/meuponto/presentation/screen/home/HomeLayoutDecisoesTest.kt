@@ -49,12 +49,24 @@ class HomeLayoutDecisoesTest {
     }
 
     @Test
-    fun `resumo e botao ficam sempre fixos em dois paineis e respeitam a preferencia no resto`() {
-        assertThat(resumoEBotaoFixos(preferencia = false, adaptive = info(1280))).isTrue()
-        assertThat(resumoEBotaoFixos(preferencia = false, adaptive = info(360))).isFalse()
-        // Paisagem baixa de telefone
-        assertThat(resumoEBotaoFixos(preferencia = true, adaptive = info(800, altura = 400))).isFalse()
-        assertThat(resumoEBotaoFixos(preferencia = true, adaptive = info(360))).isTrue()
+    fun `resumo fixa pela preferencia, menos deitado`() {
+        assertThat(resumoFixo(preferencia = false, adaptive = info(1280))).isTrue()
+        assertThat(resumoFixo(preferencia = false, adaptive = info(360))).isFalse()
+        assertThat(resumoFixo(preferencia = true, adaptive = info(800, altura = 400))).isFalse()
+        assertThat(resumoFixo(preferencia = true, adaptive = info(360))).isTrue()
+    }
+
+    @Test
+    fun `com fonte muito grande o resumo rola mesmo com o alfinete`() {
+        assertThat(resumoFixo(preferencia = true, adaptive = info(360, fonte = 2f))).isFalse()
+    }
+
+    @Test
+    fun `barra de acoes fica fixa, menos com o telefone deitado`() {
+        assertThat(barraDeAcoesFixa(info(360))).isTrue()
+        assertThat(barraDeAcoesFixa(info(360, fonte = 2f))).isTrue()
+        assertThat(barraDeAcoesFixa(info(800, altura = 400))).isFalse()
+        assertThat(barraDeAcoesFixa(info(1280))).isTrue()
     }
 
     @Test

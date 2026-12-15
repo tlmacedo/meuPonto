@@ -20,10 +20,10 @@ import br.com.tlmacedo.meuponto.presentation.components.ResumoCard
 import br.com.tlmacedo.meuponto.presentation.components.aparecer
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.CompartilharDiaSheet
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
+import java.time.LocalDate
 
 /**
- * Resumo do dia + botão de registro do próximo ponto, versão rolável (dentro da lista).
- * Extraído de [HomeContent] sem alterar comportamento.
+ * Resumo do dia dentro da lista; com o telefone deitado leva junto o botão de registro.
  */
 @Composable
 internal fun HomeResumoEAcaoRolavel(
@@ -34,6 +34,11 @@ internal fun HomeResumoEAcaoRolavel(
     val abrirCompartilhar = rememberCompartilharDia(uiState, onAction)
     val resumo: @Composable (Modifier) -> Unit = { m ->
         ResumoDoDia(uiState, onAction, abrirCompartilhar, modifier = m)
+    }
+    // Em pé o botão mora na barra fixa do pé; aqui fica só o resumo.
+    if (barraDeAcoesFixa(adaptive)) {
+        resumo(Modifier.fillMaxWidth())
+        return
     }
     val botaoRegistro: @Composable (Modifier) -> Unit = { m ->
         val horaAtualState = rememberHoraAtualSegundoASegundo()
@@ -46,10 +51,11 @@ internal fun HomeResumoEAcaoRolavel(
                 }
             },
             modifier = m,
-            habilitado = uiState.podeRegistrarPonto
+            habilitado = uiState.podeRegistrarPonto,
+            noDia = textoNoDia(uiState.dataSelecionada, LocalDate.now())
         )
     }
-    if (adaptive.isCompactHeight && adaptive.screenWidthDp >= 560) {
+    if (adaptive.screenWidthDp >= 560) {
         // Paisagem: resumo e botão de bater ponto lado a lado, o botão fica visível sem rolar.
         Row(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -71,55 +77,31 @@ internal fun HomeResumoEAcaoRolavel(
 }
 
 /**
- * Resumo do dia + botão de registro do próximo ponto, versão fixa (fora da lista).
- * Extraído de [HomeContent] sem alterar comportamento.
+ * Resumo do dia fixo no alto (fora da lista).
  */
 @Composable
-internal fun HomeResumoEAcaoFixa(
+internal fun HomeResumoFixo(
     uiState: HomeUiState,
     onAction: (HomeAction) -> Unit,
     adaptive: AdaptiveInfo,
     animarEntrada: Boolean = false,
     // Em dois painéis o ThemedScaffold já deu o respiro lateral: o painel passa 0.dp.
     paddingHorizontal: Dp = adaptive.screenHorizontalPadding,
-    // Dois painéis: resumo e botão são fixos pelo layout, então o alfinete de fixar não teria efeito.
+    // Dois painéis: o resumo é fixo pelo layout, então o alfinete não teria efeito.
     fixoPeloLayout: Boolean = false,
 ) {
     val abrirCompartilhar = rememberCompartilharDia(uiState, onAction)
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ResumoDoDia(
+        uiState = uiState,
+        onAction = onAction,
+        onCompartilhar = abrirCompartilhar,
+        fixoPeloLayout = fixoPeloLayout,
+        // Cartão de destaque: aparece ao abrir a Home (posição 0 da cascata).
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                start = paddingHorizontal,
-                top = 8.dp,
-                end = paddingHorizontal,
-                bottom = 3.dp
-            )
-    ) {
-        ResumoDoDia(
-            uiState = uiState,
-            onAction = onAction,
-            onCompartilhar = abrirCompartilhar,
-            fixoPeloLayout = fixoPeloLayout,
-            // Cartão de destaque: aparece ao abrir a Home (posição 0 da cascata).
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (animarEntrada) Modifier.aparecer() else Modifier)
-        )
-        val horaAtualState = rememberHoraAtualSegundoASegundo()
-        ProximoPontoCard(
-            uiState.proximoTipo,
-            { horaAtualState.value },
-            {
-                when {
-                    uiState.isHoje || uiState.isPassado -> onAction(HomeAction.RegistrarPontoAgora)
-                }
-            },
-            modifier = Modifier.fillMaxWidth(),
-            habilitado = uiState.podeRegistrarPonto
-        )
-    }
+            .padding(start = paddingHorizontal, top = 8.dp, end = paddingHorizontal, bottom = 3.dp)
+            .then(if (animarEntrada) Modifier.aparecer() else Modifier)
+    )
 }
 
 /** Liga o [ResumoCard] ao estado da Home; o contador usa as mesmas regras da linha do tempo. */
