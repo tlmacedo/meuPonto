@@ -1,52 +1,12 @@
 package br.com.tlmacedo.meuponto.presentation.theme
 
 import androidx.compose.material3.Typography
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import br.com.tlmacedo.meuponto.R
 
-// ============================================================================
-// Painel — família de exibição do MeuPonto (Archivo, variável)
-//
-// Grotesca quadrada e técnica: é a "régua" do painel de partidas — usada em
-// display/headline/title e nos dígitos do flap. O corpo de texto permanece em
-// Roboto (face do sistema Android) por legibilidade, como manda a plataforma.
-// ============================================================================
-
-@OptIn(ExperimentalTextApi::class)
-private fun archivo(weight: FontWeight, width: Int = 100) = Font(
-    resId = R.font.archivo_variable,
-    weight = weight,
-    style = FontStyle.Normal,
-    variationSettings = FontVariation.Settings(
-        FontVariation.weight(weight.weight),
-        FontVariation.width(width.toFloat())
-    )
-)
-
-val PainelFontFamily = FontFamily(
-    archivo(FontWeight.Normal),
-    archivo(FontWeight.Medium),
-    archivo(FontWeight.SemiBold),
-    archivo(FontWeight.Bold),
-    archivo(FontWeight.Black)
-)
-
-/** Face dos dígitos do flap: mais condensada (width menor) para caber mais numeral por linha. */
-val PainelDigitFontFamily = FontFamily(
-    archivo(FontWeight.SemiBold, width = 85),
-    archivo(FontWeight.Black, width = 85)
-)
-
-// Typography global do app (MaterialTheme): Material 3 puro, sem face
-// customizada — visual padrão "Material 3 Moderno". PainelFontFamily só é
-// usada localmente pelos componentes do visual opcional Painel de Embarque.
+// Typography global do app (MaterialTheme): Material 3 puro, sem face customizada.
 val AppTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.Default,

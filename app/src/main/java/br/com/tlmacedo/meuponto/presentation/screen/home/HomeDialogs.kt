@@ -27,6 +27,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.components.FechamentoCi
 import br.com.tlmacedo.meuponto.util.foto.DocumentScannerWrapper
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 /**
@@ -253,6 +254,8 @@ internal fun HomeDialogs(
             onAbrirTimePicker = { onAction(HomeAction.AbrirTimePickerRegistroModal) },
             onFecharTimePicker = { onAction(HomeAction.FecharTimePickerRegistroModal) },
             onHoraSelecionada = { onAction(HomeAction.AtualizarHoraRegistroModal(it)) },
+            hoje = LocalDate.now(),
+            onAjustarHora = { onAction(HomeAction.AjustarHoraRegistroModal(it)) },
             onDiaSeguinteChange = { onAction(HomeAction.DefinirDiaSeguinteRegistroModal(it)) },
             onConfirmar = { onAction(HomeAction.ConfirmarRegistroPontoModal) },
             onDismiss = { onAction(HomeAction.FecharRegistrarPontoModal) }

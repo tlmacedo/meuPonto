@@ -20,8 +20,6 @@ val DefaultTertiary = Color(0xFF7D5260)
 // Nomes legados (SidiaBlue etc.) preservados por compatibilidade de código.
 // Este é o acento único do app no visual padrão: um azul confiante, sem
 // metáfora decorativa — a cor vive na hierarquia, não em um tema.
-// O visual "Painel de Embarque" (opcional, em Aparência) usa sua própria
-// paleta em PainelCaixa/PainelAmbar/etc., mais abaixo neste arquivo.
 // ============================================================================
 val SidiaBlue = Color(0xFF3059E3)      // Azul principal (ação primária, modo claro)
 val SidiaGreen = Color(0xFF0F9D74)     // Verde (sucesso/saldo positivo)
@@ -192,48 +190,3 @@ val SidiaPremiumOrange = Color(0xFFF59E0B)
 // 🌈 Gradiente base (para usar nos componentes)
 val SidiaPremiumGradientStart = Color(0xFF0B1F3A)
 val SidiaPremiumGradientEnd = Color(0xFF050B18)
-
-// ============================================================================
-// Painel de Embarque — paleta do componente split-flap
-//
-// Acompanha o tema claro/escuro: a "caixa" do instrumento é uma superfície tonal
-// do próprio tema (nunca um bloco preto fixo), o azulejo de cada régua um degrau
-// acima, e texto/sinalização usam cores calibradas para contraste ≥4.5:1 sobre elas.
-// ============================================================================
-val PainelCaixa: Color
-    @Composable @ReadOnlyComposable
-    get() = MaterialTheme.colorScheme.surfaceVariant
-
-val PainelCaixaClara: Color
-    @Composable @ReadOnlyComposable
-    get() = if (isDarkSurface) {
-        lerp(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, 0.07f)
-    } else {
-        MaterialTheme.colorScheme.surface
-    }
-
-val PainelCostura: Color
-    @Composable @ReadOnlyComposable
-    get() = MaterialTheme.colorScheme.outline
-
-val PainelMarfim: Color
-    @Composable @ReadOnlyComposable
-    get() = MaterialTheme.colorScheme.onSurface
-
-val PainelMarfimApagado: Color
-    @Composable @ReadOnlyComposable
-    get() = MaterialTheme.colorScheme.onSurfaceVariant
-
-val PainelAmbar: Color
-    @Composable @ReadOnlyComposable
-    get() = if (isDarkSurface) Color(0xFFFBBF24) else Color(0xFF9A5B0A)
-
-val PainelAmbarProfundo = Color(0xFFB36B12) // Âmbar para uso sobre fundos claros
-
-val PainelVerde: Color
-    @Composable @ReadOnlyComposable
-    get() = if (isDarkSurface) DarkEntradaColor else Color(0xFF0B7A57)
-
-val PainelVermelho: Color
-    @Composable @ReadOnlyComposable
-    get() = if (isDarkSurface) DarkSaidaColor else Color(0xFFC62828)

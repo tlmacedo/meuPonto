@@ -150,6 +150,9 @@ internal class HomeFotoOcrModais(
                     fotoUri = uri,
                     fotoOrigem = origem,
                     ocrFalhou = false,
+                    // Foto trocada ou removida: a leitura anterior não vale mais.
+                    ocrSucesso = false,
+                    horaAutoFilled = false,
                     isProcessingOcr = uri != null && state.configuracaoEmprego?.fotoRegistrarPontoOcr == true
                 ),
                 showFotoSourceDialog = false

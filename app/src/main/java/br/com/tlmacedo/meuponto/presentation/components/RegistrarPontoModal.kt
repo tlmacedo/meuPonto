@@ -11,24 +11,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import br.com.tlmacedo.meuponto.presentation.components.ocr.VarreduraOcr
-import br.com.tlmacedo.meuponto.presentation.components.painel.PainelBox
-import br.com.tlmacedo.meuponto.presentation.components.painel.SplitFlapRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,12 +31,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Numbers
@@ -67,7 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -90,12 +72,21 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.components.theme.FolhaInferiorContainer
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.screen.home.RegistrarPontoModalState
-import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveActionRow
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.presentation.components.relogio.CartaoHorarioPonto
+import br.com.tlmacedo.meuponto.presentation.screen.home.AjusteHora
+import br.com.tlmacedo.meuponto.presentation.components.relogio.FaixaOutroDia
+import br.com.tlmacedo.meuponto.presentation.components.relogio.dataReal
+import br.com.tlmacedo.meuponto.presentation.components.relogio.diaPorExtenso
+import br.com.tlmacedo.meuponto.presentation.components.relogio.marcadorOutroDia
+import br.com.tlmacedo.meuponto.presentation.components.relogio.rotuloConfirmar
+import java.time.LocalDate
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.text.style.TextAlign
 
 /**
  * Modal unificado para registro de ponto.
@@ -126,6 +117,8 @@ fun RegistrarPontoModal(
     onAbrirTimePicker: () -> Unit,
     onFecharTimePicker: () -> Unit,
     onHoraSelecionada: (LocalTime) -> Unit,
+    onAjustarHora: (AjusteHora) -> Unit,
+    hoje: LocalDate,
     onDiaSeguinteChange: (Boolean) -> Unit,
     onConfirmar: () -> Unit,
     onDismiss: () -> Unit
@@ -139,6 +132,8 @@ fun RegistrarPontoModal(
         if (proximoTipo.isEntrada) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
     val temDadosLocalizacao =
         state.latitude != null || state.longitude != null || state.isCapturingLocation || state.erroLocalizacao != null
+
+    val marcador = marcadorOutroDia(state.dataCompetencia, hoje)
 
     val gap = if (adaptive.isShortHeight) 8.dp else 12.dp
 
@@ -171,7 +166,7 @@ fun RegistrarPontoModal(
             header = {
                 RegistrarModalHeader(
                     title = "Registrar ${proximoTipo.descricao}",
-                    date = state.dataFormatada,
+                    date = diaPorExtenso(state.dataCompetencia, hoje),
                     accentColor = corPrincipal,
                     iconContainerColor = corContainer,
                     iconContentColor = corOnContainer,
@@ -180,8 +175,8 @@ fun RegistrarPontoModal(
                 )
             },
             footer = {
-                RegistrarModalActions(
-                    enabled = !state.isSaving,
+                BotaoConfirmarRegistro(
+                    rotulo = rotuloConfirmar(proximoTipo.descricao, marcador),
                     confirmEnabled = podeConfirmar,
                     isSaving = state.isSaving,
                     accentColor = corPrincipal,
@@ -190,27 +185,32 @@ fun RegistrarPontoModal(
                     } else {
                         MaterialTheme.colorScheme.onError
                     },
-                    onDismiss = onDismiss,
                     onConfirmar = onConfirmar
                 )
             }
         ) {
-            RegistrarTimeHeroCard(
+            if (marcador != null) {
+                FaixaOutroDia(marcador)
+                Spacer(modifier = Modifier.height(gap))
+            }
+
+            CartaoHorarioPonto(
                 hora = state.horaFormatada,
-                enabled = !state.isSaving,
+                agoraDisponivel = state.dataHora.toLocalDate() == hoje,
+                // Durante a leitura o ajuste seria desfeito pelo resultado do OCR.
+                enabled = !state.isSaving && !state.isProcessingOcr,
                 horaAutoFilled = state.horaAutoFilled,
                 ocrSucesso = state.ocrSucesso,
                 confianca = state.confianca,
-                accentColor = corPrincipal,
-                containerColor = corContainer,
-                contentColor = corOnContainer,
-                onClick = onAbrirTimePicker
+                onDigitar = onAbrirTimePicker,
+                onAjustar = onAjustarHora
             )
 
             Spacer(modifier = Modifier.height(gap))
 
             DiaSeguinteRegistroCard(
                 checked = state.isDiaSeguinte,
+                detalheMarcado = dataReal(state.dataHora, hoje),
                 enabled = !state.isSaving,
                 accentColor = corPrincipal,
                 onCheckedChange = onDiaSeguinteChange
@@ -302,6 +302,7 @@ fun RegistrarPontoModal(
 @Composable
 private fun DiaSeguinteRegistroCard(
     checked: Boolean,
+    detalheMarcado: String,
     enabled: Boolean,
     accentColor: Color,
     onCheckedChange: (Boolean) -> Unit
@@ -346,7 +347,11 @@ private fun DiaSeguinteRegistroCard(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Mantém o ponto no ciclo selecionado, mas registra a data real no próximo dia.",
+                    text = if (checked) {
+                        detalheMarcado
+                    } else {
+                        "Mantém o ponto no ciclo selecionado, mas registra a data real no próximo dia."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -417,142 +422,6 @@ private fun RegistrarModalHeader(
                         Icons.Default.Close,
                         contentDescription = "Fechar",
                         modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RegistrarTimeHeroCard(
-    hora: String,
-    enabled: Boolean,
-    horaAutoFilled: Boolean,
-    ocrSucesso: Boolean,
-    confianca: Float,
-    accentColor: Color,
-    containerColor: Color,
-    contentColor: Color,
-    onClick: () -> Unit
-) {
-    val adaptive = LocalAdaptiveInfo.current
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .clickable(enabled = enabled, onClick = onClick, role = Role.Button),
-        shape = RoundedCornerShape(28.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.52f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = if (adaptive.isLargeFont) 14.dp else 18.dp,
-                    vertical = if (adaptive.isShortHeight) 14.dp else 20.dp
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.AccessTime,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Horário do ponto",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                PainelBox(modifier = Modifier.weight(1f, fill = false)) {
-                    SplitFlapRow(
-                        text = hora,
-                        charWidth = if (adaptive.isLargeFont) 30.dp else 38.dp,
-                        charHeight = if (adaptive.isLargeFont) 46.dp else 60.dp,
-                        gap = 4.dp,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surface,
-                    contentColor = accentColor,
-                    border = BorderStroke(1.dp, accentColor.copy(alpha = 0.55f))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = "Editar horário",
-                            modifier = Modifier.size(22.dp)
-                        )
-                        if (horaAutoFilled) {
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "Extraído do comprovante",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Toque para ajustar",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            AnimatedVisibility(
-                visible = ocrSucesso,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                val corConfianca = when {
-                    confianca > 0.8f -> MaterialTheme.appColors.positive
-                    confianca > 0.5f -> MaterialTheme.appColors.amber
-                    else -> MaterialTheme.appColors.negative
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 10.dp)
-                ) {
-                    LinearProgressIndicator(
-                        progress = { confianca },
-                        modifier = Modifier
-                            .width(72.dp)
-                            .height(5.dp)
-                            .clip(CircleShape),
-                        color = corConfianca,
-                        trackColor = corConfianca.copy(alpha = 0.18f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "Confiança: ${(confianca * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = corConfianca,
-                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -810,96 +679,42 @@ private fun RegistrarLocationCard(
     }
 }
 
+/** Botão único de largura total: o rótulo diz o tipo e, fora de hoje, o dia. Fechar é pelo X. */
 @Composable
-private fun RegistrarModalActions(
-    enabled: Boolean,
+private fun BotaoConfirmarRegistro(
+    rotulo: String,
     confirmEnabled: Boolean,
     isSaving: Boolean,
     accentColor: Color,
     confirmContentColor: Color,
-    onDismiss: () -> Unit,
     onConfirmar: () -> Unit
 ) {
-    AdaptiveActionRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        content = {
-            OutlinedButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp),
-                enabled = enabled,
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f))
-            ) {
-                Text("Cancelar", fontWeight = FontWeight.Bold)
-            }
-
-            Button(
-                onClick = onConfirmar,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp),
-                enabled = confirmEnabled,
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
-                    contentColor = confirmContentColor,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                if (isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = confirmContentColor,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text("Confirmar", fontWeight = FontWeight.Bold)
-                }
-            }
-        },
-        stackedContent = {
-            Button(
-                onClick = onConfirmar,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                enabled = confirmEnabled,
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = accentColor,
-                    contentColor = confirmContentColor,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                if (isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = confirmContentColor,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text("Confirmar", fontWeight = FontWeight.Bold)
-                }
-            }
-            OutlinedButton(
-                onClick = onDismiss,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                enabled = enabled,
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f))
-            ) {
-                Text("Cancelar", fontWeight = FontWeight.Bold)
-            }
+    Button(
+        onClick = onConfirmar,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp),
+        enabled = confirmEnabled,
+        shape = MaterialTheme.shapes.medium,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = accentColor,
+            contentColor = confirmContentColor,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    ) {
+        if (isSaving) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                color = confirmContentColor,
+                strokeWidth = 2.dp
+            )
+        } else {
+            Icon(Icons.Default.Check, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(rotulo, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
-    )
+    }
 }
 
 @Composable

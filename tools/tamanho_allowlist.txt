@@ -4,7 +4,7 @@ components/FotoPontoModal.kt:531
 components/IntervaloCardBlocos.kt:696
 components/IntervaloCardTimeline.kt:852
 components/LocationPickerDialog.kt:522
-components/RegistrarPontoModal.kt:955
+components/RegistrarPontoModal.kt:770
 components/TimePickerDialog.kt:754
 components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:1040
@@ -23,7 +23,7 @@ screen/home/HomeAvisos.kt:554
 screen/home/HomeScreen.kt:921
 screen/home/HomeUiState.kt:961
 screen/lixeira/LixeiraScreen.kt:948
-screen/onboarding/OnboardingScreen.kt:3003
+screen/onboarding/OnboardingScreen.kt:2976
 screen/onboarding/OnboardingViewModel.kt:929
 screen/settings/backup/BackupScreen.kt:3249
 screen/settings/backup/BackupViewModel.kt:1278

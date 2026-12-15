@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeRegistroPontoModal.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
-import br.com.tlmacedo.meuponto.presentation.components.diaMes
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
@@ -127,27 +126,39 @@ internal class HomeRegistroPontoModal(
         }
     }
 
-    internal fun atualizarHoraRegistroModal(hora: LocalTime) {
+    internal fun atualizarHoraRegistroModal(hora: LocalTime) = mudarHora { hora }
+
+    internal fun ajustarHoraRegistroModal(ajuste: AjusteHora) {
+        val modal = _uiState.value.registrarPontoModal ?: return
+        val hora = aplicarAjuste(modal.dataHora, ajuste, LocalDateTime.now())
+        if (hora != null) {
+            mudarHora { hora }
+        } else {
+            // O modal pode ter ficado aberto na virada do dia, com o botão ainda habilitado.
+            viewModelScope.launch {
+                _uiEvent.emit(HomeUiEvent.MostrarErro("Agora já é outro dia. Marque \"Do dia seguinte\" ou digite a hora."))
+            }
+        }
+    }
+
+    /**
+     * A hora entra sobre o estado atual do modal; depois da consulta da jornada só a obrigatoriedade
+     * do comentário é gravada, para não desfazer o que GPS, OCR ou o usuário escreveram no intervalo.
+     */
+    private fun mudarHora(novaHora: (LocalTime) -> LocalTime) {
+        _uiState.update { state ->
+            // Gravando: a hora já foi capturada, mudar o que aparece faria gravar diferente do visto.
+            val modal = state.registrarPontoModal?.takeIf { !it.isSaving } ?: return@update state
+            state.copy(registrarPontoModal = modal.comHora(novaHora(modal.dataHora.toLocalTime())))
+        }
         viewModelScope.launch {
             val modal = _uiState.value.registrarPontoModal ?: return@launch
             val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
-            val novaDataHora = montarDataHoraRegistro(
-                dataCompetencia = modal.dataCompetencia,
-                hora = hora,
-                isDiaSeguinte = modal.isDiaSeguinte
-            )
-
-            val observacaoObrigatoria = exigeComentarioHoraExtra(empregoId, modal.dataCompetencia, novaDataHora)
-
+            val obrigatoria = exigeComentarioHoraExtra(empregoId, modal.dataCompetencia, modal.dataHora)
             _uiState.update { state ->
-                state.copy(
-                    registrarPontoModal = modal.copy(
-                        dataHora = novaDataHora,
-                        showTimePicker = false,
-                        horaAutoFilled = false,
-                        isObservacaoObrigatoria = observacaoObrigatoria
-                    )
-                )
+                val atual = state.registrarPontoModal
+                if (atual?.dataHora != modal.dataHora) return@update state
+                state.copy(registrarPontoModal = atual.copy(isObservacaoObrigatoria = obrigatoria))
             }
         }
     }
@@ -170,29 +181,11 @@ internal class HomeRegistroPontoModal(
         }
     }
 
-    /** " em 09/12" quando o ponto entra em um dia que não é hoje (com o ano, se for outro). */
-    private fun emQualDia(data: LocalDate): String =
-        if (data == LocalDate.now()) "" else " em ${diaMes(data, LocalDate.now())}"
-
     /** Libera o botão do modal quando o registro é recusado. */
     private fun pararSalvamento() {
         _uiState.update { state ->
             state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = false))
         }
-    }
-
-    private fun montarDataHoraRegistro(
-        dataCompetencia: LocalDate,
-        hora: LocalTime,
-        isDiaSeguinte: Boolean
-    ): LocalDateTime {
-        val dataReal = if (isDiaSeguinte) {
-            dataCompetencia.plusDays(1)
-        } else {
-            dataCompetencia
-        }
-
-        return LocalDateTime.of(dataReal, hora)
     }
 
     internal fun abrirTimePickerRegistroModal() {
@@ -281,10 +274,16 @@ internal class HomeRegistroPontoModal(
         viewModelScope.launch {
             val modalState = _uiState.value.registrarPontoModal ?: return@launch
             val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
+            if (modalState.isSaving) return@launch
+            // Antes da primeira suspensão: trava o cartão para a hora gravada ser a que está na tela.
+            _uiState.update { state ->
+                state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = true))
+            }
 
             // Validar foto obrigatória
             if (_uiState.value.fotoObrigatoria && modalState.fotoUri == null) {
                 _uiEvent.emit(HomeUiEvent.MostrarErro("A foto do comprovante é obrigatória."))
+                pararSalvamento()
                 return@launch
             }
 
@@ -292,6 +291,7 @@ internal class HomeRegistroPontoModal(
             // NSR habilitado apenas exibe o campo; a obrigatoriedade é uma regra separada.
             if (_uiState.value.nsrObrigatorio && modalState.nsr.isBlank()) {
                 _uiEvent.emit(HomeUiEvent.MostrarErro("O NSR é obrigatório."))
+                pararSalvamento()
                 return@launch
             }
 
@@ -316,6 +316,7 @@ internal class HomeRegistroPontoModal(
             val comentarioObrigatorio = exigeComentarioHoraExtra(empregoId, modalState.dataCompetencia, modalState.dataHora)
             if (comentarioObrigatorio && modalState.observacao.isBlank()) {
                 _uiEvent.emit(HomeUiEvent.MostrarErro("A observação é obrigatória quando há horas extras acima de ${config?.limiteHoraExtraSemComentario} min."))
+                pararSalvamento()
                 return@launch
             }
 
@@ -328,13 +329,8 @@ internal class HomeRegistroPontoModal(
                 val problemas =
                     resumoComNovoPonto.listaInconsistencias.joinToString("\n• ", prefix = "• ")
                 _uiEvent.emit(HomeUiEvent.MostrarErro("JUSTIFICATIVA OBRIGATÓRIA\n\nEste dia apresenta as seguintes inconsistências:\n\n$problemas\n\nPor favor, preencha a observação com o motivo."))
+                pararSalvamento()
                 return@launch
-            }
-
-            _uiState.update { state ->
-                state.copy(
-                    registrarPontoModal = state.registrarPontoModal?.copy(isSaving = true)
-                )
             }
 
             val parametros = RegistrarPontoUseCase.Parametros(
@@ -396,7 +392,7 @@ internal class HomeRegistroPontoModal(
                     }
                     // Não usar proximoTipo da tela: após gravar ele já aponta para o ponto seguinte.
                     _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem("${resultado.tipoDescricao} registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia)}")
+                        HomeUiEvent.MostrarMensagem("${resultado.tipoDescricao} registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia, LocalDate.now())}")
                     )
 
                     AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)

@@ -183,6 +183,7 @@ internal class HomeDespachanteDeAcoes(
             )
 
             is HomeAction.AtualizarHoraRegistroModal -> registroPonto.atualizarHoraRegistroModal(action.hora)
+            is HomeAction.AjustarHoraRegistroModal -> registroPonto.ajustarHoraRegistroModal(action.ajuste)
             is HomeAction.DefinirDiaSeguinteRegistroModal -> registroPonto.definirDiaSeguinteRegistroModal(action.ativo)
             is HomeAction.AbrirTimePickerRegistroModal -> registroPonto.abrirTimePickerRegistroModal()
             is HomeAction.FecharTimePickerRegistroModal -> registroPonto.fecharTimePickerRegistroModal()
