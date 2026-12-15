@@ -33,34 +33,7 @@ internal fun HomeResumoEAcaoRolavel(
 ) {
     val abrirCompartilhar = rememberCompartilharDia(uiState, onAction)
     val resumo: @Composable (Modifier) -> Unit = { m ->
-        ResumoCard(
-            resumoDia = uiState.resumoDia,
-            bancoHoras = uiState.bancoHoras,
-                    versaoJornada = uiState.versaoJornadaAtual,
-            horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
-            tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos
-                ?: 0,
-            saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
-            bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
-            isResumoDiaCalculando = uiState.isResumoDiaCalculando,
-            isBancoHorasCalculando = uiState.isBancoHorasCalculando,
-            classificacaoDia = uiState.classificacaoResumoDia,
-            retidoMinutos = uiState.resumoDiaCompleto?.retidoMinutos ?: 0,
-            estilo = uiState.estiloResumoDia,
-            onCompartilhar = abrirCompartilhar,
-            onToggleExpandido = {
-                onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
-            },
-            isResumoBotaoRegistroFixo = uiState.manterResumoBotaoRegistroFixos,
-            onToggleResumoBotaoRegistroFixo = {
-                onAction(
-                    HomeAction.DefinirResumoBotaoRegistroFixos(
-                        !uiState.manterResumoBotaoRegistroFixos
-                    )
-                )
-            },
-            modifier = m
-        )
+        ResumoDoDia(uiState, onAction, abrirCompartilhar, modifier = m)
     }
     val botaoRegistro: @Composable (Modifier) -> Unit = { m ->
         val horaAtualState = rememberHoraAtualSegundoASegundo()
@@ -124,32 +97,11 @@ internal fun HomeResumoEAcaoFixa(
                 bottom = 3.dp
             )
     ) {
-        ResumoCard(
-            resumoDia = uiState.resumoDia,
-            bancoHoras = uiState.bancoHoras,
-            versaoJornada = uiState.versaoJornadaAtual,
-            horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
-            tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
-            saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
-            bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
-            isResumoDiaCalculando = uiState.isResumoDiaCalculando,
-            isBancoHorasCalculando = uiState.isBancoHorasCalculando,
-            classificacaoDia = uiState.classificacaoResumoDia,
-            retidoMinutos = uiState.resumoDiaCompleto?.retidoMinutos ?: 0,
-            estilo = uiState.estiloResumoDia,
+        ResumoDoDia(
+            uiState = uiState,
+            onAction = onAction,
             onCompartilhar = abrirCompartilhar,
-            onToggleExpandido = {
-                onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
-            },
-            isResumoBotaoRegistroFixo = fixoPeloLayout || uiState.manterResumoBotaoRegistroFixos,
-            exibirAlfineteFixar = !fixoPeloLayout,
-            onToggleResumoBotaoRegistroFixo = {
-                onAction(
-                    HomeAction.DefinirResumoBotaoRegistroFixos(
-                        !uiState.manterResumoBotaoRegistroFixos
-                    )
-                )
-            },
+            fixoPeloLayout = fixoPeloLayout,
             // Cartão de destaque: aparece ao abrir a Home (posição 0 da cascata).
             modifier = Modifier
                 .fillMaxWidth()
@@ -168,6 +120,49 @@ internal fun HomeResumoEAcaoFixa(
             habilitado = uiState.podeRegistrarPonto
         )
     }
+}
+
+/** Liga o [ResumoCard] ao estado da Home; o contador usa as mesmas regras da linha do tempo. */
+@Composable
+private fun ResumoDoDia(
+    uiState: HomeUiState,
+    onAction: (HomeAction) -> Unit,
+    onCompartilhar: () -> Unit,
+    modifier: Modifier = Modifier,
+    fixoPeloLayout: Boolean = false,
+) {
+    val horaAtual = rememberHoraAtualSegundoASegundo()
+    ResumoCard(
+        resumoDia = uiState.resumoDia,
+        bancoHoras = uiState.bancoHoras,
+        horasTrabalhadasCalculadasMinutos = uiState.horasTrabalhadasDiaVisualMinutos,
+        tempoAbonadoMinutos = uiState.resumoDiaCompleto?.tempoAbonadoMinutos ?: 0,
+        saldoDiaCalculadoMinutos = uiState.saldoDiaVisualMinutos,
+        bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
+        isResumoDiaCalculando = uiState.isResumoDiaCalculando,
+        isBancoHorasCalculando = uiState.isBancoHorasCalculando,
+        classificacaoDia = uiState.classificacaoResumoDia,
+        retidoMinutos = uiState.resumoDiaCompleto?.retidoMinutos ?: 0,
+        estilo = uiState.estiloResumoDia,
+        onCompartilhar = onCompartilhar,
+        onToggleExpandido = {
+            onAction(HomeAction.DefinirEstiloResumoDia(uiState.estiloResumoDia.proximo()))
+        },
+        isResumoBotaoRegistroFixo = fixoPeloLayout || uiState.manterResumoBotaoRegistroFixos,
+        exibirAlfineteFixar = !fixoPeloLayout,
+        onToggleResumoBotaoRegistroFixo = {
+            onAction(
+                HomeAction.DefinirResumoBotaoRegistroFixos(!uiState.manterResumoBotaoRegistroFixos)
+            )
+        },
+        temPontos = uiState.temPontos,
+        isHoje = uiState.isHoje,
+        turnoDesde = uiState.intervaloAberto?.entrada?.dataHoraEfetiva,
+        intervaloDesde = uiState.dataHoraInicioIntervaloParaCard
+            ?.takeIf { uiState.deveExibirCardIntervaloAberto },
+        agora = { uiState.dataSelecionada.atTime(horaAtual.value) },
+        modifier = modifier
+    )
 }
 
 /**

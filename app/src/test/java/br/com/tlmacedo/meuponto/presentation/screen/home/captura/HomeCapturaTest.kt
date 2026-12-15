@@ -13,6 +13,7 @@ import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeContent
 import br.com.tlmacedo.meuponto.presentation.components.EstiloResumoDia
@@ -193,6 +194,32 @@ class HomeCapturaTest {
     // Modo: EXPANDIDO (MetricMiniCard*), COMPACTO = "resumido" (CompactMetricLine*), MINIMIZADO (só cabeçalho + barra).
     private fun resumo(nome: String, modo: EstiloResumoDia) =
         capturar(nome, HomeFixtures.diaNormal().comResumo(modo), HomeConfig.TELEFONE)
+
+    // Resumo novo na paleta Escuro 1: contador nos três tamanhos e com fonte 2x (spec do redesenho, PR 3).
+    private fun resumoEscuro(nome: String, modo: EstiloResumoDia, config: HomeConfig = HomeConfig.TELEFONE) =
+        capturar(
+            nome,
+            // Dia útil de 8h: o caso comum, com barra e "Trabalhado de 08h".
+            HomeFixtures.entradaAberta().let {
+                it.copy(resumoDia = ResumoDia(data = HomeFixtures.DATA, jornadaPrevistaMinutos = 480))
+            }.comResumo(modo),
+            config,
+            tema = "dark",
+        )
+
+    @Test fun resumoExpandido_escuro() = resumoEscuro("resumo_expandido_escuro_telefone", EstiloResumoDia.EXPANDIDO)
+    @Test fun resumoResumido_escuro() = resumoEscuro("resumo_resumido_escuro_telefone", EstiloResumoDia.COMPACTO)
+    @Test fun resumoMinimizado_escuro() = resumoEscuro("resumo_minimizado_escuro_telefone", EstiloResumoDia.MINIMIZADO)
+    @Test fun resumoExpandido_escuro_fonte2x() =
+        resumoEscuro("resumo_expandido_escuro_fonte2x", EstiloResumoDia.EXPANDIDO, HomeConfig.FONTE_GRANDE)
+
+    // Data mais longa com fonte 2x: outro ano, para provar que nada é cortado (C-57).
+    @Test fun dataOutroAno_escuro_fonte2x() = capturar(
+        "data_outro_ano_escuro_fonte2x",
+        HomeFixtures.diaVazio().copy(dataSelecionada = HomeFixtures.DATA.minusYears(1)),
+        HomeConfig.FONTE_GRANDE,
+        tema = "dark",
+    )
 
     @Test fun resumoExpandido_material3() = resumo("resumo_expandido_material3_telefone", EstiloResumoDia.EXPANDIDO)
     @Test fun resumoResumido_material3() = resumo("resumo_resumido_material3_telefone", EstiloResumoDia.COMPACTO)

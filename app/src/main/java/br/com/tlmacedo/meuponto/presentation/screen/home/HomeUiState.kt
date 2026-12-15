@@ -324,8 +324,6 @@ data class HomeUiState(
         private val localeBR = Locale.forLanguageTag("pt-BR")
         internal val formatterDiaSemana = DateTimeFormatter.ofPattern("EEEE", localeBR)
         internal val formatterDiaSemanaAbrev = DateTimeFormatter.ofPattern("EEE", localeBR)
-        internal val formatterDataCompleta = DateFormatters.DATA_COMPLETA
-        internal val formatterDataCurta = DateFormatters.DATA
     }
 
     val isHoje: Boolean
@@ -516,32 +514,6 @@ data class HomeUiState(
     // ========================================================================
     // FORMATAÇÃO DE DATA
     // ========================================================================
-
-    val dataFormatada: String
-        get() {
-            dataSelecionada.format(formatterDiaSemana)
-                .replaceFirstChar { it.uppercase() }
-
-            return when {
-                isHoje -> "Hoje, ${
-                    dataSelecionada.format(formatterDataCompleta).compactarDiaSemana()
-                }"
-
-                isOntem -> "Ontem, ${
-                    dataSelecionada.format(formatterDataCompleta).compactarDiaSemana()
-                }"
-
-                isAmanha -> "Amanhã, ${
-                    dataSelecionada.format(formatterDataCompleta).compactarDiaSemana()
-                }"
-
-                else -> dataSelecionada.format(formatterDataCompleta).compactarDiaSemana()
-                    .replaceFirstChar { it.uppercase() }
-            }
-        }
-
-    val dataFormatadaCurta: String
-        get() = dataSelecionada.format(formatterDataCurta)
 
     val diaSemana: String
         get() = dataSelecionada.format(formatterDiaSemana).replaceFirstChar { it.uppercase() }

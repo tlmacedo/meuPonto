@@ -30,13 +30,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.CicloBanner
 import br.com.tlmacedo.meuponto.presentation.components.crossfadeRapido
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
+import java.time.LocalDate
 
 /**
  * Cabeçalho da Home: banner de ciclo, card de data com navegação entre dias e
@@ -85,7 +90,7 @@ Column(
             IconButton(
                 onClick = { onAction(HomeAction.DiaAnterior) },
                 enabled = uiState.podeNavegarAnterior,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBackIos,
@@ -103,35 +108,42 @@ Column(
                 onClick = { onAction(HomeAction.AbrirDatePicker) },
                 modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    Icons.Default.CalendarToday,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    tint = acentoSecundario().copy(alpha = 0.88f)
-                )
-                Spacer(Modifier.width(5.dp))
+                // Com fonte muito grande o ícone cede o lugar ao texto; tocar na data abre o calendário.
+                if (!adaptive.isVeryLargeFont) {
+                    Icon(
+                        Icons.Default.CalendarToday,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                        tint = acentoSecundario().copy(alpha = 0.88f)
+                    )
+                    Spacer(Modifier.width(5.dp))
+                }
 
                 // Crossfade rápido quando o rótulo muda dentro da mesma página (ex.: "Hoje" na
                 // virada do dia); a troca de dia em si é o deslize do pager.
+                val rotuloDaData = rotuloData(uiState.dataSelecionada, LocalDate.now())
                 AnimatedContent(
-                    targetState = uiState.dataFormatada,
+                    targetState = rotuloDaData,
                     transitionSpec = { crossfadeRapido(animacoesDesligadas) },
                     contentAlignment = Alignment.Center,
                     label = "rotuloData",
-                    modifier = Modifier.weight(1f)
+                    // O leitor de tela fala a data por extenso, não as abreviações (C-57).
+                    // fill = false: o ícone fica junto da data, e o conjunto centralizado.
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .clearAndSetSemantics { contentDescription = rotuloDaData.porExtenso }
                 ) { rotulo ->
+                    // Sem limite de linhas nem reticências: a data aparece inteira em qualquer fonte.
                     Text(
-                        text = rotulo,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 2.dp),
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(rotulo.nome) }
+                            append("${rotulo.separador} ${rotulo.complemento}")
+                        },
+                        modifier = Modifier.padding(vertical = 2.dp),
                         style = MaterialTheme.typography.titleSmall,
                         // Escuro 1: a data fica em Pergaminho; o Lanterna é reservado ao botão principal e ao foco.
                         color = acentoSecundario(),
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        textAlign = TextAlign.Center
                     )
                 }
 
@@ -149,7 +161,7 @@ Column(
             IconButton(
                 onClick = { onAction(HomeAction.ProximoDia) },
                 enabled = uiState.podeNavegarProximo,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowForwardIos,
