@@ -97,4 +97,21 @@ class AjusteHoraTest {
         assertEquals("123", modal.nsr)
         assertEquals("atraso", modal.observacao)
     }
+
+    @Test
+    fun `ajuste durante o salvamento e ignorado`() {
+        abrirEm(LocalTime.of(8, 0))
+        val consulta = CompletableDeferred<Unit>()
+        coEvery { fixture.horarioDiaSemanaRepository.buscarPorEmpregoEDia(any(), any()) } coAnswers {
+            consulta.await()
+            null
+        }
+
+        fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
+        fixture.agir(HomeAction.AjustarHoraRegistroModal(AjusteHora.Minutos(1)))
+
+        assertEquals(LocalTime.of(8, 0), modal.dataHora.toLocalTime())
+        consulta.complete(Unit)
+        fixture.rodar()
+    }
 }

@@ -137,7 +137,8 @@ internal class HomeRegistroPontoModal(
      */
     private fun mudarHora(novaHora: (LocalTime) -> LocalTime) {
         _uiState.update { state ->
-            val modal = state.registrarPontoModal ?: return@update state
+            // Gravando: a hora já foi capturada, mudar o que aparece faria gravar diferente do visto.
+            val modal = state.registrarPontoModal?.takeIf { !it.isSaving } ?: return@update state
             state.copy(registrarPontoModal = modal.comHora(novaHora(modal.dataHora.toLocalTime())))
         }
         viewModelScope.launch {
@@ -263,10 +264,16 @@ internal class HomeRegistroPontoModal(
         viewModelScope.launch {
             val modalState = _uiState.value.registrarPontoModal ?: return@launch
             val empregoId = _uiState.value.empregoAtivo?.id ?: return@launch
+            if (modalState.isSaving) return@launch
+            // Antes da primeira suspensão: trava o cartão para a hora gravada ser a que está na tela.
+            _uiState.update { state ->
+                state.copy(registrarPontoModal = state.registrarPontoModal?.copy(isSaving = true))
+            }
 
             // Validar foto obrigatória
             if (_uiState.value.fotoObrigatoria && modalState.fotoUri == null) {
                 _uiEvent.emit(HomeUiEvent.MostrarErro("A foto do comprovante é obrigatória."))
+                pararSalvamento()
                 return@launch
             }
 
@@ -274,6 +281,7 @@ internal class HomeRegistroPontoModal(
             // NSR habilitado apenas exibe o campo; a obrigatoriedade é uma regra separada.
             if (_uiState.value.nsrObrigatorio && modalState.nsr.isBlank()) {
                 _uiEvent.emit(HomeUiEvent.MostrarErro("O NSR é obrigatório."))
+                pararSalvamento()
                 return@launch
             }
 
@@ -298,6 +306,7 @@ internal class HomeRegistroPontoModal(
             val comentarioObrigatorio = exigeComentarioHoraExtra(empregoId, modalState.dataCompetencia, modalState.dataHora)
             if (comentarioObrigatorio && modalState.observacao.isBlank()) {
                 _uiEvent.emit(HomeUiEvent.MostrarErro("A observação é obrigatória quando há horas extras acima de ${config?.limiteHoraExtraSemComentario} min."))
+                pararSalvamento()
                 return@launch
             }
 
@@ -310,13 +319,8 @@ internal class HomeRegistroPontoModal(
                 val problemas =
                     resumoComNovoPonto.listaInconsistencias.joinToString("\n• ", prefix = "• ")
                 _uiEvent.emit(HomeUiEvent.MostrarErro("JUSTIFICATIVA OBRIGATÓRIA\n\nEste dia apresenta as seguintes inconsistências:\n\n$problemas\n\nPor favor, preencha a observação com o motivo."))
+                pararSalvamento()
                 return@launch
-            }
-
-            _uiState.update { state ->
-                state.copy(
-                    registrarPontoModal = state.registrarPontoModal?.copy(isSaving = true)
-                )
             }
 
             val parametros = RegistrarPontoUseCase.Parametros(

@@ -45,7 +45,7 @@ depende do mesmo cálculo) → (3) dívida da Home em PRs pequenos: #95 teste de
 
 **Validação em aparelho (SM-S948B, 2026-11-01, `tools/ui_tests_validacoes.sh`):** Home, Histórico, Configurações e
 Notificações abrem a 360dp com fonte 2.0× (chegada confirmada); a 1000dp o conteúdo fica em ~840dp centralizado, dois painéis
-com fonte 1× e uma coluna com 2×; **não validados:** hub de Férias e Chamados (#105), `SplitFlapRow` com fonte grande (o
+com fonte 1× e uma coluna com 2×; **não validados:** hub de Férias e Chamados (#105), relógio do registro com fonte grande (o
 aparelho usa Material 3). Achado: título e data da Home truncados a 2.0× (#106).
 
 ## Plano de fechamento para produção (em andamento desde 2026-10-24)

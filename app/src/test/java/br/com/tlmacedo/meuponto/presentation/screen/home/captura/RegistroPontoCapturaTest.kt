@@ -51,4 +51,9 @@ class RegistroPontoCapturaTest {
 
     @Test
     fun cartaoHorario_doComprovante() = capturar("registro_cartao_horario_ocr", 1f, doComprovante = true)
+
+    // Android 13: escala de fonte linear, o caso em que os dígitos apertam mais os botões.
+    @Test
+    @Config(sdk = [33], qualifiers = "w360dp-h800dp-xxhdpi")
+    fun cartaoHorario_fonte1_5() = capturar("registro_cartao_horario_fonte1_5", 1.5f)
 }

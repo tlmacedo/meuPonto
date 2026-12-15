@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.components.relogio
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -28,8 +29,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.home.AjusteHora
@@ -77,28 +80,42 @@ internal fun CartaoHorarioPonto(
                 textAlign = TextAlign.Center
             )
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (!fonteMuitoGrande) menosUm()
-                RelogioDigitos(
-                    hora = hora,
-                    style = if (fonteMuitoGrande) {
-                        MaterialTheme.typography.displayMedium
-                    } else {
-                        MaterialTheme.typography.displayLarge
-                    },
-                    enabled = enabled,
-                    onClick = onDigitar
-                )
-                if (!fonteMuitoGrande) maisUm()
+            val estiloDigitos = if (fonteMuitoGrande) {
+                MaterialTheme.typography.displayMedium
+            } else {
+                MaterialTheme.typography.displayLarge
             }
-
-            if (fonteMuitoGrande) {
-                Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-                    menosUm()
-                    maisUm()
+            val medidor = rememberTextMeasurer()
+            val densidade = LocalDensity.current
+            BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                // Mede os dígitos: entre 1,3× e 1,6× (escala linear) eles espremiam o "+" para menos de 48dp.
+                val larguraDigitos = with(densidade) {
+                    medidor.measure(
+                        text = hora,
+                        style = estiloDigitos.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
+                        softWrap = false,
+                        maxLines = 1
+                    ).size.width.toDp()
+                }
+                val empilhar = fonteMuitoGrande || larguraDigitos + 48.dp * 2 + 12.dp * 2 > maxWidth
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (!empilhar) menosUm()
+                        RelogioDigitos(hora = hora, style = estiloDigitos, enabled = enabled, onClick = onDigitar)
+                        if (!empilhar) maisUm()
+                    }
+                    if (empilhar) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                            menosUm()
+                            maisUm()
+                        }
+                    }
                 }
             }
 
