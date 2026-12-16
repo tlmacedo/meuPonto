@@ -418,6 +418,9 @@ LazyColumn(
                 PrevisaoIntervaloCard(
                     previsaoShift = shift,
                     modifier = Modifier.fillMaxWidth(),
+                    // Fio da linha do tempo: sobe se há turno real antes e termina na última previsão.
+                    isPrimeiroDaTimeline = uiState.intervalos.isEmpty() && shifts.indexOf(shift) == 0,
+                    isUltimoDaTimeline = shift == shifts.last(),
                     estilo = EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurno),
                     numeroTurno = numeroTurnoPrevisto
                 )

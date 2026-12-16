@@ -118,6 +118,11 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
 - Portar o QA de chamados (`claude/busy-mendel-5Tja6`) e o ZIP de chamados (`claude/ticket-zip-sync-protocol-ljbKb`):
   branches de maio, muito atrás, conflitam; o módulo de chamados do master seguiu outro caminho (backend + outbox).
   Decidir portar ou aposentar.
+- **Registro de ponto por leitura OCR do comprovante (pedido do dono em 2026-12-15):** melhorar as telas e a
+  implementação do registro por OCR. Deve oferecer **tirar a foto na hora (câmera)** e **carregar o comprovante da
+  galeria**; o horário/NSR lidos levam o ✦ (sparkle) de "preenchido por leitura" (já mostrado na Home; manter nas duas
+  visões da lista). Precisa de brainstorming → spec → mockup antes de qualquer código; o `OcrService` já falhou em
+  silêncio uma vez (testar no aparelho, não só com leitor simulado).
 
 ## Já feito (referência)
 

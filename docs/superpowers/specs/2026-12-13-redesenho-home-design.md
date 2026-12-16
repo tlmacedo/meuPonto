@@ -176,6 +176,13 @@ aparelho.
 - A barra usa o respiro simples da tela (16dp), um pouco mais larga que os cartões: com o recuo deles, a 360dp
   o rótulo e o relógio não cabiam.
 
+## PR 5: decisões de 2026-12-15 (modelo aprovado pelo dono)
+
+- Entrega em dois PRs: o PR 5 faz só a linha do tempo e o menu ⋮ com "Ver observação"; os blocos e a linha de intervalo ficam no PR 6.
+- Um ⋮ por batida nas duas visões. Indicadores: comprovante, localização, balão (observação) e "editado"; ✦ de OCR no horário e no NSR.
+- Fica fora do PR 5 e entra no PLANEJAMENTO: melhorar telas e implementação do registro por OCR (foto na hora ou comprovante da galeria).
+- A previsão (turnos previstos) usa as mesmas linhas, tracejadas.
+
 ## Entrega (cada item é um PR, nesta ordem)
 
 1. Remover os três visuais (o Material 3 não muda).
