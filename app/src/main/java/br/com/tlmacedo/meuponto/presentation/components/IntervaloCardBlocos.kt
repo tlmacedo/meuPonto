@@ -41,6 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.corConcluido
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -121,7 +122,7 @@ internal fun IntervaloCardBloco(
                 } else {
                     ParPrevistoDoBloco(
                         titulo = "Saída prevista",
-                        hora = horaPrevisaoSaida?.format(br.com.tlmacedo.meuponto.util.DateFormatters.HORA),
+                        hora = horaPrevisaoSaida?.format(DateFormatters.HORA),
                         modifier = m
                     )
                 }
@@ -224,6 +225,7 @@ private fun DuracaoDoTurno(intervalo: IntervaloPonto, contarAoVivo: Boolean) {
             style = MaterialTheme.typography.labelLarge.tabular(),
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
+            softWrap = false,
             textAlign = TextAlign.End
         )
     }
