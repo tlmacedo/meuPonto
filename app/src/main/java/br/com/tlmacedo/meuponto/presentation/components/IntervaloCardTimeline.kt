@@ -16,11 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -121,16 +117,7 @@ private fun LigacaoDoIntervalo(texto: TextoIntervalo, tipo: TipoPausa) {
     LinhaDeLigacao {
         Icon(imageVector = iconeDaPausa(tipo), contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         Text(
-            text = buildAnnotatedString {
-                append(texto.titulo)
-                append(" · ")
-                if (texto.real != null) {
-                    withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(texto.real) }
-                    append(" → ")
-                }
-                append(texto.considerado)
-                if (texto.comTolerancia) append(" · tolerância")
-            },
+            text = textoAnotadoDoIntervalo(texto),
             style = MaterialTheme.typography.labelLarge,
             color = cor
         )
@@ -178,12 +165,12 @@ private fun LigacaoDoIntervaloAberto(inicio: LocalDateTime, ultima: Boolean) {
 
 /** Agora, atualizado na virada de cada segundo (mesmo relógio do resumo). */
 @Composable
-private fun agoraSegundoASegundo(): LocalDateTime {
+internal fun agoraSegundoASegundo(): LocalDateTime {
     val hora by rememberHoraAtualSegundoASegundo()
     return LocalDateTime.of(LocalDate.now(), hora)
 }
 
-private fun iconeDaPausa(tipo: TipoPausa): ImageVector = when (tipo) {
+internal fun iconeDaPausa(tipo: TipoPausa): ImageVector = when (tipo) {
     TipoPausa.ALMOCO, TipoPausa.JANTAR -> Icons.Default.Restaurant
     TipoPausa.CAFE, TipoPausa.LANCHE -> Icons.Default.Coffee
     TipoPausa.SAIDA_RAPIDA, TipoPausa.SAIDA_COM_RETORNO -> Icons.AutoMirrored.Filled.DirectionsWalk
