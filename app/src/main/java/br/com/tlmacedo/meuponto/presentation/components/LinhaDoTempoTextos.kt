@@ -1,6 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/LinhaDoTempoTextos.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
 import java.time.Duration
@@ -63,3 +68,18 @@ internal fun textoTurnoEmAndamento(duracao: Duration): String =
 /** Intervalo aberto: "00:12:05 em intervalo". */
 internal fun textoIntervaloEmAndamento(duracao: Duration): String =
     "${formatarDuracaoTimelineHHMMSS(duracao)} em intervalo"
+
+/**
+ * "Almoço · 01h 12min → 01h 00min · tolerância": o valor real riscado só aparece quando a tolerância o
+ * mudou. Usado igual na linha do tempo e nos blocos.
+ */
+internal fun textoAnotadoDoIntervalo(texto: TextoIntervalo): AnnotatedString = buildAnnotatedString {
+    append(texto.titulo)
+    append(" · ")
+    if (texto.real != null) {
+        withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { append(texto.real) }
+        append(" → ")
+    }
+    append(texto.considerado)
+    if (texto.comTolerancia) append(" · tolerância")
+}

@@ -291,6 +291,22 @@ Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` 
 - **Deitado:** só em paisagem de telefone resta o mini botão (FAB); em retrato não há FAB.
 - **Fonte grande:** a 360dp com 2.0× o rótulo quebra em linhas sem cortar o relógio; alvos com pelo menos 48dp.
 
+## Blocos do dia (Home)
+
+Estilo "Blocos" da visualização de turnos (PR 6 do redesenho). Mesmas peças da linha do tempo
+(`IndicadoresDaBatida`, `MenuDaBatida`, `DialogoObservacao`), em outro arranjo:
+
+- **Um cartão por turno** (`CartaoDoTurno`): cabeçalho com "Turno N" à esquerda e a duração à direita
+  (`04h 03min`; em andamento, o cronômetro `HH:MM:SS` em verde-água com a borda do cartão também
+  verde-água). Não há selo "Concluído/Em andamento".
+- **Entrada e Saída lado a lado**, com seta entre elas; com fonte grande em telefone (`empilhar`)
+  ficam uma sobre a outra e a seta some. Cada batida tem o seu ⋮ e a linha de indicadores abaixo do
+  horário (comprovante, localização, observação, editado, ✦ de OCR).
+- **Saída prevista**: par apagado "--:--", sem ⋮ nem indicadores.
+- **Intervalo entre turnos**: linha fina centralizada com ícone e texto (`Almoço · 01h 12min → 01h 00min ·
+  tolerância`, real riscado quando a tolerância mudou o valor). Intervalo aberto: linha com o contador
+  de segundos, no lugar do cartão grande antigo.
+
 ## Linha do tempo do dia (Home)
 
 `LinhaDoTempo` (peças) e `IntervaloCardTimeline` (montagem), em `presentation/components/`.

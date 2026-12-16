@@ -310,7 +310,7 @@ internal fun LinhaDaBatidaPrevista(
 
 /** Câmera, pino, balão de observação e "editado", só os que existirem. */
 @Composable
-private fun IndicadoresDaBatida(
+internal fun IndicadoresDaBatida(
     ponto: Ponto,
     onVerFoto: () -> Unit,
     onVerLocalizacao: () -> Unit,
@@ -346,7 +346,7 @@ private fun Indicador(icone: ImageVector, descricao: String, cor: Color, aoTocar
 
 /** Menu ⋮: Editar, Excluir e, só quando existem, Ver comprovante, Ver localização e Ver observação. */
 @Composable
-private fun MenuDaBatida(
+internal fun MenuDaBatida(
     aberto: Boolean,
     ponto: Ponto,
     onFechar: () -> Unit,

@@ -72,4 +72,16 @@ class LinhaDoTempoTextosTest {
         assertEquals("03:24:11 em andamento", textoTurnoEmAndamento(Duration.ofSeconds(3 * 3600 + 24 * 60 + 11)))
         assertEquals("00:12:05 em intervalo", textoIntervaloEmAndamento(Duration.ofSeconds(12 * 60 + 5)))
     }
+
+    @Test
+    fun `texto anotado risca o real so quando a tolerancia mudou o valor`() {
+        val ajustado = textoAnotadoDoIntervalo(textoDoIntervalo(intervalo(72, 60, TipoPausa.ALMOCO))!!)
+        assertEquals("Almoço · 01h 12min → 01h 00min · tolerância", ajustado.text)
+        assertEquals(1, ajustado.spanStyles.size)
+        assertEquals("01h 12min", ajustado.text.substring(ajustado.spanStyles[0].start, ajustado.spanStyles[0].end))
+
+        val simples = textoAnotadoDoIntervalo(textoDoIntervalo(intervalo(59, 59, TipoPausa.SAIDA_RAPIDA))!!)
+        assertEquals("Saída rápida · 00h 59min", simples.text)
+        assertTrue(simples.spanStyles.isEmpty())
+    }
 }

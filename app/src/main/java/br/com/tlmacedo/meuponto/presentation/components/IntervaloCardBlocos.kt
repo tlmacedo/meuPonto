@@ -1,83 +1,57 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/IntervaloCardBlocos.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
-import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.material.icons.filled.DinnerDining
-import androidx.compose.material.icons.filled.Fastfood
-import androidx.compose.material.icons.filled.DirectionsRun
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Coffee
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import kotlinx.coroutines.delay
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
+import br.com.tlmacedo.meuponto.presentation.theme.corConcluido
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 /**
- * Estilo "Blocos": cada turno isolado em um card próprio, com Entrada à
- * esquerda, duração ao centro e Saída à direita, cabeçalho "Turno N" e status
- * (Concluído/Em andamento). Sem linha contínua conectando os cards.
+ * Estilo "Blocos" (PR 6 do redesenho da Home): um cartão por turno, com o número e a duração no
+ * cabeçalho e Entrada e Saída lado a lado (empilhadas com fonte grande). Entre os turnos, uma linha
+ * fina de intervalo; com intervalo aberto, o contador dele fecha a lista.
+ *
+ * Cada batida tem o seu ⋮ e os mesmos indicadores da linha do tempo (comprovante, localização,
+ * observação, editado e ✦ de OCR), todos vindos das peças compartilhadas de [LinhaDoTempo].
  */
 @Composable
 internal fun IntervaloCardBloco(
@@ -94,132 +68,175 @@ internal fun IntervaloCardBloco(
     onVerLocalizacao: (Ponto) -> Unit
 ) {
     val desligado = rememberAnimacoesDesligadas()
+    val textoIntervalo = textoDoIntervalo(intervalo)
+
     Column(
-        // Saída registrada / intervalo aberto mudam a altura do turno: cresce com spring padrão
+        // Saída registrada / intervalo aberto mudam a altura do turno: cresce com spring padrão.
         modifier = modifier
             .fillMaxWidth()
-            .animateContentSize(
-                MotionSpecs.respeitando(desligado, MotionSpecs.padrao(IntSize.VisibilityThreshold))
-            ),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .animateContentSize(MotionSpecs.respeitando(desligado, MotionSpecs.padrao(IntSize.VisibilityThreshold))),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (intervalo.temPausaAntes) {
-            PausaBlocoCard(intervalo = intervalo)
-        }
+        textoIntervalo?.let { LinhaDeIntervaloDoBloco(it, intervalo.tipoPausa ?: TipoPausa.ALMOCO) }
 
-        Surface(
-            shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            tonalElevation = 1.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TurnoNumeroBadge(numero = numeroTurno)
-                    Spacer(modifier = Modifier.weight(1f))
-                    StatusTurnoBadge(concluido = intervalo.saida != null)
-                }
-
-                // Fonte grande em telefone: as três colunas não cabem lado a lado (C-53), então empilham.
-                val adaptive = LocalAdaptiveInfo.current
-                val empilhar = adaptive.isLargeFont && adaptive.isCompactWidth
-                val entrada: @Composable (Modifier) -> Unit = { modifier ->
-                    RegistroBlocoColuna(
-                        ponto = intervalo.entrada,
-                        tipo = TipoRegistroTimeline.Entrada,
-                        horaReal = intervalo.formatarHoraEntradaReal(),
-                        horaConsiderada = if (
-                            intervalo.toleranciaAplicada &&
-                            intervalo.temHoraEntradaConsideradaDiferenteDaReal
-                        ) {
-                            intervalo.formatarHoraEntradaConsiderada()
-                        } else {
-                            null
-                        },
-                        nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
-                        menuNoFinal = false,
+        CartaoDoTurno(
+            numeroTurno = numeroTurno,
+            emAndamento = intervalo.aberto && mostrarContadorTempoReal,
+            duracao = { DuracaoDoTurno(intervalo, mostrarContadorTempoReal) }
+        ) { empilhar ->
+            val entrada: @Composable (Modifier) -> Unit = { m ->
+                ParDoBloco(
+                    ponto = intervalo.entrada,
+                    tipo = TipoRegistroTimeline.Entrada,
+                    horaReal = intervalo.formatarHoraEntradaReal(),
+                    horaConsiderada = if (intervalo.toleranciaAplicada && intervalo.temHoraEntradaConsideradaDiferenteDaReal) {
+                        intervalo.formatarHoraEntradaConsiderada()
+                    } else {
+                        null
+                    },
+                    nsr = if (mostrarNsr) intervalo.entrada.nsr else null,
+                    onEditar = onEditar,
+                    onExcluir = onExcluir,
+                    onVerFoto = onVerFoto,
+                    onVerLocalizacao = onVerLocalizacao,
+                    modifier = m
+                )
+            }
+            val saida: @Composable (Modifier) -> Unit = { m ->
+                val saidaPonto = intervalo.saida
+                if (saidaPonto != null) {
+                    ParDoBloco(
+                        ponto = saidaPonto,
+                        tipo = TipoRegistroTimeline.Saida,
+                        // Saída depois da meia-noite mostra "00:33 +1" (regra do domínio).
+                        horaReal = intervalo.formatarHoraSaidaComDia() ?: "--:--",
+                        horaConsiderada = null,
+                        nsr = if (mostrarNsr) saidaPonto.nsr else null,
                         onEditar = onEditar,
                         onExcluir = onExcluir,
                         onVerFoto = onVerFoto,
                         onVerLocalizacao = onVerLocalizacao,
-                        modifier = modifier
+                        modifier = m
                     )
-                }
-                val saida: @Composable (Modifier) -> Unit = { modifier ->
-                    if (intervalo.saida != null) {
-                        RegistroBlocoColuna(
-                            ponto = intervalo.saida,
-                            tipo = TipoRegistroTimeline.Saida,
-                            horaReal = intervalo.formatarHoraSaidaComDia() ?: "--:--",
-                            horaConsiderada = null,
-                            nsr = if (mostrarNsr) intervalo.saida.nsr else null,
-                            menuNoFinal = true,
-                            onEditar = onEditar,
-                            onExcluir = onExcluir,
-                            onVerFoto = onVerFoto,
-                            onVerLocalizacao = onVerLocalizacao,
-                            modifier = modifier
-                        )
-                    } else {
-                        SaidaAguardandoBlocoColuna(
-                            horaPrevisao = horaPrevisaoSaida,
-                            modifier = modifier
-                        )
-                    }
-                }
-
-                if (empilhar) {
-                    entrada(Modifier.fillMaxWidth())
-                    DuracaoTurnoBlocoBox(
-                        intervalo = intervalo,
-                        mostrarContadorTempoReal = mostrarContadorTempoReal,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
-                    saida(Modifier.fillMaxWidth())
                 } else {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        entrada(Modifier.weight(1f))
-                        DuracaoTurnoBlocoBox(
-                            intervalo = intervalo,
-                            mostrarContadorTempoReal = mostrarContadorTempoReal,
-                            modifier = Modifier
-                                .padding(horizontal = 10.dp)
-                                .align(Alignment.CenterVertically)
-                        )
-                        saida(Modifier.weight(1f))
-                    }
+                    ParPrevistoDoBloco(
+                        titulo = "Saída prevista",
+                        hora = horaPrevisaoSaida?.format(br.com.tlmacedo.meuponto.util.DateFormatters.HORA),
+                        modifier = m
+                    )
                 }
             }
+            ParesDoBloco(empilhar, entrada, saida)
         }
 
-        dataHoraInicioIntervalo?.let { inicio ->
-            IntervaloAbertoTimelineCard(inicio = inicio)
+        dataHoraInicioIntervalo?.let { LinhaDeIntervaloAbertoDoBloco(it) }
+    }
+}
+
+/** Cartão do turno: borda verde-água enquanto o turno está em andamento. [conteudo] recebe se deve empilhar. */
+@Composable
+internal fun CartaoDoTurno(
+    numeroTurno: Int,
+    emAndamento: Boolean,
+    duracao: @Composable () -> Unit,
+    conteudo: @Composable (empilhar: Boolean) -> Unit
+) {
+    // Fonte grande em telefone: as duas batidas não cabem lado a lado (C-53), então empilham.
+    val adaptive = LocalAdaptiveInfo.current
+    val empilhar = adaptive.isLargeFont && adaptive.isCompactWidth
+    val borda = if (emAndamento) corConcluido().copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant
+
+    Surface(
+        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, borda),
+        tonalElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 8.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Turno $numeroTurno",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    softWrap = false
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                duracao()
+            }
+            conteudo(empilhar)
         }
     }
 }
 
+/** Entrada e Saída lado a lado, com uma seta entre elas; empilhadas (sem seta) com fonte grande. */
 @Composable
-private fun RegistroBlocoColuna(
+internal fun ParesDoBloco(
+    empilhar: Boolean,
+    entrada: @Composable (Modifier) -> Unit,
+    saida: @Composable (Modifier) -> Unit
+) {
+    if (empilhar) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            entrada(Modifier.fillMaxWidth())
+            saida(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            entrada(Modifier.weight(1f))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier
+                    .padding(top = 26.dp)
+                    .size(18.dp)
+            )
+            saida(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Duração no cabeçalho: "04h 03min" (fechado) ou o cronômetro em verde-água (aberto e de hoje). */
+@Composable
+private fun DuracaoDoTurno(intervalo: IntervaloPonto, contarAoVivo: Boolean) {
+    if (intervalo.aberto && contarAoVivo) {
+        val agora = agoraSegundoASegundo()
+        Text(
+            // Só o cronômetro: a borda e a cor verde-água já dizem "em andamento" e o texto longo quebrava a 360dp.
+            text = formatarDuracaoTimelineHHMMSS(Duration.between(intervalo.entrada.dataHoraEfetiva, agora)),
+            style = MaterialTheme.typography.labelLarge.tabular(),
+            fontWeight = FontWeight.Bold,
+            color = corConcluido(),
+            softWrap = false,
+            textAlign = TextAlign.End
+        )
+    } else {
+        Text(
+            text = intervalo.formatarDuracaoCompacta(),
+            style = MaterialTheme.typography.labelLarge.tabular(),
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End
+        )
+    }
+}
+
+/** Uma batida do bloco: tipo, horário (✦ se veio do OCR), NSR, indicadores e o ⋮ da própria batida. */
+@Composable
+private fun ParDoBloco(
     ponto: Ponto,
     tipo: TipoRegistroTimeline,
     horaReal: String,
     horaConsiderada: String?,
     nsr: String?,
-    menuNoFinal: Boolean,
     onEditar: (Ponto) -> Unit,
     onExcluir: (Ponto) -> Unit,
     onVerFoto: (Ponto) -> Unit,
@@ -227,470 +244,123 @@ private fun RegistroBlocoColuna(
     modifier: Modifier = Modifier
 ) {
     var menuAberto by remember { mutableStateOf(false) }
-    var observacaoVisivel by remember { mutableStateOf(false) }
+    var observacaoAberta by remember { mutableStateOf(false) }
 
-    /*
-     * Cada tipo de informação (rótulo, hora, NSR, ícones) ocupa um "slot" de
-     * altura mínima fixa, igual para Entrada e Saída, e todo o conteúdo é
-     * centralizado dentro da coluna. Isso garante que as linhas fiquem
-     * alinhadas entre as duas colunas mesmo quando um lado tem mais/menos
-     * conteúdo que o outro (ex.: só um dos dois tem NSR, hora considerada ou
-     * observação). O menu "⋮" fica ancorado no canto (Entrada à esquerda,
-     * Saída à direita), sobreposto ao bloco centralizado.
-     */
-    Box(modifier = modifier) {
+    Row(modifier = modifier, verticalAlignment = Alignment.Top) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            // Rótulo e menu ⋮ na mesma linha. Em fonte grande a coluna não comporta os dois:
-            // o menu ganha uma linha própria acima, para o rótulo nunca ser cortado.
-            val menu: @Composable () -> Unit = {
-                MenuRegistroBlocoBotao(
-                    expanded = menuAberto,
-                    onExpandedChange = { menuAberto = it },
-                    ponto = ponto,
-                    onEditar = onEditar,
-                    onExcluir = onExcluir,
-                    onVerFoto = onVerFoto,
-                    onVerLocalizacao = onVerLocalizacao
-                )
-            }
-            RotuloComMenu(menuNoFinal = menuNoFinal, forcarEmpilhado = LocalAdaptiveInfo.current.isLargeFont) {
-                menu()
-                Text(
-                    text = tipo.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = tipo.color,
-                    maxLines = 1
-                )
-                // Medida de referência (não desenhada): o rótulo mais largo decide o modo para Entrada e Saída
-                // ficarem sempre no mesmo modo e com as horas alinhadas.
-                Text(
-                    text = TipoRegistroTimeline.Entrada.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    modifier = Modifier.alpha(0f).clearAndSetSemantics { }
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 34.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                HoraRegistroLinha(
-                    horaReal = horaReal,
-                    horaConsiderada = horaConsiderada,
-                    ocr = ponto.horaAutoFilled,
-                    corDestaque = tipo.color
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .defaultMinSize(minHeight = 18.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (!nsr.isNullOrBlank()) {
-                    NsrLinha(nsr = nsr, ocr = ponto.nsrAutoFilled)
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp)
-                    .defaultMinSize(minHeight = 30.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (ponto.temFotoComprovante) {
-                        IndicadorIconeBloco(
-                            icon = Icons.Default.CameraAlt,
-                            contentDescription = "Ver comprovante do ponto",
-                            tint = acentoSecundario(),
-                            onClick = { onVerFoto(ponto) }
-                        )
-                    }
-
-                    if (ponto.temLocalizacao) {
-                        IndicadorIconeBloco(
-                            icon = Icons.Default.LocationOn,
-                            contentDescription = "Ver localização do ponto",
-                            tint = MaterialTheme.colorScheme.tertiary,
-                            onClick = { onVerLocalizacao(ponto) }
-                        )
-                    }
-
-                    if (!ponto.observacao.isNullOrBlank()) {
-                        IndicadorIconeBloco(
-                            icon = Icons.Outlined.Info,
-                            contentDescription = "Ver observação do registro",
-                            tint = MaterialTheme.colorScheme.secondary,
-                            onClick = { observacaoVisivel = true }
-                        )
-                    }
-                }
-            }
-        }
-
-    }
-
-    if (observacaoVisivel) {
-        ThemedAlertDialog(
-            onDismissRequest = { observacaoVisivel = false },
-            icon = {
-                Icon(
-                    imageVector = Icons.Outlined.Info,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary
-                )
-            },
-            title = {
-                Text(
-                    text = "Observação — ${tipo.label}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = ponto.observacao.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { observacaoVisivel = false }) {
-                    Text("Fechar")
-                }
-            }
-        )
-    }
-}
-
-@Composable
-private fun MenuRegistroBlocoBotao(
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    ponto: Ponto,
-    onEditar: (Ponto) -> Unit,
-    onExcluir: (Ponto) -> Unit,
-    onVerFoto: (Ponto) -> Unit,
-    onVerLocalizacao: (Ponto) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(modifier = modifier) {
-        IconButton(
-            onClick = { onExpandedChange(true) },
-            modifier = Modifier.size(36.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = "Opções do ponto",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { onExpandedChange(false) }
-        ) {
-            DropdownMenuItem(
-                text = { Text("Editar") },
-                leadingIcon = { Icon(Icons.Default.Edit, null) },
-                onClick = {
-                    onExpandedChange(false)
-                    onEditar(ponto)
-                }
-            )
-
-            DropdownMenuItem(
-                text = { Text("Excluir") },
-                leadingIcon = { Icon(Icons.Default.Delete, null) },
-                onClick = {
-                    onExpandedChange(false)
-                    onExcluir(ponto)
-                }
-            )
-
-            if (ponto.temFotoComprovante) {
-                DropdownMenuItem(
-                    text = { Text("Ver comprovante") },
-                    leadingIcon = { Icon(Icons.Default.Image, null) },
-                    onClick = {
-                        onExpandedChange(false)
-                        onVerFoto(ponto)
-                    }
-                )
-            }
-
-            if (ponto.temLocalizacao) {
-                DropdownMenuItem(
-                    text = { Text("Ver localização") },
-                    leadingIcon = { Icon(Icons.Default.LocationOn, null) },
-                    onClick = {
-                        onExpandedChange(false)
-                        onVerLocalizacao(ponto)
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun IndicadorIconeBloco(
-    icon: ImageVector,
-    contentDescription: String,
-    tint: Color,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = CircleShape,
-        color = tint.copy(alpha = 0.12f),
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.24f)),
-        modifier = Modifier
-            .size(30.dp)
-            .clickable(onClick = onClick, role = Role.Button)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = tint,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun SaidaAguardandoBlocoColuna(
-    horaPrevisao: LocalTime?,
-    modifier: Modifier = Modifier
-) {
-    val formatadorHora = DateTimeFormatter.ofPattern("HH:mm")
-    val temPrevisao = horaPrevisao != null
-    val corPlaceholder = Warning
-
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 24.dp),
-            contentAlignment = Alignment.Center
+                .weight(1f)
+                .padding(top = 4.dp)
         ) {
             Text(
-                text = "Saída prevista",
-                style = MaterialTheme.typography.labelLarge,
+                text = tipo.label,
+                style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = corPlaceholder.copy(alpha = 0.90f)
+                color = tipo.color
+            )
+            HoraRegistroLinha(
+                horaReal = horaReal,
+                horaConsiderada = horaConsiderada,
+                ocr = ponto.horaAutoFilled,
+                corDestaque = tipo.color
+            )
+            if (!nsr.isNullOrBlank()) {
+                NsrLinha(nsr = nsr, ocr = ponto.nsrAutoFilled)
+            }
+            IndicadoresDaBatida(
+                ponto = ponto,
+                onVerFoto = { onVerFoto(ponto) },
+                onVerLocalizacao = { onVerLocalizacao(ponto) },
+                onVerObservacao = { observacaoAberta = true }
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .defaultMinSize(minHeight = 46.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = if (temPrevisao) horaPrevisao!!.format(formatadorHora) else "--:--",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Black,
-                    color = corPlaceholder.copy(alpha = if (temPrevisao) 0.82f else 0.62f)
-                )
-
-                Text(
-                    text = if (temPrevisao) "estimado" else "aguardando",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.82f),
-                    textAlign = TextAlign.Center
+        Box {
+            IconButton(onClick = { menuAberto = true }) {
+                Icon(
+                    imageVector = Icons.Default.MoreVert,
+                    contentDescription = "Opções do ponto",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-        }
-    }
-}
-
-/**
- * Card de pausa (Almoço/Café/etc.) usado no estilo "Blocos": ícone compacto,
- * colunas Real/Considerado sempre visíveis e badges de status à direita.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PausaBlocoCard(
-    intervalo: IntervaloPonto
-) {
-    val tipoPausa = intervalo.tipoPausa ?: TipoPausa.ALMOCO
-    val textoReal = intervalo.formatarPausaAntesCompacta() ?: return
-    val textoConsiderado = intervalo.formatarPausaConsideradaCompacta() ?: textoReal
-
-    val (tituloPausa, iconePausa, corPausa) = when (tipoPausa) {
-        TipoPausa.ALMOCO -> Triple("Almoço", Icons.Default.Restaurant, MaterialTheme.colorScheme.tertiary)
-        TipoPausa.CAFE -> Triple("Café", Icons.Default.Coffee, MaterialTheme.colorScheme.secondary)
-        TipoPausa.SAIDA_RAPIDA -> Triple("Saída rápida", Icons.Default.DirectionsRun, acentoSecundario())
-        TipoPausa.SAIDA_COM_RETORNO -> Triple("Saída com retorno", Icons.Default.DirectionsWalk, acentoSecundario())
-        TipoPausa.LANCHE -> Triple("Lanche", Icons.Default.Fastfood, MaterialTheme.colorScheme.secondary)
-        TipoPausa.JANTAR -> Triple("Jantar", Icons.Default.DinnerDining, MaterialTheme.colorScheme.tertiary)
-    }
-    val ajustado = textoConsiderado != textoReal
-
-    // Mesma estrutura do card de turno: pílula de nome + status no cabeçalho, valores em colunas.
-    Surface(
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        tonalElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                itemVerticalAlignment = Alignment.CenterVertically
-            ) {
-                RotuloBadge(texto = "Intervalo", cor = corPausa)
-                if (intervalo.toleranciaAplicada) {
-                    StatusBadge(texto = "Tolerância aplicada", icone = Icons.Default.CheckCircle, cor = corConcluido())
-                }
-            }
-
-            val real: @Composable (Modifier) -> Unit = { m ->
-                PausaValorBloco(
-                    titulo = "Real",
-                    valor = textoReal,
-                    corTitulo = MaterialTheme.colorScheme.onSurfaceVariant,
-                    corValor = if (ajustado) MaterialTheme.colorScheme.onSurfaceVariant else corPausa,
-                    riscado = ajustado,
-                    modifier = m
-                )
-            }
-            val considerado: @Composable (Modifier) -> Unit = { m ->
-                PausaValorBloco(
-                    titulo = "Considerado",
-                    valor = textoConsiderado,
-                    corTitulo = corPausa,
-                    corValor = corPausa,
-                    riscado = false,
-                    modifier = m
-                )
-            }
-            val tipo: @Composable (Modifier) -> Unit = { m ->
-                Column(
-                    modifier = m,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    PausaIconeSelo(icone = iconePausa, descricao = tituloPausa, cor = corPausa)
-                    Text(
-                        text = tituloPausa,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = corPausa,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            if (LocalAdaptiveInfo.current.isLargeFont) {
-                // Fonte grande: o tipo vai para cima e Real/Considerado dividem a largura inteira.
-                tipo(Modifier.fillMaxWidth())
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    real(Modifier.weight(1f))
-                    considerado(Modifier.weight(1f))
-                }
-            } else {
-                // Centro do card, como a "Duração do turno": ícone e nome do tipo de pausa.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    real(Modifier.weight(1f))
-                    tipo(
-                        Modifier
-                            .padding(horizontal = 10.dp)
-                            .align(Alignment.CenterVertically)
-                    )
-                    considerado(Modifier.weight(1f))
-                }
-            }
-        }
-    }
-}
-
-/** Selo circular com o ícone do tipo de pausa (almoço, café, saída rápida…). */
-@Composable
-private fun PausaIconeSelo(icone: ImageVector, descricao: String, cor: Color) {
-    Surface(
-        shape = CircleShape,
-        color = cor.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, cor.copy(alpha = 0.34f)),
-        modifier = Modifier.size(48.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icone,
-                contentDescription = descricao,
-                tint = cor,
-                modifier = Modifier.size(26.dp)
+            MenuDaBatida(
+                aberto = menuAberto,
+                ponto = ponto,
+                onFechar = { menuAberto = false },
+                onEditar = onEditar,
+                onExcluir = onExcluir,
+                onVerFoto = onVerFoto,
+                onVerLocalizacao = onVerLocalizacao,
+                onVerObservacao = { observacaoAberta = true }
             )
         }
     }
+
+    if (observacaoAberta) {
+        DialogoObservacao(texto = ponto.observacao.orEmpty(), onFechar = { observacaoAberta = false })
+    }
 }
 
+/** Batida ainda prevista: texto apagado, sem menu nem indicadores. */
 @Composable
-private fun PausaValorBloco(
-    titulo: String,
-    valor: String,
-    corTitulo: Color,
-    corValor: Color,
-    riscado: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
+internal fun ParPrevistoDoBloco(titulo: String, hora: String?, modifier: Modifier = Modifier) {
+    val apagado = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    Column(modifier = modifier.padding(top = 4.dp, bottom = 12.dp)) {
         Text(
             text = titulo,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            color = corTitulo,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            color = apagado
         )
         Text(
-            text = normalizarTempoHomeHHMM(valor),
-            style = MaterialTheme.typography.titleLarge.tabular(),
+            text = hora ?: "--:--",
+            style = MaterialTheme.typography.headlineSmall.tabular(),
             fontWeight = FontWeight.Black,
-            color = corValor,
-            textDecoration = if (riscado) TextDecoration.LineThrough else null,
-            maxLines = 1
+            color = apagado
+        )
+    }
+}
+
+/** Linha fina de intervalo entre dois turnos: "Almoço · 01h 12min → 01h 00min · tolerância". */
+@Composable
+private fun LinhaDeIntervaloDoBloco(texto: TextoIntervalo, tipo: TipoPausa) {
+    val cor = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 34.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+    ) {
+        Icon(imageVector = iconeDaPausa(tipo), contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
+        Text(
+            text = textoAnotadoDoIntervalo(texto),
+            style = MaterialTheme.typography.labelLarge,
+            color = cor,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+    }
+}
+
+/** Intervalo em curso (saiu e ainda não voltou): contador com segundos, no relógio do resumo. */
+@Composable
+private fun LinhaDeIntervaloAbertoDoBloco(inicio: LocalDateTime) {
+    val cor = MaterialTheme.colorScheme.onSurfaceVariant
+    val agora = agoraSegundoASegundo()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 34.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+    ) {
+        Icon(imageVector = Icons.Default.Timer, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
+        Text(
+            text = textoIntervaloEmAndamento(Duration.between(inicio, agora)),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = cor
         )
     }
 }
