@@ -305,7 +305,8 @@ LazyColumn(
                     comAtalhoAusencia = mostrarAtalhoAusencia(
                         podeRegistrarPonto = uiState.podeRegistrarPonto,
                         isFolga = uiState.isFolga,
-                        isDescanso = uiState.isDescanso
+                        isDescanso = uiState.isDescanso,
+                        semJornadaPrevista = uiState.resumoDia.jornadaPrevistaMinutos <= 0
                     ),
                     onRegistrarAusencia = { onAction(HomeAction.AdicionarAusencia) }
                 )

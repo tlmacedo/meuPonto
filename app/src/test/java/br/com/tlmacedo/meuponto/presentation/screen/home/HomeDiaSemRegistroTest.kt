@@ -31,9 +31,14 @@ class HomeDiaSemRegistroTest {
 
     @Test
     fun `atalho de ausencia so aparece em dia util que aceita registro`() {
-        assertTrue(mostrarAtalhoAusencia(podeRegistrarPonto = true, isFolga = false, isDescanso = false))
-        assertFalse(mostrarAtalhoAusencia(podeRegistrarPonto = false, isFolga = false, isDescanso = false))
-        assertFalse(mostrarAtalhoAusencia(podeRegistrarPonto = true, isFolga = true, isDescanso = false))
-        assertFalse(mostrarAtalhoAusencia(podeRegistrarPonto = true, isFolga = false, isDescanso = true))
+        fun atalho(pode: Boolean = true, folga: Boolean = false, descanso: Boolean = false, semJornada: Boolean = false) =
+            mostrarAtalhoAusencia(pode, folga, descanso, semJornada)
+
+        assertTrue(atalho())
+        assertFalse(atalho(pode = false))
+        assertFalse(atalho(folga = true))
+        assertFalse(atalho(descanso = true))
+        // Folga semanal (domingo): jornada prevista zero, só a frase.
+        assertFalse(atalho(semJornada = true))
     }
 }

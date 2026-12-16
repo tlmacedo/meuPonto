@@ -43,10 +43,14 @@ internal fun textosDiaSemRegistro(isHoje: Boolean, podeRegistrarPonto: Boolean):
 
 /**
  * Atalho "Registrar ausência": só em dia em que se pode registrar (hoje ou passado útil, com emprego
- * ativo) e que não é folga/descanso. Quem esqueceu de bater o ponto não precisa abrir o menu "+".
+ * ativo) e que não é folga, descanso nem folga semanal (jornada prevista zero, como o domingo). Quem esqueceu de bater o ponto não precisa abrir o menu "+".
  */
-internal fun mostrarAtalhoAusencia(podeRegistrarPonto: Boolean, isFolga: Boolean, isDescanso: Boolean): Boolean =
-    podeRegistrarPonto && !isFolga && !isDescanso
+internal fun mostrarAtalhoAusencia(
+    podeRegistrarPonto: Boolean,
+    isFolga: Boolean,
+    isDescanso: Boolean,
+    semJornadaPrevista: Boolean
+): Boolean = podeRegistrarPonto && !isFolga && !isDescanso && !semJornadaPrevista
 
 /**
  * Estado vazio do dia (PR 7 do redesenho): sem ícone grande nem cartão, só a frase e, quando cabe,
