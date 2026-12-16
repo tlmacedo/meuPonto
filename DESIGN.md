@@ -291,6 +291,17 @@ Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` 
 - **Deitado:** só em paisagem de telefone resta o mini botão (FAB); em retrato não há FAB.
 - **Fonte grande:** a 360dp com 2.0× o rótulo quebra em linhas sem cortar o relógio; alvos com pelo menos 48dp.
 
+## Linha do tempo do dia (Home)
+
+`LinhaDoTempo` (peças) e `IntervaloCardTimeline` (montagem), em `presentation/components/`.
+
+- **Uma linha por batida:** marcador de 30dp contornado (verde = entrada, vermelho = saída; tracejado = previsto), horário, tipo e menu ⋮ (48dp). Quatro batidas cabem sem rolar no telefone em pé.
+- **Entre as batidas, uma linha fina:** `04h 03min trabalhados` (verde-água), `Almoço · 01h 12min → 01h 00min · tolerância` (o real riscado só quando a tolerância o mudou) ou o contador `03:24:11 em andamento` / `em intervalo`. O contador usa o mesmo relógio de segundo cheio do resumo.
+- **Indicadores à direita do horário:** comprovante, localização, balão de observação e "editado", só os que existirem; ✦ ao lado do horário e do NSR quando vieram da leitura por OCR. Saída depois da meia-noite mostra `00:33 +1`.
+- **Menu ⋮:** Editar, Excluir e, só quando existem, Ver comprovante, Ver localização e **Ver observação** (abre um diálogo; o texto não aparece mais solto na lista).
+- **Previsão:** "Saída prevista" (e os turnos previstos) usam as mesmas linhas, com marcador tracejado e sem menu.
+- **Fio vertical:** cada peça desenha o seu trecho no eixo do marcador; a cor é composta sobre o fundo (sem alfa) para os encontros não escurecerem.
+
 ## Relógio do registro
 
 `RelogioDigitos` e `CartaoHorarioPonto` (`presentation/components/relogio/`).
