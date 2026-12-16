@@ -109,7 +109,8 @@ internal fun IntervaloCardTimeline(
             )
         }
 
-        dataHoraInicioIntervalo?.let { LigacaoDoIntervaloAberto(inicio = it) }
+        // O fio segue até a previsão quando há turnos previstos depois (isUltimoDaTimeline já considera isso).
+        dataHoraInicioIntervalo?.let { LigacaoDoIntervaloAberto(inicio = it, ultima = isUltimoDaTimeline) }
     }
 }
 
@@ -161,10 +162,10 @@ private fun LigacaoDoTurno(intervalo: IntervaloPonto, contarAoVivo: Boolean) {
 
 /** Intervalo em curso (saiu e ainda não voltou): contador com segundos. Fecha a lista do dia. */
 @Composable
-private fun LigacaoDoIntervaloAberto(inicio: LocalDateTime) {
+private fun LigacaoDoIntervaloAberto(inicio: LocalDateTime, ultima: Boolean) {
     val cor = MaterialTheme.colorScheme.onSurfaceVariant
     val agora = agoraSegundoASegundo()
-    LinhaDeLigacao(ultima = true) {
+    LinhaDeLigacao(ultima = ultima) {
         Icon(imageVector = Icons.Default.Timer, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         Text(
             text = textoIntervaloEmAndamento(Duration.between(inicio, agora)),

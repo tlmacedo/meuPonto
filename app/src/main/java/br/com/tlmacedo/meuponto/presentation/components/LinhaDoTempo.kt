@@ -250,7 +250,8 @@ internal fun LinhaDaBatida(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .fioInteiro(fio, comSobraNoTopo = false, ateOFim = temProximo)
+                // Sem batida depois, o fio termina no marcador: o complemento não leva fio (evita um pedaço solto).
+                .then(if (temProximo) Modifier.fioInteiro(fio, comSobraNoTopo = false) else Modifier)
                 .padding(start = RecuoDoTexto, bottom = 4.dp)
         ) {
             NsrLinha(nsr = nsr.orEmpty(), ocr = ponto.nsrAutoFilled)
