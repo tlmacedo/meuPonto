@@ -291,6 +291,17 @@ Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` 
 - **Deitado:** só em paisagem de telefone resta o mini botão (FAB); em retrato não há FAB.
 - **Fonte grande:** a 360dp com 2.0× o rótulo quebra em linhas sem cortar o relógio; alvos com pelo menos 48dp.
 
+## Dia sem registro (Home)
+
+Estado vazio do dia (PR 7 do redesenho), sem ícone grande nem cartão: o resumo (jornada e banco) fica
+acima e abaixo dele só vem uma frase centralizada.
+
+- **Hoje:** "Nenhum registro hoje." e, quando dá para registrar, "Toque em Registrar entrada para começar.".
+- **Outros dias:** "Nenhum registro neste dia.".
+- **Atalho "Registrar ausência"** (botão contornado, 48dp, ícone de nota): só em dia em que se pode registrar
+  (hoje ou passado útil, com emprego ativo) e que não é folga nem descanso. Abre o mesmo fluxo do menu "+".
+  Folga/dia neutro mostram só a frase. O aviso de pendência do dia passado continua como estava.
+
 ## Blocos do dia (Home)
 
 Estilo "Blocos" da visualização de turnos (PR 6 do redesenho). Mesmas peças da linha do tempo

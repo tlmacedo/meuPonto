@@ -1,0 +1,39 @@
+package br.com.tlmacedo.meuponto.presentation.screen.home
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HomeDiaSemRegistroTest {
+
+    @Test
+    fun `hoje com registro liberado orienta o proximo passo`() {
+        val t = textosDiaSemRegistro(isHoje = true, podeRegistrarPonto = true)
+        assertEquals("Nenhum registro hoje.", t.titulo)
+        assertEquals("Toque em Registrar entrada para começar.", t.orientacao)
+    }
+
+    @Test
+    fun `hoje sem permissao de registrar so constata o vazio`() {
+        val t = textosDiaSemRegistro(isHoje = true, podeRegistrarPonto = false)
+        assertEquals("Nenhum registro hoje.", t.titulo)
+        assertNull(t.orientacao)
+    }
+
+    @Test
+    fun `outros dias usam a frase neutra`() {
+        val t = textosDiaSemRegistro(isHoje = false, podeRegistrarPonto = true)
+        assertEquals("Nenhum registro neste dia.", t.titulo)
+        assertNull(t.orientacao)
+    }
+
+    @Test
+    fun `atalho de ausencia so aparece em dia util que aceita registro`() {
+        assertTrue(mostrarAtalhoAusencia(podeRegistrarPonto = true, isFolga = false, isDescanso = false))
+        assertFalse(mostrarAtalhoAusencia(podeRegistrarPonto = false, isFolga = false, isDescanso = false))
+        assertFalse(mostrarAtalhoAusencia(podeRegistrarPonto = true, isFolga = true, isDescanso = false))
+        assertFalse(mostrarAtalhoAusencia(podeRegistrarPonto = true, isFolga = false, isDescanso = true))
+    }
+}
