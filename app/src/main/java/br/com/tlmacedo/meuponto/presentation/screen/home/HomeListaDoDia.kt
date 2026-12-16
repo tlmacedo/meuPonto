@@ -6,27 +6,15 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
@@ -42,8 +30,6 @@ import br.com.tlmacedo.meuponto.presentation.components.IntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.PrevisaoIntervaloCard
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.entradaEscalonada
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -314,47 +300,16 @@ LazyColumn(
         val i = posicao++
         item(key = "empty") {
             EntradaDoItem(i, animarEntrada) {
-                ThemedOutlinedSurface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp, horizontal = 20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        ThemedIconTile(
-                            icon = Icons.Default.History,
-                            tint = acentoSecundario().copy(alpha = 0.72f),
-                            size = 72.dp,
-                            iconSize = 34.dp
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-
-                        Text(
-                            text = "Nenhum registro para esta data",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-
-                        // Orientação no dia de hoje: diz qual é a próxima ação em vez de só constatar o vazio.
-                        // Em datas passadas/futuras (ou sem permissão de registrar) só vale a constatação.
-                        if (uiState.isHoje && uiState.podeRegistrarPonto) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Toque em Registrar para começar o dia",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
-                    }
-                }
+                HomeDiaSemRegistro(
+                    textos = textosDiaSemRegistro(uiState.isHoje, uiState.podeRegistrarPonto),
+                    comAtalhoAusencia = mostrarAtalhoAusencia(
+                        podeRegistrarPonto = uiState.podeRegistrarPonto,
+                        isFolga = uiState.isFolga,
+                        isDescanso = uiState.isDescanso,
+                        semJornadaPrevista = uiState.resumoDia.jornadaPrevistaMinutos <= 0
+                    ),
+                    onRegistrarAusencia = { onAction(HomeAction.AdicionarAusencia) }
+                )
             }
         }
     }
