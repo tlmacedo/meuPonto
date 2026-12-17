@@ -66,6 +66,26 @@ Spec: `docs/superpowers/specs/2026-10-24-fechamento-producao-design.md` · Plano
 
 ## A fazer (em ordem)
 
+### 0. Próximo (2026-12-17): visual novo de Configurações
+
+Passo 2 de 2. O passo 1, dividir `SettingsMainScreen.kt` sem mudar o visual, foi feito no #195.
+
+**Aprovado pelo dono (2026-12-16), Proposta A:**
+- Seções recolhíveis num só cartão (raio 20dp, borda neutra fina); seção fechada mostra o nome dos itens.
+- Linhas finas entre os itens; ícones em Pergaminho (não verde), sem quadrado de fundo.
+- No topo, cartão do emprego ativo e linha com "Saldo no mês" e "Último backup".
+- Com fonte 2.0×, esconder ícones, logo e o resumo das seções fechadas.
+- Os 24 itens continuam, na mesma ordem. A tela de busca fica fora deste passo.
+- Modelo local (fora do git): `docs/mockups/config/config-gerar.html`; `DESIGN.md` manda no visual.
+
+**Passos:**
+1. Conferir o mockup aprovado contra a tela dividida e passar pela skill de design (regra de telas).
+2. Implementar com testes de tela (seções abertas e fechadas, 360dp e fonte 2.0×) e capturas.
+3. Revisão, suíte completa, PR e teste no aparelho com backup; mostrar antes × depois ao dono.
+
+**Depois (C-80):** o mesmo processo em todas as telas, uma por PR, com atenção a Gerenciar Empregos → Empregos
+Ativos. Antes de cada mockup, inventariar os campos: cada um no grupo certo, nenhum repetido em mais de um lugar.
+
 ### 1. Férias
 - **Valor recebido por férias + leitura do PDF:** ler o PDF do recibo para sugerir ajustes (datas/valores) e registrar o
   valor recebido **por férias** (hoje as colunas `feriasValorBrutoRecebido`/`abonoValorBrutoRecebido` são por ciclo).
@@ -99,7 +119,7 @@ inalterados. Comandos Impeccable sugeridos por onda entre parênteses.
 | 1B | Histórico unificado (Histórico + Calendário) | feita (#100, 2026-10-27) |
 | 1C | Registrar/editar ponto, Câmera (decidir diálogo × tela cheia) | a especificar (`shape`, `animate`, `harden`) |
 | 3 | Relatórios, Gráficos, Horas Extras, Saldo, Ciclos, Auditoria, Pendências, Calculadora | a especificar (`critique`, `colorize`, `typeset`) |
-| 2 | Configurações (~25 telas; Backup 3.249 linhas) | a especificar (`audit`, `layout`, `clarify`, `extract`) |
+| 2 | Configurações (~25 telas; Backup 3.249 linhas) | tela principal: Proposta A aprovada (item 0); demais telas a especificar |
 | 4 | Chamados, Ausências, Lixeira, Notificações, Assinatura, Sobre, Ajuda, Atualização | a especificar (`audit`, `clarify`, `harden`) |
 | 5 | Onboarding (3.003 linhas), Splash | a especificar (`onboard`, `delight`, `animate`) |
 
