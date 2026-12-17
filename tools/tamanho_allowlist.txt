@@ -39,7 +39,6 @@ screen/settings/empregos/ciclos/IniciosCicloBancoScreen.kt:620
 screen/settings/empregos/configuracoes/OpcoesRegistroScreen.kt:534
 screen/settings/empregos/editar/EditarEmpregoScreen.kt:896
 screen/settings/feriados/editar/EditarFeriadoScreen.kt:993
-screen/settings/main/SettingsMainScreen.kt:2038
 screen/settings/sobre/SobreScreen.kt:532
 screen/settings/versoes/EditarVersaoScreen.kt:924
 screen/settings/versoes/EditarVersaoViewModel.kt:841
