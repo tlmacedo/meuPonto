@@ -20,18 +20,25 @@ class DestaqueResumoTest {
         saldo: Int = -110,
         temAbono: Boolean = false,
         calculando: Boolean = false,
+        fechados: Int = 0,
     ) = destaqueResumo(
         EntradaDestaque(
             turnoDesde, intervaloDesde, ausencia, classificacao, temPontos, isHoje,
-            computados, jornada, saldo, temAbono, calculando
+            computados, jornada, saldo, temAbono, calculando, fechados
         ),
         agora
     )
 
     @Test
-    fun `turno aberto conta o turno desde a entrada`() {
+    fun `turno aberto conta desde a entrada, sem texto ao lado`() {
         val d = entrada(turnoDesde = agora.toLocalDate().atTime(8, 2))
-        assertEquals(DestaqueResumo("Trabalhando há", "03:24:11", "desde 08:02"), d)
+        assertEquals(DestaqueResumo("Trabalhado hoje", "03:24:11"), d)
+    }
+
+    @Test
+    fun `turno aberto soma os turnos ja fechados do dia`() {
+        val d = entrada(turnoDesde = agora.toLocalDate().atTime(10, 26, 11), fechados = 243)
+        assertEquals("05:03:00", d.valor)
     }
 
     @Test
@@ -76,7 +83,7 @@ class DestaqueResumoTest {
             entrada(classificacao = "Folga Semanal", jornada = 0).rotulo
         )
         assertEquals(
-            "Trabalhando há · Feriado (Aparecida)",
+            "Trabalhado hoje · Feriado (Aparecida)",
             entrada(classificacao = "Feriado (Aparecida)", turnoDesde = agora.minusHours(1)).rotulo
         )
         assertEquals("Trabalhado", entrada().rotulo)
