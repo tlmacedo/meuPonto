@@ -159,8 +159,8 @@ fun HomeScreen(
     }
     // CHM-20260808-DEC2531B: na Home, se o dia exibido não for hoje, o botão/gesto de voltar
     // volta para o dia atual em vez de sair da tela — só aqui, as demais telas mantêm o
-    // comportamento padrão de navegação (onBack/back stack inalterados).
-    BackHandler(enabled = !searchActive && !uiState.isHoje) {
+    // comportamento padrão de navegação. C-77: só na Home raiz (dia aberto pelo Histórico volta a ele).
+    BackHandler(enabled = onBack == null && !searchActive && !uiState.isHoje) {
         Timber.i(
             "evento=home_voltar_dia_atual func=BackHandler dataAnterior=%s",
             uiState.dataSelecionada
