@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/navigation/ScaffoldNavegacaoPrincipal.kt
 package br.com.tlmacedo.meuponto.presentation.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -9,6 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,6 +67,20 @@ internal fun ScaffoldNavegacaoPrincipal(
         ?.takeIf { aba == MeuPontoDestinations.HOME_BASE }
         ?.let { hiltViewModel<HomeViewModel>(it) }
 
+    // Guardado como lista de rotas para sobreviver à recriação da Activity.
+    var abasVisitadas by rememberSaveable { mutableStateOf(emptyList<String>()) }
+
+    // C-77: a troca de aba deixa só a aba na pilha, e o voltar fecharia o app. Declarado antes do
+    // conteúdo para que os voltares das telas (busca, seleção) e o do NavHost tenham prioridade.
+    BackHandler(
+        enabled = aba != null && aba != MeuPontoDestinations.HOME_BASE &&
+            navController.previousBackStackEntry == null
+    ) {
+        val historico = HistoricoDeAbas(abasVisitadas)
+        abasVisitadas = historico.aposVoltar().abas
+        navegarParaAba(navController, historico.anterior())
+    }
+
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
@@ -72,7 +90,11 @@ internal fun ScaffoldNavegacaoPrincipal(
                     currentRoute = aba,
                     onNavigate = { destino ->
                         when (toqueNaBarra(aba, destino)) {
-                            ToqueNaBarra.TROCAR_DE_ABA -> navegarParaAba(navController, destino)
+                            ToqueNaBarra.TROCAR_DE_ABA -> {
+                                abasVisitadas =
+                                    HistoricoDeAbas(abasVisitadas).trocar(aba, destino).abas
+                                navegarParaAba(navController, destino)
+                            }
                             ToqueNaBarra.IR_PARA_HOJE -> homeViewModel?.onAction(HomeAction.IrParaHoje)
                             ToqueNaBarra.NADA -> Unit
                         }
