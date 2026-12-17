@@ -26,6 +26,8 @@ internal data class EntradaDestaque(
     val saldoMinutos: Int,
     val temAbono: Boolean,
     val calculando: Boolean,
+    // C-78: turnos já fechados do dia, somados ao turno em andamento no número grande.
+    val turnosFechadosMinutos: Int = 0,
 )
 
 private const val DIA_COMUM = "Dia Útil"
@@ -37,10 +39,10 @@ internal fun destaqueResumo(e: EntradaDestaque, agora: LocalDateTime): DestaqueR
 
     return when {
         e.calculando -> DestaqueResumo(comTipo("Trabalhado"), VALOR_CALCULANDO)
+        // C-78: total do dia ao vivo (fechados + aberto), sem o texto do turno (escolha do dono).
         e.turnoDesde != null -> DestaqueResumo(
-            comTipo("Trabalhando há"),
-            cronometro(e.turnoDesde, agora),
-            "desde ${e.turnoDesde.format(DateFormatters.HORA)}"
+            comTipo("Trabalhado hoje"),
+            cronometro(e.turnoDesde, agora, e.turnosFechadosMinutos * 60L)
         )
         e.intervaloDesde != null -> DestaqueResumo(
             comTipo("Em intervalo há"),
@@ -67,8 +69,11 @@ internal fun destaqueResumo(e: EntradaDestaque, agora: LocalDateTime): DestaqueR
 
 internal const val VALOR_CALCULANDO = "--h --min"
 
-/** HH:MM:SS desde [inicio]; nunca negativo, caso a batida esteja à frente do relógio. */
-private fun cronometro(inicio: LocalDateTime, agora: LocalDateTime): String {
-    val s = Duration.between(inicio, agora).seconds.coerceAtLeast(0)
+/**
+ * HH:MM:SS desde [inicio], somado a [jaContados]; o trecho em andamento nunca é negativo, caso a
+ * batida esteja à frente do relógio.
+ */
+private fun cronometro(inicio: LocalDateTime, agora: LocalDateTime, jaContados: Long = 0): String {
+    val s = jaContados + Duration.between(inicio, agora).seconds.coerceAtLeast(0)
     return String.format(Locale.ROOT, "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
 }

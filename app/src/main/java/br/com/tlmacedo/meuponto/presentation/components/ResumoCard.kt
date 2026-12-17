@@ -48,6 +48,8 @@ fun ResumoCard(
     // Início do turno ou do intervalo em andamento; nulo quando o contador não se aplica.
     turnoDesde: LocalDateTime? = null,
     intervaloDesde: LocalDateTime? = null,
+    // Minutos dos turnos já fechados do dia, somados ao contador do turno em andamento (C-78).
+    turnosFechadosMinutos: Int = 0,
     // Lido só onde o número é desenhado, para o segundo a segundo não recompor a tela toda.
     agora: () -> LocalDateTime = { LocalDateTime.now() },
 ) {
@@ -72,6 +74,7 @@ fun ResumoCard(
         saldoMinutos = saldoDiaMinutos,
         temAbono = temAbono,
         calculando = isResumoDiaCalculando,
+        turnosFechadosMinutos = turnosFechadosMinutos,
     )
 
     val expandido = estilo == EstiloResumoDia.EXPANDIDO
@@ -93,11 +96,12 @@ fun ResumoCard(
         corDoSaldo(bancoTotalMinutos)
     )
     // A coluna mostra o que foi trabalhado de fato. Sem jornada (ou em ausência) ela só entra quando o
-    // número grande não é o total do dia (contador em andamento ou "—"), para não sumir com a informação.
+    // número grande não é o total do dia (contador do intervalo ou "—"), para não sumir com a informação.
     val contando = turnoDesde != null || intervaloDesde != null
     val jornadaNormal = resumoDia.isNormal && jornadaMinutos > 0
     val trabalhado = when {
-        !jornadaNormal && (minutosTrabalhados <= 0 || (resumoDia.isNormal && !contando && !temAbono)) -> null
+        !jornadaNormal && (minutosTrabalhados <= 0 || turnoDesde != null ||
+            (resumoDia.isNormal && intervaloDesde == null && !temAbono)) -> null
         else -> ValorResumo(
             // Espaço rígido: se quebrar, a jornada desce junto com o "de".
             if (jornadaNormal) "Trabalhado de\u00A0${jornadaCurta(jornadaMinutos).replace(' ', '\u00A0')}" else "Trabalhado",

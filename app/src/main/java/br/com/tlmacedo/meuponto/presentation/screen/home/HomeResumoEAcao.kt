@@ -139,7 +139,10 @@ private fun ResumoDoDia(
         },
         temPontos = uiState.temPontos,
         isHoje = uiState.isHoje,
-        turnoDesde = uiState.intervaloAberto?.entrada?.dataHoraEfetiva,
+        // Mesma hora do cálculo (com tolerância), para o total não saltar ao fechar o turno.
+        turnoDesde = uiState.intervaloAberto?.entradaParaCalculo,
+        turnosFechadosMinutos = uiState.intervalos
+            .filterNot { it.aberto }.sumOf { it.duracaoTurnoMinutos },
         intervaloDesde = uiState.dataHoraInicioIntervaloParaCard
             ?.takeIf { uiState.deveExibirCardIntervaloAberto },
         agora = { uiState.dataSelecionada.atTime(horaAtual.value) },

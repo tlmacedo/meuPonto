@@ -79,8 +79,15 @@ class HomeResumoLigacaoTest {
     @Test
     fun `turno aberto conta da hora considerada, como a linha do tempo`() {
         abrir(diaUtil(LocalTime.of(8, 7), consideradas = listOf(LocalTime.of(8, 0))))
-        existe("desde 08:00")
+        existe("Trabalhado hoje")
         existe("03:26:11")
+    }
+
+    @Test
+    fun `turno aberto soma o turno da manha ja fechado`() {
+        abrir(diaUtil(LocalTime.of(8, 0), LocalTime.of(10, 0), LocalTime.of(11, 0)))
+        existe("Trabalhado hoje")
+        existe("02:26:11")
     }
 
     @Test

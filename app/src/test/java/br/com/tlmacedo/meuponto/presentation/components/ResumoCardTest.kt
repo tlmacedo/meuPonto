@@ -69,9 +69,9 @@ class ResumoCardTest {
     @Test
     fun `expandido com turno aberto mostra contador e os tres valores`() {
         mostrar(EstiloResumoDia.EXPANDIDO, turnoDesde = data.atTime(8, 2))
-        existe("Trabalhando há")
+        existe("Trabalhado hoje")
         existe("03:24:11")
-        existe("desde 08:02")
+        naoExiste("desde 08:02")
         existe("Trabalhado de\u00A008h")
         existe("03h 24min")
         existe("-04h 36min")
@@ -91,7 +91,7 @@ class ResumoCardTest {
     @Test
     fun `resumido leva o texto para o rotulo e deixa saldo e banco`() {
         mostrar(EstiloResumoDia.COMPACTO, turnoDesde = data.atTime(8, 2))
-        existe("Trabalhando há · desde 08:02")
+        existe("Trabalhado hoje")
         existe("03:24:11")
         existe("-04h 36min")
         existe("+02h 10min")
@@ -115,10 +115,18 @@ class ResumoCardTest {
     }
 
     @Test
-    fun `folga com turno aberto mantem o total trabalhado do dia`() {
+    fun `folga com turno aberto nao repete o total que ja esta no numero grande`() {
         mostrar(EstiloResumoDia.EXPANDIDO, turnoDesde = data.atTime(8, 2), jornada = 0, classificacao = "Folga Semanal")
-        existe("Trabalhado")
-        existe("03h 24min")
+        existe("Trabalhado hoje · Folga Semanal")
+        existe("03:24:11")
+        composeRule.onNodeWithText("Trabalhado").assertDoesNotExist()
+    }
+
+    @Test
+    fun `ausencia com turno aberto nao repete o total`() {
+        mostrar(EstiloResumoDia.EXPANDIDO, turnoDesde = data.atTime(8, 2), jornada = 0, ausencia = TipoAusencia.DayOff)
+        existe("03:24:11")
+        composeRule.onNodeWithText("Trabalhado").assertDoesNotExist()
     }
 
     @Test

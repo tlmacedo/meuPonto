@@ -279,7 +279,7 @@ Estado da referência: a camada visual da Home está pronta e o `HomeViewModel` 
 ## Data e resumo do dia (Home)
 
 - **Data em uma linha:** `‹ [calendário] Hoje · seg, 12 out ›`; outro dia `Sex, 9 out` (com o ano fora do corrente). Sem reticências: com fonte muito grande o ícone some e o texto quebra. O leitor de tela fala a data por extenso.
-- **Número grande:** turno aberto (`Trabalhando há`, HH:MM:SS), intervalo aberto (`Em intervalo há`), `Trabalhado` com `faltam X` ou `jornada completa`, ou a jornada quando não há batidas. O tipo do dia só aparece quando não é dia útil.
+- **Número grande:** turno aberto (`Trabalhado hoje`, total do dia em HH:MM:SS: turnos fechados + o aberto, sem texto ao lado), intervalo aberto (`Em intervalo há`), `Trabalhado` com `faltam X` ou `jornada completa`, ou a jornada quando não há batidas. O tipo do dia só aparece quando não é dia útil.
 - **Três tamanhos** (a seta alterna): expandido (número, barra, trabalhado × jornada, saldo, banco), resumido (número, barra, saldo e banco em linha) e minimizado (só a barra com a escala de horas). Valores sem cartões dentro do cartão; ícones com 48dp.
 
 ## Barra de ações fixa (Home)
