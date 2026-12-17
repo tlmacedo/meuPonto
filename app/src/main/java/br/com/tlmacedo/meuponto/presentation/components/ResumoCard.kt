@@ -100,7 +100,8 @@ fun ResumoCard(
     val contando = turnoDesde != null || intervaloDesde != null
     val jornadaNormal = resumoDia.isNormal && jornadaMinutos > 0
     val trabalhado = when {
-        !jornadaNormal && (minutosTrabalhados <= 0 || (resumoDia.isNormal && intervaloDesde == null && !temAbono)) -> null
+        !jornadaNormal && (minutosTrabalhados <= 0 || turnoDesde != null ||
+            (resumoDia.isNormal && intervaloDesde == null && !temAbono)) -> null
         else -> ValorResumo(
             // Espaço rígido: se quebrar, a jornada desce junto com o "de".
             if (jornadaNormal) "Trabalhado de\u00A0${jornadaCurta(jornadaMinutos).replace(' ', '\u00A0')}" else "Trabalhado",

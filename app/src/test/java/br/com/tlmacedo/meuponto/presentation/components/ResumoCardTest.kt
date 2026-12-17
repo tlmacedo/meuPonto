@@ -123,6 +123,13 @@ class ResumoCardTest {
     }
 
     @Test
+    fun `ausencia com turno aberto nao repete o total`() {
+        mostrar(EstiloResumoDia.EXPANDIDO, turnoDesde = data.atTime(8, 2), jornada = 0, ausencia = TipoAusencia.DayOff)
+        existe("03:24:11")
+        composeRule.onNodeWithText("Trabalhado").assertDoesNotExist()
+    }
+
+    @Test
     fun `folga fechada nao repete o total que ja esta no numero grande`() {
         mostrar(EstiloResumoDia.EXPANDIDO, jornada = 0, classificacao = "Folga Semanal")
         composeRule.onNodeWithText("Trabalhado").assertDoesNotExist()
