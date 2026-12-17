@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/RegistroDataHora.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.components.diaMes
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -26,3 +27,14 @@ internal fun RegistrarPontoModalState.comHora(hora: LocalTime): RegistrarPontoMo
     showTimePicker = false,
     horaAutoFilled = false
 )
+
+/**
+ * C-62: a edição muda só a hora. O dia é o REAL da batida, que difere do dia da jornada quando
+ * o ponto foi batido depois da meia-noite.
+ */
+internal fun dataHoraEditada(ponto: Ponto, hora: LocalTime): LocalDateTime =
+    LocalDateTime.of(ponto.dataReal, hora)
+
+/** Dia da jornada quando a data real passa a ser [novaDataReal], mantendo a virada de meia-noite. */
+internal fun jornadaAposEdicao(ponto: Ponto, novaDataReal: LocalDate): LocalDate =
+    novaDataReal.minusDays(ponto.diasAposCompetencia.toLong())

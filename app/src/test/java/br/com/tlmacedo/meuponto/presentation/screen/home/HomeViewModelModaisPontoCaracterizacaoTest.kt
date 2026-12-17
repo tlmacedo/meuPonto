@@ -143,6 +143,28 @@ class HomeViewModelModaisPontoCaracterizacaoTest {
     }
 
     @Test
+    fun `editar ponto batido apos a meia-noite mantem o dia seguinte`() {
+        iniciarComPontoDoDia()
+        val virada = ponto.copy(
+            dataHora = LocalDateTime.of(hoje.plusDays(1), LocalTime.of(0, 33)),
+            horaConsiderada = LocalTime.of(0, 33),
+            data = hoje
+        )
+        every { fixture.obterResumoDiaCompletoUseCase.observar(5, hoje) } returns
+            flowOf(ResumoDiaCompleto(data = hoje, resumoDia = ResumoDia(data = hoje), pontos = listOf(virada)))
+        fixture.iniciar()
+        fixture.agir(HomeAction.AbrirEdicaoModal(virada))
+
+        fixture.agir(HomeAction.SalvarEdicaoModal(7, LocalTime.of(0, 40), null, MotivoEdicao.ERRO_HORARIO, null))
+
+        coVerify {
+            fixture.pontoRepository.atualizar(
+                match { it.dataHora == LocalDateTime.of(hoje.plusDays(1), LocalTime.of(0, 40)) && it.data == hoje }
+            )
+        }
+    }
+
+    @Test
     fun `salvar edicao com falha reabilita o modal e emite erro`() {
         iniciarComPontoDoDia()
         coEvery { fixture.pontoRepository.atualizar(any()) } throws IllegalStateException("db")
