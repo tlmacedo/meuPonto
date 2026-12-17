@@ -32,4 +32,16 @@ class DataDoPontoEditadoTest {
         assertEquals(jornada.plusDays(2), jornadaAposEdicao(saida, jornada.plusDays(3)))
         assertEquals(jornada.plusDays(2), jornadaAposEdicao(ponto(jornada.atTime(8, 0)), jornada.plusDays(2)))
     }
+
+    @Test
+    fun `corrigir a hora para antes da meia-noite volta um dia`() {
+        val saida = ponto(jornada.plusDays(1).atTime(0, 5))
+        assertEquals(jornada.atTime(23, 55), dataHoraEditada(saida, LocalTime.of(23, 55)))
+    }
+
+    @Test
+    fun `sem mudar a data a jornada gravada nao muda`() {
+        val antigo = ponto(jornada.minusDays(1).atTime(8, 0))
+        assertEquals(jornada, jornadaAposEdicao(antigo, antigo.dataReal))
+    }
 }

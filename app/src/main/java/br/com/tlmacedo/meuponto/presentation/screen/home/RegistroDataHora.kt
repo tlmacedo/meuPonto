@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.components.diaMes
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -30,11 +31,16 @@ internal fun RegistrarPontoModalState.comHora(hora: LocalTime): RegistrarPontoMo
 
 /**
  * C-62: a edição muda só a hora. O dia é o REAL da batida, que difere do dia da jornada quando
- * o ponto foi batido depois da meia-noite.
+ * o ponto foi batido depois da meia-noite. Num ponto desses, uma hora que fica mais perto da
+ * original na véspera (00:05 corrigido para 23:55) volta para antes da meia-noite.
  */
-internal fun dataHoraEditada(ponto: Ponto, hora: LocalTime): LocalDateTime =
-    LocalDateTime.of(ponto.dataReal, hora)
+internal fun dataHoraEditada(ponto: Ponto, hora: LocalTime): LocalDateTime {
+    val noDiaReal = LocalDateTime.of(ponto.dataReal, hora)
+    val cruzouDeVolta = ponto.diasAposCompetencia > 0 &&
+        Duration.between(ponto.dataHora, noDiaReal) > Duration.ofHours(12)
+    return if (cruzouDeVolta) noDiaReal.minusDays(1) else noDiaReal
+}
 
 /** Dia da jornada quando a data real passa a ser [novaDataReal], mantendo a virada de meia-noite. */
 internal fun jornadaAposEdicao(ponto: Ponto, novaDataReal: LocalDate): LocalDate =
-    novaDataReal.minusDays(ponto.diasAposCompetencia.toLong())
+    if (novaDataReal == ponto.dataReal) ponto.data else novaDataReal.minusDays(ponto.diasAposCompetencia.toLong())
