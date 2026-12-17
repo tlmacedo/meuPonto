@@ -101,7 +101,7 @@ internal class HomeModaisPonto(
                 if (pontoAtual != null) {
                     // C-61: só confere quando a hora muda, e antes de mexer em qualquer foto.
                     if (hora != pontoAtual.hora) {
-                        val tentativa = LocalDateTime.of(pontoAtual.data, hora)
+                        val tentativa = dataHoraEditada(pontoAtual, hora)
                         val conflito = IntervaloMinimoPontosRegra.buscarConflito(
                             pontoRepository, pontoAtual.empregoId, tentativa, ignorarPontoId = pontoId
                         )
@@ -127,7 +127,7 @@ internal class HomeModaisPonto(
                     }
 
                     modalState.fotoUri?.let { uri ->
-                        val dataHoraPonto = LocalDateTime.of(pontoAtual.data, hora)
+                        val dataHoraPonto = dataHoraEditada(pontoAtual, hora)
                         val relativePath = comprovanteImageStorage.saveFromUri(
                             uri = uri,
                             empregoId = _uiState.value.empregoAtivo?.id ?: 0L,
@@ -140,7 +140,7 @@ internal class HomeModaisPonto(
                     }
 
                     val pontoAtualizado = pontoAtual.copy(
-                        dataHora = LocalDateTime.of(pontoAtual.data, hora),
+                        dataHora = dataHoraEditada(pontoAtual, hora),
                         horaConsiderada = hora,
                         nsr = nsr,
                         fotoComprovantePath = novoPath,

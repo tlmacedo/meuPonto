@@ -100,11 +100,11 @@ internal class HomeFotoOcrModais(
                                         ?: state.edicaoModal.ponto.nsr) else state.edicaoModal.ponto.nsr,
                                     nsrAutoFilled = configuracao.habilitarNsr && nsrLimpissimo != null,
                                     dataHora = resultado.hora?.let {
-                                        LocalDateTime.of(state.edicaoModal.ponto.data, it)
+                                        dataHoraEditada(state.edicaoModal.ponto, it)
                                     } ?: state.edicaoModal.ponto.dataHora,
                                     horaAutoFilled = resultado.hora != null,
                                     // Na edição a data não é aplicada: só marca quando a lida é a do ponto.
-                                    dataAutoFilled = resultado.data == state.edicaoModal.ponto.data
+                                    dataAutoFilled = resultado.data == state.edicaoModal.ponto.dataReal
                                 )
                             )
                         )

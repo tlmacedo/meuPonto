@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/editponto/EditPontoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.jornadaAposEdicao
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import android.content.Context
@@ -259,6 +260,8 @@ class EditPontoViewModel @Inject constructor(
                 val pontoAtualizado = pontoOriginal.copy(
                     empregoId = state.empregoSelecionado.id,
                     dataHora = LocalDateTime.of(state.data, state.hora),
+                    // C-62: mudar a data muda também o dia da jornada.
+                    data = jornadaAposEdicao(pontoOriginal, state.data),
                     observacao = state.observacao.trim().ifBlank { null },
                     nsr = state.nsr.trim().ifBlank { null },
                     fotoComprovantePath = if (state.fotoRemovida) null else state.fotoRelativePath
