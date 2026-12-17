@@ -92,7 +92,15 @@ internal fun ScaffoldNavegacaoPrincipal(
                         when (toqueNaBarra(aba, destino)) {
                             ToqueNaBarra.TROCAR_DE_ABA -> {
                                 abasVisitadas =
-                                    HistoricoDeAbas(abasVisitadas).trocar(aba, destino).abas
+                                    HistoricoDeAbas(abasVisitadas).trocar(
+                                        abaDeOrigem(
+                                            aba,
+                                            abaPrincipalDaRota(
+                                                navController.previousBackStackEntry?.destination?.route
+                                            )
+                                        ),
+                                        destino
+                                    ).abas
                                 navegarParaAba(navController, destino)
                             }
                             ToqueNaBarra.IR_PARA_HOJE -> homeViewModel?.onAction(HomeAction.IrParaHoje)

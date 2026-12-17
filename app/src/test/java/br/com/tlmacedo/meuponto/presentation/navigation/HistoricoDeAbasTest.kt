@@ -34,4 +34,16 @@ class HistoricoDeAbasTest {
         val h = HistoricoDeAbas().trocar(HISTORICO, CONFIG).trocar(CONFIG, INICIO)
         assertEquals(HistoricoDeAbas(), h)
     }
+
+    @Test
+    fun `dia aberto pelo Historico conta como Historico`() {
+        assertEquals(HISTORICO, abaDeOrigem(INICIO, HISTORICO))
+        assertEquals(INICIO, abaDeOrigem(INICIO, null))
+        assertEquals(CONFIG, abaDeOrigem(CONFIG, HISTORICO))
+    }
+
+    @Test
+    fun `voltar a aba de onde o dia foi aberto nao guarda ela mesma`() {
+        assertEquals(HistoricoDeAbas(), HistoricoDeAbas().trocar(HISTORICO, HISTORICO))
+    }
 }

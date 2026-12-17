@@ -7,11 +7,20 @@ package br.com.tlmacedo.meuponto.presentation.navigation
  */
 internal data class HistoricoDeAbas(val abas: List<String> = emptyList()) {
 
-    fun trocar(atual: String, destino: String): HistoricoDeAbas =
-        if (destino == MeuPontoDestinations.HOME_BASE) HistoricoDeAbas()
-        else HistoricoDeAbas(abas.filter { it != atual && it != destino } + atual)
+    fun trocar(atual: String, destino: String): HistoricoDeAbas = when (destino) {
+        MeuPontoDestinations.HOME_BASE -> HistoricoDeAbas()
+        atual -> this
+        else -> HistoricoDeAbas(abas.filter { it != atual && it != destino } + atual)
+    }
 
     fun anterior(): String = abas.lastOrNull() ?: MeuPontoDestinations.HOME_BASE
 
     fun aposVoltar(): HistoricoDeAbas = HistoricoDeAbas(abas.dropLast(1))
 }
+
+/**
+ * Aba de onde a pessoa está saindo. Um dia aberto pelo Histórico usa a rota da Início, mas quem
+ * o abriu continua no Histórico: aí vale a aba da tela de baixo.
+ */
+internal fun abaDeOrigem(abaAtual: String, abaAnterior: String?): String =
+    abaAnterior?.takeIf { abaAtual == MeuPontoDestinations.HOME_BASE } ?: abaAtual
