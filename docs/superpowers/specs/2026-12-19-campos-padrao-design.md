@@ -38,10 +38,11 @@ O separador diferente deixa claro o idioma só de olhar. Idiomas sem suporte cae
 - **Coluna da semana à esquerda: `Wxx`**, sempre "W" + dois dígitos em qualquer idioma, fonte menor e mais apagada
   que os dias.
 - **Primeiro dia da semana e numeração da semana seguem o idioma** (`WeekFields.of(locale)`): pt-BR e en-US começam
-  no domingo; o Wxx de uma linha vale para todos os dias dela (decisão do dono: "segue o idioma").
+  no domingo; o Wxx de uma linha vale para todos os dias dela (decisão do dono: "segue o idioma"). O Wxx é uma
+  legenda: 80% do labelSmall, numa linha só, e o tamanho dele para de crescer em 1,3× da fonte do sistema.
 - Abre no dia já escolhido (ou hoje). Hoje com contorno; dia escolhido preenchido com a cor de destaque; dias de
   fora do mês apagados; feriados sublinhados quando a tela informar a lista (parâmetro opcional).
-- Atalhos (chips): data única — Hoje, Ontem, Início do mês; período — Este mês, Mês passado e, quando a tela
+- Atalhos (chips): data única — só Hoje (dono, 2026-12-19: Ontem e Início do mês não são necessários); período — Este mês, Mês passado e, quando a tela
   informar, Ciclo do banco.
 - Limites opcionais de data mínima e máxima (dias fora do limite desabilitados).
 - Botões Cancelar e Confirmar.

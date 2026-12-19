@@ -42,8 +42,6 @@ import java.util.Locale
 internal class TextosCalendario(locale: Locale) {
     private val en = FormatoCampos.ehEnUs(locale)
     val hoje = if (en) "Today" else "Hoje"
-    val ontem = if (en) "Yesterday" else "Ontem"
-    val inicioDoMes = if (en) "Start of month" else "Início do mês"
     val esteMes = if (en) "This month" else "Este mês"
     val mesPassado = if (en) "Last month" else "Mês passado"
     val cicloDoBanco = if (en) "Bank cycle" else "Ciclo do banco"
@@ -203,13 +201,8 @@ internal fun CalendarioConteudo(
                         AtalhoChip(textos.cicloDoBanco, selecao == sel, permitido(sel)) { escolher(sel) }
                     }
                 } else {
+                    // Só "Hoje" (decisão do dono, 2026-12-19): "Ontem" e "Início do mês" saíram por não serem necessários.
                     AtalhoChip(textos.hoje, selecao.inicio == hoje, permitido(hoje)) { escolher(SelecaoPeriodo(hoje)) }
-                    AtalhoChip(textos.ontem, selecao.inicio == hoje.minusDays(1), permitido(hoje.minusDays(1))) {
-                        escolher(SelecaoPeriodo(hoje.minusDays(1)))
-                    }
-                    AtalhoChip(textos.inicioDoMes, selecao.inicio == hoje.withDayOfMonth(1), permitido(hoje.withDayOfMonth(1))) {
-                        escolher(SelecaoPeriodo(hoje.withDayOfMonth(1)))
-                    }
                 }
             }
 

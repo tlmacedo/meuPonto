@@ -38,12 +38,14 @@ import java.util.Locale
 private fun larguraColunaSemana(): Dp = if (LocalDensity.current.fontScale > 1.3f) 44.dp else 32.dp
 
 /**
- * Estilo do `Wxx`: o tamanho para de crescer em 1,3× da fonte do sistema. É uma etiqueta auxiliar, menor que os dias
+ * Estilo do `Wxx` (legenda, 80% do labelSmall): o tamanho para de crescer em 1,3× da fonte do sistema. É uma etiqueta auxiliar, menor que os dias
  * por decisão do dono, e assim cabe na coluna mesmo com fonte 2.0×.
  */
 @Composable
 private fun estiloRotuloSemana(): TextStyle {
-    val base = MaterialTheme.typography.labelSmall
+    val padrao = MaterialTheme.typography.labelSmall
+    // Legenda: 80% do labelSmall (decisão do dono, 2026-12-19), bem menor que os números dos dias.
+    val base = padrao.copy(fontSize = padrao.fontSize * TAMANHO_LEGENDA_SEMANA)
     val escala = LocalDensity.current.fontScale
     if (escala <= LIMITE_ESCALA_SEMANA) return base
     val fator = LIMITE_ESCALA_SEMANA / escala
@@ -53,6 +55,7 @@ private fun estiloRotuloSemana(): TextStyle {
 }
 
 private const val LIMITE_ESCALA_SEMANA = 1.3f
+private const val TAMANHO_LEGENDA_SEMANA = 0.8f
 
 /** Cabeçalho com a inicial de cada dia da semana, na ordem do idioma, com a coluna `Wxx` vazia à esquerda. */
 @Composable
