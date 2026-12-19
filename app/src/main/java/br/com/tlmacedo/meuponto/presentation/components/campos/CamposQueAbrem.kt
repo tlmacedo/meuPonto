@@ -39,7 +39,11 @@ private fun ValorDoCampo(texto: String?, dica: String, alinhamento: TextAlign) {
     )
 }
 
-/** Abre o seletor de hora existente; exibe `08:00` (pt-BR) ou `8:00 AM` (en-US). Campo clicável por inteiro. */
+/**
+ * Abre o seletor de hora existente; exibe `08:00` (pt-BR) ou `8:00 AM` (en-US). Campo clicável por inteiro.
+ * [horaSugerida]: onde o relógio abre quando o campo está vazio (padrão 00:00). [tituloDoSeletor]: título do relógio
+ * (padrão: o rótulo), para dar contexto, como "Entrada — Turno 1".
+ */
 @Composable
 fun CampoHora(
     hora: LocalTime?,
@@ -49,6 +53,8 @@ fun CampoHora(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    horaSugerida: LocalTime = LocalTime.MIDNIGHT,
+    tituloDoSeletor: String = rotulo,
     locale: Locale = localeDosCampos(),
 ) {
     var aberto by rememberSaveable { mutableStateOf(false) }
@@ -65,8 +71,8 @@ fun CampoHora(
 
     if (aberto) {
         TimePickerDialog(
-            titulo = rotulo,
-            horaInicial = hora ?: LocalTime.of(0, 0),
+            titulo = tituloDoSeletor,
+            horaInicial = hora ?: horaSugerida,
             onConfirm = {
                 onHoraChange(it)
                 aberto = false
@@ -109,6 +115,50 @@ fun CampoDuracao(
             maxHoras = maxHoras,
             onConfirmDuration = { horas, mins ->
                 onMinutosChange(horas * 60L + mins)
+                aberto = false
+            },
+            onDismiss = { aberto = false },
+        )
+    }
+}
+
+/**
+ * Duração em segundos, editada em minutos e segundos (hora noturna: 52min 30s). Mesma moldura e mesmo diálogo do
+ * [CampoDuracao]; o valor é limitado a [minimoSegundos]..[maximoSegundos].
+ */
+@Composable
+fun CampoDuracaoSegundos(
+    segundos: Int,
+    onSegundosChange: (Int) -> Unit,
+    rotulo: String,
+    modifier: Modifier = Modifier,
+    ajuda: String? = null,
+    erro: String? = null,
+    habilitado: Boolean = true,
+    maximoSegundos: Int = 3600,
+) {
+    var aberto by rememberSaveable { mutableStateOf(false) }
+    MolduraCampo(
+        rotulo = rotulo,
+        modifier = modifier,
+        ajuda = ajuda,
+        erro = erro,
+        habilitado = habilitado,
+        aoClicar = { aberto = true },
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar duração", "Select duration"),
+        acessorio = { IconeDoCampo(IconesApp.BancoHoras) },
+    ) { ValorDoCampo(FormatoCampos.formatarMinutosSegundos(segundos), "0min", TextAlign.End) }
+
+    if (aberto) {
+        TimePickerDialog(
+            titulo = rotulo,
+            horasIniciais = segundos / 60,
+            minutosIniciais = segundos % 60,
+            maxHoras = maximoSegundos / 60,
+            emSegundos = true,
+            onConfirmDuration = { min, seg ->
+                // Sem ajuste silencioso: o valor vai como escolhido e quem chama valida a faixa e mostra [erro].
+                onSegundosChange(min * 60 + seg)
                 aberto = false
             },
             onDismiss = { aberto = false },

@@ -39,6 +39,17 @@ object FormatoCampos {
     fun formatarHora(hora: LocalTime, locale: Locale): String =
         hora.format(if (ehEnUs(locale)) horaEnUs else horaPtBr)
 
+    /** Segundos como `52min 30s` (omite a parte zerada; zero vira `0min`). */
+    fun formatarMinutosSegundos(totalSegundos: Int): String {
+        val min = totalSegundos / 60
+        val seg = totalSegundos % 60
+        return when {
+            min > 0 && seg > 0 -> "${min}min ${seg}s"
+            seg > 0 -> "${seg}s"
+            else -> "${min}min"
+        }
+    }
+
     /** Duração em minutos: `8h 12min`, `8h`, `45min`. */
     fun formatarDuracao(totalMinutos: Long): String {
         val horas = totalMinutos / 60

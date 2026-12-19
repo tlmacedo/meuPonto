@@ -5,20 +5,22 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoNumero
 
 /**
  * Campos do divisor da hora mensal e dos adicionais de hora extra e noturno
  * (chamado CHM-20261130-3F748AF8). Valem só para a simulação de pagamento (estimativa) e
  * não alteram nenhum cálculo de saldo ou banco de horas.
+ *
+ * Campos da família padrão (C-87): [CampoNumero] só aceita dígitos (teclado numérico) e o estado segue como texto
+ * no ViewModel, com a validação de faixa de sempre. Os adicionais ficam em CampoNumero (e não CampoPercentual)
+ * porque o domínio é percentual INTEIRO e o CampoPercentual digita com 2 casas decimais, o que mudaria o valor.
  */
 @Composable
 internal fun CamposSimulacaoPagamento(
@@ -37,49 +39,31 @@ internal fun CamposSimulacaoPagamento(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        CampoNumerico(
+        CampoNumero(
             rotulo = "Divisor da hora mensal",
-            faixa = "De ${LimitesSimulacao.DIVISOR_MIN} a ${LimitesSimulacao.DIVISOR_MAX}",
-            texto = uiState.divisorHoraMensalTexto,
+            ajuda = "De ${LimitesSimulacao.DIVISOR_MIN} a ${LimitesSimulacao.DIVISOR_MAX}",
+            valor = uiState.divisorHoraMensalTexto,
+            maxDigitos = 4,
             erro = uiState.erroDivisorHoraMensal,
-            onChange = { onAction(EditarVersaoAction.AlterarDivisorHoraMensal(it)) }
+            onValorChange = { onAction(EditarVersaoAction.AlterarDivisorHoraMensal(it)) }
         )
         Spacer(modifier = Modifier.height(8.dp))
-        CampoNumerico(
+        CampoNumero(
             rotulo = "Adicional de hora extra (%)",
-            faixa = "De ${LimitesSimulacao.PERCENTUAL_MIN} a ${LimitesSimulacao.PERCENTUAL_MAX}",
-            texto = uiState.adicionalHoraExtraTexto,
+            ajuda = "De ${LimitesSimulacao.PERCENTUAL_MIN} a ${LimitesSimulacao.PERCENTUAL_MAX}",
+            valor = uiState.adicionalHoraExtraTexto,
+            maxDigitos = 4,
             erro = uiState.erroAdicionalHoraExtra,
-            onChange = { onAction(EditarVersaoAction.AlterarAdicionalHoraExtra(it)) }
+            onValorChange = { onAction(EditarVersaoAction.AlterarAdicionalHoraExtra(it)) }
         )
         Spacer(modifier = Modifier.height(8.dp))
-        CampoNumerico(
+        CampoNumero(
             rotulo = "Adicional noturno (%)",
-            faixa = "De ${LimitesSimulacao.PERCENTUAL_MIN} a ${LimitesSimulacao.PERCENTUAL_MAX}",
-            texto = uiState.adicionalNoturnoTexto,
+            ajuda = "De ${LimitesSimulacao.PERCENTUAL_MIN} a ${LimitesSimulacao.PERCENTUAL_MAX}",
+            valor = uiState.adicionalNoturnoTexto,
+            maxDigitos = 4,
             erro = uiState.erroAdicionalNoturno,
-            onChange = { onAction(EditarVersaoAction.AlterarAdicionalNoturno(it)) }
+            onValorChange = { onAction(EditarVersaoAction.AlterarAdicionalNoturno(it)) }
         )
     }
-}
-
-@Composable
-private fun CampoNumerico(
-    rotulo: String,
-    faixa: String,
-    texto: String,
-    erro: String?,
-    onChange: (String) -> Unit
-) {
-    OutlinedTextField(
-        value = texto,
-        onValueChange = onChange,
-        label = { Text(rotulo) },
-        isError = erro != null,
-        // Faixa sempre à mostra (o erro a substitui): rótulo curto não trunca com fonte 2.0× em 360dp.
-        supportingText = { Text(erro ?: faixa) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth()
-    )
 }

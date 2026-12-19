@@ -74,9 +74,6 @@ data class EditarVersaoUiState(
     val adicionalNoturnoTexto: String = LimitesSimulacao.ADICIONAL_NOTURNO_PADRAO.toString(),
 
     val horarios: List<HorarioDiaSemana> = emptyList(),
-    val showDataInicioPicker: Boolean = false,
-    val showDataFimPicker: Boolean = false,
-    val showDataInicioCicloBancoPicker: Boolean = false,
     val secaoExpandida: SecaoVersao? = SecaoVersao.VIGENCIA_IDENTIFICACAO,
     val errorMessage: String? = null,
 

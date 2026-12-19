@@ -10,7 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 
+/**
+ * Slider com rótulo e valor. O rótulo ocupa o espaço que sobra (`weight(1f)`, pode quebrar linha) e o valor fica
+ * numa linha só (`onSurface`, não verde), para nunca quebrar em coluna com fonte grande.
+ */
 @Composable
 fun SliderComLabel(
     label: String,
@@ -19,20 +24,28 @@ fun SliderComLabel(
     onValorChange: (Float) -> Unit,
     formatar: (Int) -> String,
     modifier: Modifier = Modifier,
-    steps: Int = 0
+    steps: Int = 0,
+    unitStep: Float = 1f
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Bottom
         ) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(
+                label,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
             Text(
                 text = formatar(valor),
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
             )
         }
         UnitStepperSlider(
@@ -40,6 +53,7 @@ fun SliderComLabel(
             onValueChange = onValorChange,
             valueRange = range,
             steps = steps,
+            unitStep = unitStep,
             modifier = Modifier.fillMaxWidth()
         )
     }

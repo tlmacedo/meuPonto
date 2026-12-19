@@ -1,12 +1,20 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/editar/EditarEmpregoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
+import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
+import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
+import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -14,11 +22,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,20 +33,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.PinDrop
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timer
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
+import kotlin.math.roundToLong
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,15 +48,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,16 +72,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.LocationPickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
-import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
-import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -150,8 +139,6 @@ fun EditarEmpregoScreen(
             EditarEmpregoContent(
                 uiState = uiState,
                 onAction = viewModel::onAction,
-                onSetShowInicioTrabalhoPicker = viewModel::setShowInicioTrabalhoPicker,
-                onSetShowTerminoTrabalhoPicker = viewModel::setShowTerminoTrabalhoPicker,
                 locationService = viewModel.locationService,
                 onNavigateToVersoes = onNavigateToVersoes,
                 onNavigateToCargos = onNavigateToCargos,
@@ -166,8 +153,6 @@ fun EditarEmpregoScreen(
 internal fun EditarEmpregoContent(
     uiState: EditarEmpregoUiState,
     onAction: (EditarEmpregoAction) -> Unit,
-    onSetShowInicioTrabalhoPicker: (Boolean) -> Unit,
-    onSetShowTerminoTrabalhoPicker: (Boolean) -> Unit,
     locationService: LocationService? = null,
     onNavigateToVersoes: (() -> Unit)? = null,
     onNavigateToCargos: (() -> Unit)? = null,
@@ -187,40 +172,8 @@ internal fun EditarEmpregoContent(
         )
     }
 
-    // DATE PICKER - Data Início Trabalho
-    if (uiState.showInicioTrabalhoPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataInicioTrabalho?.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
-                    ?.let { date ->
-                        onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(date))
-                    }
-            },
-            onDismiss = { onSetShowInicioTrabalhoPicker(false) }
-        )
-    }
-
-    // DATE PICKER - Data Término Trabalho
-    if (uiState.showTerminoTrabalhoPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataTerminoTrabalho?.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
-                    ?.let { date ->
-                        onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(date))
-                    }
-            },
-            onDismiss = { onSetShowTerminoTrabalhoPicker(false) }
-        )
-    }
-
+    // As datas de início e término usam CampoData (C-87): o calendário padrão abre de dentro do campo e o estado
+    // de "aberto" é interno dele, por isso o ViewModel não guarda mais flags de seletor de data.
 
     val logoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -239,14 +192,14 @@ internal fun EditarEmpregoContent(
     ) {
         // 📋 INFORMAÇÕES BÁSICAS
         item {
-            FormSection(
-                title = "Informações Básicas",
-                icon = Icons.Default.Business,
-                isExpanded = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
-                onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
-                showSaveButton = uiState.temMudancasDadosBasicos,
-                onSave = { onAction(EditarEmpregoAction.SalvarDadosBasicos) },
-                isSaving = uiState.isSaving,
+            SecaoFormulario(
+                titulo = "Informações Básicas",
+                icone = IconesApp.Empresa,
+                expandida = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
+                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
+                mostrarSalvar = uiState.temMudancasDadosBasicos,
+                onSalvar = { onAction(EditarEmpregoAction.SalvarDadosBasicos) },
+                salvando = uiState.isSaving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 // Logo Picker
@@ -277,7 +230,7 @@ internal fun EditarEmpregoContent(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.Business,
+                                imageVector = IconesApp.Empresa,
                                 contentDescription = null,
                                 modifier = Modifier.size(40.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -292,7 +245,7 @@ internal fun EditarEmpregoContent(
                             contentAlignment = Alignment.BottomEnd
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Add,
+                                imageVector = IconesApp.Adicionar,
                                 contentDescription = "Trocar logo",
                                 tint = Color.White,
                                 modifier = Modifier.padding(4.dp)
@@ -325,14 +278,13 @@ internal fun EditarEmpregoContent(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    CleanOutlinedTextField(
-                        value = uiState.nome,
-                        onValueChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
-                        label = "Nome da Empresa",
-                        placeholder = "Ex: Empresa ABC",
-                        isError = uiState.nomeErro != null,
-                        supportingText = uiState.nomeErro?.let { { Text(it) } },
-                        singleLine = true,
+                    CampoTexto(
+                        valor = uiState.nome,
+                        onValorChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
+                        rotulo = "Nome da Empresa",
+                        maxLinhas = 3, // razão social longa: quebra em vez de cortar com fonte grande
+                        dica = "Ex: Empresa ABC",
+                        erro = uiState.nomeErro,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next
@@ -340,12 +292,11 @@ internal fun EditarEmpregoContent(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    CleanOutlinedTextField(
-                        value = uiState.apelido,
-                        onValueChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
-                        label = "Apelido",
-                        placeholder = "Ex: Meu Trabalho Principal",
-                        singleLine = true,
+                    CampoTexto(
+                        valor = uiState.apelido,
+                        onValorChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
+                        rotulo = "Apelido",
+                        dica = "Ex: Meu Trabalho Principal",
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next
@@ -353,60 +304,29 @@ internal fun EditarEmpregoContent(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = uiState.dataInicioTrabalhoFormatada,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Data de Início") },
-                            trailingIcon = {
-                                IconButton(onClick = { onSetShowInicioTrabalhoPicker(true) }) {
-                                    Icon(
-                                        Icons.Default.CalendarMonth,
-                                        contentDescription = "Selecionar data"
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable(role = Role.Button) { onSetShowInicioTrabalhoPicker(true) }
-                        )
+                    // Datas empilhadas: em meia largura (360dp) "09/01/2023" quebrava em duas linhas.
+                    CampoData(
+                        data = uiState.dataInicioTrabalho,
+                        onDataChange = { onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(it)) },
+                        rotulo = "Data de Início",
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                        OutlinedTextField(
-                            value = uiState.dataTerminoTrabalhoFormatada,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Data de Término") },
-                            trailingIcon = {
-                                IconButton(onClick = { onSetShowTerminoTrabalhoPicker(true) }) {
-                                    Icon(
-                                        Icons.Default.CalendarMonth,
-                                        contentDescription = "Selecionar data"
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable(role = Role.Button) { onSetShowTerminoTrabalhoPicker(true) }
-                        )
-                    }
+                    CampoData(
+                        data = uiState.dataTerminoTrabalho,
+                        onDataChange = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(it)) },
+                        rotulo = "Data de Término",
+                        // Opcional (emprego em andamento): "Limpar" volta a vazio; nunca antes do início.
+                        minimo = uiState.dataInicioTrabalho,
+                        onLimpar = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(null)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                    CleanOutlinedTextField(
-                        value = uiState.endereco,
-                        onValueChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
-                        label = "Endereço",
-                        placeholder = "Ex: Av. Paulista, 1000 - São Paulo/SP",
-                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
+                    CampoTexto(
+                        valor = uiState.endereco,
+                        onValorChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
+                        rotulo = "Endereço",
+                        dica = "Ex: Av. Paulista, 1000 - São Paulo/SP",
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -415,14 +335,14 @@ internal fun EditarEmpregoContent(
 
         // ⚙️ OPÇÕES DE REGISTRO
         item {
-            FormSection(
-                title = "Opções de Registro",
-                icon = Icons.Default.Settings,
-                isExpanded = uiState.secaoExpandida == SecaoFormulario.OPCOES_DE_REGISTRO,
-                onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.OPCOES_DE_REGISTRO)) },
-                showSaveButton = uiState.temMudancasOpcoesRegistro,
-                onSave = { onAction(EditarEmpregoAction.SalvarOpcoesRegistro) },
-                isSaving = uiState.isSaving,
+            SecaoFormulario(
+                titulo = "Opções de Registro",
+                icone = IconesApp.Ajustes,
+                expandida = uiState.secaoExpandida == SecaoFormulario.OPCOES_DE_REGISTRO,
+                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.OPCOES_DE_REGISTRO)) },
+                mostrarSalvar = uiState.temMudancasOpcoesRegistro,
+                onSalvar = { onAction(EditarEmpregoAction.SalvarOpcoesRegistro) },
+                salvando = uiState.isSaving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -434,21 +354,14 @@ internal fun EditarEmpregoContent(
                     )
 
                     AnimatedVisibility(visible = uiState.habilitarNsr) {
-                        Column(modifier = Modifier.padding(start = 16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(
-                                    selected = uiState.tipoNsr == TipoNsr.NUMERICO,
-                                    onClick = { onAction(EditarEmpregoAction.AlterarTipoNsr(TipoNsr.NUMERICO)) }
-                                )
-                                Text("Apenas Números")
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(
-                                    selected = uiState.tipoNsr == TipoNsr.ALFANUMERICO,
-                                    onClick = { onAction(EditarEmpregoAction.AlterarTipoNsr(TipoNsr.ALFANUMERICO)) }
-                                )
-                                Text("Alfanumérico (Letras e Números)")
-                            }
+                        // Formato do NSR depende de "Habilitar NSR": um degrau a mais de recuo.
+                        Column(modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)) {
+                            SeletorNeutro(
+                                opcoes = listOf(TipoNsr.NUMERICO, TipoNsr.ALFANUMERICO),
+                                selecionada = uiState.tipoNsr,
+                                rotuloDaOpcao = { if (it == TipoNsr.NUMERICO) "Só números" else "Letras e números" },
+                                onSelecionar = { onAction(EditarEmpregoAction.AlterarTipoNsr(it)) }
+                            )
                         }
                     }
 
@@ -468,7 +381,10 @@ internal fun EditarEmpregoContent(
                     )
 
                     AnimatedVisibility(visible = uiState.habilitarLocalizacao) {
-                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)
+                        ) {
                             SwitchOption(
                                 title = "Localização Automática",
                                 description = "Registrar sem intervenção manual quando estiver no local",
@@ -492,9 +408,9 @@ internal fun EditarEmpregoContent(
                                     modifier = Modifier.padding(16.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.PinDrop,
+                                        imageVector = IconesApp.Local,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = acentoSecundario()
                                     )
                                     Spacer(modifier = Modifier.width(16.dp))
                                     Column(modifier = Modifier.weight(1f)) {
@@ -512,27 +428,19 @@ internal fun EditarEmpregoContent(
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     }
-                                    Icon(Icons.Default.ChevronRight, contentDescription = null)
+                                    SetaAvancar()
                                 }
                             }
 
                             Column {
-                                Text(
-                                    text = "Raio de Geofencing: ${uiState.raioGeofencing}m",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                UnitStepperSlider(
-                                    value = uiState.raioGeofencing.toFloat(),
-                                    onValueChange = {
-                                        onAction(
-                                            EditarEmpregoAction.AlterarRaioGeofencing(
-                                                it.toInt()
-                                            )
-                                        )
-                                    },
-                                    valueRange = 50f..1000f,
+                                SliderComLabel(
+                                    label = "Raio do local",
+                                    valor = uiState.raioGeofencing,
+                                    range = 50f..1000f,
                                     steps = 18,
-                                    unitStep = 50f
+                                    unitStep = 50f,
+                                    onValorChange = { onAction(EditarEmpregoAction.AlterarRaioGeofencing(it.toInt())) },
+                                    formatar = { "$it m" }
                                 )
                                 Text(
                                     text = "Define a área de alcance para o registro automático ou lembretes.",
@@ -553,7 +461,7 @@ internal fun EditarEmpregoContent(
                     )
 
                     AnimatedVisibility(visible = uiState.fotoHabilitada) {
-                        Column(modifier = Modifier.padding(start = 16.dp)) {
+                        Column(modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)) {
                             SwitchOption(
                                 title = "Foto Obrigatória",
                                 description = "Impedir registro sem foto",
@@ -589,11 +497,11 @@ internal fun EditarEmpregoContent(
 
         // 🕒 JORNADAS VERSIONADAS
         item {
-            FormSection(
-                title = "Jornadas Versionadas",
-                icon = Icons.Default.Schedule,
-                isExpanded = uiState.secaoExpandida == SecaoFormulario.JORNADAS_VERSIONADAS,
-                onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.JORNADAS_VERSIONADAS)) },
+            SecaoFormulario(
+                titulo = "Jornadas Versionadas",
+                icone = IconesApp.Jornada,
+                expandida = uiState.secaoExpandida == SecaoFormulario.JORNADAS_VERSIONADAS,
+                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.JORNADAS_VERSIONADAS)) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (!uiState.isNovoEmprego && onNavigateToVersoes != null) {
@@ -612,9 +520,9 @@ internal fun EditarEmpregoContent(
                                 modifier = Modifier.padding(16.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.Timer,
+                                    IconesApp.Jornada,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = acentoSecundario()
                                 )
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -627,7 +535,7 @@ internal fun EditarEmpregoContent(
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
-                                Icon(Icons.Default.ChevronRight, contentDescription = null)
+                                SetaAvancar()
                             }
                         }
                     }
@@ -643,19 +551,19 @@ internal fun EditarEmpregoContent(
 
         // 💼 HISTÓRICO DE CARGOS
         item {
-            FormSection(
-                title = "Histórico de Cargos",
-                icon = Icons.Default.Badge,
-                isExpanded = uiState.secaoExpandida == SecaoFormulario.HISTORICO_CARGOS,
-                onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.HISTORICO_CARGOS)) },
+            SecaoFormulario(
+                titulo = "Histórico de Cargos",
+                icone = IconesApp.Cargo,
+                expandida = uiState.secaoExpandida == SecaoFormulario.HISTORICO_CARGOS,
+                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.HISTORICO_CARGOS)) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (!uiState.isNovoEmprego && onNavigateToCargos != null) {
                     Card(
                         onClick = onNavigateToCargos,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                        ),
+                        // Neutro com borda: o acento nunca é fundo de cartão (regra 60/30/10)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -672,7 +580,7 @@ internal fun EditarEmpregoContent(
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
-                            Icon(Icons.Default.ChevronRight, contentDescription = null)
+                            SetaAvancar()
                         }
                     }
                 } else if (uiState.isNovoEmprego) {
@@ -682,28 +590,20 @@ internal fun EditarEmpregoContent(
                             style = MaterialTheme.typography.titleSmall,
                         )
 
-                        CleanOutlinedTextField(
-                            value = uiState.funcaoInicial,
-                            onValueChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
-                            label = "Função/Cargo",
-                            placeholder = "Ex: Desenvolvedor Android",
-                            singleLine = true,
+                        CampoTexto(
+                            valor = uiState.funcaoInicial,
+                            onValorChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
+                            rotulo = "Função/Cargo",
+                            dica = "Ex: Desenvolvedor Android",
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        CleanOutlinedTextField(
-                            value = uiState.salarioInicial?.toString() ?: "",
-                            onValueChange = {
-                                onAction(
-                                    EditarEmpregoAction.AlterarSalarioInicial(
-                                        it.toDoubleOrNull()
-                                    )
-                                )
-                            },
-                            label = "Salário Inicial (R$)",
-                            placeholder = "0.00",
-                            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                            singleLine = true,
+                        // O estado da tela guarda o salário em reais (Double?); o campo trabalha em centavos
+                        // (Long?). A conversão fica aqui, na borda, e não muda o domínio nem o banco.
+                        CampoMoeda(
+                            centavos = uiState.salarioInicial?.let { (it * 100).roundToLong() },
+                            onCentavosChange = { onAction(EditarEmpregoAction.AlterarSalarioInicial(it?.let { c -> c / 100.0 })) },
+                            rotulo = "Salário Inicial",
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -736,7 +636,7 @@ internal fun EditarEmpregoContent(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
-                        Icon(imageVector = Icons.Default.Check, contentDescription = null)
+                        Icon(imageVector = IconesApp.Salvar, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(uiState.textoBotaoSalvar)
                     }
@@ -748,119 +648,15 @@ internal fun EditarEmpregoContent(
     }
 }
 
-@Composable
-private fun FormSection(
-    title: String,
-    icon: ImageVector,
-    isExpanded: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-    showSaveButton: Boolean = false,
-    onSave: () -> Unit = {},
-    isSaving: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onToggle() }
-                    .padding(16.dp)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
 
-                if (showSaveButton && isExpanded) {
-                    IconButton(
-                        onClick = onSave,
-                        enabled = !isSaving,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        if (isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "Salvar seção",
-                                tint = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-
-                Icon(
-                    imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (isExpanded) "Recolher" else "Expandir"
-                )
-            }
-
-            HorizontalDivider()
-
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                Column(
-                    modifier = Modifier.padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 16.dp,
-                        bottom = 16.dp
-                    )
-                ) {
-                    content()
-                }
-            }
-        }
-    }
-}
-
+/** Linha de switch das opções de registro: título, descrição e switch padrão (texto nunca passa por baixo). */
 @Composable
 private fun SwitchOption(
     title: String,
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
+) = LinhaSwitch(titulo = title, subtitulo = description, checked = checked, onCheckedChange = onCheckedChange)
 
 //@Preview(showBackground = true)
 @Composable
@@ -871,9 +667,7 @@ private fun EditarEmpregoContentPreview() {
                 isNovoEmprego = true,
                 isLoading = false
             ),
-            onAction = {},
-            onSetShowInicioTrabalhoPicker = {},
-            onSetShowTerminoTrabalhoPicker = {}
+            onAction = {}
         )
     }
 }
@@ -888,9 +682,16 @@ private fun EditarEmpregoContentEditingPreview() {
                 nome = "Empresa de Teste",
                 isLoading = false
             ),
-            onAction = {},
-            onSetShowInicioTrabalhoPicker = {},
-            onSetShowTerminoTrabalhoPicker = {}
+            onAction = {}
         )
     }
 }
+
+/** Seta de "abrir" dos cartões: 20dp e neutra (padrão de ícones C-86). */
+@Composable
+private fun SetaAvancar() = Icon(
+    IconesApp.Avancar,
+    contentDescription = null,
+    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.size(20.dp)
+)

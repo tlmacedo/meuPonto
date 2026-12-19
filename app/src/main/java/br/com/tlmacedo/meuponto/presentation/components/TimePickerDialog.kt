@@ -121,6 +121,7 @@ fun TimePickerDialog(
     horasIniciais: Int,
     minutosIniciais: Int,
     maxHoras: Int = 999,
+    emSegundos: Boolean = false, // reaproveita h:mm como min:ss (hora noturna)
     onConfirmDuration: (horas: Int, minutos: Int) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -134,8 +135,10 @@ fun TimePickerDialog(
         tipo = TimePickerTipo.DURACAO,
         maxHoras = maxHoras,
         maxDigitosHora = maxHoras.toString().length.coerceAtLeast(2),
-        helperText = "Formato horas:minutos",
-        errorText = "Use horas de 0 até $maxHoras e minutos de 00 até 59",
+        helperText = if (emSegundos) "Formato minutos:segundos" else "Formato horas:minutos",
+        errorText = if (emSegundos) "Use minutos de 0 até $maxHoras e segundos de 00 até 59"
+        else "Use horas de 0 até $maxHoras e minutos de 00 até 59",
+        unidadeAjuste = if (emSegundos) "s" else "min",
         onConfirmText = { texto ->
             parseDuracaoDigitada(texto, maxHoras)?.let {
                 onConfirmDuration(it.horas, it.minutos)
@@ -154,6 +157,7 @@ private fun TimePickerDialogContent(
     maxDigitosHora: Int,
     helperText: String,
     errorText: String,
+    unidadeAjuste: String = "min",
     onConfirmText: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -253,7 +257,6 @@ private fun TimePickerDialogContent(
                             horaTexto = formatarHoraDigitada(LocalTime.now())
                         }
                     )
-
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
@@ -265,7 +268,6 @@ private fun TimePickerDialogContent(
                         textAlign = TextAlign.Center,
                         maxLines = 2
                     )
-
                     Spacer(modifier = Modifier.height(18.dp))
 
                     Row(
@@ -279,9 +281,9 @@ private fun TimePickerDialogContent(
                         TimeSideButton(
                             icon = Icons.Outlined.Remove,
                             contentDescription = when (campoTempoFocado) {
-                                CampoTempoFocado.HORA -> "Diminuir horas"
-                                CampoTempoFocado.MINUTO -> "Diminuir minutos"
-                                CampoTempoFocado.NENHUM -> "Diminuir 1 minuto"
+                                CampoTempoFocado.HORA -> if (unidadeAjuste == "s") "Diminuir minutos" else "Diminuir horas"
+                                CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") "Diminuir segundos" else "Diminuir minutos"
+                                CampoTempoFocado.NENHUM -> if (unidadeAjuste == "s") "Diminuir 1 segundo" else "Diminuir 1 minuto"
                             },
                             onClick = {
                                 horaTexto = ajustarCampo(
@@ -312,9 +314,9 @@ private fun TimePickerDialogContent(
                         TimeSideButton(
                             icon = Icons.Outlined.Add,
                             contentDescription = when (campoTempoFocado) {
-                                CampoTempoFocado.HORA -> "Aumentar horas"
-                                CampoTempoFocado.MINUTO -> "Aumentar minutos"
-                                CampoTempoFocado.NENHUM -> "Aumentar 1 minuto"
+                                CampoTempoFocado.HORA -> if (unidadeAjuste == "s") "Aumentar minutos" else "Aumentar horas"
+                                CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") "Aumentar segundos" else "Aumentar minutos"
+                                CampoTempoFocado.NENHUM -> if (unidadeAjuste == "s") "Aumentar 1 segundo" else "Aumentar 1 minuto"
                             },
                             onClick = {
                                 horaTexto = ajustarCampo(
@@ -327,7 +329,6 @@ private fun TimePickerDialogContent(
                             }
                         )
                     }
-
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Text(
@@ -343,7 +344,6 @@ private fun TimePickerDialogContent(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
-
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(
@@ -356,7 +356,7 @@ private fun TimePickerDialogContent(
                     ) {
                         QuickAdjustButton(
                             modifier = Modifier.weight(1f),
-                            label = "-5 min",
+                            label = "-5 $unidadeAjuste",
                             icon = Icons.Outlined.Schedule,
                             onClick = {
                                 horaTexto = ajustarMinutosRapido(
@@ -383,7 +383,7 @@ private fun TimePickerDialogContent(
 
                         QuickAdjustButton(
                             modifier = Modifier.weight(1f),
-                            label = "+5 min",
+                            label = "+5 $unidadeAjuste",
                             icon = Icons.Outlined.Update,
                             onClick = {
                                 horaTexto = ajustarMinutosRapido(

@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -17,8 +14,23 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlin.math.roundToInt
+
+/**
+ * Cores neutras do slider (regra 60/30/10): trilho ativo `onSurfaceVariant`, inativo `surfaceContainerHighest`,
+ * bolinha `primary` (controle) e marcações de passo invisíveis.
+ */
+@Composable
+fun coresSliderPadrao(): SliderColors = SliderDefaults.colors(
+    thumbColor = MaterialTheme.colorScheme.primary,
+    activeTrackColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    activeTickColor = Color.Transparent,
+    inactiveTickColor = Color.Transparent,
+)
 
 @Composable
 fun UnitStepperSlider(
@@ -28,7 +40,7 @@ fun UnitStepperSlider(
     modifier: Modifier = Modifier,
     steps: Int = 0,
     unitStep: Float = 1f,
-    colors: SliderColors = SliderDefaults.colors()
+    colors: SliderColors = coresSliderPadrao()
 ) {
     fun snap(raw: Float): Float {
         val coerced = raw.coerceIn(valueRange.start, valueRange.endInclusive)
@@ -38,6 +50,12 @@ fun UnitStepperSlider(
             .coerceIn(valueRange.start, valueRange.endInclusive)
     }
 
+    // Setas neutras: onSurfaceVariant, e a desabilitada com alfa.
+    val coresDasSetas = IconButtonDefaults.iconButtonColors(
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
+    )
+
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -46,13 +64,10 @@ fun UnitStepperSlider(
         IconButton(
             onClick = { onValueChange(snap(value - unitStep)) },
             enabled = value > valueRange.start,
-            colors = IconButtonDefaults.iconButtonColors(
-                contentColor = MaterialTheme.colorScheme.primary,
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-            ),
+            colors = coresDasSetas,
             modifier = Modifier.size(40.dp)
         ) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Diminuir")
+            Icon(IconesApp.Anterior, contentDescription = "Diminuir", modifier = Modifier.size(20.dp))
         }
         Slider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
@@ -65,13 +80,10 @@ fun UnitStepperSlider(
         IconButton(
             onClick = { onValueChange(snap(value + unitStep)) },
             enabled = value < valueRange.endInclusive,
-            colors = IconButtonDefaults.iconButtonColors(
-                contentColor = MaterialTheme.colorScheme.primary,
-                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-            ),
+            colors = coresDasSetas,
             modifier = Modifier.size(40.dp)
         ) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Aumentar")
+            Icon(IconesApp.Avancar, contentDescription = "Aumentar", modifier = Modifier.size(20.dp))
         }
     }
 }

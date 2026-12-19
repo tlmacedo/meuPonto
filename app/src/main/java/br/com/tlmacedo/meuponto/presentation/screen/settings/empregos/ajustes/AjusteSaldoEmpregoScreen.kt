@@ -13,39 +13,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -56,17 +43,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.ListarAjustesUseCase
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
-import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
-import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import kotlinx.coroutines.flow.collectLatest
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun AjusteSaldoEmpregoScreen(
@@ -145,7 +133,7 @@ private fun AjusteSaldoEmpregoContent(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = { onAction(AjusteSaldoEmpregoAction.NovoAjuste) },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                icon = { Icon(IconesApp.Adicionar, contentDescription = null) },
                 text = { Text("Novo Ajuste") },
             )
         },
@@ -241,8 +229,7 @@ private fun ResumoAjustesCard(
                         text = resumo.saldoTotal.formatado,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = if (resumo.saldoTotal.isPositivo) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.error,
+                        color = saldoColor(resumo.saldoTotal.totalMinutos),
                     )
                     Text(
                         text = "saldo líquido",
@@ -254,7 +241,7 @@ private fun ResumoAjustesCard(
                     Text(
                         text = "+${resumo.totalCreditos.formatado}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = saldoColor(resumo.totalCreditos.totalMinutos),
                     )
                     Text(
                         text = resumo.totalDebitos.formatado,
@@ -287,8 +274,7 @@ private fun AjusteCard(
                         text = ajuste.descricaoResumida,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (ajuste.isPositivo) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.error,
+                        color = saldoColor(ajuste.minutos),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -308,14 +294,14 @@ private fun AjusteCard(
             }
             IconButton(onClick = onEditar) {
                 Icon(
-                    imageVector = Icons.Default.Edit,
+                    imageVector = IconesApp.Editar,
                     contentDescription = "Editar",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = acentoSecundario(),
                 )
             }
             IconButton(onClick = onExcluir) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = IconesApp.Lixeira,
                     contentDescription = "Excluir",
                     tint = MaterialTheme.colorScheme.error,
                 )
@@ -324,155 +310,20 @@ private fun AjusteCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AjusteFormDialog(
     uiState: AjusteSaldoEmpregoUiState,
     onAction: (AjusteSaldoEmpregoAction) -> Unit,
 ) {
-    var showDatePicker by remember { mutableStateOf(false) }
-    var tipoMenuExpanded by remember { mutableStateOf(false) }
-
-    if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.formData.toDatePickerMillis(),
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                    onAction(AjusteSaldoEmpregoAction.AlterarData(it))
-                }
-                showDatePicker = false
-            },
-            onDismiss = { showDatePicker = false },
-            confirmLabel = "OK"
-        )
-    }
+    // Data, duração e tipo abrem seus seletores de dentro do próprio campo (C-87): o estado de "aberto" é interno,
+    // por isso o formulário não guarda mais flags de seletor.
 
     ThemedAlertDialog(
         onDismissRequest = { onAction(AjusteSaldoEmpregoAction.FecharDialog) },
         title = {
             Text(if (uiState.ajusteEmEdicao != null) "Editar Ajuste" else "Novo Ajuste")
         },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Data
-                OutlinedTextField(
-                    value = uiState.formData.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Data") },
-                    trailingIcon = {
-                        IconButton(onClick = { showDatePicker = true }) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = "Selecionar data")
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                // Crédito / Débito
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = uiState.formIsCredito,
-                        onClick = { onAction(AjusteSaldoEmpregoAction.AlterarIsCredito(true)) },
-                        label = { Text("+ Crédito") },
-                        modifier = Modifier.weight(1f),
-                    )
-                    FilterChip(
-                        selected = !uiState.formIsCredito,
-                        onClick = { onAction(AjusteSaldoEmpregoAction.AlterarIsCredito(false)) },
-                        label = { Text("− Débito") },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
-                // Horas e Minutos
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Horas", style = MaterialTheme.typography.labelSmall)
-                        NumberPicker(
-                            value = uiState.formHoras,
-                            onValueChange = { onAction(AjusteSaldoEmpregoAction.AlterarHoras(it)) },
-                            range = 0..4,
-                            modifier = Modifier.width(72.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(":", style = MaterialTheme.typography.titleLarge)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Minutos", style = MaterialTheme.typography.labelSmall)
-                        NumberPicker(
-                            value = uiState.formMinutos,
-                            onValueChange = { onAction(AjusteSaldoEmpregoAction.AlterarMinutos(it)) },
-                            range = 0..59,
-                            modifier = Modifier.width(72.dp),
-                        )
-                    }
-                }
-
-                HorizontalDivider()
-
-                // Tipo
-                ExposedDropdownMenuBox(
-                    expanded = tipoMenuExpanded,
-                    onExpandedChange = { tipoMenuExpanded = it },
-                ) {
-                    OutlinedTextField(
-                        value = "${uiState.formTipo.emoji} ${uiState.formTipo.descricao}",
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Tipo") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = tipoMenuExpanded) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .menuAnchor(MenuAnchorType.PrimaryNotEditable),
-                    )
-                    ExposedDropdownMenu(
-                        expanded = tipoMenuExpanded,
-                        onDismissRequest = { tipoMenuExpanded = false },
-                    ) {
-                        TipoAjusteSaldo.disponiveisParaUsuario.forEach { tipo ->
-                            DropdownMenuItem(
-                                text = { Text("${tipo.emoji} ${tipo.descricao}") },
-                                onClick = {
-                                    onAction(AjusteSaldoEmpregoAction.AlterarTipo(tipo))
-                                    tipoMenuExpanded = false
-                                },
-                            )
-                        }
-                    }
-                }
-
-                // Justificativa
-                CleanOutlinedTextField(
-                    value = uiState.formJustificativa,
-                    onValueChange = { onAction(AjusteSaldoEmpregoAction.AlterarJustificativa(it)) },
-                    label = "Justificativa",
-                    placeholder = "Mínimo 10 caracteres",
-                    supportingText = {
-                        Text("${uiState.formJustificativa.length}/500")
-                    },
-                    isError = uiState.formErro != null,
-                    minLines = 2,
-                    maxLines = 4,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                uiState.formErro?.let { erro ->
-                    Text(
-                        text = erro,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        },
+        text = { AjusteFormCampos(uiState = uiState, onAction = onAction) },
         confirmButton = {
             Button(
                 onClick = { onAction(AjusteSaldoEmpregoAction.SalvarAjuste) },
@@ -491,4 +342,74 @@ private fun AjusteFormDialog(
             }
         },
     )
+}
+
+/** Campos do formulário de ajuste (separados do diálogo para poderem ser capturados e testados sozinhos). */
+@Composable
+internal fun AjusteFormCampos(
+    uiState: AjusteSaldoEmpregoUiState,
+    onAction: (AjusteSaldoEmpregoAction) -> Unit,
+) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Data
+            CampoData(
+                data = uiState.formData,
+                onDataChange = { onAction(AjusteSaldoEmpregoAction.AlterarData(it)) },
+                rotulo = "Data",
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            // Crédito / Débito
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = uiState.formIsCredito,
+                    onClick = { onAction(AjusteSaldoEmpregoAction.AlterarIsCredito(true)) },
+                    label = { Text("+ Crédito") },
+                    modifier = Modifier.weight(1f),
+                )
+                FilterChip(
+                    selected = !uiState.formIsCredito,
+                    onClick = { onAction(AjusteSaldoEmpregoAction.AlterarIsCredito(false)) },
+                    label = { Text("− Débito") },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            // Quantidade de horas: um campo de duração no lugar dos dois seletores Horas : Minutos.
+            // O limite continua o antigo (0h a 4h59), por isso maxHoras = 4. O estado segue em horas e
+            // minutos separados; a conversão para o total de minutos fica aqui, na borda.
+            CampoDuracao(
+                minutos = (uiState.formHoras * 60L + uiState.formMinutos),
+                onMinutosChange = { onAction(AjusteSaldoEmpregoAction.AlterarDuracao(it.toInt())) },
+                rotulo = "Quantidade de horas",
+                maxHoras = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            HorizontalDivider()
+
+            // Tipo
+            CampoSelecao(
+                valorExibido = "${uiState.formTipo.emoji} ${uiState.formTipo.descricao}",
+                opcoes = TipoAjusteSaldo.disponiveisParaUsuario,
+                rotuloDaOpcao = { "${it.emoji} ${it.descricao}" },
+                onSelecionar = { onAction(AjusteSaldoEmpregoAction.AlterarTipo(it)) },
+                rotulo = "Tipo",
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            // Justificativa (mínimo 10 e máximo 500 caracteres, validados em podeSalvarForm); o contador vai
+            // no texto de ajuda e o erro de regra, abaixo do campo.
+            CampoTexto(
+                valor = uiState.formJustificativa,
+                onValorChange = { onAction(AjusteSaldoEmpregoAction.AlterarJustificativa(it)) },
+                rotulo = "Justificativa",
+                // Várias linhas, como o campo antigo (2 a 4): justificativas costumam ser frases.
+                maxLinhas = 4,
+                dica = "Mínimo 10 caracteres",
+                ajuda = "${uiState.formJustificativa.length}/500",
+                erro = uiState.formErro,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 }

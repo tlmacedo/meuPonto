@@ -23,19 +23,22 @@ fun CicloBancoSlider(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Bottom
         ) {
             Text(
                 "Ciclo do Banco",
                 style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = labelCiclo,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false
             )
         }
         UnitStepperSlider(
@@ -55,4 +58,15 @@ fun CicloBancoSlider(
             Text("1 ano", style = MaterialTheme.typography.labelSmall)
         }
     }
+}
+
+/** Posições do ciclo do banco (0 a 20): 1 a 6 dias, 1 a 3 semanas, 1 a 11 meses e 1 ano. Mesmas do slider. */
+val OPCOES_CICLO_BANCO: List<Int> = (0..20).toList()
+
+/** Rótulo de uma posição do ciclo do banco; igual ao `labelCicloBanco` do estado da edição de versão. */
+fun rotuloDoCicloBanco(posicao: Int): String = when {
+    posicao <= 5 -> (posicao + 1).let { if (it == 1) "1 Dia" else "$it Dias" }
+    posicao <= 8 -> (posicao - 5).let { if (it == 1) "1 Semana" else "$it Semanas" }
+    posicao <= 19 -> (posicao - 8).let { if (it == 1) "1 Mês" else "$it Meses" }
+    else -> "1 Ano"
 }

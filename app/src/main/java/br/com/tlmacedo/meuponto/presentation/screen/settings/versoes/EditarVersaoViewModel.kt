@@ -235,10 +235,7 @@ class EditarVersaoViewModel @Inject constructor(
             }
 
             is EditarVersaoAction.AlterarDataInicioCicloBancoAtual -> _uiState.update {
-                it.copy(
-                    dataInicioCicloBancoAtual = action.data,
-                    showDataInicioCicloBancoPicker = false
-                )
+                it.copy(dataInicioCicloBancoAtual = action.data)
             }
 
             is EditarVersaoAction.AlterarProgressoCicloBanco -> alterarProgressoCicloBanco(action.progresso)
@@ -281,14 +278,6 @@ class EditarVersaoViewModel @Inject constructor(
             }
 
             is EditarVersaoAcaoExtras -> _uiState.update { it.comAcaoExtras(action) }
-
-            is EditarVersaoAction.MostrarDataInicioPicker -> mostrarDataInicioPicker(action.mostrar)
-            is EditarVersaoAction.MostrarDataFimPicker -> mostrarDataFimPicker(action.mostrar)
-            is EditarVersaoAction.MostrarDataInicioCicloBancoPicker -> _uiState.update {
-                it.copy(
-                    showDataInicioCicloBancoPicker = action.mostrar
-                )
-            }
 
             is EditarVersaoAction.ToggleSecao -> toggleSecao(action.secao)
             is EditarVersaoAction.Salvar -> salvar()
@@ -434,11 +423,11 @@ class EditarVersaoViewModel @Inject constructor(
     }
 
     private fun alterarDataInicio(data: java.time.LocalDate) {
-        _uiState.update { it.copy(dataInicio = data, showDataInicioPicker = false) }
+        _uiState.update { it.copy(dataInicio = data) }
     }
 
     private fun alterarDataFim(data: java.time.LocalDate?) {
-        _uiState.update { it.copy(dataFim = data, showDataFimPicker = false) }
+        _uiState.update { it.copy(dataFim = data) }
     }
 
     private fun alterarJornadaMaxima(minutos: Int) {
@@ -447,14 +436,6 @@ class EditarVersaoViewModel @Inject constructor(
 
     private fun alterarIntervaloInterjornada(minutos: Int) {
         _uiState.update { it.copy(intervaloMinimoInterjornadaMinutos = minutos) }
-    }
-
-    private fun mostrarDataInicioPicker(mostrar: Boolean) {
-        _uiState.update { it.copy(showDataInicioPicker = mostrar) }
-    }
-
-    private fun mostrarDataFimPicker(mostrar: Boolean) {
-        _uiState.update { it.copy(showDataFimPicker = mostrar) }
     }
 
     private fun toggleSecao(secao: SecaoVersao) {

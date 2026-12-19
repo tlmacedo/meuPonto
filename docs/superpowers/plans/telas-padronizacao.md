@@ -45,17 +45,17 @@ passa de novo pelo roteiro, só no que divergir.
 | Gerenciador de Comprovantes | `ComprovantesScreen` | Pendente | |
 | Detalhes do emprego | `EmpregoSettingsDetailScreen` | Pendente | atenção: Empregos Ativos |
 | Gerenciar Empregos | `GerenciarEmpregosScreen` | Pendente | atenção: Empregos Ativos |
-| Editar emprego | `EditarEmpregoScreen` | Pendente | |
+| Editar emprego | `EditarEmpregoScreen` | Pendente | campos trocados pela família padrão (C-87, lote 1) |
 | Opções de registro | `OpcoesRegistroScreen` | Pendente | |
 | Local de trabalho | `LocalizacaoTrabalhoScreen` | Pendente | |
 | Cargos | `CargosScreen` | Pendente | |
 | Cargo: novo/editar | `EditarCargoScreen` | Pendente | campos já trocados pela família padrão (C-87); falta o roteiro completo (título "Reajustes e Premiações" quebra mal a 2.0×) |
 | Versões de jornada | `VersoesJornadaScreen` | Pendente | |
-| Editar versão | `EditarVersaoScreen` | Pendente | |
-| Horários da versão | `HorariosScreen` | Pendente | |
+| Editar versão | `EditarVersaoScreen` | Pendente | campos trocados pela família padrão (C-87, lote 1); sliders de duração e Dia do Mês RH seguem (CampoDuracao/CampoNumero não têm mín/máx) |
+| Horários da versão | `HorariosScreen` | Pendente | campos trocados pela família padrão (C-87, lote 1) |
 | Comparar versões | `CompararVersoesScreen` | Pendente | |
-| Ajustes de saldo | `AjusteSaldoEmpregoScreen` | Pendente | |
-| Eventos de saldo (inícios de ciclo) | `IniciosCicloBancoScreen` | Pendente | |
+| Ajustes de saldo | `AjusteSaldoEmpregoScreen` | Pendente | campos trocados pela família padrão (C-87, lote 1) |
+| Eventos de saldo (inícios de ciclo) | `IniciosCicloBancoScreen` | Pendente | campos trocados pela família padrão (C-87, lote 1); o seletor de tipo segue como estava |
 | Férias | `FeriasHubScreen` | Pendente | |
 | Ciclo de férias | `CicloFeriasScreen` | Pendente | |
 | Ajustes de férias | `AjustesFeriasScreen` | Pendente | |
