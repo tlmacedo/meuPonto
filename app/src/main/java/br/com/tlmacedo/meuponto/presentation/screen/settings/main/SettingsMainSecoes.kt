@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -134,10 +135,13 @@ private fun ConfigSecaoBloco(
             enter = fadeIn() + expandVertically(),
             exit = fadeOut() + shrinkVertically(),
         ) {
+            // Subitens recuados para mostrar a que seção pertencem (pedido do dono, 2026-12-19):
+            // com ícone, o ícone do subitem fica alinhado ao texto do título da seção.
+            val recuo = if (muitoGrande) RECUO_SUBITEM_SEM_ICONE else RECUO_SUBITEM
             Column(modifier = Modifier.fillMaxWidth()) {
                 secao.itens.forEach { item ->
-                    DivisorFino()
-                    ConfigItemLinha(item = item, comIcone = !muitoGrande)
+                    DivisorFino(Modifier.padding(start = 16.dp + recuo))
+                    ConfigItemLinha(item = item, comIcone = !muitoGrande, recuo = recuo)
                 }
             }
         }
@@ -145,14 +149,14 @@ private fun ConfigSecaoBloco(
 }
 
 @Composable
-private fun ConfigItemLinha(item: ConfigItem, comIcone: Boolean) {
+private fun ConfigItemLinha(item: ConfigItem, comIcone: Boolean, recuo: Dp) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clickable(role = Role.Button, onClick = item.onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(start = 16.dp + recuo, end = 16.dp, top = 12.dp, bottom = 12.dp),
     ) {
         if (comIcone) {
             Icon(
@@ -189,10 +193,14 @@ private fun ConfigItemLinha(item: ConfigItem, comIcone: Boolean) {
 }
 
 @Composable
-private fun DivisorFino() {
+private fun DivisorFino(modifier: Modifier = Modifier) {
     HorizontalDivider(
         thickness = 0.5.dp,
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
 }
+
+/** Ícone da seção (22dp) + espaço (14dp): o subitem começa onde começa o texto do título. */
+private val RECUO_SUBITEM = 36.dp
+private val RECUO_SUBITEM_SEM_ICONE = 16.dp
