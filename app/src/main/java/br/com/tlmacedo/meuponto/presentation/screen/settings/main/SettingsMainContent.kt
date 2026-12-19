@@ -6,40 +6,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.EventNote
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.CompareArrows
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -218,21 +192,15 @@ fun SettingsMainContent(
         ) {
             if (!buscaAtiva) uiState.empregoAtual?.let { emprego ->
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ActiveEmploymentCard(
-                            nomeEmprego = emprego.nome,
-                            logoUri = emprego.logo,
-                            versaoVigente = uiState.versaoVigenteDescricao
-                                ?: "Nenhuma versão ativa",
-                            onClick = { onNavigateToEmpregoSettings(emprego.id) }
-                        )
-
-                        SystemStatusCard(
-                            saldoMensal = uiState.saldoAtualTexto,
-                            ultimoBackup = uiState.dataUltimoBackup,
-                            onBackupClick = onNavigateToBackup
-                        )
-                    }
+                    EmpregoResumoCard(
+                        nomeEmprego = emprego.nome,
+                        logoUri = emprego.logo,
+                        versaoVigente = uiState.versaoVigenteDescricao ?: "Nenhuma versão ativa",
+                        saldoMensal = uiState.saldoAtualTexto,
+                        ultimoBackup = uiState.dataUltimoBackup,
+                        onEmpregoClick = { onNavigateToEmpregoSettings(emprego.id) },
+                        onBackupClick = onNavigateToBackup,
+                    )
                 }
             }
 
@@ -249,227 +217,40 @@ fun SettingsMainContent(
                     }
                 }
             } else {
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Gestão de Empregos",
-                    icon = Icons.Outlined.Work,
-                    isExpanded = uiState.secoesExpandidas.contains("Empregos"),
-                    onToggle = { onAlternarSecao("Empregos") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Meus Empregos",
-                            subtitle = "Cadastre, edite e organize seus empregos",
-                            icon = Icons.Outlined.Business,
-                            onClick = onNavigateToGerenciarEmpregos
-                        )
-
-                        if (uiState.empregosDisponiveis.size > 1) {
-                            SettingsNavigationItem(
-                                title = "Trocar Emprego Ativo",
-                                subtitle = "Selecione qual emprego estará ativo agora",
-                                icon = Icons.Outlined.SwapHoriz,
-                                onClick = { showTrocarEmpregoSheet = true }
-                            )
-                        }
-                        SettingsNavigationItem(
-                            title = "Calculadora de Salário",
-                            subtitle = "Valor da hora, da hora extra e do banco de horas em R$",
-                            icon = Icons.Outlined.Calculate,
-                            onClick = onNavigateToCalculadoraSalario
-                        )
-                    }
-                }
-            }
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Calendário",
-                    icon = Icons.Outlined.CalendarMonth,
-                    isExpanded = uiState.secoesExpandidas.contains("Calendario"),
-                    onToggle = { onAlternarSecao("Calendario") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Histórico",
-                            subtitle = "Resumo do período, filtros e dias registrados",
-                            icon = Icons.Outlined.History,
-                            onClick = onNavigateToHistorico
-                        )
-                        SettingsNavigationItem(
-                            title = "Eventos de saldo",
-                            subtitle = "Veja saldos iniciais, ajustes e reinícios do banco",
-                            icon = Icons.Outlined.RestartAlt,
-                            onClick = {
-                                uiState.empregoAtualId?.let {
-                                    onNavigateToIniciosCiclo(it)
-                                }
-                            }
-                        )
-                    }
-                }
-            }
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Relatórios",
-                    icon = Icons.AutoMirrored.Outlined.EventNote,
-                    isExpanded = uiState.secoesExpandidas.contains("Relatorios"),
-                    onToggle = { onAlternarSecao("Relatorios") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Espelho de Ponto",
-                            subtitle = "Gerar PDF ou CSV mensal",
-                            icon = Icons.Outlined.History,
-                            onClick = onNavigateToRelatorios
-                        )
-                        SettingsNavigationItem(
-                            title = "Gráficos do Ponto",
-                            subtitle = "Visualizar mês RH, ciclo do banco, saldo e horários",
-                            icon = Icons.Outlined.Analytics,
-                            onClick = onNavigateToGraficos
-                        )
-                        SettingsNavigationItem(
-                            title = "Painel de Pendências",
-                            subtitle = "Saúde e inconsistências do ponto",
-                            icon = Icons.Outlined.Notifications,
-                            onClick = onNavigateToPendencias
-                        )
-                        SettingsNavigationItem(
-                            title = "Horas Extras",
-                            subtitle = "Dias com hora extra e justificativas por período",
-                            icon = Icons.Outlined.Schedule,
-                            onClick = onNavigateToHorasExtras
-                        )
-                        SettingsNavigationItem(
-                            title = "Como o saldo foi calculado",
-                            subtitle = "Dia a dia de como o saldo do banco de horas foi formado",
-                            icon = Icons.Outlined.Info,
-                            onClick = onNavigateToExplicacaoSaldo
-                        )
-                        SettingsNavigationItem(
-                            title = "Conciliação",
-                            subtitle = "Compare o app com o extrato da empresa",
-                            icon = Icons.Outlined.CompareArrows,
-                            onClick = onNavigateToConciliacao
-                        )
-                    }
-                }
-            }
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Configurações Gerais",
-                    icon = Icons.Outlined.Palette,
-                    isExpanded = uiState.secoesExpandidas.contains("ConfiguracoesGerais"),
-                    onToggle = { onAlternarSecao("ConfiguracoesGerais") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Aparência",
-                            subtitle = "Tema, cores e densidade visual",
-                            icon = Icons.Outlined.DarkMode,
-                            onClick = onNavigateToAparencia
-                        )
-                        SettingsNavigationItem(
-                            title = "Notificações",
-                            subtitle = "Lembretes e alertas de ponto",
-                            icon = Icons.Outlined.Notifications,
-                            onClick = onNavigateToNotificacoes
-                        )
-                        SettingsNavigationItem(
-                            title = "Privacidade",
-                            subtitle = "Proteção do app e biometria",
-                            icon = Icons.Outlined.Security,
-                            onClick = onNavigateToPrivacidade
-                        )
-                        SettingsNavigationItem(
-                            title = "Configuração de Jornada",
-                            subtitle = "Padrões de carga horária e tolerâncias",
-                            icon = Icons.Outlined.AccessTime,
-                            onClick = onNavigateToJornada
-                        )
-                    }
-                }
-            }
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Backups e Dados",
-                    icon = Icons.Outlined.CloudSync,
-                    isExpanded = uiState.secoesExpandidas.contains("Dados"),
-                    onToggle = { onAlternarSecao("Dados") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Gerenciar Dados",
-                            subtitle = "Exporte, importe e organize seus dados",
-                            icon = Icons.Outlined.Storage,
-                            onClick = onNavigateToBackup
-                        )
-                        SettingsNavigationItem(
-                            icon = Icons.Outlined.Delete,
-                            title = "Lixeira",
-                            subtitle = "Itens excluídos recentemente",
-                            onClick = onNavigateToLixeira
-                        )
-                        SettingsNavigationItem(
-                            icon = Icons.Outlined.History,
-                            title = "Auditoria",
-                            subtitle = "Histórico de alterações no sistema",
-                            onClick = onNavigateToAuditoria
-                        )
-                        SettingsNavigationItem(
-                            icon = Icons.AutoMirrored.Outlined.EventNote,
-                            title = "Gerenciador de Comprovantes",
-                            subtitle = "Galeria de fotos e recibos",
-                            onClick = onNavigateToComprovantes
-                        )
-                    }
-                }
-            }
-
-            item {
-                CollapsibleSettingsSection(
-                    title = "Sobre",
-                    icon = Icons.Outlined.Info,
-                    isExpanded = uiState.secoesExpandidas.contains("Sobre"),
-                    onToggle = { onAlternarSecao("Sobre") }
-                ) {
-                    SettingsItemsLayout {
-                        SettingsNavigationItem(
-                            title = "Suporte e Chamados",
-                            subtitle = "Envie dúvidas, sugestões ou problemas",
-                            icon = Icons.AutoMirrored.Outlined.EventNote,
-                            onClick = onNavigateToChamados
-                        )
-                        SettingsNavigationItem(
-                            title = "Ajuda",
-                            subtitle = "Perguntas frequentes, guia de recursos e contato",
-                            icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                            onClick = onNavigateToAjuda
-                        )
-                        SettingsNavigationItem(
-                            title = "Atualização de software",
-                            subtitle = "Confira se há nova versão disponível",
-                            icon = Icons.Outlined.SystemUpdate,
-                            onClick = onNavigateToAtualizacaoSoftware
-                        )
-                        SettingsNavigationItem(
-                            title = "Informações do App",
-                            subtitle = "Versão, desenvolvedor e contato",
-                            icon = Icons.Outlined.Apps,
-                            onClick = onNavigateToSobre
-                        )
-                        SettingsNavigationItem(
-                            title = "Histórico de alterações",
-                            subtitle = "Novidades e correções por versão",
-                            icon = Icons.Outlined.NewReleases,
-                            onClick = onNavigateToHistoricoAlteracoes
-                        )
-                    }
+                // Os 24 itens, na mesma ordem de antes; só a forma de mostrar mudou (Proposta A).
+                val secoes = configSecoes(
+                    possuiMaisDeUmEmprego = uiState.empregosDisponiveis.size > 1,
+                    onGerenciarEmpregos = onNavigateToGerenciarEmpregos,
+                    onTrocarEmprego = { showTrocarEmpregoSheet = true },
+                    onCalculadoraSalario = onNavigateToCalculadoraSalario,
+                    onHistorico = onNavigateToHistorico,
+                    onEventosSaldo = { uiState.empregoAtualId?.let { onNavigateToIniciosCiclo(it) } },
+                    onRelatorios = onNavigateToRelatorios,
+                    onGraficos = onNavigateToGraficos,
+                    onPendencias = onNavigateToPendencias,
+                    onHorasExtras = onNavigateToHorasExtras,
+                    onExplicacaoSaldo = onNavigateToExplicacaoSaldo,
+                    onConciliacao = onNavigateToConciliacao,
+                    onAparencia = onNavigateToAparencia,
+                    onNotificacoes = onNavigateToNotificacoes,
+                    onPrivacidade = onNavigateToPrivacidade,
+                    onJornada = onNavigateToJornada,
+                    onBackup = onNavigateToBackup,
+                    onLixeira = onNavigateToLixeira,
+                    onAuditoria = onNavigateToAuditoria,
+                    onComprovantes = onNavigateToComprovantes,
+                    onChamados = onNavigateToChamados,
+                    onAjuda = onNavigateToAjuda,
+                    onAtualizacaoSoftware = onNavigateToAtualizacaoSoftware,
+                    onSobre = onNavigateToSobre,
+                    onHistoricoAlteracoes = onNavigateToHistoricoAlteracoes,
+                )
+                item {
+                    ConfigSecoesCard(
+                        secoes = secoes,
+                        expandidas = uiState.secoesExpandidas,
+                        onAlternar = onAlternarSecao,
+                    )
                 }
             }
 
@@ -477,7 +258,5 @@ fun SettingsMainContent(
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
-        }
-
     }
 }
