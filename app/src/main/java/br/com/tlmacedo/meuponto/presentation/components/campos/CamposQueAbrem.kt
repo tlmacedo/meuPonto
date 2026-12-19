@@ -123,6 +123,50 @@ fun CampoDuracao(
 }
 
 /**
+ * Duração em segundos, editada em minutos e segundos (hora noturna: 52min 30s). Mesma moldura e mesmo diálogo do
+ * [CampoDuracao]; o valor é limitado a [minimoSegundos]..[maximoSegundos].
+ */
+@Composable
+fun CampoDuracaoSegundos(
+    segundos: Int,
+    onSegundosChange: (Int) -> Unit,
+    rotulo: String,
+    modifier: Modifier = Modifier,
+    ajuda: String? = null,
+    erro: String? = null,
+    habilitado: Boolean = true,
+    minimoSegundos: Int = 1,
+    maximoSegundos: Int = 3600,
+) {
+    var aberto by rememberSaveable { mutableStateOf(false) }
+    MolduraCampo(
+        rotulo = rotulo,
+        modifier = modifier,
+        ajuda = ajuda,
+        erro = erro,
+        habilitado = habilitado,
+        aoClicar = { aberto = true },
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar duração", "Select duration"),
+        acessorio = { IconeDoCampo(IconesApp.BancoHoras) },
+    ) { ValorDoCampo(FormatoCampos.formatarMinutosSegundos(segundos), "0min", TextAlign.End) }
+
+    if (aberto) {
+        TimePickerDialog(
+            titulo = rotulo,
+            horasIniciais = segundos / 60,
+            minutosIniciais = segundos % 60,
+            maxHoras = maximoSegundos / 60,
+            emSegundos = true,
+            onConfirmDuration = { min, seg ->
+                onSegundosChange((min * 60 + seg).coerceIn(minimoSegundos, maximoSegundos))
+                aberto = false
+            },
+            onDismiss = { aberto = false },
+        )
+    }
+}
+
+/**
  * Abre o calendário padrão; exibe a data no formato do idioma (pt-BR `01/03/2026`, en-US `03-01-2026`).
  * Tocar em qualquer parte do campo, inclusive o rótulo, abre o calendário. [onLimpar] opcional mostra o botão
  * "Limpar" no calendário (data opcional).

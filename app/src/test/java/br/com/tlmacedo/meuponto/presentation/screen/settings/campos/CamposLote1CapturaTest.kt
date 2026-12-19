@@ -113,6 +113,14 @@ class CamposLote1CapturaTest {
         saldoInicialHoras = 12, saldoInicialMinutos = 40,
     )
 
+    @Test fun versao_horas_extras_noturno() = gravar("versao_horas_extras_noturno", 1f) {
+        EditarVersaoContent(versao(SecaoVersao.HORAS_EXTRAS_NOTURNO), onAction = {}, onNavigateBack = {}, snackbarHostState = remember { SnackbarHostState() })
+    }
+
+    @Test fun versao_horas_extras_noturno_fonte2x() = gravar("versao_horas_extras_noturno_fonte2x", 2f) {
+        EditarVersaoContent(versao(SecaoVersao.HORAS_EXTRAS_NOTURNO), onAction = {}, onNavigateBack = {}, snackbarHostState = remember { SnackbarHostState() })
+    }
+
     @Test fun versao_vigencia() = gravar("versao_vigencia", 1f) {
         EditarVersaoContent(versao(SecaoVersao.VIGENCIA_IDENTIFICACAO), onAction = {}, onNavigateBack = {}, snackbarHostState = remember { SnackbarHostState() })
     }
