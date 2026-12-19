@@ -33,7 +33,7 @@ passa de novo pelo roteiro, só no que divergir.
 | Início (HOME) | `HomeScreen` | Concluída | Redesenho da Home, PRs 1–7 (2026-12-15) |
 | Configurações (SETTINGS) | `SettingsMainScreen` | Concluída | #199 (2026-12-19) |
 | Histórico (HISTORY) | `HistoryScreen` | Revisar | Onda visual do Histórico (2026-11-15) |
-| Busca de Configurações | `SettingsSearchUi` | Pendente | |
+| Busca de Configurações | `SettingsSearchUi` | Pendente | ainda com os ícones antigos (`SettingsSearchIndex*`): trocar pelo `IconesApp` nesta vez |
 | Chamados: lista | `ChamadoListScreen` | Pendente | |
 | Chamados: detalhe | `ChamadoDetailScreen` | Pendente | |
 | Chamados: novo | `ChamadoCreateScreen` | Pendente | |
