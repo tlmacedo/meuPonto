@@ -252,12 +252,11 @@ fun SettingsMainContent(
                         onAlternar = onAlternarSecao,
                     )
                 }
+            }
 
             item {
                 Spacer(modifier = Modifier.height(32.dp))
             }
         }
-        }
-
     }
 }
