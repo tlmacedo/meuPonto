@@ -286,7 +286,7 @@ internal fun EditarEmpregoContent(
                         valor = uiState.nome,
                         onValorChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
                         rotulo = "Nome da Empresa",
-                        maxLinhas = 2, // razão social longa: quebra em vez de cortar com fonte grande
+                        maxLinhas = 3, // razão social longa: quebra em vez de cortar com fonte grande
                         dica = "Ex: Empresa ABC",
                         erro = uiState.nomeErro,
                         keyboardOptions = KeyboardOptions(

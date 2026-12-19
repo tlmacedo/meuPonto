@@ -209,7 +209,7 @@ private fun EditarVersaoForm(
                 valor = uiState.descricao,
                 onValorChange = { onAction(EditarVersaoAction.AlterarDescricao(it)) },
                 rotulo = "Descrição da versão",
-                dica = "Ex: Jornada 2024",
+                dica = "Ex: Jornada 2024", maxLinhas = 2, // descrição longa quebra em vez de cortar
                 modifier = Modifier.fillMaxWidth()
             )
 
