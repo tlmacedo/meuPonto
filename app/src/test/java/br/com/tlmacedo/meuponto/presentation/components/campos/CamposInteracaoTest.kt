@@ -105,4 +105,19 @@ class CamposInteracaoTest {
         composeRule.onNodeWithText("Data", substring = true).performClick()
         composeRule.onNodeWithText("Hoje").assertIsNotEnabled()
     }
+
+    @Test
+    fun confirmarDesabilitadoQuandoADataAtualEstaForaDoLimite() {
+        // Data já salva antes do mínimo: o calendário abre nela, mas não deixa confirmar sem escolher outra.
+        composeRule.setContent {
+            MeuPontoTheme(temaForcado = "dark") {
+                CampoData(
+                    data = LocalDate.of(2026, 3, 1), onDataChange = {}, rotulo = "Término",
+                    minimo = LocalDate.of(2026, 3, 10), locale = Locale.forLanguageTag("pt-BR"),
+                )
+            }
+        }
+        composeRule.onNodeWithText("Término", substring = true).performClick()
+        composeRule.onNodeWithText("Confirmar").assertIsNotEnabled()
+    }
 }

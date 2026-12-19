@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -50,7 +51,7 @@ fun CampoHora(
     habilitado: Boolean = true,
     locale: Locale = localeDosCampos(),
 ) {
-    var aberto by remember { mutableStateOf(false) }
+    var aberto by rememberSaveable { mutableStateOf(false) }
     MolduraCampo(
         rotulo = rotulo,
         modifier = modifier,
@@ -58,7 +59,7 @@ fun CampoHora(
         erro = erro,
         habilitado = habilitado,
         aoClicar = { aberto = true },
-        descricaoDaAcao = "Selecionar hora",
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar hora", "Select time"),
         acessorio = { IconeDoCampo(IconesApp.Ponto) },
     ) { ValorDoCampo(hora?.let { FormatoCampos.formatarHora(it, locale) }, "--:--", TextAlign.End) }
 
@@ -87,7 +88,7 @@ fun CampoDuracao(
     habilitado: Boolean = true,
     maxHoras: Int = 999,
 ) {
-    var aberto by remember { mutableStateOf(false) }
+    var aberto by rememberSaveable { mutableStateOf(false) }
     val total = minutos ?: 0L
     MolduraCampo(
         rotulo = rotulo,
@@ -96,7 +97,7 @@ fun CampoDuracao(
         erro = erro,
         habilitado = habilitado,
         aoClicar = { aberto = true },
-        descricaoDaAcao = "Selecionar duração",
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar duração", "Select duration"),
         acessorio = { IconeDoCampo(IconesApp.BancoHoras) },
     ) { ValorDoCampo(minutos?.let(FormatoCampos::formatarDuracao), "0min", TextAlign.End) }
 
@@ -135,7 +136,7 @@ fun CampoData(
     onLimpar: (() -> Unit)? = null,
     locale: Locale = localeDosCampos(),
 ) {
-    var aberto by remember { mutableStateOf(false) }
+    var aberto by rememberSaveable { mutableStateOf(false) }
     MolduraCampo(
         rotulo = rotulo,
         modifier = modifier,
@@ -143,7 +144,7 @@ fun CampoData(
         erro = erro,
         habilitado = habilitado,
         aoClicar = { aberto = true },
-        descricaoDaAcao = "Selecionar data",
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar data", "Select date"),
         acessorio = { IconeDoCampo(IconesApp.Calendario) },
     ) { ValorDoCampo(data?.let { FormatoCampos.formatarData(it, locale) }, "--/--/----", TextAlign.End) }
 
@@ -187,9 +188,10 @@ fun CampoPeriodo(
     maximo: LocalDate? = null,
     feriados: Set<LocalDate> = emptySet(),
     cicloDoBanco: ClosedRange<LocalDate>? = null,
+    onLimpar: (() -> Unit)? = null,
     locale: Locale = localeDosCampos(),
 ) {
-    var aberto by remember { mutableStateOf(false) }
+    var aberto by rememberSaveable { mutableStateOf(false) }
     val texto = if (inicio != null && fim != null) FormatoCampos.formatarPeriodo(inicio, fim, locale) else null
     MolduraCampo(
         rotulo = rotulo,
@@ -198,7 +200,7 @@ fun CampoPeriodo(
         erro = erro,
         habilitado = habilitado,
         aoClicar = { aberto = true },
-        descricaoDaAcao = "Selecionar período",
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar período", "Select period"),
         acessorio = { IconeDoCampo(IconesApp.Calendario) },
     ) { ValorDoCampo(texto, "--/--/---- – --/--/----", TextAlign.End) }
 
@@ -214,6 +216,12 @@ fun CampoPeriodo(
             maximo = maximo,
             feriados = feriados,
             cicloDoBanco = cicloDoBanco,
+            onLimpar = onLimpar?.let { limpar ->
+                {
+                    limpar()
+                    aberto = false
+                }
+            },
             locale = locale,
         )
     }
@@ -231,12 +239,12 @@ fun <T> CampoSelecao(
     onSelecionar: (T) -> Unit,
     rotulo: String,
     modifier: Modifier = Modifier,
-    dica: String = "Selecione",
+    dica: String = textoDoIdioma(localeDosCampos(), "Selecione", "Select"),
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
 ) {
-    var aberto by remember { mutableStateOf(false) }
+    var aberto by rememberSaveable { mutableStateOf(false) }
     Box(modifier = modifier) {
         CampoSelecao(
             valorExibido = valorExibido,
@@ -268,7 +276,7 @@ fun CampoSelecao(
     onClick: () -> Unit,
     rotulo: String,
     modifier: Modifier = Modifier,
-    dica: String = "Selecione",
+    dica: String = textoDoIdioma(localeDosCampos(), "Selecione", "Select"),
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
@@ -280,7 +288,10 @@ fun CampoSelecao(
         erro = erro,
         habilitado = habilitado,
         aoClicar = onClick,
-        descricaoDaAcao = "Abrir opções",
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Abrir opções", "Open options"),
         acessorio = { IconeDoCampo(IconesApp.Expandir) },
     ) { ValorDoCampo(valorExibido, dica, TextAlign.Start) }
 }
+
+/** Texto curto por idioma (pt-BR ou en-US) até a tradução completa do C-88. */
+internal fun textoDoIdioma(locale: Locale, pt: String, en: String): String = if (FormatoCampos.ehEnUs(locale)) en else pt

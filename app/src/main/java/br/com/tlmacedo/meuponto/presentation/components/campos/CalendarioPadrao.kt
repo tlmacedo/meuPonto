@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,6 +108,7 @@ fun CalendarioPadraoPeriodo(
     feriados: Set<LocalDate> = emptySet(),
     cicloDoBanco: ClosedRange<LocalDate>? = null,
     hoje: LocalDate = LocalDate.now(),
+    onLimpar: (() -> Unit)? = null,
     locale: Locale = localeDosCampos(),
 ) {
     Dialog(onDismissRequest = onCancelar, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -124,7 +127,7 @@ fun CalendarioPadraoPeriodo(
                 if (i != null && f != null) onConfirmar(i, f)
             },
             onCancelar = onCancelar,
-            onLimpar = null,
+            onLimpar = onLimpar,
             modifier = modifier,
         )
     }
@@ -148,8 +151,9 @@ internal fun CalendarioConteudo(
     modifier: Modifier = Modifier,
 ) {
     val textos = remember(locale) { TextosCalendario(locale) }
-    var selecao by remember { mutableStateOf(selecaoInicial) }
-    var mes by remember { mutableStateOf(YearMonth.from(selecaoInicial.inicio ?: hoje)) }
+    // rememberSaveable: girar o aparelho não fecha nem perde a escolha em andamento.
+    var selecao by rememberSaveable(stateSaver = SelecaoPeriodoSaver) { mutableStateOf(selecaoInicial) }
+    var mes by rememberSaveable(stateSaver = YearMonthSaver) { mutableStateOf(YearMonth.from(selecaoInicial.inicio ?: hoje)) }
 
     fun escolher(nova: SelecaoPeriodo) {
         selecao = nova
@@ -246,7 +250,7 @@ internal fun CalendarioConteudo(
                 }
                 TextButton(
                     onClick = { onConfirmar(selecao) },
-                    enabled = if (modoPeriodo) selecao.completo else selecao.inicio != null,
+                    enabled = (if (modoPeriodo) selecao.completo else selecao.inicio != null) && permitido(selecao),
                 ) { Text(textos.confirmar, fontWeight = FontWeight.Bold) }
             }
         }
@@ -295,3 +299,14 @@ internal fun tituloDoMes(mes: YearMonth, locale: Locale): String {
         .replaceFirstChar { it.titlecase(idioma) }
     return if (FormatoCampos.ehEnUs(locale)) "$nome ${mes.year}" else "$nome de ${mes.year}"
 }
+
+/** Guarda a seleção como dias desde 1970 (vazio = [Long.MIN_VALUE], que não é data válida), para a rotação. */
+private val SelecaoPeriodoSaver = Saver<SelecaoPeriodo, List<Long>>(
+    save = { listOf(it.inicio?.toEpochDay() ?: Long.MIN_VALUE, it.fim?.toEpochDay() ?: Long.MIN_VALUE) },
+    restore = { (i, f) ->
+        fun data(d: Long) = d.takeIf { it != Long.MIN_VALUE }?.let(LocalDate::ofEpochDay)
+        SelecaoPeriodo(data(i), data(f))
+    },
+)
+
+private val YearMonthSaver = Saver<YearMonth, String>(save = { it.toString() }, restore = { YearMonth.parse(it) })

@@ -290,6 +290,8 @@ private fun EditarCargoForm(
                                 onDataChange = { onAction(EditarCargoAction.AlterarDataFim(it)) },
                                 // Mantém o "Limpar" que o seletor antigo oferecia (data de término opcional).
                                 onLimpar = { onAction(EditarCargoAction.AlterarDataFim(null)) },
+                                // O término não pode ser antes do início: o calendário desabilita esses dias.
+                                minimo = uiState.dataInicio,
                                 rotulo = "Data de Término",
                                 modifier = Modifier.fillMaxWidth()
                             )
