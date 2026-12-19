@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -55,6 +51,9 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -134,7 +133,7 @@ private fun AjusteSaldoEmpregoContent(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = { onAction(AjusteSaldoEmpregoAction.NovoAjuste) },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                icon = { Icon(IconesApp.Adicionar, contentDescription = null) },
                 text = { Text("Novo Ajuste") },
             )
         },
@@ -230,8 +229,7 @@ private fun ResumoAjustesCard(
                         text = resumo.saldoTotal.formatado,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = if (resumo.saldoTotal.isPositivo) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.error,
+                        color = saldoColor(resumo.saldoTotal.totalMinutos),
                     )
                     Text(
                         text = "saldo líquido",
@@ -243,7 +241,7 @@ private fun ResumoAjustesCard(
                     Text(
                         text = "+${resumo.totalCreditos.formatado}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = saldoColor(resumo.totalCreditos.totalMinutos),
                     )
                     Text(
                         text = resumo.totalDebitos.formatado,
@@ -276,8 +274,7 @@ private fun AjusteCard(
                         text = ajuste.descricaoResumida,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = if (ajuste.isPositivo) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.error,
+                        color = saldoColor(ajuste.minutos),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -297,14 +294,14 @@ private fun AjusteCard(
             }
             IconButton(onClick = onEditar) {
                 Icon(
-                    imageVector = Icons.Default.Edit,
+                    imageVector = IconesApp.Editar,
                     contentDescription = "Editar",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = acentoSecundario(),
                 )
             }
             IconButton(onClick = onExcluir) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = IconesApp.Lixeira,
                     contentDescription = "Excluir",
                     tint = MaterialTheme.colorScheme.error,
                 )

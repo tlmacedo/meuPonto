@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import androidx.compose.foundation.BorderStroke
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import androidx.compose.animation.AnimatedVisibility
@@ -25,17 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.GppGood
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -364,11 +356,9 @@ private fun EditarVersaoForm(
 
             Card(
                 shape = MaterialTheme.shapes.medium,
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(
-                        alpha = 0.3f
-                    )
-                ),
+                // Neutro com borda: o acento nunca é fundo de cartão (regra 60/30/10)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 ListItem(
@@ -379,11 +369,13 @@ private fun EditarVersaoForm(
                         )
                     },
                     supportingContent = { Text("Configure os horários para cada dia da semana") },
-                    leadingContent = { Icon(Icons.Default.Timer, contentDescription = null) },
+                    leadingContent = { Icon(IconesApp.Jornada, contentDescription = null, tint = acentoSecundario()) },
                     trailingContent = {
                         Icon(
-                            Icons.Default.ChevronRight,
-                            contentDescription = null
+                            IconesApp.Avancar,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
                         )
                     },
                     colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
@@ -561,10 +553,11 @@ private fun EditarVersaoForm(
                         Text(
                             text = "Saldo:${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (uiState.saldoInicialIsCredito)
-                                MaterialTheme.colorScheme.primary
-                            else
-                                MaterialTheme.colorScheme.error,
+                            // saldo positivo/negativo usa o token semântico de saldo, nunca o primário
+                            color = saldoColor(
+                                (uiState.saldoInicialHoras * 60 + uiState.saldoInicialMinutos) *
+                                    if (uiState.saldoInicialIsCredito) 1 else -1
+                            ),
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -634,7 +627,7 @@ private fun TimeSelectionRow(
             Text(
                 text = "${minutos / 60}h ${minutos % 60}min",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary
+                color = acentoSecundario()
             )
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

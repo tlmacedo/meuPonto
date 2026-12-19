@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import androidx.compose.foundation.layout.Arrangement
@@ -187,7 +188,7 @@ private fun CampoComPickers(
         Text(
             text = valorFormatado,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary
+            color = acentoSecundario()
         )
         if (erro != null) {
             Text(

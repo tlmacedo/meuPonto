@@ -2,6 +2,9 @@
 
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
+import androidx.compose.material3.ButtonDefaults
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -18,9 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -118,7 +118,7 @@ fun EditarHorarioDialog(
                     Text(
                         formatarMinutos(carga),
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = acentoSecundario(),
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -152,7 +152,7 @@ fun EditarHorarioDialog(
                         Text(
                             "Turno ${turnoIndex + 1}",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = acentoSecundario(),
                             fontWeight = FontWeight.SemiBold
                         )
                         if (numTurnos > 1) {
@@ -161,9 +161,11 @@ fun EditarHorarioDialog(
                                     pontos.removeAt(saidaIndex)
                                     pontos.removeAt(entradaIndex)
                                     carga = calcularCargaMinutos(pontos.toList())
-                                }
+                                },
+                                // remover é destrutivo: cor de erro, não o primário
+                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                             ) {
-                                Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                                Icon(IconesApp.Lixeira, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("Remover")
                             }
@@ -213,7 +215,7 @@ fun EditarHorarioDialog(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                    Icon(IconesApp.Adicionar, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Adicionar turno")
                 }

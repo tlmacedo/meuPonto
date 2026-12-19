@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/ciclos/IniciosCicloBancoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -17,12 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -196,9 +192,9 @@ private fun ResumoIniciosCicloCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
+                    imageVector = IconesApp.Calendario,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = acentoSecundario()
                 )
 
                 Column(modifier = Modifier.weight(1f)) {
@@ -227,7 +223,7 @@ private fun ResumoIniciosCicloCard(
                 Text(
                     text = "Evento mais recente: ${it.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))}",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = acentoSecundario(),
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -237,7 +233,7 @@ private fun ResumoIniciosCicloCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Add,
+                    imageVector = IconesApp.Adicionar,
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
@@ -249,7 +245,7 @@ private fun ResumoIniciosCicloCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Refresh,
+                    imageVector = IconesApp.Reiniciar,
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
@@ -275,14 +271,15 @@ private fun InicioCicloItem(
     Surface(
         shape = MaterialTheme.shapes.large,
         color = if (isAtual) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.34f)
+            // Ciclo atual: superfície neutra com borda mais forte, nunca fundo de acento (60/30/10)
+            MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
             MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f)
         },
         border = BorderStroke(
             width = 1.dp,
             color = if (isAtual) {
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                MaterialTheme.colorScheme.outline
             } else {
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             }
@@ -297,9 +294,9 @@ private fun InicioCicloItem(
             verticalAlignment = Alignment.Top
         ) {
             Icon(
-                imageVector = Icons.Outlined.RestartAlt,
+                imageVector = IconesApp.EventosSaldo,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = acentoSecundario()
             )
 
             Column(
@@ -334,7 +331,7 @@ private fun InicioCicloItem(
                 Text(
                     text = ciclo.tipo.descricao,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = acentoSecundario(),
                     fontWeight = FontWeight.SemiBold
                 )
 
@@ -379,9 +376,9 @@ private fun EstadoVazioCiclosCard() {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.Info,
+                imageVector = IconesApp.Informacao,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = acentoSecundario()
             )
 
             Text(

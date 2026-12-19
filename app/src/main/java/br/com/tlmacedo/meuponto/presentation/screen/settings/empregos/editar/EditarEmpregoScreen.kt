@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/editar/EditarEmpregoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -9,6 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -31,18 +33,6 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import kotlin.math.roundToLong
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.PinDrop
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -236,7 +226,7 @@ internal fun EditarEmpregoContent(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.Business,
+                                imageVector = IconesApp.Empresa,
                                 contentDescription = null,
                                 modifier = Modifier.size(40.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -251,7 +241,7 @@ internal fun EditarEmpregoContent(
                             contentAlignment = Alignment.BottomEnd
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Add,
+                                imageVector = IconesApp.Adicionar,
                                 contentDescription = "Trocar logo",
                                 tint = Color.White,
                                 modifier = Modifier.padding(4.dp)
@@ -418,9 +408,9 @@ internal fun EditarEmpregoContent(
                                     modifier = Modifier.padding(16.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.PinDrop,
+                                        imageVector = IconesApp.Local,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = acentoSecundario()
                                     )
                                     Spacer(modifier = Modifier.width(16.dp))
                                     Column(modifier = Modifier.weight(1f)) {
@@ -438,7 +428,7 @@ internal fun EditarEmpregoContent(
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                     }
-                                    Icon(Icons.Default.ChevronRight, contentDescription = null)
+                                    SetaAvancar()
                                 }
                             }
 
@@ -538,9 +528,9 @@ internal fun EditarEmpregoContent(
                                 modifier = Modifier.padding(16.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.Timer,
+                                    IconesApp.Jornada,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = acentoSecundario()
                                 )
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -553,7 +543,7 @@ internal fun EditarEmpregoContent(
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
-                                Icon(Icons.Default.ChevronRight, contentDescription = null)
+                                SetaAvancar()
                             }
                         }
                     }
@@ -579,9 +569,9 @@ internal fun EditarEmpregoContent(
                 if (!uiState.isNovoEmprego && onNavigateToCargos != null) {
                     Card(
                         onClick = onNavigateToCargos,
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                        ),
+                        // Neutro com borda: o acento nunca é fundo de cartão (regra 60/30/10)
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -598,7 +588,7 @@ internal fun EditarEmpregoContent(
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             }
-                            Icon(Icons.Default.ChevronRight, contentDescription = null)
+                            SetaAvancar()
                         }
                     }
                 } else if (uiState.isNovoEmprego) {
@@ -654,7 +644,7 @@ internal fun EditarEmpregoContent(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                         }
-                        Icon(imageVector = Icons.Default.Check, contentDescription = null)
+                        Icon(imageVector = IconesApp.Salvar, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(uiState.textoBotaoSalvar)
                     }
@@ -720,3 +710,12 @@ private fun EditarEmpregoContentEditingPreview() {
         )
     }
 }
+
+/** Seta de "abrir" dos cartões: 20dp e neutra (padrão de ícones C-86). */
+@Composable
+private fun SetaAvancar() = Icon(
+    IconesApp.Avancar,
+    contentDescription = null,
+    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.size(20.dp)
+)
