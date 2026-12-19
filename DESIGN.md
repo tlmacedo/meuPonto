@@ -236,6 +236,17 @@ A catraca `tools/check_tokens.sh` barra novos `Color(0x…)` e `RoundedCornerSha
 - **Border:** 1dp `outline` a 14% de opacidade quando o cartão precisa se separar de outro claro.
 - **Padding:** `AdaptiveInfo.cardPadding` (18dp; encolhe com fonte grande).
 
+### Ícones (padrão C-86, escolhido em 2026-12-19)
+- **Conjunto:** Phosphor Regular (traço fino e uniforme). Peso único; o preenchido (Fill) só se o dono aprovar um
+  caso, como a aba ativa.
+- **Catálogo:** `presentation/theme/icones/IconesApp.kt`, gerado por `tools/gerar_icones.py`. A tela usa o nome do
+  conceito (`IconesApp.Ferias`, `IconesApp.BancoHoras`), nunca o ícone direto nem `Icons.*` em tela nova ou
+  refeita. Ícone novo: acrescente o conceito no gerador e gere de novo.
+- **Um ícone por conceito:** o mesmo conceito tem sempre o mesmo ícone, e dois conceitos nunca dividem um ícone.
+- **Tamanhos:** 22dp em listas e cabeçalhos de seção, 26dp em atalhos, 20dp nas setas (abrir, expandir, recolher).
+- **Cor:** `acentoSecundario()` (Pergaminho no Escuro 1, primário nos outros temas); setas em `onSurfaceVariant`.
+  Com fonte muito grande (≥ 1,6×), as listas escondem os ícones.
+
 ### Navigation
 - Barra inferior de três abas nas telas-raiz (a aba selecionada usa `acentoSecundario()`); top bar é `MeuPontoTopBar`.
 - Transições: ver os três perfis na seção **Motion & Leitura por OCR**.

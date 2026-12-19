@@ -1,31 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/main/SettingsMainSecoesLista.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.EventNote
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.Apps
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CloudSync
-import androidx.compose.material.icons.outlined.CompareArrows
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.Work
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * As seis seções da tela principal de Configurações, com os itens na mesma ordem e com os mesmos
@@ -63,69 +39,69 @@ internal fun configSecoes(
     ConfigSecao(
         chave = "Empregos",
         titulo = "Gestão de Empregos",
-        icone = Icons.Outlined.Work,
+        icone = IconesApp.Emprego,
         itens = listOfNotNull(
-            ConfigItem("Meus Empregos", "Cadastre, edite e organize seus empregos", Icons.Outlined.Business, onGerenciarEmpregos),
+            ConfigItem("Meus Empregos", "Cadastre, edite e organize seus empregos", IconesApp.Empresa, onGerenciarEmpregos),
             if (possuiMaisDeUmEmprego) {
-                ConfigItem("Trocar Emprego Ativo", "Selecione qual emprego estará ativo agora", Icons.Outlined.SwapHoriz, onTrocarEmprego)
+                ConfigItem("Trocar Emprego Ativo", "Selecione qual emprego estará ativo agora", IconesApp.TrocarEmprego, onTrocarEmprego)
             } else null,
-            ConfigItem("Calculadora de Salário", "Valor da hora, da hora extra e do banco de horas em R$", Icons.Outlined.Calculate, onCalculadoraSalario),
+            ConfigItem("Calculadora de Salário", "Valor da hora, da hora extra e do banco de horas em R$", IconesApp.Calculadora, onCalculadoraSalario),
         ),
     ),
     ConfigSecao(
         chave = "Calendario",
         titulo = "Calendário",
-        icone = Icons.Outlined.CalendarMonth,
+        icone = IconesApp.Calendario,
         itens = listOf(
-            ConfigItem("Histórico", "Resumo do período, filtros e dias registrados", Icons.Outlined.History, onHistorico),
-            ConfigItem("Eventos de saldo", "Veja saldos iniciais, ajustes e reinícios do banco", Icons.Outlined.RestartAlt, onEventosSaldo),
+            ConfigItem("Histórico", "Resumo do período, filtros e dias registrados", IconesApp.Historico, onHistorico),
+            ConfigItem("Eventos de saldo", "Veja saldos iniciais, ajustes e reinícios do banco", IconesApp.EventosSaldo, onEventosSaldo),
         ),
     ),
     ConfigSecao(
         chave = "Relatorios",
         titulo = "Relatórios",
-        icone = Icons.AutoMirrored.Outlined.EventNote,
+        icone = IconesApp.Relatorios,
         itens = listOf(
-            ConfigItem("Espelho de Ponto", "Gerar PDF ou CSV mensal", Icons.Outlined.History, onRelatorios),
-            ConfigItem("Gráficos do Ponto", "Visualizar mês RH, ciclo do banco, saldo e horários", Icons.Outlined.Analytics, onGraficos),
-            ConfigItem("Painel de Pendências", "Saúde e inconsistências do ponto", Icons.Outlined.Notifications, onPendencias),
-            ConfigItem("Horas Extras", "Dias com hora extra e justificativas por período", Icons.Outlined.Schedule, onHorasExtras),
-            ConfigItem("Como o saldo foi calculado", "Dia a dia de como o saldo do banco de horas foi formado", Icons.Outlined.Info, onExplicacaoSaldo),
-            ConfigItem("Conciliação", "Compare o app com o extrato da empresa", Icons.Outlined.CompareArrows, onConciliacao),
+            ConfigItem("Espelho de Ponto", "Gerar PDF ou CSV mensal", IconesApp.EspelhoPonto, onRelatorios),
+            ConfigItem("Gráficos do Ponto", "Visualizar mês RH, ciclo do banco, saldo e horários", IconesApp.Graficos, onGraficos),
+            ConfigItem("Painel de Pendências", "Saúde e inconsistências do ponto", IconesApp.Pendencias, onPendencias),
+            ConfigItem("Horas Extras", "Dias com hora extra e justificativas por período", IconesApp.HorasExtras, onHorasExtras),
+            ConfigItem("Como o saldo foi calculado", "Dia a dia de como o saldo do banco de horas foi formado", IconesApp.ExplicacaoSaldo, onExplicacaoSaldo),
+            ConfigItem("Conciliação", "Compare o app com o extrato da empresa", IconesApp.Conciliacao, onConciliacao),
         ),
     ),
     ConfigSecao(
         chave = "ConfiguracoesGerais",
         titulo = "Configurações Gerais",
-        icone = Icons.Outlined.Palette,
+        icone = IconesApp.Ajustes,
         itens = listOf(
-            ConfigItem("Aparência", "Tema, cores e densidade visual", Icons.Outlined.DarkMode, onAparencia),
-            ConfigItem("Notificações", "Lembretes e alertas de ponto", Icons.Outlined.Notifications, onNotificacoes),
-            ConfigItem("Privacidade", "Proteção do app e biometria", Icons.Outlined.Security, onPrivacidade),
-            ConfigItem("Configuração de Jornada", "Padrões de carga horária e tolerâncias", Icons.Outlined.AccessTime, onJornada),
+            ConfigItem("Aparência", "Tema, cores e densidade visual", IconesApp.Aparencia, onAparencia),
+            ConfigItem("Notificações", "Lembretes e alertas de ponto", IconesApp.Notificacoes, onNotificacoes),
+            ConfigItem("Privacidade", "Proteção do app e biometria", IconesApp.Privacidade, onPrivacidade),
+            ConfigItem("Configuração de Jornada", "Padrões de carga horária e tolerâncias", IconesApp.Jornada, onJornada),
         ),
     ),
     ConfigSecao(
         chave = "Dados",
         titulo = "Backups e Dados",
-        icone = Icons.Outlined.CloudSync,
+        icone = IconesApp.BackupNuvem,
         itens = listOf(
-            ConfigItem("Gerenciar Dados", "Exporte, importe e organize seus dados", Icons.Outlined.Storage, onBackup),
-            ConfigItem("Lixeira", "Itens excluídos recentemente", Icons.Outlined.Delete, onLixeira),
-            ConfigItem("Auditoria", "Histórico de alterações no sistema", Icons.Outlined.History, onAuditoria),
-            ConfigItem("Gerenciador de Comprovantes", "Galeria de fotos e recibos", Icons.AutoMirrored.Outlined.EventNote, onComprovantes),
+            ConfigItem("Gerenciar Dados", "Exporte, importe e organize seus dados", IconesApp.Dados, onBackup),
+            ConfigItem("Lixeira", "Itens excluídos recentemente", IconesApp.Lixeira, onLixeira),
+            ConfigItem("Auditoria", "Histórico de alterações no sistema", IconesApp.Auditoria, onAuditoria),
+            ConfigItem("Gerenciador de Comprovantes", "Galeria de fotos e recibos", IconesApp.Comprovante, onComprovantes),
         ),
     ),
     ConfigSecao(
         chave = "Sobre",
         titulo = "Sobre",
-        icone = Icons.Outlined.Info,
+        icone = IconesApp.Informacao,
         itens = listOf(
-            ConfigItem("Suporte e Chamados", "Envie dúvidas, sugestões ou problemas", Icons.AutoMirrored.Outlined.EventNote, onChamados),
-            ConfigItem("Ajuda", "Perguntas frequentes, guia de recursos e contato", Icons.AutoMirrored.Outlined.HelpOutline, onAjuda),
-            ConfigItem("Atualização de software", "Confira se há nova versão disponível", Icons.Outlined.SystemUpdate, onAtualizacaoSoftware),
-            ConfigItem("Informações do App", "Versão, desenvolvedor e contato", Icons.Outlined.Apps, onSobre),
-            ConfigItem("Histórico de alterações", "Novidades e correções por versão", Icons.Outlined.NewReleases, onHistoricoAlteracoes),
+            ConfigItem("Suporte e Chamados", "Envie dúvidas, sugestões ou problemas", IconesApp.Chamados, onChamados),
+            ConfigItem("Ajuda", "Perguntas frequentes, guia de recursos e contato", IconesApp.Ajuda, onAjuda),
+            ConfigItem("Atualização de software", "Confira se há nova versão disponível", IconesApp.Atualizacao, onAtualizacaoSoftware),
+            ConfigItem("Informações do App", "Versão, desenvolvedor e contato", IconesApp.App, onSobre),
+            ConfigItem("Histórico de alterações", "Novidades e correções por versão", IconesApp.Novidades, onHistoricoAlteracoes),
         ),
     ),
 )
