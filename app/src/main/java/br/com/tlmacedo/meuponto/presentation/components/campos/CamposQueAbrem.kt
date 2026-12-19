@@ -135,7 +135,6 @@ fun CampoDuracaoSegundos(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
-    minimoSegundos: Int = 1,
     maximoSegundos: Int = 3600,
 ) {
     var aberto by rememberSaveable { mutableStateOf(false) }
@@ -158,7 +157,8 @@ fun CampoDuracaoSegundos(
             maxHoras = maximoSegundos / 60,
             emSegundos = true,
             onConfirmDuration = { min, seg ->
-                onSegundosChange((min * 60 + seg).coerceIn(minimoSegundos, maximoSegundos))
+                // Sem ajuste silencioso: o valor vai como escolhido e quem chama valida a faixa e mostra [erro].
+                onSegundosChange(min * 60 + seg)
                 aberto = false
             },
             onDismiss = { aberto = false },

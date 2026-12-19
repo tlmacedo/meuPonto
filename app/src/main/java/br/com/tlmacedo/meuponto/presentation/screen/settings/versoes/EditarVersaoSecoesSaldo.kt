@@ -50,12 +50,13 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
                 valor = texto,
                 onValorChange = {
                     texto = it
-                    it.toIntOrNull()?.takeIf { d -> d in 1..30 }
+                    // O ViewModel só aceita de 1 a 28 (todo mês tem esses dias); o campo valida a mesma faixa.
+                    it.toIntOrNull()?.takeIf { d -> d in 1..28 }
                         ?.let { d -> onAction(EditarVersaoAction.AlterarDiaInicioFechamentoRH(d)) }
                 },
                 rotulo = "Dia de início do mês RH",
                 maxDigitos = 2,
-                erro = if (dia == null || dia !in 1..30) "Use um dia de 1 a 30" else null,
+                erro = if (dia == null || dia !in 1..28) "Use um dia de 1 a 28" else null,
                 modifier = Modifier.fillMaxWidth()
             )
 

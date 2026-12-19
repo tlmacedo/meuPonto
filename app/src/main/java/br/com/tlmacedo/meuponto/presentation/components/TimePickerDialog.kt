@@ -281,9 +281,9 @@ private fun TimePickerDialogContent(
                         TimeSideButton(
                             icon = Icons.Outlined.Remove,
                             contentDescription = when (campoTempoFocado) {
-                                CampoTempoFocado.HORA -> "Diminuir horas"
-                                CampoTempoFocado.MINUTO -> "Diminuir minutos"
-                                CampoTempoFocado.NENHUM -> "Diminuir 1 minuto"
+                                CampoTempoFocado.HORA -> if (unidadeAjuste == "s") "Diminuir minutos" else "Diminuir horas"
+                                CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") "Diminuir segundos" else "Diminuir minutos"
+                                CampoTempoFocado.NENHUM -> if (unidadeAjuste == "s") "Diminuir 1 segundo" else "Diminuir 1 minuto"
                             },
                             onClick = {
                                 horaTexto = ajustarCampo(
@@ -314,9 +314,9 @@ private fun TimePickerDialogContent(
                         TimeSideButton(
                             icon = Icons.Outlined.Add,
                             contentDescription = when (campoTempoFocado) {
-                                CampoTempoFocado.HORA -> "Aumentar horas"
-                                CampoTempoFocado.MINUTO -> "Aumentar minutos"
-                                CampoTempoFocado.NENHUM -> "Aumentar 1 minuto"
+                                CampoTempoFocado.HORA -> if (unidadeAjuste == "s") "Aumentar minutos" else "Aumentar horas"
+                                CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") "Aumentar segundos" else "Aumentar minutos"
+                                CampoTempoFocado.NENHUM -> if (unidadeAjuste == "s") "Aumentar 1 segundo" else "Aumentar 1 minuto"
                             },
                             onClick = {
                                 horaTexto = ajustarCampo(
