@@ -1,5 +1,15 @@
 package br.com.tlmacedo.meuponto.presentation.components.campos
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -163,6 +173,12 @@ internal fun CalendarioConteudo(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.padding(16.dp).widthIn(max = 420.dp),
     ) {
+        // Dentro do calendário a fonte para de crescer em 1,3× (proposta aprovada em 2026-12-19): com 2.0× os dias
+        // ficavam colados e o "Confirmar" quebrava. O resto do app segue a fonte do sistema.
+        val densidade = LocalDensity.current
+        CompositionLocalProvider(
+            LocalDensity provides Density(densidade.density, minOf(densidade.fontScale, LIMITE_FONTE_CALENDARIO)),
+        ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         ) {
@@ -229,59 +245,93 @@ internal fun CalendarioConteudo(
                 },
             )
 
+            // Rodapé separado da grade por uma linha; Confirmar é o botão cheio (ação principal), numa linha só.
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
             Row(
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             ) {
                 if (onLimpar != null) {
                     TextButton(onClick = onLimpar) { Text(textos.limpar) }
                     Spacer(modifier = Modifier.weight(1f))
                 }
                 TextButton(onClick = onCancelar) {
-                    Text(textos.cancelar, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(textos.cancelar, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, softWrap = false)
                 }
-                TextButton(
+                Button(
                     onClick = { onConfirmar(selecao) },
                     enabled = (if (modoPeriodo) selecao.completo else selecao.inicio != null) && permitido(selecao),
-                ) { Text(textos.confirmar, fontWeight = FontWeight.Bold) }
+                ) { Text(textos.confirmar, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
             }
+        }
         }
     }
 }
+
+/** Teto da escala de fonte dentro do calendário. */
+private const val LIMITE_FONTE_CALENDARIO = 1.3f
 
 @Composable
 private fun AtalhoChip(rotulo: String, selecionado: Boolean, habilitado: Boolean, onClick: () -> Unit) {
     FilterChip(selected = selecionado, onClick = onClick, enabled = habilitado, label = { Text(rotulo, maxLines = 1) })
 }
 
-/** Linha "Início / Fim / N dias" do modo período. */
+/**
+ * Grupo "Início | Fim · N dias" do modo período: fundo próprio, divisória entre as datas e a contagem em destaque.
+ * Em fonte grande a contagem desce para a linha de baixo (FlowRow), sem cortar texto.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ResumoDoPeriodo(selecao: SelecaoPeriodo, textos: TextosCalendario, locale: Locale) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
     ) {
-        val vazio = "—"
-        Text(
-            "${textos.inicio} ${selecao.inicio?.let { FormatoCampos.formatarData(it, locale) } ?: vazio}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            "${textos.fim} ${selecao.fim?.let { FormatoCampos.formatarData(it, locale) } ?: vazio}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        selecao.totalDias?.let {
-            Text(
-                textos.dias(it),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+        ) {
+            DataDoResumo(textos.inicio, selecao.inicio, locale)
+            Box(
+                Modifier
+                    .width(1.dp)
+                    .height(32.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant),
             )
+            DataDoResumo(textos.fim, selecao.fim, locale)
+            selecao.totalDias?.let {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(
+                        textos.dias(it),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    )
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun DataDoResumo(rotulo: String, data: LocalDate?, locale: Locale) {
+    Column {
+        Text(rotulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            data?.let { FormatoCampos.formatarData(it, locale) } ?: "—",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
     }
 }
 

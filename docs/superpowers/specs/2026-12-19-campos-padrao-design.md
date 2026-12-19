@@ -45,7 +45,9 @@ O separador diferente deixa claro o idioma só de olhar. Idiomas sem suporte cae
 - Atalhos (chips): data única — só Hoje (dono, 2026-12-19: Ontem e Início do mês não são necessários); período — Este mês, Mês passado e, quando a tela
   informar, Ciclo do banco.
 - Limites opcionais de data mínima e máxima (dias fora do limite desabilitados).
-- Botões Cancelar e Confirmar.
+- Rodapé com linha divisória: Cancelar (texto) e Confirmar (botão cheio), numa linha só. Dentro do calendário a
+  fonte para de crescer em 1,3× (dias com 44dp de altura, algarismos de largura igual, marca do dia sempre circular).
+- Modo período: Início e Fim num grupo com fundo próprio e divisória, e "N dias" em destaque (aprovado em 2026-12-19).
 - **Modo período:** um calendário só; 1º toque marca o início, 2º toque marca o fim e a faixa entre os dois fica
   destacada; 3º toque recomeça. Se o 2º toque for antes do início, os dois trocam de lugar. Linha com "Início",
   "Fim" e a quantidade de dias acima da grade. Ao confirmar, preenche o campo de período.

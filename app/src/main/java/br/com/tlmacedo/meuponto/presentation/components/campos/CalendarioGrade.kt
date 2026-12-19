@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -33,28 +34,19 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
 
-/** Largura da coluna `Wxx`: cresce com a fonte grande para a etiqueta não cortar. */
-@Composable
-private fun larguraColunaSemana(): Dp = if (LocalDensity.current.fontScale > 1.3f) 44.dp else 32.dp
+/** Largura da coluna `Wxx` (a fonte do calendário tem teto de 1,3×, então a largura é fixa). */
+private fun larguraColunaSemana(): Dp = 28.dp
 
 /**
- * Estilo do `Wxx` (legenda, 80% do labelSmall): o tamanho para de crescer em 1,3× da fonte do sistema. É uma etiqueta auxiliar, menor que os dias
- * por decisão do dono, e assim cabe na coluna mesmo com fonte 2.0×.
+ * Estilo do `Wxx`: legenda com 80% do labelSmall (decisão do dono, 2026-12-19), bem menor que os dias. O teto de
+ * fonte do calendário (1,3×, em CalendarioConteudo) garante que cabe na coluna mesmo com fonte 2.0×.
  */
 @Composable
 private fun estiloRotuloSemana(): TextStyle {
     val padrao = MaterialTheme.typography.labelSmall
-    // Legenda: 80% do labelSmall (decisão do dono, 2026-12-19), bem menor que os números dos dias.
-    val base = padrao.copy(fontSize = padrao.fontSize * TAMANHO_LEGENDA_SEMANA)
-    val escala = LocalDensity.current.fontScale
-    if (escala <= LIMITE_ESCALA_SEMANA) return base
-    val fator = LIMITE_ESCALA_SEMANA / escala
-    // Espaçamento sem unidade definida não aceita multiplicação: só reduz quando estiver em sp.
-    val espacamento = if (base.letterSpacing.isSp) base.letterSpacing * fator else base.letterSpacing
-    return base.copy(fontSize = base.fontSize * fator, letterSpacing = espacamento)
+    return padrao.copy(fontSize = padrao.fontSize * TAMANHO_LEGENDA_SEMANA)
 }
 
-private const val LIMITE_ESCALA_SEMANA = 1.3f
 private const val TAMANHO_LEGENDA_SEMANA = 0.8f
 
 /** Cabeçalho com a inicial de cada dia da semana, na ordem do idioma, com a coluna `Wxx` vazia à esquerda. */
@@ -148,7 +140,7 @@ private fun CelulaDoDia(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 44.dp)
             .alpha(if (habilitado) 1f else 0.3f)
             .drawBehind {
                 if (faixaEsquerda) drawRect(corFaixa, Offset.Zero, Size(size.width / 2f, size.height))
@@ -159,8 +151,10 @@ private fun CelulaDoDia(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .heightIn(min = 36.dp)
+                // Quadrado (no máximo 44dp) para a marca do dia ser um círculo, não um oval.
+                .widthIn(max = 44.dp)
                 .fillMaxWidth()
+                .aspectRatio(1f)
                 .clip(CircleShape)
                 .then(if (extremo) Modifier.background(MaterialTheme.colorScheme.primary) else Modifier)
                 .then(
@@ -171,7 +165,8 @@ private fun CelulaDoDia(
         ) {
             Text(
                 text = data.dayOfMonth.toString(),
-                style = MaterialTheme.typography.bodyMedium,
+                // Algarismos de largura igual: "11" e "18" ocupam o mesmo espaço e a grade não fica torta.
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 fontWeight = if (extremo) FontWeight.Bold else FontWeight.Normal,
                 color = if (dia.doMes || extremo) corTexto else corTexto.copy(alpha = 0.45f),
                 textDecoration = if (feriado) TextDecoration.Underline else null,
