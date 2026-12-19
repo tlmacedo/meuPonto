@@ -89,6 +89,13 @@ Ampliado pelo dono em 2026-12-19: vale mudar menus e telas de lugar e remover o 
 unificar a mesma função ou requisito que aparece em lugares diferentes. Primeiro passo: inventário de duplicidades
 do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono como pergunta antes de mexer.
 
+### 0.1 Controle das telas e componentes padrão (2026-12-19)
+- Status de todas as telas em `docs/superpowers/plans/telas-padronizacao.md`: conferir antes de começar uma tela e
+  marcar ao terminar, no mesmo PR. Nenhuma tela refeita, nenhuma de fora.
+- Componentes padrão para todas as telas: ícones Phosphor no catálogo `IconesApp` (C-86), campo de data único
+  (C-87), lista em seções e subitens recuados (C-85).
+- **Idiomas pt-BR e en-US (C-88):** o app ainda não está preparado; plano próprio, pode andar tela a tela no C-80.
+
 ### 0.2 Registro com foto e leitura OCR (pedido do dono, 2026-12-15 e 2026-12-19; C-82, C-83)
 - **Modal da câmera (C-82):** hoje "Adicionar Comprovante" tem 3 botões (Escanear, Câmera, Galeria); ficar com 2,
   **Câmera** e **Galeria**. Visual pelas skills de design, com mockup aprovado antes do código.
