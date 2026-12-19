@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
@@ -35,6 +36,23 @@ import java.util.Locale
 /** Largura da coluna `Wxx`: cresce com a fonte grande para a etiqueta não cortar. */
 @Composable
 private fun larguraColunaSemana(): Dp = if (LocalDensity.current.fontScale > 1.3f) 44.dp else 32.dp
+
+/**
+ * Estilo do `Wxx`: o tamanho para de crescer em 1,3× da fonte do sistema. É uma etiqueta auxiliar, menor que os dias
+ * por decisão do dono, e assim cabe na coluna mesmo com fonte 2.0×.
+ */
+@Composable
+private fun estiloRotuloSemana(): TextStyle {
+    val base = MaterialTheme.typography.labelSmall
+    val escala = LocalDensity.current.fontScale
+    if (escala <= LIMITE_ESCALA_SEMANA) return base
+    val fator = LIMITE_ESCALA_SEMANA / escala
+    // Espaçamento sem unidade definida não aceita multiplicação: só reduz quando estiver em sp.
+    val espacamento = if (base.letterSpacing.isSp) base.letterSpacing * fator else base.letterSpacing
+    return base.copy(fontSize = base.fontSize * fator, letterSpacing = espacamento)
+}
+
+private const val LIMITE_ESCALA_SEMANA = 1.3f
 
 /** Cabeçalho com a inicial de cada dia da semana, na ordem do idioma, com a coluna `Wxx` vazia à esquerda. */
 @Composable
@@ -74,8 +92,11 @@ internal fun GradeDoMes(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = semana.rotulo,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = estiloRotuloSemana(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                    // Uma linha só: com fonte 2.0× o "W10" quebrava em "W1" e "0" (visto no aparelho).
+                    maxLines = 1,
+                    softWrap = false,
                     modifier = Modifier.width(larguraColunaSemana()),
                 )
                 semana.dias.forEach { dia ->
