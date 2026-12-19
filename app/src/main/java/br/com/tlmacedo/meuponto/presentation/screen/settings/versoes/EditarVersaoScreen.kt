@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -195,15 +197,15 @@ private fun EditarVersaoForm(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // 1. Vigência e Identificação
-        ConfiguracaoSection(
-            title = "Vigência e Identificação",
-            icon = Icons.Default.CalendarMonth,
-            subtitle = "${uiState.dataInicioFormatada} ~ ${uiState.dataFimFormatada ?: "Indefinido"}",
-            expanded = uiState.secaoExpandida == SecaoVersao.VIGENCIA_IDENTIFICACAO,
-            onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VIGENCIA_IDENTIFICACAO)) },
-            showSaveButton = uiState.temMudancasVigencia,
-            onSave = { onAction(EditarVersaoAction.SalvarVigencia) },
-            isSaving = uiState.isSaving
+        SecaoFormulario(
+            titulo = "Vigência e Identificação",
+            icone = IconesApp.Calendario,
+            subtitulo = "${uiState.dataInicioFormatada} ~ ${uiState.dataFimFormatada ?: "Indefinido"}",
+            expandida = uiState.secaoExpandida == SecaoVersao.VIGENCIA_IDENTIFICACAO,
+            onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VIGENCIA_IDENTIFICACAO)) },
+            mostrarSalvar = uiState.temMudancasVigencia,
+            onSalvar = { onAction(EditarVersaoAction.SalvarVigencia) },
+            salvando = uiState.isSaving
         ) {
             CampoTexto(
                 valor = uiState.descricao,
@@ -237,20 +239,20 @@ private fun EditarVersaoForm(
         }
 
         // 2. Jornada e Carga Horária
-        ConfiguracaoSection(
-            title = "Jornada e Carga Horária",
-            icon = Icons.Default.Schedule,
-            subtitle = montarResumoJornadaCargaHoraria(
+        SecaoFormulario(
+            titulo = "Jornada e Carga Horária",
+            icone = IconesApp.Jornada,
+            subtitulo = montarResumoJornadaCargaHoraria(
                 cargaHorariaDiariaFormatada = uiState.cargaHorariaDiariaFormatada,
                 acrescimoMinutosDiasPontes = uiState.acrescimoMinutosDiasPontes,
                 acrescimoMinutosDiasPontesFormatado = uiState.acrescimoMinutosDiasPontesFormatado,
                 intervaloAlmocoFormatado = uiState.intervaloAlmocoFormatado
             ),
-            expanded = uiState.secaoExpandida == SecaoVersao.JORNADA_CARGA,
-            onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.JORNADA_CARGA)) },
-            showSaveButton = uiState.temMudancasJornada,
-            onSave = { onAction(EditarVersaoAction.SalvarJornada) },
-            isSaving = uiState.isSaving
+            expandida = uiState.secaoExpandida == SecaoVersao.JORNADA_CARGA,
+            onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.JORNADA_CARGA)) },
+            mostrarSalvar = uiState.temMudancasJornada,
+            onSalvar = { onAction(EditarVersaoAction.SalvarJornada) },
+            salvando = uiState.isSaving
         ) {
             SliderComLabel(
                 label = "Carga Horária Diária (tempo de trab.)",
@@ -391,15 +393,15 @@ private fun EditarVersaoForm(
         }
 
         // 3. Fechamento e Saldo
-        ConfiguracaoSection(
-            title = "Fechamento e Saldo",
-            icon = Icons.Default.AccountBalance,
-            subtitle = "RH: Dia ${uiState.diaInicioFechamentoRH} | ${uiState.primeiroDiaSemana.descricaoCurta}",
-            expanded = uiState.secaoExpandida == SecaoVersao.FECHAMENTO_SALDO,
-            onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.FECHAMENTO_SALDO)) },
-            showSaveButton = uiState.temMudancasFechamento,
-            onSave = { onAction(EditarVersaoAction.SalvarFechamento) },
-            isSaving = uiState.isSaving
+        SecaoFormulario(
+            titulo = "Fechamento e Saldo",
+            icone = IconesApp.EventosSaldo,
+            subtitulo = "RH: Dia ${uiState.diaInicioFechamentoRH} | ${uiState.primeiroDiaSemana.descricaoCurta}",
+            expandida = uiState.secaoExpandida == SecaoVersao.FECHAMENTO_SALDO,
+            onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.FECHAMENTO_SALDO)) },
+            mostrarSalvar = uiState.temMudancasFechamento,
+            onSalvar = { onAction(EditarVersaoAction.SalvarFechamento) },
+            salvando = uiState.isSaving
         ) {
 
             SliderComLabel(
@@ -451,15 +453,15 @@ private fun EditarVersaoForm(
         }
 
         // 4. Banco de Horas
-        ConfiguracaoSection(
-            title = "Banco de Horas",
-            icon = Icons.Default.History,
-            subtitle = if (uiState.bancoHorasHabilitado) "Ativo" else "Desativado",
-            expanded = uiState.secaoExpandida == SecaoVersao.BANCO_HORAS,
-            onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.BANCO_HORAS)) },
-            showSaveButton = uiState.temMudancasBancoHoras,
-            onSave = { onAction(EditarVersaoAction.SalvarBancoHoras) },
-            isSaving = uiState.isSaving
+        SecaoFormulario(
+            titulo = "Banco de Horas",
+            icone = IconesApp.BancoHoras,
+            subtitulo = if (uiState.bancoHorasHabilitado) "Ativo" else "Desativado",
+            expandida = uiState.secaoExpandida == SecaoVersao.BANCO_HORAS,
+            onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.BANCO_HORAS)) },
+            mostrarSalvar = uiState.temMudancasBancoHoras,
+            onSalvar = { onAction(EditarVersaoAction.SalvarBancoHoras) },
+            salvando = uiState.isSaving
         ) {
             SwitchListItem(
                 text = "Habilitar Banco de Horas",
@@ -572,15 +574,15 @@ private fun EditarVersaoForm(
     }
 
     // 5. Validação e Inconsistências
-    ConfiguracaoSection(
-        title = "Validação e Regras",
-        icon = Icons.Default.GppGood,
-        subtitle = if (uiState.exigeJustificativaInconsistencia) "Rigorosa" else "Flexível",
-        expanded = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
-        onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
-        showSaveButton = uiState.temMudancasValidacao,
-        onSave = { onAction(EditarVersaoAction.SalvarValidacao) },
-        isSaving = uiState.isSaving
+    SecaoFormulario(
+        titulo = "Validação e Regras",
+        icone = IconesApp.Regras,
+        subtitulo = if (uiState.exigeJustificativaInconsistencia) "Rigorosa" else "Flexível",
+        expandida = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
+        onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
+        mostrarSalvar = uiState.temMudancasValidacao,
+        onSalvar = { onAction(EditarVersaoAction.SalvarValidacao) },
+        salvando = uiState.isSaving
     ) {
         SwitchListItem(
             text = "Exigir justificativa em inconsistências",
@@ -653,94 +655,6 @@ private fun TimeSelectionRow(
     }
 }
 
-@Composable
-internal fun ConfiguracaoSection(
-    title: String,
-    icon: ImageVector,
-    expanded: Boolean,
-    onToggle: () -> Unit,
-    subtitle: String? = null,
-    showSaveButton: Boolean = false,
-    onSave: () -> Unit = {},
-    isSaving: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Card(
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onToggle() }
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (!expanded && !subtitle.isNullOrBlank()) {
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                if (showSaveButton && expanded) {
-                    IconButton(
-                        onClick = onSave,
-                        enabled = !isSaving,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        if (isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "Salvar seção",
-                                tint = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (expanded) "Recolher" else "Expandir"
-                )
-            }
-
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                Column {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    content()
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun SwitchListItem(

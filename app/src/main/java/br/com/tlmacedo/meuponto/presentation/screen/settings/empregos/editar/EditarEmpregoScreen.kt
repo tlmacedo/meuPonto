@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/editar/EditarEmpregoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -196,14 +198,14 @@ internal fun EditarEmpregoContent(
     ) {
         // 📋 INFORMAÇÕES BÁSICAS
         item {
-            FormSection(
-                title = "Informações Básicas",
-                icon = Icons.Default.Business,
-                isExpanded = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
-                onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
-                showSaveButton = uiState.temMudancasDadosBasicos,
-                onSave = { onAction(EditarEmpregoAction.SalvarDadosBasicos) },
-                isSaving = uiState.isSaving,
+            SecaoFormulario(
+                titulo = "Informações Básicas",
+                icone = IconesApp.Empresa,
+                expandida = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
+                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
+                mostrarSalvar = uiState.temMudancasDadosBasicos,
+                onSalvar = { onAction(EditarEmpregoAction.SalvarDadosBasicos) },
+                salvando = uiState.isSaving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 // Logo Picker
@@ -339,14 +341,14 @@ internal fun EditarEmpregoContent(
 
         // ⚙️ OPÇÕES DE REGISTRO
         item {
-            FormSection(
-                title = "Opções de Registro",
-                icon = Icons.Default.Settings,
-                isExpanded = uiState.secaoExpandida == SecaoFormulario.OPCOES_DE_REGISTRO,
-                onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.OPCOES_DE_REGISTRO)) },
-                showSaveButton = uiState.temMudancasOpcoesRegistro,
-                onSave = { onAction(EditarEmpregoAction.SalvarOpcoesRegistro) },
-                isSaving = uiState.isSaving,
+            SecaoFormulario(
+                titulo = "Opções de Registro",
+                icone = IconesApp.Ajustes,
+                expandida = uiState.secaoExpandida == SecaoFormulario.OPCOES_DE_REGISTRO,
+                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.OPCOES_DE_REGISTRO)) },
+                mostrarSalvar = uiState.temMudancasOpcoesRegistro,
+                onSalvar = { onAction(EditarEmpregoAction.SalvarOpcoesRegistro) },
+                salvando = uiState.isSaving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -513,11 +515,11 @@ internal fun EditarEmpregoContent(
 
         // 🕒 JORNADAS VERSIONADAS
         item {
-            FormSection(
-                title = "Jornadas Versionadas",
-                icon = Icons.Default.Schedule,
-                isExpanded = uiState.secaoExpandida == SecaoFormulario.JORNADAS_VERSIONADAS,
-                onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.JORNADAS_VERSIONADAS)) },
+            SecaoFormulario(
+                titulo = "Jornadas Versionadas",
+                icone = IconesApp.Jornada,
+                expandida = uiState.secaoExpandida == SecaoFormulario.JORNADAS_VERSIONADAS,
+                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.JORNADAS_VERSIONADAS)) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (!uiState.isNovoEmprego && onNavigateToVersoes != null) {
@@ -567,11 +569,11 @@ internal fun EditarEmpregoContent(
 
         // 💼 HISTÓRICO DE CARGOS
         item {
-            FormSection(
-                title = "Histórico de Cargos",
-                icon = Icons.Default.Badge,
-                isExpanded = uiState.secaoExpandida == SecaoFormulario.HISTORICO_CARGOS,
-                onToggle = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.HISTORICO_CARGOS)) },
+            SecaoFormulario(
+                titulo = "Histórico de Cargos",
+                icone = IconesApp.Cargo,
+                expandida = uiState.secaoExpandida == SecaoFormulario.HISTORICO_CARGOS,
+                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.HISTORICO_CARGOS)) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (!uiState.isNovoEmprego && onNavigateToCargos != null) {
@@ -664,94 +666,6 @@ internal fun EditarEmpregoContent(
     }
 }
 
-@Composable
-private fun FormSection(
-    title: String,
-    icon: ImageVector,
-    isExpanded: Boolean,
-    onToggle: () -> Unit,
-    modifier: Modifier = Modifier,
-    showSaveButton: Boolean = false,
-    onSave: () -> Unit = {},
-    isSaving: Boolean = false,
-    content: @Composable () -> Unit
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { onToggle() }
-                    .padding(16.dp)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.weight(1f)
-                )
-
-                if (showSaveButton && isExpanded) {
-                    IconButton(
-                        onClick = onSave,
-                        enabled = !isSaving,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        if (isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "Salvar seção",
-                                tint = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-
-                Icon(
-                    imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = if (isExpanded) "Recolher" else "Expandir"
-                )
-            }
-
-            HorizontalDivider()
-
-            AnimatedVisibility(
-                visible = isExpanded,
-                enter = expandVertically(),
-                exit = shrinkVertically()
-            ) {
-                Column(
-                    modifier = Modifier.padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 16.dp,
-                        bottom = 16.dp
-                    )
-                ) {
-                    content()
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun SwitchOption(

@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,15 +38,15 @@ internal fun SecaoHorasExtrasNoturno(
 ) {
     // oculta em release até a fatia 3 ligar o cálculo (CHM-20261130-3F748AF8)
     if (!BuildConfig.DEBUG) return
-    ConfiguracaoSection(
-        title = "Horas extras e noturno",
-        icon = Icons.Default.NightsStay,
-        subtitle = resumoHorasExtrasNoturno(uiState),
-        expanded = uiState.secaoExpandida == SecaoVersao.HORAS_EXTRAS_NOTURNO,
-        onToggle = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)) },
-        showSaveButton = uiState.temMudancasExtras && uiState.extrasValidos,
-        onSave = { onAction(EditarVersaoAction.SalvarExtras) },
-        isSaving = uiState.isSaving
+    SecaoFormulario(
+        titulo = "Horas extras e noturno",
+        icone = IconesApp.Noturno,
+        subtitulo = resumoHorasExtrasNoturno(uiState),
+        expandida = uiState.secaoExpandida == SecaoVersao.HORAS_EXTRAS_NOTURNO,
+        onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)) },
+        mostrarSalvar = uiState.temMudancasExtras && uiState.extrasValidos,
+        onSalvar = { onAction(EditarVersaoAction.SalvarExtras) },
+        salvando = uiState.isSaving
     ) {
         OpcaoModoLimite(
             texto = "Limite único por dia (padrão)",
