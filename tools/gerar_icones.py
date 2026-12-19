@@ -44,6 +44,8 @@ MAPA = [
     ("Avancar", "caret-right", "Seta de navegação (abrir)"),
     ("Expandir", "caret-down", "Expandir seção"),
     ("Recolher", "caret-up", "Recolher seção"),
+    ("Limpar", "x-circle", "Limpar o conteúdo de um campo"),
+    ("Anterior", "caret-left", "Seta de navegação (voltar; mês anterior)"),
 ]
 saida = ['''// Arquivo gerado a partir dos ícones Phosphor (Regular, MIT, phosphoricons.com) — padrão de ícones C-86.
 // Não editar à mão: acrescente o conceito no gerador e gere de novo. Um ícone por conceito do app.

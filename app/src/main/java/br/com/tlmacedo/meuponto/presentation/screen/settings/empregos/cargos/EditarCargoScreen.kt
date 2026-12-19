@@ -14,11 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSalarial
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
-import br.com.tlmacedo.meuponto.presentation.components.CampoData
-import br.com.tlmacedo.meuponto.presentation.components.CampoMoeda
-import br.com.tlmacedo.meuponto.presentation.components.CampoPercentual
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoPercentual
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
-import br.com.tlmacedo.meuponto.util.helper.paraDatePickerMillisOuHoje
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +56,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,16 +65,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
-import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
 
@@ -133,66 +130,6 @@ internal fun EditarCargoContent(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
-    // Date Pickers
-    if (uiState.showDataInicioPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataInicio.paraDatePickerMillisOuHoje()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.let {
-                    onAction(EditarCargoAction.AlterarDataInicio(it.toLocalDateFromDatePicker()))
-                }
-            },
-            onDismiss = { onAction(EditarCargoAction.FecharDataInicioPicker) },
-            confirmLabel = "OK"
-        )
-    }
-
-    if (uiState.showDataFimPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataFim.paraDatePickerMillisOuHoje()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.let {
-                    onAction(EditarCargoAction.AlterarDataFim(it.toLocalDateFromDatePicker()))
-                }
-            },
-            onDismiss = { onAction(EditarCargoAction.FecharDataFimPicker) },
-            confirmLabel = "OK",
-            secondaryDismissButton = {
-                TextButton(onClick = { onAction(EditarCargoAction.AlterarDataFim(null)) }) {
-                    Text("Limpar")
-                }
-            }
-        )
-    }
-
-    // Date Pickers para ajustes
-    uiState.ajustePickerIndex?.let { idx ->
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.ajustes.getOrNull(idx)?.dataAjuste.paraDatePickerMillisOuHoje()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.let {
-                    onAction(
-                        EditarCargoAction.AlterarDataAjuste(
-                            idx,
-                            it.toLocalDateFromDatePicker()
-                        )
-                    )
-                }
-            },
-            onDismiss = { onAction(EditarCargoAction.FecharAjusteDatePicker) },
-            confirmLabel = "OK"
-        )
-    }
-
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
@@ -260,14 +197,12 @@ private fun EditarCargoForm(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    CleanOutlinedTextField(
-                        value = uiState.funcao,
-                        onValueChange = { onAction(EditarCargoAction.AlterarFuncao(it)) },
-                        label = "Função / Cargo",
-                        placeholder = "Ex: Analista Pleno, Gerente...",
-                        isError = uiState.funcaoErro != null,
-                        supportingText = uiState.funcaoErro?.let { { Text(it) } },
-                        singleLine = true,
+                    CampoTexto(
+                        valor = uiState.funcao,
+                        onValorChange = { onAction(EditarCargoAction.AlterarFuncao(it)) },
+                        rotulo = "Função / Cargo",
+                        dica = "Ex: Analista Pleno, Gerente...",
+                        erro = uiState.funcaoErro,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next
@@ -280,9 +215,8 @@ private fun EditarCargoForm(
                     CampoMoeda(
                         centavos = uiState.salarioInicialCentavos,
                         onCentavosChange = { onAction(EditarCargoAction.AlterarSalarioInicial(it)) },
-                        label = "Salário Inicial",
-                        isError = uiState.salarioErro != null,
-                        supportingText = uiState.salarioErro,
+                        rotulo = "Salário Inicial",
+                        erro = uiState.salarioErro,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -315,10 +249,9 @@ private fun EditarCargoForm(
 
                     CampoData(
                         data = uiState.dataInicio,
-                        onClick = { onAction(EditarCargoAction.AbrirDataInicioPicker) },
-                        label = "Data de Início",
-                        isError = uiState.dataInicioErro != null,
-                        supportingText = uiState.dataInicioErro,
+                        onDataChange = { onAction(EditarCargoAction.AlterarDataInicio(it)) },
+                        rotulo = "Data de Início",
+                        erro = uiState.dataInicioErro,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -356,8 +289,10 @@ private fun EditarCargoForm(
                             Spacer(modifier = Modifier.height(12.dp))
                             CampoData(
                                 data = uiState.dataFim,
-                                onClick = { onAction(EditarCargoAction.AbrirDataFimPicker) },
-                                label = "Data de Término",
+                                onDataChange = { onAction(EditarCargoAction.AlterarDataFim(it)) },
+                                // Mantém o "Limpar" que o seletor antigo oferecia (data de término opcional).
+                                onLimpar = { onAction(EditarCargoAction.AlterarDataFim(null)) },
+                                rotulo = "Data de Término",
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -458,7 +393,7 @@ private fun EditarCargoForm(
                 index = index,
                 ajuste = ajuste,
                 onAlterarTipo = { onAction(EditarCargoAction.AlterarTipoAjuste(index, it)) },
-                onAlterarData = { onAction(EditarCargoAction.AbrirAjusteDatePicker(index)) },
+                onAlterarData = { onAction(EditarCargoAction.AlterarDataAjuste(index, it)) },
                 onAlterarPercentual = { onAction(EditarCargoAction.AlterarPercentualAjuste(index, it)) },
                 onAlterarValor = { onAction(EditarCargoAction.AlterarValorAjuste(index, it)) },
                 onRemover = { onAction(EditarCargoAction.RemoverAjuste(index)) }
@@ -486,143 +421,6 @@ private fun EditarCargoForm(
                 Text(if (uiState.isNovoCargo) "Criar Cargo" else "Salvar Alterações")
             }
             Spacer(modifier = Modifier.height(32.dp))
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AjusteFormCard(
-    index: Int,
-    ajuste: AjusteFormItem,
-    onAlterarTipo: (TipoAjusteSalarial) -> Unit,
-    onAlterarData: () -> Unit,
-    onAlterarPercentual: (Double?) -> Unit,
-    onAlterarValor: (Long?) -> Unit,
-    onRemover: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
-        ),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "${ajuste.tipo.rotulo} ${index + 1}",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    onClick = onRemover,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Remover ${ajuste.tipo.rotulo.lowercase()}",
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                TipoAjusteSalarial.entries.forEach { tipo ->
-                    FilterChip(
-                        selected = ajuste.tipo == tipo,
-                        onClick = { onAlterarTipo(tipo) },
-                        label = { Text(tipo.rotulo) }
-                    )
-                }
-            }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 8.dp),
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-            )
-
-            CampoData(
-                data = ajuste.dataAjuste,
-                onClick = onAlterarData,
-                label = "Data",
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (ajuste.tipo.alteraSalario) {
-                Text(
-                    text = "Salário vigente antes: " +
-                        MascaraCampo.formatarMoeda(CalculosSalariais.centavosDe(ajuste.baseVigente)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    CampoPercentual(
-                        percentual = ajuste.percentual,
-                        onPercentualChange = onAlterarPercentual,
-                        label = "Reajuste",
-                        modifier = Modifier.weight(1f)
-                    )
-                    CampoMoeda(
-                        centavos = ajuste.valorCentavos,
-                        onCentavosChange = onAlterarValor,
-                        label = "Valor com ajuste",
-                        imeAction = ImeAction.Done,
-                        modifier = Modifier.weight(1.4f)
-                    )
-                }
-            } else {
-                CampoMoeda(
-                    centavos = ajuste.valorCentavos,
-                    onCentavosChange = onAlterarValor,
-                    label = "Valor da premiação",
-                    imeAction = ImeAction.Done,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            ajuste.divergencia?.let { divergencia ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    color = MaterialTheme.appColors.warningContainer,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.appColors.onWarningContainer,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = divergencia.texto(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.appColors.onWarningContainer
-                        )
-                    }
-                }
-            }
         }
     }
 }

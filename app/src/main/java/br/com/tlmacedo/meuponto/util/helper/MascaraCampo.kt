@@ -17,7 +17,8 @@ object MascaraCampo {
     const val MAX_DIGITOS_MOEDA = 12
     const val MAX_DIGITOS_PERCENTUAL = 6
 
-    private val simbolos = DecimalFormatSymbols(Locale.forLanguageTag("pt-BR"))
+    private val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
+    private val simbolos = DecimalFormatSymbols(PT_BR)
 
     /** Mantém só dígitos e descarta o excedente (o dígito recém-digitado é o último). */
     private fun digitos(texto: String, maximo: Int): String =
@@ -26,9 +27,24 @@ object MascaraCampo {
     fun centavosDe(texto: String): Long =
         digitos(texto, MAX_DIGITOS_MOEDA).toLongOrNull() ?: 0L
 
-    fun formatarMoeda(centavos: Long): String {
+    private val simbolosEnUs = DecimalFormatSymbols(Locale.US)
+
+    /** Idiomas com moeda própria; qualquer outro cai em pt-BR (regra da família de campos, C-87). */
+    private fun ehEnUs(locale: Locale): Boolean = locale.language.equals("en", ignoreCase = true)
+
+    /** Símbolo da moeda do idioma: "R$" (pt-BR) ou "$" (en-US). */
+    fun simboloMoeda(locale: Locale): String = if (ehEnUs(locale)) "$" else "R$"
+
+    /** Moeda no padrão pt-BR (`R$ 4.250,00`); mantida para as telas que ainda não recebem o idioma. */
+    fun formatarMoeda(centavos: Long): String = formatarMoeda(centavos, PT_BR)
+
+    /** Moeda no idioma pedido: pt-BR `R$ 4.250,00`, en-US `$4,250.00`; idioma sem suporte usa pt-BR. */
+    fun formatarMoeda(centavos: Long, locale: Locale): String {
         val reais = BigDecimal.valueOf(centavos).movePointLeft(2)
-        return "R$ ${DecimalFormat("#,##0.00", simbolos).format(reais)}"
+        val simbolosDoIdioma = if (ehEnUs(locale)) simbolosEnUs else simbolos
+        val numero = DecimalFormat("#,##0.00", simbolosDoIdioma).format(reais)
+        // pt-BR separa o símbolo com espaço ("R$ 4.250,00"); en-US cola ("$4,250.00").
+        return if (ehEnUs(locale)) "\$$numero" else "R\$ $numero"
     }
 
     /** Percentual em pontos-base: 1550 = 15,50%. */
