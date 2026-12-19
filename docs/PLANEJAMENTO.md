@@ -92,8 +92,8 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
 ### 0.1 Controle das telas e componentes padrão (2026-12-19)
 - Status de todas as telas em `docs/superpowers/plans/telas-padronizacao.md`: conferir antes de começar uma tela e
   marcar ao terminar, no mesmo PR. Nenhuma tela refeita, nenhuma de fora.
-- Componentes padrão para todas as telas: ícones Phosphor no catálogo `IconesApp` (C-86), campo de data único
-  (C-87), lista em seções e subitens recuados (C-85).
+- Componentes padrão para todas as telas: ícones Phosphor no catálogo `IconesApp` (C-86), família de campos padrão
+  (C-87: texto, número, moeda, hora, duração, data, período e seleção; campo que abre algo é clicável inteiro), lista em seções e subitens recuados (C-85).
 - **Idiomas pt-BR e en-US (C-88):** o app ainda não está preparado; plano próprio, pode andar tela a tela no C-80.
 
 ### 0.2 Registro com foto e leitura OCR (pedido do dono, 2026-12-15 e 2026-12-19; C-82, C-83)

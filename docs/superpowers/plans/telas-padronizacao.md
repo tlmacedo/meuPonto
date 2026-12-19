@@ -21,7 +21,7 @@ passa de novo pelo roteiro, só no que divergir.
 | Componente | Regra | Estado |
 | --- | --- | --- |
 | Ícones | Catálogo `IconesApp`, conjunto **Phosphor** (escolhido em 2026-12-19); um ícone por conceito; 22dp em listas, 26dp em atalhos; cor por `acentoSecundario()` | Criado; aplicado em Configurações (C-86) |
-| Campo de data | **Um só componente** para todo campo com calendário: tocar em qualquer parte do campo abre o calendário; a mesma visualização e os mesmos recursos em todo o app | A criar (C-87); hoje há `OutlinedDatePicker` (8 usos) e ~17 telas com seletor próprio |
+| Campos (família) | **Um componente por tipo:** texto, número (só dígitos), moeda (digita só números; separadores e casas decimais conforme o idioma), hora, duração, data, período e seleção. Campo que abre algo é clicável em toda a área, inclusive o rótulo; o calendário é o mesmo em todo o app | A criar (C-87); hoje há `CleanOutlinedTextField`, `OutlinedDatePicker`, `TimePickerField`, `MascaraCampo` e ~48 campos montados direto nas telas |
 | Lista em seções | Um só cartão, seções recolhíveis, linhas finas, resumo na seção fechada | Feito em Configurações (#199) |
 | Subitens | Recuados sob o item pai (o ícone do subitem alinha com o texto do pai) | Feito em Configurações (#199, C-85) |
 | Textos | Em `strings.xml` (pt-BR e en-US), nunca escritos direto na tela | A criar (C-88) |
