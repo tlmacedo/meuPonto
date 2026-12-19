@@ -20,7 +20,7 @@ passa de novo pelo roteiro, só no que divergir.
 
 | Componente | Regra | Estado |
 | --- | --- | --- |
-| Ícones | Catálogo `IconesApp`, conjunto **Phosphor** (escolhido em 2026-12-19); um ícone por conceito; 22dp em listas, 26dp em atalhos; cor por `acentoSecundario()` | A criar (C-86) |
+| Ícones | Catálogo `IconesApp`, conjunto **Phosphor** (escolhido em 2026-12-19); um ícone por conceito; 22dp em listas, 26dp em atalhos; cor por `acentoSecundario()` | Criado; aplicado em Configurações (C-86) |
 | Campo de data | **Um só componente** para todo campo com calendário: tocar em qualquer parte do campo abre o calendário; a mesma visualização e os mesmos recursos em todo o app | A criar (C-87); hoje há `OutlinedDatePicker` (8 usos) e ~17 telas com seletor próprio |
 | Lista em seções | Um só cartão, seções recolhíveis, linhas finas, resumo na seção fechada | Feito em Configurações (#199) |
 | Subitens | Recuados sob o item pai (o ícone do subitem alinha com o texto do pai) | Feito em Configurações (#199, C-85) |

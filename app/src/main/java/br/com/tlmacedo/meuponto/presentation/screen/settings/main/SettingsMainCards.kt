@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +37,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Cartão do topo de Configurações (Proposta A): emprego ativo em cima e, abaixo, uma linha com
@@ -112,7 +110,7 @@ private fun EmpregoAtivoLinha(
                     )
                 } else {
                     ThemedIconTile(
-                        icon = Icons.Outlined.Business,
+                        icon = IconesApp.Empresa,
                         tint = acentoSecundario(),
                         size = 48.dp,
                         iconSize = 24.dp,
@@ -206,9 +204,10 @@ private fun BackupCelula(ultimoBackup: String, onClick: () -> Unit, modifier: Mo
 @Composable
 private fun Seta() {
     Icon(
-        imageVector = Icons.Outlined.ChevronRight,
+        imageVector = IconesApp.Avancar,
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.size(TAMANHO_SETA),
     )
 }
 

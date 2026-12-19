@@ -16,10 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Um item navegável de uma seção de Configurações (linha fina, sem cartão próprio). */
 internal data class ConfigItem(
@@ -124,9 +121,10 @@ private fun ConfigSecaoBloco(
             }
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
-                imageVector = if (expandida) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                imageVector = if (expandida) IconesApp.Recolher else IconesApp.Expandir,
                 contentDescription = if (expandida) "Recolher ${secao.titulo}" else "Expandir ${secao.titulo}",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(TAMANHO_SETA),
             )
         }
 
@@ -185,9 +183,10 @@ private fun ConfigItemLinha(item: ConfigItem, comIcone: Boolean, recuo: Dp) {
         }
         Spacer(modifier = Modifier.width(8.dp))
         Icon(
-            imageVector = Icons.Outlined.ChevronRight,
+            imageVector = IconesApp.Avancar,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+            modifier = Modifier.size(TAMANHO_SETA),
         )
     }
 }
@@ -204,3 +203,6 @@ private fun DivisorFino(modifier: Modifier = Modifier) {
 /** Ícone da seção (22dp) + espaço (14dp): o subitem começa onde começa o texto do título. */
 private val RECUO_SUBITEM = 36.dp
 private val RECUO_SUBITEM_SEM_ICONE = 16.dp
+
+/** Setas (abrir, expandir, recolher) um pouco menores que os ícones de conceito (padrão C-86). */
+internal val TAMANHO_SETA = 20.dp
