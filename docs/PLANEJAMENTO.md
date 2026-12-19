@@ -85,6 +85,18 @@ Passo 2 de 2. O passo 1, dividir `SettingsMainScreen.kt` sem mudar o visual, foi
 
 **Depois (C-80):** o mesmo processo em todas as telas, uma por PR, com atenção a Gerenciar Empregos → Empregos
 Ativos. Antes de cada mockup, inventariar os campos: cada um no grupo certo, nenhum repetido em mais de um lugar.
+Ampliado pelo dono em 2026-12-19: vale mudar menus e telas de lugar e remover o que não tem necessidade; prioridade a
+unificar a mesma função ou requisito que aparece em lugares diferentes. Primeiro passo: inventário de duplicidades
+do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono como pergunta antes de mexer.
+
+### 0.2 Registro com foto e leitura OCR (pedido do dono, 2026-12-15 e 2026-12-19; C-82, C-83)
+- **Modal da câmera (C-82):** hoje "Adicionar Comprovante" tem 3 botões (Escanear, Câmera, Galeria); ficar com 2,
+  **Câmera** e **Galeria**. Visual pelas skills de design, com mockup aprovado antes do código.
+- **OCR quase sempre certo (C-83):** medir a taxa de acerto atual com comprovantes reais (hora, data, NSR), melhorar
+  captura e extração e medir de novo; meta: acerto em quase 100% dos comprovantes legíveis. O horário/NSR lidos
+  levam o ✦ de "preenchido por leitura" (manter nas duas visões da lista). O `OcrService` já falhou em silêncio uma
+  vez: testar no aparelho, não só com leitor simulado.
+- Fluxo: brainstorming → spec → mockup → plano antes de qualquer código. Entra depois do visual de Configurações.
 
 ### 1. Férias
 - **Valor recebido por férias + leitura do PDF:** ler o PDF do recibo para sugerir ajustes (datas/valores) e registrar o
@@ -138,12 +150,6 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
 - Portar o QA de chamados (`claude/busy-mendel-5Tja6`) e o ZIP de chamados (`claude/ticket-zip-sync-protocol-ljbKb`):
   branches de maio, muito atrás, conflitam; o módulo de chamados do master seguiu outro caminho (backend + outbox).
   Decidir portar ou aposentar.
-- **Registro de ponto por leitura OCR do comprovante (pedido do dono em 2026-12-15):** melhorar as telas e a
-  implementação do registro por OCR. Deve oferecer **tirar a foto na hora (câmera)** e **carregar o comprovante da
-  galeria**; o horário/NSR lidos levam o ✦ (sparkle) de "preenchido por leitura" (já mostrado na Home; manter nas duas
-  visões da lista). Precisa de brainstorming → spec → mockup antes de qualquer código; o `OcrService` já falhou em
-  silêncio uma vez (testar no aparelho, não só com leitor simulado).
-
 ## Já feito (referência)
 
 - **Backup condicional e relatório de horas extras (set/2026):** backup só com alteração; relatório de horas extras.
