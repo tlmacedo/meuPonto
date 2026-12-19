@@ -34,10 +34,9 @@ screen/settings/empregos/EmpregoSettingsDetailScreen.kt:705
 screen/settings/empregos/GerenciarEmpregosScreen.kt:723
 screen/settings/empregos/cargos/CargosScreen.kt:733
 screen/settings/empregos/configuracoes/OpcoesRegistroScreen.kt:534
-screen/settings/empregos/editar/EditarEmpregoScreen.kt:721
+screen/settings/empregos/editar/EditarEmpregoScreen.kt:697
 screen/settings/feriados/editar/EditarFeriadoScreen.kt:993
 screen/settings/sobre/SobreScreen.kt:532
-screen/settings/versoes/EditarVersaoScreen.kt:718
 screen/settings/versoes/EditarVersaoViewModel.kt:822
 screen/settings/versoes/VersoesJornadaScreen.kt:681
 widget/MeuPontoWidget.kt:2404

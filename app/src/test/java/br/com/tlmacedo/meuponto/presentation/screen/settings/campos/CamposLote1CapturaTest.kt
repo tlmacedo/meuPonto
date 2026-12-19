@@ -140,6 +140,37 @@ class CamposLote1CapturaTest {
         )
     }
 
+    // ---- 6. Subitens no padrão (recuo, durações, switches, sliders neutros) ----------------------------------
+
+    @Test fun versao_jornada() = gravar("versao_jornada", 1f) {
+        EditarVersaoContent(versao(SecaoVersao.JORNADA_CARGA), onAction = {}, onNavigateBack = {}, snackbarHostState = remember { SnackbarHostState() })
+    }
+
+    @Test fun versao_jornada_fonte2x() = gravar("versao_jornada_fonte2x", 2f) {
+        EditarVersaoContent(versao(SecaoVersao.JORNADA_CARGA), onAction = {}, onNavigateBack = {}, snackbarHostState = remember { SnackbarHostState() })
+    }
+
+    @Test fun versao_fechamento() = gravar("versao_fechamento", 1f) {
+        EditarVersaoContent(versao(SecaoVersao.FECHAMENTO_SALDO), onAction = {}, onNavigateBack = {}, snackbarHostState = remember { SnackbarHostState() })
+    }
+
+    @Test fun versao_fechamento_fonte2x() = gravar("versao_fechamento_fonte2x", 2f) {
+        EditarVersaoContent(versao(SecaoVersao.FECHAMENTO_SALDO), onAction = {}, onNavigateBack = {}, snackbarHostState = remember { SnackbarHostState() })
+    }
+
+    private val empregoOpcoes = emprego.copy(
+        secaoExpandida = SecaoFormulario.OPCOES_DE_REGISTRO, habilitarNsr = true, habilitarLocalizacao = true,
+        localizacaoAutomatica = true, fotoHabilitada = true, raioGeofencing = 300,
+    )
+
+    @Test fun emprego_opcoes_registro() = gravar("emprego_opcoes_registro", 1f) {
+        EditarEmpregoContent(uiState = empregoOpcoes, onAction = {})
+    }
+
+    @Test fun emprego_opcoes_registro_fonte2x() = gravar("emprego_opcoes_registro_fonte2x", 2f) {
+        EditarEmpregoContent(uiState = empregoOpcoes, onAction = {})
+    }
+
     // ---- 5. Horários -------------------------------------------------------------------------------------
 
     @Test fun horarios_turno() = gravar("horarios_turno", 1f) {

@@ -25,6 +25,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -32,12 +34,22 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
+/** Início do título da seção: ícone de 22dp mais 12dp de espaço. */
+private val RECUO_DOS_SUBITENS = 34.dp
+
+/** Centro horizontal do ícone da seção, onde passa a linha guia dos subitens. */
+private val CENTRO_DO_ICONE = 11.dp
+
+/** Degrau extra de recuo para a opção que depende de outra (ex.: formato do NSR sob "Habilitar NSR"). */
+val RECUO_OPCAO_DEPENDENTE = 12.dp
+
 /**
  * Seção recolhível de formulário (padrão único do app; antes Editar Emprego e Editar Versão tinham cada uma a sua).
  *
  * Segue o DESIGN.md: ícone Phosphor ([IconesApp]) em `acentoSecundario()` (Pergaminho no Escuro 1), sem verde
  * decorativo (regra 60/30/10); seta neutra de 20dp; com a seção fechada mostra o [subtitulo] como resumo. O botão
- * de salvar da seção aparece só aberta e com mudanças ([mostrarSalvar]).
+ * de salvar da seção aparece só aberta e com mudanças ([mostrarSalvar]). O conteúdo aberto fica recuado até o
+ * início do título, com linha guia vertical fina; opção dependente de outra ganha mais [RECUO_OPCAO_DEPENDENTE].
  */
 @Composable
 fun SecaoFormulario(
@@ -98,9 +110,26 @@ fun SecaoFormulario(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
+                val corDaGuia = MaterialTheme.colorScheme.outlineVariant
                 Column {
                     Spacer(modifier = Modifier.height(16.dp))
-                    conteudo()
+                    // Subitens recuados até o início do título (ícone 22dp + 12dp), com uma linha guia fina de
+                    // 1dp à esquerda, na altura do centro do ícone. Desenhada por drawBehind (sem medidas
+                    // intrínsecas, que sliders e campos não suportam).
+                    Column(
+                        modifier = Modifier
+                            .padding(start = RECUO_DOS_SUBITENS)
+                            .drawBehind {
+                                val x = -(RECUO_DOS_SUBITENS - CENTRO_DO_ICONE).toPx()
+                                drawLine(
+                                    color = corDaGuia,
+                                    start = Offset(x, 0f),
+                                    end = Offset(x, size.height),
+                                    strokeWidth = 1.dp.toPx(),
+                                )
+                            },
+                        content = conteudo,
+                    )
                 }
             }
         }

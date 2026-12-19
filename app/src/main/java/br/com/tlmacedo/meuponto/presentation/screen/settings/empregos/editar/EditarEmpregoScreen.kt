@@ -4,6 +4,10 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
+import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
+import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
+import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -350,21 +354,14 @@ internal fun EditarEmpregoContent(
                     )
 
                     AnimatedVisibility(visible = uiState.habilitarNsr) {
-                        Column(modifier = Modifier.padding(start = 16.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(
-                                    selected = uiState.tipoNsr == TipoNsr.NUMERICO,
-                                    onClick = { onAction(EditarEmpregoAction.AlterarTipoNsr(TipoNsr.NUMERICO)) }
-                                )
-                                Text("Apenas Números")
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(
-                                    selected = uiState.tipoNsr == TipoNsr.ALFANUMERICO,
-                                    onClick = { onAction(EditarEmpregoAction.AlterarTipoNsr(TipoNsr.ALFANUMERICO)) }
-                                )
-                                Text("Alfanumérico (Letras e Números)")
-                            }
+                        // Formato do NSR depende de "Habilitar NSR": um degrau a mais de recuo.
+                        Column(modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)) {
+                            SeletorNeutro(
+                                opcoes = listOf(TipoNsr.NUMERICO, TipoNsr.ALFANUMERICO),
+                                selecionada = uiState.tipoNsr,
+                                rotuloDaOpcao = { if (it == TipoNsr.NUMERICO) "Só números" else "Letras e números" },
+                                onSelecionar = { onAction(EditarEmpregoAction.AlterarTipoNsr(it)) }
+                            )
                         }
                     }
 
@@ -384,7 +381,10 @@ internal fun EditarEmpregoContent(
                     )
 
                     AnimatedVisibility(visible = uiState.habilitarLocalizacao) {
-                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)
+                        ) {
                             SwitchOption(
                                 title = "Localização Automática",
                                 description = "Registrar sem intervenção manual quando estiver no local",
@@ -433,22 +433,14 @@ internal fun EditarEmpregoContent(
                             }
 
                             Column {
-                                Text(
-                                    text = "Raio de Geofencing: ${uiState.raioGeofencing}m",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                UnitStepperSlider(
-                                    value = uiState.raioGeofencing.toFloat(),
-                                    onValueChange = {
-                                        onAction(
-                                            EditarEmpregoAction.AlterarRaioGeofencing(
-                                                it.toInt()
-                                            )
-                                        )
-                                    },
-                                    valueRange = 50f..1000f,
+                                SliderComLabel(
+                                    label = "Raio do local",
+                                    valor = uiState.raioGeofencing,
+                                    range = 50f..1000f,
                                     steps = 18,
-                                    unitStep = 50f
+                                    unitStep = 50f,
+                                    onValorChange = { onAction(EditarEmpregoAction.AlterarRaioGeofencing(it.toInt())) },
+                                    formatar = { "$it m" }
                                 )
                                 Text(
                                     text = "Define a área de alcance para o registro automático ou lembretes.",
@@ -469,7 +461,7 @@ internal fun EditarEmpregoContent(
                     )
 
                     AnimatedVisibility(visible = uiState.fotoHabilitada) {
-                        Column(modifier = Modifier.padding(start = 16.dp)) {
+                        Column(modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)) {
                             SwitchOption(
                                 title = "Foto Obrigatória",
                                 description = "Impedir registro sem foto",
@@ -657,30 +649,14 @@ internal fun EditarEmpregoContent(
 }
 
 
+/** Linha de switch das opções de registro: título, descrição e switch padrão (texto nunca passa por baixo). */
 @Composable
 private fun SwitchOption(
     title: String,
     description: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
+) = LinhaSwitch(titulo = title, subtitulo = description, checked = checked, onCheckedChange = onCheckedChange)
 
 //@Preview(showBackground = true)
 @Composable

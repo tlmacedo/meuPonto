@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
+import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -230,446 +231,58 @@ private fun EditarVersaoForm(
             )
         }
 
-        // 2. Jornada e Carga Horária
+        SecaoJornadaCarga(uiState, onAction)
+
+        SecaoFechamentoSaldo(uiState, onAction)
+
+        SecaoBancoHoras(uiState, onAction)
+
+        // 5. Validação e Inconsistências
         SecaoFormulario(
-            titulo = "Jornada e Carga Horária",
-            icone = IconesApp.Jornada,
-            subtitulo = montarResumoJornadaCargaHoraria(
-                cargaHorariaDiariaFormatada = uiState.cargaHorariaDiariaFormatada,
-                acrescimoMinutosDiasPontes = uiState.acrescimoMinutosDiasPontes,
-                acrescimoMinutosDiasPontesFormatado = uiState.acrescimoMinutosDiasPontesFormatado,
-                intervaloAlmocoFormatado = uiState.intervaloAlmocoFormatado
-            ),
-            expandida = uiState.secaoExpandida == SecaoVersao.JORNADA_CARGA,
-            onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.JORNADA_CARGA)) },
-            mostrarSalvar = uiState.temMudancasJornada,
-            onSalvar = { onAction(EditarVersaoAction.SalvarJornada) },
+            titulo = "Validação e Regras",
+            icone = IconesApp.Regras,
+            subtitulo = if (uiState.exigeJustificativaInconsistencia) "Rigorosa" else "Flexível",
+            expandida = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
+            onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
+            mostrarSalvar = uiState.temMudancasValidacao,
+            onSalvar = { onAction(EditarVersaoAction.SalvarValidacao) },
             salvando = uiState.isSaving
         ) {
-            SliderComLabel(
-                label = "Carga Horária Diária (tempo de trab.)",
-                valor = uiState.cargaHorariaDiariaMinutos,
-                range = 15f..720f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarCargaHorariaDiaria(it.toInt())) },
-                formatar = { uiState.cargaHorariaDiariaFormatada }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SliderComLabel(
-                label = "Acréscimo Diário (Dias Ponte)",
-                valor = uiState.acrescimoMinutosDiasPontes,
-                range = 0f..60f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarAcrescimoDiasPontes(it.toInt())) },
-                formatar = { uiState.acrescimoMinutosDiasPontesFormatado }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SliderComLabel(
-                label = "Jornada Máxima Diária",
-                valor = uiState.jornadaMaximaDiariaMinutos,
-                range = 15f..720f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarJornadaMaxima(it.toInt())) },
-                formatar = { uiState.jornadaMaximaFormatada }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            SwitchListItem(
-                text = "Excedente não contabiliza no banco de horas, deve ser pago no contra-cheque",
-                checked = uiState.excedenteJornadaNaoContabilizaBanco,
+            LinhaSwitch(
+                titulo = "Exigir justificativa em inconsistências",
+                checked = uiState.exigeJustificativaInconsistencia,
                 onCheckedChange = {
                     onAction(
-                        EditarVersaoAction.AlterarExcedenteJornadaNaoContabilizaBanco(
+                        EditarVersaoAction.AlterarExigeJustificativaInconsistencia(
                             it
                         )
                     )
                 }
             )
+        }
 
-            Spacer(modifier = Modifier.height(16.dp))
+        SecaoHorasExtrasNoturno(uiState, onAction)
+        Spacer(modifier = Modifier.height(16.dp))
 
-            SliderComLabel(
-                label = "Intervalo Mínimo Almoço",
-                valor = uiState.intervaloMinimoAlmocoMinutos,
-                range = 15f..120f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarIntervaloAlmoco(it.toInt())) },
-                formatar = { uiState.intervaloAlmocoFormatado }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SliderComLabel(
-                label = "Intervalo Mínimo de Descanso",
-                valor = uiState.intervaloMinimoDescansoMinutos,
-                range = 0f..30f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarIntervaloDescanso(it.toInt())) },
-                formatar = { uiState.intervaloDescansoFormatado }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SliderComLabel(
-                label = "Tolerância de Retorno do Almoço",
-                valor = uiState.toleranciaRetornoIntervaloMinutos,
-                range = 0f..40f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarToleranciaRetornoIntervalo(it.toInt())) },
-                formatar = { uiState.toleranciaRetornoIntervaloFormatada }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            SwitchListItem(
-                text = "Tolerância aplicada no primeiro intervalo que for aplicável",
-                checked = uiState.toleranciaAplicadaPrimeiroIntervalo,
-                onCheckedChange = {
-                    onAction(
-                        EditarVersaoAction.AlterarToleranciaAplicadaPrimeiroIntervalo(
-                            it
-                        )
-                    )
-                }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SliderComLabel(
-                label = "Interjornada Mínima (tempo da Saída até Entrada)",
-                valor = uiState.intervaloMinimoInterjornadaMinutos,
-                range = 0f..720f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarIntervaloInterjornada(it.toInt())) },
-                formatar = { uiState.intervaloInterjornadaFormatado }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SliderComLabel(
-                label = "Turno Máximo (Entrada e Saída)",
-                valor = uiState.turnoMaximoMinutos,
-                range = 0f..uiState.cargaHorariaDiariaMinutos.toFloat(),
-                onValorChange = { onAction(EditarVersaoAction.AlterarTurnoMaximo(it.toInt())) },
-                formatar = { uiState.turnoMaximoFormatado }
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Card(
-                shape = MaterialTheme.shapes.medium,
-                // Neutro com borda: o acento nunca é fundo de cartão (regra 60/30/10)
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        if (uiState.isNovaVersao) {
+            Button(
+                onClick = { onAction(EditarVersaoAction.Salvar) },
+                enabled = uiState.podeSalvar,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            "Escala e Horários Padrão",
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
-                    supportingContent = { Text("Configure os horários para cada dia da semana") },
-                    leadingContent = { Icon(IconesApp.Jornada, contentDescription = null, tint = acentoSecundario()) },
-                    trailingContent = {
-                        Icon(
-                            IconesApp.Avancar,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
-                    modifier = Modifier.clickable(role = Role.Button) { onAction(EditarVersaoAction.ConfigurarHorarios) }
-                )
-            }
-        }
-
-        // 3. Fechamento e Saldo
-        SecaoFormulario(
-            titulo = "Fechamento e Saldo",
-            icone = IconesApp.EventosSaldo,
-            subtitulo = "RH: Dia ${uiState.diaInicioFechamentoRH} | ${uiState.primeiroDiaSemana.descricaoCurta}",
-            expandida = uiState.secaoExpandida == SecaoVersao.FECHAMENTO_SALDO,
-            onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.FECHAMENTO_SALDO)) },
-            mostrarSalvar = uiState.temMudancasFechamento,
-            onSalvar = { onAction(EditarVersaoAction.SalvarFechamento) },
-            salvando = uiState.isSaving
-        ) {
-
-            SliderComLabel(
-                label = "Dia de Início do Mês RH",
-                valor = uiState.diaInicioFechamentoRH,
-                range = 1f..30f,
-                onValorChange = { onAction(EditarVersaoAction.AlterarDiaInicioFechamentoRH(it.toInt())) },
-                formatar = { "Dia ${uiState.diaInicioFechamentoRH}" },
-                steps = 28
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text("Primeiro Dia da Semana", style = MaterialTheme.typography.bodyMedium)
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                /*
-                 * Os sete dias da semana não cabem de forma confiável em uma única Row
-                 * em telas estreitas. FlowRow mantém todos os chips visíveis,
-                 * quebrando linha quando necessário sem esconder Sex/Sáb.
-                 */
-                DiaSemana.entries.forEach { dia ->
-                    FilterChip(
-                        selected = uiState.primeiroDiaSemana == dia,
-                        onClick = { onAction(EditarVersaoAction.AlterarPrimeiroDiaSemana(dia)) },
-                        label = { Text(dia.descricaoCurta) }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            SwitchListItem(
-                text = "Zerar saldo no fechamento RH",
-                checked = uiState.zerarSaldoPeriodoRH,
-                onCheckedChange = { onAction(EditarVersaoAction.AlterarZerarSaldoPeriodoRH(it)) }
-            )
-
-            SwitchListItem(
-                text = "Ocultar saldo total na home",
-                checked = uiState.ocultarSaldoTotal,
-                onCheckedChange = { onAction(EditarVersaoAction.AlterarOcultarSaldoTotal(it)) }
-            )
-        }
-
-        // 4. Banco de Horas
-        SecaoFormulario(
-            titulo = "Banco de Horas",
-            icone = IconesApp.BancoHoras,
-            subtitulo = if (uiState.bancoHorasHabilitado) "Ativo" else "Desativado",
-            expandida = uiState.secaoExpandida == SecaoVersao.BANCO_HORAS,
-            onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.BANCO_HORAS)) },
-            mostrarSalvar = uiState.temMudancasBancoHoras,
-            onSalvar = { onAction(EditarVersaoAction.SalvarBancoHoras) },
-            salvando = uiState.isSaving
-        ) {
-            SwitchListItem(
-                text = "Habilitar Banco de Horas",
-                checked = uiState.bancoHorasHabilitado,
-                onCheckedChange = { onAction(EditarVersaoAction.AlterarBancoHorasHabilitado(it)) }
-            )
-
-            AnimatedVisibility(visible = uiState.bancoHorasHabilitado) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    CicloBancoSlider(
-                        valorProgresso = uiState.progressoCicloBanco,
-                        onProgressoChange = {
-                            onAction(
-                                EditarVersaoAction.AlterarProgressoCicloBanco(
-                                    it
-                                )
-                            )
-                        },
-                        labelCiclo = uiState.labelCicloBanco
-                    )
-
-                    // Opcional: sem data o ciclo atual fica "não definido"; "Limpar" volta a esse estado.
-                    CampoData(
-                        data = uiState.dataInicioCicloBancoAtual,
-                        onDataChange = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it)) },
-                        rotulo = "Data Início Ciclo Atual",
-                        onLimpar = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(null)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    SwitchListItem(
-                        text = "Sugestão de ajuste automático",
-                        checked = uiState.habilitarSugestaoAjuste,
-                        onCheckedChange = {
-                            onAction(
-                                EditarVersaoAction.AlterarHabilitarSugestaoAjuste(
-                                    it
-                                )
-                            )
-                        }
-                    )
-
-                    androidx.compose.material3.HorizontalDivider()
-
-                    // Saldo Inicial
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "🏁 Saldo Inicial (opcional)",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Text(
-                            text = "Informe o saldo que você já possuía antes de começar a usar o app. Isso garante que o banco de horas reflita seu histórico real.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        // Toggle Crédito / Débito
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = uiState.saldoInicialIsCredito,
-                                onClick = {
-                                    onAction(
-                                        EditarVersaoAction.AlterarSaldoInicialIsCredito(true)
-                                    )
-                                },
-                                label = { Text("Crédito (+)") }
-                            )
-                            FilterChip(
-                                selected = !uiState.saldoInicialIsCredito,
-                                onClick = {
-                                    onAction(
-                                        EditarVersaoAction.AlterarSaldoInicialIsCredito(false)
-                                    )
-                                },
-                                label = { Text("Débito (-)") }
-                            )
-                        }
-                        // O estado guarda horas e minutos separados; o campo trabalha com o total em minutos (limite
-                        // de 999 horas, o mesmo do seletor antigo). A conversão fica aqui, na borda.
-                        CampoDuracao(
-                            minutos = uiState.saldoInicialHoras * 60L + uiState.saldoInicialMinutos,
-                            onMinutosChange = { total ->
-                                onAction(EditarVersaoAction.AlterarSaldoInicialHoras((total / 60).toInt()))
-                                onAction(EditarVersaoAction.AlterarSaldoInicialMinutos((total % 60).toInt()))
-                            },
-                            rotulo = "Horas e minutos",
-                            maxHoras = 999,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Text(
-                            text = "Saldo:${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
-                            style = MaterialTheme.typography.bodySmall,
-                            // saldo positivo/negativo usa o token semântico de saldo, nunca o primário
-                            color = saldoColor(
-                                (uiState.saldoInicialHoras * 60 + uiState.saldoInicialMinutos) *
-                                    if (uiState.saldoInicialIsCredito) 1 else -1
-                            ),
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                if (uiState.isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    Text(if (uiState.isNovaVersao) "Criar Versão" else "Salvar Alterações")
                 }
             }
         }
-    }
 
-    // 5. Validação e Inconsistências
-    SecaoFormulario(
-        titulo = "Validação e Regras",
-        icone = IconesApp.Regras,
-        subtitulo = if (uiState.exigeJustificativaInconsistencia) "Rigorosa" else "Flexível",
-        expandida = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
-        onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
-        mostrarSalvar = uiState.temMudancasValidacao,
-        onSalvar = { onAction(EditarVersaoAction.SalvarValidacao) },
-        salvando = uiState.isSaving
-    ) {
-        SwitchListItem(
-            text = "Exigir justificativa em inconsistências",
-            checked = uiState.exigeJustificativaInconsistencia,
-            onCheckedChange = {
-                onAction(
-                    EditarVersaoAction.AlterarExigeJustificativaInconsistencia(
-                        it
-                    )
-                )
-            }
-        )
-    }
-
-    SecaoHorasExtrasNoturno(uiState, onAction)
-    Spacer(modifier = Modifier.height(16.dp))
-
-    if (uiState.isNovaVersao) {
-        Button(
-            onClick = { onAction(EditarVersaoAction.Salvar) },
-            enabled = uiState.podeSalvar,
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            if (uiState.isSaving) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-            } else {
-                Text(if (uiState.isNovaVersao) "Criar Versão" else "Salvar Alterações")
-            }
-        }
-    }
-
-    Spacer(modifier = Modifier.height(32.dp))
-}
-
-@Composable
-private fun TimeSelectionRow(
-    label: String,
-    minutos: Int,
-    onValueChange: (Int) -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text(
-                text = "${minutos / 60}h ${minutos % 60}min",
-                style = MaterialTheme.typography.bodySmall,
-                color = acentoSecundario()
-            )
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            NumberPicker(
-                value = minutos / 60,
-                onValueChange = { onValueChange(it * 60 + (minutos % 60)) },
-                range = 0..23,
-                suffix = "h"
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            NumberPicker(
-                value = minutos % 60,
-                onValueChange = { onValueChange((minutos / 60) * 60 + it) },
-                range = 0..59,
-                suffix = "m"
-            )
-        }
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
 
-
-@Composable
-private fun SwitchListItem(
-    text: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Checkbox) { onCheckedChange(!checked) }
-            .padding(vertical = 4.dp)
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.weight(1f)
-        )
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
 
 //@Preview(showBackground = true)
 @Composable
