@@ -7,6 +7,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -72,5 +75,34 @@ class CamposInteracaoTest {
         composeRule.onNode(hasSetTextAction()).performTextInput("a1b2c3")
         composeRule.waitForIdle()
         assertEquals("123", valor)
+    }
+
+    @Test
+    fun botaoLimparDoCampoTextoTemNoProprioDeAcessibilidade() {
+        // O nó mesclado do campo não pode engolir o "Limpar": o TalkBack precisa focar e acionar o botão sozinho.
+        var valor by mutableStateOf("Analista")
+        composeRule.setContent {
+            MeuPontoTheme(temaForcado = "dark") {
+                CampoTexto(valor = valor, onValorChange = { valor = it }, rotulo = "Cargo")
+            }
+        }
+        composeRule.onNodeWithContentDescription("Limpar").assertHasClickAction().performClick()
+        composeRule.waitForIdle()
+        assertEquals("", valor)
+    }
+
+    @Test
+    fun atalhoForaDoLimiteFicaDesabilitado() {
+        // Com máximo = ontem, "Hoje" não pode ser escolhido pelo atalho (a grade já desabilita o dia).
+        composeRule.setContent {
+            MeuPontoTheme(temaForcado = "dark") {
+                CampoData(
+                    data = LocalDate.now().minusDays(1), onDataChange = {}, rotulo = "Data",
+                    maximo = LocalDate.now().minusDays(1), locale = Locale.forLanguageTag("pt-BR"),
+                )
+            }
+        }
+        composeRule.onNodeWithText("Data", substring = true).performClick()
+        composeRule.onNodeWithText("Hoje").assertIsNotEnabled()
     }
 }

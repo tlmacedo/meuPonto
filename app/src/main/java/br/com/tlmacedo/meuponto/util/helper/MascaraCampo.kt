@@ -68,6 +68,10 @@ object MascaraCampo {
         return if (novo.none(Char::isDigit) || (apagando && valor == 0)) null else valor
     }
 
-    fun formatarPercentual(basisPoints: Int): String =
-        DecimalFormat("#,##0.00", simbolos).format(BigDecimal.valueOf(basisPoints.toLong()).movePointLeft(2))
+    fun formatarPercentual(basisPoints: Int): String = formatarPercentual(basisPoints, PT_BR)
+
+    /** Percentual no idioma pedido: pt-BR `15,50`, en-US `15.50` (sem o "%", que o campo mostra ao lado). */
+    fun formatarPercentual(basisPoints: Int, locale: Locale): String =
+        DecimalFormat("#,##0.00", if (ehEnUs(locale)) simbolosEnUs else simbolos)
+            .format(BigDecimal.valueOf(basisPoints.toLong()).movePointLeft(2))
 }

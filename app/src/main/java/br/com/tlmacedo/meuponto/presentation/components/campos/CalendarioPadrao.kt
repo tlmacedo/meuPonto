@@ -180,6 +180,10 @@ internal fun CalendarioConteudo(
                 }
             }
 
+            // Atalho só fica ativo se a(s) data(s) dele estiverem dentro de [minimo, maximo] (mesma regra da grade).
+            fun permitido(d: LocalDate) = (minimo == null || !d.isBefore(minimo)) && (maximo == null || !d.isAfter(maximo))
+            fun permitido(p: SelecaoPeriodo) = listOfNotNull(p.inicio, p.fim).all(::permitido)
+
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -188,18 +192,18 @@ internal fun CalendarioConteudo(
                     val esteMes = SelecaoPeriodo(YearMonth.from(hoje).atDay(1), YearMonth.from(hoje).atEndOfMonth())
                     val passado = YearMonth.from(hoje).minusMonths(1)
                     val mesPassado = SelecaoPeriodo(passado.atDay(1), passado.atEndOfMonth())
-                    AtalhoChip(textos.esteMes, selecao == esteMes) { escolher(esteMes) }
-                    AtalhoChip(textos.mesPassado, selecao == mesPassado) { escolher(mesPassado) }
+                    AtalhoChip(textos.esteMes, selecao == esteMes, permitido(esteMes)) { escolher(esteMes) }
+                    AtalhoChip(textos.mesPassado, selecao == mesPassado, permitido(mesPassado)) { escolher(mesPassado) }
                     cicloDoBanco?.let { ciclo ->
                         val sel = SelecaoPeriodo(ciclo.start, ciclo.endInclusive)
-                        AtalhoChip(textos.cicloDoBanco, selecao == sel) { escolher(sel) }
+                        AtalhoChip(textos.cicloDoBanco, selecao == sel, permitido(sel)) { escolher(sel) }
                     }
                 } else {
-                    AtalhoChip(textos.hoje, selecao.inicio == hoje) { escolher(SelecaoPeriodo(hoje)) }
-                    AtalhoChip(textos.ontem, selecao.inicio == hoje.minusDays(1)) {
+                    AtalhoChip(textos.hoje, selecao.inicio == hoje, permitido(hoje)) { escolher(SelecaoPeriodo(hoje)) }
+                    AtalhoChip(textos.ontem, selecao.inicio == hoje.minusDays(1), permitido(hoje.minusDays(1))) {
                         escolher(SelecaoPeriodo(hoje.minusDays(1)))
                     }
-                    AtalhoChip(textos.inicioDoMes, selecao.inicio == hoje.withDayOfMonth(1)) {
+                    AtalhoChip(textos.inicioDoMes, selecao.inicio == hoje.withDayOfMonth(1), permitido(hoje.withDayOfMonth(1))) {
                         escolher(SelecaoPeriodo(hoje.withDayOfMonth(1)))
                     }
                 }
@@ -250,8 +254,8 @@ internal fun CalendarioConteudo(
 }
 
 @Composable
-private fun AtalhoChip(rotulo: String, selecionado: Boolean, onClick: () -> Unit) {
-    FilterChip(selected = selecionado, onClick = onClick, label = { Text(rotulo, maxLines = 1) })
+private fun AtalhoChip(rotulo: String, selecionado: Boolean, habilitado: Boolean, onClick: () -> Unit) {
+    FilterChip(selected = selecionado, onClick = onClick, enabled = habilitado, label = { Text(rotulo, maxLines = 1) })
 }
 
 /** Linha "Início / Fim / N dias" do modo período. */

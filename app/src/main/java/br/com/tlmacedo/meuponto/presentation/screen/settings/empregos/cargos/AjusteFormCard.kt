@@ -17,7 +17,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoPercentual
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
+import br.com.tlmacedo.meuponto.presentation.components.campos.localeDosCampos
 import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.layout.Arrangement
@@ -151,7 +151,7 @@ internal fun AjusteFormCard(
             if (ajuste.tipo.alteraSalario) {
                 Text(
                     text = "Salário vigente antes: " +
-                        MascaraCampo.formatarMoeda(CalculosSalariais.centavosDe(ajuste.baseVigente)),
+                        MascaraCampo.formatarMoeda(CalculosSalariais.centavosDe(ajuste.baseVigente), localeDosCampos()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

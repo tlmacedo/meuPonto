@@ -208,8 +208,9 @@ fun CampoPercentual(
     erro: String? = null,
     habilitado: Boolean = true,
     imeAction: ImeAction = ImeAction.Next,
+    locale: Locale = localeDosCampos(),
 ) {
-    val texto = percentual?.let { MascaraCampo.formatarPercentual((it * 100).roundToInt()) }.orEmpty()
+    val texto = percentual?.let { MascaraCampo.formatarPercentual((it * 100).roundToInt(), locale) }.orEmpty()
     var focado by remember { mutableStateOf(false) }
     MolduraCampo(
         rotulo = rotulo,
@@ -235,7 +236,7 @@ fun CampoPercentual(
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focado = it.isFocused },
-            decorationBox = { campo -> DecoracaoDoValor(texto.isEmpty(), "0,00", TextAlign.End, campo) },
+            decorationBox = { campo -> DecoracaoDoValor(texto.isEmpty(), MascaraCampo.formatarPercentual(0, locale), TextAlign.End, campo) },
         )
     }
 }

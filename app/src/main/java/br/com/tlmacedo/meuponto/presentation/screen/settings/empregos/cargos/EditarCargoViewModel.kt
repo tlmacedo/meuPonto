@@ -57,41 +57,16 @@ class EditarCargoViewModel @Inject constructor(
         carregarDados()
     }
 
+    // Os calendários abrem e fecham dentro de cada CampoData (C-87); por isso não há ações de "abrir picker" aqui.
     fun onAction(action: EditarCargoAction) {
         when (action) {
             is EditarCargoAction.AlterarFuncao -> alterarFuncao(action.valor)
             is EditarCargoAction.AlterarSalarioInicial -> alterarSalarioInicial(action.centavos)
-            is EditarCargoAction.AbrirDataInicioPicker -> _uiState.update {
-                it.copy(
-                    showDataInicioPicker = true
-                )
-            }
-
-            is EditarCargoAction.FecharDataInicioPicker -> _uiState.update {
-                it.copy(
-                    showDataInicioPicker = false
-                )
-            }
-
             is EditarCargoAction.AlterarDataInicio -> alterarDataInicio(action.data)
-            is EditarCargoAction.AbrirDataFimPicker -> _uiState.update { it.copy(showDataFimPicker = true) }
-            is EditarCargoAction.FecharDataFimPicker -> _uiState.update { it.copy(showDataFimPicker = false) }
             is EditarCargoAction.AlterarDataFim -> alterarDataFim(action.data)
             is EditarCargoAction.ToggleCargoAtual -> toggleCargoAtual(action.isAtual)
             is EditarCargoAction.AdicionarAjuste -> adicionarAjuste(action.tipo)
             is EditarCargoAction.RemoverAjuste -> removerAjuste(action.index)
-            is EditarCargoAction.AbrirAjusteDatePicker -> _uiState.update {
-                it.copy(
-                    ajustePickerIndex = action.index
-                )
-            }
-
-            is EditarCargoAction.FecharAjusteDatePicker -> _uiState.update {
-                it.copy(
-                    ajustePickerIndex = null
-                )
-            }
-
             is EditarCargoAction.AlterarDataAjuste -> alterarDataAjuste(action.index, action.data)
             is EditarCargoAction.AlterarTipoAjuste -> alterarTipoAjuste(action.index, action.tipo)
             is EditarCargoAction.AlterarPercentualAjuste -> alterarPercentualAjuste(
@@ -182,7 +157,6 @@ class EditarCargoViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 dataInicio = data,
-                showDataInicioPicker = false,
                 dataInicioErro = null
             )
         }
@@ -190,12 +164,7 @@ class EditarCargoViewModel @Inject constructor(
     }
 
     private fun alterarDataFim(data: LocalDate?) {
-        _uiState.update {
-            it.copy(
-                dataFim = data,
-                showDataFimPicker = false
-            )
-        }
+        _uiState.update { it.copy(dataFim = data) }
     }
 
     private fun toggleCargoAtual(isAtual: Boolean) {
@@ -244,7 +213,7 @@ class EditarCargoViewModel @Inject constructor(
             val ajustes = state.ajustes.toMutableList()
             ajustes[index] = ajustes[index].copy(dataAjuste = data)
             // Com a nova data a base muda; o valor fica e o percentual é recalculado.
-            val comBase = state.copy(ajustes = ajustes, ajustePickerIndex = null).recalculado()
+            val comBase = state.copy(ajustes = ajustes).recalculado()
             val item = comBase.ajustes[index]
             val centavos = item.valorCentavos
             val ajustado = if (item.tipo.alteraSalario && centavos != null) {
@@ -466,9 +435,6 @@ data class EditarCargoUiState(
     val dataFim: LocalDate? = null,
     val isCargoAtual: Boolean = true,
     val ajustes: List<AjusteFormItem> = emptyList(),
-    val ajustePickerIndex: Int? = null,
-    val showDataInicioPicker: Boolean = false,
-    val showDataFimPicker: Boolean = false,
     val formularioValido: Boolean = false
 ) {
     val totalDivergencias: Int get() = ajustes.count { it.divergencia != null }
@@ -481,17 +447,11 @@ data class EditarCargoUiState(
 sealed interface EditarCargoAction {
     data class AlterarFuncao(val valor: String) : EditarCargoAction
     data class AlterarSalarioInicial(val centavos: Long?) : EditarCargoAction
-    data object AbrirDataInicioPicker : EditarCargoAction
-    data object FecharDataInicioPicker : EditarCargoAction
     data class AlterarDataInicio(val data: LocalDate) : EditarCargoAction
-    data object AbrirDataFimPicker : EditarCargoAction
-    data object FecharDataFimPicker : EditarCargoAction
     data class AlterarDataFim(val data: LocalDate?) : EditarCargoAction
     data class ToggleCargoAtual(val isAtual: Boolean) : EditarCargoAction
     data class AdicionarAjuste(val tipo: TipoAjusteSalarial) : EditarCargoAction
     data class RemoverAjuste(val index: Int) : EditarCargoAction
-    data class AbrirAjusteDatePicker(val index: Int) : EditarCargoAction
-    data object FecharAjusteDatePicker : EditarCargoAction
     data class AlterarDataAjuste(val index: Int, val data: LocalDate) : EditarCargoAction
     data class AlterarTipoAjuste(val index: Int, val tipo: TipoAjusteSalarial) : EditarCargoAction
     data class AlterarPercentualAjuste(val index: Int, val percentual: Double?) : EditarCargoAction

@@ -56,6 +56,13 @@ class FormatoCamposTest {
     }
 
     @Test
+    fun `percentual segue o idioma`() {
+        assertEquals("15,50", MascaraCampo.formatarPercentual(1550, Locale.forLanguageTag("pt-BR")))
+        assertEquals("15.50", MascaraCampo.formatarPercentual(1550, Locale.forLanguageTag("en-US")))
+        assertEquals("15,50", MascaraCampo.formatarPercentual(1550))
+    }
+
+    @Test
     fun `idioma sem suporte usa pt-BR e a funcao antiga continua igual`() {
         assertEquals("R$ 1,50", MascaraCampo.formatarMoeda(150, Locale.FRANCE))
         assertEquals("R$ 1,50", MascaraCampo.formatarMoeda(150))

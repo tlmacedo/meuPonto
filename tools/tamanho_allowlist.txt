@@ -33,7 +33,6 @@ screen/settings/design/NotificacoesScreen.kt:920
 screen/settings/empregos/EmpregoSettingsDetailScreen.kt:705
 screen/settings/empregos/GerenciarEmpregosScreen.kt:723
 screen/settings/empregos/cargos/CargosScreen.kt:733
-screen/settings/empregos/cargos/EditarCargoViewModel.kt:511
 screen/settings/empregos/ciclos/IniciosCicloBancoScreen.kt:620
 screen/settings/empregos/configuracoes/OpcoesRegistroScreen.kt:534
 screen/settings/empregos/editar/EditarEmpregoScreen.kt:896

@@ -41,10 +41,10 @@ internal fun FormularioDeExemplo(locale: Locale) {
             rotulo = if (en) "Monthly salary" else "Salário mensal",
             ajuda = if (en) "Type only digits: 4 2 5 0 0 0" else "Digite só os números: 4 2 5 0 0 0",
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CampoHora(LocalTime.of(8, 0), {}, if (en) "Clock in" else "Entrada", Modifier.weight(1f), locale = locale)
-            CampoDuracao(492, {}, if (en) "Workday" else "Jornada", Modifier.weight(1f))
-        }
+        ParOuPilha(
+            { m -> CampoHora(LocalTime.of(8, 0), {}, if (en) "Clock in" else "Entrada", m, locale = locale) },
+            { m -> CampoDuracao(492, {}, if (en) "Workday" else "Jornada", m) },
+        )
         CampoData(
             LocalDate.of(2026, 3, 1), {}, if (en) "Start date" else "Início do cargo", locale = locale,
         )
@@ -52,14 +52,35 @@ internal fun FormularioDeExemplo(locale: Locale) {
             LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31), { _, _ -> },
             if (en) "Period" else "Período", locale = locale,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CampoNumero("22", {}, if (en) "Workdays" else "Dias úteis", Modifier.weight(1f), ajuda = "Só números")
-            CampoSelecao<String>(
-                valorExibido = if (en) "Monthly" else "Mensalista", opcoes = emptyList(),
-                rotuloDaOpcao = { it }, onSelecionar = {}, rotulo = if (en) "Type" else "Tipo",
-                modifier = Modifier.weight(1f),
-            )
-        }
+        ParOuPilha(
+            { m -> CampoNumero("22", {}, if (en) "Workdays" else "Dias úteis", m, ajuda = "Só números") },
+            { m ->
+                CampoSelecao<String>(
+                    valorExibido = if (en) "Monthly" else "Mensalista", opcoes = emptyList(),
+                    rotuloDaOpcao = { it }, onSelecionar = {}, rotulo = if (en) "Type" else "Tipo",
+                    modifier = m,
+                )
+            },
+        )
         CampoNumero("000123", {}, "NSR", erro = if (en) null else "Informe um NSR válido")
+    }
+}
+
+/** Dois campos lado a lado; com fonte grande (≥ 1,3×) eles empilham, como as telas devem fazer. */
+@Composable
+private fun ParOuPilha(
+    primeiro: @Composable (Modifier) -> Unit,
+    segundo: @Composable (Modifier) -> Unit,
+) {
+    if (br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo.current.isLargeFont) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            primeiro(Modifier.fillMaxWidth())
+            segundo(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            primeiro(Modifier.weight(1f))
+            segundo(Modifier.weight(1f))
+        }
     }
 }
