@@ -407,6 +407,8 @@ internal fun AjusteFormCampos(
                 valor = uiState.formJustificativa,
                 onValorChange = { onAction(AjusteSaldoEmpregoAction.AlterarJustificativa(it)) },
                 rotulo = "Justificativa",
+                // Várias linhas, como o campo antigo (2 a 4): justificativas costumam ser frases.
+                maxLinhas = 4,
                 dica = "Mínimo 10 caracteres",
                 ajuda = "${uiState.formJustificativa.length}/500",
                 erro = uiState.formErro,

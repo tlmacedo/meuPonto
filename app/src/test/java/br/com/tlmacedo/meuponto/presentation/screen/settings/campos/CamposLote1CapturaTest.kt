@@ -84,7 +84,7 @@ class CamposLote1CapturaTest {
     private val ajuste = AjusteSaldoEmpregoUiState(
         isLoading = false, mostrarDialogNovo = true, formData = LocalDate.of(2026, 12, 18),
         formHoras = 2, formMinutos = 30, formTipo = TipoAjusteSaldo.MANUAL,
-        formJustificativa = "Ajuste combinado com o RH",
+        formJustificativa = "Ajuste combinado com o RH na reunião de fechamento do mês, conforme e-mail",
     )
 
     @Test fun ajuste_saldo() = gravar("ajuste_saldo", 1f) { AjusteFormCampos(ajuste, onAction = {}) }
@@ -143,10 +143,10 @@ class CamposLote1CapturaTest {
     // ---- 5. Horários -------------------------------------------------------------------------------------
 
     @Test fun horarios_turno() = gravar("horarios_turno", 1f) {
-        CamposEntradaSaida(LocalTime.of(8, 0), LocalTime.of(12, 0), {}, {})
+        CamposEntradaSaida(LocalTime.of(8, 0), LocalTime.of(12, 0), {}, {}, turno = 1)
     }
 
     @Test fun horarios_turno_fonte2x() = gravar("horarios_turno_fonte2x", 2f) {
-        CamposEntradaSaida(LocalTime.of(8, 0), null, {}, {})
+        CamposEntradaSaida(LocalTime.of(8, 0), null, {}, {}, turno = 1)
     }
 }

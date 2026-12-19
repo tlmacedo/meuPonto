@@ -228,6 +228,8 @@ internal fun NovoEventoSaldoCampos(
             valor = justificativa,
             onValorChange = onJustificativaChange,
             rotulo = "Justificativa (obrigatória)",
+            // Várias linhas, como o campo antigo: justificativas costumam ser frases.
+            maxLinhas = 4,
             modifier = Modifier.fillMaxWidth()
         )
     }

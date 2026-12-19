@@ -60,6 +60,7 @@ private fun DecoracaoDoValor(
 
 /**
  * Campo de texto livre. Mostra o botão de limpar quando há conteúdo. Valor à esquerda.
+ * [maxLinhas] > 1 deixa o texto quebrar linha (justificativas, nomes longos com fonte grande) em vez de cortar.
  */
 @Composable
 fun CampoTexto(
@@ -72,6 +73,7 @@ fun CampoTexto(
     erro: String? = null,
     habilitado: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+    maxLinhas: Int = 1,
 ) {
     var focado by remember { mutableStateOf(false) }
     MolduraCampo(
@@ -93,7 +95,8 @@ fun CampoTexto(
             value = valor,
             onValueChange = onValorChange,
             enabled = habilitado,
-            singleLine = true,
+            singleLine = maxLinhas == 1,
+            maxLines = maxLinhas,
             textStyle = estiloDoValor(TextAlign.Start),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
             keyboardOptions = keyboardOptions,

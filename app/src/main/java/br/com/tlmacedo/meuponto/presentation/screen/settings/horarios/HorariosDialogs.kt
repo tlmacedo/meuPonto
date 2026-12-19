@@ -175,6 +175,7 @@ fun EditarHorarioDialog(
                     // Entrada e Saída são CampoHora (C-87): o seletor de hora abre de dentro do campo, por isso o
                     // diálogo não guarda mais "ponto em edição". Ao confirmar, a carga do dia é recalculada.
                     CamposEntradaSaida(
+                        turno = entradaIndex / 2 + 1,
                         entrada = pontos.getOrNull(entradaIndex),
                         saida = pontos.getOrNull(saidaIndex),
                         onEntradaChange = { hora ->
@@ -253,7 +254,8 @@ fun EditarHorarioDialog(
 
 /**
  * Entrada e Saída de um turno. Lado a lado; com fonte grande ficam uma embaixo da outra para o valor não cortar.
- * Hora ainda vazia aparece como "--:--" e o seletor abre em 00:00.
+ * Hora ainda vazia aparece como "--:--" e o relógio abre em 08:00, como antes da troca; o título do relógio diz o
+ * turno ("Entrada — Turno 1").
  */
 @Composable
 internal fun CamposEntradaSaida(
@@ -261,17 +263,31 @@ internal fun CamposEntradaSaida(
     saida: LocalTime?,
     onEntradaChange: (LocalTime) -> Unit,
     onSaidaChange: (LocalTime) -> Unit,
+    turno: Int,
     modifier: Modifier = Modifier,
 ) {
+    val sugerida = LocalTime.of(8, 0)
     if (LocalAdaptiveInfo.current.isLargeFont) {
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CampoHora(hora = entrada, onHoraChange = onEntradaChange, rotulo = "Entrada", modifier = Modifier.fillMaxWidth())
-            CampoHora(hora = saida, onHoraChange = onSaidaChange, rotulo = "Saída", modifier = Modifier.fillMaxWidth())
+            CampoHora(
+                hora = entrada, onHoraChange = onEntradaChange, rotulo = "Entrada", modifier = Modifier.fillMaxWidth(),
+                horaSugerida = sugerida, tituloDoSeletor = "Entrada — Turno $turno",
+            )
+            CampoHora(
+                hora = saida, onHoraChange = onSaidaChange, rotulo = "Saída", modifier = Modifier.fillMaxWidth(),
+                horaSugerida = sugerida, tituloDoSeletor = "Saída — Turno $turno",
+            )
         }
     } else {
         Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CampoHora(hora = entrada, onHoraChange = onEntradaChange, rotulo = "Entrada", modifier = Modifier.weight(1f))
-            CampoHora(hora = saida, onHoraChange = onSaidaChange, rotulo = "Saída", modifier = Modifier.weight(1f))
+            CampoHora(
+                hora = entrada, onHoraChange = onEntradaChange, rotulo = "Entrada", modifier = Modifier.weight(1f),
+                horaSugerida = sugerida, tituloDoSeletor = "Entrada — Turno $turno",
+            )
+            CampoHora(
+                hora = saida, onHoraChange = onSaidaChange, rotulo = "Saída", modifier = Modifier.weight(1f),
+                horaSugerida = sugerida, tituloDoSeletor = "Saída — Turno $turno",
+            )
         }
     }
 }

@@ -39,7 +39,11 @@ private fun ValorDoCampo(texto: String?, dica: String, alinhamento: TextAlign) {
     )
 }
 
-/** Abre o seletor de hora existente; exibe `08:00` (pt-BR) ou `8:00 AM` (en-US). Campo clicável por inteiro. */
+/**
+ * Abre o seletor de hora existente; exibe `08:00` (pt-BR) ou `8:00 AM` (en-US). Campo clicável por inteiro.
+ * [horaSugerida]: onde o relógio abre quando o campo está vazio (padrão 00:00). [tituloDoSeletor]: título do relógio
+ * (padrão: o rótulo), para dar contexto, como "Entrada — Turno 1".
+ */
 @Composable
 fun CampoHora(
     hora: LocalTime?,
@@ -49,6 +53,8 @@ fun CampoHora(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    horaSugerida: LocalTime = LocalTime.MIDNIGHT,
+    tituloDoSeletor: String = rotulo,
     locale: Locale = localeDosCampos(),
 ) {
     var aberto by rememberSaveable { mutableStateOf(false) }
@@ -65,8 +71,8 @@ fun CampoHora(
 
     if (aberto) {
         TimePickerDialog(
-            titulo = rotulo,
-            horaInicial = hora ?: LocalTime.of(0, 0),
+            titulo = tituloDoSeletor,
+            horaInicial = hora ?: horaSugerida,
             onConfirm = {
                 onHoraChange(it)
                 aberto = false

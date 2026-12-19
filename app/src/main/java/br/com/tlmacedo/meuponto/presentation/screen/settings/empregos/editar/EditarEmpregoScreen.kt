@@ -286,6 +286,7 @@ internal fun EditarEmpregoContent(
                         valor = uiState.nome,
                         onValorChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
                         rotulo = "Nome da Empresa",
+                        maxLinhas = 2, // razão social longa: quebra em vez de cortar com fonte grande
                         dica = "Ex: Empresa ABC",
                         erro = uiState.nomeErro,
                         keyboardOptions = KeyboardOptions(
@@ -319,8 +320,7 @@ internal fun EditarEmpregoContent(
                         data = uiState.dataTerminoTrabalho,
                         onDataChange = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(it)) },
                         rotulo = "Data de Término",
-                        // O término é opcional (emprego em andamento): "Limpar" volta a vazio. Não pode ser
-                        // anterior ao início.
+                        // Opcional (emprego em andamento): "Limpar" volta a vazio; nunca antes do início.
                         minimo = uiState.dataInicioTrabalho,
                         onLimpar = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(null)) },
                         modifier = Modifier.fillMaxWidth()
