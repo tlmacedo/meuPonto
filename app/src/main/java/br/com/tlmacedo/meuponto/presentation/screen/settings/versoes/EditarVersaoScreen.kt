@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GppGood
@@ -47,14 +46,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,16 +67,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
-import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
-import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
-import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -132,65 +127,8 @@ fun EditarVersaoContent(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
-    if (uiState.showDataInicioPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataInicio.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                    onAction(EditarVersaoAction.AlterarDataInicio(it))
-                }
-            },
-            onDismiss = { onAction(EditarVersaoAction.MostrarDataInicioPicker(false)) },
-            confirmLabel = "OK"
-        )
-    }
-
-    if (uiState.showDataFimPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataFim?.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                    onAction(EditarVersaoAction.AlterarDataFim(it))
-                }
-            },
-            onDismiss = { onAction(EditarVersaoAction.MostrarDataFimPicker(false)) },
-            confirmLabel = "OK",
-            secondaryDismissButton = {
-                TextButton(onClick = { onAction(EditarVersaoAction.AlterarDataFim(null)) }) {
-                    Text("Limpar")
-                }
-            }
-        )
-    }
-
-    if (uiState.showDataInicioCicloBancoPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataInicioCicloBancoAtual?.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                    onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it))
-                }
-            },
-            onDismiss = { onAction(EditarVersaoAction.MostrarDataInicioCicloBancoPicker(false)) },
-            confirmLabel = "OK",
-            secondaryDismissButton = {
-                TextButton(onClick = {
-                    onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(null))
-                }) {
-                    Text("Limpar")
-                }
-            }
-        )
-    }
+    // As datas (vigência e início do ciclo) usam CampoData (C-87): o calendário abre de dentro do campo e o estado
+    // de "aberto" é interno dele; por isso o ViewModel não guarda mais flags nem ações de mostrar seletor de data.
 
     ThemedScaffold(
         topBar = {
@@ -249,23 +187,6 @@ private fun EditarVersaoForm(
     onAction: (EditarVersaoAction) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showSaldoInicialPicker by remember { mutableStateOf(false) }
-
-    if (showSaldoInicialPicker) {
-        TimePickerDialog(
-            titulo = "Saldo inicial",
-            horasIniciais = uiState.saldoInicialHoras,
-            minutosIniciais = uiState.saldoInicialMinutos,
-            maxHoras = 999,
-            onConfirmDuration = { horas, minutos ->
-                onAction(EditarVersaoAction.AlterarSaldoInicialHoras(horas))
-                onAction(EditarVersaoAction.AlterarSaldoInicialMinutos(minutos))
-                showSaldoInicialPicker = false
-            },
-            onDismiss = { showSaldoInicialPicker = false }
-        )
-    }
-
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -284,53 +205,35 @@ private fun EditarVersaoForm(
             onSave = { onAction(EditarVersaoAction.SalvarVigencia) },
             isSaving = uiState.isSaving
         ) {
-            CleanOutlinedTextField(
-                value = uiState.descricao,
-                onValueChange = { onAction(EditarVersaoAction.AlterarDescricao(it)) },
-                label = "Descrição da versão",
-                placeholder = "Ex: Jornada 2024",
-                singleLine = true,
+            CampoTexto(
+                valor = uiState.descricao,
+                onValorChange = { onAction(EditarVersaoAction.AlterarDescricao(it)) },
+                rotulo = "Descrição da versão",
+                dica = "Ex: Jornada 2024",
                 modifier = Modifier.fillMaxWidth()
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            // Datas empilhadas: em meia largura (360dp) o valor quebrava em duas linhas.
+            CampoData(
+                data = uiState.dataInicio,
+                onDataChange = { onAction(EditarVersaoAction.AlterarDataInicio(it)) },
+                rotulo = "Data início",
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedTextField(
-                    value = uiState.dataInicioFormatada,
-                    onValueChange = { },
-                    label = { Text("Data início") },
-                    readOnly = true,
-                    trailingIcon = {
-                        IconButton(onClick = {
-                            onAction(
-                                EditarVersaoAction.MostrarDataInicioPicker(
-                                    true
-                                )
-                            )
-                        }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Editar data início")
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+            )
 
-                OutlinedTextField(
-                    value = uiState.dataFimFormatada ?: "Indefinido",
-                    onValueChange = { },
-                    label = { Text("Data fim") },
-                    readOnly = true,
-                    trailingIcon = {
-                        IconButton(onClick = { onAction(EditarVersaoAction.MostrarDataFimPicker(true)) }) {
-                            Icon(Icons.Default.Edit, contentDescription = "Editar data fim")
-                        }
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            CampoData(
+                data = uiState.dataFim,
+                onDataChange = { onAction(EditarVersaoAction.AlterarDataFim(it)) },
+                rotulo = "Data fim",
+                // Sem data fim a versão é "Indefinida" (vigente): "Limpar" volta a esse estado.
+                minimo = uiState.dataInicio,
+                onLimpar = { onAction(EditarVersaoAction.AlterarDataFim(null)) },
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         // 2. Jornada e Carga Horária
@@ -578,22 +481,12 @@ private fun EditarVersaoForm(
                         labelCiclo = uiState.labelCicloBanco
                     )
 
-                    OutlinedTextField(
-                        value = uiState.dataInicioCicloBancoAtual?.toString() ?: "Não definida",
-                        onValueChange = { },
-                        label = { Text("Data Início Ciclo Atual") },
-                        readOnly = true,
-                        trailingIcon = {
-                            IconButton(onClick = {
-                                onAction(
-                                    EditarVersaoAction.MostrarDataInicioCicloBancoPicker(
-                                        true
-                                    )
-                                )
-                            }) {
-                                Icon(Icons.Default.Edit, contentDescription = "Editar data")
-                            }
-                        },
+                    // Opcional: sem data o ciclo atual fica "não definido"; "Limpar" volta a esse estado.
+                    CampoData(
+                        data = uiState.dataInicioCicloBancoAtual,
+                        onDataChange = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it)) },
+                        rotulo = "Data Início Ciclo Atual",
+                        onLimpar = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(null)) },
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -650,23 +543,17 @@ private fun EditarVersaoForm(
                                 label = { Text("Débito (-)") }
                             )
                         }
-                        // Picker de duração do saldo inicial
-                        OutlinedTextField(
-                            value = "${uiState.saldoInicialHoras}h ${uiState.saldoInicialMinutos}min",
-                            onValueChange = { },
-                            label = { Text("Horas e minutos") },
-                            readOnly = true,
-                            trailingIcon = {
-                                IconButton(onClick = { showSaldoInicialPicker = true }) {
-                                    Icon(
-                                        Icons.Default.Edit,
-                                        contentDescription = "Editar saldo inicial"
-                                    )
-                                }
+                        // O estado guarda horas e minutos separados; o campo trabalha com o total em minutos (limite
+                        // de 999 horas, o mesmo do seletor antigo). A conversão fica aqui, na borda.
+                        CampoDuracao(
+                            minutos = uiState.saldoInicialHoras * 60L + uiState.saldoInicialMinutos,
+                            onMinutosChange = { total ->
+                                onAction(EditarVersaoAction.AlterarSaldoInicialHoras((total / 60).toInt()))
+                                onAction(EditarVersaoAction.AlterarSaldoInicialMinutos((total % 60).toInt()))
                             },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(role = Role.Button) { showSaldoInicialPicker = true }
+                            rotulo = "Horas e minutos",
+                            maxHoras = 999,
+                            modifier = Modifier.fillMaxWidth()
                         )
 
                         Text(

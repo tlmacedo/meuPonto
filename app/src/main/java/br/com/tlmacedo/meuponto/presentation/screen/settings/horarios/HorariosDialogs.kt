@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
@@ -30,7 +29,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,14 +49,12 @@ import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.util.ajustarUltimaSaida
 import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
-import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoHora
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-
-private val FORMATTER_HORA = DateTimeFormatter.ofPattern("HH:mm")
 
 private fun formatarMinutos(minutos: Int): String {
     if (minutos == 0) return "0 min"
@@ -82,24 +78,8 @@ fun EditarHorarioDialog(
     val pontosIniciais = remember(horario) { horario.pontosHorariosEfetivos }
     val pontos = remember(horario) { mutableStateListOf<LocalTime?>().also { it.addAll(pontosIniciais) } }
     var carga by remember(horario) { mutableIntStateOf(calcularCargaMinutos(pontosIniciais).takeIf { it > 0 } ?: horario.cargaHorariaMinutos) }
-    var pontoEmEdicao by remember { mutableStateOf<Int?>(null) }
 
     val maxJornada = versaoJornada?.jornadaMaximaDiariaMinutos ?: 720
-
-    pontoEmEdicao?.let { index ->
-        TimePickerDialog(
-            titulo = if (index % 2 == 0) "Entrada — Turno ${index / 2 + 1}" else "Saída — Turno ${index / 2 + 1}",
-            horaInicial = pontos.getOrNull(index) ?: LocalTime.of(8, 0),
-            onConfirm = { hora ->
-                if (index < pontos.size) {
-                    pontos[index] = hora
-                    carga = calcularCargaMinutos(pontos.toList())
-                }
-                pontoEmEdicao = null
-            },
-            onDismiss = { pontoEmEdicao = null }
-        )
-    }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -192,47 +172,24 @@ fun EditarHorarioDialog(
 
                     Spacer(Modifier.height(6.dp))
 
-                    OutlinedCard(
-                        onClick = { pontoEmEdicao = entradaIndex },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(10.dp))
-                            Text("Entrada", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                pontos.getOrNull(entradaIndex)?.format(FORMATTER_HORA) ?: "--:--",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(6.dp))
-
-                    OutlinedCard(
-                        onClick = { pontoEmEdicao = saidaIndex },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.AccessTime, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.secondary)
-                            Spacer(Modifier.width(10.dp))
-                            Text("Saída", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                pontos.getOrNull(saidaIndex)?.format(FORMATTER_HORA) ?: "--:--",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.secondary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    // Entrada e Saída são CampoHora (C-87): o seletor de hora abre de dentro do campo, por isso o
+                    // diálogo não guarda mais "ponto em edição". Ao confirmar, a carga do dia é recalculada.
+                    CamposEntradaSaida(
+                        entrada = pontos.getOrNull(entradaIndex),
+                        saida = pontos.getOrNull(saidaIndex),
+                        onEntradaChange = { hora ->
+                            if (entradaIndex < pontos.size) {
+                                pontos[entradaIndex] = hora
+                                carga = calcularCargaMinutos(pontos.toList())
+                            }
+                        },
+                        onSaidaChange = { hora ->
+                            if (saidaIndex < pontos.size) {
+                                pontos[saidaIndex] = hora
+                                carga = calcularCargaMinutos(pontos.toList())
+                            }
+                        },
+                    )
 
                     if (turnoIndex < numTurnos - 1) {
                         Spacer(Modifier.height(12.dp))
@@ -290,6 +247,31 @@ fun EditarHorarioDialog(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Entrada e Saída de um turno. Lado a lado; com fonte grande ficam uma embaixo da outra para o valor não cortar.
+ * Hora ainda vazia aparece como "--:--" e o seletor abre em 00:00.
+ */
+@Composable
+internal fun CamposEntradaSaida(
+    entrada: LocalTime?,
+    saida: LocalTime?,
+    onEntradaChange: (LocalTime) -> Unit,
+    onSaidaChange: (LocalTime) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (LocalAdaptiveInfo.current.isLargeFont) {
+        Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CampoHora(hora = entrada, onHoraChange = onEntradaChange, rotulo = "Entrada", modifier = Modifier.fillMaxWidth())
+            CampoHora(hora = saida, onHoraChange = onSaidaChange, rotulo = "Saída", modifier = Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CampoHora(hora = entrada, onHoraChange = onEntradaChange, rotulo = "Entrada", modifier = Modifier.weight(1f))
+            CampoHora(hora = saida, onHoraChange = onSaidaChange, rotulo = "Saída", modifier = Modifier.weight(1f))
         }
     }
 }

@@ -59,9 +59,6 @@ sealed interface EditarVersaoAction {
     data class AlterarAdicionalHoraExtra(val texto: String) : EditarVersaoAcaoExtras
     data class AlterarAdicionalNoturno(val texto: String) : EditarVersaoAcaoExtras
 
-    data class MostrarDataInicioPicker(val mostrar: Boolean) : EditarVersaoAction
-    data class MostrarDataFimPicker(val mostrar: Boolean) : EditarVersaoAction
-    data class MostrarDataInicioCicloBancoPicker(val mostrar: Boolean) : EditarVersaoAction
     data class ToggleSecao(val secao: SecaoVersao) : EditarVersaoAction
     data object Salvar : EditarVersaoAction
     data object Cancelar : EditarVersaoAction

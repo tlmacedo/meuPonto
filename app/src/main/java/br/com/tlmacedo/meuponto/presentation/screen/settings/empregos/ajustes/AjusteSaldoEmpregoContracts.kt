@@ -41,8 +41,8 @@ sealed interface AjusteSaldoEmpregoAction {
     data object FecharDialog : AjusteSaldoEmpregoAction
     data object SalvarAjuste : AjusteSaldoEmpregoAction
     data class AlterarData(val data: LocalDate) : AjusteSaldoEmpregoAction
-    data class AlterarHoras(val horas: Int) : AjusteSaldoEmpregoAction
-    data class AlterarMinutos(val minutos: Int) : AjusteSaldoEmpregoAction
+    /** Duração total do ajuste em minutos (sem sinal); o ViewModel separa em horas e minutos. */
+    data class AlterarDuracao(val minutos: Int) : AjusteSaldoEmpregoAction
     data class AlterarIsCredito(val credito: Boolean) : AjusteSaldoEmpregoAction
     data class AlterarTipo(val tipo: TipoAjusteSaldo) : AjusteSaldoEmpregoAction
     data class AlterarJustificativa(val texto: String) : AjusteSaldoEmpregoAction

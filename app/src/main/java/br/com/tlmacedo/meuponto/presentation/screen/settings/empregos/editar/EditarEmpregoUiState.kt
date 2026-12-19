@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 /**
  * Estado da tela de edição/criação de emprego.
@@ -72,13 +71,9 @@ data class EditarEmpregoUiState(
     val erro: String? = null,
     val secaoExpandida: SecaoFormulario? = SecaoFormulario.DADOS_BASICOS,
 
-    // Pickers
-    val showInicioTrabalhoPicker: Boolean = false,
-    val showTerminoTrabalhoPicker: Boolean = false,
+    // Seletor de localização (as datas abrem pelo próprio CampoData, sem estado aqui)
     val showLocationPicker: Boolean = false
 ) {
-    private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-
     val tituloTela: String = if (isNovoEmprego) "Novo Emprego" else "Editar Emprego"
     val textoBotaoSalvar: String = if (isNovoEmprego) "Criar Emprego" else "Salvar Alterações"
 
@@ -115,12 +110,6 @@ data class EditarEmpregoUiState(
     val formularioValido: Boolean = nome.isNotBlank() &&
             nomeErro == null &&
             (!isNovoEmprego || (funcaoInicial.isNotBlank() && (salarioInicial ?: 0.0) > 0.0))
-
-    val dataInicioTrabalhoFormatada: String
-        get() = dataInicioTrabalho?.format(dateFormatter) ?: ""
-
-    val dataTerminoTrabalhoFormatada: String
-        get() = dataTerminoTrabalho?.format(dateFormatter) ?: ""
 }
 
 /**

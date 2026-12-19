@@ -14,11 +14,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,16 +25,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.text.KeyboardOptions
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
+import kotlin.math.roundToLong
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PinDrop
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
@@ -52,15 +52,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,16 +76,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.LocationPickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
-import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
-import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import kotlinx.coroutines.flow.collectLatest
 
 /**
@@ -150,8 +143,6 @@ fun EditarEmpregoScreen(
             EditarEmpregoContent(
                 uiState = uiState,
                 onAction = viewModel::onAction,
-                onSetShowInicioTrabalhoPicker = viewModel::setShowInicioTrabalhoPicker,
-                onSetShowTerminoTrabalhoPicker = viewModel::setShowTerminoTrabalhoPicker,
                 locationService = viewModel.locationService,
                 onNavigateToVersoes = onNavigateToVersoes,
                 onNavigateToCargos = onNavigateToCargos,
@@ -166,8 +157,6 @@ fun EditarEmpregoScreen(
 internal fun EditarEmpregoContent(
     uiState: EditarEmpregoUiState,
     onAction: (EditarEmpregoAction) -> Unit,
-    onSetShowInicioTrabalhoPicker: (Boolean) -> Unit,
-    onSetShowTerminoTrabalhoPicker: (Boolean) -> Unit,
     locationService: LocationService? = null,
     onNavigateToVersoes: (() -> Unit)? = null,
     onNavigateToCargos: (() -> Unit)? = null,
@@ -187,40 +176,8 @@ internal fun EditarEmpregoContent(
         )
     }
 
-    // DATE PICKER - Data Início Trabalho
-    if (uiState.showInicioTrabalhoPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataInicioTrabalho?.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
-                    ?.let { date ->
-                        onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(date))
-                    }
-            },
-            onDismiss = { onSetShowInicioTrabalhoPicker(false) }
-        )
-    }
-
-    // DATE PICKER - Data Término Trabalho
-    if (uiState.showTerminoTrabalhoPicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = uiState.dataTerminoTrabalho?.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()
-                    ?.let { date ->
-                        onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(date))
-                    }
-            },
-            onDismiss = { onSetShowTerminoTrabalhoPicker(false) }
-        )
-    }
-
+    // As datas de início e término usam CampoData (C-87): o calendário padrão abre de dentro do campo e o estado
+    // de "aberto" é interno dele, por isso o ViewModel não guarda mais flags de seletor de data.
 
     val logoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -325,14 +282,12 @@ internal fun EditarEmpregoContent(
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    CleanOutlinedTextField(
-                        value = uiState.nome,
-                        onValueChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
-                        label = "Nome da Empresa",
-                        placeholder = "Ex: Empresa ABC",
-                        isError = uiState.nomeErro != null,
-                        supportingText = uiState.nomeErro?.let { { Text(it) } },
-                        singleLine = true,
+                    CampoTexto(
+                        valor = uiState.nome,
+                        onValorChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
+                        rotulo = "Nome da Empresa",
+                        dica = "Ex: Empresa ABC",
+                        erro = uiState.nomeErro,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next
@@ -340,12 +295,11 @@ internal fun EditarEmpregoContent(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    CleanOutlinedTextField(
-                        value = uiState.apelido,
-                        onValueChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
-                        label = "Apelido",
-                        placeholder = "Ex: Meu Trabalho Principal",
-                        singleLine = true,
+                    CampoTexto(
+                        valor = uiState.apelido,
+                        onValorChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
+                        rotulo = "Apelido",
+                        dica = "Ex: Meu Trabalho Principal",
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next
@@ -353,60 +307,30 @@ internal fun EditarEmpregoContent(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(IntrinsicSize.Min),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = uiState.dataInicioTrabalhoFormatada,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Data de Início") },
-                            trailingIcon = {
-                                IconButton(onClick = { onSetShowInicioTrabalhoPicker(true) }) {
-                                    Icon(
-                                        Icons.Default.CalendarMonth,
-                                        contentDescription = "Selecionar data"
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable(role = Role.Button) { onSetShowInicioTrabalhoPicker(true) }
-                        )
+                    // Datas empilhadas: em meia largura (360dp) "09/01/2023" quebrava em duas linhas.
+                    CampoData(
+                        data = uiState.dataInicioTrabalho,
+                        onDataChange = { onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(it)) },
+                        rotulo = "Data de Início",
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                        OutlinedTextField(
-                            value = uiState.dataTerminoTrabalhoFormatada,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Data de Término") },
-                            trailingIcon = {
-                                IconButton(onClick = { onSetShowTerminoTrabalhoPicker(true) }) {
-                                    Icon(
-                                        Icons.Default.CalendarMonth,
-                                        contentDescription = "Selecionar data"
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clickable(role = Role.Button) { onSetShowTerminoTrabalhoPicker(true) }
-                        )
-                    }
+                    CampoData(
+                        data = uiState.dataTerminoTrabalho,
+                        onDataChange = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(it)) },
+                        rotulo = "Data de Término",
+                        // O término é opcional (emprego em andamento): "Limpar" volta a vazio. Não pode ser
+                        // anterior ao início.
+                        minimo = uiState.dataInicioTrabalho,
+                        onLimpar = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(null)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                    CleanOutlinedTextField(
-                        value = uiState.endereco,
-                        onValueChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
-                        label = "Endereço",
-                        placeholder = "Ex: Av. Paulista, 1000 - São Paulo/SP",
-                        leadingIcon = { Icon(Icons.Default.LocationOn, contentDescription = null) },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
+                    CampoTexto(
+                        valor = uiState.endereco,
+                        onValorChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
+                        rotulo = "Endereço",
+                        dica = "Ex: Av. Paulista, 1000 - São Paulo/SP",
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -682,28 +606,20 @@ internal fun EditarEmpregoContent(
                             style = MaterialTheme.typography.titleSmall,
                         )
 
-                        CleanOutlinedTextField(
-                            value = uiState.funcaoInicial,
-                            onValueChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
-                            label = "Função/Cargo",
-                            placeholder = "Ex: Desenvolvedor Android",
-                            singleLine = true,
+                        CampoTexto(
+                            valor = uiState.funcaoInicial,
+                            onValorChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
+                            rotulo = "Função/Cargo",
+                            dica = "Ex: Desenvolvedor Android",
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        CleanOutlinedTextField(
-                            value = uiState.salarioInicial?.toString() ?: "",
-                            onValueChange = {
-                                onAction(
-                                    EditarEmpregoAction.AlterarSalarioInicial(
-                                        it.toDoubleOrNull()
-                                    )
-                                )
-                            },
-                            label = "Salário Inicial (R$)",
-                            placeholder = "0.00",
-                            keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                            singleLine = true,
+                        // O estado da tela guarda o salário em reais (Double?); o campo trabalha em centavos
+                        // (Long?). A conversão fica aqui, na borda, e não muda o domínio nem o banco.
+                        CampoMoeda(
+                            centavos = uiState.salarioInicial?.let { (it * 100).roundToLong() },
+                            onCentavosChange = { onAction(EditarEmpregoAction.AlterarSalarioInicial(it?.let { c -> c / 100.0 })) },
+                            rotulo = "Salário Inicial",
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -871,9 +787,7 @@ private fun EditarEmpregoContentPreview() {
                 isNovoEmprego = true,
                 isLoading = false
             ),
-            onAction = {},
-            onSetShowInicioTrabalhoPicker = {},
-            onSetShowTerminoTrabalhoPicker = {}
+            onAction = {}
         )
     }
 }
@@ -888,9 +802,7 @@ private fun EditarEmpregoContentEditingPreview() {
                 nome = "Empresa de Teste",
                 isLoading = false
             ),
-            onAction = {},
-            onSetShowInicioTrabalhoPicker = {},
-            onSetShowTerminoTrabalhoPicker = {}
+            onAction = {}
         )
     }
 }

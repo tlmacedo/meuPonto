@@ -63,12 +63,7 @@ class EditarEmpregoViewModel @Inject constructor(
             is EditarEmpregoAction.AlterarEndereco -> _uiState.update { it.copy(endereco = action.endereco) }
             is EditarEmpregoAction.AlterarDescricao -> _uiState.update { it.copy(descricao = action.descricao) }
             is EditarEmpregoAction.AlterarDataInicioTrabalho -> alterarDataInicioTrabalho(action.data)
-            is EditarEmpregoAction.AlterarDataTerminoTrabalho -> _uiState.update {
-                it.copy(
-                    dataTerminoTrabalho = action.data,
-                    showTerminoTrabalhoPicker = false
-                )
-            }
+            is EditarEmpregoAction.AlterarDataTerminoTrabalho -> _uiState.update { it.copy(dataTerminoTrabalho = action.data) }
 
             is EditarEmpregoAction.AlterarLogo -> _uiState.update { it.copy(logo = action.uri) }
 
@@ -158,12 +153,6 @@ class EditarEmpregoViewModel @Inject constructor(
             is EditarEmpregoAction.LimparErro -> limparErro()
         }
     }
-
-    fun setShowInicioTrabalhoPicker(show: Boolean) =
-        _uiState.update { it.copy(showInicioTrabalhoPicker = show) }
-
-    fun setShowTerminoTrabalhoPicker(show: Boolean) =
-        _uiState.update { it.copy(showTerminoTrabalhoPicker = show) }
 
     private fun carregarEmprego(id: Long) {
         viewModelScope.launch {
@@ -255,7 +244,7 @@ class EditarEmpregoViewModel @Inject constructor(
     }
 
     private fun alterarDataInicioTrabalho(data: LocalDate?) =
-        _uiState.update { it.copy(dataInicioTrabalho = data, showInicioTrabalhoPicker = false) }
+        _uiState.update { it.copy(dataInicioTrabalho = data) }
 
     private fun toggleSecao(secao: SecaoFormulario) =
         _uiState.update { state -> state.copy(secaoExpandida = if (state.secaoExpandida == secao) null else secao) }

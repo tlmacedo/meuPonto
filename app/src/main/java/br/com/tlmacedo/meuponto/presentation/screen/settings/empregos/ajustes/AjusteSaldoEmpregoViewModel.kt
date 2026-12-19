@@ -64,8 +64,9 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
             is AjusteSaldoEmpregoAction.FecharDialog -> fecharDialog()
             is AjusteSaldoEmpregoAction.SalvarAjuste -> salvarAjuste()
             is AjusteSaldoEmpregoAction.AlterarData -> _uiState.update { it.copy(formData = action.data, formErro = null) }
-            is AjusteSaldoEmpregoAction.AlterarHoras -> _uiState.update { it.copy(formHoras = action.horas, formErro = null) }
-            is AjusteSaldoEmpregoAction.AlterarMinutos -> _uiState.update { it.copy(formMinutos = action.minutos, formErro = null) }
+            is AjusteSaldoEmpregoAction.AlterarDuracao -> _uiState.update {
+                it.copy(formHoras = action.minutos / 60, formMinutos = action.minutos % 60, formErro = null)
+            }
             is AjusteSaldoEmpregoAction.AlterarIsCredito -> _uiState.update { it.copy(formIsCredito = action.credito, formErro = null) }
             is AjusteSaldoEmpregoAction.AlterarTipo -> _uiState.update { it.copy(formTipo = action.tipo, formErro = null) }
             is AjusteSaldoEmpregoAction.AlterarJustificativa -> _uiState.update { it.copy(formJustificativa = action.texto, formErro = null) }

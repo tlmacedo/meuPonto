@@ -19,33 +19,24 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,11 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
-import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -410,211 +397,4 @@ private fun EstadoVazioCiclosCard() {
             )
         }
     }
-}
-
-@Composable
-private fun NovoEventoSaldoDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (TipoAjusteSaldo, LocalDate, Int, String) -> Unit
-) {
-    var tipoSelecionadoName by rememberSaveable { mutableStateOf(TipoAjusteSaldo.MANUAL.name) }
-    var dataSelecionada by rememberSaveable { mutableStateOf(LocalDate.now()) }
-    var justificativa by rememberSaveable { mutableStateOf("") }
-    var horas by rememberSaveable { mutableStateOf(0) }
-    var minutos by rememberSaveable { mutableStateOf(0) }
-    var isCredito by rememberSaveable { mutableStateOf(true) }
-    var tipoMenuAberto by rememberSaveable { mutableStateOf(false) }
-    var mostrarDatePicker by rememberSaveable { mutableStateOf(false) }
-    var mostrarTimePicker by rememberSaveable { mutableStateOf(false) }
-
-    val tipoSelecionado = TipoAjusteSaldo.fromName(tipoSelecionadoName)
-    val isZeramentoManual = tipoSelecionado == TipoAjusteSaldo.ZERAR_BANCO_MANUAL
-    val exigeValor = !isZeramentoManual
-    val valorAbsolutoMinutos = horas * 60 + minutos
-    val minutosComSinal = when {
-        tipoSelecionado == TipoAjusteSaldo.ZERAR_BANCO_MANUAL -> 0
-        tipoSelecionado == TipoAjusteSaldo.ABONO -> valorAbsolutoMinutos
-        tipoSelecionado == TipoAjusteSaldo.DESCONTO -> -valorAbsolutoMinutos
-        isCredito -> valorAbsolutoMinutos
-        else -> -valorAbsolutoMinutos
-    }
-
-    if (mostrarDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = dataSelecionada.toDatePickerMillis()
-        )
-
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                    dataSelecionada = it
-                }
-                mostrarDatePicker = false
-            },
-            onDismiss = { mostrarDatePicker = false },
-            content = { DatePicker(state = datePickerState) }
-        )
-    }
-
-    if (mostrarTimePicker) {
-        TimePickerDialog(
-            titulo = "Valor do evento",
-            horasIniciais = horas,
-            minutosIniciais = minutos,
-            maxHoras = 999,
-            onConfirmDuration = { novasHoras, novosMinutos ->
-                horas = novasHoras
-                minutos = novosMinutos
-                mostrarTimePicker = false
-            },
-            onDismiss = { mostrarTimePicker = false }
-        )
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Novo evento de saldo",
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "O evento será registrado no banco de horas e entrará na auditoria.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Box {
-                    OutlinedButton(
-                        onClick = { tipoMenuAberto = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "${tipoSelecionado.emoji} ${tipoSelecionado.descricao}",
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            imageVector = Icons.Outlined.ArrowDropDown,
-                            contentDescription = null
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = tipoMenuAberto,
-                        onDismissRequest = { tipoMenuAberto = false }
-                    ) {
-                        TipoAjusteSaldo.disponiveisParaUsuario.forEach { tipo ->
-                            DropdownMenuItem(
-                                text = { Text("${tipo.emoji} ${tipo.descricao}") },
-                                onClick = {
-                                    tipoSelecionadoName = tipo.name
-                                    tipoMenuAberto = false
-
-                                    if (tipo == TipoAjusteSaldo.ABONO) {
-                                        isCredito = true
-                                    }
-
-                                    if (tipo == TipoAjusteSaldo.DESCONTO) {
-                                        isCredito = false
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = { mostrarDatePicker = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.DateRange,
-                        contentDescription = null
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(dataSelecionada.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")))
-                }
-
-                if (exigeValor) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = isCredito,
-                            onClick = { isCredito = true },
-                            label = { Text("Crédito") },
-                            enabled = tipoSelecionado != TipoAjusteSaldo.DESCONTO
-                        )
-
-                        FilterChip(
-                            selected = !isCredito,
-                            onClick = { isCredito = false },
-                            label = { Text("Débito") },
-                            enabled = tipoSelecionado != TipoAjusteSaldo.ABONO
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = { mostrarTimePicker = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Schedule,
-                            contentDescription = null
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("%02d:%02d".format(horas, minutos))
-                    }
-                } else {
-                    Surface(
-                        shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "Zerar Banco Manual é um marcador de reinício. Ele não soma nem subtrai minutos.",
-                            modifier = Modifier.padding(12.dp),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = justificativa,
-                    onValueChange = { justificativa = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Justificativa obrigatória") },
-                    minLines = 2
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onConfirm(
-                        tipoSelecionado,
-                        dataSelecionada,
-                        minutosComSinal,
-                        justificativa
-                    )
-                },
-                enabled = justificativa.isNotBlank() &&
-                        (!exigeValor || valorAbsolutoMinutos > 0)
-            ) {
-                Text("Criar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
-        }
-    )
 }
