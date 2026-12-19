@@ -131,6 +131,12 @@ object IconesApp {
     /** Recolher seção (Phosphor `caret-up`). */
     val Recolher: ImageVector by lazy { icone("Recolher", "M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z") }
 
+    /** Limpar o conteúdo de um campo (Phosphor `x-circle`). */
+    val Limpar: ImageVector by lazy { icone("Limpar", "M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z") }
+
+    /** Seta de navegação (voltar; mês anterior) (Phosphor `caret-left`). */
+    val Anterior: ImageVector by lazy { icone("Anterior", "M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z") }
+
     private fun icone(nome: String, caminho: String): ImageVector =
         ImageVector.Builder(
             name = "IconesApp.$nome",
