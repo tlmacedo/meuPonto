@@ -2,7 +2,15 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,4 +86,20 @@ fun ItemMenuAcao(texto: String, icone: ImageVector, erro: Boolean = false, onCli
         onClick = onClick,
         colors = MenuDefaults.itemColors(textColor = cor, leadingIconColor = corIcone)
     )
+}
+
+/**
+ * Etiqueta de estado ("Em uso", "Atual", "Vigente"): texto e borda em `acentoSecundario()` (Pergaminho), sem fundo
+ * preenchido, para o verde ficar só no botão principal da tela.
+ */
+@Composable
+fun EtiquetaAcento(texto: String, modifier: Modifier = Modifier) {
+    val cor = acentoSecundario()
+    Surface(shape = CircleShape, color = Color.Transparent, border = BorderStroke(1.dp, cor), modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) {
+            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(cor))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(text = texto, style = MaterialTheme.typography.labelMedium, color = cor)
+        }
+    }
 }

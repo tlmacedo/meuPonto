@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.presentation.components.BotaoMaisAcoes
+import br.com.tlmacedo.meuponto.presentation.components.EtiquetaAcento
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.ItemMenuAcao
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
@@ -180,19 +181,6 @@ internal fun iniciais(nome: String): String =
     nome.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2)
         .joinToString("") { it.first().uppercase() }
 
-/** Etiqueta "Em uso": texto e borda em `acentoSecundario()`, sem fundo preenchido. */
+/** Etiqueta "Em uso" (ver [EtiquetaAcento]). */
 @Composable
-internal fun EtiquetaEmUso() {
-    val cor = acentoSecundario()
-    Surface(
-        shape = CircleShape,
-        color = androidx.compose.ui.graphics.Color.Transparent,
-        border = BorderStroke(1.dp, cor)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) {
-            Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(cor))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(text = "Em uso", style = MaterialTheme.typography.labelMedium, color = cor)
-        }
-    }
-}
+internal fun EtiquetaEmUso() = EtiquetaAcento("Em uso")
