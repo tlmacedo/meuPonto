@@ -56,6 +56,10 @@ MAPA = [
     ("Copiar", "copy", "Copiar / duplicar"),
     ("CargaHoraria", "clock-countdown", "Carga horária (jornada do dia/semana)"),
     ("Reiniciar", "arrows-clockwise", "Recalcular / reiniciar ciclo"),
+    ("MaisAcoes", "dots-three-vertical", "Menu de mais ações do cartão (três pontos)"),
+    ("Arquivar", "archive", "Arquivar item"),
+    ("Restaurar", "arrow-u-up-left", "Restaurar item arquivado"),
+    ("UsarItem", "check-circle", "Usar / definir como em uso"),
 ]
 saida = ['''// Arquivo gerado a partir dos ícones Phosphor (Regular, MIT, phosphoricons.com) — padrão de ícones C-86.
 // Não editar à mão: acrescente o conceito no gerador e gere de novo. Um ícone por conceito do app.
