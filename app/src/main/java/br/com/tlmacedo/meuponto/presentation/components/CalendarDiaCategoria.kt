@@ -29,7 +29,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 private val TAMANHO_BANCO_CELULA = 8.sp
 
 /** Opacidade da cor da categoria no fundo da célula do Histórico (translúcida sobre a superfície; Ausências usa ALFA_REALCE_ESPECIAL). */
-internal const val ALFA_TINT_CATEGORIA_HISTORICO = 0.18f
+internal const val ALFA_TINT_CATEGORIA_HISTORICO = 0.24f
 
 /** Espessura da borda cheia do dia ATUAL ("hoje"). */
 internal val ESPESSURA_BORDA_HOJE = 2.dp

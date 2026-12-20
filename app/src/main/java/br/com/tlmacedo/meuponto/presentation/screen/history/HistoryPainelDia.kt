@@ -104,9 +104,11 @@ internal fun HistoryPainelDia(
                 modifier = Modifier.semantics { heading() }
             )
             val status = subtituloDoPainel(info)
-            val pendente = info?.temMarcaDePendencia() == true
-            // Com pendência o aviso de inconsistências logo abaixo já diz o mesmo: o subtítulo não se repete.
-            if (!pendente) {
+            // O subtítulo só some quando o aviso de inconsistências logo abaixo realmente aparece (mesma condição de
+            // DiaDetalhesCorpo); falta ou saldo negativo sem aviso continuam com o subtítulo, senão a tela ficaria muda.
+            val avisoVisivel = info != null &&
+                (pendenciaHistorico(info) != null || inconsistenciasLegadoHistorico(info).isNotEmpty())
+            if (!avisoVisivel) {
                 Text(status, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
             }
             if (info != null) {
