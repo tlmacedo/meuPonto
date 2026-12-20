@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/auditoria/AuditoriaScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.auditoria
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -26,22 +27,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.FilterListOff
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -162,7 +147,7 @@ fun AuditoriaScreen(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Outlined.FileDownload,
+                                    imageVector = IconesApp.ExportarArquivo,
                                     contentDescription = "Exportar CSV"
                                 )
                             }
@@ -171,14 +156,14 @@ fun AuditoriaScreen(
                     if (uiState.filtroAtivo.temFiltrosAtivos) {
                         IconButton(onClick = { viewModel.onEvent(AuditoriaEvent.LimparFiltros) }) {
                             Icon(
-                                imageVector = Icons.Default.FilterListOff,
+                                imageVector = IconesApp.FiltroDesligado,
                                 contentDescription = "Limpar filtros"
                             )
                         }
                     }
                     IconButton(onClick = { viewModel.onEvent(AuditoriaEvent.ToggleFiltros) }) {
                         Icon(
-                            imageVector = Icons.Default.FilterList,
+                            imageVector = IconesApp.Filtro,
                             contentDescription = "Filtros",
                             tint = if (uiState.filtroAtivo.temFiltrosAtivos) {
                                 MaterialTheme.colorScheme.primary
@@ -213,7 +198,7 @@ fun AuditoriaScreen(
                         modifier = Modifier.padding(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.History,
+                            imageVector = IconesApp.Historico,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(20.dp)
@@ -312,7 +297,7 @@ private fun AuditoriaTopBar(
         navigationIcon = {
             IconButton(onClick = onNavigateBack) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    imageVector = IconesApp.Voltar,
                     contentDescription = "Voltar"
                 )
             }
@@ -321,14 +306,14 @@ private fun AuditoriaTopBar(
             if (temFiltrosAtivos) {
                 IconButton(onClick = onLimparFiltros) {
                     Icon(
-                        imageVector = Icons.Default.FilterListOff,
+                        imageVector = IconesApp.FiltroDesligado,
                         contentDescription = "Limpar filtros"
                     )
                 }
             }
             IconButton(onClick = onToggleFiltros) {
                 Icon(
-                    imageVector = Icons.Default.FilterList,
+                    imageVector = IconesApp.Filtro,
                     contentDescription = "Filtros",
                     tint = if (temFiltrosAtivos) {
                         MaterialTheme.colorScheme.primary
@@ -366,14 +351,14 @@ private fun FiltrosPanel(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Buscar...") },
                 leadingIcon = {
-                    Icon(Icons.Default.Search, contentDescription = null)
+                    Icon(IconesApp.Buscar, contentDescription = null)
                 },
                 trailingIcon = {
                     if (filtro.termoBusca.isNotBlank()) {
                         IconButton(onClick = {
                             onFiltroChanged(filtro.copy(termoBusca = ""))
                         }) {
-                            Icon(Icons.Default.Close, contentDescription = "Limpar")
+                            Icon(IconesApp.Fechar, contentDescription = "Limpar")
                         }
                     }
                 },
@@ -491,7 +476,7 @@ private fun AuditoriaVazia(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
-            imageVector = Icons.Default.History,
+            imageVector = IconesApp.Historico,
             contentDescription = null,
             modifier = Modifier.size(80.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
@@ -630,7 +615,7 @@ private fun AuditLogItem(
             // Indicador de detalhes
             if (log.temDetalhes) {
                 Icon(
-                    imageVector = Icons.Default.Info,
+                    imageVector = IconesApp.Informacao,
                     contentDescription = "Ver detalhes",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                     modifier = Modifier.size(20.dp)
@@ -806,7 +791,7 @@ private fun DateFilterButton(
         trailingIcon = if (date != null) {
             {
                 Icon(
-                    Icons.Default.Close,
+                    IconesApp.Fechar,
                     contentDescription = "Limpar",
                     modifier = Modifier
                         .size(16.dp)
@@ -868,7 +853,7 @@ private fun DiffSection(anterior: String?, novo: String?, modifier: Modifier = M
 
         if (anterior != null && novo != null) {
             Icon(
-                imageVector = Icons.Default.ArrowDownward,
+                imageVector = IconesApp.SetaBaixo,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
@@ -952,12 +937,12 @@ private fun StatChip(label: String, value: Int, tint: Color) {
 @Composable
 fun AcaoAuditoria.getIcon(): ImageVector {
     return when (this) {
-        AcaoAuditoria.INSERT -> Icons.Default.Add
-        AcaoAuditoria.UPDATE -> Icons.Default.Edit
-        AcaoAuditoria.DELETE -> Icons.Default.Delete
-        AcaoAuditoria.SOFT_DELETE -> Icons.Default.DeleteOutline
-        AcaoAuditoria.RESTORE -> Icons.Default.RestoreFromTrash
-        AcaoAuditoria.PERMANENT_DELETE -> Icons.Default.DeleteForever
+        AcaoAuditoria.INSERT -> IconesApp.Adicionar
+        AcaoAuditoria.UPDATE -> IconesApp.Editar
+        AcaoAuditoria.DELETE -> IconesApp.Lixeira
+        AcaoAuditoria.SOFT_DELETE -> IconesApp.Lixeira
+        AcaoAuditoria.RESTORE -> IconesApp.Restaurar
+        AcaoAuditoria.PERMANENT_DELETE -> IconesApp.Lixeira
     }
 }
 
