@@ -10,18 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -32,14 +28,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
-import br.com.tlmacedo.meuponto.domain.usecase.ajuste.ListarAjustesUseCase
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
@@ -51,9 +43,7 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import kotlinx.coroutines.flow.collectLatest
 
 @Composable
@@ -79,17 +69,20 @@ fun AjusteSaldoEmpregoScreen(
         onAction = viewModel::onAction,
         onNavigateBack = onNavigateBack,
         snackbarHostState = snackbarHostState,
+        // A logo vem da Screen (com Hilt) para o Content continuar renderizável nas capturas.
+        logoEmprego = rememberEmpregoAtivoBarra().logo,
         modifier = modifier,
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AjusteSaldoEmpregoContent(
+internal fun AjusteSaldoEmpregoContent(
     uiState: AjusteSaldoEmpregoUiState,
     onAction: (AjusteSaldoEmpregoAction) -> Unit,
     onNavigateBack: () -> Unit,
     snackbarHostState: SnackbarHostState,
+    logoEmprego: String? = null,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.mostrarDialogNovo || uiState.mostrarDialogEditar) {
@@ -117,7 +110,7 @@ private fun AjusteSaldoEmpregoContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                logo = rememberEmpregoAtivoBarra().logo,
+                logo = logoEmprego,
                 title = "Ajustes de Saldo",
                 subtitle = uiState.empregoApelido.uppercase().ifBlank { null },
                 showBackButton = true,
@@ -185,122 +178,27 @@ private fun AjusteSaldoEmpregoContent(
                         }
                     }
 
-                    items(uiState.ajustes, key = { it.id }) { ajuste ->
+                    // Ajustes do usuário em cartões próprios; reinícios automáticos agrupados num só cartão.
+                    val (doUsuario, reinicios) = uiState.ajustes.separarReiniciosAutomaticos()
+                    items(doUsuario, key = { it.id }) { ajuste ->
                         AjusteCard(
                             ajuste = ajuste,
                             onEditar = { onAction(AjusteSaldoEmpregoAction.EditarAjuste(ajuste)) },
                             onExcluir = { onAction(AjusteSaldoEmpregoAction.SolicitarExclusao(ajuste)) },
                         )
                     }
+                    if (reinicios.isNotEmpty()) {
+                        item(key = "reinicios_automaticos") {
+                            GrupoReiniciosAutomaticos(
+                                reinicios = reinicios,
+                                onEditar = { onAction(AjusteSaldoEmpregoAction.EditarAjuste(it)) },
+                                onExcluir = { onAction(AjusteSaldoEmpregoAction.SolicitarExclusao(it)) },
+                            )
+                        }
+                    }
 
                     item { Spacer(modifier = Modifier.height(72.dp)) }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResumoAjustesCard(
-    resumo: ListarAjustesUseCase.ResumoAjustes,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Resumo",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column {
-                    Text(
-                        text = resumo.saldoTotal.formatado,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = saldoColor(resumo.saldoTotal.totalMinutos),
-                    )
-                    Text(
-                        text = "saldo líquido",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = "+${resumo.totalCreditos.formatado}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = saldoColor(resumo.totalCreditos.totalMinutos),
-                    )
-                    Text(
-                        text = resumo.totalDebitos.formatado,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AjusteCard(
-    ajuste: AjusteSaldo,
-    onEditar: () -> Unit,
-    onExcluir: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = ajuste.descricaoResumida,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = saldoColor(ajuste.minutos),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = ajuste.dataFormatada,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = ajuste.justificativa,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(onClick = onEditar) {
-                Icon(
-                    imageVector = IconesApp.Editar,
-                    contentDescription = "Editar",
-                    tint = acentoSecundario(),
-                )
-            }
-            IconButton(onClick = onExcluir) {
-                Icon(
-                    imageVector = IconesApp.Lixeira,
-                    contentDescription = "Excluir",
-                    tint = MaterialTheme.colorScheme.error,
-                )
             }
         }
     }

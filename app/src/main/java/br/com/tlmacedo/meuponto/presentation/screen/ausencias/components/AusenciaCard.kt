@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/components/AusenciaCard.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,16 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,9 +36,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.components.BotaoMaisAcoes
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
+import br.com.tlmacedo.meuponto.presentation.components.ItemMenuAcao
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.theme.AmberDark
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialBlue
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreenDark
@@ -79,321 +74,249 @@ fun AusenciaCard(
 ) {
     var showMenu by remember { mutableStateOf(false) }
 
-    ThemedCard(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .alpha(if (ausencia.ativo) 1f else 0.55f)
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                contentDescription =
-                    "Ausência de ${ausencia.tipoDescricao} em ${ausencia.formatarPeriodo()}"
-            }
-    ) {
+    // Cartão neutro (sem verde); o corpo todo é o alvo de toque e o ⋮ fica à direita com alvo de 48dp.
+    CartaoNeutro(modifier = modifier.alpha(if (ausencia.ativo) 1f else 0.55f)) {
+        // Informações da ausência (agrupadas para acessibilidade)
+        val descAcessibilidade = stringResource(
+            R.string.ausencia_acessibilidade_card,
+            ausencia.tipo.descricao,
+            formatarDataComDiaSemana(ausencia)
+        )
+        val descIcone = stringResource(R.string.ausencia_icone_de, ausencia.tipo.descricao)
+
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+                .weight(1f)
+                .clickable(onClick = onClick)
+                .padding(start = 16.dp, top = 16.dp, bottom = 16.dp)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    contentDescription = descAcessibilidade
+                },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Informações da ausência (agrupadas para acessibilidade)
-            val descAcessibilidade = stringResource(
-                R.string.ausencia_acessibilidade_card,
-                ausencia.tipo.descricao,
-                formatarDataComDiaSemana(ausencia)
-            )
-            val descIcone = stringResource(R.string.ausencia_icone_de, ausencia.tipo.descricao)
-
-            Row(
+            // Indicador de tipo (emoji)
+            Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .semantics(mergeDescendants = true) {
-                        role = Role.Button
-                        contentDescription = descAcessibilidade
-                    },
-                verticalAlignment = Alignment.CenterVertically
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(ausencia.tipo.cor.copy(alpha = 0.2f)),
+                contentAlignment = Alignment.Center
             ) {
-                // Indicador de tipo (emoji)
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(ausencia.tipo.cor.copy(alpha = 0.2f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = ausencia.emoji,
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics {
-                            contentDescription = descIcone
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                // Informações da ausência
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    // Nome do tipo
-                    Text(
-                        text = if (ausencia.tipo == TipoAusencia.Abono) {
-                            "Abono"
-                        } else {
-                            stringResource(
-                                when (ausencia.tipo) {
-                                    TipoAusencia.Ferias -> R.string.tipo_ausencia_ferias
-                                    TipoAusencia.Atestado -> R.string.tipo_ausencia_atestado
-                                    TipoAusencia.Declaracao -> R.string.tipo_ausencia_declaracao
-                                    TipoAusencia.Falta.Justificada -> R.string.tipo_ausencia_falta_justificada
-                                    TipoAusencia.DayOff -> R.string.tipo_ausencia_folga
-                                    TipoAusencia.Falta.Injustificada -> R.string.tipo_ausencia_falta_injustificada
-                                    else -> R.string.tipo_ausencia_declaracao // Fallback
-                                }
-                            )
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    // Data com dia da semana
-                    Text(
-                        text = formatarDataComDiaSemana(ausencia),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    // Detalhes específicos por tipo
-                    when (ausencia.tipo) {
-                        TipoAusencia.Ferias -> {
-                            // Mostrar período aquisitivo se houver
-                            if (ausencia.dataInicioPeriodoAquisitivo != null && ausencia.dataFimPeriodoAquisitivo != null) {
-                                val inicioStr = ausencia.dataInicioPeriodoAquisitivo.format(
-                                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                                )
-                                val fimStr = ausencia.dataFimPeriodoAquisitivo.format(
-                                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
-                                )
-                                Text(
-                                    text = "${stringResource(R.string.ausencia_periodo_aquisitivo)}: $inicioStr - $fimStr",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            } else if (!ausencia.periodoAquisitivo.isNullOrBlank()) {
-                                Text(
-                                    text = "${stringResource(R.string.ausencia_periodo_aquisitivo)}: ${ausencia.periodoAquisitivo}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = if (ausencia.quantidadeDias == 1)
-                                        stringResource(R.string.ausencia_periodo_dias_singular, 1)
-                                    else
-                                        stringResource(
-                                            R.string.ausencia_periodo_dias_plural,
-                                            ausencia.quantidadeDias
-                                        ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-
-                                // Badge de período se for férias e tiver PA
-                                if (ausencia.dataInicioPeriodoAquisitivo != null) {
-                                    Surface(
-                                        shape = CircleShape,
-                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                                        modifier = Modifier.padding(vertical = 2.dp)
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.ausencia_ferias_badge),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.padding(
-                                                horizontal = 8.dp,
-                                                vertical = 2.dp
-                                            ),
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        TipoAusencia.Declaracao,
-                        TipoAusencia.Abono -> {
-                            ausencia.horaInicio?.let { horaInicio ->
-                                val horaStr = horaInicio.toString().substring(0, 5)
-                                val duracaoStr =
-                                    formatarMinutosString(ausencia.duracaoDeclaracaoMinutos ?: 0)
-                                Text(
-                                    text = "🕐 $horaStr • $duracaoStr",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            ausencia.duracaoAbonoMinutos?.let { abono ->
-                                val abonoStr = formatarMinutosString(abono)
-                                Text(
-                                    text = stringResource(R.string.ausencia_abono_valor, abonoStr),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-
-                        else -> {
-                            // Mostrar quantidade de dias para períodos
-                            if (ausencia.quantidadeDias > 1 || ausencia.isPeriodo) {
-                                Text(
-                                    text = if (ausencia.quantidadeDias == 1)
-                                        stringResource(R.string.ausencia_periodo_dias_singular, 1)
-                                    else
-                                        stringResource(
-                                            R.string.ausencia_periodo_dias_plural,
-                                            ausencia.quantidadeDias
-                                        ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
+                Text(
+                    text = ausencia.emoji,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics {
+                        contentDescription = descIcone
                     }
-
-                    /*
-                     * A descrição recebe a largura antes ocupada pelas ações.
-                     * Valores equivalentes ao título são ignorados para evitar repetição.
-                     */
-                    ausencia.descricao
-                        ?.takeIf { descricao ->
-                            descricao.isNotBlank() &&
-                                    !descricao.equals(ausencia.tipoDescricao, ignoreCase = true) &&
-                                    !descricao.equals(ausencia.tipo.descricao, ignoreCase = true)
-                        }
-                        ?.let { descricao ->
-                            Text(
-                                text = descricao,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                    // A observação pode ocupar até duas linhas dentro do card.
-                    ausencia.observacao
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { observacao ->
-                            Text(
-                                text = observacao,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                }
+                )
             }
 
-            /*
-             * O card mantém somente um acionador compacto. As operações ficam
-             * agrupadas no menu para liberar largura para descrição e observação.
-             */
-            Box {
-                IconButton(
-                    onClick = { showMenu = true },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreVert,
-                        contentDescription = "Ações da ausência",
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
+            Spacer(modifier = Modifier.width(16.dp))
 
-                DropdownMenu(
-                    expanded = showMenu,
-                    onDismissRequest = { showMenu = false }
-                ) {
-                    if (ausencia.imagemUri.isNullOrBlank()) {
-                        DropdownMenuItem(
-                            text = { Text("Adicionar imagem") },
-                            onClick = {
-                                showMenu = false
-                                onAdicionarImagem?.invoke()
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.AddAPhoto,
-                                    contentDescription = null
-                                )
-                            },
-                            enabled = onAdicionarImagem != null
-                        )
+            // Informações da ausência
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                // Nome do tipo
+                Text(
+                    text = if (ausencia.tipo == TipoAusencia.Abono) {
+                        "Abono"
                     } else {
-                        DropdownMenuItem(
-                            text = { Text("Ver imagem") },
-                            onClick = {
-                                showMenu = false
-                                onVisualizarImagem?.invoke()
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Visibility,
-                                    contentDescription = null
-                                )
-                            },
-                            enabled = onVisualizarImagem != null
-                        )
-                    }
-
-                    DropdownMenuItem(
-                        text = { Text("Editar ausência") },
-                        onClick = {
-                            showMenu = false
-                            onEditar()
-                        },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Edit,
-                                contentDescription = null
-                            )
-                        }
-                    )
-
-                    if (onExcluir != null) {
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = "Excluir ausência",
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            },
-                            onClick = {
-                                showMenu = false
-                                onExcluir()
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Delete,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.error
-                                )
+                        stringResource(
+                            when (ausencia.tipo) {
+                                TipoAusencia.Ferias -> R.string.tipo_ausencia_ferias
+                                TipoAusencia.Atestado -> R.string.tipo_ausencia_atestado
+                                TipoAusencia.Declaracao -> R.string.tipo_ausencia_declaracao
+                                TipoAusencia.Falta.Justificada -> R.string.tipo_ausencia_falta_justificada
+                                TipoAusencia.DayOff -> R.string.tipo_ausencia_folga
+                                TipoAusencia.Falta.Injustificada -> R.string.tipo_ausencia_falta_injustificada
+                                else -> R.string.tipo_ausencia_declaracao // Fallback
                             }
                         )
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                // Data com dia da semana
+                Text(
+                    text = formatarDataComDiaSemana(ausencia),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                // Detalhes específicos por tipo
+                when (ausencia.tipo) {
+                    TipoAusencia.Ferias -> {
+                        // Mostrar período aquisitivo se houver
+                        if (ausencia.dataInicioPeriodoAquisitivo != null && ausencia.dataFimPeriodoAquisitivo != null) {
+                            val inicioStr = ausencia.dataInicioPeriodoAquisitivo.format(
+                                java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                            )
+                            val fimStr = ausencia.dataFimPeriodoAquisitivo.format(
+                                java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                            )
+                            Text(
+                                text = "${stringResource(R.string.ausencia_periodo_aquisitivo)}: $inicioStr - $fimStr",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else if (!ausencia.periodoAquisitivo.isNullOrBlank()) {
+                            Text(
+                                text = "${stringResource(R.string.ausencia_periodo_aquisitivo)}: ${ausencia.periodoAquisitivo}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = if (ausencia.quantidadeDias == 1)
+                                    stringResource(R.string.ausencia_periodo_dias_singular, 1)
+                                else
+                                    stringResource(
+                                        R.string.ausencia_periodo_dias_plural,
+                                        ausencia.quantidadeDias
+                                    ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = acentoSecundario(),
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            // Badge de período se for férias e tiver PA
+                            if (ausencia.dataInicioPeriodoAquisitivo != null) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = acentoSecundario().copy(alpha = 0.1f),
+                                    modifier = Modifier.padding(vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.ausencia_ferias_badge),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = acentoSecundario(),
+                                        modifier = Modifier.padding(
+                                            horizontal = 8.dp,
+                                            vertical = 2.dp
+                                        ),
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
                     }
+
+                    TipoAusencia.Declaracao,
+                    TipoAusencia.Abono -> {
+                        ausencia.horaInicio?.let { horaInicio ->
+                            val horaStr = horaInicio.toString().substring(0, 5)
+                            val duracaoStr =
+                                formatarMinutosString(ausencia.duracaoDeclaracaoMinutos ?: 0)
+                            Text(
+                                text = "🕐 $horaStr • $duracaoStr",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        ausencia.duracaoAbonoMinutos?.let { abono ->
+                            val abonoStr = formatarMinutosString(abono)
+                            Text(
+                                text = stringResource(R.string.ausencia_abono_valor, abonoStr),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = acentoSecundario(),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+
+                    else -> {
+                        // Mostrar quantidade de dias para períodos
+                        if (ausencia.quantidadeDias > 1 || ausencia.isPeriodo) {
+                            Text(
+                                text = if (ausencia.quantidadeDias == 1)
+                                    stringResource(R.string.ausencia_periodo_dias_singular, 1)
+                                else
+                                    stringResource(
+                                        R.string.ausencia_periodo_dias_plural,
+                                        ausencia.quantidadeDias
+                                    ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = acentoSecundario(),
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                }
+
+                /*
+                 * A descrição recebe a largura antes ocupada pelas ações.
+                 * Valores equivalentes ao título são ignorados para evitar repetição.
+                 */
+                ausencia.descricao
+                    ?.takeIf { descricao ->
+                        descricao.isNotBlank() &&
+                                !descricao.equals(ausencia.tipoDescricao, ignoreCase = true) &&
+                                !descricao.equals(ausencia.tipo.descricao, ignoreCase = true)
+                    }
+                    ?.let { descricao ->
+                        Text(
+                            text = descricao,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                // A observação pode ocupar até duas linhas dentro do card.
+                ausencia.observacao
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { observacao ->
+                        Text(
+                            text = observacao,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+            }
+        }
+
+        // O card mantém somente um acionador compacto; as operações ficam no menu ⋮.
+        BotaoMaisAcoes(
+            nome = "ausência",
+            aberto = showMenu,
+            onAbrir = { showMenu = true },
+            onFechar = { showMenu = false }
+        ) {
+            if (ausencia.imagemUri.isNullOrBlank()) {
+                if (onAdicionarImagem != null) {
+                    ItemMenuAcao("Adicionar imagem", IconesApp.Camera) {
+                        showMenu = false
+                        onAdicionarImagem()
+                    }
+                }
+            } else if (onVisualizarImagem != null) {
+                ItemMenuAcao("Ver imagem", IconesApp.VerImagem) {
+                    showMenu = false
+                    onVisualizarImagem()
+                }
+            }
+            ItemMenuAcao("Editar ausência", IconesApp.Editar) {
+                showMenu = false
+                onEditar()
+            }
+            if (onExcluir != null) {
+                ItemMenuAcao("Excluir ausência", IconesApp.Lixeira, erro = true) {
+                    showMenu = false
+                    onExcluir()
                 }
             }
         }

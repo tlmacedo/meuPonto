@@ -15,11 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,7 +41,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -138,7 +138,7 @@ fun FeriasHubContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(uiState.erro, style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onTentarNovamente) { Text("Tentar de novo") }
+                BotaoPrincipal(texto = "Tentar de novo", onClick = onTentarNovamente)
             }
 
             else -> LazyColumn(
@@ -206,7 +206,7 @@ fun FeriasHubContent(
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(
-                                imageVector = if (uiState.mostrarIgnorados) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                imageVector = if (uiState.mostrarIgnorados) IconesApp.Recolher else IconesApp.Expandir,
                                 contentDescription = if (uiState.mostrarIgnorados) "Recolher" else "Expandir"
                             )
                         }
@@ -241,7 +241,7 @@ private fun CartaoOrientacaoAdmissao(onEditar: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )
-            Button(onClick = onEditar) { Text("Editar emprego") }
+            BotaoPrincipal(texto = "Editar emprego", onClick = onEditar)
         }
     }
 }
@@ -249,13 +249,11 @@ private fun CartaoOrientacaoAdmissao(onEditar: () -> Unit) {
 /** Ciclo vencido sem nenhum período costuma ser anterior ao uso do app: sugere o ponto de corte. */
 @Composable
 private fun CartaoDicaPontoDeCorte(onAbrirAjustes: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
-    ) {
+    CartaoNeutro {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
@@ -270,23 +268,19 @@ private fun CartaoDicaPontoDeCorte(onAbrirAjustes: () -> Unit) {
 @Composable
 private fun LinhaFeriasSemCiclo(ferias: Ausencia, onClick: () -> Unit) {
     val dias = java.time.temporal.ChronoUnit.DAYS.between(ferias.dataInicio, ferias.dataFim) + 1
-    // Card(onClick): papel de botão e área de toque acessíveis (em vez de Modifier.clickable solto).
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
+    // CartaoNeutro(onClick): papel de botão e área de toque acessíveis em todo o cartão.
+    CartaoNeutro(onClick = onClick) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .padding(12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "${ferias.dataInicio.format(FORMATO_DATA)} a ${ferias.dataFim.format(FORMATO_DATA)}",
-                style = MaterialTheme.typography.bodyMedium
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f)
             )
             Text(
                 text = if (dias == 1L) "1 dia" else "$dias dias",
@@ -324,16 +318,14 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
         "${estado.rotulo()}, gozados ${saldo.gozados + saldo.marcados}, vendidos ${saldo.vendidos}, " +
         "restam ${saldo.restante} dias. $textoPrazo"
 
-    Card(
+    CartaoNeutro(
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics { contentDescription = descricao },
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        modifier = modifier.semantics { contentDescription = descricao }
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // FlowRow: com fonte grande o selo de estado desce para a linha de baixo em vez de espremer o título.
@@ -361,9 +353,12 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
                 NumeroDoSaldo("Restante", saldo.restante)
             }
 
+            // Barra em Pergaminho (verde fica só no botão principal); trilho neutro.
             LinearProgressIndicator(
                 progress = { (saldo.consumidos.toFloat() / saldo.diasDeDireito.coerceAtLeast(1)).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                color = acentoSecundario(),
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
             )
 
             Text(
@@ -392,7 +387,7 @@ private fun SeloEstado(estado: EstadoCiclo) {
         ) {
             if (alerta) {
                 Icon(
-                    imageVector = Icons.Default.Warning,
+                    imageVector = IconesApp.Alerta,
                     contentDescription = null,
                     tint = conteudo,
                     modifier = Modifier.size(16.dp)

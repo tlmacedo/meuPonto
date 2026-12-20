@@ -63,6 +63,8 @@ MAPA = [
     ("Alerta", "warning", "Alerta / divergência (cor de warning do tema)"),
     ("Fechar", "x", "Fechar / limpar seleção"),
     ("Comparar", "git-diff", "Comparar duas versões"),
+    ("Filtro", "funnel-simple", "Filtrar uma lista"),
+    ("VerImagem", "eye", "Ver a imagem / comprovante anexado"),
 ]
 saida = ['''// Arquivo gerado a partir dos ícones Phosphor (Regular, MIT, phosphoricons.com) — padrão de ícones C-86.
 // Não editar à mão: acrescente o conceito no gerador e gere de novo. Um ícone por conceito do app.
