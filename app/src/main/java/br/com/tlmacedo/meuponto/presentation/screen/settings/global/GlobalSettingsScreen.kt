@@ -1,16 +1,12 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.global
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -52,7 +48,7 @@ fun GlobalSettingsScreen(
                 SettingsSectionCard(
                     title = "Aparência",
                     subtitle = "Tema, cores, densidade visual e preferências de interface.",
-                    icon = Icons.Default.DarkMode,
+                    icon = IconesApp.Noturno,
                     onClick = { },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -62,7 +58,7 @@ fun GlobalSettingsScreen(
                 SettingsSectionCard(
                     title = "Notificações",
                     subtitle = "Lembretes, alertas de ponto e avisos importantes.",
-                    icon = Icons.Default.Notifications,
+                    icon = IconesApp.Notificacoes,
                     onClick = { },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -72,7 +68,7 @@ fun GlobalSettingsScreen(
                 SettingsSectionCard(
                     title = "Backup e dados",
                     subtitle = "Exportação, importação e manutenção local de dados.",
-                    icon = Icons.Default.Save,
+                    icon = IconesApp.Salvar,
                     onClick = { },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -82,7 +78,7 @@ fun GlobalSettingsScreen(
                 SettingsSectionCard(
                     title = "Privacidade e segurança",
                     subtitle = "Proteção do app, biometria e controle de acesso.",
-                    icon = Icons.Default.Security,
+                    icon = IconesApp.Seguranca,
                     onClick = { },
                     modifier = Modifier.fillMaxWidth()
                 )

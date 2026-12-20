@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.notificacoes
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -14,12 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -62,7 +57,7 @@ fun NotificacoesDiaScreen(
                 onBackClick = onNavigateBack,
                 actions = {
                     IconButton(onClick = viewModel::atualizar) {
-                        Icon(Icons.Outlined.Refresh, contentDescription = "Atualizar")
+                        Icon(IconesApp.Reiniciar, contentDescription = "Atualizar")
                     }
                 }
             )
@@ -140,10 +135,10 @@ private fun PermissaoAlarmeCard(onOpenSettings: () -> Unit) {
 @Composable
 private fun NotificacaoDiaCard(notificacao: NotificacaoDia) {
     val icon = when (notificacao.status) {
-        StatusNotificacaoDia.AGENDADA -> Icons.Outlined.Alarm
-        StatusNotificacaoDia.DISPARADA -> Icons.Outlined.CheckCircle
-        StatusNotificacaoDia.CANCELADA -> Icons.Outlined.ErrorOutline
-        StatusNotificacaoDia.INDISPONIVEL -> Icons.Outlined.Schedule
+        StatusNotificacaoDia.AGENDADA -> IconesApp.Alarme
+        StatusNotificacaoDia.DISPARADA -> IconesApp.UsarItem
+        StatusNotificacaoDia.CANCELADA -> IconesApp.Erro
+        StatusNotificacaoDia.INDISPONIVEL -> IconesApp.Ponto
     }
     val color = when (notificacao.status) {
         StatusNotificacaoDia.AGENDADA -> MaterialTheme.colorScheme.primary

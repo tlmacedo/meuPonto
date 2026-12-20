@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -31,23 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PauseCircle
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Vibration
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -201,14 +185,14 @@ fun NotificacoesScreen(
                 item {
                     SectionCard(
                         title = "Permissões e comportamento",
-                        icon = Icons.Default.Notifications,
+                        icon = IconesApp.Notificacoes,
                         modifier = Modifier.searchTargetHighlight(
                             highlightedTarget == SettingsSearchTargets.NOTIFICACOES_PERMISSOES,
                             MaterialTheme.colorScheme.primary,
                         ),
                     ) {
                         PermissionRow(
-                            icon = Icons.Default.Shield,
+                            icon = IconesApp.Seguranca,
                             title = "Autorizar alertas em horário exato",
                             subtitle = if (uiState.podeAgendarExato) {
                                 "Permissão ativa. O app pode disparar alertas no horário exato."
@@ -225,7 +209,7 @@ fun NotificacoesScreen(
                         DividerSpacing()
 
                         ToggleRow(
-                            icon = Icons.Default.Schedule,
+                            icon = IconesApp.Ponto,
                             title = "Permitir ver notificações agendadas",
                             subtitle = "Veja e acompanhe as notificações programadas",
                             checked = uiState.permitirVerAgendadas,
@@ -239,7 +223,7 @@ fun NotificacoesScreen(
                         ) {
                             Column(modifier = Modifier.padding(top = 10.dp)) {
                                 PermissionRow(
-                                    icon = Icons.Default.CalendarMonth,
+                                    icon = IconesApp.Calendario,
                                     title = "Visualizar notificações do dia",
                                     subtitle = "Abra a lista de notificações programadas para hoje",
                                     trailingLabel = "Abrir",
@@ -252,7 +236,7 @@ fun NotificacoesScreen(
                         DividerSpacing("Comportamento")
 
                         ToggleRow(
-                            icon = Icons.Default.Vibration,
+                            icon = IconesApp.Vibracao,
                             title = "Vibração",
                             subtitle = "Defina se os alertas devem vibrar",
                             checked = uiState.vibracaoHabilitada,
@@ -260,7 +244,7 @@ fun NotificacoesScreen(
                         )
 
                         ToggleRow(
-                            icon = Icons.Default.VolumeUp,
+                            icon = IconesApp.Som,
                             title = "Som",
                             subtitle = "Defina se os alertas devem tocar som",
                             checked = uiState.somHabilitado,
@@ -274,7 +258,7 @@ fun NotificacoesScreen(
                         ) {
                             Column(modifier = Modifier.padding(top = 10.dp)) {
                                 PermissionRow(
-                                    icon = Icons.Default.Campaign,
+                                    icon = IconesApp.Anuncio,
                                     title = "Som de notificação",
                                     subtitle = "Escolha o som nas configurações do Android",
                                     trailingLabel = "Abrir",
@@ -293,7 +277,7 @@ fun NotificacoesScreen(
                         }
 
                         ToggleRow(
-                            icon = Icons.Default.Notifications,
+                            icon = IconesApp.Notificacoes,
                             title = "Tocar incessantemente",
                             subtitle = "Mantém toque e vibração até você visualizar a notificação",
                             checked = uiState.config.tocarIncessantemente,
@@ -301,7 +285,7 @@ fun NotificacoesScreen(
                         )
 
                         PermissionRow(
-                            icon = Icons.Outlined.Bedtime,
+                            icon = IconesApp.Noturno,
                             title = "Ignorar modo \"Não Perturber\"",
                             subtitle = if (uiState.podeIgnorarNaoPerturbe) {
                                 "Permissão ativa. O app pode alertar mesmo no modo Não Perturber."
@@ -318,14 +302,14 @@ fun NotificacoesScreen(
                 item {
                     SectionCard(
                         title = "Lembretes",
-                        icon = Icons.Default.AccessTime,
+                        icon = IconesApp.Ponto,
                         modifier = Modifier.searchTargetHighlight(
                             highlightedTarget == SettingsSearchTargets.NOTIFICACOES_PONTO,
                             MaterialTheme.colorScheme.primary,
                         ),
                     ) {
                         ReminderSettingRow(
-                            icon = Icons.Default.AccessTime,
+                            icon = IconesApp.Ponto,
                             title = "Hora de começar",
                             subtitle = "Avise-me quando chegar a hora de começar o trabalho",
                             checked = uiState.config.horaComecaAtivo,
@@ -339,7 +323,7 @@ fun NotificacoesScreen(
                         DividerSpacing()
 
                         ReminderSettingRow(
-                            icon = Icons.Default.PauseCircle,
+                            icon = IconesApp.Pausar,
                             title = "Hora do intervalo",
                             subtitle = "Avise-me quando chegar a hora do intervalo",
                             checked = uiState.config.horaIntervaloAtivo,
@@ -353,7 +337,7 @@ fun NotificacoesScreen(
                         DividerSpacing()
 
                         ReminderSettingRow(
-                            icon = Icons.Default.PlayCircle,
+                            icon = IconesApp.Iniciar,
                             title = "Hora de retornar",
                             subtitle = "Avise-me quando o tempo de intervalo estiver completo",
                             checked = uiState.config.horaRetornarAtivo,
@@ -367,7 +351,7 @@ fun NotificacoesScreen(
                         DividerSpacing()
 
                         ReminderSettingRow(
-                            icon = Icons.Default.Home,
+                            icon = IconesApp.Inicio,
                             title = "Hora de saída",
                             subtitle = "Avise-me quando estiver perto do horário de saída",
                             checked = uiState.config.horaIrCasaAtivo,
@@ -383,14 +367,14 @@ fun NotificacoesScreen(
                 item {
                     SectionCard(
                         title = "Alertas",
-                        icon = Icons.Outlined.Warning,
+                        icon = IconesApp.Alerta,
                         modifier = Modifier.searchTargetHighlight(
                             highlightedTarget == SettingsSearchTargets.NOTIFICACOES_BANCO,
                             MaterialTheme.colorScheme.primary,
                         ),
                     ) {
                         AlertSettingRow(
-                            icon = Icons.Default.Timer,
+                            icon = IconesApp.HorasExtras,
                             title = "Turno máximo permitido",
                             subtitle = "Avise-me quando o turno máximo de trabalho estiver próximo ou for excedido",
                             checked = uiState.config.turnoMaximoExcedidoAtivo,
@@ -402,7 +386,7 @@ fun NotificacoesScreen(
                         DividerSpacing()
 
                         AlertSettingRow(
-                            icon = Icons.Default.CalendarMonth,
+                            icon = IconesApp.Calendario,
                             title = "Jornada máxima permitida",
                             subtitle = "Avise-me quando a jornada máxima diária estiver próxima ou for excedida",
                             checked = uiState.config.jornadaMaximaExcedidaAtivo,
@@ -414,7 +398,7 @@ fun NotificacoesScreen(
                         DividerSpacing()
 
                         ToggleRow(
-                            icon = Icons.Default.Schedule,
+                            icon = IconesApp.Ponto,
                             title = "Saldo positivo",
                             subtitle = if (uiState.bancoHorasDisponivel) {
                                 "Avise-me quando o banco sair do negativo e ficar zerado ou positivo"
@@ -431,7 +415,7 @@ fun NotificacoesScreen(
                 item {
                     SectionCard(
                         title = "Estilo das mensagens",
-                        icon = Icons.Default.Notifications,
+                        icon = IconesApp.Notificacoes,
                         modifier = Modifier.searchTargetHighlight(
                             highlightedTarget == SettingsSearchTargets.NOTIFICACOES_MENSAGENS,
                             MaterialTheme.colorScheme.primary,
@@ -466,7 +450,7 @@ private fun MasterNotificationCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconBadge(
-                icon = Icons.Default.Notifications,
+                icon = IconesApp.Notificacoes,
                 tint = MaterialTheme.colorScheme.primary
             )
             Spacer(Modifier.width(14.dp))
@@ -621,7 +605,7 @@ private fun PermissionRow(
                 color = MaterialTheme.colorScheme.primary
             )
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = IconesApp.Avancar,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 2.dp)
@@ -800,7 +784,7 @@ private fun MinuteSelector(
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = IconesApp.Avancar,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
@@ -822,7 +806,7 @@ private fun MinuteSelector(
                     trailingIcon = if (option == value) {
                         {
                             Icon(
-                                Icons.Default.Check,
+                                IconesApp.Salvar,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp)
                             )

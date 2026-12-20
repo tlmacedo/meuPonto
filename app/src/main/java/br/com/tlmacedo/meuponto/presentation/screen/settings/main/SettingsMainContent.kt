@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/main/SettingsMainContent.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -167,7 +166,7 @@ fun SettingsMainContent(
                                 onClick = onAbrirBusca
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Search,
+                                    imageVector = IconesApp.Buscar,
                                     contentDescription = "Buscar nas configurações",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

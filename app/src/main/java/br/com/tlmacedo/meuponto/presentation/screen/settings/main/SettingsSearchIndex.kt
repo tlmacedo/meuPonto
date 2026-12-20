@@ -1,19 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/main/SettingsSearchIndex.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.CompareArrows
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.RestartAlt
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.Work
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchDestination
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
 
@@ -117,7 +105,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             title = "Emprego ativo",
             subtitle = "Editar dados, versão, jornada e opções do emprego atual",
             group = "Gestão de Empregos",
-            icon = Icons.Outlined.Work,
+            icon = IconesApp.Emprego,
             keywords = listOf("empresa", "trabalho", "vínculo", "vinculo", "contrato"),
             onClick = onNavigateToEmpregoSettings
         )
@@ -130,7 +118,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             group = "Gestão de Empregos",
             screen = "Emprego ativo",
             section = "Empresa e Cargos",
-            icon = Icons.Outlined.Business,
+            icon = IconesApp.Empresa,
             keywords = listOf("empresa", "cargo", "salário", "salario", "endereço", "endereco"),
             onClick = {
                 onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_EMPRESA)
@@ -143,7 +131,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             group = "Gestão de Empregos",
             screen = "Emprego ativo",
             section = "Configuração Geral",
-            icon = Icons.Outlined.AccessTime,
+            icon = IconesApp.Ponto,
             keywords = listOf("registro", "nsr", "localização", "localizacao", "foto"),
             onClick = {
                 onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_GERAL)
@@ -156,7 +144,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             group = "Gestão de Empregos",
             screen = "Emprego ativo",
             section = "Jornadas e Registros",
-            icon = Icons.Outlined.History,
+            icon = IconesApp.Historico,
             keywords = listOf("jornada", "versão", "versao", "ausência", "ausencia", "saldo"),
             onClick = {
                 onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_JORNADAS)
@@ -168,7 +156,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             title = "Opções de registro",
             subtitle = "Ajustar regras e opções usadas no registro de ponto",
             group = "Gestão de Empregos",
-            icon = Icons.Outlined.AccessTime,
+            icon = IconesApp.Ponto,
             keywords = listOf("ponto", "registro", "batida", "entrada", "saída", "saida"),
             onClick = { onNavigateToOpcoesRegistro(id) }
         )
@@ -181,7 +169,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             group = "Gestão de Empregos",
             screen = "Opções de registro",
             section = "Número Sequencial de Registro (NSR)",
-            icon = Icons.Outlined.AccessTime,
+            icon = IconesApp.Ponto,
             keywords = listOf("nsr", "numero sequencial", "comprovante", "obrigatorio"),
             onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_NSR) }
         ),
@@ -192,7 +180,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             group = "Gestão de Empregos",
             screen = "Opções de registro",
             section = "Localização",
-            icon = Icons.Outlined.AccessTime,
+            icon = IconesApp.Ponto,
             keywords = listOf(
                 "localizacao",
                 "localização",
@@ -209,7 +197,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             group = "Gestão de Empregos",
             screen = "Opções de registro",
             section = "Foto e Comprovante",
-            icon = Icons.Outlined.AccessTime,
+            icon = IconesApp.Ponto,
             keywords = listOf("foto", "comprovante", "ocr", "camera", "obrigatoria"),
             onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_FOTO) }
         ),
@@ -220,7 +208,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             group = "Gestão de Empregos",
             screen = "Opções de registro",
             section = "Comentários",
-            icon = Icons.Outlined.AccessTime,
+            icon = IconesApp.Ponto,
             keywords = listOf(
                 "extra", "hora extra", "debito", "débito", "justificativa",
                 "comentario", "comentário", "comentarios obrigatorios"
@@ -234,7 +222,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             group = "Gestão de Empregos",
             screen = "Opções de registro",
             section = "Opções de Exibição",
-            icon = Icons.Outlined.AccessTime,
+            icon = IconesApp.Ponto,
             keywords = listOf(
                 "exibicao",
                 "exibição",
@@ -251,7 +239,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             title = "Eventos de saldo",
             subtitle = "Veja saldos iniciais, ajustes e reinícios do banco",
             group = "Calendário",
-            icon = Icons.Outlined.RestartAlt,
+            icon = IconesApp.Reiniciar,
             keywords = listOf("banco de horas", "saldo", "ajuste", "reinício", "reinicio"),
             onClick = { onNavigateToIniciosCiclo(id) }
         )
@@ -276,7 +264,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Meus Empregos",
             subtitle = "Cadastre, edite e organize seus empregos",
             group = "Gestão de Empregos",
-            icon = Icons.Outlined.Business,
+            icon = IconesApp.Empresa,
             keywords = listOf("emprego", "empresa", "trabalho", "cadastro"),
             onClick = onNavigateToGerenciarEmpregos
         )
@@ -288,7 +276,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
                 title = "Trocar Emprego Ativo",
                 subtitle = "Selecione qual emprego estará ativo agora",
                 group = "Gestão de Empregos",
-                icon = Icons.Outlined.SwapHoriz,
+                icon = IconesApp.TrocarEmprego,
                 keywords = listOf("alternar", "mudar", "empresa ativa"),
                 onClick = onNavigateToTrocarEmprego
             )
@@ -300,7 +288,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Espelho de Ponto",
             subtitle = "Gerar PDF ou CSV mensal",
             group = "Relatórios",
-            icon = Icons.Outlined.History,
+            icon = IconesApp.Historico,
             keywords = listOf("relatório", "relatorio", "pdf", "csv", "exportar"),
             onClick = onNavigateToRelatorios
         )
@@ -310,7 +298,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Gráficos do Ponto",
             subtitle = "Visualizar mês RH, ciclo do banco, saldo e horários",
             group = "Relatórios",
-            icon = Icons.Outlined.Analytics,
+            icon = IconesApp.Graficos,
             keywords = listOf("grafico", "gráfico", "saldo", "jornada", "banco"),
             onClick = onNavigateToGraficos
         )
@@ -320,7 +308,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Painel de Pendências",
             subtitle = "Saúde e inconsistências do ponto",
             group = "Relatórios",
-            icon = Icons.Outlined.Notifications,
+            icon = IconesApp.Notificacoes,
             keywords = listOf("pendência", "pendencia", "inconsistência", "inconsistencia", "erro"),
             onClick = onNavigateToPendencias
         )
@@ -330,7 +318,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Horas Extras",
             subtitle = "Dias com hora extra e justificativas por período",
             group = "Relatórios",
-            icon = Icons.Outlined.Schedule,
+            icon = IconesApp.Ponto,
             keywords = listOf("hora extra", "horas extras", "justificativa", "período", "periodo"),
             onClick = onNavigateToHorasExtras
         )
@@ -340,7 +328,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Histórico",
             subtitle = "Resumo do período, filtros e dias registrados",
             group = "Calendário",
-            icon = Icons.Outlined.History,
+            icon = IconesApp.Historico,
             keywords = listOf(
                 "histórico", "historico", "calendário", "calendario", "dias", "registros", "período", "periodo",
                 "feriado", "feriados", "ausência", "ausencia", "falta", "afastamento", "férias", "ferias", "abono"
@@ -353,7 +341,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Como o saldo foi calculado",
             subtitle = "Dia a dia de como o saldo do banco de horas foi formado",
             group = "Relatórios",
-            icon = Icons.Outlined.Info,
+            icon = IconesApp.Informacao,
             keywords = listOf("saldo", "banco de horas", "cálculo", "calculo", "explicação", "explicacao", "como foi calculado"),
             onClick = onNavigateToExplicacaoSaldo
         )
@@ -363,7 +351,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Conciliação",
             subtitle = "Compare o app com o extrato da empresa",
             group = "Relatórios",
-            icon = Icons.Outlined.CompareArrows,
+            icon = IconesApp.Conciliacao,
             keywords = listOf("conciliação", "conciliacao", "extrato", "oficial", "retido", "excedente", "banco de horas", "espelho", "empresa"),
             onClick = onNavigateToConciliacao
         )
@@ -373,7 +361,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Calculadora de Salário",
             subtitle = "Valor da hora, da hora extra e do banco de horas em R$",
             group = "Gestão de Empregos",
-            icon = Icons.Outlined.Calculate,
+            icon = IconesApp.Calculadora,
             keywords = listOf("salário", "salario", "valor da hora", "hora extra", "calculadora", "reais", "emprego"),
             onClick = onNavigateToCalculadoraSalario
         )

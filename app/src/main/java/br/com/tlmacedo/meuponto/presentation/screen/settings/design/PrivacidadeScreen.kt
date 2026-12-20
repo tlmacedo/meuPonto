@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -18,16 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DeleteForever
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Fingerprint
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -116,12 +107,12 @@ fun PrivacidadeScreen(
                 ) {
                     SectionHeader(
                         title = "Proteção do App",
-                        icon = Icons.Outlined.Security
+                        icon = IconesApp.Seguranca
                     )
                     PrivacidadeSwitch(
                         title = "Bloqueio por biometria",
                         subtitle = "Solicita biometria para abrir o aplicativo",
-                        icon = Icons.Outlined.Fingerprint,
+                        icon = IconesApp.Biometria,
                         checked = uiState.biometriaHabilitada,
                         onCheckedChange = { viewModel.toggleBiometria(it) }
                     )
@@ -129,7 +120,7 @@ fun PrivacidadeScreen(
                     PrivacidadeSwitch(
                         title = "Bloqueio automático",
                         subtitle = "Bloqueia o app quando ele vai para segundo plano",
-                        icon = Icons.Outlined.Lock,
+                        icon = IconesApp.Privacidade,
                         checked = uiState.bloqueioAutomatico,
                         onCheckedChange = { viewModel.toggleBloqueioAutomatico(it) },
                         enabled = uiState.biometriaHabilitada
@@ -150,12 +141,12 @@ fun PrivacidadeScreen(
                 ) {
                     SectionHeader(
                         title = "Visibilidade",
-                        icon = Icons.Outlined.Visibility
+                        icon = IconesApp.VerImagem
                     )
                     PrivacidadeSwitch(
                         title = "Ocultar na tela de recentes",
                         subtitle = "Oculta o conteúdo do app na tela de aplicativos recentes",
-                        icon = Icons.Outlined.VisibilityOff,
+                        icon = IconesApp.Ocultar,
                         checked = uiState.ocultarPreview,
                         onCheckedChange = { viewModel.toggleOcultarPreview(it) }
                     )
@@ -175,7 +166,7 @@ fun PrivacidadeScreen(
                 ) {
                     SectionHeader(
                         title = "Meus Dados",
-                        icon = Icons.Outlined.FolderOpen
+                        icon = IconesApp.Pasta
                     )
                     Card(
                         colors = CardDefaults.cardColors(
@@ -195,7 +186,7 @@ fun PrivacidadeScreen(
                                 CircularProgressIndicator(modifier = Modifier.size(24.dp))
                             } else {
                                 Icon(
-                                    imageVector = Icons.Outlined.FileDownload,
+                                    imageVector = IconesApp.ExportarArquivo,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -238,7 +229,7 @@ fun PrivacidadeScreen(
                                 )
                             } else {
                                 Icon(
-                                    imageVector = Icons.Outlined.DeleteForever,
+                                    imageVector = IconesApp.Lixeira,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error
                                 )
@@ -303,7 +294,7 @@ fun PrivacidadeScreen(
             onDismissRequest = { viewModel.fecharDialogExclusao() },
             icon = {
                 Icon(
-                    imageVector = Icons.Outlined.Warning,
+                    imageVector = IconesApp.Alerta,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error
                 )

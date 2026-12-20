@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.jornada
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,10 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -113,7 +110,7 @@ fun JornadaScreen(
                 JornadaSettingItem(
                     title = "Carga Horária Diária",
                     value = uiState.cargaHorariaMinutos,
-                    icon = Icons.Outlined.AccessTime,
+                    icon = IconesApp.Ponto,
                     valueFormatter = { minutos ->
                         val horas = minutos / 60
                         val mins = minutos % 60
@@ -132,7 +129,7 @@ fun JornadaScreen(
                 JornadaSettingItem(
                     title = "Intervalo Mínimo",
                     value = uiState.intervaloMinimoMinutos,
-                    icon = Icons.Outlined.Timer,
+                    icon = IconesApp.HorasExtras,
                     valueFormatter = { "$it minutos" },
                     range = 0f..240f,
                     onValueChange = { viewModel.onAction(JornadaAction.AlterarIntervaloMinimo(it)) },
@@ -147,7 +144,7 @@ fun JornadaScreen(
                 JornadaSettingItem(
                     title = "Tolerância Geral",
                     value = uiState.toleranciaGeralMinutos,
-                    icon = Icons.Outlined.History,
+                    icon = IconesApp.Historico,
                     valueFormatter = { "$it minutos" },
                     range = 0f..60f,
                     onValueChange = { viewModel.onAction(JornadaAction.AlterarToleranciaGeral(it)) },

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -22,20 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Brightness2
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Contrast
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.ViewTimeline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -144,7 +131,7 @@ fun AparenciaScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SectionHeader(title = "Personalização", icon = Icons.Default.Person)
+                        SectionHeader(title = "Personalização", icon = IconesApp.Pessoa)
                         ThemedSectionSurface(
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -213,7 +200,7 @@ fun AparenciaScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SectionHeader(title = "Telas splash", icon = Icons.Outlined.AutoAwesome)
+                        SectionHeader(title = "Telas splash", icon = IconesApp.Sugestao)
                         ThemedSectionSurface(
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -257,7 +244,7 @@ fun AparenciaScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SectionHeader(title = "Tema do aplicativo", icon = Icons.Outlined.Palette)
+                        SectionHeader(title = "Tema do aplicativo", icon = IconesApp.Aparencia)
 
                         ThemedSectionSurface(
                             onClick = {
@@ -270,7 +257,7 @@ fun AparenciaScreen(
                                 modifier = Modifier.padding(16.dp)
                             ) {
                                 ThemedIconTile(
-                                    icon = Icons.Outlined.Palette,
+                                    icon = IconesApp.Aparencia,
                                     tint = MaterialTheme.colorScheme.primary
                                 )
 
@@ -295,9 +282,9 @@ fun AparenciaScreen(
 
                                 Icon(
                                     imageVector = if (uiState.temaExpandido) {
-                                        Icons.Default.KeyboardArrowUp
+                                        IconesApp.Recolher
                                     } else {
-                                        Icons.Default.KeyboardArrowDown
+                                        IconesApp.Expandir
                                     },
                                     contentDescription = if (uiState.temaExpandido) {
                                         "Recolher temas"
@@ -313,7 +300,7 @@ fun AparenciaScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TemaOption(
                                     tema = AppTheme.LIGHT,
-                                    icon = Icons.Outlined.LightMode,
+                                    icon = IconesApp.Claro,
                                     isSelected = uiState.temaSelecionado == AppTheme.LIGHT.key,
                                     isPremiumAtivo = uiState.isPremiumAtivo,
                                     onClick = {
@@ -327,7 +314,7 @@ fun AparenciaScreen(
 
                                 TemaOption(
                                     tema = AppTheme.DARK,
-                                    icon = Icons.Outlined.DarkMode,
+                                    icon = IconesApp.Noturno,
                                     isSelected = uiState.temaSelecionado == AppTheme.DARK.key,
                                     isPremiumAtivo = uiState.isPremiumAtivo,
                                     onClick = {
@@ -341,7 +328,7 @@ fun AparenciaScreen(
 
                                 TemaOption(
                                     tema = AppTheme.LIGHT_PREMIUM,
-                                    icon = Icons.Outlined.LightMode,
+                                    icon = IconesApp.Claro,
                                     isSelected = uiState.temaSelecionado == AppTheme.LIGHT_PREMIUM.key,
                                     isPremiumAtivo = uiState.isPremiumAtivo,
                                     onClick = {
@@ -355,7 +342,7 @@ fun AparenciaScreen(
 
                                 TemaOption(
                                     tema = AppTheme.DARK_PREMIUM,
-                                    icon = Icons.Outlined.Contrast,
+                                    icon = IconesApp.Contraste,
                                     isSelected = uiState.temaSelecionado == AppTheme.DARK_PREMIUM.key,
                                     isPremiumAtivo = uiState.isPremiumAtivo,
                                     onClick = {
@@ -369,7 +356,7 @@ fun AparenciaScreen(
 
                                 TemaOption(
                                     tema = AppTheme.DARKULA,
-                                    icon = Icons.Outlined.Code,
+                                    icon = IconesApp.Codigo,
                                     isSelected = uiState.temaSelecionado == AppTheme.DARKULA.key,
                                     isPremiumAtivo = uiState.isPremiumAtivo,
                                     onClick = {
@@ -383,7 +370,7 @@ fun AparenciaScreen(
 
                                 TemaOption(
                                     tema = AppTheme.AMOLED_DARK,
-                                    icon = Icons.Outlined.Brightness2,
+                                    icon = IconesApp.Noturno,
                                     isSelected = uiState.temaSelecionado == AppTheme.AMOLED_DARK.key,
                                     isPremiumAtivo = uiState.isPremiumAtivo,
                                     onClick = {
@@ -397,7 +384,7 @@ fun AparenciaScreen(
 
                                 TemaOption(
                                     tema = AppTheme.SYSTEM,
-                                    icon = Icons.Outlined.PhoneAndroid,
+                                    icon = IconesApp.App,
                                     isSelected = uiState.temaSelecionado == AppTheme.SYSTEM.key,
                                     isPremiumAtivo = uiState.isPremiumAtivo,
                                     onClick = {
@@ -423,7 +410,7 @@ fun AparenciaScreen(
                     ) {
                         SectionHeader(
                             title = "Visualização de turnos",
-                            icon = Icons.Outlined.ViewTimeline
+                            icon = IconesApp.LinhaDoTempo
                         )
                         Text(
                             text = "Escolha como os turnos (entrada/saída) do dia são exibidos na tela inicial.",
@@ -458,7 +445,7 @@ fun AparenciaScreen(
                         ) {
                             SectionHeader(
                                 title = "Material You",
-                                icon = Icons.Outlined.AutoAwesome
+                                icon = IconesApp.Sugestao
                             )
                             ThemedSectionSurface(
                                 modifier = Modifier.fillMaxWidth()
@@ -502,7 +489,7 @@ fun AparenciaScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        SectionHeader(title = "Acessibilidade", icon = Icons.Outlined.Contrast)
+                        SectionHeader(title = "Acessibilidade", icon = IconesApp.Contraste)
                         ThemedSectionSurface(
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -669,7 +656,7 @@ private fun TemaOption(
 
                 when {
                     isSelected -> Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = IconesApp.Salvar,
                         contentDescription = "Selecionado",
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -698,7 +685,7 @@ private fun EstiloVisualizacaoTurnoOption(
             modifier = Modifier.padding(16.dp)
         ) {
             ThemedIconTile(
-                icon = Icons.Outlined.ViewTimeline,
+                icon = IconesApp.LinhaDoTempo,
                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
             )
 
@@ -720,7 +707,7 @@ private fun EstiloVisualizacaoTurnoOption(
 
             if (isSelected) {
                 Icon(
-                    imageVector = Icons.Default.Check,
+                    imageVector = IconesApp.Salvar,
                     contentDescription = "Selecionado",
                     tint = MaterialTheme.colorScheme.primary
                 )

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.sobre
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,12 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Launch
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.QuestionAnswer
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -103,7 +98,7 @@ fun AjudaScreen(
             )
 
             SupportItem(
-                icon = Icons.Outlined.Email,
+                icon = IconesApp.Email,
                 title = "E-mail de Suporte",
                 subtitle = "Envie suas dúvidas ou sugestões",
                 onClick = {
@@ -116,7 +111,7 @@ fun AjudaScreen(
             )
 
             SupportItem(
-                icon = Icons.Outlined.QuestionAnswer,
+                icon = IconesApp.Chamados,
                 title = "Perguntas Frequentes",
                 subtitle = "Respostas para as dúvidas mais comuns",
                 onClick = { /* Link para FAQ futuro */ }
@@ -135,14 +130,14 @@ fun AjudaScreen(
             )
 
             SupportItem(
-                icon = Icons.Outlined.PlayCircle,
+                icon = IconesApp.Iniciar,
                 title = "Guia de Recursos",
                 subtitle = "Veja como usar cada funcionalidade, passo a passo",
                 onClick = onNavigateToGuiaRecursos
             )
 
             SupportItem(
-                icon = Icons.Outlined.Description,
+                icon = IconesApp.Documento,
                 title = "Manual do Usuário",
                 subtitle = "Documentação detalhada das funcionalidades",
                 onClick = { /* Link para manual */ }
@@ -195,7 +190,7 @@ private fun SupportItem(
             }
 
             Icon(
-                imageVector = Icons.AutoMirrored.Outlined.Launch,
+                imageVector = IconesApp.AbrirExterno,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.outline
