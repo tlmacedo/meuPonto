@@ -25,7 +25,8 @@ fun EditPontoUiState.alterado(campo: CampoPonto): Boolean {
         CampoPonto.EMPREGO -> empregoSelecionado?.id != p.empregoId
         CampoPonto.OBSERVACAO -> observacao.trim() != (p.observacao ?: "").trim()
         CampoPonto.NSR -> nsr.trim() != (p.nsr ?: "").trim()
-        CampoPonto.FOTO -> fotoRemovida || fotoRelativePath != p.fotoComprovantePath
+        // Compara o que será gravado (igual ao salvar): tirar e remover uma foto nova volta ao estado salvo.
+        CampoPonto.FOTO -> (if (fotoRemovida) null else fotoRelativePath) != p.fotoComprovantePath
     }
 }
 

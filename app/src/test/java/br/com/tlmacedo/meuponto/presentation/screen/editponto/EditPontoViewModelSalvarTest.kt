@@ -98,6 +98,18 @@ class EditPontoViewModelSalvarTest {
     }
 
     @Test
+    fun `foto nova tirada e removida em ponto sem foto nao conta como alteracao`() {
+        val semFoto = ponto.copy(fotoComprovantePath = null)
+        val base = viewModel().uiState.value.copy(ponto = semFoto, fotoRelativePath = null, fotoRemovida = false)
+
+        // Tirou e removeu a foto nova: o estado volta ao gravado (sem foto) e não pode contar alteração fantasma.
+        val removida = base.copy(fotoRelativePath = null, fotoRemovida = true)
+
+        assertFalse(removida.alterado(CampoPonto.FOTO))
+        assertTrue(base.copy(fotoRelativePath = "comprovantes/b.jpg").alterado(CampoPonto.FOTO))
+    }
+
+    @Test
     fun `descartar devolve a foto e zera a contagem`() {
         val vm = viewModel()
 
