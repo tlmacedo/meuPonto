@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -120,23 +121,30 @@ class OpcoesRegistroViewModel @Inject constructor(
     private fun carregarConfiguracao() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
+            try {
+                val emprego = empregoRepository.buscarPorId(empregoId)
+                val config = configuracaoRepository.buscarPorEmpregoId(empregoId)
+                val valores = config.paraValores()
 
-            val emprego = empregoRepository.buscarPorId(empregoId)
-            val config = configuracaoRepository.buscarPorEmpregoId(empregoId)
-            val valores = config.paraValores()
-
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    nomeEmprego = emprego?.nome ?: "",
-                    apelidoEmprego = emprego?.apelido,
-                    logoEmprego = emprego?.logo,
-                    valores = valores,
-                    salvo = valores,
-                    latitude = config?.latitude,
-                    longitude = config?.longitude,
-                    raioGeofencing = config?.raioGeofencing ?: 200,
-                )
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        nomeEmprego = emprego?.nome ?: "",
+                        apelidoEmprego = emprego?.apelido,
+                        logoEmprego = emprego?.logo,
+                        valores = valores,
+                        salvo = valores,
+                        latitude = config?.latitude,
+                        longitude = config?.longitude,
+                        raioGeofencing = config?.raioGeofencing ?: 200,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao carregar as opções de registro do emprego %d", empregoId)
+                _uiState.update { it.copy(isLoading = false) }
+                _eventos.emit(OpcoesRegistroEvent.MostrarErro("Não foi possível carregar as opções: ${e.message}"))
             }
         }
     }
@@ -148,7 +156,11 @@ class OpcoesRegistroViewModel @Inject constructor(
      */
     private fun observarConfiguracao() {
         viewModelScope.launch {
-            configuracaoRepository.observarPorEmpregoId(empregoId).collect { config ->
+            configuracaoRepository.observarPorEmpregoId(empregoId).catch { e ->
+                // Sem isto o erro do Flow derrubaria o app (corrotina do viewModelScope sem handler).
+                Timber.e(e, "Erro ao acompanhar a configuração do emprego %d", empregoId)
+                _eventos.emit(OpcoesRegistroEvent.MostrarErro("Não foi possível acompanhar a configuração: ${e.message}"))
+            }.collect { config ->
                 _uiState.update { s ->
                     if (s.isLoading || config == null) return@update s
                     val novoSalvo = config.paraValores()

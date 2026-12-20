@@ -11,10 +11,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import org.junit.Assert.assertEquals
@@ -210,5 +212,51 @@ class OpcoesRegistroViewModelSalvarTest {
         vm.onAction(OpcoesRegistroAction.Salvar)
 
         coVerify { configuracaoRepository.inserir(match { it.empregoId == 5L && it.habilitarNsr }) }
+    }
+
+    @Test
+    fun `falha ao carregar libera a tela e avisa`() {
+        // O gate segura a leitura até o coletor existir (o fluxo de eventos não repete o que já saiu).
+        val gate = CompletableDeferred<Unit>()
+        coEvery { configuracaoRepository.buscarPorEmpregoId(5L) } coAnswers {
+            gate.await()
+            throw IllegalStateException("banco caiu")
+        }
+        coEvery { configuracaoRepository.observarPorEmpregoId(5L) } returns banco
+        val vm = OpcoesRegistroViewModel(
+            SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
+            configuracaoRepository,
+            empregoRepository,
+        )
+        val (eventos, job) = coletar(vm)
+        assertTrue(vm.uiState.value.isLoading)
+
+        gate.complete(Unit)
+
+        assertFalse(vm.uiState.value.isLoading)
+        assertTrue(eventos.any { it is OpcoesRegistroEvent.MostrarErro })
+        job.cancel()
+    }
+
+    @Test
+    fun `erro no Flow da configuracao e tratado e avisa`() {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { configuracaoRepository.buscarPorEmpregoId(5L) } returns ConfiguracaoEmprego(empregoId = 5L, id = 9L)
+        coEvery { configuracaoRepository.observarPorEmpregoId(5L) } returns flow<ConfiguracaoEmprego?> {
+            gate.await()
+            throw IllegalStateException("flow falhou")
+        }
+        val vm = OpcoesRegistroViewModel(
+            SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
+            configuracaoRepository,
+            empregoRepository,
+        )
+        val (eventos, job) = coletar(vm)
+
+        gate.complete(Unit)
+
+        assertTrue(eventos.any { it is OpcoesRegistroEvent.MostrarErro })
+        assertFalse(vm.uiState.value.isLoading)
+        job.cancel()
     }
 }
