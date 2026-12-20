@@ -1,33 +1,27 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
-import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
-import br.com.tlmacedo.meuponto.util.pluralizar
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -35,40 +29,43 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.BotaoMaisAcoes
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
+import br.com.tlmacedo.meuponto.presentation.components.EtiquetaAcento
+import br.com.tlmacedo.meuponto.presentation.components.ItemMenuAcao
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.settings.StatusChip
+import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
+import br.com.tlmacedo.meuponto.presentation.components.SwitchPadrao
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
-import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.util.pluralizar
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 @Composable
 fun VersoesJornadaScreen(
@@ -116,6 +113,9 @@ fun VersoesJornadaScreen(
 
 /**
  * Conteúdo da tela de listagem de versões de jornada, desacoplado do ViewModel.
+ *
+ * Cartões neutros com o menu ⋮ (Editar, Definir como vigente, Excluir); o verde fica só no botão "Nova versão".
+ * Toque longo seleciona versões para comparar (comportamento mantido).
  */
 @Composable
 fun VersoesJornadaContent(
@@ -125,7 +125,6 @@ fun VersoesJornadaContent(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
-
     ThemedScaffold(
         topBar = {
             if (uiState.modoSelecao) {
@@ -146,12 +145,13 @@ fun VersoesJornadaContent(
         },
         floatingActionButton = {
             if (!uiState.isLoading && !uiState.modoSelecao) {
+                // Único elemento verde (primary) da tela, conforme a regra 60/30/10.
                 ExtendedFloatingActionButton(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = { onAction(VersoesJornadaAction.CriarNovaVersao) },
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    text = { Text("Nova Versão") }
+                    icon = { Icon(IconesApp.Adicionar, contentDescription = null) },
+                    text = { Text("Nova versão") }
                 )
             }
         },
@@ -184,109 +184,54 @@ fun VersoesJornadaContent(
             }
 
             !uiState.temVersoes -> {
-                EmptyStateVersoesModern(
-                    onCriarVersao = {
-                        onAction(VersoesJornadaAction.CriarNovaVersao)
-                    },
-                    modifier = Modifier.padding(paddingValues)
-                )
+                EmptyStateVersoes(modifier = Modifier.padding(paddingValues))
             }
 
             else -> {
                 LazyColumn(
                     contentPadding = PaddingValues(
-                        horizontal = 16.dp,
-                        vertical = 16.dp
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 16.dp,
+                        // Folga embaixo para o último cartão não ficar atrás do botão "Nova versão".
+                        bottom = 96.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues)
                 ) {
                     item {
-                        VersoesResumoHeader(
+                        VersoesResumo(
                             nomeEmprego = uiState.nomeEmprego,
-                            totalVersoes = uiState.totalVersoes,
-                            vigente = uiState.versaoVigente,
-                            modifier = Modifier.fillMaxWidth()
+                            totalVersoes = uiState.totalVersoes
                         )
                     }
 
                     uiState.versaoVigente?.let { vigente ->
+                        item { TituloSecao("Versão vigente") }
                         item {
-                            Text(
-                                text = "Versão vigente",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = 8.dp)
-                            )
-                        }
-                        item {
-                            VersaoJornadaModernCard(
+                            VersaoCartao(
                                 versao = vigente,
                                 isVigente = true,
-                                isSelected = uiState.versoesSelecionadas.contains(vigente.id),
-                                onEditar = {
-                                    onAction(VersoesJornadaAction.EditarVersao(vigente.id))
-                                },
-                                onLongClick = {
-                                    onAction(VersoesJornadaAction.AlternarSelecaoVersao(vigente.id))
-                                },
-                                onClick = {
-                                    if (uiState.modoSelecao) {
-                                        onAction(VersoesJornadaAction.AlternarSelecaoVersao(vigente.id))
-                                    } else {
-                                        onAction(VersoesJornadaAction.EditarVersao(vigente.id))
-                                    }
-                                },
-                                onDefinirVigente = {},
-                                onExcluir = {},
-                                modifier = Modifier.fillMaxWidth()
+                                uiState = uiState,
+                                onAction = onAction
                             )
                         }
                     }
 
                     val historicas = uiState.versoes.filterNot { it.vigente }
                     if (historicas.isNotEmpty()) {
-                        item {
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = "Histórico",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-
+                        item { TituloSecao("Histórico") }
                         items(historicas, key = { it.id }) { versao ->
-                            VersaoJornadaModernCard(
+                            VersaoCartao(
                                 versao = versao,
                                 isVigente = false,
-                                isSelected = uiState.versoesSelecionadas.contains(versao.id),
-                                onEditar = {
-                                    onAction(VersoesJornadaAction.EditarVersao(versao.id))
-                                },
-                                onLongClick = {
-                                    onAction(VersoesJornadaAction.AlternarSelecaoVersao(versao.id))
-                                },
-                                onClick = {
-                                    if (uiState.modoSelecao) {
-                                        onAction(VersoesJornadaAction.AlternarSelecaoVersao(versao.id))
-                                    } else {
-                                        onAction(VersoesJornadaAction.EditarVersao(versao.id))
-                                    }
-                                },
-                                onDefinirVigente = {
-                                    onAction(VersoesJornadaAction.DefinirComoVigente(versao.id))
-                                },
-                                onExcluir = {
-                                    onAction(VersoesJornadaAction.AbrirDialogExcluir(versao))
-                                },
-                                modifier = Modifier.fillMaxWidth()
+                                uiState = uiState,
+                                onAction = onAction
                             )
                         }
                     }
-
-                    item { Spacer(modifier = Modifier.height(88.dp)) }
                 }
             }
         }
@@ -299,13 +244,7 @@ fun VersoesJornadaContent(
                 isSaving = uiState.isCriando,
                 onDataInicioChange = { onAction(VersoesJornadaAction.AlterarDataInicioNovaVersao(it)) },
                 onDescricaoChange = { onAction(VersoesJornadaAction.AlterarDescricaoNovaVersao(it)) },
-                onCopiarHorariosToggle = {
-                    onAction(
-                        VersoesJornadaAction.ToggleCopiarHorariosNovaVersao(
-                            it
-                        )
-                    )
-                },
+                onCopiarHorariosToggle = { onAction(VersoesJornadaAction.ToggleCopiarHorariosNovaVersao(it)) },
                 onConfirmar = { onAction(VersoesJornadaAction.ConfirmarNovaVersao) },
                 onDismiss = { onAction(VersoesJornadaAction.FecharDialogNovaVersao) }
             )
@@ -314,39 +253,41 @@ fun VersoesJornadaContent(
         uiState.versaoParaExcluir?.let { versao ->
             ThemedAlertDialog(
                 onDismissRequest = { onAction(VersoesJornadaAction.FecharDialogExcluir) },
-                title = { Text("Excluir Versão") },
+                title = { Text("Excluir versão") },
                 text = {
                     Text("Tem certeza que deseja excluir a versão \"${versao.titulo}\"? Esta ação não pode ser desfeita.")
                 },
                 confirmButton = {
-                    Button(
-                        onClick = { onAction(VersoesJornadaAction.ConfirmarExclusao) },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
+                    if (uiState.isExcluindo) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.error,
+                            strokeWidth = 2.dp
                         )
-                    ) {
-                        if (uiState.isExcluindo) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                color = MaterialTheme.colorScheme.onError,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text("Excluir")
-                        }
+                    } else {
+                        BotaoPerigo(texto = "Excluir", onClick = { onAction(VersoesJornadaAction.ConfirmarExclusao) })
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { onAction(VersoesJornadaAction.FecharDialogExcluir) }) {
-                        Text("Cancelar")
-                    }
+                    BotaoTexto(texto = "Cancelar", onClick = { onAction(VersoesJornadaAction.FecharDialogExcluir) })
                 }
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TituloSecao(texto: String) {
+    Text(
+        text = texto,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(top = 8.dp)
+    )
+}
+
+/** Diálogo de nova versão: campos e interruptor padrão do app; "Criar versão" é o botão principal do diálogo. */
 @Composable
 private fun NovaVersaoDialog(
     dataInicio: LocalDate,
@@ -359,29 +300,9 @@ private fun NovaVersaoDialog(
     onConfirmar: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    var showDatePicker by remember { mutableStateOf(false) }
-    val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
-
-    if (showDatePicker) {
-        val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = dataInicio.toDatePickerMillis()
-        )
-        ThemedDatePickerDialog(
-            state = datePickerState,
-            onConfirm = {
-                datePickerState.selectedDateMillis?.toLocalDateFromDatePicker()?.let {
-                    onDataInicioChange(it)
-                }
-                showDatePicker = false
-            },
-            onDismiss = { showDatePicker = false },
-            confirmLabel = "OK"
-        )
-    }
-
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nova Versão de Jornada") },
+        title = { Text("Nova versão de jornada") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
@@ -390,97 +311,67 @@ private fun NovaVersaoDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                OutlinedTextField(
-                    value = dataInicio.format(dateFormatter),
-                    onValueChange = { },
-                    label = { Text("Data de Início") },
-                    readOnly = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    trailingIcon = {
-                        IconButton(onClick = { showDatePicker = true }) {
-                            Icon(Icons.Default.Schedule, contentDescription = "Selecionar data")
-                        }
-                    }
-                )
-
-                CleanOutlinedTextField(
-                    value = descricao,
-                    onValueChange = onDescricaoChange,
-                    label = "Descrição",
-                    placeholder = "Ex: Horário de Verão, Promoção...",
+                CampoData(
+                    data = dataInicio,
+                    onDataChange = onDataInicioChange,
+                    rotulo = "Data de início",
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                CampoTexto(
+                    valor = descricao,
+                    onValorChange = onDescricaoChange,
+                    rotulo = "Descrição",
+                    dica = "Ex: Horário de Verão, Promoção...",
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                // Linha inteira alterna o interruptor (alvo de toque de 48dp) e o texto quebra com fonte grande.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(value = copiarHorarios, role = Role.Switch, onValueChange = onCopiarHorariosToggle)
                 ) {
-                    Checkbox(
-                        checked = copiarHorarios,
-                        onCheckedChange = onCopiarHorariosToggle
-                    )
                     Text(
                         text = "Copiar horários da versão atual",
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    SwitchPadrao(checked = copiarHorarios, onCheckedChange = null)
                 }
             }
         },
         confirmButton = {
-            Button(
-                onClick = onConfirmar,
-                enabled = !isSaving
-            ) {
-                if (isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text("Criar Versão")
-                }
-            }
+            BotaoPrincipal(texto = "Criar versão", onClick = onConfirmar, enabled = !isSaving)
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
+            BotaoTexto(texto = "Cancelar", onClick = onDismiss)
         }
     )
 }
 
+/** Resumo em texto simples (sem cartão colorido): emprego e total de versões. */
 @Composable
-private fun VersoesResumoHeader(
+private fun VersoesResumo(
     nomeEmprego: String,
     totalVersoes: Int,
-    vigente: VersaoJornada?,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = nomeEmprego,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = pluralizar(totalVersoes, "versão cadastrada", "versões cadastradas"),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-
-            vigente?.let {
-                Spacer(modifier = Modifier.height(12.dp))
-                StatusChip(text = "Vigente: ${it.titulo}")
-            }
-        }
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(
+            text = nomeEmprego,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = pluralizar(totalVersoes, "versão cadastrada", "versões cadastradas"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -495,147 +386,129 @@ private fun SelectionTopBar(
         title = { Text(pluralizar(count, "selecionada", "selecionadas")) },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(Icons.Default.Close, contentDescription = "Limpar seleção")
+                Icon(IconesApp.Fechar, contentDescription = "Limpar seleção")
             }
         },
         actions = {
             if (count == 2) {
                 IconButton(onClick = onComparar) {
-                    Icon(Icons.AutoMirrored.Filled.CompareArrows, contentDescription = "Comparar")
+                    Icon(IconesApp.Comparar, contentDescription = "Comparar")
                 }
             }
         }
     )
 }
 
+/** Liga um cartão às ações da tela: toque edita (ou alterna a seleção), toque longo seleciona, ⋮ abre o menu. */
 @Composable
-private fun VersaoJornadaModernCard(
+private fun VersaoCartao(
     versao: VersaoJornada,
     isVigente: Boolean,
-    modifier: Modifier = Modifier,
-    isSelected: Boolean = false,
+    uiState: VersoesJornadaUiState,
+    onAction: (VersoesJornadaAction) -> Unit
+) {
+    VersaoJornadaCard(
+        versao = versao,
+        isVigente = isVigente,
+        isSelected = uiState.versoesSelecionadas.contains(versao.id),
+        modoSelecao = uiState.modoSelecao,
+        onEditar = { onAction(VersoesJornadaAction.EditarVersao(versao.id)) },
+        onAlternarSelecao = { onAction(VersoesJornadaAction.AlternarSelecaoVersao(versao.id)) },
+        onDefinirVigente = { onAction(VersoesJornadaAction.DefinirComoVigente(versao.id)) },
+        onExcluir = { onAction(VersoesJornadaAction.AbrirDialogExcluir(versao)) }
+    )
+}
+
+/**
+ * Cartão neutro de uma versão de jornada. A versão vigente leva a etiqueta "Vigente" em `acentoSecundario()` e o
+ * menu só com "Editar"; as históricas oferecem também "Definir como vigente" e "Excluir" (perigo, com a confirmação
+ * da tela). Em modo de seleção o menu some e o toque alterna a seleção.
+ */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
+private fun VersaoJornadaCard(
+    versao: VersaoJornada,
+    isVigente: Boolean,
+    isSelected: Boolean,
+    modoSelecao: Boolean,
     onEditar: () -> Unit,
+    onAlternarSelecao: () -> Unit,
     onDefinirVigente: () -> Unit,
     onExcluir: () -> Unit,
-    onClick: () -> Unit = onEditar,
-    onLongClick: () -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = when {
-                isSelected -> MaterialTheme.colorScheme.primaryContainer
-                isVigente -> MaterialTheme.colorScheme.secondaryContainer
-                else -> MaterialTheme.colorScheme.surfaceContainerHigh
-            }
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onLongPress = { onLongClick() },
-                    onTap = { onClick() }
+    var menuAberto by rememberSaveable(versao.id) { mutableStateOf(false) }
+
+    CartaoNeutro(modifier = modifier, selecionado = isSelected) {
+        // Todo o cartão é o alvo de toque (editar / alternar seleção); o ⋮ fica no canto superior, com seu próprio
+        // alvo de 48dp, e as métricas usam a largura inteira (importante com fonte 2.0×).
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = if (modoSelecao) "Alternar seleção de ${versao.titulo}" else "Editar ${versao.titulo}",
+                    onLongClickLabel = "Selecionar ${versao.titulo} para comparar",
+                    onLongClick = onAlternarSelecao,
+                    onClick = { if (modoSelecao) onAlternarSelecao() else onEditar() }
                 )
-            }
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
+                .padding(start = 16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(top = 14.dp, end = if (modoSelecao) 16.dp else 0.dp)
+                ) {
                     Text(
                         text = versao.titulo,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = versao.periodoFormatado,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (isVigente) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        EtiquetaAcento("Vigente")
+                    }
                 }
-
-                if (isVigente) {
-                    StatusChip(text = "Vigente")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Schedule, contentDescription = null)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = versao.jornadaMaximaFormatada,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Jornada Máx.",
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.History, contentDescription = null)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = versao.intervaloInterjornadaFormatado,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Interjornada",
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Star, contentDescription = null)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "${versao.numeroVersao}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Versão",
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onEditar,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Editar")
-                }
-
-                if (!isVigente) {
-                    Button(
-                        onClick = onDefinirVigente,
-                        modifier = Modifier.weight(1f)
+                if (!modoSelecao) {
+                    BotaoMaisAcoes(
+                        nome = versao.titulo,
+                        aberto = menuAberto,
+                        onAbrir = { menuAberto = true },
+                        onFechar = { menuAberto = false }
                     ) {
-                        Text("Definir Vigente")
+                        ItemMenuAcao("Editar", IconesApp.Editar) { menuAberto = false; onEditar() }
+                        if (!isVigente) {
+                            ItemMenuAcao("Definir como vigente", IconesApp.UsarItem) { menuAberto = false; onDefinirVigente() }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { menuAberto = false; onExcluir() }
+                        }
                     }
                 }
             }
 
-            if (!isVigente) {
+            Column(modifier = Modifier.padding(end = 16.dp, bottom = 14.dp)) {
                 Spacer(modifier = Modifier.height(8.dp))
-                TextButton(onClick = onExcluir) {
-                    Text(
-                        text = "Excluir versão",
-                        color = MaterialTheme.colorScheme.error
-                    )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // FlowRow: com fonte 2.0× as três métricas descem para a linha de baixo em vez de espremer.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Metrica(valor = versao.jornadaMaximaFormatada, rotulo = "Jornada máx.")
+                    Metrica(valor = versao.intervaloInterjornadaFormatado, rotulo = "Interjornada")
+                    Metrica(valor = "${versao.numeroVersao}", rotulo = "Versão")
                 }
             }
         }
@@ -643,15 +516,27 @@ private fun VersaoJornadaModernCard(
 }
 
 @Composable
-private fun EmptyStateVersoesModern(
-    onCriarVersao: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier.fillMaxSize()
-    ) {
+private fun Metrica(valor: String, rotulo: String) {
+    Column {
+        Text(
+            text = valor,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = rotulo,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun EmptyStateVersoes(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize()) {
         Card(
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
             ),
@@ -667,14 +552,11 @@ private fun EmptyStateVersoesModern(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Crie a primeira versão de jornada para começar a configurar horários e regras específicas deste emprego.",
+                    text = "Crie a primeira versão de jornada para começar a configurar horários e regras específicas deste emprego. " +
+                            "Toque em \"Nova versão\" para começar.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.height(20.dp))
-                Button(onClick = onCriarVersao) {
-                    Text("Criar primeira versão")
-                }
             }
         }
     }

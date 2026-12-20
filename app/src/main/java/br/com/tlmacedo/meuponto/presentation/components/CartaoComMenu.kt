@@ -41,12 +41,16 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 fun CartaoNeutro(
     modifier: Modifier = Modifier,
     atenuado: Boolean = false,
+    selecionado: Boolean = false,
     conteudo: @Composable RowScope.() -> Unit
 ) {
     Surface(
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = if (selecionado) MaterialTheme.colorScheme.surfaceContainerHighest
+        else MaterialTheme.colorScheme.surfaceContainerHigh,
+        // Selecionado (modo de seleção): borda de 2dp em Pergaminho, sem verde.
+        border = if (selecionado) BorderStroke(2.dp, acentoSecundario())
+        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.fillMaxWidth().alpha(if (atenuado) 0.85f else 1f)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, content = conteudo)
