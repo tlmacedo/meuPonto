@@ -28,23 +28,8 @@ data class EditarEmpregoUiState(
     val originalDataTerminoTrabalho: LocalDate? = null,
     val originalLogo: String? = null,
 
-    // CONFIGURAÇÕES (OPÇÕES DE REGISTRO / FIXAS)
-    val habilitarNsr: Boolean = false,
-    val tipoNsr: TipoNsr = TipoNsr.NUMERICO,
-    val habilitarLocalizacao: Boolean = false,
-    val localizacaoAutomatica: Boolean = false,
-    val exibirLocalizacaoDetalhes: Boolean = true,
-    val latitude: Double? = null,
-    val longitude: Double? = null,
-    val raioGeofencing: Int = 200,
-    val fotoHabilitada: Boolean = false,
-    val fotoObrigatoria: Boolean = false,
-    val fotoValidarComprovante: Boolean = false,
-    val comentarioHabilitado: Boolean = true,
-    val comentarioObrigatorioHoraExtra: Boolean = false,
-    val exibirDuracaoTurno: Boolean = true,
-    val exibirDuracaoIntervalo: Boolean = true,
-
+    // OPÇÕES DE REGISTRO ORIGINAIS: a tela não edita mais estas opções (vivem em "Opções de registro" do emprego),
+    // mas o salvar dos dados da empresa as devolve intactas ao caso de uso de atualização.
     val originalHabilitarNsr: Boolean = false,
     val originalTipoNsr: TipoNsr = TipoNsr.NUMERICO,
     val originalHabilitarLocalizacao: Boolean = false,
@@ -61,7 +46,7 @@ data class EditarEmpregoUiState(
     val originalExibirDuracaoTurno: Boolean = true,
     val originalExibirDuracaoIntervalo: Boolean = true,
 
-    // CARGO INICIAL (Apenas para novos empregos)
+    // CARGO INICIAL (apenas para novos empregos: o cadastro exige função e salário iniciais)
     val funcaoInicial: String = "",
     val salarioInicial: Double? = null,
 
@@ -69,12 +54,9 @@ data class EditarEmpregoUiState(
     val isLoading: Boolean = true,
     val isSaving: Boolean = false,
     val erro: String? = null,
-    val secaoExpandida: SecaoFormulario? = SecaoFormulario.DADOS_BASICOS,
-
-    // Seletor de localização (as datas abrem pelo próprio CampoData, sem estado aqui)
-    val showLocationPicker: Boolean = false
+    val secaoExpandida: SecaoFormulario? = SecaoFormulario.DADOS_BASICOS
 ) {
-    val tituloTela: String = if (isNovoEmprego) "Novo Emprego" else "Editar Emprego"
+    val tituloTela: String = if (isNovoEmprego) "Novo Emprego" else "Dados da empresa"
     val textoBotaoSalvar: String = if (isNovoEmprego) "Criar Emprego" else "Salvar Alterações"
 
     val temMudancasDadosBasicos: Boolean = !isNovoEmprego && (
@@ -87,25 +69,7 @@ data class EditarEmpregoUiState(
                     logo != originalLogo
             )
 
-    val temMudancasOpcoesRegistro: Boolean = !isNovoEmprego && (
-            habilitarNsr != originalHabilitarNsr ||
-                    tipoNsr != originalTipoNsr ||
-                    habilitarLocalizacao != originalHabilitarLocalizacao ||
-                    localizacaoAutomatica != originalLocalizacaoAutomatica ||
-                    exibirLocalizacaoDetalhes != originalExibirLocalizacaoDetalhes ||
-                    latitude != originalLatitude ||
-                    longitude != originalLongitude ||
-                    raioGeofencing != originalRaioGeofencing ||
-                    fotoHabilitada != originalFotoHabilitada ||
-                    fotoObrigatoria != originalFotoObrigatoria ||
-                    fotoValidarComprovante != originalFotoValidarComprovante ||
-                    comentarioHabilitado != originalComentarioHabilitado ||
-                    comentarioObrigatorioHoraExtra != originalComentarioObrigatorioHoraExtra ||
-                    exibirDuracaoTurno != originalExibirDuracaoTurno ||
-                    exibirDuracaoIntervalo != originalExibirDuracaoIntervalo
-            )
-
-    val temMudancas: Boolean = temMudancasDadosBasicos || temMudancasOpcoesRegistro
+    val temMudancas: Boolean = temMudancasDadosBasicos
 
     val formularioValido: Boolean = nome.isNotBlank() &&
             nomeErro == null &&
@@ -113,11 +77,11 @@ data class EditarEmpregoUiState(
 }
 
 /**
- * Seções do formulário de edição.
+ * Seções do formulário. Opções de registro, jornadas e cargos têm telas próprias (hub do emprego).
  */
 enum class SecaoFormulario {
     DADOS_BASICOS,
-    OPCOES_DE_REGISTRO,
-    JORNADAS_VERSIONADAS,
-    HISTORICO_CARGOS
+
+    /** Só na criação: função e salário iniciais (obrigatórios para criar). */
+    CARGO_INICIAL
 }

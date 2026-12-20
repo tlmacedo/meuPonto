@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -41,7 +42,8 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
     private val empregoRepository: EmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val historicoCargoRepository: HistoricoCargoRepository,
-    private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
+    private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
+    private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase
 ) : ViewModel() {
 
     private val empregoId: Long =
@@ -55,6 +57,16 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
 
     init {
         carregarEmprego()
+        observarEmpregoEmUso()
+    }
+
+    /** Acompanha qual emprego está em uso (o mesmo critério da etiqueta "Em uso" de Gerenciar Empregos). */
+    private fun observarEmpregoEmUso() {
+        viewModelScope.launch {
+            obterEmpregoAtivoUseCase.observar().collect { emprego ->
+                _uiState.update { it.copy(empregoEmUsoId = emprego?.id) }
+            }
+        }
     }
 
     /**
@@ -197,13 +209,15 @@ data class EmpregoSettingsDetailUiState(
     val cargos: List<HistoricoCargo> = emptyList(),
     val cargoAtual: String? = null,
     val configuracao: ConfiguracaoEmprego? = null,
+    val empregoEmUsoId: Long? = null,
     val errorMessage: String? = null
 ) {
     val nomeEmprego: String
         get() = emprego?.nome ?: "Emprego"
 
-    val empregoAtivo: Boolean
-        get() = emprego?.ativo == true
+    /** Este é o emprego em uso (o flag `ativo` do cadastro é outra coisa: vale para todos os não arquivados). */
+    val emUso: Boolean
+        get() = empregoEmUsoId != null && empregoEmUsoId == empregoId
 
     val totalCargos: Int
         get() = cargos.size

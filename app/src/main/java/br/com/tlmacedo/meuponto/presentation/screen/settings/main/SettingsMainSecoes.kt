@@ -6,6 +6,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,13 +17,16 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -40,6 +44,8 @@ internal data class ConfigItem(
     val subtitulo: String,
     val icone: ImageVector,
     val onClick: () -> Unit,
+    /** Contador opcional (ex.: quantidade de cargos), mostrado numa pílula neutra antes da seta. */
+    val contador: String? = null,
 )
 
 /** Uma seção recolhível; [chave] é a mesma gravada em `secoesExpandidas`. */
@@ -182,11 +188,32 @@ private fun ConfigItemLinha(item: ConfigItem, comIcone: Boolean, recuo: Dp) {
             )
         }
         Spacer(modifier = Modifier.width(8.dp))
+        item.contador?.let {
+            ContadorNeutro(it)
+            Spacer(modifier = Modifier.width(8.dp))
+        }
         Icon(
             imageVector = IconesApp.Avancar,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             modifier = Modifier.size(TAMANHO_SETA),
+        )
+    }
+}
+
+/** Contador neutro (borda `outlineVariant`, texto `onSurfaceVariant`): nunca verde, é só informação. */
+@Composable
+private fun ContadorNeutro(texto: String) {
+    Surface(
+        shape = CircleShape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
 }
