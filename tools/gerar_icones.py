@@ -60,6 +60,7 @@ MAPA = [
     ("Arquivar", "archive", "Arquivar item"),
     ("Restaurar", "arrow-u-up-left", "Restaurar item arquivado"),
     ("UsarItem", "check-circle", "Usar / definir como em uso"),
+    ("Alerta", "warning", "Alerta / divergência (cor de warning do tema)"),
 ]
 saida = ['''// Arquivo gerado a partir dos ícones Phosphor (Regular, MIT, phosphoricons.com) — padrão de ícones C-86.
 // Não editar à mão: acrescente o conceito no gerador e gere de novo. Um ícone por conceito do app.
