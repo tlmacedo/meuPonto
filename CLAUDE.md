@@ -56,6 +56,8 @@ export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home
 tools/check_tokens.sh                    # catraca: barra novos Color(0x…) e RoundedCornerShape(N.dp) fora do tema
 tools/check_tamanho_arquivos.sh          # catraca: barra .kt de presentation/ acima de 500 linhas (LIMITE_LINHAS) fora da allowlist ou que cresçam; --gerar regrava
 tools/test_check_tamanho_arquivos.sh     # testa a catraca de tamanho em árvore sintética (LIMITE_LINHAS=5); sai 0 se tudo passar
+tools/check_icones.sh                    # catraca: barra novos Icons.* do Material em presentation/ (allowlist por arquivo, só desce); --gerar regrava
+tools/test_check_icones.sh               # testa a catraca de ícones em árvore sintética; sai 0 se tudo passar
 tools/ui_tests.sh [serial]               # UI Automator no aparelho; capturas em build/ui-tests-telas/
 tools/ui_tests_validacoes.sh [serial]   # validações pendentes no aparelho (fonte 2.0×, 360dp, teto 840dp, toque 48dp, jank de chamados); faz backup antes e restaura o aparelho depois
 tools/db_manage.sh                       # backup/restauração do banco (debug e release) via adb
@@ -80,6 +82,9 @@ tools/zerar_db_test.sh                   # zera o banco de testes
   não são acessíveis ao adb — ignorar. O `gradle.properties` mantém o APK instalado após testes instrumentados.
 - **Cores e raios**: use tokens do tema; o `check_tokens.sh` barra literais novos. Em férias, evitar verde em avisos
   (estado neutro; aviso em cor de warning).
+- **Ícones**: só `IconesApp` (catálogo Phosphor gerado por `tools/gerar_icones.py`); nunca `Icons.*` do Material em tela nova
+  ou refeita. Conceito que falta: acrescente no gerador e gere de novo. Tabela Material → IconesApp em
+  `docs/superpowers/plans/icones-mapeamento.md`; a `check_icones.sh` barra usos novos e o teto só desce.
 - **Texto grande**: validar telas a 360dp com fonte 2.0×.
 - Funcionalidade nova passa por brainstorming → spec → plano → execução por subagentes → revisão, com aprovação do
   usuário no desenho. Há **um único documento de planejamento**, `docs/PLANEJAMENTO.md` (a fazer + resumo do que já
