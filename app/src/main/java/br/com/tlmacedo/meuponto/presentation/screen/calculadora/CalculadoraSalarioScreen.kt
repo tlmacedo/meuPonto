@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,6 +34,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import java.text.NumberFormat
 import java.util.Locale
@@ -109,7 +108,7 @@ fun CalculadoraSalarioScreen(
                 onClick = viewModel::calcular,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.Calculate, null)
+                Icon(IconesApp.Calculadora, null)
                 Text("  Calcular", style = MaterialTheme.typography.labelLarge)
             }
 
