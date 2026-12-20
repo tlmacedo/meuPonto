@@ -19,14 +19,14 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 
 /**
- * Folha com a legenda do calendário do Histórico (hoje, pendência, saldo e a faixa do período).
+ * Folha com a legenda do calendário do Histórico (hoje, pendência, ausência e falta/feriado).
  *
- * A legenda original fica no fim do calendário contínuo, longe de quem está no meio da rolagem e
- * sem explicar a faixa azul do mês de RH/ciclo; aqui ela está a um toque do menu da barra.
+ * A legenda original fica no fim do calendário contínuo, longe de quem está no meio da rolagem;
+ * aqui ela está a um toque do menu da barra.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun HistoryLegendaSheet(periodo: PeriodoHistorico?, onDismiss: () -> Unit) {
+internal fun HistoryLegendaSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
@@ -42,7 +42,7 @@ internal fun HistoryLegendaSheet(periodo: PeriodoHistorico?, onDismiss: () -> Un
                     .semantics { heading() }
             )
             Spacer(Modifier.height(8.dp))
-            CalendarLegend(comPeriodo = periodo != null, periodoEhCiclo = periodo?.ehCiclo == true)
+            CalendarLegend()
         }
     }
 }

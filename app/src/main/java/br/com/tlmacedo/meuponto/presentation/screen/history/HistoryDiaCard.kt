@@ -1,243 +1,251 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDiaCard.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.presentation.components.LinhaRetidoAguardandoConciliacao
-import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
-import br.com.tlmacedo.meuponto.presentation.components.corSobreFundoDaCategoria
-import br.com.tlmacedo.meuponto.presentation.components.fundoTingidoDaCategoria
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
+import br.com.tlmacedo.meuponto.presentation.components.LinhaRetidoAguardandoConciliacao
+import br.com.tlmacedo.meuponto.presentation.components.corDaCategoria
+import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
+import br.com.tlmacedo.meuponto.presentation.components.corTextoDaCategoria
+import br.com.tlmacedo.meuponto.presentation.components.formatarBancoMinutos
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.util.DateFormatters
-import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import br.com.tlmacedo.meuponto.util.pluralizar
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** Largura da faixa fina lateral dos dias com categoria ou pendência. */
+private val LARGURA_FAIXA_DO_DIA = 3.dp
+
+/** Minutos no formato curto da lista ("8h00"); o sinal do saldo vem de [formatarBancoMinutos]. */
+private fun horaCurta(minutos: Int): String = "${minutos / 60}h${(minutos % 60).toString().padStart(2, '0')}"
+
+/**
+ * Cartão do dia na Lista: cartão neutro com borda (o mesmo da Home e das Configurações). À esquerda o dia grande e o
+ * dia da semana; ao centro turnos e meta (ou o rótulo do dia) e as etiquetas de categoria/aviso, que quebram de
+ * linha; à direita o trabalhado, o saldo colorido e a seta. Falta, feriado, férias e pendência ganham só uma faixa
+ * fina lateral na cor do tipo (sem preencher o cartão).
+ */
 @Composable
 internal fun DiaCard(
     infoDia: InfoDiaHistorico,
     onAbrirDia: () -> Unit,
     modifier: Modifier = Modifier,
-    marcaPeriodo: MarcaPeriodo = MarcaPeriodo.NENHUMA,
-    periodoEhCiclo: Boolean = false
+    marcaPeriodo: MarcaPeriodo = MarcaPeriodo.NENHUMA
 ) {
     val resumoCompleto = infoDia.resumoCompleto
     val resumo = resumoCompleto.resumoDia
-    // Direção A (como a grade): texto neutro; só a pendência (aviso) e a falta (erro) ganham cor.
     val categoria = categoriaDoDia(infoDia)
-    // Com categoria o fundo é tingido: as cores de apoio sobem até 4,5:1 sobre ele (sem categoria não mudam).
-    val corApoio = corSobreFundoDaCategoria(MaterialTheme.colorScheme.onSurfaceVariant, categoria, true)
-    val corStatus = when {
-        infoDia.ausenciaPrincipal?.tipo == TipoAusencia.Falta.Injustificada ->
-            corSobreFundoDaCategoria(MaterialTheme.colorScheme.error, categoria, true)
-        infoDia.temMarcaDePendencia() -> corSobreFundoDaCategoria(corDePendencia(), categoria, true)
-        else -> corApoio
+    val pendencia = pendenciaHistorico(infoDia)
+    val temPendencia = infoDia.temMarcaDePendencia()
+    val corPendencia = when (pendencia?.status) {
+        StatusDiaPonto.BLOQUEADO -> MaterialTheme.colorScheme.error
+        StatusDiaPonto.INFO -> MaterialTheme.appColors.info
+        else -> corDePendencia()
     }
+    // A faixa fina é a única marca de cor do cartão: categoria vence a pendência.
+    val corFaixa: Color? = when {
+        categoria != null -> corDaCategoria(categoria)
+        temPendencia -> corPendencia
+        else -> null
+    }
+    val adaptive = LocalAdaptiveInfo.current
+    val corApoio = MaterialTheme.colorScheme.onSurfaceVariant
     val fraseDoLeitor = descreverDiaDaLista(infoDia, categoria, marcaPeriodo)
+    val temPontos = infoDia.pontos.isNotEmpty()
 
-    Card(
-        colors = if (categoria == null) {
-            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        } else {
-            CardDefaults.cardColors(
-                containerColor = fundoTingidoDaCategoria(categoria),
-                contentColor = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = MaterialTheme.shapes.small,
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { onAbrirDia() }
-            .then(
-                // A frase da categoria/período complementa a leitura dos filhos (o cartão já é um botão).
-                if (fraseDoLeitor.isEmpty()) Modifier else Modifier.semantics { stateDescription = fraseDoLeitor }
-            )
+    CartaoNeutro(
+        onClick = onAbrirDia,
+        modifier = modifier.then(
+            // A frase da categoria/período complementa a leitura dos filhos (o cartão já é um botão).
+            if (fraseDoLeitor.isEmpty()) Modifier else Modifier.semantics { stateDescription = fraseDoLeitor }
+        )
     ) {
-        val conteudo: @Composable () -> Unit = {
-            Column(modifier = Modifier.padding(12.dp)) {
-                val adaptive = LocalAdaptiveInfo.current
-                val ladoEsquerdo: @Composable (Modifier) -> Unit = { mod ->
-                    Row(verticalAlignment = Alignment.Top, modifier = mod) {
-                        Column {
-                            Text(
-                                resumo.data.format(DateFormatters.DATA),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                buildString {
-                                    append(
-                                        resumo.data.dayOfWeek.getDisplayName(
-                                            TextStyle.FULL,
-                                            Locale.forLanguageTag("pt-BR")
-                                        ).replaceFirstChar { it.uppercase() })
-                                    if (infoDia.pontos.isNotEmpty()) {
-                                        append(" (${resumo.jornadaPrevistaMinutos.minutosParaDuracaoCompacta()})")
-                                    }
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = corApoio,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (categoria != null) {
-                                LinhaCategoriaDoDia(infoDia, categoria, Modifier.semantics { invisibleToUser() })
-                            }
-                            infoDia.descricaoCurta?.takeUnless { descricaoCurtaRepetePorCategoria(infoDia, categoria) }?.let {
-                                Text(
-                                    it,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium,
-                                    color = corStatus,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-
-                val ladoDireito: @Composable (Alignment.Horizontal) -> Unit = { alinhamento ->
-                    Row(verticalAlignment = Alignment.Top) {
-                        Column(
-                            horizontalAlignment = alinhamento,
-                            // Fonte grande: o texto usa o espaço que sobra até o selo e a seta (sem teto de
-                            // 160dp) e pode quebrar em 2 linhas; fonte normal mantém o teto e 1 linha.
-                            modifier = if (adaptive.isLargeFont) {
-                                Modifier.weight(1f, fill = false)
-                            } else {
-                                Modifier.widthIn(max = 160.dp)
-                            }
-                        ) {
-                            if (infoDia.pontos.isNotEmpty()) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (infoDia.isAutoFilled) {
-                                        Icon(
-                                            imageVector = IconesApp.Historico,
-                                            contentDescription = "Ponto automático",
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                    }
-                                    Text(
-                                        /*
-                                         * Quando há declaração/ausência abonada no dia,
-                                         * o total exibido no cabeçalho deve refletir o
-                                         * total computado para a jornada.
-                                         */
-                                        if (infoDia.temDeclaracaoAbonada) {
-                                            infoDia.totalComputadoHistoricoMinutos.minutosParaDuracaoCompacta()
-                                        } else {
-                                            resumoCompleto.horasTrabalhadasMinutos.minutosParaDuracaoCompacta()
-                                        },
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-                                Text(
-                                    if (infoDia.temDeclaracaoAbonada) {
-                                        infoDia.labelComAusenciaParcial
-                                    } else {
-                                        pluralizar(infoDia.intervalos.size, "turno", "turnos")
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = corApoio,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            } else {
-                                val textoSemRegistro = textoHistoricoSemRegistro(infoDia)
-                                if (textoSemRegistro.isNotBlank()) {
-                                    Text(
-                                        textoSemRegistro,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = corApoio,
-                                        maxLines = if (adaptive.isLargeFont) 2 else 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                        InconsistenciaBadge(pendenciaDia = pendenciaHistorico(infoDia))
-                        Spacer(modifier = Modifier.width(2.dp))
-                        // O toque abre o painel do dia (não expande mais o cartão): seta para o lado.
-                        Icon(
-                            IconesApp.Avancar,
-                            contentDescription = "Abrir detalhes do dia",
-                            tint = corApoio,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                if (adaptive.isLargeFont) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        ladoEsquerdo(Modifier.fillMaxWidth())
-                        Spacer(modifier = Modifier.height(6.dp))
-                        ladoDireito(Alignment.Start)
-                    }
-                } else {
-                    Row(
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        ladoEsquerdo(Modifier.weight(1f))
-                        ladoDireito(Alignment.End)
-                    }
-                }
-                // Horas retidas (acima do teto diário) aguardando conciliação; some quando 0.
-                LinhaRetidoAguardandoConciliacao(
-                    retidoMinutos = resumoCompleto.retidoMinutos,
-                    modifier = Modifier.padding(top = 6.dp)
+        Row(modifier = Modifier.weight(1f).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            if (corFaixa != null) {
+                Box(Modifier.width(LARGURA_FAIXA_DO_DIA).fillMaxHeight().background(corFaixa))
+            }
+            // Dia grande com o dia da semana abreviado em caixa alta embaixo.
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp).widthIn(min = 40.dp)
+            ) {
+                Text(
+                    text = resumo.data.dayOfMonth.toString().padStart(2, '0'),
+                    style = MaterialTheme.typography.titleLarge.tabular(),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Text(
+                    text = resumo.data.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("pt-BR"))
+                        .trimEnd('.').uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = corApoio,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
-        }
-        if (marcaPeriodo == MarcaPeriodo.NENHUMA) {
-            conteudo()
-        } else {
-            // Barra do período à esquerda, dentro do Card (o shape não muda); o conteúdo ocupa o resto.
-            Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-                BarraPeriodoDoDia(periodoEhCiclo)
-                Box(modifier = Modifier.weight(1f)) { conteudo() }
+            // Centro: turnos e meta, etiquetas e (fonte grande) os valores do dia logo abaixo.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.weight(1f).padding(vertical = 10.dp)
+            ) {
+                Column {
+                    if (temPontos) {
+                        Text(
+                            text = if (infoDia.temDeclaracaoAbonada) {
+                                infoDia.labelComAusenciaParcial
+                            } else {
+                                pluralizar(infoDia.intervalos.size, "turno", "turnos")
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (resumo.jornadaPrevistaMinutos > 0) {
+                            Text(
+                                text = "meta ${horaCurta(resumo.jornadaPrevistaMinutos)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = corApoio
+                            )
+                        }
+                    } else {
+                        textoHistoricoSemRegistro(infoDia).takeIf { it.isNotBlank() }?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+                if (adaptive.isLargeFont) ValoresDoDia(infoDia, Alignment.Start)
+                LinhaDeEtiquetas {
+                    if (categoria != null) {
+                        EtiquetaDoDia(
+                            texto = textoDaCategoriaNaLista(infoDia, categoria),
+                            cor = corTextoDaCategoria(categoria),
+                            icone = if (categoria == CategoriaDia.FERIADO) IconesApp.Feriado else null,
+                            // A frase do leitor já diz a categoria; a etiqueta é só visual.
+                            modifier = Modifier.semantics { invisibleToUser() }
+                        )
+                    }
+                    // Descrição curta: a pendência vira etiqueta de aviso; o resto (declaração abonada) fica neutro.
+                    infoDia.descricaoCurta
+                        ?.takeUnless { descricaoCurtaRepetePorCategoria(infoDia, categoria) }
+                        ?.takeUnless { infoDia.isFolgaSemanal && !temPontos }
+                        ?.let { texto ->
+                            val ehFaltaInjustificada = infoDia.ausenciaPrincipal?.tipo == TipoAusencia.Falta.Injustificada
+                            when {
+                                ehFaltaInjustificada -> EtiquetaDoDia(texto, MaterialTheme.colorScheme.error, icone = IconesApp.Erro)
+                                temPendencia -> EtiquetaDoDia(texto, corPendencia, icone = iconeDaPendencia(pendencia?.status))
+                                else -> EtiquetaDoDia(texto, corApoio)
+                            }
+                        }
+                }
+                // Horas retidas (acima do teto diário) aguardando conciliação; some quando 0.
+                LinhaRetidoAguardandoConciliacao(retidoMinutos = resumoCompleto.retidoMinutos)
             }
+            if (!adaptive.isLargeFont) {
+                ValoresDoDia(infoDia, Alignment.End, Modifier.padding(start = 8.dp))
+            }
+            // O toque abre o painel do dia (não expande o cartão): seta para o lado.
+            Icon(
+                IconesApp.Avancar,
+                contentDescription = "Abrir detalhes do dia",
+                tint = corApoio,
+                modifier = Modifier.padding(horizontal = 8.dp).size(20.dp)
+            )
+        }
+    }
+}
+
+/**
+ * Trabalhado e saldo do dia (verde positivo, vermelho negativo). Sem ponto o trabalhado vira "—"; dia futuro e dia
+ * sem saldo não mostram o segundo número. Com declaração/abono o total é o computado para a jornada.
+ */
+@Composable
+private fun ValoresDoDia(infoDia: InfoDiaHistorico, alinhamento: Alignment.Horizontal, modifier: Modifier = Modifier) {
+    val resumoCompleto = infoDia.resumoCompleto
+    if (infoDia.pontos.isEmpty()) {
+        if (!resumoCompleto.isFuturo) {
+            Text(
+                text = "—",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = modifier
+            )
+        }
+        return
+    }
+    val trabalhado = if (infoDia.temDeclaracaoAbonada) {
+        infoDia.totalComputadoHistoricoMinutos
+    } else {
+        resumoCompleto.horasTrabalhadasMinutos
+    }
+    Column(horizontalAlignment = alinhamento, modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (infoDia.isAutoFilled) {
+                Icon(
+                    imageVector = IconesApp.Historico,
+                    contentDescription = "Ponto automático",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+            }
+            Text(
+                text = horaCurta(trabalhado),
+                style = MaterialTheme.typography.titleMedium.tabular(),
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.End
+            )
+        }
+        if (infoDia.saldoDiaMinutos != 0) {
+            Text(
+                text = formatarBancoMinutos(infoDia.saldoDiaMinutos),
+                style = MaterialTheme.typography.labelMedium.tabular(),
+                color = saldoColor(infoDia.saldoDiaMinutos),
+                maxLines = 1,
+                softWrap = false
+            )
         }
     }
 }

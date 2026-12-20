@@ -1,35 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDiaCategoria.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.ausenciaDaCategoria
-import br.com.tlmacedo.meuponto.presentation.components.corDoPeriodo
-import br.com.tlmacedo.meuponto.presentation.components.corTextoDaCategoria
 import br.com.tlmacedo.meuponto.presentation.components.rotuloDoTipoDaCategoria
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-
-/** Tag da barra lateral do período no cartão da Lista (usada nos testes). */
-internal const val TAG_BARRA_PERIODO_DIA = "barra_periodo_dia"
-
-/** Largura da barra lateral que marca os dias dentro do período do resumo. */
-private val LARGURA_BARRA_PERIODO = 4.dp
 
 /**
  * Texto da categoria no cartão da Lista, com mais espaço que a célula do calendário: "Feriado · Tiradentes (Nac.)"
@@ -80,44 +55,3 @@ internal fun descreverDiaDaLista(info: InfoDiaHistorico, categoria: CategoriaDia
  */
 internal fun descricaoCurtaRepetePorCategoria(info: InfoDiaHistorico, categoria: CategoriaDia?): Boolean =
     categoria != null && (info.temFeriado || (info.ausenciaPrincipal != null && !info.temDeclaracaoAbonada))
-
-/**
- * Linha da categoria no cartão: bandeira (feriado) e texto na cor de contraste da categoria. Sem limite de
- * linhas: na fonte grande o texto quebra, nunca é cortado.
- */
-@Composable
-internal fun LinhaCategoriaDoDia(info: InfoDiaHistorico, categoria: CategoriaDia, modifier: Modifier = Modifier) {
-    val cor = corTextoDaCategoria(categoria)
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        if (categoria == CategoriaDia.FERIADO) {
-            Icon(
-                imageVector = IconesApp.Feriado,
-                contentDescription = null,
-                tint = cor,
-                modifier = Modifier.padding(top = 2.dp).size(14.dp)
-            )
-        }
-        Text(
-            text = textoDaCategoriaNaLista(info, categoria),
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = cor
-        )
-    }
-}
-
-/** Barra lateral de 4 dp, na cor do período do calendário, para os dias dentro do período do resumo. */
-@Composable
-internal fun BarraPeriodoDoDia(periodoEhCiclo: Boolean = false) {
-    Box(
-        Modifier
-            .width(LARGURA_BARRA_PERIODO)
-            .fillMaxHeight()
-            .background(corDoPeriodo(periodoEhCiclo))
-            .testTag(TAG_BARRA_PERIODO_DIA)
-    )
-}

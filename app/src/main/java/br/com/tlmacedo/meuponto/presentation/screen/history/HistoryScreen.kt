@@ -313,10 +313,7 @@ private fun HistoryContentEfetivo(
         onEditarAusencia = onEditarAusencia
     )
 
-    if (mostrarLegenda) HistoryLegendaSheet(
-        periodo = periodoDestacadoDoCalendario(uiState),
-        onDismiss = { mostrarLegenda = false }
-    )
+    if (mostrarLegenda) HistoryLegendaSheet(onDismiss = { mostrarLegenda = false })
 
     // Fora do telefone há largura para "Hoje" e Calendário/Lista como ícones na barra.
     val atalhosNaBarra = !LocalAdaptiveInfo.current.isCompactWidth

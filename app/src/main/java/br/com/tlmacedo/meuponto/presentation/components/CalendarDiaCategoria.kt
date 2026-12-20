@@ -29,7 +29,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 private val TAMANHO_BANCO_CELULA = 8.sp
 
 /** Opacidade da cor da categoria no fundo da célula do Histórico (translúcida sobre a superfície; Ausências usa ALFA_REALCE_ESPECIAL). */
-internal const val ALFA_TINT_CATEGORIA_HISTORICO = 0.34f
+internal const val ALFA_TINT_CATEGORIA_HISTORICO = 0.18f
 
 /** Espessura da borda cheia do dia ATUAL ("hoje"). */
 internal val ESPESSURA_BORDA_HOJE = 2.dp
@@ -45,10 +45,10 @@ internal fun espessuraBordaDaCelula(hoje: Boolean, sobreFundoDaCategoria: Boolea
     else -> 1.dp
 }
 
-/** Cor da categoria do dia: feriado roxo, férias turquesa, falta âmbar (nunca verde/vermelho). */
+/** Cor da categoria do dia: feriado e falta em tom de aviso (âmbar), férias turquesa (nunca verde/vermelho/roxo). */
 @Composable
 internal fun corDaCategoria(categoria: CategoriaDia): Color = when (categoria) {
-    CategoriaDia.FERIADO -> MaterialTheme.appColors.purple
+    CategoriaDia.FERIADO -> MaterialTheme.appColors.warning
     CategoriaDia.FERIAS -> MaterialTheme.appColors.teal
     CategoriaDia.FALTA -> MaterialTheme.appColors.warning
 }

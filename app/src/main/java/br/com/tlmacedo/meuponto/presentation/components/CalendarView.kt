@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
+import br.com.tlmacedo.meuponto.presentation.screen.history.CategoriaDia
 import br.com.tlmacedo.meuponto.presentation.screen.history.FiltroHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.MarcaPeriodo
@@ -100,7 +101,8 @@ fun CalendarView(
         ) {
             daysOfWeek.forEach { day ->
                 Text(
-                    text = day.getDisplayName(TextStyle.SHORT, locale).uppercase(),
+                    // Uma letra só (D S T Q Q S S): cabe em qualquer largura e com fonte grande.
+                    text = day.getDisplayName(TextStyle.SHORT, locale).take(1).uppercase(),
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall,
@@ -239,11 +241,7 @@ fun CalendarView(
 
         if (showLegend) {
             Spacer(modifier = Modifier.height(16.dp))
-            CalendarLegend(
-                if (highlightOnlySpecials) ModoLegenda.SoEspeciais else ModoLegenda.Historico,
-                comPeriodo = periodoDestacado != null,
-                periodoEhCiclo = periodoDestacado?.ehCiclo == true
-            )
+            CalendarLegend(if (highlightOnlySpecials) ModoLegenda.SoEspeciais else ModoLegenda.Historico)
             // Respiro para o botão flutuante não cobrir a legenda ao rolar até o fim.
             Spacer(modifier = Modifier.height(72.dp))
         }
@@ -298,11 +296,7 @@ enum class ModoLegenda {
 /** Legenda das marcas reais da grade, sem emojis; cada [modo] lista só o que aquela grade mostra. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalendarLegend(
-    modo: ModoLegenda = ModoLegenda.Historico,
-    comPeriodo: Boolean = false,
-    periodoEhCiclo: Boolean = false
-) {
+fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico) {
     val cores = MaterialTheme.colorScheme
     FlowRow(
         modifier = Modifier
@@ -321,7 +315,7 @@ fun CalendarLegend(
                     )
                 }
                 // A marca acende também para divergência de integridade; o número do cabeçalho não.
-                ItemLegenda("Pendência ou divergência") {
+                ItemLegenda("Pendência") {
                     Box(
                         Modifier
                             .size(8.dp)
@@ -329,22 +323,8 @@ fun CalendarLegend(
                             .background(corDePendencia())
                     )
                 }
-                ItemLegenda("Saldo do dia") {
-                    Text("+", style = MaterialTheme.typography.labelMedium, color = saldoColor(1))
-                    Text("/", style = MaterialTheme.typography.labelMedium, color = cores.onSurfaceVariant)
-                    Text("−", style = MaterialTheme.typography.labelMedium, color = saldoColor(-1))
-                }
-                if (comPeriodo) {
-                    ItemLegenda(nomeDoPeriodo(periodoEhCiclo)) {
-                        Box(
-                            Modifier
-                                .size(14.dp)
-                                .clip(MaterialTheme.shapes.extraSmall)
-                                .background(cores.surfaceContainerHigh)
-                                .faixaPeriodo(MarcaPeriodo.PRIMEIRO, corDoPeriodo(periodoEhCiclo))
-                        )
-                    }
-                }
+                ItemLegenda("Ausência") { AmostraCategoria(CategoriaDia.FERIAS) }
+                ItemLegenda("Falta / feriado") { AmostraCategoria(CategoriaDia.FALTA) }
             }
 
             ModoLegenda.SoEspeciais -> {
@@ -356,6 +336,18 @@ fun CalendarLegend(
             }
         }
     }
+}
+
+/** Amostra com o tom suave da categoria do Histórico (o mesmo fundo da célula). */
+@Composable
+private fun AmostraCategoria(categoria: CategoriaDia) {
+    Box(
+        Modifier
+            .size(14.dp)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(fundoTingidoDaCategoria(categoria))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.extraSmall)
+    )
 }
 
 /** Amostra com o mesmo realce da célula (cor do tipo sobre a superfície do dia) e contorno. */

@@ -232,37 +232,12 @@ class HistoryCelulaDiaTest {
     }
 
     @Test
-    fun `legenda mostra o item Periodo so com periodo destacado`() {
-        composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.Historico, comPeriodo = true) } }
-        composeRule.onNodeWithText("Mês de RH").assertExists()
-    }
-
-    @Test
-    fun `legenda do ciclo do banco mostra Ciclo do banco`() {
-        composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.Historico, comPeriodo = true, periodoEhCiclo = true) } }
-        composeRule.onNodeWithText("Ciclo do banco").assertExists()
-        composeRule.onNodeWithText("Mês de RH").assertDoesNotExist()
-    }
-
-    @Test
-    fun `legenda sem periodo nao mostra o item Periodo`() {
+    fun `legenda do Historico traz Hoje, Pendencia, Ausencia e Falta ou feriado, sem o periodo`() {
         composeRule.setContent { MeuPontoTheme { CalendarLegend(ModoLegenda.Historico) } }
-        composeRule.onNodeWithText("Hoje").assertExists()
+        listOf("Hoje", "Pendência", "Ausência", "Falta / feriado").forEach { composeRule.onNodeWithText(it).assertExists() }
+        // O colchete do período saiu do visual: a legenda não o descreve mais.
         composeRule.onNodeWithText("Mês de RH").assertDoesNotExist()
         composeRule.onNodeWithText("Ciclo do banco").assertDoesNotExist()
-    }
-
-    @Test
-    fun `CalendarView com showLegend so mostra Periodo com periodo destacado`() {
-        composeRule.setContent {
-            MeuPontoTheme {
-                CalendarView(
-                    yearMonth = YearMonth.of(2026, 10), diasHistorico = emptyList(), showLegend = true,
-                    periodoDestacado = PeriodoHistorico(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 5))
-                )
-            }
-        }
-        composeRule.onNodeWithText("Mês de RH").assertExists()
     }
 
     // --- Célula com banco acumulado, categoria e sigla do feriado ---
