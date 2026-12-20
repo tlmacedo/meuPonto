@@ -29,16 +29,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Error
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -72,6 +62,7 @@ import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Composable
 internal fun FeriasCountdownHomeCard(
@@ -98,7 +89,7 @@ internal fun FeriasCountdownHomeCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             ThemedIconTile(
-                icon = Icons.Default.Event,
+                icon = IconesApp.Calendario,
                 tint = acentoSecundario(),
                 size = 54.dp,
                 iconSize = 28.dp
@@ -145,7 +136,7 @@ internal fun FeriasCountdownHomeCard(
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.MoreVert,
+                        imageVector = IconesApp.MaisAcoes,
                         contentDescription = "Opções das férias",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -159,7 +150,7 @@ internal fun FeriasCountdownHomeCard(
                         text = { Text("Editar férias") },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Edit,
+                                imageVector = IconesApp.Editar,
                                 contentDescription = null
                             )
                         },
@@ -173,7 +164,7 @@ internal fun FeriasCountdownHomeCard(
                         text = { Text("Excluir férias") },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Delete,
+                                imageVector = IconesApp.Lixeira,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -206,9 +197,9 @@ internal fun InconsistenciaBottomSheet(
         else -> "Informações do ponto"
     }
     val icone = when (pendencia.status) {
-        StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Icons.Outlined.Warning
-        else -> Icons.Outlined.Info
+        StatusDiaPonto.BLOQUEADO -> IconesApp.Erro
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> IconesApp.Alerta
+        else -> IconesApp.Informacao
     }
     val iconeTint = when (pendencia.status) {
         StatusDiaPonto.BLOQUEADO -> MaterialTheme.colorScheme.error
@@ -361,7 +352,7 @@ internal fun JustificativaInfoCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Info,
+                    imageVector = IconesApp.Informacao,
                     contentDescription = null,
                     tint = corAmarelaBorda
                 )
@@ -402,7 +393,7 @@ internal fun JustificativaInfoCard(
                     onClick = { expandidoState.value = !expandido }
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.KeyboardArrowDown,
+                        imageVector = IconesApp.Expandir,
                         contentDescription = if (expandido) {
                             "Recolher detalhes"
                         } else {

@@ -23,10 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -61,6 +57,7 @@ import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * CHM-20260808-DEC2531B: preview leve de um dia vizinho, exibido nas páginas adjacentes do
@@ -164,7 +161,7 @@ internal fun HomeDaySearchTopBar(
         ) {
             IconButton(onClick = onClose) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
+                    imageVector = IconesApp.Anterior,
                     contentDescription = "Fechar pesquisa",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -190,7 +187,7 @@ internal fun HomeDaySearchTopBar(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Search,
+                            imageVector = IconesApp.Buscar,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -211,7 +208,7 @@ internal fun HomeDaySearchTopBar(
             if (query.isNotBlank()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = IconesApp.Fechar,
                         contentDescription = "Limpar pesquisa",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -318,7 +315,7 @@ private fun HomeDaySearchMessage(
                 CircularProgressIndicator(modifier = Modifier.size(32.dp))
             } else {
                 Icon(
-                    imageVector = Icons.Default.Search,
+                    imageVector = IconesApp.Buscar,
                     contentDescription = null,
                     tint = acentoSecundario(),
                     modifier = Modifier.size(32.dp)

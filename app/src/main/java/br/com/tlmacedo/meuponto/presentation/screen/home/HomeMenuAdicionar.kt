@@ -23,12 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.NoteAlt
-import androidx.compose.material.icons.filled.PunchClock
-import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -48,13 +42,14 @@ import br.com.tlmacedo.meuponto.presentation.components.MotionSpecs
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.*
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private class OpcaoAdicionar(val rotulo: String, val icone: ImageVector, val acao: HomeAction)
 
 private val opcoes = listOf(
-    OpcaoAdicionar("Registrar ausência", Icons.Default.NoteAlt, HomeAction.AdicionarAusencia),
-    OpcaoAdicionar("Registrar feriado", Icons.Default.Event, HomeAction.AdicionarFeriado),
-    OpcaoAdicionar("Ajuste de saldo", Icons.Default.SwapVert, HomeAction.AbrirNovoAjusteSaldo),
+    OpcaoAdicionar("Registrar ausência", IconesApp.Ausencia, HomeAction.AdicionarAusencia),
+    OpcaoAdicionar("Registrar feriado", IconesApp.Calendario, HomeAction.AdicionarFeriado),
+    OpcaoAdicionar("Ajuste de saldo", IconesApp.Inverter, HomeAction.AbrirNovoAjusteSaldo),
 )
 
 /**
@@ -117,7 +112,7 @@ internal fun HomeBotoesFlutuantes(
                 shape = FloatingActionButtonDefaults.smallShape,
                 elevation = FloatingActionButtonDefaults.elevation(4.dp)
             ) {
-                Icon(Icons.Default.PunchClock, contentDescription = "Registrar ponto")
+                Icon(IconesApp.Ponto, contentDescription = "Registrar ponto")
             }
         }
 
@@ -136,7 +131,7 @@ internal fun HomeBotoesFlutuantes(
             elevation = FloatingActionButtonDefaults.elevation()
         ) {
             Icon(
-                imageVector = Icons.Default.Add,
+                imageVector = IconesApp.Adicionar,
                 contentDescription = if (menuAberto) "Fechar menu" else "Adicionar",
                 modifier = Modifier.graphicsLayer { rotationZ = rotacao }
             )

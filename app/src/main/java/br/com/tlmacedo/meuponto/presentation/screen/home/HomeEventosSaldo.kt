@@ -17,13 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,6 +52,7 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Dialog de criação de um novo ajuste de saldo para a data selecionada na Home.
@@ -252,7 +246,7 @@ internal fun EventosSaldoDiaCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.History,
+                        imageVector = IconesApp.Historico,
                         contentDescription = null,
                         tint = acentoSecundario(),
                         modifier = Modifier.size(24.dp)
@@ -350,7 +344,7 @@ private fun EventoSaldoDiaLinha(
                         modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.MoreVert,
+                            imageVector = IconesApp.MaisAcoes,
                             contentDescription = "Mais opções",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -365,7 +359,7 @@ private fun EventoSaldoDiaLinha(
                                 text = { Text("Ver detalhes") },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.Info,
+                                        imageVector = IconesApp.Informacao,
                                         contentDescription = null
                                     )
                                 },
@@ -381,7 +375,7 @@ private fun EventoSaldoDiaLinha(
                                 text = { Text("Editar") },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.Edit,
+                                        imageVector = IconesApp.Editar,
                                         contentDescription = null
                                     )
                                 },
@@ -400,7 +394,7 @@ private fun EventoSaldoDiaLinha(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.Delete,
+                                        imageVector = IconesApp.Lixeira,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.error
                                     )

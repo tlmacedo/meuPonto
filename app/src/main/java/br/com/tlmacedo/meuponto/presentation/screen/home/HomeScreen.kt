@@ -17,13 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.CloudDone
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -80,6 +73,7 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 // CHM-20260808-DEC2531B: carrossel de dias da Home (HorizontalPager). Epoch fixo bem no passado
 // e uma janela grande de páginas cobrem qualquer data plausível (~370 anos), evitando índices
@@ -355,25 +349,25 @@ fun HomeScreen(
                     val syncWarning = warningColor()
                     val (syncIcon, syncTint, syncDesc) = when (uiState.sincronizacaoStatus) {
                         is SincronizacaoStatus.Sincronizado -> Triple(
-                            Icons.Outlined.CloudDone,
+                            IconesApp.NuvemSincronizada,
                             syncPrimary,
                             "Sincronizado"
                         )
 
                         is SincronizacaoStatus.Pendente -> Triple(
-                            Icons.Outlined.CloudSync,
+                            IconesApp.BackupNuvem,
                             syncWarning,
                             "Sincronização pendente"
                         )
 
                         is SincronizacaoStatus.Erro -> Triple(
-                            Icons.Outlined.CloudOff,
+                            IconesApp.NuvemDesligada,
                             syncError,
                             "Erro de sincronização"
                         )
 
                         is SincronizacaoStatus.Desconhecido -> Triple(
-                            Icons.Outlined.Cloud,
+                            IconesApp.BackupNuvem,
                             syncVariant,
                             "Status desconhecido"
                         )
@@ -391,13 +385,13 @@ fun HomeScreen(
                                 searchViewModel.openSearch()
                             }) {
                                 Icon(
-                                    Icons.Default.Search,
+                                    IconesApp.Buscar,
                                     contentDescription = "Pesquisar registros"
                                 )
                             }
                             if (!uiState.isHoje) {
                                 IconButton(onClick = { viewModel.onAction(HomeAction.IrParaHoje) }) {
-                                    Icon(Icons.Default.Today, contentDescription = "Ir para hoje")
+                                    Icon(IconesApp.Calendario, contentDescription = "Ir para hoje")
                                 }
                             }
                             // Status de sincronização: indicador do topo, não item de menu (o Histórico e as

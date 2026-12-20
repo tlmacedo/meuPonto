@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.NoteAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -23,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Frases do dia sem registro: título e, só hoje com registro liberado, a orientação do próximo passo. */
 internal data class TextosDiaSemRegistro(val titulo: String, val orientacao: String?)
@@ -92,7 +91,7 @@ internal fun HomeDiaSemRegistro(
                 shape = RoundedCornerShape(MeuPontoTokens.Raio.Grande),
                 modifier = Modifier.heightIn(min = 48.dp)
             ) {
-                Icon(Icons.Default.NoteAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(IconesApp.Ausencia, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
                 Text("Registrar ausência", fontWeight = FontWeight.Bold)
             }
