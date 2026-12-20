@@ -10,15 +10,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
@@ -97,18 +97,18 @@ internal fun HistoryPainelDia(
                 .padding(bottom = 24.dp)
         ) {
             Text(
+                // "Segunda, 05/10/2026": o "-feira" sai para o título caber em uma linha.
                 data.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR"))
-                    .replaceFirstChar { it.uppercase() } + ", " + data.format(DateFormatters.DATA),
+                    .substringBefore("-feira").replaceFirstChar { it.uppercase() } + ", " + data.format(DateFormatters.DATA),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() }
             )
             val status = subtituloDoPainel(info)
             val pendente = info?.temMarcaDePendencia() == true
-            Text(
-                status,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (pendente) corDePendencia() else cores.onSurfaceVariant
-            )
+            // Com pendência o aviso de inconsistências logo abaixo já diz o mesmo: o subtítulo não se repete.
+            if (!pendente) {
+                Text(status, style = MaterialTheme.typography.bodyMedium, color = cores.onSurfaceVariant)
+            }
             if (info != null) {
                 Spacer(Modifier.height(16.dp))
                 NumerosDoDia(info)
@@ -119,9 +119,7 @@ internal fun HistoryPainelDia(
             // Um destaque por tela: a primeira ação (Corrigir ponto ou Registrar) é o botão cheio.
             acoes.forEachIndexed { indice, acao ->
                 if (indice == 0) {
-                    Button(onClick = { onAcao(acao) }, modifier = Modifier.fillMaxWidth()) {
-                        Text(acao.rotulo(), textAlign = TextAlign.Center)
-                    }
+                    BotaoPrincipal(texto = acao.rotulo(), onClick = { onAcao(acao) }, modifier = Modifier.fillMaxWidth())
                 } else {
                     OutlinedButton(onClick = { onAcao(acao) }, modifier = Modifier.fillMaxWidth()) {
                         Text(acao.rotulo(), textAlign = TextAlign.Center)
@@ -179,7 +177,8 @@ private fun NumeroDoDia(rotulo: String, valor: String, cor: Color, modifier: Mod
         Text(rotulo, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             valor,
-            style = MaterialTheme.typography.headlineSmall.tabular(),
+            style = MaterialTheme.typography.headlineMedium.tabular(),
+            fontWeight = FontWeight.Bold,
             color = cor,
             maxLines = 1,
             softWrap = false

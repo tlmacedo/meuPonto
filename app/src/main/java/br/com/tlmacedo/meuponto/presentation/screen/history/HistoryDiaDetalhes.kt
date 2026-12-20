@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDiaDetalhes.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,12 +26,42 @@ import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
+import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
+
+/**
+ * Aviso das inconsistências do dia: cartão suave na cor de aviso (erro quando bloqueia) com o título e uma frase só,
+ * "A · B", em vez de um cartão por item.
+ */
+@Composable
+internal fun AvisoDeInconsistencias(descricoes: List<String>, bloqueante: Boolean) {
+    val cor = if (bloqueante) MaterialTheme.colorScheme.error else corDePendencia()
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = cor.copy(alpha = 0.12f),
+        border = BorderStroke(1.dp, cor.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                "Inconsistências",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = cor
+            )
+            Text(
+                descricoes.joinToString(" · ") { it.trim().trimEnd('.') },
+                style = MaterialTheme.typography.bodyMedium,
+                color = cor
+            )
+        }
+    }
+}
 
 @Composable
 internal fun DeclaracoesSection(
@@ -133,46 +164,45 @@ internal fun DeclaracoesSection(
     }
 }
 
+/** Turnos do dia em linhas finas com divisor (sem fundo): rótulo e horário à esquerda, duração à direita. */
 @Composable
 internal fun TurnosSection(intervalos: List<IntervaloPonto>) {
     val timeFormatter = remember { DateFormatters.HORA }
-    Surface(
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            intervalos.forEachIndexed { index, intervalo ->
-                val horaEntrada = intervalo.horaEntradaConsiderada?.toLocalTime()
-                    ?: intervalo.entrada.horaConsiderada
-                val hourStr = "${horaEntrada.format(timeFormatter)} - ${
-                    intervalo.saida?.horaConsiderada?.format(timeFormatter) ?: "..."
-                }"
-                // Rótulo e horário à esquerda (podem quebrar entre si), duração à direita sem quebrar:
-                // com fonte 2x a duração não se parte mais em "03h / 55mi / n".
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "Turno ${index + 1}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(hourStr, style = MaterialTheme.typography.bodyMedium.tabular())
-                    }
-                    Spacer(Modifier.width(8.dp))
+    Column(modifier = Modifier.fillMaxWidth()) {
+        intervalos.forEachIndexed { index, intervalo ->
+            val horaEntrada = intervalo.horaEntradaConsiderada?.toLocalTime()
+                ?: intervalo.entrada.horaConsiderada
+            val hourStr = "${horaEntrada.format(timeFormatter)} - ${
+                intervalo.saida?.horaConsiderada?.format(timeFormatter) ?: "..."
+            }"
+            // Rótulo e horário à esquerda (podem quebrar entre si), duração à direita sem quebrar:
+            // com fonte 2x a duração não se parte mais em "03h / 55mi / n".
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        intervalo.formatarDuracaoCompacta(),
-                        style = MaterialTheme.typography.bodyMedium.tabular(),
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (intervalo.aberto) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                        softWrap = false
+                        "Turno ${index + 1}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        hourStr,
+                        style = MaterialTheme.typography.labelMedium.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                if (index < intervalos.lastIndex) Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    intervalo.formatarDuracaoCompacta(),
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (intervalo.aberto) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    softWrap = false
+                )
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -246,22 +276,19 @@ internal fun SaldosSection(
     /** Falso no painel do dia, que já mostra o saldo do dia em destaque no topo. */
     mostrarSaldoDoDia: Boolean = true
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.extraSmall,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (mostrarSaldoDoDia) {
-                LinhaDeSaldo("Saldo do dia", resumoCompleto.saldoDiaFormatado, saldoColor(resumoCompleto.saldoDiaMinutos))
-            }
-            if (saldoBancoAcumulado != null) {
-                LinhaDeSaldo(
-                    "Banco de horas",
-                    saldoBancoAcumulado.toLong().minutosParaSaldoFormatado(),
-                    saldoColor(saldoBancoAcumulado)
-                )
-            }
+    // Linhas finas com divisor, no mesmo padrão dos turnos (sem fundo de cartão).
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (mostrarSaldoDoDia) {
+            LinhaDeSaldo("Saldo do dia", resumoCompleto.saldoDiaFormatado, saldoColor(resumoCompleto.saldoDiaMinutos))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        }
+        if (saldoBancoAcumulado != null) {
+            LinhaDeSaldo(
+                "Banco de horas",
+                saldoBancoAcumulado.toLong().minutosParaSaldoFormatado(),
+                saldoColor(saldoBancoAcumulado)
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -269,8 +296,8 @@ internal fun SaldosSection(
 /** Rótulo (pode quebrar) e valor (nunca quebra), separados: os dois não se encostam com fonte 2x. */
 @Composable
 private fun LinhaDeSaldo(rotulo: String, valor: String, cor: Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        Text(rotulo, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+        Text(rotulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
         Spacer(Modifier.width(8.dp))
         Text(
             valor,
@@ -299,11 +326,15 @@ internal fun DiaDetalhesCorpo(
         val pendencia = pendenciaHistorico(infoDia)
         val inconsistenciasLegado = inconsistenciasLegadoHistorico(infoDia)
         if (pendencia != null) {
-            InconsistenciasSection(pendencia)
-            Spacer(Modifier.height(8.dp))
+            val ordenadas = pendencia.inconsistencias.sortedBy { it.inconsistencia.severidade.ordinal }
+            AvisoDeInconsistencias(
+                descricoes = ordenadas.map { it.inconsistencia.descricao },
+                bloqueante = ordenadas.any { it.isBloqueante }
+            )
+            Spacer(Modifier.height(12.dp))
         } else if (inconsistenciasLegado.isNotEmpty()) {
-            InconsistenciasSectionLegacy(inconsistenciasLegado)
-            Spacer(Modifier.height(8.dp))
+            AvisoDeInconsistencias(descricoes = inconsistenciasLegado, bloqueante = false)
+            Spacer(Modifier.height(12.dp))
         }
         infoDia.feriado?.let { FeriadoInfoSection(it); Spacer(Modifier.height(8.dp)) }
         infoDia.ausenciaPrincipal?.let { AusenciaInfoSection(it); Spacer(Modifier.height(8.dp)) }

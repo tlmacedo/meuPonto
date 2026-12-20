@@ -8,11 +8,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonColors
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -48,6 +51,17 @@ internal fun HistoryUiState.rotuloFolhaDetalhes(): String {
     return "$tipo · ${periodoResumoVisivel.rotuloIntervalo()}"
 }
 
+/** Cores do seletor discreto: selecionado em superfície elevada com borda e texto forte; sem preenchimento de acento. */
+@Composable
+private fun coresSeletorDiscreto(): SegmentedButtonColors = SegmentedButtonDefaults.colors(
+    activeContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+    activeContentColor = MaterialTheme.colorScheme.onSurface,
+    activeBorderColor = MaterialTheme.colorScheme.outline,
+    inactiveContainerColor = Color.Transparent,
+    inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant
+)
+
 /**
  * Seletor "Mês de RH | Ciclo do banco" acima do cartão do cabeçalho: dois botões lado a lado com
  * o escolhido em destaque. Não desenha nada quando [visivel] é falso (emprego sem banco de horas).
@@ -71,11 +85,15 @@ internal fun HistoryResumoSeletor(
                 selected = selecionado,
                 onClick = { if (!selecionado) onSelecionar(ciclo) },
                 shape = SegmentedButtonDefaults.itemShape(index = indice, count = opcoes.size),
+                colors = coresSeletorDiscreto(),
+                // Sem o check: o selecionado se distingue pela superfície elevada, borda e texto forte.
+                icon = {},
                 modifier = Modifier.fillMaxHeight()
             ) {
                 Text(
                     text = rotulo,
                     style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selecionado) FontWeight.SemiBold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                     maxLines = 2
                 )

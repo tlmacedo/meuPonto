@@ -33,6 +33,9 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 import java.time.YearMonth
 
+/** Largura que o botão flutuante (+) ocupa à direita; a legenda não usa esse espaço. */
+private val ESPACO_LATERAL_FAB = 72.dp
+
 /** Pedido de rolagem até [data]; [id] distingue pedidos repetidos para a mesma data. */
 data class RolagemSolicitada(val data: LocalDate, val id: Long)
 
@@ -97,7 +100,8 @@ internal fun LazyListScope.itensCalendarioContinuo(
 
     item {
         Spacer(Modifier.height(16.dp))
-        CalendarLegend()
+        // O fim à direita fica livre para o botão flutuante nunca cobrir a legenda, mesmo sem rolar até o fim.
+        CalendarLegend(modifier = Modifier.padding(end = ESPACO_LATERAL_FAB))
     }
 }
 

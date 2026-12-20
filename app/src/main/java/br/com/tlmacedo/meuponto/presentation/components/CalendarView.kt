@@ -296,10 +296,10 @@ enum class ModoLegenda {
 /** Legenda das marcas reais da grade, sem emojis; cada [modo] lista só o que aquela grade mostra. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico) {
+fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, modifier: Modifier = Modifier) {
     val cores = MaterialTheme.colorScheme
     FlowRow(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
