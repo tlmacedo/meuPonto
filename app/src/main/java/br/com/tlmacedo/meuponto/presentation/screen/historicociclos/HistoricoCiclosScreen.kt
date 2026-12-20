@@ -20,15 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.TrendingDown
-import androidx.compose.material.icons.automirrored.filled.TrendingFlat
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +52,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -91,9 +83,9 @@ private fun corValorSaldo(minutos: Int): Color = when {
 
 /** Ícone de tendência que acompanha [corValorSaldo]: seta para cima/baixo, ou reta se zero. */
 private fun iconeTendenciaSaldo(minutos: Int): ImageVector = when {
-    minutos > 0 -> Icons.AutoMirrored.Filled.TrendingUp
-    minutos < 0 -> Icons.AutoMirrored.Filled.TrendingDown
-    else -> Icons.AutoMirrored.Filled.TrendingFlat
+    minutos > 0 -> IconesApp.TendenciaAlta
+    minutos < 0 -> IconesApp.TendenciaBaixa
+    else -> IconesApp.TendenciaEstavel
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -145,7 +137,7 @@ fun HistoricoCiclosScreen(
                     EmptyState(
                         title = "Nenhum ciclo encontrado",
                         message = "Ainda não há ciclos de banco de horas registrados",
-                        icon = Icons.Outlined.History
+                        icon = IconesApp.Historico
                     )
                 }
 
@@ -427,7 +419,7 @@ private fun CicloCard(
                     Spacer(Modifier.height(8.dp))
 
                     Icon(
-                        imageVector = if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        imageVector = if (isExpandido) IconesApp.Recolher else IconesApp.Expandir,
                         contentDescription = if (isExpandido) "Colapsar" else "Expandir",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
@@ -512,7 +504,7 @@ private fun DetalhesCiclo(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        Icons.Default.Schedule,
+                        IconesApp.Ponto,
                         contentDescription = null,
                         tint = Info,
                         modifier = Modifier.size(16.dp)
@@ -661,7 +653,7 @@ private fun InfoFechamento(
                 // terminado com saldo positivo ou negativo (isso já é mostrado acima,
                 // em "Saldo final do ciclo", com a cor correspondente ao valor).
                 Icon(
-                    Icons.Default.CheckCircle,
+                    IconesApp.UsarItem,
                     contentDescription = null,
                     tint = Info,
                     modifier = Modifier.size(20.dp)
