@@ -1,15 +1,12 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/form/AusenciaFormViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
-import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
-import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.AtualizarAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.CriarAusenciaUseCase
@@ -45,7 +42,6 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 
 /**
@@ -790,8 +786,8 @@ class AusenciaFormViewModel @Inject constructor(
                 when (resultado) {
                     is ResultadoCriarAusencia.Sucesso -> {
                         gravou = true
-                        processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
-                        reagendarLembretesDeHoje()
+                        processarImagemSeNecessario(salvarImagemAusenciaUseCase, ausenciaRepository, resultado.ausencia, state.imagemUri)
+                        reagendarLembretesDeHoje(agendarLembretesUseCase)
                         _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência salva com sucesso"))
                         _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                     }
@@ -802,8 +798,8 @@ class AusenciaFormViewModel @Inject constructor(
 
                     is ResultadoAtualizarAusencia.Sucesso -> {
                         gravou = true
-                        processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
-                        reagendarLembretesDeHoje()
+                        processarImagemSeNecessario(salvarImagemAusenciaUseCase, ausenciaRepository, resultado.ausencia, state.imagemUri)
+                        reagendarLembretesDeHoje(agendarLembretesUseCase)
                         _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência atualizada"))
                         if (sair) {
                             _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
@@ -853,8 +849,8 @@ class AusenciaFormViewModel @Inject constructor(
                 )
                 when (resultado) {
                     is ResultadoRegistroFerias.Sucesso -> {
-                        processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
-                        reagendarLembretesDeHoje()
+                        processarImagemSeNecessario(salvarImagemAusenciaUseCase, ausenciaRepository, resultado.ausencia, state.imagemUri)
+                        reagendarLembretesDeHoje(agendarLembretesUseCase)
                         _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Férias salvas no ciclo ${resultado.ciclo.numero}"))
                         _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                     }
@@ -879,32 +875,6 @@ class AusenciaFormViewModel @Inject constructor(
                 _uiState.update { it.copy(isSalvando = false, erro = MENSAGEM_FALHA_REGISTRO) }
             }
         }
-    }
-
-    /**
-     * Ausência lançada/editada para hoje pode ter sido registrada depois que
-     * os lembretes de jornada do dia já foram agendados (AlarmManager). Sem
-     * isso, os alarmes já armados ficam obsoletos até a próxima virada de dia,
-     * dependendo apenas da re-checagem em LembreteAlarmReceiver no disparo.
-     * OrquestrarLembretesDiaUseCase já ignora datas diferentes de hoje.
-     */
-    private suspend fun reagendarLembretesDeHoje() {
-        runCatching { agendarLembretesUseCase() }
-            .onFailure { Timber.e(it, "Erro ao reagendar lembretes após salvar ausência") }
-    }
-
-    private suspend fun processarImagemSeNecessario(ausencia: Ausencia, imagemUri: String?) {
-        if (imagemUri.isNullOrBlank()) return
-        if (!imagemUri.startsWith("content://") && !imagemUri.startsWith("file://") && !imagemUri.startsWith(
-                "/"
-            )
-        ) return
-        val relativePath = salvarImagemAusenciaUseCase(Uri.parse(imagemUri), ausencia) ?: return
-        ausenciaRepository.atualizarImagemUri(
-            ausenciaId = ausencia.id,
-            imagemUri = relativePath,
-            fotoOrigem = FotoOrigem.GALERIA
-        )
     }
 
     private companion object {
