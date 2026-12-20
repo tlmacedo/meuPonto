@@ -48,10 +48,6 @@ class PendenciasViewModel @Inject constructor(
                 carregarPendencias()
             }
 
-            is PendenciasEvent.SelecionarTab -> {
-                _uiState.update { it.copy(tabSelecionada = event.tab) }
-            }
-
             PendenciasEvent.LimparErro -> _uiState.update { it.copy(mensagemErro = null) }
             PendenciasEvent.LimparSucesso -> _uiState.update { it.copy(mensagemSucesso = null) }
             is PendenciasEvent.AbrirDialogoJustificativa -> abrirDialogoJustificativa(event.pendencia)
