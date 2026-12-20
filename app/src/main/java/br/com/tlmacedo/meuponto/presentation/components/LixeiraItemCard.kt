@@ -12,15 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.BeachAccess
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.Celebration
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.RestoreFromTrash
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.lixeira.ItemLixeira
 import br.com.tlmacedo.meuponto.presentation.screen.lixeira.TipoItemLixeira
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Card de item na lixeira.
@@ -85,7 +77,7 @@ fun LixeiraItemCard(
             if (modoSelecao) {
                 Icon(
                     imageVector = if (isSelected) {
-                        Icons.Outlined.CheckCircle
+                        IconesApp.UsarItem
                     } else {
                         getIconForTipo(item.tipo)
                     },
@@ -138,7 +130,7 @@ fun LixeiraItemCard(
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Schedule,
+                        imageVector = IconesApp.Ponto,
                         contentDescription = null,
                         modifier = Modifier.size(12.dp),
                         tint = if (item.diasRestantes <= 7) {
@@ -167,7 +159,7 @@ fun LixeiraItemCard(
             if (!modoSelecao) {
                 IconButton(onClick = onRestaurar) {
                     Icon(
-                        imageVector = Icons.Outlined.RestoreFromTrash,
+                        imageVector = IconesApp.Restaurar,
                         contentDescription = "Restaurar",
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -175,7 +167,7 @@ fun LixeiraItemCard(
 
                 IconButton(onClick = onExcluirPermanente) {
                     Icon(
-                        imageVector = Icons.Outlined.Delete,
+                        imageVector = IconesApp.Lixeira,
                         contentDescription = "Excluir permanentemente",
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -188,11 +180,11 @@ fun LixeiraItemCard(
 @Composable
 private fun getIconForTipo(tipo: TipoItemLixeira): ImageVector {
     return when (tipo) {
-        TipoItemLixeira.PONTO -> Icons.Outlined.AccessTime
-        TipoItemLixeira.EMPREGO -> Icons.Outlined.Business
-        TipoItemLixeira.FERIADO -> Icons.Outlined.Celebration
-        TipoItemLixeira.AUSENCIA -> Icons.Outlined.BeachAccess
-        TipoItemLixeira.VERSAO_JORNADA -> Icons.Outlined.Schedule
+        TipoItemLixeira.PONTO -> IconesApp.Ponto
+        TipoItemLixeira.EMPREGO -> IconesApp.Empresa
+        TipoItemLixeira.FERIADO -> IconesApp.Celebracao
+        TipoItemLixeira.AUSENCIA -> IconesApp.Ferias
+        TipoItemLixeira.VERSAO_JORNADA -> IconesApp.Ponto
     }
 }
 

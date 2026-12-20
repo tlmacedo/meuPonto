@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +30,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Dialog de confirmação para exclusão de registro de ponto.
@@ -67,7 +66,7 @@ fun ExclusaoModal(
         onDismissRequest = { if (!isDeleting) onDismiss() },
         icon = {
             Icon(
-                imageVector = Icons.Default.Delete,
+                imageVector = IconesApp.Lixeira,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(48.dp)
@@ -159,7 +158,7 @@ fun ExclusaoModal(
                     Spacer(modifier = Modifier.width(8.dp))
                 }
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = IconesApp.Lixeira,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )

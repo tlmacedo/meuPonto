@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -38,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.home.AjusteHora
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Cartão "Horário do ponto" do registro: dígitos grandes (toque para digitar) e ajuste direto.
@@ -60,10 +57,10 @@ internal fun CartaoHorarioPonto(
     val podeDiminuir = enabled && hora != "00:00"
     val podeAumentar = enabled && hora != "23:59"
     val menosUm: @Composable () -> Unit = {
-        BotaoMinuto(Icons.Default.Remove, "Diminuir 1 minuto", podeDiminuir) { onAjustar(AjusteHora.Minutos(-1)) }
+        BotaoMinuto(IconesApp.Remover, "Diminuir 1 minuto", podeDiminuir) { onAjustar(AjusteHora.Minutos(-1)) }
     }
     val maisUm: @Composable () -> Unit = {
-        BotaoMinuto(Icons.Default.Add, "Aumentar 1 minuto", podeAumentar) { onAjustar(AjusteHora.Minutos(1)) }
+        BotaoMinuto(IconesApp.Adicionar, "Aumentar 1 minuto", podeAumentar) { onAjustar(AjusteHora.Minutos(1)) }
     }
 
     Surface(
@@ -222,7 +219,7 @@ private fun MarcaDoComprovante(ocrSucesso: Boolean, confianca: Float) {
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(
-            Icons.Default.AutoAwesome,
+            IconesApp.Sugestao,
             contentDescription = null,
             tint = cor,
             modifier = Modifier.size(16.dp).align(Alignment.CenterVertically)

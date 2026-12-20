@@ -15,12 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
@@ -39,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import java.io.File
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Card para exibição de foto de comprovante.
@@ -104,7 +99,7 @@ fun ComprovanteCard(
                             )
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Visibility,
+                                imageVector = IconesApp.VerImagem,
                                 contentDescription = "Visualizar"
                             )
                         }
@@ -116,7 +111,7 @@ fun ComprovanteCard(
                             )
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Edit,
+                                imageVector = IconesApp.Editar,
                                 contentDescription = "Substituir"
                             )
                         }
@@ -128,7 +123,7 @@ fun ComprovanteCard(
                             )
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Share,
+                                imageVector = IconesApp.Compartilhar,
                                 contentDescription = "Compartilhar"
                             )
                         }
@@ -140,7 +135,7 @@ fun ComprovanteCard(
                             )
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Delete,
+                                imageVector = IconesApp.Lixeira,
                                 contentDescription = "Excluir",
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -163,7 +158,7 @@ fun ComprovanteCard(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
-                        imageVector = Icons.Default.AddAPhoto,
+                        imageVector = IconesApp.AdicionarFoto,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -224,7 +219,7 @@ fun ComprovanteCardCompact(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Default.AddAPhoto,
+                    imageVector = IconesApp.AdicionarFoto,
                     contentDescription = "Adicionar",
                     modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant

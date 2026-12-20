@@ -13,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -31,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Preview da foto de comprovante com opções de selecionar/remover.
@@ -100,7 +98,7 @@ fun FotoComprovantePreview(
                         )
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = IconesApp.Fechar,
                             contentDescription = "Remover foto",
                             tint = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -122,7 +120,7 @@ fun FotoComprovantePreview(
                     )
                 ) {
                     Icon(
-                        imageVector = Icons.Default.AddAPhoto,
+                        imageVector = IconesApp.AdicionarFoto,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )

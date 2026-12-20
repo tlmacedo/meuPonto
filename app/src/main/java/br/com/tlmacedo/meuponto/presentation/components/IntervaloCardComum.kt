@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +25,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.EntradaBg
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
 import java.time.Duration
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Composable
 internal fun HoraRegistroLinha(
@@ -74,7 +71,7 @@ internal fun HoraRegistroLinha(
 
         if (ocr) {
             Icon(
-                imageVector = Icons.Default.AutoAwesome,
+                imageVector = IconesApp.Sugestao,
                 contentDescription = "Hora preenchida por OCR",
                 tint = acentoSecundario(),
                 modifier = Modifier.size(16.dp)
@@ -104,7 +101,7 @@ internal fun NsrLinha(
 
         if (ocr) {
             Icon(
-                imageVector = Icons.Default.AutoAwesome,
+                imageVector = IconesApp.Sugestao,
                 contentDescription = "NSR preenchido por OCR",
                 tint = acentoSecundario(),
                 modifier = Modifier.size(13.dp)
@@ -158,12 +155,12 @@ internal enum class TipoRegistroTimeline(
 ) {
     Entrada(
         label = "Entrada",
-        icon = Icons.AutoMirrored.Filled.Login,
+        icon = IconesApp.Entrada,
         backgroundColor = EntradaBg
     ),
     Saida(
         label = "Saída",
-        icon = Icons.AutoMirrored.Filled.Logout,
+        icon = IconesApp.Saida,
         backgroundColor = SaidaBg
     );
 

@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.theme.*
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Botão de ponto da barra fixa: "Registrar entrada/saída" e, ao lado, [valor] (relógio, dia do registro
@@ -61,8 +59,8 @@ fun BotaoRegistroBarra(
         label = "fundoBotaoBarra"
     )
     val conteudo = conteudoBotaoRegistro(habilitado, proximo.isEntrada)
-    val icone = if (proximo.isEntrada) Icons.AutoMirrored.Filled.Login
-    else Icons.AutoMirrored.Filled.Logout
+    val icone = if (proximo.isEntrada) IconesApp.Entrada
+    else IconesApp.Saida
 
     Surface(
         onClick = onClick,

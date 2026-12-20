@@ -2,16 +2,11 @@
 
 package br.com.tlmacedo.meuponto.presentation.components.swipe
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Representa uma ação revelada pelo gesto de swipe.
@@ -54,7 +49,7 @@ object SwipeActions {
         enabled: Boolean = true,
         onClick: () -> Unit
     ) = SwipeAction(
-        icon = Icons.Default.Edit,
+        icon = IconesApp.Editar,
         label = "Editar",
         backgroundColor = MaterialTheme.colorScheme.primary,
         enabled = enabled,
@@ -66,7 +61,7 @@ object SwipeActions {
         enabled: Boolean = true,
         onClick: () -> Unit
     ) = SwipeAction(
-        icon = Icons.Default.Delete,
+        icon = IconesApp.Lixeira,
         label = "Excluir",
         backgroundColor = MaterialTheme.colorScheme.error,
         enabled = enabled,
@@ -78,7 +73,7 @@ object SwipeActions {
         enabled: Boolean = true,
         onClick: () -> Unit
     ) = SwipeAction(
-        icon = Icons.Default.LocationOn,
+        icon = IconesApp.Local,
         label = "Local",
         backgroundColor = MaterialTheme.colorScheme.tertiary,
         enabled = enabled,
@@ -90,7 +85,7 @@ object SwipeActions {
         enabled: Boolean = true,
         onClick: () -> Unit
     ) = SwipeAction(
-        icon = Icons.Default.Photo,
+        icon = IconesApp.Imagem,
         label = "Foto",
         backgroundColor = MaterialTheme.colorScheme.secondary,
         enabled = enabled,
@@ -102,7 +97,7 @@ object SwipeActions {
         enabled: Boolean = true,
         onClick: () -> Unit
     ) = SwipeAction(
-        icon = Icons.Default.Info,
+        icon = IconesApp.Informacao,
         label = "Detalhes",
         backgroundColor = MaterialTheme.colorScheme.secondary,
         enabled = enabled,

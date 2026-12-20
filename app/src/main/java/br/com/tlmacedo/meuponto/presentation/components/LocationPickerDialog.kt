@@ -16,19 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.GpsFixed
-import androidx.compose.material.icons.filled.GpsNotFixed
-import androidx.compose.material.icons.filled.GpsOff
-import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.PinDrop
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -75,6 +62,7 @@ import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.launch
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Dialog para seleção de localização no mapa.
@@ -187,7 +175,7 @@ fun LocationPickerDialog(
                     title = { Text("Selecionar Localização") },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, contentDescription = "Fechar")
+                            Icon(IconesApp.Fechar, contentDescription = "Fechar")
                         }
                     },
                     actions = {
@@ -246,7 +234,7 @@ fun LocationPickerDialog(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(
-                                Icons.Default.LocationOff,
+                                IconesApp.LocalDesligado,
                                 contentDescription = null,
                                 modifier = Modifier.size(48.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -293,7 +281,7 @@ fun LocationPickerDialog(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Default.MyLocation,
+                                imageVector = IconesApp.MinhaPosicao,
                                 contentDescription = "Usar localização atual"
                             )
                         }
@@ -313,7 +301,7 @@ fun LocationPickerDialog(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = "Zoom in")
+                            Icon(IconesApp.Adicionar, contentDescription = "Zoom in")
                         }
                         SmallFloatingActionButton(
                             onClick = {
@@ -322,7 +310,7 @@ fun LocationPickerDialog(
                                 }
                             }
                         ) {
-                            Icon(Icons.Default.Remove, contentDescription = "Zoom out")
+                            Icon(IconesApp.Remover, contentDescription = "Zoom out")
                         }
                     }
 
@@ -341,7 +329,7 @@ fun LocationPickerDialog(
                                 modifier = Modifier.padding(12.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Error,
+                                    imageVector = IconesApp.Erro,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error
                                 )
@@ -354,7 +342,7 @@ fun LocationPickerDialog(
                                 )
                                 IconButton(onClick = { erro = null }) {
                                     Icon(
-                                        imageVector = Icons.Default.Close,
+                                        imageVector = IconesApp.Fechar,
                                         contentDescription = "Fechar"
                                     )
                                 }
@@ -375,7 +363,7 @@ fun LocationPickerDialog(
                         // Coordenadas
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Default.PinDrop,
+                                imageVector = IconesApp.Local,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp)
@@ -393,7 +381,7 @@ fun LocationPickerDialog(
                         if (localizacaoSelecionada != null) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.LocationOn,
+                                    imageVector = IconesApp.Local,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(20.dp)
@@ -428,9 +416,9 @@ fun LocationPickerDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = when {
-                                        precisao <= 10f -> Icons.Default.GpsFixed
-                                        precisao <= 30f -> Icons.Default.GpsNotFixed
-                                        else -> Icons.Default.GpsOff
+                                        precisao <= 10f -> IconesApp.MinhaPosicao
+                                        precisao <= 30f -> IconesApp.MinhaPosicao
+                                        else -> IconesApp.LocalDesligado
                                     },
                                     contentDescription = null,
                                     tint = when {
@@ -463,7 +451,7 @@ fun LocationPickerDialog(
                                     modifier = Modifier.padding(12.dp)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.TouchApp,
+                                        imageVector = IconesApp.Toque,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.secondary
                                     )
@@ -490,7 +478,7 @@ fun LocationPickerDialog(
                             modifier = Modifier.padding(16.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.LocationOff,
+                                imageVector = IconesApp.LocalDesligado,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer
                             )

@@ -7,12 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -44,6 +38,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedTopBarSurface
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Ação que pode ir para o menu overflow (MoreVert) ou ser exibida diretamente,
@@ -67,9 +62,9 @@ data class TopBarOverflowAction(
 // ── Botões built-in com prioridade decrescente de overflow ────────────────
 // TODAY (mais prioritário) → HISTORY → SETTINGS (vai para overflow primeiro)
 private enum class BuiltInBtn(val label: String, val icon: ImageVector) {
-    TODAY("Ir para hoje", Icons.Default.Today),
-    HISTORY("Histórico", Icons.Default.History),
-    SETTINGS("Configurações", Icons.Default.Settings),
+    TODAY("Ir para hoje", IconesApp.Calendario),
+    HISTORY("Histórico", IconesApp.Historico),
+    SETTINGS("Configurações", IconesApp.Ajustes),
 }
 
 /**
@@ -260,7 +255,7 @@ fun MeuPontoTopBar(
                             if (showBackButton) {
                                 IconButton(onClick = onBackClick) {
                                     Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                        imageVector = IconesApp.Voltar,
                                         contentDescription = "Voltar",
                                     )
                                 }
@@ -324,7 +319,7 @@ fun MeuPontoTopBar(
                             Box {
                                 IconButton(onClick = { overflowExpanded = true }) {
                                     Icon(
-                                        imageVector = Icons.Default.MoreVert,
+                                        imageVector = IconesApp.MaisAcoes,
                                         contentDescription = "Mais opções",
                                     )
                                 }

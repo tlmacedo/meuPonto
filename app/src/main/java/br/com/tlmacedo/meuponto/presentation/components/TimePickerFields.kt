@@ -3,9 +3,6 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Composable
 fun TimePickerField(
@@ -119,13 +117,13 @@ private fun PickerFieldShell(
             if (onClear != null) {
                 IconButton(onClick = onClear) {
                     Icon(
-                        imageVector = Icons.Default.Clear,
+                        imageVector = IconesApp.Limpar,
                         contentDescription = "Limpar",
                     )
                 }
             } else {
                 Icon(
-                    imageVector = Icons.Outlined.Schedule,
+                    imageVector = IconesApp.Ponto,
                     contentDescription = null,
                 )
             }

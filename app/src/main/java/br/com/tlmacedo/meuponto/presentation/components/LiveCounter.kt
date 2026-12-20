@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +45,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDateTime
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Contador em tempo real que exibe a duração desde um horário inicial.
@@ -117,7 +116,7 @@ fun LiveCounter(
         ) {
             if (showIcon) {
                 Icon(
-                    imageVector = Icons.Default.PlayArrow,
+                    imageVector = IconesApp.Iniciar,
                     contentDescription = "Contador ativo",
                     tint = corTexto,
                     modifier = Modifier

@@ -12,12 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Brush
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Crop
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Rotate90DegreesCw
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +34,7 @@ import br.com.tlmacedo.meuponto.domain.model.imagem.ImagemEditAction
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import java.io.File
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Editor visual de imagem para comprovantes.
@@ -162,7 +157,7 @@ fun ProfessionalImageEditor(
                     shape = CircleShape,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Rotate90DegreesCw, contentDescription = "Girar")
+                    Icon(IconesApp.GirarDireita, contentDescription = "Girar")
                 }
 
                 FloatingActionButton(
@@ -177,7 +172,7 @@ fun ProfessionalImageEditor(
                         MaterialTheme.colorScheme.primaryContainer
                     }
                 ) {
-                    Icon(Icons.Default.Brush, contentDescription = "Desenhar")
+                    Icon(IconesApp.Aparencia, contentDescription = "Desenhar")
                 }
 
                 FloatingActionButton(
@@ -188,7 +183,7 @@ fun ProfessionalImageEditor(
                     shape = CircleShape,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Crop, contentDescription = "Recortar")
+                    Icon(IconesApp.Recortar, contentDescription = "Recortar")
                 }
 
                 FloatingActionButton(
@@ -198,7 +193,7 @@ fun ProfessionalImageEditor(
                     shape = CircleShape,
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Resetar")
+                    Icon(IconesApp.Reiniciar, contentDescription = "Resetar")
                 }
 
                 FloatingActionButton(
@@ -213,7 +208,7 @@ fun ProfessionalImageEditor(
                     modifier = Modifier.size(48.dp),
                     containerColor = MaterialTheme.colorScheme.primary
                 ) {
-                    Icon(Icons.Default.Check, contentDescription = "Salvar")
+                    Icon(IconesApp.Salvar, contentDescription = "Salvar")
                 }
             }
         }

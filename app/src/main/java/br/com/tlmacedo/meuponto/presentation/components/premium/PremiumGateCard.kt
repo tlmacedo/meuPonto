@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.assinatura.RecursoPremium
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Card usado quando o usuário tenta acessar um recurso premium.
@@ -36,7 +34,7 @@ fun PremiumGateCard(
             modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ThemedIconTile(icon = Icons.Default.Lock)
+            ThemedIconTile(icon = IconesApp.Privacidade)
 
             Text(
                 text = "Recurso Premium",
@@ -54,7 +52,7 @@ fun PremiumGateCard(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = onVerPlanosClick
             ) {
-                Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                Icon(IconesApp.Sugestao, contentDescription = null)
                 Text(" Ver planos")
             }
         }

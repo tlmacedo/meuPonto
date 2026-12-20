@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +29,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.AvisoRegistro
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private val DIA = DateTimeFormatter.ofPattern("EEE, dd/MM", Locale.forLanguageTag("pt-BR"))
 
@@ -197,7 +196,7 @@ private fun CaixaData(rotulo: String, data: LocalDate, referencia: LocalDate, de
 
 @Composable
 private fun Cabecalho(titulo: String, cor: androidx.compose.ui.graphics.Color) {
-    Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = cor, modifier = Modifier.size(32.dp))
+    Icon(IconesApp.Alerta, contentDescription = null, tint = cor, modifier = Modifier.size(32.dp))
     Text(
         titulo,
         style = MaterialTheme.typography.titleLarge,

@@ -4,7 +4,6 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -29,17 +28,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Numbers
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -85,8 +73,8 @@ import br.com.tlmacedo.meuponto.presentation.components.relogio.diaPorExtenso
 import br.com.tlmacedo.meuponto.presentation.components.relogio.marcadorOutroDia
 import br.com.tlmacedo.meuponto.presentation.components.relogio.rotuloConfirmar
 import java.time.LocalDate
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.text.style.TextAlign
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Modal unificado para registro de ponto.
@@ -247,14 +235,14 @@ fun RegistrarPontoModal(
                     ),
                     leadingIcon = {
                         Icon(
-                            Icons.Default.Numbers,
+                            IconesApp.Numero,
                             contentDescription = "Campo NSR"
                         )
                     },
                     trailingIcon = if (state.nsrAutoFilled) {
                         {
                             Icon(
-                                imageVector = Icons.Default.AutoAwesome,
+                                imageVector = IconesApp.Sugestao,
                                 contentDescription = "Extraído do comprovante",
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -277,7 +265,7 @@ fun RegistrarPontoModal(
                     maxLines = 6,
                     leadingIcon = {
                         Icon(
-                            Icons.AutoMirrored.Filled.Comment,
+                            IconesApp.Observacao,
                             contentDescription = "Campo Observação"
                         )
                     }
@@ -383,7 +371,7 @@ private fun RegistrarModalHeader(
             verticalAlignment = Alignment.CenterVertically
         ) {
             RegistrarCircleIcon(
-                icon = Icons.Default.Verified,
+                icon = IconesApp.Verificado,
                 color = accentColor,
                 containerColor = iconContainerColor,
                 contentColor = iconContentColor,
@@ -419,7 +407,7 @@ private fun RegistrarModalHeader(
             ) {
                 IconButton(onClick = onDismiss, modifier = Modifier.size(54.dp)) {
                     Icon(
-                        Icons.Default.Close,
+                        IconesApp.Fechar,
                         contentDescription = "Fechar",
                         modifier = Modifier.size(30.dp)
                     )
@@ -490,7 +478,7 @@ private fun RegistrarPhotoPickerCard(
                         verticalAlignment = Alignment.Top
                     ) {
                         Icon(
-                            Icons.Default.Info,
+                            IconesApp.Informacao,
                             contentDescription = null,
                             tint = MaterialTheme.appColors.onWarningContainer,
                             modifier = Modifier.size(20.dp)
@@ -511,7 +499,7 @@ private fun RegistrarPhotoPickerCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
                     ModalIconAction(
-                        icon = Icons.Default.AddAPhoto,
+                        icon = IconesApp.AdicionarFoto,
                         contentDescription = "Tirar outra foto",
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -519,7 +507,7 @@ private fun RegistrarPhotoPickerCard(
                         onClick = onCapturarFoto
                     )
                     ModalIconAction(
-                        icon = Icons.Default.Refresh,
+                        icon = IconesApp.Reiniciar,
                         contentDescription = "Reprocessar OCR",
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -527,7 +515,7 @@ private fun RegistrarPhotoPickerCard(
                         onClick = onReprocessarOcr
                     )
                     ModalIconAction(
-                        icon = Icons.Default.Delete,
+                        icon = IconesApp.Lixeira,
                         contentDescription = "Remover foto",
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
@@ -557,7 +545,7 @@ private fun RegistrarPhotoPickerCard(
                 verticalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    Icons.Default.AddAPhoto,
+                    IconesApp.AdicionarFoto,
                     contentDescription = "Ícone de câmera",
                     tint = accentColor,
                     modifier = Modifier.size(34.dp)
@@ -608,7 +596,7 @@ private fun RegistrarLocationCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             RegistrarCircleIcon(
-                icon = if (state.erroLocalizacao != null) Icons.Default.LocationOff else Icons.Default.LocationOn,
+                icon = if (state.erroLocalizacao != null) IconesApp.LocalDesligado else IconesApp.Local,
                 color = if (state.erroLocalizacao != null) MaterialTheme.colorScheme.error else accentColor,
                 containerColor = if (state.erroLocalizacao != null) {
                     MaterialTheme.colorScheme.errorContainer
@@ -668,7 +656,7 @@ private fun RegistrarLocationCard(
             if (!state.isCapturingLocation && !state.isSaving) {
                 IconButton(onClick = onCapturarLocalizacao) {
                     Icon(
-                        Icons.Default.Refresh,
+                        IconesApp.Reiniciar,
                         contentDescription = "Atualizar localização",
                         modifier = Modifier.size(22.dp),
                         tint = accentColor
@@ -710,7 +698,7 @@ private fun BotaoConfirmarRegistro(
                 strokeWidth = 2.dp
             )
         } else {
-            Icon(Icons.Default.Check, contentDescription = null)
+            Icon(IconesApp.Salvar, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text(rotulo, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }

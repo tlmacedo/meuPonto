@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +41,7 @@ import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Estilo "Blocos" (PR 6 do redesenho da Home): um cartão por turno, com o número e a duração no
@@ -193,7 +190,7 @@ internal fun ParesDoBloco(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
             entrada(Modifier.weight(1f))
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                imageVector = IconesApp.Avancar,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 modifier = Modifier
@@ -280,7 +277,7 @@ private fun ParDoBloco(
         Box {
             IconButton(onClick = { menuAberto = true }) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = IconesApp.MaisAcoes,
                     contentDescription = "Opções do ponto",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -357,7 +354,7 @@ private fun LinhaDeIntervaloAbertoDoBloco(inicio: LocalDateTime) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
     ) {
-        Icon(imageVector = Icons.Default.Timer, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
+        Icon(imageVector = IconesApp.HorasExtras, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         Text(
             text = textoIntervaloEmAndamento(Duration.between(inicio, agora)),
             style = MaterialTheme.typography.labelLarge,

@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -32,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Componente compacto para navegação entre datas.
@@ -74,7 +72,7 @@ fun DateNavigator(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                    imageVector = IconesApp.Anterior,
                     contentDescription = "Dia anterior",
                     tint = if (podeNavegarAnterior) {
                         MaterialTheme.colorScheme.primary
@@ -130,7 +128,7 @@ fun DateNavigator(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    imageVector = IconesApp.Avancar,
                     contentDescription = "Próximo dia",
                     tint = if (podeNavegarProximo) {
                         MaterialTheme.colorScheme.primary
