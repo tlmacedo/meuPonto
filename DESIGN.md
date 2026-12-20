@@ -242,6 +242,8 @@ A catraca `tools/check_tokens.sh` barra novos `Color(0x…)` e `RoundedCornerSha
 - **Catálogo:** `presentation/theme/icones/IconesApp.kt`, gerado por `tools/gerar_icones.py`. A tela usa o nome do
   conceito (`IconesApp.Ferias`, `IconesApp.BancoHoras`), nunca o ícone direto nem `Icons.*` em tela nova ou
   refeita. Ícone novo: acrescente o conceito no gerador e gere de novo.
+  Mapeamento Material → IconesApp em `docs/superpowers/plans/icones-mapeamento.md`; a catraca `tools/check_icones.sh`
+  barra novos `Icons.*` (allowlist por arquivo, só desce). Conceitos direcionais espelham em RTL (`autoMirror`).
 - **Um ícone por conceito:** o mesmo conceito tem sempre o mesmo ícone, e dois conceitos nunca dividem um ícone.
 - **Tamanhos:** 22dp em listas e cabeçalhos de seção, 26dp em atalhos, 20dp nas setas (abrir, expandir, recolher).
 - **Cor:** `acentoSecundario()` (Pergaminho no Escuro 1, primário nos outros temas); setas em `onSurfaceVariant`.
