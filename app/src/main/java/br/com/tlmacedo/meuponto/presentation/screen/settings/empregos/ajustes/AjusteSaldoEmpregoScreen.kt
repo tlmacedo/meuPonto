@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,7 +26,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +46,9 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -104,16 +104,12 @@ private fun AjusteSaldoEmpregoContent(
             onDismissRequest = { onAction(AjusteSaldoEmpregoAction.CancelarExclusao) },
             title = { Text("Excluir ajuste?") },
             text = { Text("Deseja excluir o ajuste ${ajuste.descricaoResumida} de ${ajuste.dataFormatada}? Esta ação não pode ser desfeita.") },
+            // Ação destrutiva: botão de perigo (texto em vermelho), sem botão colorido solto.
             confirmButton = {
-                Button(
-                    onClick = { onAction(AjusteSaldoEmpregoAction.ConfirmarExclusao) },
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                ) { Text("Excluir") }
+                BotaoPerigo(texto = "Excluir", onClick = { onAction(AjusteSaldoEmpregoAction.ConfirmarExclusao) })
             },
             dismissButton = {
-                TextButton(onClick = { onAction(AjusteSaldoEmpregoAction.CancelarExclusao) }) {
-                    Text("Cancelar")
-                }
+                BotaoTexto(texto = "Cancelar", onClick = { onAction(AjusteSaldoEmpregoAction.CancelarExclusao) })
             }
         )
     }
@@ -324,22 +320,24 @@ private fun AjusteFormDialog(
             Text(if (uiState.ajusteEmEdicao != null) "Editar Ajuste" else "Novo Ajuste")
         },
         text = { AjusteFormCampos(uiState = uiState, onAction = onAction) },
+        // Padrão de botões: "Cancelar" (texto) + principal verde; "Criar ajuste" na criação, "Salvar" na edição.
         confirmButton = {
-            Button(
+            BotaoPrincipal(
+                texto = when {
+                    uiState.isSaving -> "Salvando…"
+                    uiState.ajusteEmEdicao != null -> "Salvar"
+                    else -> "Criar ajuste"
+                },
                 onClick = { onAction(AjusteSaldoEmpregoAction.SalvarAjuste) },
                 enabled = uiState.podeSalvarForm && !uiState.isSaving,
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.padding(horizontal = 8.dp))
-                } else {
-                    Text("Salvar")
-                }
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = { onAction(AjusteSaldoEmpregoAction.FecharDialog) }) {
-                Text("Cancelar")
-            }
+            BotaoTexto(
+                texto = "Cancelar",
+                onClick = { onAction(AjusteSaldoEmpregoAction.FecharDialog) },
+                enabled = !uiState.isSaving,
+            )
         },
     )
 }
