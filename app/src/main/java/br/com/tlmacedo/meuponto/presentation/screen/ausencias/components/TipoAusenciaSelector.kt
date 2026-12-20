@@ -16,10 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,6 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomS
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.mapper.toTipoAusenciaCor
 import br.com.tlmacedo.meuponto.presentation.model.TipoAusenciaCor
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Bottom sheet para seleção do tipo de ausência com explicações detalhadas.
@@ -230,7 +227,7 @@ private fun TipoAusenciaItem(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Check,
+                            imageVector = IconesApp.Salvar,
                             contentDescription = estadoSelecionado,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(18.dp)
@@ -253,7 +250,7 @@ private fun TipoAusenciaItem(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Info,
+                    imageVector = IconesApp.Informacao,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)
@@ -274,7 +271,7 @@ private fun TipoAusenciaItem(
                 verticalAlignment = Alignment.Top
             ) {
                 Icon(
-                    imageVector = Icons.Default.Description,
+                    imageVector = IconesApp.Documento,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(16.dp)

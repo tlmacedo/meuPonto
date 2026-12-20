@@ -18,13 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -69,6 +62,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.Ausenci
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
 import java.time.YearMonth
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Tela de listagem de ausências.
@@ -174,7 +168,7 @@ fun AusenciasScreen(
                     actions = {
                         IconButton(onClick = { viewModel.onAction(AusenciasAction.ToggleVisualizacao) }) {
                             Icon(
-                                imageVector = if (uiState.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
+                                imageVector = if (uiState.visualizacaoCalendario) IconesApp.Lista else IconesApp.Grade,
                                 contentDescription = if (uiState.visualizacaoCalendario) "Ver Lista" else "Ver Calendário"
                             )
                         }
@@ -187,7 +181,7 @@ fun AusenciasScreen(
                     onClick = { viewModel.onAction(AusenciasAction.NovaAusencia) },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    icon = { Icon(IconesApp.Adicionar, contentDescription = null) },
                     text = { Text(stringResource(R.string.ausencia_adicionar)) }
                 )
             },
@@ -412,7 +406,7 @@ private fun YearNavigator(
                     )
                     .size(48.dp)
             ) {
-                Icon(Icons.Default.ChevronLeft, "Anterior")
+                Icon(IconesApp.Anterior, "Anterior")
             }
 
             Row(
@@ -420,7 +414,7 @@ private fun YearNavigator(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             ) {
                 Icon(
-                    Icons.Default.CalendarMonth,
+                    IconesApp.Calendario,
                     null,
                     tint = acentoSecundario(),
                     modifier = Modifier.size(20.dp)
@@ -444,7 +438,7 @@ private fun YearNavigator(
                     .size(48.dp)
             ) {
                 Icon(
-                    Icons.Default.ChevronRight,
+                    IconesApp.Avancar,
                     "Próximo",
                     tint = MaterialTheme.colorScheme.onSurface
                 )

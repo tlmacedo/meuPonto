@@ -31,21 +31,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.WorkHistory
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -120,6 +105,7 @@ import kotlinx.coroutines.flow.collectLatest
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Tela de formulário para criar/editar ausência.
@@ -254,7 +240,7 @@ fun AusenciaFormScreen(
                 ) {
                     FormSectionCard(
                         title = stringResource(R.string.ausencia_tipo_folga),
-                        icon = Icons.Default.WorkHistory
+                        icon = IconesApp.Emprego
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -281,7 +267,7 @@ fun AusenciaFormScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.Info, null,
+                                    IconesApp.Informacao, null,
                                     tint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -305,7 +291,7 @@ fun AusenciaFormScreen(
                 ) {
                     FormSectionCard(
                         title = stringResource(R.string.ausencia_periodo),
-                        icon = Icons.Default.CalendarMonth
+                        icon = IconesApp.Calendario
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -340,7 +326,7 @@ fun AusenciaFormScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 DateTimeButton(
-                                    icon = Icons.Default.CalendarMonth,
+                                    icon = IconesApp.Calendario,
                                     text = uiState.dataInicioFormatada,
                                     onClick = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerInicio) },
                                     modifier = Modifier.fillMaxWidth()
@@ -356,7 +342,7 @@ fun AusenciaFormScreen(
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     DateTimeButton(
-                                        icon = Icons.Default.CalendarMonth,
+                                        icon = IconesApp.Calendario,
                                         text = uiState.dataFimFormatada,
                                         onClick = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerFim) },
                                         modifier = Modifier.fillMaxWidth()
@@ -419,7 +405,7 @@ fun AusenciaFormScreen(
                         // Card: Data e Horário
                         FormSectionCard(
                             title = stringResource(R.string.ausencia_data_horario),
-                            icon = Icons.Default.CalendarMonth
+                            icon = IconesApp.Calendario
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -433,7 +419,7 @@ fun AusenciaFormScreen(
                                     )
                                     Spacer(Modifier.height(6.dp))
                                     DateTimeButton(
-                                        icon = Icons.Default.CalendarMonth,
+                                        icon = IconesApp.Calendario,
                                         text = uiState.dataInicioFormatada,
                                         onClick = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerInicio) },
                                         modifier = Modifier.fillMaxWidth()
@@ -448,7 +434,7 @@ fun AusenciaFormScreen(
                                     )
                                     Spacer(Modifier.height(6.dp))
                                     DateTimeButton(
-                                        icon = Icons.Default.AccessTime,
+                                        icon = IconesApp.Ponto,
                                         text = uiState.horaInicioFormatada,
                                         onClick = { viewModel.onAction(AusenciaFormAction.AbrirTimePickerInicio) },
                                         modifier = Modifier.fillMaxWidth()
@@ -465,7 +451,7 @@ fun AusenciaFormScreen(
                             } else {
                                 stringResource(R.string.ausencia_tempo_declaracao)
                             },
-                            icon = Icons.Default.HourglassEmpty
+                            icon = IconesApp.BancoHoras
                         ) {
                             DurationInputField(
                                 totalMinutos = uiState.duracaoDeclaracaoHoras * 60 + uiState.duracaoDeclaracaoMinutos,
@@ -487,7 +473,7 @@ fun AusenciaFormScreen(
                         // Card: Tempo que será abonado
                         FormSectionCard(
                             title = stringResource(R.string.ausencia_tempo_abonado),
-                            icon = Icons.Default.Timer
+                            icon = IconesApp.HorasExtras
                         ) {
                             // Toggle "completar carga horária"
                             AnimatedVisibility(
@@ -543,7 +529,7 @@ fun AusenciaFormScreen(
                 ) {
                     FormSectionCard(
                         title = "${stringResource(R.string.ausencia_periodo_aquisitivo)} *",
-                        icon = Icons.Default.CalendarMonth
+                        icon = IconesApp.Calendario
                     ) {
                         CicloFeriasFormSection(
                             uiState = uiState,
@@ -566,7 +552,7 @@ fun AusenciaFormScreen(
                 ) {
                     FormSectionCard(
                         title = "Contador de dias",
-                        icon = Icons.Default.HourglassEmpty
+                        icon = IconesApp.BancoHoras
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -671,7 +657,7 @@ fun AusenciaFormScreen(
                                                 )
                                         ) {
                                             Icon(
-                                                Icons.Default.Visibility,
+                                                IconesApp.VerImagem,
                                                 contentDescription = "Ver imagem em tela cheia"
                                             )
                                         }
@@ -684,7 +670,7 @@ fun AusenciaFormScreen(
                                                 )
                                         ) {
                                             Icon(
-                                                Icons.Default.Edit,
+                                                IconesApp.Editar,
                                                 contentDescription = stringResource(R.string.btn_editar)
                                             )
                                         }
@@ -697,7 +683,7 @@ fun AusenciaFormScreen(
                                                 )
                                         ) {
                                             Icon(
-                                                Icons.Default.Delete,
+                                                IconesApp.Lixeira,
                                                 contentDescription = stringResource(R.string.foto_excluir),
                                                 tint = MaterialTheme.colorScheme.error
                                             )
@@ -715,7 +701,7 @@ fun AusenciaFormScreen(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
-                                    Icon(Icons.Default.CameraAlt, null, Modifier.size(18.dp))
+                                    Icon(IconesApp.Camera, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.ausencia_camera))
                                 }
@@ -724,7 +710,7 @@ fun AusenciaFormScreen(
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(16.dp)
                                 ) {
-                                    Icon(Icons.Default.Image, null, Modifier.size(18.dp))
+                                    Icon(IconesApp.Imagem, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(stringResource(R.string.ausencia_galeria))
                                 }
@@ -822,7 +808,7 @@ fun AusenciaFormScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Icon(Icons.Default.CameraAlt, null, Modifier.size(18.dp))
+                        Icon(IconesApp.Camera, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ausencia_camera))
                     }
@@ -834,7 +820,7 @@ fun AusenciaFormScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp)
                     ) {
-                        Icon(Icons.Default.Image, null, Modifier.size(18.dp))
+                        Icon(IconesApp.Imagem, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ausencia_galeria))
                     }
@@ -1098,7 +1084,7 @@ private fun AbonoAutoToggle(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                Icons.Default.AutoAwesome,
+                IconesApp.Sugestao,
                 null,
                 tint = if (checked) MaterialTheme.colorScheme.secondary
                 else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1150,7 +1136,7 @@ private fun DeclaracaoResumoCard(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                Icons.Default.Info,
+                IconesApp.Informacao,
                 null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(18.dp)
@@ -1197,7 +1183,7 @@ private fun ImpactoCard(titulo: String, descricao: String) {
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                Icons.Default.Info, null,
+                IconesApp.Informacao, null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
@@ -1245,7 +1231,7 @@ private fun QuantidadeDiasSelector(
             onClick = { if (quantidade > 1) onQuantidadeChange(quantidade - 1) },
             enabled = quantidade > 1
         ) {
-            Icon(Icons.Default.Remove, stringResource(R.string.btn_remover))
+            Icon(IconesApp.Remover, stringResource(R.string.btn_remover))
         }
 
         Text(
@@ -1261,7 +1247,7 @@ private fun QuantidadeDiasSelector(
             onClick = { if (quantidade < 365) onQuantidadeChange(quantidade + 1) },
             enabled = quantidade < 365
         ) {
-            Icon(Icons.Default.Add, stringResource(R.string.btn_adicionar))
+            Icon(IconesApp.Adicionar, stringResource(R.string.btn_adicionar))
         }
     }
 }
@@ -1327,7 +1313,7 @@ private fun CicloFeriasFormSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    Icons.Default.Info, null,
+                    IconesApp.Informacao, null,
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -1348,7 +1334,7 @@ private fun CicloFeriasFormSection(
                     Text("Início do aquisitivo", style = MaterialTheme.typography.labelMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     DateTimeButton(
-                        icon = Icons.Default.CalendarMonth,
+                        icon = IconesApp.Calendario,
                         text = uiState.dataInicioPeriodoAquisitivoFormatada.ifBlank { "Selecionar" },
                         onClick = onAbrirInicioPA,
                         modifier = Modifier
@@ -1360,7 +1346,7 @@ private fun CicloFeriasFormSection(
                     Text("Fim do aquisitivo", style = MaterialTheme.typography.labelMedium)
                     Spacer(modifier = Modifier.height(4.dp))
                     DateTimeButton(
-                        icon = Icons.Default.CalendarMonth,
+                        icon = IconesApp.Calendario,
                         text = uiState.dataFimPeriodoAquisitivoFormatada.ifBlank { "Selecionar" },
                         onClick = onAbrirFimPA,
                         modifier = Modifier
@@ -1388,7 +1374,7 @@ private fun CicloFeriasFormSection(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             ) {
                 Icon(
-                    Icons.Default.Info, null,
+                    IconesApp.Informacao, null,
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(20.dp)
                 )
