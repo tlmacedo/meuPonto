@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -9,10 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Adjust
-import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -282,7 +279,7 @@ private fun LocalizacaoTrabalhoContent(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
-                Icon(Icons.Default.Adjust, contentDescription = "Ajustar raio do geofencing")
+                Icon(IconesApp.Alvo, contentDescription = "Ajustar raio do geofencing")
             }
             SmallFloatingActionButton(
                 onClick = {
@@ -295,7 +292,7 @@ private fun LocalizacaoTrabalhoContent(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
-                Icon(Icons.Default.MyLocation, contentDescription = "Usar localização atual")
+                Icon(IconesApp.MinhaPosicao, contentDescription = "Usar localização atual")
             }
         }
 
@@ -387,7 +384,7 @@ private fun PermissaoLocalizacaoBanner(
             modifier = Modifier.padding(16.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.LocationOff,
+                imageVector = IconesApp.LocalDesligado,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onTertiaryContainer
             )
