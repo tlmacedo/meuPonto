@@ -59,6 +59,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +83,8 @@ import java.time.LocalDate
 internal fun AjusteFormCard(
     index: Int,
     ajuste: AjusteFormItem,
+    /** "novo" ou "alterado" em relação ao salvo; nulo se igual (padrão de salvar, C-92). */
+    situacao: String? = null,
     onAlterarTipo: (TipoAjusteSalarial) -> Unit,
     onAlterarData: (LocalDate) -> Unit,
     onAlterarPercentual: (Double?) -> Unit,
@@ -101,8 +104,9 @@ internal fun AjusteFormCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
+                if (situacao != null) PontoDeNaoSalvo()
                 Text(
-                    text = "${ajuste.tipo.rotulo} ${index + 1}",
+                    text = "${ajuste.tipo.rotulo} ${index + 1}" + (situacao?.let { " · $it" } ?: ""),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.tertiary,

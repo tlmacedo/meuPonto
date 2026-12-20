@@ -8,7 +8,12 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Surface
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.mutableStateOf
+import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraCriar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
 import androidx.compose.runtime.setValue
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSalarial
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
@@ -103,6 +108,9 @@ fun EditarCargoScreen(
                     onNavigateBack()
                 }
 
+                // Edição gravada: a tela continua aberta e a barra de salvar some.
+                is EditarCargoEvent.Salvo -> snackbarHostState.showSnackbar(evento.mensagem)
+
                 is EditarCargoEvent.MostrarErro -> {
                     snackbarHostState.showSnackbar(evento.mensagem)
                 }
@@ -128,6 +136,27 @@ internal fun EditarCargoContent(
     snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
+    // Sair com alterações não salvas (só na edição): o voltar do topo e o do sistema passam pelo mesmo aviso.
+    val totalAlteracoes = uiState.totalAlteracoes
+    var pedindoSaida by remember { mutableStateOf(false) }
+    BackHandler(enabled = totalAlteracoes > 0) { pedindoSaida = true }
+    if (pedindoSaida) {
+        DialogoSairSemSalvar(
+            quantidade = totalAlteracoes,
+            podeSalvar = uiState.formularioValido,
+            onSalvarESair = {
+                pedindoSaida = false
+                onAction(EditarCargoAction.SalvarESair)
+            },
+            onContinuar = { pedindoSaida = false },
+            onDescartar = {
+                pedindoSaida = false
+                onAction(EditarCargoAction.Descartar)
+                onAction(EditarCargoAction.Cancelar)
+            },
+        )
+    }
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
@@ -135,8 +164,30 @@ internal fun EditarCargoContent(
                 subtitle = uiState.nomeEmprego.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
-                onBackClick = { onAction(EditarCargoAction.Cancelar) }
+                onBackClick = {
+                    if (totalAlteracoes > 0) pedindoSaida = true else onAction(EditarCargoAction.Cancelar)
+                }
             )
+        },
+        bottomBar = {
+            if (!uiState.isLoading) {
+                if (uiState.isNovoCargo) {
+                    BarraCriar(
+                        texto = "Criar cargo",
+                        habilitado = uiState.formularioValido,
+                        salvando = uiState.isSaving,
+                        onClick = { onAction(EditarCargoAction.Salvar) },
+                    )
+                } else {
+                    BarraSalvar(
+                        quantidade = totalAlteracoes,
+                        salvando = uiState.isSaving,
+                        podeSalvar = uiState.formularioValido,
+                        onDescartar = { onAction(EditarCargoAction.Descartar) },
+                        onSalvar = { onAction(EditarCargoAction.Salvar) },
+                    )
+                }
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
@@ -201,6 +252,7 @@ private fun EditarCargoForm(
                         rotulo = "Função / Cargo",
                         dica = "Ex: Analista Pleno, Gerente...",
                         erro = uiState.funcaoErro,
+                        valorAnterior = uiState.anterior(CampoCargo.FUNCAO),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next
@@ -215,6 +267,7 @@ private fun EditarCargoForm(
                         onCentavosChange = { onAction(EditarCargoAction.AlterarSalarioInicial(it)) },
                         rotulo = "Salário Inicial",
                         erro = uiState.salarioErro,
+                        valorAnterior = uiState.anterior(CampoCargo.SALARIO),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -250,33 +303,20 @@ private fun EditarCargoForm(
                         onDataChange = { onAction(EditarCargoAction.AlterarDataInicio(it)) },
                         rotulo = "Data de Início",
                         erro = uiState.dataInicioErro,
+                        valorAnterior = uiState.anterior(CampoCargo.DATA_INICIO),
                         modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Toggle cargo atual
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Cargo atual",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "Sem data de término (cargo em exercício)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = uiState.isCargoAtual,
-                            onCheckedChange = { onAction(EditarCargoAction.ToggleCargoAtual(it)) }
-                        )
-                    }
+                    // "Cargo atual": a marca de alteração do término aparece aqui quando o que mudou foi o interruptor.
+                    LinhaSwitch(
+                        titulo = "Cargo atual",
+                        subtitulo = "Sem data de término (cargo em exercício)",
+                        checked = uiState.isCargoAtual,
+                        onCheckedChange = { onAction(EditarCargoAction.ToggleCargoAtual(it)) },
+                        valorAnterior = uiState.anteriorCargoAtual(),
+                    )
 
                     AnimatedVisibility(
                         visible = !uiState.isCargoAtual,
@@ -293,6 +333,7 @@ private fun EditarCargoForm(
                                 // O término não pode ser antes do início: o calendário desabilita esses dias.
                                 minimo = uiState.dataInicio,
                                 rotulo = "Data de Término",
+                                valorAnterior = uiState.anteriorDataFim(),
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
@@ -392,6 +433,7 @@ private fun EditarCargoForm(
             AjusteFormCard(
                 index = index,
                 ajuste = ajuste,
+                situacao = uiState.situacaoDoAjuste(ajuste),
                 onAlterarTipo = { onAction(EditarCargoAction.AlterarTipoAjuste(index, it)) },
                 onAlterarData = { onAction(EditarCargoAction.AlterarDataAjuste(index, it)) },
                 onAlterarPercentual = { onAction(EditarCargoAction.AlterarPercentualAjuste(index, it)) },
@@ -400,28 +442,8 @@ private fun EditarCargoForm(
             )
         }
 
-        // ── SALVAR ──────────────────────────────────────────────────
-        item {
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(
-                onClick = { onAction(EditarCargoAction.Salvar) },
-                enabled = uiState.formularioValido && !uiState.isSaving,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
-                Icon(Icons.Default.Check, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(if (uiState.isNovoCargo) "Criar Cargo" else "Salvar Alterações")
-            }
-            Spacer(modifier = Modifier.height(32.dp))
-        }
+        // Espaço final: a barra de salvar fica no rodapé da tela (não há botão no fim da lista).
+        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 

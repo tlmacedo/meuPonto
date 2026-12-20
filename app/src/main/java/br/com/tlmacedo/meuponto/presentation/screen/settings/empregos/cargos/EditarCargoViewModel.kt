@@ -75,14 +75,16 @@ class EditarCargoViewModel @Inject constructor(
             )
 
             is EditarCargoAction.AlterarValorAjuste -> alterarValorAjuste(action.index, action.centavos)
-            is EditarCargoAction.Salvar -> salvar()
+            is EditarCargoAction.Salvar -> salvar(sair = false)
+            is EditarCargoAction.SalvarESair -> salvar(sair = true)
+            is EditarCargoAction.Descartar -> descartar()
             is EditarCargoAction.Cancelar -> viewModelScope.launch { _eventos.emit(EditarCargoEvent.Voltar) }
         }
     }
 
-    private fun carregarDados() {
+    private fun carregarDados(mostrarCarregando: Boolean = true) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            if (mostrarCarregando) _uiState.update { it.copy(isLoading = true) }
             try {
                 val emprego = empregoRepository.buscarPorId(empregoId)
                 _uiState.update {
@@ -117,7 +119,19 @@ class EditarCargoViewModel @Inject constructor(
                                         observacao = aj.observacao
                                     )
                                 }
-                            ).recalculado()
+                            ).recalculado().let { carregado ->
+                                // Foto do que foi carregado (já com base e divergência calculadas): é o "salvo".
+                                carregado.copy(
+                                    salvo = CargoSalvo(
+                                        funcao = carregado.funcao,
+                                        salarioInicialCentavos = carregado.salarioInicialCentavos,
+                                        dataInicio = carregado.dataInicio,
+                                        dataFim = carregado.dataFim,
+                                        isCargoAtual = carregado.isCargoAtual,
+                                        ajustes = carregado.ajustes,
+                                    )
+                                )
+                            }
                         }
                         validarFormulario()
                     } else {
@@ -278,8 +292,19 @@ class EditarCargoViewModel @Inject constructor(
         }
     }
 
-    private fun salvar() {
+    /** Descartar: volta ao cargo salvo; a contagem zera e a barra de salvar some. */
+    fun descartar() {
+        _uiState.update { it.descartado() }
+        validarFormulario()
+    }
+
+    /**
+     * Grava o cargo. Criação sai da tela ao gravar. Edição fica na tela e RECARREGA do banco (os ajustes novos
+     * ganham id; sem isso um segundo salvar os inseriria de novo); com [sair] volta só se gravar.
+     */
+    private fun salvar(sair: Boolean = false) {
         val state = _uiState.value
+        if (state.isSaving) return
 
         // Validações
         var hasError = false
@@ -361,11 +386,14 @@ class EditarCargoViewModel @Inject constructor(
                 }
 
                 _uiState.update { it.copy(isSaving = false) }
-                _eventos.emit(
-                    EditarCargoEvent.SalvoComSucesso(
-                        if (state.isNovoCargo) "Cargo criado com sucesso" else "Cargo atualizado com sucesso"
-                    )
-                )
+                if (state.isNovoCargo) {
+                    _eventos.emit(EditarCargoEvent.SalvoComSucesso("Cargo criado com sucesso"))
+                } else if (sair) {
+                    _eventos.emit(EditarCargoEvent.SalvoComSucesso("Cargo atualizado com sucesso"))
+                } else {
+                    carregarDados(mostrarCarregando = false)
+                    _eventos.emit(EditarCargoEvent.Salvo("Cargo atualizado com sucesso"))
+                }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar cargo")
                 _uiState.update { it.copy(isSaving = false) }
@@ -373,33 +401,6 @@ class EditarCargoViewModel @Inject constructor(
             }
         }
     }
-}
-
-// ════════════════════════════════════════════════════════════════════════════════
-// CÁLCULO DE BASE E DIVERGÊNCIA
-// ════════════════════════════════════════════════════════════════════════════════
-
-private fun AjusteFormItem.paraItem(chave: Long) = CalculosSalariais.ItemCascata(
-    chave = chave,
-    data = dataAjuste,
-    tipo = tipo,
-    valor = valorCentavos?.let(CalculosSalariais::paraDouble),
-    percentual = percentual
-)
-
-/** Recalcula a base vigente e a divergência de cada ajuste (chave = posição na lista). */
-private fun EditarCargoUiState.recalculado(): EditarCargoUiState {
-    val inicial = CalculosSalariais.paraDouble(salarioInicialCentavos ?: 0L)
-    val itens = ajustes.mapIndexed { i, a -> a.paraItem(i.toLong()) }
-    val divergencias = CalculosSalariais.divergencias(inicial, itens)
-    return copy(
-        ajustes = ajustes.mapIndexed { i, a ->
-            a.copy(
-                baseVigente = CalculosSalariais.baseAntesDe(inicial, itens, i.toLong()),
-                divergencia = divergencias[i.toLong()]
-            )
-        }
-    )
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
@@ -435,7 +436,9 @@ data class EditarCargoUiState(
     val dataFim: LocalDate? = null,
     val isCargoAtual: Boolean = true,
     val ajustes: List<AjusteFormItem> = emptyList(),
-    val formularioValido: Boolean = false
+    val formularioValido: Boolean = false,
+    /** Cargo como foi carregado (só na edição); a contagem de alterações compara contra ele. */
+    val salvo: CargoSalvo? = null
 ) {
     val totalDivergencias: Int get() = ajustes.count { it.divergencia != null }
 }
@@ -457,6 +460,8 @@ sealed interface EditarCargoAction {
     data class AlterarPercentualAjuste(val index: Int, val percentual: Double?) : EditarCargoAction
     data class AlterarValorAjuste(val index: Int, val centavos: Long?) : EditarCargoAction
     data object Salvar : EditarCargoAction
+    data object SalvarESair : EditarCargoAction
+    data object Descartar : EditarCargoAction
     data object Cancelar : EditarCargoAction
 }
 
@@ -467,5 +472,8 @@ sealed interface EditarCargoAction {
 sealed interface EditarCargoEvent {
     data class SalvoComSucesso(val mensagem: String) : EditarCargoEvent
     data class MostrarErro(val mensagem: String) : EditarCargoEvent
+
+    /** Edição gravada: a tela continua aberta (a barra de salvar some). */
+    data class Salvo(val mensagem: String) : EditarCargoEvent
     data object Voltar : EditarCargoEvent
 }
