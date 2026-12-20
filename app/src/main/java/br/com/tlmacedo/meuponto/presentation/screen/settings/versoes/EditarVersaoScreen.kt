@@ -1,6 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraCriar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -125,6 +128,29 @@ fun EditarVersaoContent(
     // As datas (vigência e início do ciclo) usam CampoData (C-87): o calendário abre de dentro do campo e o estado
     // de "aberto" é interno dele; por isso o ViewModel não guarda mais flags nem ações de mostrar seletor de data.
 
+    // Sair com alterações não salvas (padrão de salvar, C-92): o voltar do topo e o do sistema passam pelo mesmo
+    // caminho. O aviso só vale na edição; na criação não há o que comparar (contagem 0) e sai direto.
+    val totalAlteracoes = uiState.totalAlteracoes
+    var pedindoSaida by remember { mutableStateOf(false) }
+    val tentarSair = { if (totalAlteracoes > 0) pedindoSaida = true else onNavigateBack() }
+    BackHandler(enabled = totalAlteracoes > 0) { pedindoSaida = true }
+    if (pedindoSaida) {
+        DialogoSairSemSalvar(
+            quantidade = totalAlteracoes,
+            podeSalvar = uiState.podeSalvar,
+            onSalvarESair = {
+                pedindoSaida = false
+                onAction(EditarVersaoAction.SalvarESair)
+            },
+            onContinuar = { pedindoSaida = false },
+            onDescartar = {
+                pedindoSaida = false
+                onAction(EditarVersaoAction.Descartar)
+                onNavigateBack()
+            },
+        )
+    }
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
@@ -132,8 +158,28 @@ fun EditarVersaoContent(
                 subtitle = uiState.empregoApelido?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
-                onBackClick = onNavigateBack
+                onBackClick = tentarSair
             )
+        },
+        bottomBar = {
+            if (!uiState.isLoading && uiState.errorMessage == null) {
+                if (uiState.isNovaVersao) {
+                    BarraCriar(
+                        texto = "Criar versão",
+                        habilitado = uiState.podeSalvar,
+                        salvando = uiState.isSaving,
+                        onClick = { onAction(EditarVersaoAction.Salvar) },
+                    )
+                } else {
+                    BarraSalvar(
+                        quantidade = totalAlteracoes,
+                        salvando = uiState.isSaving,
+                        podeSalvar = uiState.podeSalvar,
+                        onDescartar = { onAction(EditarVersaoAction.Descartar) },
+                        onSalvar = { onAction(EditarVersaoAction.Salvar) },
+                    )
+                }
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
@@ -196,15 +242,14 @@ private fun EditarVersaoForm(
             subtitulo = "${uiState.dataInicioFormatada} ~ ${uiState.dataFimFormatada ?: "Indefinido"}",
             expandida = uiState.secaoExpandida == SecaoVersao.VIGENCIA_IDENTIFICACAO,
             onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VIGENCIA_IDENTIFICACAO)) },
-            mostrarSalvar = uiState.temMudancasVigencia,
-            onSalvar = { onAction(EditarVersaoAction.SalvarVigencia) },
-            salvando = uiState.isSaving
+            alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.VIGENCIA_IDENTIFICACAO)
         ) {
             CampoTexto(
                 valor = uiState.descricao,
                 onValorChange = { onAction(EditarVersaoAction.AlterarDescricao(it)) },
                 rotulo = "Descrição da versão",
                 dica = "Ex: Jornada 2024", maxLinhas = 2, // descrição longa quebra em vez de cortar
+                valorAnterior = uiState.anterior(CampoVersao.DESCRICAO),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -215,6 +260,7 @@ private fun EditarVersaoForm(
                 data = uiState.dataInicio,
                 onDataChange = { onAction(EditarVersaoAction.AlterarDataInicio(it)) },
                 rotulo = "Data início",
+                valorAnterior = uiState.anterior(CampoVersao.DATA_INICIO),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -224,6 +270,8 @@ private fun EditarVersaoForm(
                 data = uiState.dataFim,
                 onDataChange = { onAction(EditarVersaoAction.AlterarDataFim(it)) },
                 rotulo = "Data fim",
+                erro = uiState.erroDataFim,
+                valorAnterior = uiState.anterior(CampoVersao.DATA_FIM),
                 // Sem data fim a versão é "Indefinida" (vigente): "Limpar" volta a esse estado.
                 minimo = uiState.dataInicio,
                 onLimpar = { onAction(EditarVersaoAction.AlterarDataFim(null)) },
@@ -244,13 +292,12 @@ private fun EditarVersaoForm(
             subtitulo = if (uiState.exigeJustificativaInconsistencia) "Rigorosa" else "Flexível",
             expandida = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
             onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
-            mostrarSalvar = uiState.temMudancasValidacao,
-            onSalvar = { onAction(EditarVersaoAction.SalvarValidacao) },
-            salvando = uiState.isSaving
+            alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.VALIDACAO)
         ) {
             LinhaSwitch(
                 titulo = "Exigir justificativa em inconsistências",
                 checked = uiState.exigeJustificativaInconsistencia,
+                valorAnterior = uiState.anterior(CampoVersao.EXIGE_JUSTIFICATIVA),
                 onCheckedChange = {
                     onAction(
                         EditarVersaoAction.AlterarExigeJustificativaInconsistencia(
@@ -262,22 +309,6 @@ private fun EditarVersaoForm(
         }
 
         SecaoHorasExtrasNoturno(uiState, onAction)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (uiState.isNovaVersao) {
-            Button(
-                onClick = { onAction(EditarVersaoAction.Salvar) },
-                enabled = uiState.podeSalvar,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (uiState.isSaving) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(if (uiState.isNovaVersao) "Criar Versão" else "Salvar Alterações")
-                }
-            }
-        }
 
         Spacer(modifier = Modifier.height(32.dp))
     }

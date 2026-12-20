@@ -8,10 +8,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,26 +33,18 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
         subtitulo = "RH: Dia ${uiState.diaInicioFechamentoRH} | ${uiState.primeiroDiaSemana.descricaoCurta}",
         expandida = uiState.secaoExpandida == SecaoVersao.FECHAMENTO_SALDO,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.FECHAMENTO_SALDO)) },
-        mostrarSalvar = uiState.temMudancasFechamento,
-        onSalvar = { onAction(EditarVersaoAction.SalvarFechamento) },
-        salvando = uiState.isSaving
+        alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.FECHAMENTO_SALDO)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // O texto digitado fica aqui: enquanto está fora de 1 a 30 (ou vazio) mostra o erro e não altera o
-            // estado; ao ficar válido, a ação grava e o texto é refeito a partir do valor salvo.
-            var texto by remember(uiState.diaInicioFechamentoRH) { mutableStateOf(uiState.diaInicioFechamentoRH.toString()) }
-            val dia = texto.toIntOrNull()
+            // O texto digitado fica no estado: enquanto está fora de 1 a 28 (ou vazio) o campo mostra o erro, o valor
+            // salvo não muda e o salvar da tela fica bloqueado; descartar também refaz o texto.
             CampoNumero(
-                valor = texto,
-                onValorChange = {
-                    texto = it
-                    // O ViewModel só aceita de 1 a 28 (todo mês tem esses dias); o campo valida a mesma faixa.
-                    it.toIntOrNull()?.takeIf { d -> d in 1..28 }
-                        ?.let { d -> onAction(EditarVersaoAction.AlterarDiaInicioFechamentoRH(d)) }
-                },
+                valor = uiState.diaInicioFechamentoTexto,
+                onValorChange = { onAction(EditarVersaoAction.AlterarDiaInicioFechamentoTexto(it)) },
                 rotulo = "Dia de início do mês RH",
                 maxDigitos = 2,
-                erro = if (dia == null || dia !in 1..28) "Use um dia de 1 a 28" else null,
+                erro = uiState.erroDiaInicioFechamento,
+                valorAnterior = uiState.anterior(CampoVersao.DIA_INICIO_RH),
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -66,18 +54,21 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
                 rotuloDaOpcao = { it.descricao },
                 onSelecionar = { onAction(EditarVersaoAction.AlterarPrimeiroDiaSemana(it)) },
                 rotulo = "Primeiro dia da semana",
+                valorAnterior = uiState.anterior(CampoVersao.PRIMEIRO_DIA_SEMANA),
                 modifier = Modifier.fillMaxWidth()
             )
 
             LinhaSwitch(
                 titulo = "Zerar saldo no fechamento RH",
                 checked = uiState.zerarSaldoPeriodoRH,
+                valorAnterior = uiState.anterior(CampoVersao.ZERAR_SALDO_RH),
                 onCheckedChange = { onAction(EditarVersaoAction.AlterarZerarSaldoPeriodoRH(it)) }
             )
 
             LinhaSwitch(
                 titulo = "Ocultar saldo total na home",
                 checked = uiState.ocultarSaldoTotal,
+                valorAnterior = uiState.anterior(CampoVersao.OCULTAR_SALDO),
                 onCheckedChange = { onAction(EditarVersaoAction.AlterarOcultarSaldoTotal(it)) }
             )
         }
@@ -93,13 +84,12 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
         subtitulo = if (uiState.bancoHorasHabilitado) "Ativo" else "Desativado",
         expandida = uiState.secaoExpandida == SecaoVersao.BANCO_HORAS,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.BANCO_HORAS)) },
-        mostrarSalvar = uiState.temMudancasBancoHoras,
-        onSalvar = { onAction(EditarVersaoAction.SalvarBancoHoras) },
-        salvando = uiState.isSaving
+        alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.BANCO_HORAS)
     ) {
         LinhaSwitch(
             titulo = "Habilitar Banco de Horas",
             checked = uiState.bancoHorasHabilitado,
+            valorAnterior = uiState.anterior(CampoVersao.BANCO_HABILITADO),
             onCheckedChange = { onAction(EditarVersaoAction.AlterarBancoHorasHabilitado(it)) }
         )
 
@@ -112,6 +102,7 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
                     rotuloDaOpcao = ::rotuloDoCicloBanco,
                     onSelecionar = { onAction(EditarVersaoAction.AlterarProgressoCicloBanco(it.toFloat())) },
                     rotulo = "Ciclo do banco",
+                    valorAnterior = uiState.anterior(CampoVersao.CICLO_BANCO),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -120,6 +111,7 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
                     data = uiState.dataInicioCicloBancoAtual,
                     onDataChange = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it)) },
                     rotulo = "Data Início Ciclo Atual",
+                    valorAnterior = uiState.anterior(CampoVersao.INICIO_CICLO),
                     onLimpar = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(null)) },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -127,6 +119,7 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
                 LinhaSwitch(
                     titulo = "Sugestão de ajuste automático",
                     checked = uiState.habilitarSugestaoAjuste,
+                    valorAnterior = uiState.anterior(CampoVersao.SUGESTAO_AJUSTE),
                     onCheckedChange = { onAction(EditarVersaoAction.AlterarHabilitarSugestaoAjuste(it)) }
                 )
 
@@ -152,7 +145,8 @@ private fun SaldoInicial(uiState: EditarVersaoUiState, onAction: (EditarVersaoAc
             opcoes = listOf(true, false),
             selecionada = uiState.saldoInicialIsCredito,
             rotuloDaOpcao = { if (it) "Crédito" else "Débito" },
-            onSelecionar = { onAction(EditarVersaoAction.AlterarSaldoInicialIsCredito(it)) }
+            onSelecionar = { onAction(EditarVersaoAction.AlterarSaldoInicialIsCredito(it)) },
+            valorAnterior = uiState.anterior(CampoVersao.SALDO_INICIAL_TIPO)
         )
 
         // O estado guarda horas e minutos separados; o campo trabalha com o total em minutos (limite
@@ -164,6 +158,7 @@ private fun SaldoInicial(uiState: EditarVersaoUiState, onAction: (EditarVersaoAc
                 onAction(EditarVersaoAction.AlterarSaldoInicialMinutos((total % 60).toInt()))
             },
             rotulo = "Horas e minutos",
+            valorAnterior = uiState.anterior(CampoVersao.SALDO_INICIAL_DURACAO),
             maxHoras = 999,
             modifier = Modifier.fillMaxWidth()
         )

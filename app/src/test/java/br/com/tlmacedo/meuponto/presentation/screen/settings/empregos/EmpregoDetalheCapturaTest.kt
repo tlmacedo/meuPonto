@@ -73,6 +73,8 @@ class EmpregoDetalheCapturaTest {
     private val dados = EditarEmpregoUiState(
         isLoading = false, isNovoEmprego = false, nome = "SIDIA Instituto de Ciência e Tecnologia", apelido = "SIDIA",
         endereco = "Avenida Darcy Vargas, 654", dataInicioTrabalho = LocalDate.of(2021, 11, 10),
+        originalNome = "SIDIA Instituto de Ciência e Tecnologia", originalApelido = "SIDIA",
+        originalEndereco = "Avenida Darcy Vargas, 654", originalDataInicioTrabalho = LocalDate.of(2021, 11, 10),
     )
 
     @Test fun dados_da_empresa() = gravar("dados_da_empresa", 1f) { EditarEmpregoContent(uiState = dados, onAction = {}) }

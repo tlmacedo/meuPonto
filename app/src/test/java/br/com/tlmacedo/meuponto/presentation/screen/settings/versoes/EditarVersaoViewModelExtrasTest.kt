@@ -101,7 +101,7 @@ class EditarVersaoViewModelExtrasTest {
         assertEquals("22:00", formatarHorarioDoDia(s.noturnoInicioMin))
         assertEquals("05:00", formatarHorarioDoDia(s.noturnoFimMin))
         assertEquals("52 min 30 s", formatarDuracaoHoraNoturna(s.horaNoturnaSegundos))
-        assertFalse(s.temMudancasExtras)
+        assertEquals(0, s.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO))
         assertTrue(s.extrasValidos)
     }
 
@@ -113,15 +113,15 @@ class EditarVersaoViewModelExtrasTest {
 
         vm.onAction(EditarVersaoAction.AlterarModoLimiteExcedente(ModoLimiteExcedente.POR_CATEGORIA))
         assertEquals(ModoLimiteExcedente.POR_CATEGORIA, vm.uiState.value.modoLimiteExcedente)
-        assertTrue(vm.uiState.value.temMudancasExtras)
+        assertTrue(vm.uiState.value.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO) > 0)
 
-        vm.onAction(EditarVersaoAction.SalvarExtras)
+        vm.onAction(EditarVersaoAction.Salvar)
 
         assertEquals(ModoLimiteExcedente.POR_CATEGORIA, capturado.captured.modoLimiteExcedente)
     }
 
     @Test
-    fun `horaNoturna invalida bloqueia salvar da secao`() {
+    fun `horaNoturna invalida bloqueia o salvar da tela`() {
         val casos = listOf<(EditarVersaoViewModel) -> Unit>(
             // início igual ao fim
             { it.onAction(EditarVersaoAction.AlterarNoturnoInicio(300)) },
@@ -147,8 +147,9 @@ class EditarVersaoViewModelExtrasTest {
                 s.erroNoturnoInicio != null || s.erroNoturnoFim != null || s.erroHoraNoturna != null
             )
 
-            // a validação bloqueia só a ação da própria seção
-            vm.onAction(EditarVersaoAction.SalvarExtras)
+            // qualquer seção inválida bloqueia o salvar da tela inteira
+            assertFalse(s.podeSalvar)
+            vm.onAction(EditarVersaoAction.Salvar)
         }
         coVerify(exactly = 0) { useCases.atualizar(any()) }
         coVerify(exactly = 0) { useCases.criar(any()) }
@@ -208,7 +209,7 @@ class EditarVersaoViewModelExtrasTest {
 
         // altera só o fim; as demais ficam como carregadas
         vm.onAction(EditarVersaoAction.AlterarNoturnoFim(400))
-        vm.onAction(EditarVersaoAction.SalvarExtras)
+        vm.onAction(EditarVersaoAction.Salvar)
 
         assertEquals(ModoLimiteExcedente.POR_CATEGORIA, capturado.captured.modoLimiteExcedente)
         assertEquals(1260, capturado.captured.noturnoInicioMin)
@@ -217,58 +218,52 @@ class EditarVersaoViewModelExtrasTest {
     }
 
     @Test
-    fun `salvar outra secao nao altera os campos extras (nulos mantem o valor persistido)`() {
+    fun `salvar grava as secoes alteradas juntas (extras e validacao numa so chamada)`() {
         val base = versao(modo = ModoLimiteExcedente.POR_CATEGORIA)
         val vm = viewModelDeVersaoExistente(base)
         val capturado = slot<AtualizarVersaoJornadaUseCase.Params>()
         coEvery { useCases.atualizar(capture(capturado)) } returns Result.success(base)
 
         vm.onAction(EditarVersaoAction.AlterarModoLimiteExcedente(ModoLimiteExcedente.GLOBAL))
-        vm.onAction(EditarVersaoAction.SalvarValidacao)
+        vm.onAction(EditarVersaoAction.AlterarExigeJustificativaInconsistencia(true))
+        vm.onAction(EditarVersaoAction.Salvar)
 
-        assertNull(capturado.captured.modoLimiteExcedente)
+        assertEquals(ModoLimiteExcedente.GLOBAL, capturado.captured.modoLimiteExcedente)
+        assertTrue(capturado.captured.exigeJustificativaInconsistencia)
+        coVerify(exactly = 1) { useCases.atualizar(any()) }
     }
 
     @Test
-    fun `podeSalvar nao depende de extras invalidos`() {
+    fun `podeSalvar fica falso com extras invalidos`() {
         val vm = viewModelDeVersaoExistente()
         vm.onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(0))
 
         assertFalse(vm.uiState.value.extrasValidos)
-        assertTrue(vm.uiState.value.podeSalvar)
+        assertFalse(vm.uiState.value.podeSalvar)
     }
 
     @Test
-    fun `salvar global com extras invalidos preserva valores armazenados`() {
+    fun `salvar com extras invalidos nao grava nada (erro no campo, sem troca silenciosa)`() {
         val base = versao(modo = ModoLimiteExcedente.POR_CATEGORIA)
         val vm = viewModelDeVersaoExistente(base)
-        val capturado = slot<AtualizarVersaoJornadaUseCase.Params>()
-        coEvery { useCases.atualizar(capture(capturado)) } returns Result.success(base)
 
         vm.onAction(EditarVersaoAction.AlterarNoturnoInicio(300)) // igual ao fim: inválido
         vm.onAction(EditarVersaoAction.Salvar)
 
-        assertNull(capturado.captured.modoLimiteExcedente)
-        assertNull(capturado.captured.noturnoInicioMin)
-        assertNull(capturado.captured.noturnoFimMin)
-        assertNull(capturado.captured.horaNoturnaSegundos)
+        coVerify(exactly = 0) { useCases.atualizar(any()) }
     }
 
     @Test
-    fun `criar com extras invalidos usa valores da base`() {
+    fun `criar com extras invalidos nao cria`() {
         val base = versao(modo = ModoLimiteExcedente.POR_CATEGORIA, inicio = 1260, fim = 360, horaNoturna = 3600)
         coEvery { versaoRepository.buscarVigente(1L) } returns base
-        val capturado = slot<CriarVersaoJornadaUseCase.Params>()
-        coEvery { useCases.criar(capture(capturado)) } returns Result.success(base)
+        coEvery { useCases.criar(any()) } returns Result.success(base)
 
         val vm = criarViewModel(versaoId = -1L)
         vm.onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(0))
         vm.onAction(EditarVersaoAction.Salvar)
 
-        assertEquals(ModoLimiteExcedente.POR_CATEGORIA, capturado.captured.modoLimiteExcedente)
-        assertEquals(1260, capturado.captured.noturnoInicioMin)
-        assertEquals(360, capturado.captured.noturnoFimMin)
-        assertEquals(3600, capturado.captured.horaNoturnaSegundos)
+        coVerify(exactly = 0) { useCases.criar(any()) }
     }
 
     @Test
@@ -317,12 +312,12 @@ class EditarVersaoViewModelExtrasTest {
         assertEquals(200, s.divisorHoraMensal)
         assertEquals(50, s.adicionalHoraExtraPercentual)
         assertEquals(20, s.adicionalNoturnoPercentual)
-        assertFalse(s.temMudancasExtras)
+        assertEquals(0, s.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO))
         assertTrue(s.extrasValidos)
     }
 
     @Test
-    fun `divisor e adicionais invalidos bloqueiam so a secao`() {
+    fun `divisor e adicionais invalidos bloqueiam o salvar da tela`() {
         val casos = listOf<EditarVersaoAction>(
             EditarVersaoAction.AlterarDivisorHoraMensal(""),
             EditarVersaoAction.AlterarDivisorHoraMensal("0"),
@@ -341,8 +336,8 @@ class EditarVersaoViewModelExtrasTest {
                 "caso $indice deveria ter erro",
                 s.erroDivisorHoraMensal != null || s.erroAdicionalHoraExtra != null || s.erroAdicionalNoturno != null
             )
-            assertTrue(s.podeSalvar)
-            vm.onAction(EditarVersaoAction.SalvarExtras)
+            assertFalse(s.podeSalvar)
+            vm.onAction(EditarVersaoAction.Salvar)
         }
         coVerify(exactly = 0) { useCases.atualizar(any()) }
     }
@@ -368,8 +363,8 @@ class EditarVersaoViewModelExtrasTest {
         vm.onAction(EditarVersaoAction.AlterarDivisorHoraMensal("220"))
         vm.onAction(EditarVersaoAction.AlterarAdicionalHoraExtra("60"))
         vm.onAction(EditarVersaoAction.AlterarAdicionalNoturno("25"))
-        assertTrue(vm.uiState.value.temMudancasExtras)
-        vm.onAction(EditarVersaoAction.SalvarExtras)
+        assertTrue(vm.uiState.value.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO) > 0)
+        vm.onAction(EditarVersaoAction.Salvar)
 
         assertEquals(220, capturado.captured.divisorHoraMensal)
         assertEquals(60, capturado.captured.adicionalHoraExtraPercentual)
@@ -377,18 +372,14 @@ class EditarVersaoViewModelExtrasTest {
     }
 
     @Test
-    fun `salvar outra secao ou global com divisor invalido envia nulo e preserva armazenado`() {
+    fun `salvar com divisor invalido nao grava`() {
         val base = versao(divisor = 180)
         val vm = viewModelDeVersaoExistente(base)
-        val capturado = slot<AtualizarVersaoJornadaUseCase.Params>()
-        coEvery { useCases.atualizar(capture(capturado)) } returns Result.success(base)
 
         vm.onAction(EditarVersaoAction.AlterarDivisorHoraMensal("0"))
         vm.onAction(EditarVersaoAction.Salvar)
 
-        assertNull(capturado.captured.divisorHoraMensal)
-        assertNull(capturado.captured.adicionalHoraExtraPercentual)
-        assertNull(capturado.captured.adicionalNoturnoPercentual)
+        coVerify(exactly = 0) { useCases.atualizar(any()) }
     }
 
     @Test
@@ -408,18 +399,16 @@ class EditarVersaoViewModelExtrasTest {
     }
 
     @Test
-    fun `criar com divisor invalido usa os valores da base`() {
+    fun `criar com divisor invalido nao cria (erro no campo, sem troca silenciosa)`() {
         val base = versao(divisor = 180, adicionalHe = 100, adicionalNoturno = 30)
         coEvery { versaoRepository.buscarVigente(1L) } returns base
-        val capturado = slot<CriarVersaoJornadaUseCase.Params>()
-        coEvery { useCases.criar(capture(capturado)) } returns Result.success(base)
+        coEvery { useCases.criar(any()) } returns Result.success(base)
 
         val vm = criarViewModel(versaoId = -1L)
         vm.onAction(EditarVersaoAction.AlterarDivisorHoraMensal("999"))
         vm.onAction(EditarVersaoAction.Salvar)
 
-        assertEquals(180, capturado.captured.divisorHoraMensal)
-        assertEquals(100, capturado.captured.adicionalHoraExtraPercentual)
-        assertEquals(30, capturado.captured.adicionalNoturnoPercentual)
+        assertFalse(vm.uiState.value.podeSalvar)
+        coVerify(exactly = 0) { useCases.criar(any()) }
     }
 }

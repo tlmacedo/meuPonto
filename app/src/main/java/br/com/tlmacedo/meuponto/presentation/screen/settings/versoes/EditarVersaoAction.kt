@@ -29,6 +29,10 @@ sealed interface EditarVersaoAction {
         EditarVersaoAction
 
     data class AlterarDiaInicioFechamentoRH(val dia: Int) : EditarVersaoAction
+
+    /** Texto digitado do dia de início do mês RH (valor só muda se estiver entre 1 e 28). */
+    data class AlterarDiaInicioFechamentoTexto(val texto: String) : EditarVersaoAction
+
     data class AlterarZerarSaldoSemanal(val zerar: Boolean) : EditarVersaoAction
     data class AlterarZerarSaldoPeriodoRH(val zerar: Boolean) : EditarVersaoAction
     data class AlterarOcultarSaldoTotal(val ocultar: Boolean) : EditarVersaoAction
@@ -60,18 +64,17 @@ sealed interface EditarVersaoAction {
     data class AlterarAdicionalNoturno(val texto: String) : EditarVersaoAcaoExtras
 
     data class ToggleSecao(val secao: SecaoVersao) : EditarVersaoAction
+    /** Salvar da tela inteira (barra de salvar; na criação, "Criar versão"). */
     data object Salvar : EditarVersaoAction
+
+    /** "Salvar e sair" do aviso ao sair: grava tudo e só volta se o salvamento der certo. */
+    data object SalvarESair : EditarVersaoAction
+
+    /** Descartar: volta todos os campos ao valor salvo. */
+    data object Descartar : EditarVersaoAction
     data object Cancelar : EditarVersaoAction
     data object LimparErro : EditarVersaoAction
     data object ConfigurarHorarios : EditarVersaoAction
-
-    // Salvar Granular
-    data object SalvarVigencia : EditarVersaoAction
-    data object SalvarJornada : EditarVersaoAction
-    data object SalvarFechamento : EditarVersaoAction
-    data object SalvarBancoHoras : EditarVersaoAction
-    data object SalvarValidacao : EditarVersaoAction
-    data object SalvarExtras : EditarVersaoAction
 }
 
 /** Ações dos campos de horas extras e noturno (CHM-20261130-3F748AF8). */

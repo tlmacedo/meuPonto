@@ -40,6 +40,8 @@ data class EditarVersaoUiState(
     // Período/Saldo
     val primeiroDiaSemana: DiaSemana = DiaSemana.SEGUNDA,
     val diaInicioFechamentoRH: Int = 1,
+    // Texto digitado do dia de início do mês RH; o valor numérico só muda quando o texto é válido (1 a 28)
+    val diaInicioFechamentoTexto: String = "1",
     val zerarSaldoSemanal: Boolean = false,
     val zerarSaldoPeriodoRH: Boolean = false,
     val ocultarSaldoTotal: Boolean = false,
@@ -153,65 +155,25 @@ data class EditarVersaoUiState(
             usarFormatoReduzido = true
         )
 
+    /**
+     * Salvar liberado: não está gravando e todos os campos são válidos. Qualquer seção inválida bloqueia o salvar
+     * da tela inteira (o erro aparece no próprio campo), em vez de gravar um valor trocado em silêncio.
+     */
     val podeSalvar: Boolean
-        get() = !isSaving && empregoId > 0L
+        get() = !isSaving && empregoId > 0L && extrasValidos && erroDiaInicioFechamento == null && erroDataFim == null
+
+    /** Erro do "Dia de início do mês RH" digitado (1 a 28), ou nulo se válido. */
+    val erroDiaInicioFechamento: String?
+        get() = if (diaInicioFechamentoTexto.toIntOrNull() in 1..28) null else "Use um dia de 1 a 28"
+
+    /** Erro da data fim anterior ao início da vigência, ou nulo. */
+    val erroDataFim: String?
+        get() = if (dataFim != null && dataFim < dataInicio) "A data fim não pode ser anterior à data início." else null
 
     val titulo: String
         get() = if (descricao.isNotBlank()) descricao else "Versão $numeroVersao"
 
-    // MUDANCAS GRANULARES
-    val temMudancasVigencia: Boolean = !isNovaVersao && (
-            descricao != originalDescricao ||
-                    dataInicio != originalDataInicio ||
-                    dataFim != originalDataFim
-            )
-
-    val temMudancasJornada: Boolean = !isNovaVersao && (
-            cargaHorariaDiariaMinutos != originalCargaHorariaDiariaMinutos ||
-                    acrescimoMinutosDiasPontes != originalAcrescimoMinutosDiasPontes ||
-                    jornadaMaximaDiariaMinutos != originalJornadaMaximaDiariaMinutos ||
-                    excedenteJornadaNaoContabilizaBanco != originalExcedenteJornadaNaoContabilizaBanco ||
-                    intervaloMinimoAlmocoMinutos != originalIntervaloMinimoAlmocoMinutos ||
-                    intervaloMinimoDescansoMinutos != originalIntervaloMinimoDescansoMinutos ||
-                    toleranciaRetornoIntervaloMinutos != originalToleranciaRetornoIntervaloMinutos ||
-                    toleranciaAplicadaPrimeiroIntervalo != originalToleranciaAplicadaPrimeiroIntervalo ||
-                    intervaloMinimoInterjornadaMinutos != originalIntervaloMinimoInterjornadaMinutos ||
-                    turnoMaximoMinutos != originalTurnoMaximoMinutos
-            )
-
-    val temMudancasFechamento: Boolean = !isNovaVersao && (
-            diaInicioFechamentoRH != originalDiaInicioFechamentoRH ||
-                    primeiroDiaSemana != originalPrimeiroDiaSemana ||
-                    zerarSaldoPeriodoRH != originalZerarSaldoPeriodoRH ||
-                    ocultarSaldoTotal != originalOcultarSaldoTotal
-            )
-
-    val temMudancasBancoHoras: Boolean = !isNovaVersao && (
-            bancoHorasHabilitado != originalBancoHorasHabilitado ||
-                    periodoBancoDias != originalPeriodoBancoDias ||
-                    periodoBancoSemanas != originalPeriodoBancoSemanas ||
-                    periodoBancoMeses != originalPeriodoBancoMeses ||
-                    periodoBancoAnos != originalPeriodoBancoAnos ||
-                    dataInicioCicloBancoAtual != originalDataInicioCicloBancoAtual ||
-                    habilitarSugestaoAjuste != originalHabilitarSugestaoAjuste ||
-                    saldoInicialHoras != originalSaldoInicialHoras ||
-                    saldoInicialMinutos != originalSaldoInicialMinutos ||
-                    saldoInicialIsCredito != originalSaldoInicialIsCredito
-            )
-
-    val temMudancasValidacao: Boolean = !isNovaVersao && (
-            exigeJustificativaInconsistencia != originalExigeJustificativaInconsistencia
-            )
-
-    val temMudancasExtras: Boolean = !isNovaVersao && (
-            modoLimiteExcedente != originalModoLimiteExcedente ||
-                    noturnoInicioMin != originalNoturnoInicioMin ||
-                    noturnoFimMin != originalNoturnoFimMin ||
-                    horaNoturnaSegundos != originalHoraNoturnaSegundos ||
-                    divisorHoraMensal != originalDivisorHoraMensal ||
-                    adicionalHoraExtraPercentual != originalAdicionalHoraExtraPercentual ||
-                    adicionalNoturnoPercentual != originalAdicionalNoturnoPercentual
-            )
+    // ALTERAÇÕES NÃO SALVAS: contagem por campo, valor anterior e descartar ficam em EditarVersaoAlteracoes.kt.
 
     // HORAS EXTRAS E NOTURNO - VALIDAÇÃO (CHM-20261130-3F748AF8)
 
@@ -272,15 +234,7 @@ data class EditarVersaoUiState(
         get() = bancoHorasHabilitado && (periodoBancoDias > 0 || periodoBancoSemanas > 0 || periodoBancoMeses > 0 || periodoBancoAnos > 0)
 
     val labelCicloBanco: String
-        get() {
-            return when {
-                periodoBancoAnos > 0 -> if (periodoBancoAnos == 1) "1 Ano" else "$periodoBancoAnos Anos"
-                periodoBancoMeses > 0 -> if (periodoBancoMeses == 1) "1 Mês" else "$periodoBancoMeses Meses"
-                periodoBancoSemanas > 0 -> if (periodoBancoSemanas == 1) "1 Semana" else "$periodoBancoSemanas Semanas"
-                periodoBancoDias > 0 -> if (periodoBancoDias == 1) "1 Dia" else "$periodoBancoDias Dias"
-                else -> "Não definido"
-            }
-        }
+        get() = rotuloDoCiclo(periodoBancoDias, periodoBancoSemanas, periodoBancoMeses, periodoBancoAnos)
 
     val progressoCicloBanco: Float
         get() {
