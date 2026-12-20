@@ -219,7 +219,10 @@ data class AusenciaFormUiState(
     val confirmacaoInicioProximoDescanso: String? = null,
 
     // Metadados de Férias (Real-time)
-    val metadataFerias: MetadataFerias? = null
+    val metadataFerias: MetadataFerias? = null,
+
+    /** Ausência como está gravada (edição); a contagem de alterações compara contra ela (padrão de salvar, C-92). */
+    val salvo: Ausencia? = null
 ) {
     companion object {
         private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")

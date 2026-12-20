@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -166,6 +167,11 @@ fun AusenciaFormScreen(
         }
     }
 
+    // Sair com alterações não salvas (só na edição): o voltar do topo e o do sistema passam pelo mesmo aviso.
+    var pedindoSaida by remember { mutableStateOf(false) }
+    BackHandler(enabled = uiState.totalAlteracoes > 0) { pedindoSaida = true }
+    if (pedindoSaida) AvisoSairAusencia(uiState, viewModel::onAction) { pedindoSaida = false }
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
@@ -173,9 +179,12 @@ fun AusenciaFormScreen(
                 subtitle = uiState.empregoApelido?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
-                onBackClick = { viewModel.onAction(AusenciaFormAction.Cancelar) }
+                onBackClick = {
+                    if (uiState.totalAlteracoes > 0) pedindoSaida = true else viewModel.onAction(AusenciaFormAction.Cancelar)
+                }
             )
         },
+        bottomBar = { if (!uiState.isLoading) BarraDaAusencia(uiState, viewModel::onAction) },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { paddingValues ->
         if (uiState.isLoading) {
@@ -205,6 +214,7 @@ fun AusenciaFormScreen(
                     tipo = uiState.tipo,
                     onClick = { viewModel.onAction(AusenciaFormAction.AbrirTipoSelector) }
                 )
+                MarcaAnterior(uiState, CampoAusencia.TIPO)
 
                 AnimatedVisibility(
                     visible = uiState.tipo == TipoAusencia.Ferias && uiState.metadataFerias != null,
@@ -261,6 +271,7 @@ fun AusenciaFormScreen(
                                 )
                             }
                         }
+                        MarcaAnterior(uiState, CampoAusencia.TIPO_FOLGA)
                         ThemedSectionSurface(
                             selected = true,
                             accentColor = MaterialTheme.colorScheme.secondary
@@ -334,6 +345,7 @@ fun AusenciaFormScreen(
                                     onClick = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerInicio) },
                                     modifier = Modifier.fillMaxWidth()
                                 )
+                                MarcaAnterior(uiState, CampoAusencia.DATA_INICIO)
                             }
 
                             Column(modifier = Modifier.weight(1f)) {
@@ -349,6 +361,7 @@ fun AusenciaFormScreen(
                                         onClick = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerFim) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
+                                    MarcaAnterior(uiState, CampoAusencia.DATA_FIM)
                                 } else {
                                     Text(
                                         text = stringResource(R.string.ausencia_quantidade_dias),
@@ -425,6 +438,7 @@ fun AusenciaFormScreen(
                                         onClick = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerInicio) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
+                                    MarcaAnterior(uiState, CampoAusencia.DATA_INICIO)
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
@@ -439,6 +453,7 @@ fun AusenciaFormScreen(
                                         onClick = { viewModel.onAction(AusenciaFormAction.AbrirTimePickerInicio) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
+                                    MarcaAnterior(uiState, CampoAusencia.HORA_INICIO)
                                 }
                             }
                         }
@@ -466,6 +481,7 @@ fun AusenciaFormScreen(
                                 maxValue = 720,
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            MarcaAnterior(uiState, CampoAusencia.DURACAO)
                         }
 
                         // Card: Tempo que será abonado
@@ -503,6 +519,7 @@ fun AusenciaFormScreen(
                                 enabled = !uiState.abonoAutoCompletar,
                                 modifier = Modifier.fillMaxWidth()
                             )
+                            MarcaAnterior(uiState, CampoAusencia.ABONO)
                         }
 
                         // Card de resumo (intervalo / duração / abono)
@@ -535,6 +552,7 @@ fun AusenciaFormScreen(
                             onAbrirInicioPA = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerInicioPeriodoAquisitivo) },
                             onAbrirFimPA = { viewModel.onAction(AusenciaFormAction.AbrirDatePickerFimPeriodoAquisitivo) }
                         )
+                        MarcaAnterior(uiState, CampoAusencia.PERIODO_AQUISITIVO)
                     }
                 }
 
@@ -579,6 +597,7 @@ fun AusenciaFormScreen(
                                 }
                             )
                         }
+                        MarcaAnterior(uiState, CampoAusencia.CONTADOR)
                     }
                 }
 
@@ -595,6 +614,7 @@ fun AusenciaFormScreen(
                         minLines = 2,
                         maxLines = 4
                     )
+                    MarcaAnterior(uiState, CampoAusencia.OBSERVACAO)
                 }
 
                 // ============================================================
@@ -617,6 +637,7 @@ fun AusenciaFormScreen(
 
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionTitle(stringResource(R.string.ausencia_anexo_opcional))
+                        MarcaAnterior(uiState, CampoAusencia.ANEXO)
 
                         if (imagemModel != null) {
                             ThemedSectionSurface(modifier = Modifier.fillMaxWidth()) {
@@ -727,37 +748,6 @@ fun AusenciaFormScreen(
                             modifier = Modifier.padding(12.dp)
                         )
                     }
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // ============================================================
-                // BOTÃO SALVAR
-                // ============================================================
-                Button(
-                    onClick = { viewModel.onAction(AusenciaFormAction.Salvar) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp),
-                    enabled = uiState.isFormValido && !uiState.isSalvando,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary
-                    )
-                ) {
-                    if (uiState.isSalvando) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onSecondary,
-                            strokeWidth = 2.dp
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(
-                        uiState.textoBotaoSalvar,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
-                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))

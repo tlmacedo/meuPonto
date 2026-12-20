@@ -98,6 +98,12 @@ sealed interface AusenciaFormAction {
     // AÇÕES PRINCIPAIS
     // ========================================================================
     data object Salvar : AusenciaFormAction
+
+    /** Grava e volta; só volta se gravar (aviso de saída: "Salvar e sair"). */
+    data object SalvarESair : AusenciaFormAction
+
+    /** Descarta as alterações e releia a ausência gravada. */
+    data object Descartar : AusenciaFormAction
     data object Cancelar : AusenciaFormAction
     data object LimparErro : AusenciaFormAction
 
