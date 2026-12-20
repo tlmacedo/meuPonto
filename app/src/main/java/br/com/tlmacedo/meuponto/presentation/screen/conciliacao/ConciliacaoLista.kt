@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,6 +37,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MensagemCentralComAcao
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveScreenPadding
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Visão da lista: navegação de mês no topo e, abaixo, carregando, erro, vazio ou os dias do mês. */
 @Composable
@@ -54,7 +50,7 @@ internal fun ConciliacaoLista(
         NavegacaoMes(state, onAction)
         // Visível também com a lista vazia/erro: reprocessar é justamente para dias que a regra nova alterou.
         OutlinedButton(onClick = onReprocessar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
+            Icon(IconesApp.Historico, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Reprocessar período")
         }
@@ -70,7 +66,7 @@ internal fun ConciliacaoLista(
                 state.listaVazia -> EmptyState(
                     title = "Nada para conciliar",
                     message = "Nenhum dia com retido ou divergência neste mês",
-                    icon = Icons.Outlined.CompareArrows
+                    icon = IconesApp.Conciliacao
                 )
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -104,7 +100,7 @@ private fun NavegacaoMes(state: ConciliacaoUiState, onAction: (ConciliacaoAction
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(onClick = { onAction(ConciliacaoAction.MesAnterior) }) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Mês anterior")
+            Icon(IconesApp.Anterior, contentDescription = "Mês anterior")
         }
         Text(
             text = tituloMes(state.mes),
@@ -117,7 +113,7 @@ private fun NavegacaoMes(state: ConciliacaoUiState, onAction: (ConciliacaoAction
             onClick = { onAction(ConciliacaoAction.MesProximo) },
             enabled = state.podeAvancarMes
         ) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Próximo mês")
+            Icon(IconesApp.Avancar, contentDescription = "Próximo mês")
         }
     }
 }
