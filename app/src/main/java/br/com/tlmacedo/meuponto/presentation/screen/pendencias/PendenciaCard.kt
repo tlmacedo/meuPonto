@@ -18,15 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Error
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +42,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 internal val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -126,7 +118,7 @@ internal fun PendenciaCard(
                 StatusChip(status = dia.status, cor = cor)
                 Spacer(Modifier.width(4.dp))
                 Icon(
-                    imageVector = if (expandido) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                    imageVector = if (expandido) IconesApp.Recolher else IconesApp.Expandir,
                     contentDescription = if (expandido) "Recolher" else "Expandir",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
@@ -303,7 +295,7 @@ private fun InconsistenciasLista(
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
+                            imageVector = IconesApp.UsarItem,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(14.dp)
@@ -362,7 +354,7 @@ private fun AcaoJustificativaPendencia(
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Icon(
-            imageVector = Icons.Outlined.Edit,
+            imageVector = IconesApp.Editar,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(14.dp)
@@ -417,11 +409,11 @@ private fun corDoStatus(status: StatusDiaPonto): Color {
 
 private fun iconeDoStatus(status: StatusDiaPonto): ImageVector {
     return when (status) {
-        StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Icons.Outlined.Warning
-        StatusDiaPonto.EM_ANDAMENTO -> Icons.Outlined.Schedule
-        StatusDiaPonto.INFO -> Icons.Outlined.Info
-        else -> Icons.Outlined.CheckCircle
+        StatusDiaPonto.BLOQUEADO -> IconesApp.Erro
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> IconesApp.Alerta
+        StatusDiaPonto.EM_ANDAMENTO -> IconesApp.Ponto
+        StatusDiaPonto.INFO -> IconesApp.Informacao
+        else -> IconesApp.UsarItem
     }
 }
 
