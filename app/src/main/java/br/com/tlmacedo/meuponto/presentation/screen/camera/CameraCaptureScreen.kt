@@ -39,11 +39,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.FlashOff
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.FlipCameraAndroid
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +71,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreen
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
 import br.com.tlmacedo.meuponto.util.ImageProcessor
@@ -227,7 +223,7 @@ fun CameraCaptureScreen(
         ) {
             IconButton(onClick = onBack) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
+                    IconesApp.Voltar,
                     contentDescription = "Voltar",
                     tint = Color.White
                 )
@@ -238,7 +234,7 @@ fun CameraCaptureScreen(
                 else ImageCapture.FLASH_MODE_ON
             }) {
                 Icon(
-                    if (flashMode == ImageCapture.FLASH_MODE_ON) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                    if (flashMode == ImageCapture.FLASH_MODE_ON) IconesApp.Flash else IconesApp.FlashDesligado,
                     contentDescription = "Flash",
                     tint = Color.White
                 )
@@ -343,7 +339,7 @@ fun CameraCaptureScreen(
                         .background(Color.White.copy(alpha = 0.2f), CircleShape)
                 ) {
                     Icon(
-                        Icons.Default.FlipCameraAndroid,
+                        IconesApp.VirarCamera,
                         contentDescription = "Alternar Câmera",
                         tint = Color.White
                     )

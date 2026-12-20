@@ -15,9 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,6 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.components.foto.FotoPreviewDialog
 import br.com.tlmacedo.meuponto.presentation.viewmodel.FotoEvent
 import br.com.tlmacedo.meuponto.presentation.viewmodel.FotoViewModel
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Seção de comprovante para a tela de edição de ponto.
@@ -125,7 +123,7 @@ fun ComprovanteSection(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.AutoFixHigh,
+                    imageVector = IconesApp.Sugestao,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -164,7 +162,7 @@ fun ComprovanteSection(
                     modifier = Modifier.padding(12.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.AutoFixHigh,
+                        imageVector = IconesApp.Sugestao,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(16.dp)
@@ -199,7 +197,7 @@ fun ComprovanteSection(
                     modifier = Modifier.padding(12.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Warning,
+                        imageVector = IconesApp.Alerta,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(16.dp)

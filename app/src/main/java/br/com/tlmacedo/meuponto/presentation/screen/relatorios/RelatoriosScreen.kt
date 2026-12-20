@@ -17,13 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Loop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,6 +46,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,7 +147,7 @@ fun RelatoriosScreen(
                     selecionado = uiState.isPeriodoRhSelecionado,
                     icon = {
                         Icon(
-                            Icons.Default.CalendarMonth,
+                            IconesApp.Calendario,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -174,7 +168,7 @@ fun RelatoriosScreen(
                     selecionado = uiState.isCicloSelecionado,
                     icon = {
                         Icon(
-                            Icons.Default.Loop,
+                            IconesApp.Reiniciar,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -207,7 +201,7 @@ fun RelatoriosScreen(
                 ) {
                     IconButton(onClick = { viewModel.onAction(RelatoriosAction.AlterarMes(-1)) }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBackIos,
+                            IconesApp.Anterior,
                             contentDescription = "Mês anterior"
                         )
                     }
@@ -221,7 +215,7 @@ fun RelatoriosScreen(
 
                     IconButton(onClick = { viewModel.onAction(RelatoriosAction.AlterarMes(1)) }) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            IconesApp.Avancar,
                             contentDescription = "Próximo mês"
                         )
                     }
@@ -275,7 +269,7 @@ fun RelatoriosScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Default.Description,
+                        IconesApp.Documento,
                         contentDescription = null,
                         modifier = Modifier.size(32.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -291,7 +285,7 @@ fun RelatoriosScreen(
                     if (uiState.isExportandoPdf) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     } else {
-                        Icon(Icons.Default.FileDownload, contentDescription = null)
+                        Icon(IconesApp.ExportarArquivo, contentDescription = null)
                     }
                 }
             }
@@ -315,7 +309,7 @@ fun RelatoriosScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        Icons.Default.FileDownload,
+                        IconesApp.ExportarArquivo,
                         contentDescription = null,
                         modifier = Modifier.size(32.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -331,7 +325,7 @@ fun RelatoriosScreen(
                     if (uiState.isExportandoCsv) {
                         CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     } else {
-                        Icon(Icons.Default.FileDownload, contentDescription = null)
+                        Icon(IconesApp.ExportarArquivo, contentDescription = null)
                     }
                 }
             }

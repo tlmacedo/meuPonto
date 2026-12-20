@@ -14,10 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.AttachFile
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +42,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.formatarDuracaoMetricaChamado
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.metricasPrincipais
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.delay
 import java.io.File
@@ -183,7 +180,7 @@ private fun ChamadoAttachmentSummaryChip(chamado: Chamado) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Outlined.AttachFile,
+                imageVector = IconesApp.Anexo,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = MaterialTheme.colorScheme.primary
@@ -342,7 +339,7 @@ private fun ChamadoMetricasResumo(chamado: Chamado) {
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Icon(
-                    imageVector = if (rotulo == "Fechado em") Icons.Filled.CheckCircle else Icons.Filled.AccessTime,
+                    imageVector = if (rotulo == "Fechado em") IconesApp.UsarItem else IconesApp.Ponto,
                     contentDescription = rotulo,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(11.dp)

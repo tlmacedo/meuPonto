@@ -18,13 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Analytics
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Timeline
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -66,6 +59,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Immutable
 private data class ChartColors(
@@ -123,7 +117,7 @@ fun GraficosModeToggle(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                imageVector = if (isBanco) Icons.Outlined.Payments else Icons.Outlined.Schedule,
+                imageVector = if (isBanco) IconesApp.Dinheiro else IconesApp.Ponto,
                 contentDescription = null,
                 modifier = Modifier.size(20.dp)
             )
@@ -219,7 +213,7 @@ fun GraficoPrincipalCard(
             ) {
                 IconButton(onClick = onPontoAnterior) {
                     Icon(
-                        imageVector = Icons.Outlined.ChevronLeft,
+                        imageVector = IconesApp.Anterior,
                         contentDescription = "Ponto anterior"
                     )
                 }
@@ -237,7 +231,7 @@ fun GraficoPrincipalCard(
 
                 IconButton(onClick = onProximoPonto) {
                     Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
+                        imageVector = IconesApp.Avancar,
                         contentDescription = "Próximo ponto"
                     )
                 }
@@ -932,11 +926,11 @@ private fun InfoMinMax(
 
 fun TipoGraficoUi.icon(): ImageVector {
     return when (this) {
-        TipoGraficoUi.PRIMEIRO_PONTO -> Icons.Outlined.Schedule
-        TipoGraficoUi.ULTIMO_PONTO -> Icons.Outlined.Schedule
-        TipoGraficoUi.TRABALHADO_NO_DIA -> Icons.Outlined.Analytics
-        TipoGraficoUi.SALDO_DO_DIA -> Icons.Outlined.Timeline
-        TipoGraficoUi.BANCO_DE_HORAS -> Icons.Outlined.Payments
+        TipoGraficoUi.PRIMEIRO_PONTO -> IconesApp.Ponto
+        TipoGraficoUi.ULTIMO_PONTO -> IconesApp.Ponto
+        TipoGraficoUi.TRABALHADO_NO_DIA -> IconesApp.Graficos
+        TipoGraficoUi.SALDO_DO_DIA -> IconesApp.GraficoLinha
+        TipoGraficoUi.BANCO_DE_HORAS -> IconesApp.Dinheiro
     }
 }
 

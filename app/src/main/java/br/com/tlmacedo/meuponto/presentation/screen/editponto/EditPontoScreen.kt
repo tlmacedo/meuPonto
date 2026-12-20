@@ -18,10 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.outlined.AutoFixHigh
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,6 +56,7 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
 /**
@@ -159,7 +156,7 @@ fun EditPontoScreen(
                         enabled = !uiState.isLoading
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Delete,
+                            imageVector = IconesApp.Lixeira,
                             contentDescription = stringResource(R.string.btn_excluir),
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -297,7 +294,7 @@ fun EditPontoScreen(
                         enabled = !uiState.isLoading
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.AutoFixHigh,
+                            imageVector = IconesApp.Sugestao,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
@@ -337,7 +334,7 @@ fun EditPontoScreen(
                             modifier = Modifier.padding(12.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.AutoFixHigh,
+                                imageVector = IconesApp.Sugestao,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(16.dp)
@@ -365,7 +362,7 @@ fun EditPontoScreen(
                             modifier = Modifier.padding(12.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Warning,
+                                imageVector = IconesApp.Alerta,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.size(16.dp)

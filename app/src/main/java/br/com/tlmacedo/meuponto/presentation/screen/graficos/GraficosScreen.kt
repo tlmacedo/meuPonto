@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Composable
 fun GraficosRoute(
@@ -82,7 +79,7 @@ fun GraficosScreen(
                 actions = {
                     IconButton(onClick = onIrParaHoje) {
                         Icon(
-                            imageVector = Icons.Outlined.RestartAlt,
+                            imageVector = IconesApp.Reiniciar,
                             contentDescription = "Voltar para hoje"
                         )
                     }
@@ -109,7 +106,7 @@ fun GraficosScreen(
                     ) {
                         IconButton(onClick = onPeriodoAnterior) {
                             Icon(
-                                imageVector = Icons.Outlined.ChevronLeft,
+                                imageVector = IconesApp.Anterior,
                                 contentDescription = "Período anterior"
                             )
                         }
@@ -131,7 +128,7 @@ fun GraficosScreen(
 
                         IconButton(onClick = onProximoPeriodo) {
                             Icon(
-                                imageVector = Icons.Outlined.ChevronRight,
+                                imageVector = IconesApp.Avancar,
                                 contentDescription = "Próximo período"
                             )
                         }

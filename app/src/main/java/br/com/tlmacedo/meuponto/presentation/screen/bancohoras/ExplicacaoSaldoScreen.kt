@@ -15,13 +15,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BeachAccess
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -48,6 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarr
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.infoColor
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
@@ -96,14 +90,14 @@ fun ExplicacaoSaldoScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Icon(Icons.Default.ErrorOutline, null,
+                    Icon(IconesApp.Erro, null,
                         modifier = Modifier.size(48.dp),
                         tint = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(12.dp))
                     Text(uiState.erro ?: "", textAlign = TextAlign.Center)
                     Spacer(Modifier.height(16.dp))
                     TextButton(onClick = viewModel::carregarDados) {
-                        Icon(Icons.Default.Refresh, null)
+                        Icon(IconesApp.Reiniciar, null)
                         Spacer(Modifier.width(8.dp))
                         Text("Tentar novamente")
                     }
@@ -269,13 +263,13 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI) {
 
 @Composable
 private fun iconePorTipo(tipo: TipoAusencia?): Pair<ImageVector, Color> = when (tipo) {
-    is TipoAusencia.Ferias -> Icons.Default.BeachAccess to infoColor()
-    is TipoAusencia.Feriado -> Icons.Default.CalendarToday to MaterialTheme.colorScheme.tertiary
+    is TipoAusencia.Ferias -> IconesApp.Ferias to infoColor()
+    is TipoAusencia.Feriado -> IconesApp.Calendario to MaterialTheme.colorScheme.tertiary
     is TipoAusencia.Atestado,
     is TipoAusencia.Declaracao,
-    is TipoAusencia.Abono -> Icons.Default.LocalHospital to warningColor()
-    null -> Icons.Default.CheckCircle to saldoColor(1)
-    else -> Icons.Default.CalendarToday to MaterialTheme.colorScheme.onSurfaceVariant
+    is TipoAusencia.Abono -> IconesApp.Saude to warningColor()
+    null -> IconesApp.UsarItem to saldoColor(1)
+    else -> IconesApp.Calendario to MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 private fun formatarMinutos(minutos: Int): String {

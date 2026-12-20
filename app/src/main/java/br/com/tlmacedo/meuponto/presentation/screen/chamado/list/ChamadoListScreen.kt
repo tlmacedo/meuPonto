@@ -27,13 +27,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
@@ -84,6 +77,7 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
 import kotlinx.coroutines.delay
@@ -255,7 +249,7 @@ fun ChamadoListContent(
                         actions = {
                             IconButton(onClick = onOpenSearch) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Search,
+                                    imageVector = IconesApp.Buscar,
                                     contentDescription = "Buscar chamados",
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -272,7 +266,7 @@ fun ChamadoListContent(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Novo chamado")
+                    Icon(imageVector = IconesApp.Adicionar, contentDescription = "Novo chamado")
                 }
             }
         }
@@ -428,7 +422,7 @@ private fun ChamadoSearchTopBar(
                 onClose()
             }) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    imageVector = IconesApp.Voltar,
                     contentDescription = "Fechar busca",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -454,7 +448,7 @@ private fun ChamadoSearchTopBar(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Search,
+                            imageVector = IconesApp.Buscar,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -475,7 +469,7 @@ private fun ChamadoSearchTopBar(
             if (query.isNotBlank()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = IconesApp.Fechar,
                         contentDescription = "Limpar busca",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -579,7 +573,7 @@ private fun ChamadoSearchStartState(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            imageVector = Icons.Outlined.Search,
+            imageVector = IconesApp.Buscar,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(38.dp),
@@ -763,7 +757,7 @@ private fun SupportSearchAndFilterHeader(
                 )
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Tune,
+                    imageVector = IconesApp.Ajustes,
                     contentDescription = "Abrir filtros"
                 )
             }
@@ -1132,7 +1126,7 @@ private fun EmptySupportState(
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer
         ) {
             Icon(
-                imageVector = Icons.Outlined.ChatBubbleOutline,
+                imageVector = IconesApp.Chamados,
                 contentDescription = null,
                 modifier = Modifier
                     .padding(18.dp)
