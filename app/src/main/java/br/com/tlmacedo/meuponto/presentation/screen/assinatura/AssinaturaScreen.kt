@@ -12,15 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,6 +37,7 @@ import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarr
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Paywall completo para assinatura premium.
@@ -131,7 +123,7 @@ fun AssinaturaScreen(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { viewModel.onAction(AssinaturaAction.Restaurar) }
             ) {
-                Icon(Icons.Default.Restore, contentDescription = null)
+                Icon(IconesApp.Restaurar, contentDescription = null)
                 Spacer(modifier = Modifier.padding(4.dp))
                 Text("Restaurar compra")
             }
@@ -152,7 +144,7 @@ private fun PremiumHero() {
             modifier = Modifier.padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ThemedIconTile(icon = Icons.Default.AutoAwesome, size = 56.dp, iconSize = 28.dp)
+            ThemedIconTile(icon = IconesApp.Sugestao, size = 56.dp, iconSize = 28.dp)
 
             Text(
                 text = "Desbloqueie o controle completo do seu ponto",
@@ -180,7 +172,7 @@ private fun PremiumAtivoCard() {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.CheckCircle, contentDescription = null)
+            Icon(IconesApp.UsarItem, contentDescription = null)
             Column {
                 Text(
                     text = "Premium ativo",
@@ -204,23 +196,23 @@ private fun BeneficiosPremium() {
         BeneficioItem(
             "OCR de comprovante",
             "Crie e valide pontos a partir da imagem.",
-            Icons.Default.Image
+            IconesApp.Imagem
         )
-        BeneficioItem("Backup em nuvem", "Proteja dados e comprovantes.", Icons.Default.CloudSync)
+        BeneficioItem("Backup em nuvem", "Proteja dados e comprovantes.", IconesApp.BackupNuvem)
         BeneficioItem(
             "Relatórios PDF/CSV",
             "Exporte espelho de ponto e banco de horas.",
-            Icons.Default.Description
+            IconesApp.Documento
         )
         BeneficioItem(
             "Auditoria avançada",
             "Histórico de alterações e evidências.",
-            Icons.Default.Security
+            IconesApp.Seguranca
         )
         BeneficioItem(
             "Temas premium",
             "Visual moderno, escuro premium e darkula.",
-            Icons.Default.AutoAwesome
+            IconesApp.Sugestao
         )
     }
 }
@@ -300,7 +292,7 @@ private fun PlanoCard(
                         onClick = {},
                         label = { Text("Melhor valor") },
                         leadingIcon = {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null)
+                            Icon(IconesApp.Sugestao, contentDescription = null)
                         }
                     )
                 }
@@ -317,7 +309,7 @@ private fun PlanoCard(
                 enabled = enabled,
                 onClick = onComprar
             ) {
-                Icon(Icons.Default.LockOpen, contentDescription = null)
+                Icon(IconesApp.Desbloqueado, contentDescription = null)
                 Spacer(modifier = Modifier.padding(4.dp))
                 Text("Assinar ${produto.periodo.label.lowercase()}")
             }
