@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
 import br.com.tlmacedo.meuponto.util.pluralizar
 import android.content.Intent
@@ -21,13 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -152,19 +146,19 @@ fun ComprovantesScreen(
                     title = { Text(pluralizar(uiState.selectedIds.size, "selecionado", "selecionados")) },
                     navigationIcon = {
                         IconButton(onClick = { viewModel.onAction(ComprovantesAction.LimparSelecao) }) {
-                            Icon(Icons.Default.Close, contentDescription = "Limpar seleção")
+                            Icon(IconesApp.Fechar, contentDescription = "Limpar seleção")
                         }
                     },
                     actions = {
                         IconButton(onClick = { viewModel.onAction(ComprovantesAction.CompartilharSelecionados) }) {
                             Icon(
-                                Icons.Default.Share,
+                                IconesApp.Compartilhar,
                                 contentDescription = "Compartilhar selecionados"
                             )
                         }
 
                         IconButton(onClick = { viewModel.onAction(ComprovantesAction.ExcluirSelecionados) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Excluir selecionados")
+                            Icon(IconesApp.Lixeira, contentDescription = "Excluir selecionados")
                         }
                     }
                 )
@@ -177,12 +171,12 @@ fun ComprovantesScreen(
                     onBackClick = onNavigateBack,
                     actions = {
                         IconButton(onClick = { showDatePicker = true }) {
-                            Icon(Icons.Default.CalendarMonth, contentDescription = "Filtrar Data")
+                            Icon(IconesApp.Calendario, contentDescription = "Filtrar Data")
                         }
 
                         IconButton(onClick = { viewModel.onAction(ComprovantesAction.AnalisarFotosLocais) }) {
                             Icon(
-                                imageVector = Icons.Default.DeleteSweep,
+                                imageVector = IconesApp.LimparTudo,
                                 contentDescription = "Analisar Fotos"
                             )
                         }
@@ -191,7 +185,7 @@ fun ComprovantesScreen(
                         Box {
                             IconButton(onClick = { showFiltroMenu = true }) {
                                 Icon(
-                                    Icons.Default.FilterList,
+                                    IconesApp.Filtro,
                                     contentDescription = "Filtrar Associação"
                                 )
                             }
@@ -464,7 +458,7 @@ private fun ComprovanteGridItem(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Default.Close, // Poderia ser um Check
+                            imageVector = IconesApp.Fechar, // Poderia ser um Check
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(48.dp)
@@ -575,12 +569,12 @@ private fun ComprovanteDetailsDialog(
                         }
                     }
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = "Compartilhar")
+                    Icon(IconesApp.Compartilhar, contentDescription = "Compartilhar")
                 }
 
                 IconButton(onClick = onDelete) {
                     Icon(
-                        Icons.Default.Delete,
+                        IconesApp.Lixeira,
                         contentDescription = "Excluir",
                         tint = MaterialTheme.colorScheme.error
                     )
