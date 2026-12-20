@@ -156,4 +156,78 @@ class EditPontoViewModelSalvarTest {
         vm.onAction(EditPontoAction.SalvarESair)
         assertTrue(vm.uiState.value.isSalvo)
     }
+
+    @Test
+    fun `nao apaga foto nenhuma quando atualizar falha`() {
+        val vm = viewModel()
+        coEvery { pontoRepository.atualizar(any()) } throws IllegalStateException("falhou")
+
+        vm.onAction(EditPontoAction.RemoverFoto)
+        vm.onAction(EditPontoAction.Salvar)
+
+        coVerify(exactly = 0) { imageStorage.delete(any()) }
+        assertFalse(vm.uiState.value.isSalvando)
+    }
+
+    @Test
+    fun `nao apaga foto nenhuma quando o intervalo minimo bloqueia`() {
+        val vm = viewModel()
+        val vizinho = ponto.copy(id = 2L, dataHora = LocalDateTime.of(2026, 5, 10, 8, 3), fotoComprovantePath = null)
+        coEvery { pontoRepository.buscarPorEmpregoEPeriodo(any(), any(), any()) } returns listOf(vizinho)
+
+        vm.onAction(EditPontoAction.AlterarHora(LocalTime.of(8, 1)))
+        vm.onAction(EditPontoAction.RemoverFoto)
+        vm.onAction(EditPontoAction.Salvar)
+
+        coVerify(exactly = 0) { pontoRepository.atualizar(any()) }
+        coVerify(exactly = 0) { imageStorage.delete(any()) }
+        assertTrue(vm.uiState.value.erro != null)
+    }
+
+    @Test
+    fun `remover e tirar foto nova apaga so a antiga ao salvar`() {
+        val vm = viewModel()
+
+        vm.onAction(EditPontoAction.RemoverFoto)
+        vm.onAction(EditPontoAction.AlterarFoto("comprovantes/b.jpg"))
+        vm.onAction(EditPontoAction.Salvar)
+
+        coVerify { pontoRepository.atualizar(match { it.fotoComprovantePath == "comprovantes/b.jpg" }) }
+        coVerify(exactly = 1) { imageStorage.delete("comprovantes/a.jpg") }
+        coVerify(exactly = 0) { imageStorage.delete("comprovantes/b.jpg") }
+    }
+
+    @Test
+    fun `substituir a foto sem remover tambem apaga a antiga ao salvar`() {
+        val vm = viewModel()
+
+        vm.onAction(EditPontoAction.AlterarFoto("comprovantes/b.jpg"))
+        vm.onAction(EditPontoAction.Salvar)
+
+        coVerify(exactly = 1) { imageStorage.delete("comprovantes/a.jpg") }
+        coVerify(exactly = 0) { imageStorage.delete("comprovantes/b.jpg") }
+    }
+
+    @Test
+    fun `descartar com foto nova apaga a nova e preserva a original`() {
+        val vm = viewModel()
+
+        vm.onAction(EditPontoAction.AlterarFoto("comprovantes/b.jpg"))
+        vm.onAction(EditPontoAction.Descartar)
+
+        coVerify(exactly = 1) { imageStorage.delete("comprovantes/b.jpg") }
+        coVerify(exactly = 0) { imageStorage.delete("comprovantes/a.jpg") }
+        assertEquals("comprovantes/a.jpg", vm.uiState.value.fotoRelativePath)
+        assertEquals(0, vm.uiState.value.totalAlteracoes)
+    }
+
+    @Test
+    fun `descartar sem foto nova nao apaga nada`() {
+        val vm = viewModel()
+
+        vm.onAction(EditPontoAction.RemoverFoto)
+        vm.onAction(EditPontoAction.Descartar)
+
+        coVerify(exactly = 0) { imageStorage.delete(any()) }
+    }
 }

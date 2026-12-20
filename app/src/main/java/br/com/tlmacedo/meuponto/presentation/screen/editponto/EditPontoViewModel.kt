@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -178,16 +179,24 @@ class EditPontoViewModel @Inject constructor(
 
     /** Descartar: relê o ponto gravado (campos, emprego, marcadores) e some com os destaques do OCR. */
     private fun descartar() {
+        // Foto nova tirada nesta edição e nunca gravada: o arquivo vira órfão ao descartar. O original fica.
+        val state = _uiState.value
+        val fotoNova = state.fotoRelativePath
+        if (!fotoNova.isNullOrBlank() && fotoNova != state.ponto?.fotoComprovantePath) {
+            viewModelScope.launch { apagarArquivoDeFoto(fotoNova) }
+        }
         carregarDados(mostrarCarregando = false)
     }
 
-    /** Apaga o arquivo da foto removida, já depois de o ponto gravado sem ela. Falha só vira log. */
-    private suspend fun apagarFotoRemovida(relativePath: String?) {
+    /** Apaga um arquivo de foto que não é mais referenciado (já depois de gravar, ou ao descartar). Falha só vira log. */
+    private suspend fun apagarArquivoDeFoto(relativePath: String?) {
         if (relativePath.isNullOrBlank()) return
         try {
-            if (!imageStorage.delete(relativePath)) Timber.w("Arquivo físico não removido")
+            if (!imageStorage.delete(relativePath)) Timber.w("Arquivo físico não removido: $relativePath")
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao remover foto")
+            Timber.e(e, "Erro ao remover foto: $relativePath")
         }
     }
 
@@ -313,7 +322,11 @@ class EditPontoViewModel @Inject constructor(
                 pontoRepository.atualizar(pontoAtualizado)
 
                 Timber.i("Ponto $pontoId atualizado com sucesso")
-                if (state.fotoRemovida) apagarFotoRemovida(pontoOriginal.fotoComprovantePath)
+                // Cobre remover e substituir: a foto antiga só sai do disco depois de o ponto gravado sem ela.
+                val fotoAntiga = pontoOriginal.fotoComprovantePath
+                if (!fotoAntiga.isNullOrBlank() && fotoAntiga != pontoAtualizado.fotoComprovantePath) {
+                    apagarArquivoDeFoto(fotoAntiga)
+                }
                 if (sair) {
                     _uiState.update { it.copy(isSalvando = false, isSalvo = true) }
                 } else {
