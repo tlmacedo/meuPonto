@@ -2,7 +2,6 @@
 
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
-import androidx.compose.material3.ButtonDefaults
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.clickable
@@ -21,16 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,6 +47,10 @@ import br.com.tlmacedo.meuponto.domain.util.calcularCargaMinutos
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoHora
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import java.time.LocalTime
@@ -156,19 +155,16 @@ fun EditarHorarioDialog(
                             fontWeight = FontWeight.SemiBold
                         )
                         if (numTurnos > 1) {
-                            TextButton(
+                            // remover é destrutivo: botão de perigo do padrão
+                            BotaoPerigo(
+                                texto = "Remover",
+                                icone = IconesApp.Lixeira,
                                 onClick = {
                                     pontos.removeAt(saidaIndex)
                                     pontos.removeAt(entradaIndex)
                                     carga = calcularCargaMinutos(pontos.toList())
                                 },
-                                // remover é destrutivo: cor de erro, não o primário
-                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                            ) {
-                                Icon(IconesApp.Lixeira, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Remover")
-                            }
+                            )
                         }
                     }
 
@@ -204,7 +200,10 @@ fun EditarHorarioDialog(
                 Spacer(Modifier.height(16.dp))
 
                 // Adicionar turno
-                OutlinedButton(
+                BotaoSecundario(
+                    texto = "Adicionar turno",
+                    icone = IconesApp.Adicionar,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         val ultimaSaida = pontos.lastOrNull { it != null }
                         val novaEntrada = ultimaSaida?.plusMinutes(30) ?: LocalTime.of(8, 0)
@@ -213,12 +212,7 @@ fun EditarHorarioDialog(
                         pontos.add(novaSaida)
                         carga = calcularCargaMinutos(pontos.toList())
                     },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(IconesApp.Adicionar, null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Adicionar turno")
-                }
+                )
 
                 Spacer(Modifier.height(24.dp))
 
@@ -226,11 +220,11 @@ fun EditarHorarioDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    OutlinedButton(onClick = onDismiss) {
-                        Text("Cancelar")
-                    }
+                    BotaoTexto(texto = "Cancelar", onClick = onDismiss, enabled = !isSaving)
                     Spacer(Modifier.width(8.dp))
-                    Button(
+                    BotaoPrincipal(
+                        texto = if (isSaving) "Salvando…" else "Salvar",
+                        enabled = !isSaving,
                         onClick = {
                             onSalvar(
                                 horario.copy(
@@ -243,11 +237,7 @@ fun EditarHorarioDialog(
                                 )
                             )
                         },
-                        enabled = !isSaving
-                    ) {
-                        if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        else Text("Salvar")
-                    }
+                    )
                 }
             }
         }
@@ -347,34 +337,27 @@ fun CopiarHorarioDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    TextButton(onClick = {
+                    BotaoTexto(texto = "Dias úteis", onClick = {
                         diasSelecionados.clear()
                         diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem && it.isDiaUtil })
-                    }) { Text("Dias úteis", maxLines = 1) }
-                    TextButton(onClick = {
+                    })
+                    BotaoTexto(texto = "Todos", onClick = {
                         diasSelecionados.clear()
                         diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem })
-                    }) { Text("Todos", maxLines = 1) }
-                    TextButton(onClick = { diasSelecionados.clear() }) {
-                        Text(
-                            "Limpar",
-                            maxLines = 1
-                        )
-                    }
+                    })
+                    BotaoTexto(texto = "Limpar", onClick = { diasSelecionados.clear() })
                 }
             }
         },
         confirmButton = {
-            Button(
+            BotaoPrincipal(
+                texto = if (isSaving) "Copiando…" else "Copiar (${diasSelecionados.size})",
                 onClick = { onConfirmar(diasSelecionados.toList()) },
                 enabled = diasSelecionados.isNotEmpty() && !isSaving
-            ) {
-                if (isSaving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text("Copiar (${diasSelecionados.size})")
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            BotaoTexto(texto = "Cancelar", onClick = onDismiss, enabled = !isSaving)
         }
     )
 }
