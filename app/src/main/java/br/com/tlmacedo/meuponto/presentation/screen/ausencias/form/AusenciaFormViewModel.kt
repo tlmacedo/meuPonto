@@ -723,8 +723,15 @@ class AusenciaFormViewModel @Inject constructor(
 
     /** Descartar: relê a ausência gravada pelo caminho de abrir a tela (os derivados voltam coerentes). */
     private fun descartar() {
-        val emprego = empregoAtivo ?: return
-        if (ausenciaId <= 0) return
+        val emprego = empregoAtivo
+        if (emprego == null) {
+            Timber.w("Descartar ignorado: sem emprego ativo (ausenciaId=$ausenciaId)")
+            return
+        }
+        if (ausenciaId <= 0) {
+            Timber.w("Descartar ignorado: ausência ainda não gravada (ausenciaId=$ausenciaId)")
+            return
+        }
         viewModelScope.launch { carregarAusencia(ausenciaId, emprego) }
     }
 
@@ -750,65 +757,80 @@ class AusenciaFormViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSalvando = true, erro = null) }
 
-            val ausencia = state.toAusencia()
+            var gravou = false
+            try {
+                val ausencia = state.toAusencia()
 
-            // Férias já vinculada: quem valida é o AtualizarAusenciaUseCase (só quando algo relevante muda).
-            val validarNoFormulario = state.tipo == TipoAusencia.Ferias &&
-                !(state.isEdicao && state.periodoAquisitivoId != null) &&
-                (!state.isEdicao || mudouAlgoRelevanteParaFerias(ausenciaOriginal, ausencia))
-            if (validarNoFormulario) {
-                val erroNegocio = validarRegrasFerias(state)
-                if (erroNegocio != null) {
-                    _uiState.update { it.copy(erro = erroNegocio, isSalvando = false) }
-                    return@launch
-                }
-            }
-
-            // Diagnóstico do CHM-20260808-4C34DFE9: abono=0 é um caso válido
-            // (registrar apenas o intervalo/horário sem abonar tempo).
-            Timber.i(
-                "evento=ausencia_salvar_inicio tipo=${state.tipo} " +
-                        "duracaoDeclaracaoMinutos=${state.duracaoDeclaracaoTotalMinutos} " +
-                        "duracaoAbonoMinutos=${state.duracaoAbonoTotalMinutos} isEdicao=${state.isEdicao}"
-            )
-
-            val resultado = if (state.isEdicao) {
-                atualizarAusenciaUseCase(ausencia)
-            } else {
-                criarAusenciaUseCase(ausencia)
-            }
-
-            when (resultado) {
-                is ResultadoCriarAusencia.Sucesso -> {
-                    processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
-                    reagendarLembretesDeHoje()
-                    _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência salva com sucesso"))
-                    _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
-                }
-
-                is ResultadoCriarAusencia.Erro -> {
-                    _uiState.update { it.copy(erro = resultado.mensagem, isSalvando = false) }
-                }
-
-                is ResultadoAtualizarAusencia.Sucesso -> {
-                    processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
-                    reagendarLembretesDeHoje()
-                    _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência atualizada"))
-                    if (sair) {
-                        _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
-                    } else {
-                        val emprego = empregoAtivo
-                        if (emprego != null) {
-                            carregarAusencia(state.id, emprego)
-                        } else {
-                            _uiState.update { it.copy(isSalvando = false) }
-                        }
+                // Férias já vinculada: quem valida é o AtualizarAusenciaUseCase (só quando algo relevante muda).
+                val validarNoFormulario = state.tipo == TipoAusencia.Ferias &&
+                    !(state.isEdicao && state.periodoAquisitivoId != null) &&
+                    (!state.isEdicao || mudouAlgoRelevanteParaFerias(ausenciaOriginal, ausencia))
+                if (validarNoFormulario) {
+                    val erroNegocio = validarRegrasFerias(state)
+                    if (erroNegocio != null) {
+                        _uiState.update { it.copy(erro = erroNegocio, isSalvando = false) }
+                        return@launch
                     }
                 }
 
-                is ResultadoAtualizarAusencia.Erro -> {
-                    _uiState.update { it.copy(erro = resultado.mensagem, isSalvando = false) }
+                // Diagnóstico do CHM-20260808-4C34DFE9: abono=0 é um caso válido
+                // (registrar apenas o intervalo/horário sem abonar tempo).
+                Timber.i(
+                    "evento=ausencia_salvar_inicio tipo=${state.tipo} " +
+                            "duracaoDeclaracaoMinutos=${state.duracaoDeclaracaoTotalMinutos} " +
+                            "duracaoAbonoMinutos=${state.duracaoAbonoTotalMinutos} isEdicao=${state.isEdicao}"
+                )
+
+                val resultado = if (state.isEdicao) {
+                    atualizarAusenciaUseCase(ausencia)
+                } else {
+                    criarAusenciaUseCase(ausencia)
                 }
+
+                when (resultado) {
+                    is ResultadoCriarAusencia.Sucesso -> {
+                        gravou = true
+                        processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
+                        reagendarLembretesDeHoje()
+                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência salva com sucesso"))
+                        _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
+                    }
+
+                    is ResultadoCriarAusencia.Erro -> {
+                        _uiState.update { it.copy(erro = resultado.mensagem, isSalvando = false) }
+                    }
+
+                    is ResultadoAtualizarAusencia.Sucesso -> {
+                        gravou = true
+                        processarImagemSeNecessario(resultado.ausencia, state.imagemUri)
+                        reagendarLembretesDeHoje()
+                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência atualizada"))
+                        if (sair) {
+                            _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
+                        } else {
+                            val emprego = empregoAtivo
+                            if (emprego != null) {
+                                carregarAusencia(state.id, emprego)
+                            } else {
+                                // Sem emprego ativo não dá para reler: o "salvo" ficaria velho, então avisa.
+                                Timber.w("Ausência atualizada, mas sem emprego ativo para recarregar (id=${state.id})")
+                                _uiState.update { it.copy(isSalvando = false, erro = MENSAGEM_SALVOU_SEM_RECARREGAR) }
+                                _uiEvent.emit(AusenciaFormUiEvent.MostrarErro(MENSAGEM_SALVOU_SEM_RECARREGAR))
+                            }
+                        }
+                    }
+
+                    is ResultadoAtualizarAusencia.Erro -> {
+                        _uiState.update { it.copy(erro = resultado.mensagem, isSalvando = false) }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao salvar ausência (gravou=$gravou)")
+                val mensagem = if (gravou) MENSAGEM_SALVOU_SEM_RECARREGAR else MENSAGEM_FALHA_SALVAR
+                _uiState.update { it.copy(isSalvando = false, erro = mensagem) }
+                _uiEvent.emit(AusenciaFormUiEvent.MostrarErro(mensagem))
             }
         }
     }
@@ -888,6 +910,8 @@ class AusenciaFormViewModel @Inject constructor(
     private companion object {
         /** Sem ciclo não há faltas apuradas nem venda: vale o direito cheio. */
         const val DIREITO_SEM_CICLO = 30
+        const val MENSAGEM_FALHA_SALVAR = "Não foi possível salvar a ausência."
+        const val MENSAGEM_SALVOU_SEM_RECARREGAR = "Salvou, mas não foi possível recarregar. Reabra a tela."
         const val MENSAGEM_FALHA_REGISTRO = "Não foi possível salvar as férias."
         const val MENSAGEM_FALHA_VINCULO = "Não foi possível vincular as férias ao ciclo."
     }

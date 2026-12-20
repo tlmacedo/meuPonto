@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.CodigoValidacaoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
@@ -254,6 +255,66 @@ class AusenciaFormViewModelSalvarTest {
 
         coVerify(exactly = 0) { atualizarAusencia(any()) }
         assertTrue(eventos.any { it is AusenciaFormUiEvent.MostrarErro })
+        job.cancel()
+    }
+
+    @Test
+    fun `excecao no atualizar libera o salvar, mantem alteracoes e avisa`() {
+        val vm = viewModel(declaracao)
+        val (eventos, job) = coletar(vm)
+        coEvery { atualizarAusencia(any()) } throws IllegalStateException("banco caiu")
+
+        vm.onAction(AusenciaFormAction.AtualizarObservacao("Dentista"))
+        vm.onAction(AusenciaFormAction.Salvar)
+
+        assertFalse(vm.uiState.value.isSalvando)
+        assertEquals(1, vm.uiState.value.totalAlteracoes)
+        assertTrue(eventos.any { it is AusenciaFormUiEvent.MostrarErro })
+        job.cancel()
+    }
+
+    @Test
+    fun `descartar em ferias com ciclo zera a contagem e mantem o ciclo`() {
+        val vm = viewModel(ferias)
+
+        vm.onAction(AusenciaFormAction.SelecionarDataInicio(LocalDate.of(2026, 1, 14)))
+        assertTrue(vm.uiState.value.totalAlteracoes > 0)
+
+        vm.onAction(AusenciaFormAction.Descartar)
+
+        assertEquals(0, vm.uiState.value.totalAlteracoes)
+        assertEquals(4L, vm.uiState.value.cicloSelecionado?.ciclo?.id)
+        assertEquals(ferias.dataInicio, vm.uiState.value.dataInicio)
+    }
+
+    @Test
+    fun `descartar em folga volta ao tipo de folga gravado`() {
+        val folga = Ausencia(
+            id = 51, empregoId = empregoId, tipo = TipoAusencia.DayOff, dataInicio = LocalDate.of(2026, 12, 4),
+            dataFim = LocalDate.of(2026, 12, 4), tipoFolga = TipoFolga.DAY_OFF, observacao = "Ponte"
+        )
+        val vm = viewModel(folga)
+
+        vm.onAction(AusenciaFormAction.SelecionarTipoFolga(TipoFolga.COMPENSACAO))
+        assertTrue(vm.uiState.value.totalAlteracoes > 0)
+
+        vm.onAction(AusenciaFormAction.Descartar)
+
+        assertEquals(0, vm.uiState.value.totalAlteracoes)
+        assertEquals(TipoFolga.DAY_OFF, vm.uiState.value.tipoFolga)
+    }
+
+    @Test
+    fun `descartar e depois cancelar volta sem alteracoes pendentes`() {
+        val vm = viewModel(declaracao)
+        val (eventos, job) = coletar(vm)
+
+        vm.onAction(AusenciaFormAction.AtualizarObservacao("Dentista"))
+        vm.onAction(AusenciaFormAction.Descartar)
+        vm.onAction(AusenciaFormAction.Cancelar)
+
+        assertEquals(0, vm.uiState.value.totalAlteracoes)
+        assertTrue(eventos.any { it is AusenciaFormUiEvent.Voltar })
         job.cancel()
     }
 }
