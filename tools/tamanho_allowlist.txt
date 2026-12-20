@@ -16,12 +16,12 @@ screen/chamado/list/ChamadoListScreen.kt:1356
 screen/ferias/ciclo/CicloFeriasScreen.kt:693
 screen/graficos/GraficosComponents.kt:989
 screen/graficos/GraficosViewModel.kt:595
-screen/historicociclos/HistoricoCiclosScreen.kt:709
+screen/historicociclos/HistoricoCiclosScreen.kt:701
 screen/home/HomeAvisos.kt:545
 screen/home/HomeScreen.kt:831
 screen/home/HomeUiState.kt:933
 screen/lixeira/LixeiraScreen.kt:936
-screen/onboarding/OnboardingScreen.kt:2976
+screen/onboarding/OnboardingScreen.kt:2947
 screen/onboarding/OnboardingViewModel.kt:929
 screen/settings/backup/BackupScreen.kt:3235
 screen/settings/backup/BackupViewModel.kt:1278
