@@ -193,4 +193,87 @@ class EditarCargoViewModelSalvarTest {
         assertFalse(vm.uiState.value.formularioValido)
         coVerify(exactly = 0) { historicoRepository.salvar(any()) }
     }
+
+    @Test
+    fun `salvar grava so o que mudou nos ajustes`() {
+        // Removido: exclui pelo id.
+        val vmRemovido = viewModel()
+        vmRemovido.onAction(EditarCargoAction.RemoverAjuste(0))
+        vmRemovido.onAction(EditarCargoAction.Salvar)
+        coVerify { historicoRepository.excluirAjuste(match { it.id == 3L }) }
+        coVerify(exactly = 0) { historicoRepository.salvarAjuste(any()) }
+    }
+
+    @Test
+    fun `ajuste novo id zero e gravado e o inalterado nao`() {
+        val vm = viewModel()
+        vm.onAction(EditarCargoAction.AdicionarAjuste(TipoAjusteSalarial.AJUSTE))
+        vm.onAction(EditarCargoAction.AlterarValorAjuste(1, 600000L))
+        vm.onAction(EditarCargoAction.Salvar)
+
+        coVerify(exactly = 1) { historicoRepository.salvarAjuste(match { it.id == 0L }) }
+        coVerify(exactly = 0) { historicoRepository.salvarAjuste(match { it.id == 3L }) }
+        coVerify(exactly = 0) { historicoRepository.excluirAjuste(any()) }
+    }
+
+    @Test
+    fun `falha parcial em salvarAjuste mantem a contagem e libera o salvar`() {
+        val vm = viewModel()
+        val (eventos, job) = coletar(vm)
+        coEvery { historicoRepository.salvarAjuste(any()) } throws IllegalStateException("falhou")
+
+        vm.onAction(EditarCargoAction.AlterarValorAjuste(0, 560000L))
+        val antes = vm.uiState.value.totalAlteracoes
+        vm.onAction(EditarCargoAction.Salvar)
+
+        assertEquals(antes, vm.uiState.value.totalAlteracoes)
+        assertFalse(vm.uiState.value.isSaving)
+        assertTrue(eventos.any { it is EditarCargoEvent.MostrarErro })
+        job.cancel()
+    }
+
+    @Test
+    fun `dois salvar seguidos nao duplicam o ajuste novo`() {
+        val vm = viewModel()
+        // O banco simulado devolve o ajuste novo já com id depois de gravado.
+        val noBanco = mutableListOf(reajuste)
+        coEvery { historicoRepository.listarAjustes(7L) } answers { flowOf(noBanco.toList()) }
+        coEvery { historicoRepository.salvarAjuste(any()) } answers {
+            val a = firstArg<AjusteSalarial>()
+            if (a.id == 0L) noBanco += a.copy(id = 10L)
+            a.id
+        }
+
+        vm.onAction(EditarCargoAction.AdicionarAjuste(TipoAjusteSalarial.AJUSTE))
+        vm.onAction(EditarCargoAction.AlterarValorAjuste(1, 600000L))
+        vm.onAction(EditarCargoAction.Salvar)
+        vm.onAction(EditarCargoAction.Salvar)
+
+        coVerify(exactly = 1) { historicoRepository.salvarAjuste(match { it.id == 0L }) }
+        assertEquals(2, noBanco.size)
+    }
+
+    @Test
+    fun `releitura que falha avisa e bloqueia novo salvar`() {
+        val vm = viewModel()
+        val (eventos, job) = coletar(vm)
+        var leituras = 0
+        coEvery { historicoRepository.listarAjustes(7L) } answers {
+            leituras++
+            // A carga inicial já passou; 1ª: dentro do salvar; 2ª: releitura pós-salvar.
+            if (leituras >= 2) throw IllegalStateException("sem banco") else flowOf(listOf(reajuste))
+        }
+
+        vm.onAction(EditarCargoAction.AdicionarAjuste(TipoAjusteSalarial.AJUSTE))
+        vm.onAction(EditarCargoAction.AlterarValorAjuste(1, 600000L))
+        vm.onAction(EditarCargoAction.Salvar)
+
+        assertFalse(vm.uiState.value.isSaving)
+        assertTrue(eventos.any { it is EditarCargoEvent.MostrarErro && it.mensagem.contains("Reabra a tela") })
+        assertFalse(eventos.any { it is EditarCargoEvent.Salvo })
+
+        vm.onAction(EditarCargoAction.Salvar)
+        coVerify(exactly = 1) { historicoRepository.salvarAjuste(match { it.id == 0L }) }
+        job.cancel()
+    }
 }

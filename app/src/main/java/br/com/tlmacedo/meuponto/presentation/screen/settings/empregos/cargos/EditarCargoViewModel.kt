@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -84,8 +85,22 @@ class EditarCargoViewModel @Inject constructor(
 
     private fun carregarDados(mostrarCarregando: Boolean = true) {
         viewModelScope.launch {
-            if (mostrarCarregando) _uiState.update { it.copy(isLoading = true) }
             try {
+                lerDados(mostrarCarregando)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao carregar dados do cargo")
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+    /** Lê emprego, cargo e ajustes do banco e reaplica no estado. Lança se falhar (quem chama decide o que fazer). */
+    private suspend fun lerDados(mostrarCarregando: Boolean) {
+        if (mostrarCarregando) _uiState.update { it.copy(isLoading = true) }
+        run {
+            run {
                 val emprego = empregoRepository.buscarPorId(empregoId)
                 _uiState.update {
                     it.copy(
@@ -148,9 +163,6 @@ class EditarCargoViewModel @Inject constructor(
                         )
                     }
                 }
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao carregar dados do cargo")
-                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }
@@ -302,9 +314,16 @@ class EditarCargoViewModel @Inject constructor(
      * Grava o cargo. Criação sai da tela ao gravar. Edição fica na tela e RECARREGA do banco (os ajustes novos
      * ganham id; sem isso um segundo salvar os inseriria de novo); com [sair] volta só se gravar.
      */
+    /** Verdadeiro quando o cargo foi gravado mas a releitura falhou: novo salvar duplicaria ajustes. */
+    private var recargaPendente = false
+
     private fun salvar(sair: Boolean = false) {
         val state = _uiState.value
         if (state.isSaving) return
+        if (recargaPendente) {
+            viewModelScope.launch { _eventos.emit(EditarCargoEvent.MostrarErro("Salvou, mas não foi possível recarregar. Reabra a tela")) }
+            return
+        }
 
         // Validações
         var hasError = false
@@ -373,6 +392,10 @@ class EditarCargoViewModel @Inject constructor(
                 // Salvar/Atualizar ajustes da UI
                 state.ajustes.forEach { ajusteForm ->
                     val centavos = ajusteForm.valorCentavos ?: return@forEach
+                    // Ajuste que já veio do banco e não foi mexido não precisa ser regravado.
+                    if (!state.isNovoCargo && ajusteForm.id != 0L && state.salvo?.ajustes.orEmpty().any { it.mesmoConteudoGravado(ajusteForm) }) {
+                        return@forEach
+                    }
                     val ajuste = AjusteSalarial(
                         id = ajusteForm.id,
                         historicoCargoId = savedCargoId,
@@ -385,15 +408,31 @@ class EditarCargoViewModel @Inject constructor(
                     historicoCargoRepository.salvarAjuste(ajuste)
                 }
 
-                _uiState.update { it.copy(isSaving = false) }
                 if (state.isNovoCargo) {
+                    _uiState.update { it.copy(isSaving = false) }
                     _eventos.emit(EditarCargoEvent.SalvoComSucesso("Cargo criado com sucesso"))
                 } else if (sair) {
+                    _uiState.update { it.copy(isSaving = false) }
                     _eventos.emit(EditarCargoEvent.SalvoComSucesso("Cargo atualizado com sucesso"))
                 } else {
-                    carregarDados(mostrarCarregando = false)
+                    // Releitura dentro do fluxo: só libera o salvar depois dela. Se falhar, o estado ainda tem
+                    // ajustes com id 0 já gravados; um novo salvar os duplicaria, então fica bloqueado.
+                    try {
+                        lerDados(mostrarCarregando = false)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Timber.e(e, "Cargo salvo, mas a releitura falhou")
+                        recargaPendente = true
+                        _uiState.update { it.copy(isSaving = false) }
+                        _eventos.emit(EditarCargoEvent.MostrarErro("Salvou, mas não foi possível recarregar. Reabra a tela"))
+                        return@launch
+                    }
+                    _uiState.update { it.copy(isSaving = false) }
                     _eventos.emit(EditarCargoEvent.Salvo("Cargo atualizado com sucesso"))
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar cargo")
                 _uiState.update { it.copy(isSaving = false) }
@@ -406,6 +445,11 @@ class EditarCargoViewModel @Inject constructor(
 // ════════════════════════════════════════════════════════════════════════════════
 // DATA CLASSES
 // ════════════════════════════════════════════════════════════════════════════════
+
+/** Compara só o que é gravado (ignora base vigente e divergência, que são calculadas). */
+private fun AjusteFormItem.mesmoConteudoGravado(outro: AjusteFormItem) =
+    id == outro.id && tipo == outro.tipo && dataAjuste == outro.dataAjuste &&
+        valorCentavos == outro.valorCentavos && percentual == outro.percentual && observacao == outro.observacao
 
 data class AjusteFormItem(
     val id: Long = 0L,
