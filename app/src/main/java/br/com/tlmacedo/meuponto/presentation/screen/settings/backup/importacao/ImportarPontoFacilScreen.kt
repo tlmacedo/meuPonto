@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,16 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountBalance
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Error
-import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.outlined.HourglassEmpty
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -220,7 +211,7 @@ private fun TelaIdle(onSelecionarArquivo: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(
-            Icons.Outlined.FileOpen,
+            IconesApp.ImportarArquivo,
             contentDescription = null,
             modifier = Modifier.size(72.dp),
             tint = MaterialTheme.colorScheme.primary
@@ -241,7 +232,7 @@ private fun TelaIdle(onSelecionarArquivo: () -> Unit) {
         )
         Spacer(Modifier.height(32.dp))
         Button(onClick = onSelecionarArquivo, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Outlined.FileOpen, contentDescription = null)
+            Icon(IconesApp.ImportarArquivo, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text("Selecionar arquivo .xlsx")
         }
@@ -660,10 +651,10 @@ private fun DiaRevisaoCard(
                         leadingContent = {
                             Icon(
                                 imageVector = when (pendencia.tipo) {
-                                    TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> Icons.Outlined.Edit
-                                    TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> Icons.Outlined.AccountBalance
-                                    TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> Icons.Outlined.HourglassEmpty
-                                    else -> Icons.Outlined.Warning
+                                    TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> IconesApp.Editar
+                                    TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> IconesApp.BancoHoras
+                                    TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> IconesApp.BancoHoras
+                                    else -> IconesApp.Alerta
                                 },
                                 contentDescription = null,
                             )
@@ -2016,7 +2007,7 @@ private fun TelaRelatorio(
             ) {
                 Column(modifier = Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(
-                        imageVector = if (resultado.sucesso) Icons.Outlined.CheckCircle else Icons.Outlined.Error,
+                        imageVector = if (resultado.sucesso) IconesApp.UsarItem else IconesApp.Erro,
                         contentDescription = null,
                         modifier = Modifier.size(48.dp),
                     )
@@ -2152,12 +2143,12 @@ private fun TelaRelatorio(
                         )
                     )
                 }, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.Share, contentDescription = null)
+                    Icon(IconesApp.Compartilhar, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Compartilhar relatório")
                 }
                 OutlinedButton(onClick = onNovaImportacao, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.Refresh, contentDescription = null)
+                    Icon(IconesApp.Reiniciar, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("Importar outro arquivo")
                 }
@@ -2186,7 +2177,7 @@ private fun TelaErro(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(Icons.Outlined.Error, contentDescription = null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.error)
+        Icon(IconesApp.Erro, contentDescription = null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.error)
         Spacer(Modifier.height(16.dp))
         Text("Não foi possível processar o arquivo", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
