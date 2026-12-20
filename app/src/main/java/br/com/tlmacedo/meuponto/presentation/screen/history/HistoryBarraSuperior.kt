@@ -2,11 +2,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -15,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Barra superior do Histórico: título com o emprego ativo, o botão de filtros sempre à vista
@@ -61,12 +57,12 @@ internal data class AtalhosBarraHistory(
 private fun BotoesAtalho(atalhos: AtalhosBarraHistory) {
     IconButton(onClick = atalhos.onIrParaHoje) {
         // Alvo (e não calendário) para não confundir com o ícone de "Ver Calendário" ao lado.
-        Icon(Icons.Default.MyLocation, contentDescription = "Ir para hoje")
+        Icon(IconesApp.MinhaPosicao, contentDescription = "Ir para hoje")
     }
     // Com a Lista forçada pela fonte/largura o atalho fica desabilitado (Ruling 12), sem gravar preferência.
     IconButton(onClick = atalhos.onToggleVisualizacao, enabled = !atalhos.listaForcada) {
         Icon(
-            imageVector = if (atalhos.visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
+            imageVector = if (atalhos.visualizacaoCalendario) IconesApp.Lista else IconesApp.Grade,
             contentDescription = when {
                 atalhos.listaForcada -> "Calendário indisponível nesta tela"
                 atalhos.visualizacaoCalendario -> "Ver Lista"
@@ -86,7 +82,7 @@ private fun BotaoFiltros(quantidadeFiltros: Int, onAbrirFiltros: () -> Unit) {
             }
         ) {
             Icon(
-                imageVector = Icons.Default.FilterList,
+                imageVector = IconesApp.Filtro,
                 contentDescription = when (quantidadeFiltros) {
                     0 -> "Filtrar dias"
                     1 -> "Filtrar dias, 1 filtro ativo"

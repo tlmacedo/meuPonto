@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.HistoryToggleOff
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -38,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.pluralizar
@@ -147,7 +145,7 @@ internal fun DiaCard(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     if (infoDia.isAutoFilled) {
                                         Icon(
-                                            imageVector = Icons.Default.HistoryToggleOff,
+                                            imageVector = IconesApp.Historico,
                                             contentDescription = "Ponto automático",
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(14.dp)
@@ -201,7 +199,7 @@ internal fun DiaCard(
                         Spacer(modifier = Modifier.width(2.dp))
                         // O toque abre o painel do dia (não expande mais o cartão): seta para o lado.
                         Icon(
-                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            IconesApp.Avancar,
                             contentDescription = "Abrir detalhes do dia",
                             tint = corApoio,
                             modifier = Modifier.size(20.dp)

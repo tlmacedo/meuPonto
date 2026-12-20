@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +23,7 @@ import br.com.tlmacedo.meuponto.presentation.components.ausenciaDaCategoria
 import br.com.tlmacedo.meuponto.presentation.components.corDoPeriodo
 import br.com.tlmacedo.meuponto.presentation.components.corTextoDaCategoria
 import br.com.tlmacedo.meuponto.presentation.components.rotuloDoTipoDaCategoria
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Tag da barra lateral do período no cartão da Lista (usada nos testes). */
 internal const val TAG_BARRA_PERIODO_DIA = "barra_periodo_dia"
@@ -96,7 +95,7 @@ internal fun LinhaCategoriaDoDia(info: InfoDiaHistorico, categoria: CategoriaDia
     ) {
         if (categoria == CategoriaDia.FERIADO) {
             Icon(
-                imageVector = Icons.Default.Flag,
+                imageVector = IconesApp.Feriado,
                 contentDescription = null,
                 tint = cor,
                 modifier = Modifier.padding(top = 2.dp).size(14.dp)

@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +25,7 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.pluralizar
 
 @Composable
@@ -126,7 +125,7 @@ internal fun FiltroAtivoIndicator(
             }
             IconButton(onClick = onLimparFiltro) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = IconesApp.Fechar,
                     contentDescription = "Limpar filtros",
                     tint = MaterialTheme.colorScheme.primary
                 )

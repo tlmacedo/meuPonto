@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.LocalDate
 import java.time.YearMonth
@@ -42,7 +40,7 @@ import java.time.YearMonth
 @Composable
 internal fun HistoryEstadoSemEmprego(modifier: Modifier = Modifier) {
     EstadoDaTela(
-        icone = Icons.Outlined.WorkOutline,
+        icone = IconesApp.Emprego,
         corIcone = MaterialTheme.colorScheme.onSurfaceVariant,
         titulo = "Nenhum emprego ativo",
         mensagem = "O histórico mostra os dias do emprego ativo. Cadastre ou ative um emprego em " +
@@ -59,7 +57,7 @@ internal fun HistoryEstadoErro(
     modifier: Modifier = Modifier
 ) {
     EstadoDaTela(
-        icone = Icons.Outlined.CloudOff,
+        icone = IconesApp.NuvemDesligada,
         corIcone = MaterialTheme.colorScheme.error,
         titulo = "Não deu para carregar o histórico",
         mensagem = mensagem,
@@ -92,7 +90,7 @@ internal fun HistoryErroCargaParcial(
         Column(modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.Top) {
                 Icon(
-                    imageVector = Icons.Outlined.CloudOff,
+                    imageVector = IconesApp.NuvemDesligada,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.size(20.dp)

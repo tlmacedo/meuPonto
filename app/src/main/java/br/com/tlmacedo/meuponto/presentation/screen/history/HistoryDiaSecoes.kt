@@ -13,13 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Error
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Warning as WarningIcon
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,6 +35,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.Cyan
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.Rose
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 
 internal fun textoHistoricoSemRegistro(infoDia: InfoDiaHistorico): String {
@@ -101,9 +95,9 @@ private fun inconsistenciaCobertaPorAusenciaParcial(descricao: String): Boolean 
 internal fun InconsistenciaBadge(pendenciaDia: PendenciaDia?) {
     if (pendenciaDia == null) return
     val (icon, tint) = when (pendenciaDia.status) {
-        StatusDiaPonto.BLOQUEADO -> Icons.Outlined.Error to MaterialTheme.colorScheme.error
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> Icons.Outlined.WarningIcon to warningColor()
-        StatusDiaPonto.INFO -> Icons.Outlined.Info to Info
+        StatusDiaPonto.BLOQUEADO -> IconesApp.Erro to MaterialTheme.colorScheme.error
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> IconesApp.Alerta to warningColor()
+        StatusDiaPonto.INFO -> IconesApp.Informacao to Info
         else -> return
     }
     Icon(
@@ -151,7 +145,7 @@ internal fun InconsistenciasSectionLegacy(inconsistencias: List<String>) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Default.Warning,
+                IconesApp.Alerta,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(16.dp)
