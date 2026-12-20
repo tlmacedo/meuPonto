@@ -60,6 +60,10 @@ data class EditPontoUiState(
     val mostrarDatePicker: Boolean = false,
     val mostrarTimePicker: Boolean = false,
     val isSalvo: Boolean = false,
+    /** Gravando (a tela continua visível; [isLoading] trocaria o formulário por um spinner). */
+    val isSalvando: Boolean = false,
+    /** Aviso de sucesso para o Snackbar quando a edição fica na tela (null = nenhum). */
+    val mensagem: String? = null,
     val erro: String? = null,
     val ocrProcessando: Boolean = false,
     val ocrCamposDestacados: Set<String> = emptySet(),

@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/editponto/EditPontoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,8 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,7 +50,15 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.TimePickerField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoHora
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
+import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
@@ -98,6 +105,35 @@ fun EditPontoScreen(
         }
     }
 
+    // Aviso de sucesso quando a edição fica na tela
+    LaunchedEffect(uiState.mensagem) {
+        uiState.mensagem?.let { mensagem ->
+            snackbarHostState.showSnackbar(mensagem)
+            viewModel.onAction(EditPontoAction.LimparMensagem)
+        }
+    }
+
+    // Sair com alterações não salvas: o voltar do topo e o do sistema passam pelo mesmo aviso.
+    val totalAlteracoes = uiState.totalAlteracoes
+    var pedindoSaida by remember { mutableStateOf(false) }
+    BackHandler(enabled = totalAlteracoes > 0) { pedindoSaida = true }
+    if (pedindoSaida) {
+        DialogoSairSemSalvar(
+            quantidade = totalAlteracoes,
+            podeSalvar = uiState.empregoSelecionado != null,
+            onSalvarESair = {
+                pedindoSaida = false
+                viewModel.onAction(EditPontoAction.SalvarESair)
+            },
+            onContinuar = { pedindoSaida = false },
+            onDescartar = {
+                pedindoSaida = false
+                viewModel.onAction(EditPontoAction.Descartar)
+                onNavigateBack()
+            },
+        )
+    }
+
     // Exibe erros via Snackbar e limpa após exibição
     LaunchedEffect(uiState.erro) {
         uiState.erro?.let { mensagem ->
@@ -116,7 +152,7 @@ fun EditPontoScreen(
                         ?: uiState.empregoSelecionado?.nome)?.uppercase()),
                 logo = uiState.empregoLogo ?: uiState.empregoSelecionado?.logo,
                 showBackButton = true,
-                onBackClick = onNavigateBack,
+                onBackClick = { if (totalAlteracoes > 0) pedindoSaida = true else onNavigateBack() },
                 actions = {
                     IconButton(
                         onClick = { mostrarConfirmacaoExclusao = true },
@@ -130,6 +166,18 @@ fun EditPontoScreen(
                     }
                 }
             )
+        },
+        bottomBar = {
+            if (!uiState.isLoading) {
+                BarraSalvar(
+                    quantidade = totalAlteracoes,
+                    salvando = uiState.isSalvando,
+                    // Sem emprego a mensagem de erro do salvar explica; a barra não fica cinza sem motivo.
+                    podeSalvar = true,
+                    onDescartar = { viewModel.onAction(EditPontoAction.Descartar) },
+                    onSalvar = { viewModel.onAction(EditPontoAction.Salvar) },
+                )
+            }
         }
     ) { innerPadding ->
 
@@ -155,68 +203,61 @@ fun EditPontoScreen(
             verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
         ) {
 
-            // ================================================================
-            // DATA
-            // ================================================================
-            // DatePickerField está em EditPontoComponents.kt — mesmo pacote
-            DatePickerField(
-                label = "Data",
-                selectedDate = uiState.data,
-                onDateSelected = { data ->
-                    viewModel.onAction(EditPontoAction.AlterarData(data))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading
+            CampoData(
+                data = uiState.data,
+                onDataChange = { viewModel.onAction(EditPontoAction.AlterarData(it)) },
+                rotulo = "Data",
+                habilitado = !uiState.isSalvando,
+                valorAnterior = uiState.anterior(CampoPonto.DATA),
+                modifier = Modifier.fillMaxWidth()
             )
 
-            // ================================================================
-            // HORA
-            // ================================================================
-            // TimePickerField está em EditPontoComponents.kt — mesmo pacote
-            TimePickerField(
-                label = "Hora",
-                selectedTime = uiState.hora,
-                onTimeSelected = { hora ->
-                    if (hora != null) {
-                        viewModel.onAction(EditPontoAction.AlterarHora(hora))
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading
+            CampoHora(
+                hora = uiState.hora,
+                onHoraChange = { viewModel.onAction(EditPontoAction.AlterarHora(it)) },
+                rotulo = "Hora",
+                habilitado = !uiState.isSalvando,
+                valorAnterior = uiState.anterior(CampoPonto.HORA),
+                modifier = Modifier.fillMaxWidth()
             )
 
-            // ================================================================
-            // EMPREGO
-            // ================================================================
             if (uiState.empregos.isNotEmpty()) {
-                // DropdownField está em EditPontoComponents.kt — mesmo pacote
-                DropdownField(
-                    label = "Emprego",
-                    options = uiState.empregos.map { it.nome },
-                    selectedOption = uiState.empregoSelecionado?.nome ?: "",
-                    onOptionSelected = { nome ->
-                        val emprego = uiState.empregos.find { it.nome == nome }
-                        emprego?.let {
-                            viewModel.onAction(EditPontoAction.AlterarEmprego(it))
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !uiState.isLoading
+                CampoSelecao(
+                    valorExibido = uiState.empregoSelecionado?.nome,
+                    opcoes = uiState.empregos,
+                    rotuloDaOpcao = { it.nome },
+                    onSelecionar = { viewModel.onAction(EditPontoAction.AlterarEmprego(it)) },
+                    rotulo = "Emprego",
+                    habilitado = !uiState.isSalvando,
+                    valorAnterior = uiState.anterior(CampoPonto.EMPREGO),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
 
-            // ================================================================
-            // OBSERVAÇÃO
-            // ================================================================
-            // ObservacaoField está em EditPontoComponents.kt — mesmo pacote
-            ObservacaoField(
-                value = uiState.observacao,
-                onValueChange = { obs ->
-                    viewModel.onAction(EditPontoAction.AlterarObservacao(obs))
-                },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading
+            CampoTexto(
+                valor = uiState.observacao,
+                onValorChange = { viewModel.onAction(EditPontoAction.AlterarObservacao(it)) },
+                rotulo = stringResource(R.string.lancamento_observacao),
+                habilitado = !uiState.isSalvando,
+                valorAnterior = uiState.anterior(CampoPonto.OBSERVACAO),
+                maxLinhas = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth()
             )
+
+            // A foto removida fica marcada até salvar (o arquivo só é apagado ao salvar); Descartar a devolve.
+            if (uiState.fotoRemovida) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    PontoDeNaoSalvo()
+                    Text(
+                        text = "Foto do comprovante removida · " + (uiState.anterior(CampoPonto.FOTO) ?: ""),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
 
             // ================================================================
             // FOTO DE COMPROVANTE
@@ -348,32 +389,6 @@ fun EditPontoScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // ================================================================
-            // SALVAR
-            // ================================================================
-            Button(
-                onClick = { viewModel.onAction(EditPontoAction.Salvar) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading && uiState.temAlteracao,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary
-                )
-            ) {
-                Text(stringResource(R.string.btn_salvar))
-            }
-
-            // ================================================================
-            // CANCELAR
-            // ================================================================
-            OutlinedButton(
-                onClick = onNavigateBack,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isLoading
-            ) {
-                Text(stringResource(R.string.btn_cancelar))
-            }
         }
     }
 

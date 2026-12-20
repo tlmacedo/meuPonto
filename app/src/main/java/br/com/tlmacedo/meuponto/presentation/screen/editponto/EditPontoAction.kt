@@ -69,8 +69,17 @@ sealed class EditPontoAction {
     /** Marca a foto atual para remoção */
     object RemoverFoto : EditPontoAction()
 
-    /** Confirma o salvamento do ponto */
+    /** Grava o ponto e continua na tela (a barra de salvar some) */
     object Salvar : EditPontoAction()
+
+    /** Grava o ponto e volta; só volta se gravar (aviso de saída: "Salvar e sair") */
+    object SalvarESair : EditPontoAction()
+
+    /** Descarta as alterações e volta ao ponto gravado */
+    object Descartar : EditPontoAction()
+
+    /** Limpa o aviso de sucesso atual */
+    object LimparMensagem : EditPontoAction()
 
     /** Confirma a exclusão do ponto */
     data class Excluir(val motivo: String) : EditPontoAction()
