@@ -31,7 +31,6 @@ screen/settings/comprovantes/ComprovantesScreen.kt:604
 screen/settings/design/AparenciaScreen.kt:730
 screen/settings/design/NotificacoesScreen.kt:920
 screen/settings/empregos/cargos/CargosScreen.kt:733
-screen/settings/feriados/editar/EditarFeriadoScreen.kt:993
 screen/settings/sobre/SobreScreen.kt:532
 screen/settings/versoes/EditarVersaoViewModel.kt:623
 screen/settings/versoes/VersoesJornadaScreen.kt:681
