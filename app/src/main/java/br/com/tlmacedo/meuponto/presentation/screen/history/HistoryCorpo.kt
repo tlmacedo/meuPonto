@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.HistoryShimmerItem
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -184,7 +183,7 @@ internal fun HistoryCorpo(
                             EmptyState(
                                 title = if (uiState.filtrosAtivos.isNotEmpty()) "Nenhum resultado" else "Sem registros",
                                 message = if (uiState.filtrosAtivos.isNotEmpty()) "Não há dias com os filtros selecionados" else "Nenhum ponto registrado neste período",
-                                icon = Icons.Outlined.CalendarMonth
+                                icon = IconesApp.Calendario
                             )
                         }
                         if (uiState.filtrosAtivos.isNotEmpty() && uiState.erroCarga == null) {

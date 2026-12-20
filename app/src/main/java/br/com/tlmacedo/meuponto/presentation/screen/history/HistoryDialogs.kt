@@ -14,13 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.BeachAccess
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +42,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.Rose
 import br.com.tlmacedo.meuponto.presentation.theme.Teal
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
@@ -65,7 +59,7 @@ internal fun AusenciasDetalheDialog(
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Icon(Icons.Default.LocalHospital, null, tint = PurpleFeriado)
+            Icon(IconesApp.Saude, null, tint = PurpleFeriado)
         },
         title = {
             Text("Resumo de ausências", fontWeight = FontWeight.Bold)
@@ -131,7 +125,7 @@ internal fun DescansoDetalheDialog(
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Icon(Icons.Default.BeachAccess, null, tint = Teal)
+            Icon(IconesApp.Ferias, null, tint = Teal)
         },
         title = {
             Text("Resumo de descanso", fontWeight = FontWeight.Bold)
@@ -249,7 +243,7 @@ internal fun EventosSaldoBancoCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.AccountBalance,
+                    imageVector = IconesApp.BancoHoras,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(18.dp)

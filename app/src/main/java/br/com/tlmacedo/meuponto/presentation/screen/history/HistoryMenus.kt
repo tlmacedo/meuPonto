@@ -2,18 +2,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.EventRepeat
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.NoteAlt
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -28,11 +16,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Opções do menu do botão flutuante (+). */
 internal enum class OpcaoFabHistory(val rotulo: String, val icone: ImageVector) {
-    NOVA_AUSENCIA("Registrar ausência", Icons.Default.NoteAlt),
-    NOVO_FERIADO("Registrar feriado", Icons.Default.Event)
+    NOVA_AUSENCIA("Registrar ausência", IconesApp.Ausencia),
+    NOVO_FERIADO("Registrar feriado", IconesApp.Calendario)
 }
 
 /**
@@ -51,7 +40,7 @@ internal fun HistoryFab(onEscolher: (OpcaoFabHistory) -> Unit) {
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         ) {
-            Icon(Icons.Default.Add, contentDescription = "Adicionar")
+            Icon(IconesApp.Adicionar, contentDescription = "Adicionar")
         }
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             OpcaoFabHistory.entries.forEach { opcao ->
@@ -95,29 +84,29 @@ internal fun acoesMenuHistory(
             // o item não toca na preferência salva.
             TopBarOverflowAction(
                 label = "Calendário indisponível nesta tela",
-                icon = Icons.Default.ViewModule,
+                icon = IconesApp.Grade,
                 onClick = {},
                 enabled = false
             )
         } else {
             TopBarOverflowAction(
                 label = if (visualizacaoCalendario) "Ver Lista" else "Ver Calendário",
-                icon = if (visualizacaoCalendario) Icons.AutoMirrored.Filled.List else Icons.Default.ViewModule,
+                icon = if (visualizacaoCalendario) IconesApp.Lista else IconesApp.Grade,
                 onClick = onToggleVisualizacao
             )
         }
     )
     if (incluirAtalhos) {
-        add(TopBarOverflowAction(label = "Ir para hoje", icon = Icons.Default.Today, onClick = onIrParaHoje))
+        add(TopBarOverflowAction(label = "Ir para hoje", icon = IconesApp.Calendario, onClick = onIrParaHoje))
     }
     // A legenda ficava só no fim do calendário contínuo; o item a deixa a um toque, onde quer que se esteja.
     if (onLegenda != null && visualizacaoCalendario && !listaForcada) {
-        add(TopBarOverflowAction(label = "Legenda do calendário", icon = Icons.Default.Info, onClick = onLegenda))
+        add(TopBarOverflowAction(label = "Legenda do calendário", icon = IconesApp.Informacao, onClick = onLegenda))
     }
     add(
         TopBarOverflowAction(
             label = "Importar feriados",
-            icon = Icons.Default.CloudDownload,
+            icon = IconesApp.NuvemBaixar,
             onClick = onImportarFeriados
         )
     )
@@ -125,14 +114,14 @@ internal fun acoesMenuHistory(
         add(
             TopBarOverflowAction(
                 label = "Exportar CSV",
-                icon = Icons.Default.Share,
+                icon = IconesApp.Compartilhar,
                 onClick = onExportar,
                 enabled = !isExporting
             )
         )
     }
-    add(TopBarOverflowAction(label = "Gráficos", icon = Icons.Default.BarChart, onClick = onNavigateToGraficos))
+    add(TopBarOverflowAction(label = "Gráficos", icon = IconesApp.Graficos, onClick = onNavigateToGraficos))
     if (onHistoricoCiclos != null) {
-        add(TopBarOverflowAction(label = "Histórico de Ciclos", icon = Icons.Default.EventRepeat, onClick = onHistoricoCiclos))
+        add(TopBarOverflowAction(label = "Histórico de Ciclos", icon = IconesApp.Recorrente, onClick = onHistoricoCiclos))
     }
 }

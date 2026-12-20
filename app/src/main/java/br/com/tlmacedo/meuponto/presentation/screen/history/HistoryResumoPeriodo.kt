@@ -17,23 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.CompareArrows
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.BeachAccess
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.HistoryToggleOff
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.Amber
 import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.Teal
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
@@ -95,7 +79,7 @@ internal fun ResumoMes(
                     Text("Entendido")
                 }
             },
-            icon = { Icon(Icons.AutoMirrored.Filled.HelpOutline, null) },
+            icon = { Icon(IconesApp.Ajuda, null) },
             title = { Text("Personalizar Resumo") },
             text = {
                 Text(
@@ -186,7 +170,7 @@ internal fun ResumoMes(
                             .padding(start = 4.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = IconesApp.Informacao,
                             contentDescription = "Ajuda",
                             tint = if (isPeriodoFuturo) PurpleFeriado.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary.copy(
                                 alpha = 0.7f
@@ -199,7 +183,7 @@ internal fun ResumoMes(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { showConfigResumoDialog = true }) {
                         Icon(
-                            imageVector = Icons.Default.Tune,
+                            imageVector = IconesApp.Ajustes,
                             contentDescription = "Personalizar resumo"
                         )
                     }
@@ -213,7 +197,7 @@ internal fun ResumoMes(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Icon(
-                                Icons.Default.CalendarMonth,
+                                IconesApp.Calendario,
                                 null,
                                 modifier = Modifier.size(12.dp),
                                 tint = MaterialTheme.colorScheme.primary
@@ -228,7 +212,7 @@ internal fun ResumoMes(
                     }
                     if (mostrarAlternador) {
                         Icon(
-                            imageVector = if (isExpandido) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            imageVector = if (isExpandido) IconesApp.Recolher else IconesApp.Expandir,
                             contentDescription = if (isExpandido) "Recolher" else "Expandir",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
@@ -255,7 +239,7 @@ internal fun ResumoMes(
                                 modifier = Modifier.weight(1f),
                                 label = "Saldo inicial",
                                 valor = saldoInicialPeriodo,
-                                icon = Icons.Default.AccountBalanceWallet,
+                                icon = IconesApp.BancoHoras,
                                 color = saldoColor(1),
                                 indisponivel = saldoIndisponivel
                             )
@@ -265,7 +249,7 @@ internal fun ResumoMes(
                                 modifier = Modifier.weight(1f),
                                 label = "Banco de horas",
                                 valor = saldoAcumuladoTotal,
-                                icon = Icons.Default.AccountBalance,
+                                icon = IconesApp.BancoHoras,
                                 color = saldoColor(saldoAcumuladoTotal),
                                 indisponivel = saldoIndisponivel
                             )
@@ -310,7 +294,7 @@ internal fun ResumoMes(
                                         label = "Dias úteis",
                                         valor = "${resumoPeriodo.diasUteis}d",
                                         sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
-                                        icon = Icons.Default.CalendarMonth,
+                                        icon = IconesApp.Calendario,
                                         iconColor = Info,
                                         modifier = modifierCard,
                                         onClick = onNavigateToGraficos
@@ -322,7 +306,7 @@ internal fun ResumoMes(
                                         label = "Trabalhado",
                                         valor = "${resumoPeriodo.diasTrabalhados}d",
                                         sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
-                                        icon = Icons.Default.Check,
+                                        icon = IconesApp.Salvar,
                                         iconColor = saldoColor(1),
                                         modifier = modifierCard,
                                         onClick = onNavigateToGraficos
@@ -346,7 +330,7 @@ internal fun ResumoMes(
                                         label = "Saldo",
                                         valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
                                             .minutosParaSaldoFormatado(),
-                                        icon = Icons.AutoMirrored.Filled.CompareArrows,
+                                        icon = IconesApp.Conciliacao,
                                         color = saldoColor(resumoPeriodo.saldoPeriodoMinutos),
                                         modifier = modifierCard
                                     )
@@ -356,7 +340,7 @@ internal fun ResumoMes(
                                     ResumoSecundarioItem(
                                         label = "Ausências",
                                         valor = resumoPeriodo.totalMinutosAusenciasTotal.minutosParaDuracaoCompacta(),
-                                        icon = Icons.Default.LocalHospital,
+                                        icon = IconesApp.Saude,
                                         color = PurpleFeriado,
                                         modifier = modifierCard,
                                         onInfoClick = { showAusenciasDialog = true }
@@ -367,7 +351,7 @@ internal fun ResumoMes(
                                     ResumoSecundarioItem(
                                         label = "Descanso",
                                         valor = "${resumoPeriodo.totalDiasDescanso}d",
-                                        icon = Icons.Default.BeachAccess,
+                                        icon = IconesApp.Ferias,
                                         color = Teal,
                                         modifier = modifierCard,
                                         onInfoClick = { showDescansoDialog = true }
@@ -378,7 +362,7 @@ internal fun ResumoMes(
                                     ResumoSecundarioItem(
                                         label = "Tolerâncias",
                                         valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
-                                        icon = Icons.Default.HistoryToggleOff,
+                                        icon = IconesApp.Historico,
                                         color = Amber,
                                         modifier = modifierCard
                                     )
@@ -389,7 +373,7 @@ internal fun ResumoMes(
                                         modifier = modifierCard,
                                         label = "Saldo inicial",
                                         valor = saldoInicialPeriodo,
-                                        icon = Icons.Default.AccountBalanceWallet,
+                                        icon = IconesApp.BancoHoras,
                                         color = saldoColor(1),
                                 indisponivel = saldoIndisponivel
                                     )
@@ -400,7 +384,7 @@ internal fun ResumoMes(
                                         modifier = modifierCard,
                                         label = "Banco de horas",
                                         valor = saldoAcumuladoTotal,
-                                        icon = Icons.Default.AccountBalance,
+                                        icon = IconesApp.BancoHoras,
                                         color = saldoColor(saldoAcumuladoTotal),
                                 indisponivel = saldoIndisponivel
                                     )
