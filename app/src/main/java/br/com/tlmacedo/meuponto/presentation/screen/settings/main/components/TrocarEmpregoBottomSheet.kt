@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.main.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -16,11 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -94,7 +90,7 @@ fun TrocarEmpregoBottomSheet(
                         .padding(32.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Business,
+                        imageVector = IconesApp.Empresa,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(48.dp)
@@ -145,7 +141,7 @@ fun TrocarEmpregoBottomSheet(
                     .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.Settings,
+                    imageVector = IconesApp.Ajustes,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -181,9 +177,9 @@ private fun EmpregoSelectionItem(
         // Ícone de seleção
         Icon(
             imageVector = if (isAtivo) {
-                Icons.Default.CheckCircle
+                IconesApp.UsarItem
             } else {
-                Icons.Default.RadioButtonUnchecked
+                IconesApp.Circulo
             },
             contentDescription = if (isAtivo) "Selecionado" else "Não selecionado",
             tint = if (isAtivo) {
@@ -212,7 +208,7 @@ private fun EmpregoSelectionItem(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Default.Business,
+                    imageVector = IconesApp.Empresa,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                     tint = if (isAtivo) {
