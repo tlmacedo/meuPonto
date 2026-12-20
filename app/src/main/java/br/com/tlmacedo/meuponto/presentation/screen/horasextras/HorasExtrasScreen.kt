@@ -14,9 +14,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Card
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -54,6 +51,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val LOCALE_PT_BR = Locale("pt", "BR")
@@ -121,13 +119,13 @@ fun HorasExtrasScreen(
                     onClick = { viewModel.onAction(HorasExtrasAction.PeriodoAnterior) },
                     enabled = temPeriodo
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Período anterior")
+                    Icon(IconesApp.Anterior, contentDescription = "Período anterior")
                 }
                 IconButton(
                     onClick = { viewModel.onAction(HorasExtrasAction.PeriodoProximo) },
                     enabled = uiState.podeAvancar
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Próximo período")
+                    Icon(IconesApp.Avancar, contentDescription = "Próximo período")
                 }
             }
 
