@@ -7,9 +7,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.BrokenImage
-import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +22,7 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 import coil.size.Scale
 import java.io.File
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Miniatura de comprovante para exibição em listas e cards.
@@ -105,7 +103,7 @@ fun ComprovanteThumbnail(
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Default.BrokenImage,
+                        imageVector = IconesApp.ImagemIndisponivel,
                         contentDescription = "Erro ao carregar",
                         modifier = Modifier.size(size / 2),
                         tint = MaterialTheme.colorScheme.onErrorContainer
@@ -132,7 +130,7 @@ private fun EmptyThumbnail(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Default.Image,
+            imageVector = IconesApp.Imagem,
             contentDescription = null,
             modifier = Modifier.size(size / 2),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)

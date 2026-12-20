@@ -18,12 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -47,6 +41,7 @@ import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Modal para visualização da localização de um registro de ponto.
@@ -119,7 +114,7 @@ fun LocalizacaoModal(
                                 .background(MaterialTheme.colorScheme.primaryContainer)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.LocationOn,
+                                imageVector = IconesApp.Local,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(24.dp)
@@ -147,7 +142,7 @@ fun LocalizacaoModal(
 
                     IconButton(onClick = onDismiss) {
                         Icon(
-                            imageVector = Icons.Default.Close,
+                            imageVector = IconesApp.Fechar,
                             contentDescription = "Fechar",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -180,7 +175,7 @@ fun LocalizacaoModal(
                             verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.MyLocation,
+                                imageVector = IconesApp.MinhaPosicao,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(48.dp)
@@ -235,7 +230,7 @@ fun LocalizacaoModal(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Map,
+                            imageVector = IconesApp.Mapa,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp)
                         )
@@ -252,7 +247,7 @@ fun LocalizacaoModal(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.LocationOff,
+                            imageVector = IconesApp.LocalDesligado,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(64.dp)

@@ -14,17 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.LocationCity
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Place
-import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.WorkOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -61,6 +50,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.SidiaNavy
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaSoftGreen
 import br.com.tlmacedo.meuponto.presentation.theme.SurfaceVariant
 import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Banner que exibe informações sobre feriados do dia.
@@ -196,7 +186,7 @@ fun FeriadoBanner(
                         modifier = Modifier.size(34.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.MoreVert,
+                            imageVector = IconesApp.MaisAcoes,
                             contentDescription = "Opções do feriado",
                             tint = contentColor.copy(alpha = 0.78f)
                         )
@@ -211,7 +201,7 @@ fun FeriadoBanner(
                                 text = { Text("Editar") },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.Edit,
+                                        imageVector = IconesApp.Editar,
                                         contentDescription = null
                                     )
                                 },
@@ -232,7 +222,7 @@ fun FeriadoBanner(
                                 },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = Icons.Default.Delete,
+                                        imageVector = IconesApp.Lixeira,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.error
                                     )
@@ -266,7 +256,7 @@ fun FeriadoBanner(
                         }
 
                         Icon(
-                            imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            imageVector = if (expanded) IconesApp.Recolher else IconesApp.Expandir,
                             contentDescription = if (expanded) "Recolher" else "Expandir",
                             tint = contentColor,
                             modifier = Modifier.size(20.dp)
@@ -373,7 +363,7 @@ private fun FeriadoItemCompacto(
                 modifier = Modifier.size(32.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = IconesApp.MaisAcoes,
                     contentDescription = "Opções do feriado",
                     tint = contentColor.copy(alpha = 0.78f)
                 )
@@ -388,7 +378,7 @@ private fun FeriadoItemCompacto(
                         text = { Text("Editar") },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Edit,
+                                imageVector = IconesApp.Editar,
                                 contentDescription = null
                             )
                         },
@@ -409,7 +399,7 @@ private fun FeriadoItemCompacto(
                         },
                         leadingIcon = {
                             Icon(
-                                imageVector = Icons.Default.Delete,
+                                imageVector = IconesApp.Lixeira,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error
                             )
@@ -455,9 +445,9 @@ private fun TipoFeriado.getContentColor(): Color = when (this) {
  * Retorna o ícone apropriado para cada tipo de feriado.
  */
 private fun TipoFeriado.getIcon(): ImageVector = when (this) {
-    TipoFeriado.NACIONAL -> Icons.Default.Flag
-    TipoFeriado.ESTADUAL -> Icons.Default.Place
-    TipoFeriado.MUNICIPAL -> Icons.Default.LocationCity
-    TipoFeriado.FACULTATIVO -> Icons.Outlined.Description
-    TipoFeriado.PONTE -> Icons.Outlined.WorkOff
+    TipoFeriado.NACIONAL -> IconesApp.Feriado
+    TipoFeriado.ESTADUAL -> IconesApp.Local
+    TipoFeriado.MUNICIPAL -> IconesApp.Empresa
+    TipoFeriado.FACULTATIVO -> IconesApp.Documento
+    TipoFeriado.PONTE -> IconesApp.Inativo
 }

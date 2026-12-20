@@ -2,8 +2,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +23,7 @@ import java.time.LocalDate
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Tamanho da linha do banco na célula (menor que o labelSmall para caber "(-12h05)"). */
 private val TAMANHO_BANCO_CELULA = 8.sp
@@ -117,7 +116,7 @@ internal fun LinhaBancoDaCelula(linha: LinhaBanco, categoria: CategoriaDia? = nu
 @Composable
 internal fun IconeFeriadoCelula(modifier: Modifier = Modifier, sobreFundoDaCategoria: Boolean = true) {
     Icon(
-        imageVector = Icons.Default.Flag,
+        imageVector = IconesApp.Feriado,
         contentDescription = null,
         tint = corTextoDaCategoria(CategoriaDia.FERIADO, sobreFundoDaCategoria),
         modifier = modifier.size(10.dp)

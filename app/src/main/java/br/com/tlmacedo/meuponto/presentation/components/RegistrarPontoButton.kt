@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -40,6 +37,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.EntradaColor
 import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Botão único para abrir o modal de registro de ponto.
@@ -56,7 +54,7 @@ fun RegistrarPontoButton(
 ) {
     val isEntrada = proximoTipo.isEntrada
     val corPrincipal = if (isEntrada) EntradaColor else SaidaColor
-    val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
+    val icone = if (isEntrada) IconesApp.Entrada else IconesApp.Saida
     val texto = "Registrar ${proximoTipo.descricao}"
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
@@ -131,7 +129,7 @@ fun RegistrarPontoManualButton(
 ) {
     val isEntrada = proximoTipo.isEntrada
     val corPrincipal = if (isEntrada) EntradaColor else SaidaColor
-    val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
+    val icone = if (isEntrada) IconesApp.Entrada else IconesApp.Saida
 
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()

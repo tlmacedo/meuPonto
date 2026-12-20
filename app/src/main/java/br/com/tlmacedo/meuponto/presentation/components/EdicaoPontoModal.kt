@@ -25,15 +25,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.filled.AddAPhoto
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Pin
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -78,6 +69,7 @@ import coil.request.ImageRequest
 import java.io.File
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Modal/Popup para edição de um registro de ponto.
@@ -223,7 +215,7 @@ fun EdicaoModal(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ThemedIconTile(
-                            icon = Icons.Default.Edit,
+                            icon = IconesApp.Editar,
                             tint = corPrincipal,
                             size = 48.dp,
                             iconSize = 23.dp
@@ -243,7 +235,7 @@ fun EdicaoModal(
                             )
                             if (dataAutoFilled) {
                                 Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
+                                    imageVector = IconesApp.Sugestao,
                                     contentDescription = "Extraído do comprovante",
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
@@ -254,7 +246,7 @@ fun EdicaoModal(
 
                     if (!isSaving) {
                         IconButton(onClick = ::pedirParaFechar) {
-                            Icon(Icons.Default.Close, contentDescription = "Fechar")
+                            Icon(IconesApp.Fechar, contentDescription = "Fechar")
                         }
                     }
                 }
@@ -282,7 +274,7 @@ fun EdicaoModal(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
-                            Icons.Default.Edit,
+                            IconesApp.Editar,
                             contentDescription = "Editar horário",
                             tint = corPrincipal.copy(alpha = 0.6f),
                             modifier = Modifier.size(24.dp)
@@ -290,7 +282,7 @@ fun EdicaoModal(
                         if (horaAutoFilled) {
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
-                                imageVector = Icons.Default.AutoAwesome,
+                                imageVector = IconesApp.Sugestao,
                                 contentDescription = "Extraído do comprovante",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
@@ -355,7 +347,7 @@ fun EdicaoModal(
                                     .clickable(role = Role.Button) { onRemoverFoto() },
                             ) {
                                 Icon(
-                                    Icons.Default.Delete,
+                                    IconesApp.Lixeira,
                                     contentDescription = "Remover foto",
                                     tint = MaterialTheme.colorScheme.onErrorContainer,
                                     modifier = Modifier.padding(6.dp)
@@ -373,7 +365,7 @@ fun EdicaoModal(
                                     .clickable(enabled = !isProcessingOcr, role = Role.Button) { onCapturarFoto() },
                             ) {
                                 Icon(
-                                    Icons.Default.AddAPhoto,
+                                    IconesApp.AdicionarFoto,
                                     contentDescription = "Substituir foto",
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(6.dp)
@@ -391,7 +383,7 @@ fun EdicaoModal(
                                     .clickable(enabled = !isProcessingOcr, role = Role.Button) { onReprocessarOcr() },
                             ) {
                                 Icon(
-                                    Icons.Default.Refresh,
+                                    IconesApp.Reiniciar,
                                     contentDescription = "Reprocessar OCR",
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.padding(6.dp)
@@ -419,7 +411,7 @@ fun EdicaoModal(
                                 verticalArrangement = Arrangement.Center
                             ) {
                                 Icon(
-                                    Icons.Default.AddAPhoto,
+                                    IconesApp.AdicionarFoto,
                                     contentDescription = null,
                                     tint = corPrincipal
                                 )
@@ -451,11 +443,11 @@ fun EdicaoModal(
                         keyboardOptions = KeyboardOptions(
                             keyboardType = if (tipoNsr == TipoNsr.NUMERICO) KeyboardType.Number else KeyboardType.Text
                         ),
-                        leadingIcon = { Icon(Icons.Default.Pin, contentDescription = null) },
+                        leadingIcon = { Icon(IconesApp.Numero, contentDescription = null) },
                         trailingIcon = if (nsrAutoFilled) {
                             {
                                 Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
+                                    imageVector = IconesApp.Sugestao,
                                     contentDescription = "Extraído do comprovante",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
@@ -478,7 +470,7 @@ fun EdicaoModal(
                         maxLines = 4,
                         leadingIcon = {
                             Icon(
-                                Icons.AutoMirrored.Filled.Comment,
+                                IconesApp.Observacao,
                                 contentDescription = "Campo Observação"
                             )
                         },

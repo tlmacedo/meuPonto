@@ -20,11 +20,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -50,6 +45,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Estados possíveis do swipe para um registro de ponto.
@@ -161,7 +157,7 @@ fun SwipeablePontoRow(
             ) {
                 // Excluir (primeiro, mais à esquerda)
                 SwipePontoActionButton(
-                    icon = Icons.Default.Delete,
+                    icon = IconesApp.Lixeira,
                     contentDescription = "Excluir",
                     iconColor = MaterialTheme.colorScheme.onError,
                     backgroundColor = MaterialTheme.colorScheme.error,
@@ -172,7 +168,7 @@ fun SwipeablePontoRow(
 
                 // Editar (segundo)
                 SwipePontoActionButton(
-                    icon = Icons.Default.Edit,
+                    icon = IconesApp.Editar,
                     contentDescription = "Editar",
                     iconColor = MaterialTheme.colorScheme.onPrimary,
                     backgroundColor = MaterialTheme.colorScheme.primary,
@@ -197,7 +193,7 @@ fun SwipeablePontoRow(
                 // Ver Foto (se disponível) - Agora primeiro (mais à esquerda no conjunto da direita)
                 if (temFoto) {
                     SwipePontoActionButton(
-                        icon = Icons.Default.Photo,
+                        icon = IconesApp.Imagem,
                         contentDescription = "Ver Foto",
                         iconColor = MaterialTheme.colorScheme.onSecondary,
                         backgroundColor = MaterialTheme.colorScheme.secondary,
@@ -210,7 +206,7 @@ fun SwipeablePontoRow(
                 // Ver Localização (se disponível) - Agora segundo
                 if (temLocalizacao) {
                     SwipePontoActionButton(
-                        icon = Icons.Default.LocationOn,
+                        icon = IconesApp.Local,
                         contentDescription = "Ver Localização",
                         iconColor = MaterialTheme.colorScheme.onTertiary,
                         backgroundColor = MaterialTheme.colorScheme.tertiary,

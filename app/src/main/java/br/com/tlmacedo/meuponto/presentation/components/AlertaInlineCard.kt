@@ -8,12 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +20,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 enum class TipoAlertaInline {
     INFO,
@@ -92,7 +87,7 @@ fun AlertaInlineCard(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = IconesApp.Fechar,
                         contentDescription = "Dispensar alerta",
                         tint = contentColor.copy(alpha = 0.7f),
                         modifier = Modifier.size(16.dp)
@@ -109,25 +104,25 @@ private fun alertaEstilo(tipo: TipoAlertaInline): Triple<Color, Color, ImageVect
         TipoAlertaInline.INFO -> Triple(
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer,
-            Icons.Outlined.Info
+            IconesApp.Informacao
         )
 
         TipoAlertaInline.ATENCAO -> Triple(
             MaterialTheme.colorScheme.tertiaryContainer,
             MaterialTheme.colorScheme.onTertiaryContainer,
-            Icons.Default.Warning
+            IconesApp.Alerta
         )
 
         TipoAlertaInline.PENDENTE -> Triple(
             MaterialTheme.colorScheme.secondaryContainer,
             MaterialTheme.colorScheme.onSecondaryContainer,
-            Icons.Outlined.Schedule
+            IconesApp.Ponto
         )
 
         TipoAlertaInline.BLOQUEANTE -> Triple(
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,
-            Icons.Default.Error
+            IconesApp.Erro
         )
     }
 }

@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -30,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.home.EstadoCiclo
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaGreen
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Banner exibido na Home quando há ciclo pendente ou próximo do fim.
@@ -97,7 +95,7 @@ private fun BannerPendente(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Warning,
+                    imageVector = IconesApp.Alerta,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onErrorContainer
                 )
@@ -182,7 +180,7 @@ private fun BannerAlerta(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Schedule,
+                imageVector = IconesApp.Ponto,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onTertiaryContainer
             )

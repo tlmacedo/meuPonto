@@ -9,10 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -27,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Diálogo para seleção de fonte da foto (câmera ou galeria).
@@ -83,21 +80,21 @@ fun FotoSourceDialog(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SourceOption(
-                        icon = Icons.Default.DocumentScanner,
+                        icon = IconesApp.Escanear,
                         label = "Escanear",
                         onClick = onCameraSelected,
                         modifier = Modifier.weight(1f)
                     )
 
                     SourceOption(
-                        icon = Icons.Default.CameraAlt,
+                        icon = IconesApp.Camera,
                         label = "Câmera",
                         onClick = onCustomCameraSelected,
                         modifier = Modifier.weight(1f)
                     )
 
                     SourceOption(
-                        icon = Icons.Default.Photo,
+                        icon = IconesApp.Imagem,
                         label = "Galeria",
                         onClick = onGallerySelected,
                         modifier = Modifier.weight(1f)

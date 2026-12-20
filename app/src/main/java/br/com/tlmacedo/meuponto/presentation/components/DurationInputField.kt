@@ -21,9 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +49,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Unidade de incremento/decremento para duração.
@@ -151,7 +149,7 @@ fun DurationInputField(
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 Icon(
-                    imageVector = Icons.Default.Remove,
+                    imageVector = IconesApp.Remover,
                     contentDescription = "Diminuir ${unit.label}",
                     modifier = Modifier.size(22.dp)
                 )
@@ -241,7 +239,7 @@ fun DurationInputField(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
                 Icon(
-                    imageVector = Icons.Default.Add,
+                    imageVector = IconesApp.Adicionar,
                     contentDescription = "Aumentar ${unit.label}",
                     modifier = Modifier.size(22.dp)
                 )

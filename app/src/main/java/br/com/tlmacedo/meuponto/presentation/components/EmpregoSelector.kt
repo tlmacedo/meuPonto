@@ -21,12 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Chip seletor de emprego para exibição no header.
@@ -120,7 +115,7 @@ fun EmpregoSelectorChip(
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.Business,
+                imageVector = IconesApp.Empresa,
                 contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(18.dp)
@@ -141,7 +136,7 @@ fun EmpregoSelectorChip(
             if (temMultiplosEmpregos) {
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
-                    imageVector = Icons.Default.KeyboardArrowDown,
+                    imageVector = IconesApp.Expandir,
                     contentDescription = "Trocar emprego",
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
@@ -188,7 +183,7 @@ private fun EmpregoDropdownMenu(
             text = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Default.Add,
+                        imageVector = IconesApp.Adicionar,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp)
                     )
@@ -210,7 +205,7 @@ private fun EmpregoDropdownMenu(
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.Edit,
+                            imageVector = IconesApp.Editar,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp)
                         )
@@ -343,7 +338,7 @@ private fun EmpregoSelectorItem(
                     )
             ) {
                 Icon(
-                    imageVector = Icons.Default.Business,
+                    imageVector = IconesApp.Empresa,
                     contentDescription = null,
                     tint = if (isSelected) {
                         MaterialTheme.colorScheme.onPrimary
@@ -385,7 +380,7 @@ private fun EmpregoSelectorItem(
                         .background(MaterialTheme.colorScheme.primary)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Check,
+                        imageVector = IconesApp.Salvar,
                         contentDescription = "Selecionado",
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp)

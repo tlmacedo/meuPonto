@@ -23,15 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.HideImage
-import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Rotate90DegreesCcw
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -77,6 +68,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Composable
 fun FotoPontoModal(
@@ -360,7 +352,7 @@ private fun FotoModalHeader(
                     .background(MaterialTheme.colorScheme.secondaryContainer)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Photo,
+                    imageVector = IconesApp.Imagem,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
@@ -388,7 +380,7 @@ private fun FotoModalHeader(
             enabled = canShare && !isSaving
         ) {
             Icon(
-                imageVector = Icons.Default.Share,
+                imageVector = IconesApp.Compartilhar,
                 contentDescription = "Compartilhar"
             )
         }
@@ -398,7 +390,7 @@ private fun FotoModalHeader(
             enabled = !isSaving
         ) {
             Icon(
-                imageVector = Icons.Default.Close,
+                imageVector = IconesApp.Fechar,
                 contentDescription = "Fechar"
             )
         }
@@ -423,14 +415,14 @@ private fun FotoModalToolbar(
     ) {
         IconButton(onClick = onZoomOut) {
             Icon(
-                imageVector = Icons.Default.ZoomOut,
+                imageVector = IconesApp.ZoomMenos,
                 contentDescription = "Diminuir zoom"
             )
         }
 
         IconButton(onClick = onZoomIn) {
             Icon(
-                imageVector = Icons.Default.ZoomIn,
+                imageVector = IconesApp.ZoomMais,
                 contentDescription = "Aumentar zoom"
             )
         }
@@ -445,14 +437,14 @@ private fun FotoModalToolbar(
             enabled = canEdit
         ) {
             Icon(
-                imageVector = Icons.Default.Rotate90DegreesCcw,
+                imageVector = IconesApp.GirarEsquerda,
                 contentDescription = "Girar imagem"
             )
         }
 
         IconButton(onClick = onReset) {
             Icon(
-                imageVector = Icons.Default.Refresh,
+                imageVector = IconesApp.Reiniciar,
                 contentDescription = "Resetar visualização"
             )
         }
@@ -472,7 +464,7 @@ private fun ColumnScope.FotoIndisponivelContent() {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.HideImage,
+                imageVector = IconesApp.ImagemIndisponivel,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.size(64.dp)

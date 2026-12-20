@@ -12,10 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Autorenew
-import androidx.compose.material.icons.filled.EventRepeat
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -33,6 +29,7 @@ import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private val localeBR = Locale.forLanguageTag("pt-BR")
 private val formatterData = DateTimeFormatter.ofPattern("dd/MM/yyyy", localeBR)
@@ -77,7 +74,7 @@ fun FechamentoCicloBanner(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
-                    imageVector = Icons.Default.EventRepeat,
+                    imageVector = IconesApp.Recorrente,
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(24.dp)
@@ -109,7 +106,7 @@ fun FechamentoCicloBanner(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Autorenew,
+                            imageVector = IconesApp.Reiniciar,
                             contentDescription = null,
                             tint = contentColor,
                             modifier = Modifier.size(14.dp)
@@ -161,7 +158,7 @@ fun FechamentoCicloBanner(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Info,
+                        imageVector = IconesApp.Informacao,
                         contentDescription = null,
                         tint = contentColor.copy(alpha = 0.6f),
                         modifier = Modifier.size(14.dp)

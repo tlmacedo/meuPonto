@@ -11,10 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -36,6 +32,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.viewmodel.ImageInfo
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Diálogo de preview da foto antes de salvar.
@@ -104,7 +101,7 @@ fun FotoPreviewDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = IconesApp.Informacao,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(end = 8.dp)
@@ -135,7 +132,7 @@ fun FotoPreviewDialog(
                     ) {
                         OutlinedButton(onClick = onCancel) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = IconesApp.Fechar,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 4.dp)
                             )
@@ -146,7 +143,7 @@ fun FotoPreviewDialog(
 
                         Button(onClick = onConfirm) {
                             Icon(
-                                imageVector = Icons.Default.Check,
+                                imageVector = IconesApp.Salvar,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 4.dp)
                             )

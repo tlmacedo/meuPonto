@@ -20,31 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.BeachAccess
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.EventBusy
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.outlined.Cancel
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -106,6 +81,7 @@ import br.com.tlmacedo.meuponto.util.helper.horaFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Composable
 fun AusenciaBanner(
@@ -309,7 +285,7 @@ fun AusenciaBanner(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        imageVector = if (isExpanded) IconesApp.Recolher else IconesApp.Expandir,
                         contentDescription = if (isExpanded) "Recolher" else "Expandir",
                         tint = contentColor.copy(alpha = 0.7f),
                         modifier = Modifier.size(18.dp)
@@ -394,7 +370,7 @@ private fun BotaoDocumentosFerias(
             }
         ) {
             Icon(
-                imageVector = Icons.Default.Description,
+                imageVector = IconesApp.Documento,
                 contentDescription = descricao,
                 tint = contentColor
             )
@@ -464,7 +440,7 @@ private fun AusenciaBannerMenuActions(
         modifier = Modifier.size(32.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.MoreVert,
+            imageVector = IconesApp.MaisAcoes,
             contentDescription = "Opções de $rotuloAcao",
             tint = contentColor.copy(alpha = 0.78f),
             modifier = Modifier.size(20.dp)
@@ -481,7 +457,7 @@ private fun AusenciaBannerMenuActions(
                     text = { Text("Ver imagem") },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Default.Visibility,
+                            imageVector = IconesApp.VerImagem,
                             contentDescription = null
                         )
                     },
@@ -502,7 +478,7 @@ private fun AusenciaBannerMenuActions(
                     },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Default.RemoveCircleOutline,
+                            imageVector = IconesApp.RemoverItem,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -521,7 +497,7 @@ private fun AusenciaBannerMenuActions(
                     text = { Text("Adicionar imagem") },
                     leadingIcon = {
                         Icon(
-                            imageVector = Icons.Default.PhotoLibrary,
+                            imageVector = IconesApp.Galeria,
                             contentDescription = null
                         )
                     },
@@ -538,7 +514,7 @@ private fun AusenciaBannerMenuActions(
                 text = { Text("Editar $rotuloAcao") },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Edit,
+                        imageVector = IconesApp.Editar,
                         contentDescription = null
                     )
                 },
@@ -559,7 +535,7 @@ private fun AusenciaBannerMenuActions(
                 },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Delete,
+                        imageVector = IconesApp.Lixeira,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.error
                     )
@@ -603,7 +579,7 @@ private fun FeriasContent(
             )?.let { periodo ->
                 InfoChip(
                     text = stringResource(R.string.ausencia_periodo_aquisitivo) + ": $periodo",
-                    icon = Icons.Default.Schedule,
+                    icon = IconesApp.Ponto,
                     contentColor = contentColor
                 )
             }
@@ -737,7 +713,7 @@ private fun DeclaracaoContent(
         ) {
             if (inicio != null) {
                 InfoChip(
-                    icon = Icons.Default.Schedule,
+                    icon = IconesApp.Ponto,
                     text = if (fim != null) {
                         "${inicio.format(horaFormatter)} - ${fim.format(horaFormatter)}"
                     } else {
@@ -751,7 +727,7 @@ private fun DeclaracaoContent(
                 val labelPeriodo =
                     if (ausencia.tipo == TipoAusencia.Abono) "Período" else "Declarado"
                 InfoChip(
-                    icon = Icons.Default.Timer,
+                    icon = IconesApp.HorasExtras,
                     text = "$labelPeriodo ${tempoDeclarado.formatarComoDuracaoCurta()}",
                     contentColor = contentColor
                 )
@@ -759,7 +735,7 @@ private fun DeclaracaoContent(
 
             if (tempoAbonado > 0) {
                 DestaqueChip(
-                    icon = Icons.Default.AccessTime,
+                    icon = IconesApp.Ponto,
                     text = "Abonado ${tempoAbonado.formatarComoDuracaoCurta()}",
                     contentColor = contentColor
                 )
@@ -767,7 +743,7 @@ private fun DeclaracaoContent(
 
             if (minutosAlemJornada > 0) {
                 DestaqueChip(
-                    icon = Icons.Default.TrendingUp,
+                    icon = IconesApp.TendenciaAlta,
                     text = "+${minutosAlemJornada.formatarComoDuracaoCurta()} Além da jornada",
                     contentColor = contentColor
                 )
@@ -802,9 +778,9 @@ private fun DeclaracaoContent(
             ) {
                 Icon(
                     imageVector = if (possuiImagem) {
-                        Icons.Outlined.CheckCircle
+                        IconesApp.UsarItem
                     } else {
-                        Icons.Outlined.Cancel
+                        IconesApp.Limpar
                     },
                     contentDescription = null,
                     tint = if (possuiImagem) contentColor else Error,
@@ -887,7 +863,7 @@ private fun AusenciaBannerActions(
                 modifier = Modifier.size(34.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.Visibility,
+                    imageVector = IconesApp.VerImagem,
                     contentDescription = "Ver comprovante",
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
@@ -900,7 +876,7 @@ private fun AusenciaBannerActions(
                     modifier = Modifier.size(34.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Edit,
+                        imageVector = IconesApp.Editar,
                         contentDescription = "Editar comprovante",
                         tint = contentColor,
                         modifier = Modifier.size(18.dp)
@@ -914,7 +890,7 @@ private fun AusenciaBannerActions(
                 modifier = Modifier.size(34.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.RemoveCircleOutline,
+                    imageVector = IconesApp.RemoverItem,
                     contentDescription = "Remover comprovante",
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(18.dp)
@@ -927,7 +903,7 @@ private fun AusenciaBannerActions(
                 modifier = Modifier.size(34.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.PhotoCamera,
+                    imageVector = IconesApp.Camera,
                     contentDescription = "Adicionar pela câmera",
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
@@ -940,7 +916,7 @@ private fun AusenciaBannerActions(
                 modifier = Modifier.size(34.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.PhotoLibrary,
+                    imageVector = IconesApp.Galeria,
                     contentDescription = "Adicionar da galeria",
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
@@ -954,7 +930,7 @@ private fun AusenciaBannerActions(
             modifier = Modifier.size(34.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.EditNote,
+                imageVector = IconesApp.Editar,
                 contentDescription = "Editar ausência",
                 tint = contentColor,
                 modifier = Modifier.size(18.dp)
@@ -967,7 +943,7 @@ private fun AusenciaBannerActions(
             modifier = Modifier.size(34.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.DeleteForever,
+                imageVector = IconesApp.Lixeira,
                 contentDescription = "Excluir ausência",
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(18.dp)
@@ -998,7 +974,7 @@ private fun DefaultAusenciaContent(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Icon(
-                    imageVector = Icons.Default.EventBusy,
+                    imageVector = IconesApp.Ausencia,
                     contentDescription = null,
                     tint = contentColor,
                     modifier = Modifier.size(14.dp)
@@ -1100,7 +1076,7 @@ private fun AusenciaStatusBadge(
     contentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val icon = if (isJustificada) Icons.Outlined.CheckCircle else Icons.Outlined.Cancel
+    val icon = if (isJustificada) IconesApp.UsarItem else IconesApp.Limpar
     val texto = if (isJustificada) "Justificada" else "Injustificada"
 
     Surface(
@@ -1158,18 +1134,18 @@ private fun TipoAusencia.getContentColor(isDark: Boolean): Color = when (this.to
  * Retorna o ícone apropriado para cada tipo de ausência.
  */
 private fun TipoAusencia.getIcon(): ImageVector = when (this) {
-    TipoAusencia.Ferias -> Icons.Default.BeachAccess
-    TipoAusencia.Atestado -> Icons.Default.LocalHospital
+    TipoAusencia.Ferias -> IconesApp.Ferias
+    TipoAusencia.Atestado -> IconesApp.Saude
     TipoAusencia.Declaracao,
-    TipoAusencia.Abono -> Icons.Default.Receipt
+    TipoAusencia.Abono -> IconesApp.Comprovante
     TipoAusencia.DayOff,
-    TipoAusencia.Folga -> Icons.Default.Home
-    TipoAusencia.Treinamento -> Icons.Default.School
+    TipoAusencia.Folga -> IconesApp.Inicio
+    TipoAusencia.Treinamento -> IconesApp.Escola
 
     TipoAusencia.Feriado.Oficial,
     TipoAusencia.Feriado.DiaPonte,
     TipoAusencia.Feriado.Facultativo,
     TipoAusencia.CompensacaoBanco,
     TipoAusencia.Falta.Justificada,
-    TipoAusencia.Falta.Injustificada -> Icons.Default.EventBusy
+    TipoAusencia.Falta.Injustificada -> IconesApp.Ausencia
 }

@@ -18,14 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -55,6 +47,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Peças da linha do tempo do dia (PR 5 do redesenho da Home): uma linha por batida, marcador pequeno
@@ -228,7 +221,7 @@ internal fun LinhaDaBatida(
         Box {
             IconButton(onClick = { menuAberto = true }) {
                 Icon(
-                    imageVector = Icons.Default.MoreVert,
+                    imageVector = IconesApp.MaisAcoes,
                     contentDescription = "Opções do ponto",
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -318,16 +311,16 @@ internal fun IndicadoresDaBatida(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (ponto.temFotoComprovante) {
-            Indicador(Icons.Default.CameraAlt, "Ver comprovante do ponto", acentoSecundario(), onVerFoto)
+            Indicador(IconesApp.Camera, "Ver comprovante do ponto", acentoSecundario(), onVerFoto)
         }
         if (ponto.temLocalizacao) {
-            Indicador(Icons.Default.LocationOn, "Ver localização do ponto", MaterialTheme.colorScheme.tertiary, onVerLocalizacao)
+            Indicador(IconesApp.Local, "Ver localização do ponto", MaterialTheme.colorScheme.tertiary, onVerLocalizacao)
         }
         if (ponto.temObservacao) {
-            Indicador(Icons.AutoMirrored.Filled.Comment, "Ver observação do ponto", MaterialTheme.colorScheme.onSurfaceVariant, onVerObservacao)
+            Indicador(IconesApp.Observacao, "Ver observação do ponto", MaterialTheme.colorScheme.onSurfaceVariant, onVerObservacao)
         }
         if (ponto.isEditadoManualmente) {
-            Indicador(Icons.Default.Edit, "Registro editado manualmente", MaterialTheme.colorScheme.secondary, null)
+            Indicador(IconesApp.Editar, "Registro editado manualmente", MaterialTheme.colorScheme.secondary, null)
         }
     }
 }
@@ -357,16 +350,16 @@ internal fun MenuDaBatida(
     onVerObservacao: () -> Unit
 ) {
     DropdownMenu(expanded = aberto, onDismissRequest = onFechar) {
-        ItemDoMenu("Editar", Icons.Default.Edit) { onFechar(); onEditar(ponto) }
-        ItemDoMenu("Excluir", Icons.Default.Delete) { onFechar(); onExcluir(ponto) }
+        ItemDoMenu("Editar", IconesApp.Editar) { onFechar(); onEditar(ponto) }
+        ItemDoMenu("Excluir", IconesApp.Lixeira) { onFechar(); onExcluir(ponto) }
         if (ponto.temFotoComprovante) {
-            ItemDoMenu("Ver comprovante", Icons.Default.Image) { onFechar(); onVerFoto(ponto) }
+            ItemDoMenu("Ver comprovante", IconesApp.Imagem) { onFechar(); onVerFoto(ponto) }
         }
         if (ponto.temLocalizacao) {
-            ItemDoMenu("Ver localização", Icons.Default.LocationOn) { onFechar(); onVerLocalizacao(ponto) }
+            ItemDoMenu("Ver localização", IconesApp.Local) { onFechar(); onVerLocalizacao(ponto) }
         }
         if (ponto.temObservacao) {
-            ItemDoMenu("Ver observação", Icons.AutoMirrored.Filled.Comment) { onFechar(); onVerObservacao() }
+            ItemDoMenu("Ver observação", IconesApp.Observacao) { onFechar(); onVerObservacao() }
         }
     }
 }

@@ -4,11 +4,6 @@ package br.com.tlmacedo.meuponto.presentation.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.Coffee
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +23,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Estilo "Linha do tempo" (PR 5 do redesenho da Home): uma linha por batida e, entre elas, uma linha
@@ -153,7 +149,7 @@ private fun LigacaoDoIntervaloAberto(inicio: LocalDateTime, ultima: Boolean) {
     val cor = MaterialTheme.colorScheme.onSurfaceVariant
     val agora = agoraSegundoASegundo()
     LinhaDeLigacao(ultima = ultima) {
-        Icon(imageVector = Icons.Default.Timer, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
+        Icon(imageVector = IconesApp.HorasExtras, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         Text(
             text = textoIntervaloEmAndamento(Duration.between(inicio, agora)),
             style = MaterialTheme.typography.labelLarge,
@@ -171,7 +167,7 @@ internal fun agoraSegundoASegundo(): LocalDateTime {
 }
 
 internal fun iconeDaPausa(tipo: TipoPausa): ImageVector = when (tipo) {
-    TipoPausa.ALMOCO, TipoPausa.JANTAR -> Icons.Default.Restaurant
-    TipoPausa.CAFE, TipoPausa.LANCHE -> Icons.Default.Coffee
-    TipoPausa.SAIDA_RAPIDA, TipoPausa.SAIDA_COM_RETORNO -> Icons.AutoMirrored.Filled.DirectionsWalk
+    TipoPausa.ALMOCO, TipoPausa.JANTAR -> IconesApp.Refeicao
+    TipoPausa.CAFE, TipoPausa.LANCHE -> IconesApp.Cafe
+    TipoPausa.SAIDA_RAPIDA, TipoPausa.SAIDA_COM_RETORNO -> IconesApp.Caminhada
 }

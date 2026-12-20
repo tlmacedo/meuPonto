@@ -19,13 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccessTime
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Update
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -59,6 +52,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import timber.log.Timber
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private enum class TimePickerTipo {
     HORARIO,
@@ -228,7 +222,7 @@ private fun TimePickerDialogContent(
                         .padding(top = 12.dp, end = 12.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Close,
+                        imageVector = IconesApp.Fechar,
                         contentDescription = "Fechar",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -279,7 +273,7 @@ private fun TimePickerDialogContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         TimeSideButton(
-                            icon = Icons.Outlined.Remove,
+                            icon = IconesApp.Remover,
                             contentDescription = when (campoTempoFocado) {
                                 CampoTempoFocado.HORA -> if (unidadeAjuste == "s") "Diminuir minutos" else "Diminuir horas"
                                 CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") "Diminuir segundos" else "Diminuir minutos"
@@ -312,7 +306,7 @@ private fun TimePickerDialogContent(
                         )
 
                         TimeSideButton(
-                            icon = Icons.Outlined.Add,
+                            icon = IconesApp.Adicionar,
                             contentDescription = when (campoTempoFocado) {
                                 CampoTempoFocado.HORA -> if (unidadeAjuste == "s") "Aumentar minutos" else "Aumentar horas"
                                 CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") "Aumentar segundos" else "Aumentar minutos"
@@ -357,7 +351,7 @@ private fun TimePickerDialogContent(
                         QuickAdjustButton(
                             modifier = Modifier.weight(1f),
                             label = "-5 $unidadeAjuste",
-                            icon = Icons.Outlined.Schedule,
+                            icon = IconesApp.Ponto,
                             onClick = {
                                 horaTexto = ajustarMinutosRapido(
                                     valorAtual = horaTexto,
@@ -371,7 +365,7 @@ private fun TimePickerDialogContent(
                         QuickAdjustButton(
                             modifier = Modifier.weight(1f),
                             label = if (tipo == TimePickerTipo.HORARIO) "Agora" else "Zerar",
-                            icon = Icons.Outlined.Schedule,
+                            icon = IconesApp.Ponto,
                             onClick = {
                                 horaTexto = if (tipo == TimePickerTipo.HORARIO) {
                                     formatarHoraDigitada(LocalTime.now())
@@ -384,7 +378,7 @@ private fun TimePickerDialogContent(
                         QuickAdjustButton(
                             modifier = Modifier.weight(1f),
                             label = "+5 $unidadeAjuste",
-                            icon = Icons.Outlined.Update,
+                            icon = IconesApp.Reiniciar,
                             onClick = {
                                 horaTexto = ajustarMinutosRapido(
                                     valorAtual = horaTexto,
@@ -519,7 +513,7 @@ private fun TimeDialogIcon(
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            imageVector = Icons.Outlined.AccessTime,
+            imageVector = IconesApp.Ponto,
             contentDescription = if (clicavel) "Usar hora atual" else null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(26.dp)

@@ -8,14 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.GpsFixed
-import androidx.compose.material.icons.filled.GpsNotFixed
-import androidx.compose.material.icons.filled.GpsOff
-import androidx.compose.material.icons.filled.LocationOff
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Chip compacto para exibição de localização.
@@ -61,7 +54,7 @@ fun LocationChip(
         },
         leadingIcon = {
             Icon(
-                imageVector = if (temLocalizacao) Icons.Default.LocationOn else Icons.Default.LocationOff,
+                imageVector = if (temLocalizacao) IconesApp.Local else IconesApp.LocalDesligado,
                 contentDescription = null,
                 tint = if (temLocalizacao)
                     MaterialTheme.colorScheme.primary
@@ -76,7 +69,7 @@ fun LocationChip(
                     modifier = Modifier.size(18.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = IconesApp.Fechar,
                         contentDescription = "Limpar",
                         modifier = Modifier.size(14.dp)
                     )
@@ -121,7 +114,7 @@ fun LocationCard(
                     MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Icon(
-                    imageVector = if (temLocalizacao) Icons.Default.LocationOn else Icons.Default.LocationOff,
+                    imageVector = if (temLocalizacao) IconesApp.Local else IconesApp.LocalDesligado,
                     contentDescription = null,
                     tint = if (temLocalizacao)
                         MaterialTheme.colorScheme.onPrimaryContainer
@@ -159,9 +152,9 @@ fun LocationCard(
                         ) {
                             Icon(
                                 imageVector = when {
-                                    it <= 10f -> Icons.Default.GpsFixed
-                                    it <= 30f -> Icons.Default.GpsNotFixed
-                                    else -> Icons.Default.GpsOff
+                                    it <= 10f -> IconesApp.MinhaPosicao
+                                    it <= 30f -> IconesApp.MinhaPosicao
+                                    else -> IconesApp.LocalDesligado
                                 },
                                 contentDescription = null,
                                 tint = when {
@@ -192,7 +185,7 @@ fun LocationCard(
             if (temLocalizacao && onClear != null) {
                 IconButton(onClick = onClear) {
                     Icon(
-                        imageVector = Icons.Default.Clear,
+                        imageVector = IconesApp.Limpar,
                         contentDescription = "Limpar localização"
                     )
                 }

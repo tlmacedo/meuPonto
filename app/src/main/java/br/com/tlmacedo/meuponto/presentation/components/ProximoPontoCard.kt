@@ -21,9 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -42,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Card que exibe o próximo ponto a ser registrado e a hora atual, e funciona
@@ -70,7 +68,7 @@ fun ProximoPontoCard(
     val adaptive = LocalAdaptiveInfo.current
     val premium = LocalPremiumTokens.current
     val shape = RoundedCornerShape(MeuPontoTokens.Raio.Card)
-    val icone = if (isEntrada) Icons.AutoMirrored.Filled.Login else Icons.AutoMirrored.Filled.Logout
+    val icone = if (isEntrada) IconesApp.Entrada else IconesApp.Saida
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     val interactionSource = remember { MutableInteractionSource() }

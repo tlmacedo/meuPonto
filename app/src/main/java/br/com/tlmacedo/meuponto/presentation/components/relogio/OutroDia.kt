@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +25,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Textos do aviso de que o registro não é de hoje. */
 internal data class MarcadorOutroDia(val titulo: String, val detalhe: String, val dataCurta: String)
@@ -84,7 +83,7 @@ internal fun FaixaOutroDia(marcador: MarcadorOutroDia, modifier: Modifier = Modi
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(Icons.Default.Warning, contentDescription = null, tint = cor)
+            Icon(IconesApp.Alerta, contentDescription = null, tint = cor)
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(marcador.titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = cor)

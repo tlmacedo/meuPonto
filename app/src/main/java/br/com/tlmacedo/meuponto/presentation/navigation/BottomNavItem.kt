@@ -1,14 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/navigation/BottomNavItem.kt
 package br.com.tlmacedo.meuponto.presentation.navigation
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Sealed class que define os itens da barra de navegação inferior.
@@ -36,8 +30,8 @@ sealed class BottomNavItem(
     data object Home : BottomNavItem(
         route = MeuPontoDestinations.HOME_BASE,
         label = "Início",
-        selectedIcon = Icons.Filled.Home,
-        unselectedIcon = Icons.Outlined.Home
+        selectedIcon = IconesApp.Inicio,
+        unselectedIcon = IconesApp.Inicio
     )
 
     /**
@@ -46,8 +40,8 @@ sealed class BottomNavItem(
     data object History : BottomNavItem(
         route = MeuPontoDestinations.HISTORY_BASE,
         label = "Histórico",
-        selectedIcon = Icons.Filled.History,
-        unselectedIcon = Icons.Outlined.History
+        selectedIcon = IconesApp.Historico,
+        unselectedIcon = IconesApp.Historico
     )
 
     /**
@@ -56,8 +50,8 @@ sealed class BottomNavItem(
     data object Settings : BottomNavItem(
         route = MeuPontoDestinations.SETTINGS,
         label = "Configurações",
-        selectedIcon = Icons.Filled.Settings,
-        unselectedIcon = Icons.Outlined.Settings
+        selectedIcon = IconesApp.Ajustes,
+        unselectedIcon = IconesApp.Ajustes
     )
 
     companion object {

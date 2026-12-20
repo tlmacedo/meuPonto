@@ -4,8 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
@@ -22,6 +20,7 @@ import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -119,7 +118,7 @@ fun CampoData(
             singleLine = true,
             isError = isError,
             supportingText = supportingText?.let { { Text(it) } },
-            trailingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
+            trailingIcon = { Icon(IconesApp.Calendario, contentDescription = null) },
             modifier = Modifier.fillMaxWidth()
         )
         Box(

@@ -5,8 +5,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +27,7 @@ import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Composable
 fun CleanOutlinedTextField(
@@ -159,7 +158,7 @@ fun OutlinedDatePicker(
         label = { Text(label, maxLines = 1) },
         trailingIcon = {
             IconButton(onClick = { showPicker = true }, enabled = enabled) {
-                Icon(Icons.Default.CalendarMonth, contentDescription = "Selecionar data")
+                Icon(IconesApp.Calendario, contentDescription = "Selecionar data")
             }
         },
         modifier = modifier.clickable(enabled = enabled, role = Role.Button) { showPicker = true },

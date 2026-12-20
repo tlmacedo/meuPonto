@@ -8,13 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.UnfoldLess
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Ações do resumo: fixar, compartilhar e a seta de tamanho. */
 internal data class AcoesResumo(
@@ -75,7 +69,7 @@ private fun Icones(acoes: AcoesResumo) {
     Row(modifier = Modifier.offset(x = 12.dp)) {
         if (acoes.exibirAlfinete) IconButton(onClick = acoes.onFixar, modifier = Modifier.size(48.dp)) {
             Icon(
-                imageVector = if (acoes.fixado) Icons.Default.PushPin else Icons.Outlined.PushPin,
+                imageVector = if (acoes.fixado) IconesApp.Fixar else IconesApp.Fixar,
                 contentDescription = if (acoes.fixado) {
                     "Resumo fixado. Toque para soltar."
                 } else {
@@ -86,13 +80,13 @@ private fun Icones(acoes: AcoesResumo) {
             )
         }
         if (acoes.onCompartilhar != null) IconButton(onClick = acoes.onCompartilhar, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Default.Share, "Compartilhar o dia", Modifier.size(18.dp), cor)
+            Icon(IconesApp.Compartilhar, "Compartilhar o dia", Modifier.size(18.dp), cor)
         }
         // A descrição é a ação do próximo toque no ciclo Expandido → Compacto → Minimizado.
         val (seta, descricao) = when (acoes.estilo) {
-            EstiloResumoDia.EXPANDIDO -> Icons.Default.ExpandLess to "Recolher para compacto"
-            EstiloResumoDia.COMPACTO -> Icons.Default.UnfoldLess to "Minimizar"
-            EstiloResumoDia.MINIMIZADO -> Icons.Default.ExpandMore to "Expandir"
+            EstiloResumoDia.EXPANDIDO -> IconesApp.Recolher to "Recolher para compacto"
+            EstiloResumoDia.COMPACTO -> IconesApp.Recolher to "Minimizar"
+            EstiloResumoDia.MINIMIZADO -> IconesApp.Expandir to "Expandir"
         }
         IconButton(onClick = acoes.onAlternar, modifier = Modifier.size(48.dp)) {
             Icon(seta, descricao, Modifier.size(22.dp), cor)
