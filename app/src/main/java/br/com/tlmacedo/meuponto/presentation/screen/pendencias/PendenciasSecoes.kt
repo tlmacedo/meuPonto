@@ -23,9 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,27 +45,20 @@ private val RECUO_DIA_SEM_ICONE = 32.dp
 
 /**
  * Um só cartão neutro com uma seção recolhível por situação (Bloqueados, Pendentes, Em andamento, Informativos).
- * Seções vazias não aparecem. Bloqueados e Pendentes começam abertas; as demais, fechadas só com o contador.
- * [diasExpandidosInicial] existe para a captura de tela e para restaurar o estado.
+ * Seções vazias não aparecem. O estado de abertura vem de fora ([secoesAbertas], [diasAbertos]) para sobreviver
+ * à recarga (que troca o cartão por "carregando") e à rotação de tela.
  */
 @Composable
 internal fun PendenciasSecoesCard(
     secoes: List<Pair<SecaoPendencias, List<PendenciaDia>>>,
+    secoesAbertas: Set<SecaoPendencias>,
+    diasAbertos: Set<LocalDate>,
+    onAlternarSecao: (SecaoPendencias) -> Unit,
+    onAlternarDia: (LocalDate) -> Unit,
     onDiaClick: (LocalDate) -> Unit,
     onJustificar: (PendenciaDia) -> Unit,
-    modifier: Modifier = Modifier,
-    diasExpandidosInicial: Set<LocalDate> = emptySet()
+    modifier: Modifier = Modifier
 ) {
-    val secoesAbertas = remember {
-        mutableStateMapOf<SecaoPendencias, Boolean>().apply {
-            put(SecaoPendencias.BLOQUEADOS, true)
-            put(SecaoPendencias.PENDENTES, true)
-        }
-    }
-    val diasAbertos = remember {
-        mutableStateMapOf<LocalDate, Boolean>().apply { diasExpandidosInicial.forEach { put(it, true) } }
-    }
-
     CartaoNeutro(modifier = modifier) {
         Column(modifier = Modifier.weight(1f)) {
             secoes.forEachIndexed { indice, (secao, dias) ->
@@ -76,10 +66,10 @@ internal fun PendenciasSecoesCard(
                 SecaoBloco(
                     secao = secao,
                     dias = dias,
-                    aberta = secoesAbertas[secao] ?: false,
-                    onAlternar = { secoesAbertas[secao] = !(secoesAbertas[secao] ?: false) },
-                    diaAberto = { diasAbertos[it] ?: false },
-                    onAlternarDia = { diasAbertos[it] = !(diasAbertos[it] ?: false) },
+                    aberta = secao in secoesAbertas,
+                    onAlternar = { onAlternarSecao(secao) },
+                    diaAberto = { it in diasAbertos },
+                    onAlternarDia = onAlternarDia,
                     onDiaClick = onDiaClick,
                     onJustificar = onJustificar
                 )
@@ -87,6 +77,12 @@ internal fun PendenciasSecoesCard(
         }
     }
 }
+
+/** Seções abertas ao entrar na tela: só as que pedem ação (Bloqueados e Pendentes). */
+internal val SECOES_ABERTAS_INICIAIS: Set<String> = setOf(SecaoPendencias.BLOQUEADOS.name, SecaoPendencias.PENDENTES.name)
+
+/** Alterna [item] no conjunto salvo (nomes/datas em texto, para o `rememberSaveable` guardar sem Saver próprio). */
+internal fun Set<String>.alternar(item: String): Set<String> = if (item in this) this - item else this + item
 
 @Composable
 private fun SecaoBloco(

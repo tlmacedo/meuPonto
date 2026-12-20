@@ -21,6 +21,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -108,6 +111,9 @@ internal fun PendenciasContent(
     onEvent: (PendenciasEvent) -> Unit,
     diasExpandidosInicial: Set<LocalDate> = emptySet()
 ) {
+    // Estado de abertura fora do "carregando": justificar/trocar de mês recarrega a lista e não pode fechar tudo.
+    var secoesAbertas by rememberSaveable { mutableStateOf(SECOES_ABERTAS_INICIAIS) }
+    var diasAbertos by rememberSaveable { mutableStateOf(diasExpandidosInicial.map { it.toString() }.toSet()) }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
     val paddingTela = LocalAdaptiveInfo.current.screenHorizontalPadding
 
@@ -146,9 +152,12 @@ internal fun PendenciasContent(
                 else -> {
                     PendenciasSecoesCard(
                         secoes = uiState.secoes,
+                        secoesAbertas = secoesAbertas.mapNotNull { n -> SecaoPendencias.entries.firstOrNull { it.name == n } }.toSet(),
+                        diasAbertos = diasAbertos.map(LocalDate::parse).toSet(),
+                        onAlternarSecao = { secoesAbertas = secoesAbertas.alternar(it.name) },
+                        onAlternarDia = { diasAbertos = diasAbertos.alternar(it.toString()) },
                         onDiaClick = onNavigateToDia,
-                        onJustificar = { onEvent(PendenciasEvent.AbrirDialogoJustificativa(it)) },
-                        diasExpandidosInicial = diasExpandidosInicial
+                        onJustificar = { onEvent(PendenciasEvent.AbrirDialogoJustificativa(it)) }
                     )
                     PendenciasLoteAcoes(uiState.temDiaParaLote) { onEvent(PendenciasEvent.AbrirLote) }
                 }
