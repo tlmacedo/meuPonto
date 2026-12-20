@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -52,6 +55,34 @@ fun <T> SeletorNeutro(
     rotuloDaOpcao: (T) -> String,
     onSelecionar: (T) -> Unit,
     modifier: Modifier = Modifier,
+    valorAnterior: String? = null,
+) {
+    // Padrão de salvar (C-92): com alteração não salva, mostra "• antes <valor>" abaixo do seletor.
+    if (valorAnterior == null) {
+        SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier)
+        return
+    }
+    Column(modifier = modifier.fillMaxWidth().semantics { stateDescription = "alterado, antes $valorAnterior" }) {
+        SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, Modifier)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
+            PontoDeNaoSalvo()
+            Text(
+                text = "antes $valorAnterior",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> SeletorNeutroSemMarca(
+    opcoes: List<T>,
+    selecionada: T,
+    rotuloDaOpcao: (T) -> String,
+    onSelecionar: (T) -> Unit,
+    modifier: Modifier,
 ) {
     // Com fonte grande os rótulos lado a lado quebram no meio da palavra ("catego|ria"): empilha as opções.
     if (LocalDensity.current.fontScale > LIMITE_FONTE_LADO_A_LADO) {

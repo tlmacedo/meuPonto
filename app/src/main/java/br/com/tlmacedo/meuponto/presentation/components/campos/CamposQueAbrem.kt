@@ -53,6 +53,7 @@ fun CampoHora(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     horaSugerida: LocalTime = LocalTime.MIDNIGHT,
     tituloDoSeletor: String = rotulo,
     locale: Locale = localeDosCampos(),
@@ -64,6 +65,7 @@ fun CampoHora(
         ajuda = ajuda,
         erro = erro,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
         descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar hora", "Select time"),
         acessorio = { IconeDoCampo(IconesApp.Ponto) },
@@ -92,6 +94,7 @@ fun CampoDuracao(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     maxHoras: Int = 999,
 ) {
     var aberto by rememberSaveable { mutableStateOf(false) }
@@ -102,6 +105,7 @@ fun CampoDuracao(
         ajuda = ajuda,
         erro = erro,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
         descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar duração", "Select duration"),
         acessorio = { IconeDoCampo(IconesApp.BancoHoras) },
@@ -135,6 +139,7 @@ fun CampoDuracaoSegundos(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     maximoSegundos: Int = 3600,
 ) {
     var aberto by rememberSaveable { mutableStateOf(false) }
@@ -144,6 +149,7 @@ fun CampoDuracaoSegundos(
         ajuda = ajuda,
         erro = erro,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
         descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar duração", "Select duration"),
         acessorio = { IconeDoCampo(IconesApp.BancoHoras) },
@@ -180,6 +186,7 @@ fun CampoData(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     minimo: LocalDate? = null,
     maximo: LocalDate? = null,
     feriados: Set<LocalDate> = emptySet(),
@@ -193,6 +200,7 @@ fun CampoData(
         ajuda = ajuda,
         erro = erro,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
         descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar data", "Select date"),
         acessorio = { IconeDoCampo(IconesApp.Calendario) },
@@ -234,6 +242,7 @@ fun CampoPeriodo(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     minimo: LocalDate? = null,
     maximo: LocalDate? = null,
     feriados: Set<LocalDate> = emptySet(),
@@ -249,6 +258,7 @@ fun CampoPeriodo(
         ajuda = ajuda,
         erro = erro,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
         descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar período", "Select period"),
         acessorio = { IconeDoCampo(IconesApp.Calendario) },
@@ -293,6 +303,7 @@ fun <T> CampoSelecao(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
 ) {
     var aberto by rememberSaveable { mutableStateOf(false) }
     Box(modifier = modifier) {
@@ -304,6 +315,7 @@ fun <T> CampoSelecao(
             ajuda = ajuda,
             erro = erro,
             habilitado = habilitado,
+        valorAnterior = valorAnterior,
         )
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             opcoes.forEach { opcao ->
@@ -330,6 +342,7 @@ fun CampoSelecao(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
 ) {
     MolduraCampo(
         rotulo = rotulo,
@@ -337,6 +350,7 @@ fun CampoSelecao(
         ajuda = ajuda,
         erro = erro,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
         aoClicar = onClick,
         descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Abrir opções", "Open options"),
         acessorio = { IconeDoCampo(IconesApp.Expandir) },
