@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/lixeira/LixeiraScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.lixeira
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.activity.compose.BackHandler
@@ -25,19 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteForever
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -177,7 +165,7 @@ private fun LixeiraContent(
                         Box {
                             IconButton(onClick = { showMenuOrdenacao = true }) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Sort,
+                                    imageVector = IconesApp.Ordenar,
                                     contentDescription = "Ordenar"
                                 )
                             }
@@ -208,7 +196,7 @@ private fun LixeiraContent(
                         Box {
                             IconButton(onClick = { showMenuOpcoes = true }) {
                                 Icon(
-                                    imageVector = Icons.Default.MoreVert,
+                                    imageVector = IconesApp.MaisAcoes,
                                     contentDescription = "Mais opções"
                                 )
                             }
@@ -225,7 +213,7 @@ private fun LixeiraContent(
                                     },
                                     leadingIcon = {
                                         Icon(
-                                            imageVector = Icons.Default.DeleteSweep,
+                                            imageVector = IconesApp.LimparTudo,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.error
                                         )
@@ -336,7 +324,7 @@ private fun SelectionTopBar(
         navigationIcon = {
             IconButton(onClick = onFechar) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = IconesApp.Fechar,
                     contentDescription = "Fechar seleção"
                 )
             }
@@ -347,7 +335,7 @@ private fun SelectionTopBar(
                 onClick = if (todosSelecionados) onLimparSelecao else onSelecionarTodos
             ) {
                 Icon(
-                    imageVector = Icons.Default.SelectAll,
+                    imageVector = IconesApp.SelecionarTudo,
                     contentDescription = if (todosSelecionados) "Limpar seleção" else "Selecionar todos"
                 )
             }
@@ -358,7 +346,7 @@ private fun SelectionTopBar(
                 enabled = quantidadeSelecionados > 0
             ) {
                 Icon(
-                    imageVector = Icons.Default.Restore,
+                    imageVector = IconesApp.Restaurar,
                     contentDescription = "Restaurar selecionados",
                     tint = if (quantidadeSelecionados > 0)
                         MaterialTheme.colorScheme.primary
@@ -373,7 +361,7 @@ private fun SelectionTopBar(
                 enabled = quantidadeSelecionados > 0
             ) {
                 Icon(
-                    imageVector = Icons.Default.DeleteForever,
+                    imageVector = IconesApp.Lixeira,
                     contentDescription = "Excluir selecionados permanentemente",
                     tint = if (quantidadeSelecionados > 0)
                         MaterialTheme.colorScheme.error
@@ -478,9 +466,9 @@ private fun LixeiraItemCard(
             AnimatedVisibility(visible = modoSelecao) {
                 Icon(
                     imageVector = if (selecionado)
-                        Icons.Default.CheckCircle
+                        IconesApp.UsarItem
                     else
-                        Icons.Default.RadioButtonUnchecked,
+                        IconesApp.Circulo,
                     contentDescription = null,
                     tint = if (selecionado)
                         MaterialTheme.colorScheme.primary
@@ -495,7 +483,7 @@ private fun LixeiraItemCard(
             // Ícone de lixeira
             if (!modoSelecao) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = IconesApp.Lixeira,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier
@@ -551,7 +539,7 @@ private fun LixeiraItemCard(
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Restore,
+                            imageVector = IconesApp.Restaurar,
                             contentDescription = "Restaurar",
                             tint = MaterialTheme.colorScheme.primary
                         )
@@ -563,7 +551,7 @@ private fun LixeiraItemCard(
                         modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.DeleteForever,
+                            imageVector = IconesApp.Lixeira,
                             contentDescription = "Excluir permanentemente",
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -596,7 +584,7 @@ private fun DiasRestantesIndicator(
         modifier = Modifier.fillMaxWidth()
     ) {
         Icon(
-            imageVector = Icons.Default.Schedule,
+            imageVector = IconesApp.Ponto,
             contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = color
@@ -664,7 +652,7 @@ private fun EmptyState() {
             modifier = Modifier.padding(32.dp)
         ) {
             Icon(
-                imageVector = Icons.Default.DeleteSweep,
+                imageVector = IconesApp.LimparTudo,
                 contentDescription = null,
                 modifier = Modifier
                     .size(80.dp)
@@ -713,7 +701,7 @@ private fun AvisoExpiracaoCard(quantidade: Int) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Warning,
+                imageVector = IconesApp.Alerta,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error
             )
@@ -751,7 +739,7 @@ private fun InfoRetencaoCard() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                imageVector = Icons.Default.Schedule,
+                imageVector = IconesApp.Ponto,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
@@ -791,7 +779,7 @@ private fun ErrorBanner(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Default.Warning,
+                    imageVector = IconesApp.Alerta,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -807,7 +795,7 @@ private fun ErrorBanner(
 
                 IconButton(onClick = onDismiss) {
                     Icon(
-                        imageVector = Icons.Default.Close,
+                        imageVector = IconesApp.Fechar,
                         contentDescription = "Fechar",
                         tint = MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -831,7 +819,7 @@ private fun ConfirmacaoRestaurarDialog(
         onDismissRequest = onCancelar,
         icon = {
             Icon(
-                imageVector = Icons.Default.Restore,
+                imageVector = IconesApp.Restaurar,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -863,7 +851,7 @@ private fun ConfirmacaoExcluirDialog(
         onDismissRequest = onCancelar,
         icon = {
             Icon(
-                imageVector = Icons.Default.DeleteForever,
+                imageVector = IconesApp.Lixeira,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error
             )
@@ -910,7 +898,7 @@ private fun ConfirmacaoEsvaziarDialog(
         onDismissRequest = onCancelar,
         icon = {
             Icon(
-                imageVector = Icons.Default.DeleteSweep,
+                imageVector = IconesApp.LimparTudo,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.error
             )

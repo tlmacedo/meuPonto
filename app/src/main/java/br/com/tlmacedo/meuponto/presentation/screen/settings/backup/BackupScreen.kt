@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.pluralizar
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
@@ -33,21 +34,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Cloud
-import androidx.compose.material.icons.outlined.CloudDownload
-import androidx.compose.material.icons.outlined.DeleteSweep
-import androidx.compose.material.icons.outlined.FileOpen
-import androidx.compose.material.icons.outlined.FilePresent
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Restore
-import androidx.compose.material.icons.outlined.Storage
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -352,7 +338,7 @@ fun BackupScreen(
             onDismissRequest = { showConfirmLimpeza = false },
             icon = {
                 Icon(
-                    Icons.Outlined.DeleteSweep,
+                    IconesApp.LimparTudo,
                     null,
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -457,7 +443,7 @@ fun BackupScreen(
     if (uriBackupParaImportar != null) {
         ThemedAlertDialog(
             onDismissRequest = { uriBackupParaImportar = null },
-            icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(IconesApp.Restaurar, null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text("Importar Backup de Arquivo") },
             text = {
                 Text("Deseja importar este arquivo de backup?\n\nIsso substituirá banco, imagens, logos e preferências restauráveis do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
@@ -482,7 +468,7 @@ fun BackupScreen(
     if (backupLocalParaRestaurar != null) {
         ThemedAlertDialog(
             onDismissRequest = { backupLocalParaRestaurar = null },
-            icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
+            icon = { Icon(IconesApp.Restaurar, null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text("Restaurar Backup Local") },
             text = {
                 val data = LocalDateTime.ofInstant(
@@ -514,7 +500,7 @@ fun BackupScreen(
             onDismissRequest = { showConfirmExcluirTudo = false },
             icon = {
                 Icon(
-                    Icons.Outlined.DeleteSweep,
+                    IconesApp.LimparTudo,
                     null,
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -543,7 +529,7 @@ fun BackupScreen(
             onDismissRequest = { backupLocalParaExcluir = null },
             icon = {
                 Icon(
-                    Icons.Outlined.DeleteSweep,
+                    IconesApp.LimparTudo,
                     null,
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -680,7 +666,7 @@ fun BackupScreen(
                     } else {
                         "Conectado: ${provedoresConectados.joinToString()}"
                     },
-                    icon = Icons.Outlined.Cloud,
+                    icon = IconesApp.BackupNuvem,
                     expanded = showBackupNuvemExpandido,
                     onToggle = { showBackupNuvemExpandido = !showBackupNuvemExpandido },
                     modifier = Modifier.searchTargetHighlight(
@@ -725,7 +711,7 @@ fun BackupScreen(
                     summary = "${uiState.backupPeriodo.descricao} às %02d:%02d".format(
                         uiState.backupHora, uiState.backupMinuto
                     ),
-                    icon = Icons.Outlined.History,
+                    icon = IconesApp.Historico,
                     expanded = showAgendamentoExpandido,
                     onToggle = { showAgendamentoExpandido = !showAgendamentoExpandido },
                     modifier = Modifier.searchTargetHighlight(
@@ -809,7 +795,7 @@ fun BackupScreen(
                 CollapsibleBackupSectionCard(
                     title = "Exportar Pacote Completo",
                     summary = "ZIP completo com banco, comprovantes, logos e preferências",
-                    icon = Icons.Outlined.FilePresent,
+                    icon = IconesApp.Documento,
                     expanded = showExportarPacoteExpandido,
                     onToggle = { showExportarPacoteExpandido = !showExportarPacoteExpandido },
                     modifier = Modifier.searchTargetHighlight(
@@ -831,7 +817,7 @@ fun BackupScreen(
                 CollapsibleBackupSectionCard(
                     title = "Migração de Dados",
                     summary = "Importar pontos e ausências do Ponto Fácil",
-                    icon = Icons.Outlined.SwapHoriz,
+                    icon = IconesApp.TrocarEmprego,
                     expanded = showMigracaoExpandida,
                     onToggle = { showMigracaoExpandida = !showMigracaoExpandida },
                     modifier = Modifier.searchTargetHighlight(
@@ -860,7 +846,7 @@ fun BackupScreen(
                                     .height(50.dp),
                                 shape = RoundedCornerShape(28.dp)
                             ) {
-                                Icon(Icons.Outlined.FileOpen, null)
+                                Icon(IconesApp.ImportarArquivo, null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     "Importar do Ponto Fácil (.xlsx)",
@@ -877,7 +863,7 @@ fun BackupScreen(
                 CollapsibleBackupSectionCard(
                     title = "Manutenção",
                     summary = "Limpeza de registros antigos com backup recomendado",
-                    icon = Icons.Outlined.DeleteSweep,
+                    icon = IconesApp.LimparTudo,
                     expanded = showManutencaoExpandida,
                     onToggle = { showManutencaoExpandida = !showManutencaoExpandida },
                     modifier = Modifier.searchTargetHighlight(
@@ -893,7 +879,7 @@ fun BackupScreen(
                         Column(modifier = Modifier.padding(adaptive.cardPadding)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    Icons.Outlined.DeleteSweep,
+                                    IconesApp.LimparTudo,
                                     null,
                                     tint = MaterialTheme.colorScheme.error
                                 )
@@ -1020,7 +1006,7 @@ fun BackupScreen(
                                     .height(52.dp),
                                 shape = RoundedCornerShape(28.dp)
                             ) {
-                                Icon(Icons.Outlined.DeleteSweep, null)
+                                Icon(IconesApp.LimparTudo, null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     "Limpar Dados Agora",
@@ -1076,7 +1062,7 @@ private fun NuvemTabSection(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (showHeader) {
-            SectionHeader("Backup em Nuvem", Icons.Outlined.Cloud)
+            SectionHeader("Backup em Nuvem", IconesApp.BackupNuvem)
         }
         ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
             Column {
@@ -1338,7 +1324,7 @@ private fun AgendamentoBackupSection(
                 onClick = { showTimePicker = true },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Outlined.History, null)
+                Icon(IconesApp.Historico, null)
                 Spacer(Modifier.width(8.dp))
                 Text("Horário: %02d:%02d".format(backupHora, backupMinuto))
             }
@@ -1521,7 +1507,7 @@ private fun ArquivoLocalSection(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Info,
+                            imageVector = IconesApp.Informacao,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(20.dp)
@@ -1574,7 +1560,7 @@ private fun ArquivoLocalSection(
                     )
                     Spacer(Modifier.width(8.dp))
                 } else {
-                    Icon(Icons.Outlined.FilePresent, contentDescription = null)
+                    Icon(IconesApp.Documento, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
@@ -1598,7 +1584,7 @@ private fun ArquivoLocalSection(
                     )
                     Spacer(Modifier.width(8.dp))
                 } else {
-                    Icon(Icons.Outlined.FileOpen, contentDescription = null)
+                    Icon(IconesApp.ImportarArquivo, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
@@ -1657,7 +1643,7 @@ private fun BackupsLocaisResumoSection(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.History,
+                            imageVector = IconesApp.Historico,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
@@ -1705,7 +1691,7 @@ private fun BackupsLocaisResumoSection(
                         modifier = Modifier.size(36.dp)
                     ) {
                         Icon(
-                            Icons.Outlined.Info,
+                            IconesApp.Informacao,
                             contentDescription = "Ajuda sobre validação do backup",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp)
@@ -1746,7 +1732,7 @@ private fun BackupsLocaisResumoSection(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Storage,
+                                imageVector = IconesApp.Dados,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(21.dp)
@@ -1807,7 +1793,7 @@ private fun BackupsLocaisModal(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                Icons.Outlined.Storage,
+                IconesApp.Dados,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -1895,7 +1881,7 @@ private fun BackupLocalModalRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             ThemedIconTile(
-                icon = Icons.Outlined.Storage,
+                icon = IconesApp.Dados,
                 tint = MaterialTheme.colorScheme.primary,
                 size = 38.dp,
                 iconSize = 19.dp
@@ -1960,7 +1946,7 @@ private fun BackupLocalActionsRow(
             modifier = Modifier.size(36.dp)
         ) {
             Icon(
-                Icons.Outlined.Info,
+                IconesApp.Informacao,
                 contentDescription = "Verificar backup",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
@@ -1972,7 +1958,7 @@ private fun BackupLocalActionsRow(
             modifier = Modifier.size(36.dp)
         ) {
             Icon(
-                Icons.Outlined.Restore,
+                IconesApp.Restaurar,
                 contentDescription = "Restaurar backup",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
@@ -1984,7 +1970,7 @@ private fun BackupLocalActionsRow(
             modifier = Modifier.size(36.dp)
         ) {
             Icon(
-                Icons.Outlined.DeleteSweep,
+                IconesApp.LimparTudo,
                 contentDescription = "Excluir backup",
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(20.dp)
@@ -2194,7 +2180,7 @@ private fun BackupLocalDetalhesDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                Icons.Outlined.Storage,
+                IconesApp.Dados,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -2305,7 +2291,7 @@ private fun BackupLocalDetalhesDialog(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(20.dp)
                         ) {
-                            Icon(Icons.Outlined.Info, contentDescription = null)
+                            Icon(IconesApp.Informacao, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text("Validar")
                         }
@@ -2315,7 +2301,7 @@ private fun BackupLocalDetalhesDialog(
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(20.dp)
                         ) {
-                            Icon(Icons.Outlined.Restore, contentDescription = null)
+                            Icon(IconesApp.Restaurar, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text("Restaurar")
                         }
@@ -2329,7 +2315,7 @@ private fun BackupLocalDetalhesDialog(
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Icon(
-                            Icons.Outlined.DeleteSweep,
+                            IconesApp.LimparTudo,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -2500,7 +2486,7 @@ private fun BackupsValidacaoTooltipDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                Icons.Outlined.TaskAlt,
+                IconesApp.UsarItem,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -2515,22 +2501,22 @@ private fun BackupsValidacaoTooltipDialog(
                 )
 
                 BackupCheckItem(
-                    icon = Icons.Outlined.FilePresent,
+                    icon = IconesApp.Documento,
                     text = "1. Exporte o pacote e confirme que o arquivo foi criado como ZIP."
                 )
 
                 BackupCheckItem(
-                    icon = Icons.Outlined.Info,
+                    icon = IconesApp.Informacao,
                     text = "2. Use o ícone de informação para validar se o backup está íntegro."
                 )
 
                 BackupCheckItem(
-                    icon = Icons.Outlined.Restore,
+                    icon = IconesApp.Restaurar,
                     text = "3. Restaure somente após confirmar que os dados atuais podem ser substituídos."
                 )
 
                 BackupCheckItem(
-                    icon = Icons.Outlined.CheckCircle,
+                    icon = IconesApp.UsarItem,
                     text = "4. Em outro aparelho, reconecte serviços externos que exigirem novo login."
                 )
             }
@@ -2563,7 +2549,7 @@ private fun ValidacaoGuiadaBackupSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.TaskAlt,
+                    imageVector = IconesApp.UsarItem,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -2582,22 +2568,22 @@ private fun ValidacaoGuiadaBackupSection(
             )
 
             BackupCheckItem(
-                icon = Icons.Outlined.FilePresent,
+                icon = IconesApp.Documento,
                 text = "1. Exporte o pacote e confirme que o arquivo foi criado como ZIP."
             )
 
             BackupCheckItem(
-                icon = Icons.Outlined.CheckCircle,
+                icon = IconesApp.UsarItem,
                 text = "2. Verifique se o nome segue o padrão meuponto_back_yyyymmdd_hhmmss.zip."
             )
 
             BackupCheckItem(
-                icon = Icons.Outlined.CheckCircle,
+                icon = IconesApp.UsarItem,
                 text = "3. Importe o mesmo arquivo e valide pontos, imagens, logos, onboarding e notificações."
             )
 
             BackupCheckItem(
-                icon = Icons.Outlined.CheckCircle,
+                icon = IconesApp.UsarItem,
                 text = "4. Após importar em outro aparelho, reconecte apenas serviços externos que exigirem novo login."
             )
         }
@@ -2719,7 +2705,7 @@ private fun CloudProviderCard(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Icon(Icons.Outlined.AccountCircle, null)
+                    Icon(IconesApp.Pessoa, null)
                     Spacer(Modifier.width(8.dp))
                     Text(labelConectar)
                 }
@@ -2742,7 +2728,7 @@ private fun CloudProviderCard(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Outlined.AccountCircle,
+                        IconesApp.Pessoa,
                         null,
                         tint = MaterialTheme.colorScheme.primary
                     )
@@ -2830,7 +2816,7 @@ private fun CloudProviderCard(
                         Spacer(Modifier.width(8.dp))
                     }
                     Icon(
-                        Icons.Outlined.Refresh,
+                        IconesApp.Reiniciar,
                         null
                     ); Spacer(Modifier.width(8.dp)); Text("Fazer Backup Agora")
                 }
@@ -2849,7 +2835,7 @@ private fun HistoricoCloudSection(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(titulo, Icons.Outlined.History)
+        SectionHeader(titulo, IconesApp.Historico)
         ThemedOutlinedSurface(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -2879,7 +2865,7 @@ private fun HistoricoCloudSection(
                         supportingContent = { Text("Tamanho: ${backup.size.formatarTamanho()}") },
                         leadingContent = {
                             Icon(
-                                Icons.Outlined.CloudDownload,
+                                IconesApp.NuvemBaixar,
                                 null,
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
                             )
@@ -2888,14 +2874,14 @@ private fun HistoricoCloudSection(
                             Row {
                                 IconButton(onClick = { onRestaurar(backup) }) {
                                     Icon(
-                                        Icons.Outlined.Restore,
+                                        IconesApp.Restaurar,
                                         "Restaurar",
                                         tint = MaterialTheme.colorScheme.primary
                                     )
                                 }
                                 IconButton(onClick = { onExcluir(backup) }) {
                                     Icon(
-                                        Icons.Outlined.DeleteSweep,
+                                        IconesApp.LimparTudo,
                                         "Excluir",
                                         tint = MaterialTheme.colorScheme.error
                                     )
@@ -2926,7 +2912,7 @@ private fun ConfirmRestaurarDialog(
     if (backup == null) return
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Outlined.Restore, null, tint = MaterialTheme.colorScheme.primary) },
+        icon = { Icon(IconesApp.Restaurar, null, tint = MaterialTheme.colorScheme.primary) },
         title = { Text("Restaurar backup — $provedor") },
         text = {
             val data = LocalDateTime.ofInstant(
@@ -2951,7 +2937,7 @@ private fun ConfirmExcluirCloudDialog(
     if (backup == null) return
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
+        icon = { Icon(IconesApp.LimparTudo, null, tint = MaterialTheme.colorScheme.error) },
         title = { Text("Excluir backup — $provedor") },
         text = {
             val data = LocalDateTime.ofInstant(
@@ -2979,7 +2965,7 @@ private fun ConfirmExcluirTudoDialog(
 ) {
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        icon = { Icon(Icons.Outlined.DeleteSweep, null, tint = MaterialTheme.colorScheme.error) },
+        icon = { Icon(IconesApp.LimparTudo, null, tint = MaterialTheme.colorScheme.error) },
         title = { Text("Excluir todos os backups — $provedor") },
         text = { Text("Você vai excluir permanentemente todos os backups armazenados em $provedor.") },
         confirmButton = {
@@ -3037,7 +3023,7 @@ private fun EscolherPastaBackupsCard(
             )
             OutlinedButton(onClick = onEscolherPasta) {
                 Icon(
-                    imageVector = Icons.Outlined.FileOpen,
+                    imageVector = IconesApp.ImportarArquivo,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -3080,7 +3066,7 @@ private fun EstatisticasCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Storage,
+                            imageVector = IconesApp.Dados,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
@@ -3137,19 +3123,19 @@ private fun EstatisticasCard(
                         EstatisticaItem(
                             totalEmpregos.toString(),
                             "Empregos",
-                            Icons.Outlined.FilePresent,
+                            IconesApp.Documento,
                             Modifier.weight(1f)
                         )
                         EstatisticaItem(
                             totalPontos.toString(),
                             "Registros",
-                            Icons.Outlined.History,
+                            IconesApp.Historico,
                             Modifier.weight(1f)
                         )
                         EstatisticaItem(
                             totalFeriados.toString(),
                             "Feriados",
-                            Icons.Outlined.TaskAlt,
+                            IconesApp.UsarItem,
                             Modifier.weight(1f)
                         )
                     }
@@ -3161,19 +3147,19 @@ private fun EstatisticasCard(
                         EstatisticaItem(
                             tamanhoBanco,
                             "Banco DB",
-                            Icons.Outlined.Storage,
+                            IconesApp.Dados,
                             Modifier.weight(1f)
                         )
                         EstatisticaItem(
                             tamanhoImagens,
                             "Imagens",
-                            Icons.Outlined.FileOpen,
+                            IconesApp.ImportarArquivo,
                             Modifier.weight(1f)
                         )
                         EstatisticaItem(
                             tamanhoEstimado,
                             "Total",
-                            Icons.Outlined.CheckCircle,
+                            IconesApp.UsarItem,
                             Modifier.weight(1f)
                         )
                     }

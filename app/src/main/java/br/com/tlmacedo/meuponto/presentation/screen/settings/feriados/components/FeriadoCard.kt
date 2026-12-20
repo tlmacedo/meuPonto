@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/components/FeriadoCard.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,10 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -147,7 +144,7 @@ fun FeriadoCard(
             Box {
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
-                        imageVector = Icons.Default.MoreVert,
+                        imageVector = IconesApp.MaisAcoes,
                         contentDescription = "Mais opções"
                     )
                 }
@@ -163,7 +160,7 @@ fun FeriadoCard(
                             onEditar()
                         },
                         leadingIcon = {
-                            Icon(Icons.Default.Edit, contentDescription = null)
+                            Icon(IconesApp.Editar, contentDescription = null)
                         }
                     )
                     DropdownMenuItem(
@@ -196,7 +193,7 @@ fun FeriadoCard(
                             },
                             leadingIcon = {
                                 Icon(
-                                    Icons.Default.Delete,
+                                    IconesApp.Lixeira,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.error
                                 )
