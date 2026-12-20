@@ -104,9 +104,8 @@ class EditarFeriadoViewModel @Inject constructor(
                             municipio = feriado.municipio,
                             empregoSelecionado = emprego,
                             observacao = feriado.observacao ?: "",
-                            ativo = feriado.ativo,
-                            hasChanges = false
-                        )
+                            ativo = feriado.ativo
+                        ).let { carregado -> carregado.copy(salvo = carregado.comoSalvo()) }
                     }
                 } ?: run {
                     _uiState.update {
@@ -131,8 +130,7 @@ class EditarFeriadoViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 nome = nome,
-                nomeError = if (nome.isBlank()) "Nome é obrigatório" else null,
-                hasChanges = true
+                nomeError = if (nome.isBlank()) "Nome é obrigatório" else null
             )
         }
     }
@@ -156,8 +154,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 municipio = if (tipo == TipoFeriado.MUNICIPAL) it.municipio else null,
                 dataError = null,
                 ufError = null,
-                municipioError = null,
-                hasChanges = true
+                municipioError = null
             )
         }
     }
@@ -175,8 +172,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 recorrencia = recorrenciaAjustada,
                 diaMes = if (recorrenciaAjustada == RecorrenciaFeriado.ANUAL) it.diaMes else null,
                 dataEspecifica = if (recorrenciaAjustada == RecorrenciaFeriado.UNICO) it.dataEspecifica else null,
-                dataError = null,
-                hasChanges = true
+                dataError = null
             )
         }
     }
@@ -186,17 +182,17 @@ class EditarFeriadoViewModel @Inject constructor(
             it.copy(
                 abrangencia = abrangencia,
                 empregoSelecionado = if (abrangencia == AbrangenciaFeriado.EMPREGO_ESPECIFICO) it.empregoSelecionado else null,
-                empregoError = null, hasChanges = true
+                empregoError = null
             )
         }
     }
 
     fun onDiaMesChange(diaMes: MonthDay) {
-        _uiState.update { it.copy(diaMes = diaMes, dataError = null, hasChanges = true) }
+        _uiState.update { it.copy(diaMes = diaMes, dataError = null) }
     }
 
     fun onDataEspecificaChange(data: LocalDate) {
-        _uiState.update { it.copy(dataEspecifica = data, dataError = null, hasChanges = true) }
+        _uiState.update { it.copy(dataEspecifica = data, dataError = null) }
     }
 
     fun onUfChange(uf: String) {
@@ -204,8 +200,7 @@ class EditarFeriadoViewModel @Inject constructor(
             it.copy(
                 uf = uf,
                 ufError = null,
-                municipio = if (uf != it.uf) null else it.municipio,
-                hasChanges = true
+                municipio = if (uf != it.uf) null else it.municipio
             )
         }
     }
@@ -214,8 +209,7 @@ class EditarFeriadoViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 municipio = municipio,
-                municipioError = if (municipio.isBlank()) "Município é obrigatório" else null,
-                hasChanges = true
+                municipioError = if (municipio.isBlank()) "Município é obrigatório" else null
             )
         }
     }
@@ -225,26 +219,17 @@ class EditarFeriadoViewModel @Inject constructor(
             it.copy(
                 empregoSelecionado = emprego,
                 empregoError = null,
-                showEmpregoSelector = false,
-                hasChanges = true
+                showEmpregoSelector = false
             )
         }
     }
 
     fun onObservacaoChange(observacao: String) {
-        _uiState.update { it.copy(observacao = observacao, hasChanges = true) }
+        _uiState.update { it.copy(observacao = observacao) }
     }
 
     fun onAtivoChange(ativo: Boolean) {
-        _uiState.update { it.copy(ativo = ativo, hasChanges = true) }
-    }
-
-    fun showDatePicker() {
-        _uiState.update { it.copy(showDatePicker = true) }
-    }
-
-    fun hideDatePicker() {
-        _uiState.update { it.copy(showDatePicker = false) }
+        _uiState.update { it.copy(ativo = ativo) }
     }
 
     fun showEmpregoSelector() {
@@ -271,16 +256,21 @@ class EditarFeriadoViewModel @Inject constructor(
         _uiState.update { it.copy(showDeleteConfirmation = false) }
     }
 
-    fun showDiscardConfirmation() {
-        _uiState.update { it.copy(showDiscardConfirmation = true) }
+    /** Descartar: volta ao evento salvo; a contagem zera e a barra de salvar some. */
+    fun descartar() {
+        _uiState.update { it.descartado() }
     }
 
-    fun hideDiscardConfirmation() {
-        _uiState.update { it.copy(showDiscardConfirmation = false) }
-    }
+    /** Grava e sai da tela (aviso de saída: "Salvar e sair"); só sai se gravar. */
+    fun salvarESair() = salvar(sair = true)
 
-    fun salvar() {
+    /**
+     * Grava o evento. Criação sai da tela ao gravar. Edição fica na tela e passa a tratar o gravado como o novo "salvo"
+     * (a barra some); com [sair] volta só se gravar.
+     */
+    fun salvar(sair: Boolean = false) {
         val state = _uiState.value
+        if (state.isSaving) return
 
         if (state.tipo == TipoFeriado.PONTE && state.recorrencia == RecorrenciaFeriado.ANUAL) {
             _uiState.update {
@@ -323,7 +313,9 @@ class EditarFeriadoViewModel @Inject constructor(
                     it.copy(
                         isSaving = false,
                         successMessage = if (state.isEditing) "Feriado atualizado" else "Feriado criado",
-                        shouldNavigateBack = true
+                        shouldNavigateBack = !state.isEditing || sair,
+                        // Edição que fica na tela: o que acabou de ser gravado vira o "salvo".
+                        salvo = if (state.isEditing) state.comoSalvo() else null
                     )
                 }
             } catch (e: Exception) {

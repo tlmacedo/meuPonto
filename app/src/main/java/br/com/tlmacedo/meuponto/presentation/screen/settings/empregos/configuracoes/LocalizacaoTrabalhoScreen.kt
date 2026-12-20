@@ -5,29 +5,24 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Adjust
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocationOff
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,8 +38,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
@@ -76,6 +74,8 @@ fun LocalizacaoTrabalhoScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val snackbarHostState = remember { SnackbarHostState() }
+
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
@@ -85,6 +85,8 @@ fun LocalizacaoTrabalhoScreen(
 
                 LocalizacaoTrabalhoEvent.Voltar -> onNavigateBack()
 
+                is LocalizacaoTrabalhoEvent.Salvo -> snackbarHostState.showSnackbar(evento.mensagem)
+                is LocalizacaoTrabalhoEvent.MostrarErro -> snackbarHostState.showSnackbar(evento.mensagem)
                 is LocalizacaoTrabalhoEvent.LocalizacaoAtualObtida -> Unit
             }
         }
@@ -92,17 +94,15 @@ fun LocalizacaoTrabalhoScreen(
 
     val topBarState = rememberEmpregoTopBarState()
 
-    var mostrarDialogoSalvarAntesDeSair by remember { mutableStateOf(false) }
+    // Sair com alterações não salvas (padrão de salvar, C-92): o voltar do topo e o do sistema passam pelo mesmo aviso.
+    val totalAlteracoes = uiState.totalAlteracoes
+    var pedindoSaida by remember { mutableStateOf(false) }
 
     fun solicitarVoltar() {
-        if (uiState.houveMudanca) {
-            mostrarDialogoSalvarAntesDeSair = true
-        } else {
-            viewModel.onAction(LocalizacaoTrabalhoAction.Voltar)
-        }
+        if (totalAlteracoes > 0) pedindoSaida = true else viewModel.onAction(LocalizacaoTrabalhoAction.Voltar)
     }
 
-    BackHandler(onBack = ::solicitarVoltar)
+    BackHandler(enabled = totalAlteracoes > 0) { pedindoSaida = true }
 
     ThemedScaffold(
         topBar = {
@@ -111,30 +111,19 @@ fun LocalizacaoTrabalhoScreen(
                 subtitle = topBarState.subtitle,
                 logo = topBarState.logo,
                 showBackButton = true,
-                onBackClick = ::solicitarVoltar,
-                actions = {
-                    Button(
-                        onClick = { viewModel.onAction(LocalizacaoTrabalhoAction.Confirmar) },
-                        enabled = uiState.houveMudanca,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                                alpha = 0.5f
-                            )
-                        ),
-                        contentPadding = PaddingValues(0.dp),
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .size(40.dp)
-                    ) {
-                        Icon(Icons.Default.Check, contentDescription = "Confirmar")
-                    }
-                }
+                onBackClick = ::solicitarVoltar
             )
         },
+        bottomBar = {
+            BarraSalvar(
+                quantidade = totalAlteracoes,
+                salvando = uiState.isSaving,
+                podeSalvar = uiState.podeSalvar,
+                onDescartar = { viewModel.onAction(LocalizacaoTrabalhoAction.Descartar) },
+                onSalvar = { viewModel.onAction(LocalizacaoTrabalhoAction.Salvar) },
+            )
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
     ) { paddingValues ->
         if (uiState.isLoading) {
@@ -151,32 +140,20 @@ fun LocalizacaoTrabalhoScreen(
         }
     }
 
-    if (mostrarDialogoSalvarAntesDeSair) {
-        ThemedAlertDialog(
-            onDismissRequest = { mostrarDialogoSalvarAntesDeSair = false },
-            title = { Text("Salvar alterações?") },
-            text = { Text("Você alterou o local de trabalho ou o raio do geofencing. Deseja salvar antes de sair?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        mostrarDialogoSalvarAntesDeSair = false
-                        viewModel.onAction(LocalizacaoTrabalhoAction.Confirmar)
-                    }
-                ) { Text("Salvar") }
+    if (pedindoSaida) {
+        DialogoSairSemSalvar(
+            quantidade = totalAlteracoes,
+            podeSalvar = uiState.podeSalvar,
+            onSalvarESair = {
+                pedindoSaida = false
+                viewModel.onAction(LocalizacaoTrabalhoAction.SalvarESair)
             },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { mostrarDialogoSalvarAntesDeSair = false }) {
-                        Text("Cancelar")
-                    }
-                    TextButton(
-                        onClick = {
-                            mostrarDialogoSalvarAntesDeSair = false
-                            viewModel.onAction(LocalizacaoTrabalhoAction.Voltar)
-                        }
-                    ) { Text("Não salvar") }
-                }
-            }
+            onContinuar = { pedindoSaida = false },
+            onDescartar = {
+                pedindoSaida = false
+                viewModel.onAction(LocalizacaoTrabalhoAction.Descartar)
+                viewModel.onAction(LocalizacaoTrabalhoAction.Voltar)
+            },
         )
     }
 }
@@ -384,14 +361,13 @@ private fun RaioGeofencingBottomSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Button(
+            BotaoSecundario(
+                texto = "Concluído",
                 onClick = onDismissRequest,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 20.dp, bottom = 12.dp)
-            ) {
-                Text("Concluído")
-            }
+            )
         }
     }
 }
@@ -430,9 +406,7 @@ private fun PermissaoLocalizacaoBanner(
                     color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
                 )
             }
-            TextButton(onClick = onSolicitarPermissao) {
-                Text("Permitir localização")
-            }
+            BotaoTexto(texto = "Permitir localização", onClick = onSolicitarPermissao)
         }
     }
 }

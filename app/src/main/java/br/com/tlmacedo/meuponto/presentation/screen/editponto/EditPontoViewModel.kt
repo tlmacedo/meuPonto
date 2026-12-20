@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -68,7 +69,10 @@ class EditPontoViewModel @Inject constructor(
             EditPontoAction.FecharTimePicker -> _uiState.update { it.copy(mostrarTimePicker = false) }
             EditPontoAction.AbrirVisualizadorFoto -> { /* implementar visualizador */ }
             EditPontoAction.RemoverFoto -> removerFoto()
-            EditPontoAction.Salvar -> salvar()
+            EditPontoAction.Salvar -> salvar(sair = false)
+            EditPontoAction.SalvarESair -> salvar(sair = true)
+            EditPontoAction.Descartar -> descartar()
+            EditPontoAction.LimparMensagem -> _uiState.update { it.copy(mensagem = null) }
             is EditPontoAction.Excluir -> excluir(action.motivo)
             EditPontoAction.LimparErro -> limparErro()
             is EditPontoAction.ProcessarOcr -> processarOcr(action.uri)
@@ -78,9 +82,10 @@ class EditPontoViewModel @Inject constructor(
         }
     }
 
-    private fun carregarDados() {
+    /** [mostrarCarregando] falso relê o ponto sem trocar o formulário por um spinner (salvar e descartar). */
+    private fun carregarDados(mostrarCarregando: Boolean = true) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            if (mostrarCarregando) _uiState.update { it.copy(isLoading = true) }
             try {
                 val ponto = pontoRepository.buscarPorId(pontoId)
                 if (ponto == null) {
@@ -113,7 +118,9 @@ class EditPontoViewModel @Inject constructor(
                         observacao = ponto.observacao ?: "",
                         nsr = ponto.nsr ?: "",
                         fotoRelativePath = ponto.fotoComprovantePath,
-                        fotoRemovida = false
+                        fotoRemovida = false,
+                        ocrCamposDestacados = emptySet(),
+                        ocrDivergenciaMinutos = null
                     )
                 }
             } catch (e: Exception) {
@@ -161,16 +168,35 @@ class EditPontoViewModel @Inject constructor(
         _uiState.update { it.copy(fotoRelativePath = relativePath, fotoRemovida = false) }
     }
 
+    /**
+     * Só MARCA a foto para remoção. O arquivo físico é apagado ao salvar: apagar aqui tornaria o "Descartar"
+     * incapaz de devolver a foto (padrão de salvar, C-92).
+     */
     private fun removerFoto() {
-        val relativePath = _uiState.value.fotoRelativePath ?: return
+        if (_uiState.value.fotoRelativePath == null) return
         _uiState.update { it.copy(fotoRelativePath = null, fotoRemovida = true) }
-        viewModelScope.launch {
-            try {
-                val deleted = imageStorage.delete(relativePath)
-                if (!deleted) Timber.w("Arquivo físico não removido")
-            } catch (e: Exception) {
-                Timber.e(e, "Erro ao remover foto")
-            }
+    }
+
+    /** Descartar: relê o ponto gravado (campos, emprego, marcadores) e some com os destaques do OCR. */
+    private fun descartar() {
+        // Foto nova tirada nesta edição e nunca gravada: o arquivo vira órfão ao descartar. O original fica.
+        val state = _uiState.value
+        val fotoNova = state.fotoRelativePath
+        if (!fotoNova.isNullOrBlank() && fotoNova != state.ponto?.fotoComprovantePath) {
+            viewModelScope.launch { apagarArquivoDeFoto(fotoNova) }
+        }
+        carregarDados(mostrarCarregando = false)
+    }
+
+    /** Apaga um arquivo de foto que não é mais referenciado (já depois de gravar, ou ao descartar). Falha só vira log. */
+    private suspend fun apagarArquivoDeFoto(relativePath: String?) {
+        if (relativePath.isNullOrBlank()) return
+        try {
+            if (!imageStorage.delete(relativePath)) Timber.w("Arquivo físico não removido: $relativePath")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Erro ao remover foto: $relativePath")
         }
     }
 
@@ -245,9 +271,13 @@ class EditPontoViewModel @Inject constructor(
     // SALVAR / EXCLUIR
     // ========================================================================
 
-    private fun salvar() {
+    /**
+     * Grava o ponto. Fica na tela e relê o banco (o gravado vira o novo "salvo"); com [sair] volta só se gravar.
+     */
+    private fun salvar(sair: Boolean) {
         val state = _uiState.value
         val pontoOriginal = state.ponto ?: return
+        if (state.isSalvando) return
 
         if (state.empregoSelecionado == null) {
             _uiState.update { it.copy(erro = "Selecione um emprego") }
@@ -255,7 +285,7 @@ class EditPontoViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isSalvando = true) }
             try {
                 val pontoAtualizado = pontoOriginal.copy(
                     empregoId = state.empregoSelecionado.id,
@@ -279,7 +309,7 @@ class EditPontoViewModel @Inject constructor(
                         val existente = conflito.ponto.dataHora
                         _uiState.update {
                             it.copy(
-                                isLoading = false,
+                                isSalvando = false,
                                 erro = "Já existe ${conflito.descricao} às ${existente.format(DateFormatters.HORA)} " +
                                         "em ${existente.format(DateFormatters.DATA)}. São necessários pelo " +
                                         "menos 5 minutos entre dois pontos."
@@ -292,10 +322,20 @@ class EditPontoViewModel @Inject constructor(
                 pontoRepository.atualizar(pontoAtualizado)
 
                 Timber.i("Ponto $pontoId atualizado com sucesso")
-                _uiState.update { it.copy(isLoading = false, isSalvo = true) }
+                // Cobre remover e substituir: a foto antiga só sai do disco depois de o ponto gravado sem ela.
+                val fotoAntiga = pontoOriginal.fotoComprovantePath
+                if (!fotoAntiga.isNullOrBlank() && fotoAntiga != pontoAtualizado.fotoComprovantePath) {
+                    apagarArquivoDeFoto(fotoAntiga)
+                }
+                if (sair) {
+                    _uiState.update { it.copy(isSalvando = false, isSalvo = true) }
+                } else {
+                    _uiState.update { it.copy(isSalvando = false, mensagem = "Ponto atualizado") }
+                    carregarDados(mostrarCarregando = false)
+                }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar ponto")
-                _uiState.update { it.copy(isLoading = false, erro = "Erro ao salvar: ${e.message}") }
+                _uiState.update { it.copy(isSalvando = false, erro = "Erro ao salvar: ${e.message}") }
             }
         }
     }

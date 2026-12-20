@@ -23,11 +23,9 @@ data class EditarFeriadoUiState(
     val empregoSelecionado: Emprego? = null,
     val observacao: String = "",
     val ativo: Boolean = true,
-    val showDatePicker: Boolean = false,
     val showEmpregoSelector: Boolean = false,
     val showUfSelector: Boolean = false,
     val showDeleteConfirmation: Boolean = false,
-    val showDiscardConfirmation: Boolean = false,
     val nomeError: String? = null,
     val dataError: String? = null,
     val ufError: String? = null,
@@ -37,9 +35,10 @@ data class EditarFeriadoUiState(
     val successMessage: String? = null,
     val shouldNavigateBack: Boolean = false,
     val empregosDisponiveis: List<Emprego> = emptyList(),
-    val hasChanges: Boolean = false,
     val empregoApelido: String = "",
-    val empregoLogo: String? = null
+    val empregoLogo: String? = null,
+    /** Evento como foi carregado/gravado (só na edição); a contagem de alterações compara contra ele. */
+    val salvo: FeriadoSalvo? = null
 ) {
     val isEditing: Boolean get() = feriadoId != null
 

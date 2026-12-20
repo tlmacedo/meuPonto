@@ -4,19 +4,30 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
-import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 
+/**
+ * ViewModel das Opções de registro do emprego, no padrão de salvar (C-92): estado com o valor atual e o salvo,
+ * contagem de alterações, descartar e um salvar só (na barra), que fica na tela e rebaseia; "Salvar e sair" (do
+ * aviso ao sair) só sai se gravar.
+ *
+ * Esta tela e "Local de trabalho" gravam na MESMA linha de configuração. Por isso a linha é observada (o local
+ * aparece no resumo e mudanças externas entram sem apagar edições pendentes) e, ao salvar, relida do banco: só os
+ * campos editáveis aqui são copiados sobre ela, nunca latitude, longitude nem raio.
+ */
 @HiltViewModel
 class OpcoesRegistroViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -33,236 +44,169 @@ class OpcoesRegistroViewModel @Inject constructor(
     private val _eventos = MutableSharedFlow<OpcoesRegistroEvent>()
     val eventos = _eventos.asSharedFlow()
 
-    private var configuracaoOriginal: ConfiguracaoEmprego? = null
-
     init {
         carregarConfiguracao()
+        observarConfiguracao()
     }
 
     fun onAction(action: OpcoesRegistroAction) {
         when (action) {
-            is OpcoesRegistroAction.AlterarHabilitarNsr -> _uiState.update {
+            is OpcoesRegistroAction.AlterarHabilitarNsr -> editar {
+                // Desligar o NSR também desliga "obrigatório" (regra que a tela já tinha).
                 it.copy(
                     habilitarNsr = action.habilitar,
                     nsrObrigatorio = if (!action.habilitar) false else it.nsrObrigatorio
                 )
             }
-
-            is OpcoesRegistroAction.AlterarTipoNsr -> _uiState.update { it.copy(tipoNsr = action.tipo) }
-            is OpcoesRegistroAction.AlterarNsrObrigatorio -> _uiState.update {
-                if (it.habilitarNsr) {
-                    it.copy(nsrObrigatorio = action.obrigatorio)
-                } else {
-                    it
-                }
+            is OpcoesRegistroAction.AlterarTipoNsr -> editar { it.copy(tipoNsr = action.tipo) }
+            is OpcoesRegistroAction.AlterarNsrObrigatorio -> editar {
+                if (it.habilitarNsr) it.copy(nsrObrigatorio = action.obrigatorio) else it
             }
-            is OpcoesRegistroAction.AlterarHabilitarLocalizacao -> _uiState.update {
+            is OpcoesRegistroAction.AlterarHabilitarLocalizacao -> editar {
                 it.copy(
                     habilitarLocalizacao = action.habilitar,
                     localizacaoObrigatoria = if (!action.habilitar) false else it.localizacaoObrigatoria
                 )
             }
-
-            is OpcoesRegistroAction.AlterarLocalizacaoObrigatoria -> _uiState.update {
-                if (it.habilitarLocalizacao) {
-                    it.copy(localizacaoObrigatoria = action.obrigatoria)
-                } else {
-                    it
-                }
+            is OpcoesRegistroAction.AlterarLocalizacaoObrigatoria -> editar {
+                if (it.habilitarLocalizacao) it.copy(localizacaoObrigatoria = action.obrigatoria) else it
             }
-
-            is OpcoesRegistroAction.AlterarLocalizacaoAutomatica -> _uiState.update {
-                it.copy(
-                    localizacaoAutomatica = action.automatica
-                )
-            }
-
-            is OpcoesRegistroAction.AlterarExibirLocalizacaoDetalhes -> _uiState.update {
-                it.copy(
-                    exibirLocalizacaoDetalhes = action.exibir
-                )
-            }
-
-            is OpcoesRegistroAction.AlterarFotoHabilitada -> _uiState.update {
-                it.copy(
-                    fotoHabilitada = action.habilitada
-                )
-            }
-
-            is OpcoesRegistroAction.AlterarFotoObrigatoria -> _uiState.update {
-                it.copy(
-                    fotoObrigatoria = action.obrigatoria
-                )
-            }
-
-            is OpcoesRegistroAction.AlterarFotoValidarComprovante -> _uiState.update {
-                it.copy(
-                    fotoValidarComprovante = action.validar
-                )
-            }
-
-            is OpcoesRegistroAction.AlterarComentarioHabilitado -> _uiState.update {
+            is OpcoesRegistroAction.AlterarLocalizacaoAutomatica -> editar { it.copy(localizacaoAutomatica = action.automatica) }
+            is OpcoesRegistroAction.AlterarExibirLocalizacaoDetalhes -> editar { it.copy(exibirLocalizacaoDetalhes = action.exibir) }
+            is OpcoesRegistroAction.AlterarFotoHabilitada -> editar { it.copy(fotoHabilitada = action.habilitada) }
+            is OpcoesRegistroAction.AlterarFotoObrigatoria -> editar { it.copy(fotoObrigatoria = action.obrigatoria) }
+            is OpcoesRegistroAction.AlterarFotoValidarComprovante -> editar { it.copy(fotoValidarComprovante = action.validar) }
+            is OpcoesRegistroAction.AlterarComentarioHabilitado -> editar {
                 it.copy(
                     comentarioHabilitado = action.habilitado,
                     comentarioObrigatorioHoraExtra = if (!action.habilitado) false else it.comentarioObrigatorioHoraExtra
                 )
             }
-
-            is OpcoesRegistroAction.AlterarComentarioObrigatorioHoraExtra -> {
-                if (_uiState.value.comentarioHabilitado) {
-                    _uiState.update { it.copy(comentarioObrigatorioHoraExtra = action.obrigatorio) }
-                }
+            is OpcoesRegistroAction.AlterarComentarioObrigatorioHoraExtra -> editar {
+                if (it.comentarioHabilitado) it.copy(comentarioObrigatorioHoraExtra = action.obrigatorio) else it
             }
+            // A tolerância vem de um campo numérico livre: fica entre 0 e 120 min, como o controle antigo.
+            is OpcoesRegistroAction.AlterarLimiteHoraExtraSemComentario -> editar {
+                it.copy(limiteHoraExtraSemComentario = action.limite.coerceIn(0, LIMITE_MAXIMO_TOLERANCIA_MINUTOS))
+            }
+            is OpcoesRegistroAction.AlterarExibirDuracaoTurno -> editar { it.copy(exibirDuracaoTurno = action.exibir) }
+            is OpcoesRegistroAction.AlterarExibirDuracaoIntervalo -> editar { it.copy(exibirDuracaoIntervalo = action.exibir) }
 
-            is OpcoesRegistroAction.AlterarLimiteHoraExtraSemComentario -> _uiState.update {
+            is OpcoesRegistroAction.AlternarSecao -> _uiState.update {
                 it.copy(
-                    limiteHoraExtraSemComentario = action.limite
+                    secoesAbertas = if (action.secao in it.secoesAbertas) it.secoesAbertas - action.secao
+                    else it.secoesAbertas + action.secao
                 )
             }
-
-            is OpcoesRegistroAction.AlterarExibirDuracaoTurno -> _uiState.update {
-                it.copy(
-                    exibirDuracaoTurno = action.exibir
-                )
-            }
-
-            is OpcoesRegistroAction.AlterarExibirDuracaoIntervalo -> _uiState.update {
-                it.copy(
-                    exibirDuracaoIntervalo = action.exibir
-                )
-            }
+            is OpcoesRegistroAction.AbrirSecao -> _uiState.update { it.copy(secoesAbertas = it.secoesAbertas + action.secao) }
 
             OpcoesRegistroAction.ConfigurarLocalizacao -> viewModelScope.launch {
-                _eventos.emit(
-                    OpcoesRegistroEvent.NavegarParaLocalizacao(empregoId)
-                )
+                _eventos.emit(OpcoesRegistroEvent.NavegarParaLocalizacao(empregoId))
             }
-
-            OpcoesRegistroAction.Salvar -> salvar()
+            OpcoesRegistroAction.Salvar -> salvar(sair = false)
+            OpcoesRegistroAction.SalvarESair -> salvar(sair = true)
+            OpcoesRegistroAction.Descartar -> descartar()
             OpcoesRegistroAction.Voltar -> viewModelScope.launch { _eventos.emit(OpcoesRegistroEvent.Voltar) }
         }
+    }
+
+    private fun editar(transformar: (OpcoesRegistroValores) -> OpcoesRegistroValores) =
+        _uiState.update { it.copy(valores = transformar(it.valores)) }
+
+    /** Descartar: volta os valores ao salvo; a contagem zera e a barra de salvar some. */
+    fun descartar() {
+        _uiState.update { it.descartado() }
     }
 
     private fun carregarConfiguracao() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
+            try {
+                val emprego = empregoRepository.buscarPorId(empregoId)
+                val config = configuracaoRepository.buscarPorEmpregoId(empregoId)
+                val valores = config.paraValores()
 
-            val emprego = empregoRepository.buscarPorId(empregoId)
-            val config = configuracaoRepository.buscarPorEmpregoId(empregoId)
-
-            configuracaoOriginal = config
-
-            _uiState.update {
-                it.copy(
-                    isLoading = false,
-                    nomeEmprego = emprego?.nome ?: "",
-                    apelidoEmprego = emprego?.apelido,
-                    logoEmprego = emprego?.logo,
-                    habilitarNsr = config?.habilitarNsr ?: false,
-                    tipoNsr = config?.tipoNsr ?: TipoNsr.NUMERICO,
-                    nsrObrigatorio = config?.nsrObrigatorio ?: false,
-                    habilitarLocalizacao = config?.habilitarLocalizacao ?: false,
-                    localizacaoAutomatica = config?.localizacaoAutomatica ?: false,
-                    exibirLocalizacaoDetalhes = config?.exibirLocalizacaoDetalhes ?: false,
-                    localizacaoObrigatoria = config?.localizacaoObrigatoria ?: false,
-                    fotoHabilitada = config?.fotoHabilitada ?: false,
-                    fotoObrigatoria = config?.fotoObrigatoria ?: false,
-                    fotoValidarComprovante = config?.fotoValidarComprovante ?: false,
-                    comentarioHabilitado = config?.comentarioHabilitado ?: false,
-                    comentarioObrigatorioHoraExtra = config?.comentarioObrigatorioHoraExtra
-                        ?: false,
-                    limiteHoraExtraSemComentario = config?.limiteHoraExtraSemComentario ?: 0,
-                    exibirDuracaoTurno = config?.exibirDuracaoTurno ?: true,
-                    exibirDuracaoIntervalo = config?.exibirDuracaoIntervalo ?: true
-                )
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        nomeEmprego = emprego?.nome ?: "",
+                        apelidoEmprego = emprego?.apelido,
+                        logoEmprego = emprego?.logo,
+                        valores = valores,
+                        salvo = valores,
+                        latitude = config?.latitude,
+                        longitude = config?.longitude,
+                        raioGeofencing = config?.raioGeofencing ?: 200,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao carregar as opções de registro do emprego %d", empregoId)
+                _uiState.update { it.copy(isLoading = false) }
+                _eventos.emit(OpcoesRegistroEvent.MostrarErro("Não foi possível carregar as opções: ${e.message}"))
             }
         }
     }
 
-    private fun salvar() {
-        val configAtual = uiState.value
-        val configParaSalvar =
-            (configuracaoOriginal ?: ConfiguracaoEmprego(empregoId = empregoId)).copy(
-                habilitarNsr = configAtual.habilitarNsr,
-                tipoNsr = configAtual.tipoNsr,
-                nsrObrigatorio = configAtual.nsrObrigatorio,
-                habilitarLocalizacao = configAtual.habilitarLocalizacao,
-                localizacaoAutomatica = configAtual.localizacaoAutomatica,
-                exibirLocalizacaoDetalhes = configAtual.exibirLocalizacaoDetalhes,
-                localizacaoObrigatoria = configAtual.localizacaoObrigatoria,
-                fotoHabilitada = configAtual.fotoHabilitada,
-                fotoObrigatoria = configAtual.fotoObrigatoria,
-                fotoValidarComprovante = configAtual.fotoValidarComprovante,
-                comentarioHabilitado = configAtual.comentarioHabilitado,
-                comentarioObrigatorioHoraExtra = configAtual.comentarioObrigatorioHoraExtra,
-                limiteHoraExtraSemComentario = configAtual.limiteHoraExtraSemComentario,
-                exibirDuracaoTurno = configAtual.exibirDuracaoTurno,
-                exibirDuracaoIntervalo = configAtual.exibirDuracaoIntervalo
-            )
+    /**
+     * Acompanha a linha de configuração: o "Local de trabalho" grava nela (e liga a localização ao confirmar) por
+     * outra tela, com esta ainda na pilha. Cada mudança entra no resumo do local e nos valores salvos; edições
+     * pendentes do usuário ficam como estão (ver [mesclar]).
+     */
+    private fun observarConfiguracao() {
+        viewModelScope.launch {
+            configuracaoRepository.observarPorEmpregoId(empregoId).catch { e ->
+                // Sem isto o erro do Flow derrubaria o app (corrotina do viewModelScope sem handler).
+                Timber.e(e, "Erro ao acompanhar a configuração do emprego %d", empregoId)
+                _eventos.emit(OpcoesRegistroEvent.MostrarErro("Não foi possível acompanhar a configuração: ${e.message}"))
+            }.collect { config ->
+                _uiState.update { s ->
+                    if (s.isLoading || config == null) return@update s
+                    val novoSalvo = config.paraValores()
+                    s.copy(
+                        valores = s.valores.mesclar(s.salvo, novoSalvo),
+                        salvo = novoSalvo,
+                        latitude = config.latitude,
+                        longitude = config.longitude,
+                        raioGeofencing = config.raioGeofencing,
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Grava as opções. Fica na tela e rebaseia (a barra some); com [sair] volta à tela anterior só se gravar.
+     * Relê a linha do banco antes de gravar, para não desfazer o local de trabalho confirmado em outra tela.
+     */
+    private fun salvar(sair: Boolean) {
+        val estado = _uiState.value
+        if (estado.isSaving || estado.isLoading || estado.totalAlteracoes == 0) return
+        val valoresParaGravar = estado.valores
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
-            if (configParaSalvar.id == 0L) {
-                val novoId = configuracaoRepository.inserir(configParaSalvar)
-                configuracaoOriginal = configParaSalvar.copy(id = novoId)
-            } else {
-                configuracaoRepository.atualizar(configParaSalvar)
-                configuracaoOriginal = configParaSalvar
+            try {
+                val atual = configuracaoRepository.buscarPorEmpregoId(empregoId)
+                val paraSalvar = (atual ?: ConfiguracaoEmprego(empregoId = empregoId)).comValores(valoresParaGravar)
+                if (paraSalvar.id == 0L) {
+                    configuracaoRepository.inserir(paraSalvar)
+                } else {
+                    configuracaoRepository.atualizar(paraSalvar)
+                }
+                // O gravado vira o novo "salvo"; o que o usuário digitou durante a gravação continua pendente.
+                _uiState.update { it.copy(salvo = valoresParaGravar) }
+                _eventos.emit(OpcoesRegistroEvent.SalvoComSucesso("Opções de registro salvas"))
+                if (sair) _eventos.emit(OpcoesRegistroEvent.Voltar)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao salvar as opções de registro do emprego %d", empregoId)
+                _eventos.emit(OpcoesRegistroEvent.MostrarErro("Erro ao salvar: ${e.message}"))
+            } finally {
+                _uiState.update { it.copy(isSaving = false) }
             }
-            _uiState.update { it.copy(isSaving = false) }
-            _eventos.emit(OpcoesRegistroEvent.SalvoComSucesso("Configurações de registro salvas com sucesso!"))
         }
     }
-}
-
-data class OpcoesRegistroUiState(
-    val isLoading: Boolean = false,
-    val isSaving: Boolean = false,
-    val nomeEmprego: String = "",
-    val apelidoEmprego: String? = null,
-    val logoEmprego: String? = null,
-    val habilitarNsr: Boolean = false,
-    val tipoNsr: TipoNsr = TipoNsr.NUMERICO,
-    val nsrObrigatorio: Boolean = false,
-    val habilitarLocalizacao: Boolean = false,
-    val localizacaoAutomatica: Boolean = false,
-    val exibirLocalizacaoDetalhes: Boolean = false,
-    val localizacaoObrigatoria: Boolean = false,
-    val fotoHabilitada: Boolean = false,
-    val fotoObrigatoria: Boolean = false,
-    val fotoValidarComprovante: Boolean = false,
-    val comentarioHabilitado: Boolean = false,
-    val comentarioObrigatorioHoraExtra: Boolean = false,
-    val limiteHoraExtraSemComentario: Int = 0,
-    val exibirDuracaoTurno: Boolean = true,
-    val exibirDuracaoIntervalo: Boolean = true
-)
-
-sealed interface OpcoesRegistroAction {
-    data class AlterarHabilitarNsr(val habilitar: Boolean) : OpcoesRegistroAction
-    data class AlterarTipoNsr(val tipo: TipoNsr) : OpcoesRegistroAction
-    data class AlterarNsrObrigatorio(val obrigatorio: Boolean) : OpcoesRegistroAction
-    data class AlterarHabilitarLocalizacao(val habilitar: Boolean) : OpcoesRegistroAction
-    data class AlterarLocalizacaoObrigatoria(val obrigatoria: Boolean) : OpcoesRegistroAction
-    data class AlterarLocalizacaoAutomatica(val automatica: Boolean) : OpcoesRegistroAction
-    data class AlterarExibirLocalizacaoDetalhes(val exibir: Boolean) : OpcoesRegistroAction
-    data class AlterarFotoHabilitada(val habilitada: Boolean) : OpcoesRegistroAction
-    data class AlterarFotoObrigatoria(val obrigatoria: Boolean) : OpcoesRegistroAction
-    data class AlterarFotoValidarComprovante(val validar: Boolean) : OpcoesRegistroAction
-    data class AlterarComentarioHabilitado(val habilitado: Boolean) : OpcoesRegistroAction
-    data class AlterarComentarioObrigatorioHoraExtra(val obrigatorio: Boolean) :
-        OpcoesRegistroAction
-
-    data class AlterarLimiteHoraExtraSemComentario(val limite: Int) : OpcoesRegistroAction
-    data class AlterarExibirDuracaoTurno(val exibir: Boolean) : OpcoesRegistroAction
-    data class AlterarExibirDuracaoIntervalo(val exibir: Boolean) : OpcoesRegistroAction
-    data object Salvar : OpcoesRegistroAction
-    data object Voltar : OpcoesRegistroAction
-    data object ConfigurarLocalizacao : OpcoesRegistroAction
-}
-
-sealed interface OpcoesRegistroEvent {
-    data class SalvoComSucesso(val mensagem: String) : OpcoesRegistroEvent
-    data object Voltar : OpcoesRegistroEvent
-    data class NavegarParaLocalizacao(val empregoId: Long) : OpcoesRegistroEvent
 }

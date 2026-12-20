@@ -266,6 +266,8 @@ class EditarCargoViewModelTest {
         assertEquals(2, vm.uiState.value.ajustes.size)
         assertEquals(0, vm.uiState.value.totalDivergencias)
 
+        // Só o ajuste mexido é regravado (os inalterados não); a mudança de data não pode perder o resto.
+        vm.onAction(EditarCargoAction.AlterarDataAjuste(0, LocalDate.of(2021, 2, 1)))
         vm.onAction(EditarCargoAction.Salvar)
 
         coVerify {
