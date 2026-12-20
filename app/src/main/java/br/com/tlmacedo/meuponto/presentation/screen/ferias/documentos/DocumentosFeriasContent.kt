@@ -21,17 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AttachFile
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DocumentScanner
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -71,6 +60,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** De onde vem o arquivo que o usuário quer adicionar. */
 enum class OrigemDocumento { DIGITALIZAR, FOTO, IMPORTAR }
@@ -130,7 +120,7 @@ fun DocumentosFeriasContent(
                 if (uiState.adicionando) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(IconesApp.Adicionar, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(if (uiState.adicionando) "Salvando…" else "Adicionar")
@@ -216,7 +206,7 @@ private fun EstadoVazio() {
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Icon(
-            imageVector = Icons.Default.Description,
+            imageVector = IconesApp.Documento,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(40.dp)
@@ -288,7 +278,7 @@ private fun LinhaDocumento(
             }
             IconButton(onClick = aoExcluir, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    imageVector = Icons.Default.Delete,
+                    imageVector = IconesApp.Lixeira,
                     contentDescription = "Excluir ${doc.rotulo}",
                     tint = MaterialTheme.colorScheme.error
                 )
@@ -298,9 +288,9 @@ private fun LinhaDocumento(
 }
 
 private fun TipoDocumentoFerias.icone(): ImageVector = when (this) {
-    TipoDocumentoFerias.AVISO_FERIAS -> Icons.Default.Description
-    TipoDocumentoFerias.RECIBO_FERIAS -> Icons.Default.Receipt
-    TipoDocumentoFerias.OUTRO -> Icons.Default.AttachFile
+    TipoDocumentoFerias.AVISO_FERIAS -> IconesApp.Documento
+    TipoDocumentoFerias.RECIBO_FERIAS -> IconesApp.Comprovante
+    TipoDocumentoFerias.OUTRO -> IconesApp.Anexo
 }
 
 /** Miniatura carregada de forma preguiçosa (só quando a linha entra na tela); PDF mostra o ícone. */
@@ -327,7 +317,7 @@ private fun MiniaturaDocumento(doc: DocumentoFerias, arquivo: File?) {
         } else {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = if (doc.ehPdf) Icons.Default.PictureAsPdf else Icons.Default.Image,
+                    imageVector = if (doc.ehPdf) IconesApp.Pdf else IconesApp.Imagem,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
@@ -359,11 +349,11 @@ private fun DialogoOrigem(aoEscolher: (OrigemDocumento) -> Unit, aoCancelar: () 
         title = { Text("Adicionar documento") },
         text = {
             Column {
-                OpcaoOrigem(Icons.Default.DocumentScanner, "Digitalizar documento") {
+                OpcaoOrigem(IconesApp.Escanear, "Digitalizar documento") {
                     aoEscolher(OrigemDocumento.DIGITALIZAR)
                 }
-                OpcaoOrigem(Icons.Default.CameraAlt, "Tirar foto") { aoEscolher(OrigemDocumento.FOTO) }
-                OpcaoOrigem(Icons.Default.FileOpen, "Importar imagem ou PDF") {
+                OpcaoOrigem(IconesApp.Camera, "Tirar foto") { aoEscolher(OrigemDocumento.FOTO) }
+                OpcaoOrigem(IconesApp.ImportarArquivo, "Importar imagem ou PDF") {
                     aoEscolher(OrigemDocumento.IMPORTAR)
                 }
             }

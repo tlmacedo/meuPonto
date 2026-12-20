@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.outlined.CompareArrows
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,6 +42,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Prévia de reprocessamento (spec 7.7), aberta pela lista da conciliação. Somente leitura: escolhe o período,
@@ -144,7 +142,7 @@ internal fun ReprocessamentoConteudo(
                         title = "Nada a reprocessar",
                         // Só afirma o que o cálculo garante: dias SEM decisão PAGO/RESTITUIDO não são comparados.
                         message = "Nenhum dia com decisão diverge da regra vigente neste período",
-                        icon = Icons.Outlined.CompareArrows,
+                        icon = IconesApp.Conciliacao,
                         modifier = Modifier.heightIn(min = ALTURA_ESTADO).anunciar()
                     )
                 }
@@ -200,7 +198,7 @@ private fun CartaoReprocessado(dia: DiaReprocessado, onAbrir: () -> Unit) {
             LinhaValor("Diferença", textoSaldo(dia.diferencaMin), destaque = true)
             if (certa) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.Warning, contentDescription = null, tint = cores.warningAccent, modifier = Modifier.size(18.dp))
+                    Icon(IconesApp.Alerta, contentDescription = null, tint = cores.warningAccent, modifier = Modifier.size(18.dp))
                     Text(
                         text = "A regra vigente retém menos do que você decidiu",
                         style = MaterialTheme.typography.bodyMedium,

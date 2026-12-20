@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +28,7 @@ import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 // Os campos HH:mm e saldo (que aceita "-") usam teclado de texto: o teclado numérico do Android
 // costuma não ter ":" nem "-".
@@ -73,7 +71,7 @@ internal fun FormularioExtrato(state: ConciliacaoUiState, onAction: (Conciliacao
             enabled = !state.bloqueado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null)
+            Icon(IconesApp.Adicionar, contentDescription = null)
             Text("Adicionar evento", modifier = Modifier.padding(start = 8.dp))
         }
         OutlinedButton(
@@ -108,7 +106,7 @@ private fun EventoExtratoCampos(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { onAction(ConciliacaoAction.RemoverEvento(evento.id)) }, enabled = !ocupado) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remover evento $numero")
+                    Icon(IconesApp.Lixeira, contentDescription = "Remover evento $numero")
                 }
             }
             CamposParelhos(
@@ -172,7 +170,7 @@ internal fun FormularioDecisoes(state: ConciliacaoUiState, onAction: (Conciliaca
             enabled = !state.bloqueado,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
-            Icon(Icons.Default.Add, contentDescription = null)
+            Icon(IconesApp.Adicionar, contentDescription = null)
             Text("Adicionar decisão", modifier = Modifier.padding(start = 8.dp))
         }
     }
@@ -203,7 +201,7 @@ private fun DecisaoCampos(
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { onAction(ConciliacaoAction.RemoverDecisao(decisao.id)) }, enabled = !ocupado) {
-                    Icon(Icons.Default.Delete, contentDescription = "Remover decisão $numero")
+                    Icon(IconesApp.Lixeira, contentDescription = "Remover decisão $numero")
                 }
             }
             Text("Categoria", style = MaterialTheme.typography.labelMedium)

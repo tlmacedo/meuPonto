@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,6 +27,7 @@ import br.com.tlmacedo.meuponto.presentation.components.ads.AdBannerHost
 import br.com.tlmacedo.meuponto.presentation.theme.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private val diaMes = DateTimeFormatter.ofPattern("dd/MM")
 private val diaMesAno = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -105,7 +103,7 @@ private fun Acoes(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    imageVector = if (menuAberto) Icons.Default.Close else Icons.Default.Add,
+                    imageVector = if (menuAberto) IconesApp.Fechar else IconesApp.Adicionar,
                     contentDescription = if (menuAberto) "Fechar menu" else "Adicionar"
                 )
             }

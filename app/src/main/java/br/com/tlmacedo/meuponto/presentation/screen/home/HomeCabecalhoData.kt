@@ -13,11 +13,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +37,7 @@ import br.com.tlmacedo.meuponto.presentation.components.crossfadeRapido
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Cabeçalho da Home: banner de ciclo, card de data com navegação entre dias e
@@ -93,7 +89,7 @@ Column(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBackIos,
+                    IconesApp.Anterior,
                     contentDescription = "Anterior",
                     modifier = Modifier.size(18.dp),
                     tint = if (uiState.podeNavegarAnterior) {
@@ -111,7 +107,7 @@ Column(
                 // Com fonte muito grande o ícone cede o lugar ao texto; tocar na data abre o calendário.
                 if (!adaptive.isVeryLargeFont) {
                     Icon(
-                        Icons.Default.CalendarToday,
+                        IconesApp.Calendario,
                         contentDescription = null,
                         modifier = Modifier.size(15.dp),
                         tint = acentoSecundario().copy(alpha = 0.88f)
@@ -150,7 +146,7 @@ Column(
                 if (possuiPontoAutoFilled) {
                     Spacer(modifier = Modifier.width(2.dp))
                     Icon(
-                        imageVector = Icons.Default.AutoAwesome,
+                        imageVector = IconesApp.Sugestao,
                         contentDescription = "Extraído do comprovante",
                         tint = acentoSecundario(),
                         modifier = Modifier.size(16.dp)
@@ -164,7 +160,7 @@ Column(
                 modifier = Modifier.size(48.dp)
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowForwardIos,
+                    IconesApp.Avancar,
                     contentDescription = "Próximo",
                     modifier = Modifier.size(18.dp),
                     tint = if (uiState.podeNavegarProximo) {
