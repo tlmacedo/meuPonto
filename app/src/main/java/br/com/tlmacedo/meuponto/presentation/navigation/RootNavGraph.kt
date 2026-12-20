@@ -13,10 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.NewReleases
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +41,7 @@ import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -219,7 +216,7 @@ private fun ChamadosIntegradosNaVersaoDialog(
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.NewReleases,
+                    imageVector = IconesApp.Novidades,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(12.dp)
@@ -268,7 +265,7 @@ private fun ChamadosIntegradosNaVersaoDialog(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.CheckCircle,
+                                    imageVector = IconesApp.UsarItem,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(18.dp)
@@ -339,7 +336,7 @@ private fun NovaVersaoDisponivelDialog(
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ) {
                 Icon(
-                    imageVector = Icons.Outlined.SystemUpdate,
+                    imageVector = IconesApp.Atualizacao,
                     contentDescription = null,
                     modifier = Modifier
                         .padding(12.dp)
