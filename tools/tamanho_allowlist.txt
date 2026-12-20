@@ -9,12 +9,12 @@ navigation/MeuPontoNavHost.kt:1026
 screen/auditoria/AuditoriaScreen.kt:958
 screen/ausencias/form/AusenciaFormScreen.kt:1504
 screen/ausencias/form/AusenciaFormViewModel.kt:888
-screen/camera/CameraCaptureScreen.kt:592
-screen/chamado/detail/ChamadoDetailScreen.kt:2047
+screen/camera/CameraCaptureScreen.kt:588
+screen/chamado/detail/ChamadoDetailScreen.kt:2035
 screen/chamado/detail/ChamadoDetailViewModel.kt:589
-screen/chamado/list/ChamadoListScreen.kt:1356
+screen/chamado/list/ChamadoListScreen.kt:1350
 screen/ferias/ciclo/CicloFeriasScreen.kt:693
-screen/graficos/GraficosComponents.kt:989
+screen/graficos/GraficosComponents.kt:983
 screen/graficos/GraficosViewModel.kt:595
 screen/historicociclos/HistoricoCiclosScreen.kt:701
 screen/home/HomeAvisos.kt:545
