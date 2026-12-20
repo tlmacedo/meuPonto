@@ -20,12 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Chat
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +58,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoUiState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoViewModel
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamadoPorEmail
@@ -227,7 +222,7 @@ fun ChamadoCreateContent(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Outlined.AttachFile, contentDescription = "Anexar")
+                            Icon(IconesApp.Anexo, contentDescription = "Anexar")
                         }
                     }
                 }
@@ -257,7 +252,7 @@ fun ChamadoCreateContent(
                                 )
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Close,
+                                imageVector = IconesApp.Fechar,
                                 contentDescription = "Remover",
                                 tint = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.size(12.dp)
@@ -346,7 +341,7 @@ fun ChamadoCreateContent(
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Outlined.Share, contentDescription = null)
+                                Icon(IconesApp.Compartilhar, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("Compartilhar")
                             }
@@ -360,7 +355,7 @@ fun ChamadoCreateContent(
                                 },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Outlined.Email, contentDescription = null)
+                                Icon(IconesApp.Email, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text("E-mail")
                             }
@@ -381,7 +376,7 @@ fun ChamadoCreateContent(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null)
+                            Icon(IconesApp.Chamados, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("WhatsApp")
                         }

@@ -30,19 +30,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Send
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.InsertDriveFile
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Share
-import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -99,6 +86,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.StatusChip
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.SyncStatusLabel
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.getStatusColor
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.metricasPrincipais
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
@@ -130,13 +118,13 @@ private enum class AcaoSincronizacao(val rotulo: String) {
     ABRIR_PLAY_STORE("Abrir Play Store");
 
     fun icone() = when (this) {
-        GERAR_ZIP -> Icons.Outlined.Share
-        COMPARTILHAR_ZIP, COMPARTILHAR_REVISAO -> Icons.AutoMirrored.Outlined.Send
-        REGERAR_ZIP -> Icons.Outlined.Share
-        IMPORTAR_RETORNO -> Icons.Outlined.FileDownload
-        RESPONDER, ENVIAR_REABERTURA, INFORMAR_NAO_RESOLVEU -> Icons.AutoMirrored.Outlined.Send
-        MARCAR_ENVIADO -> Icons.Outlined.CheckCircle
-        ABRIR_PLAY_STORE -> Icons.Outlined.CloudUpload
+        GERAR_ZIP -> IconesApp.Compartilhar
+        COMPARTILHAR_ZIP, COMPARTILHAR_REVISAO -> IconesApp.Enviar
+        REGERAR_ZIP -> IconesApp.Compartilhar
+        IMPORTAR_RETORNO -> IconesApp.ExportarArquivo
+        RESPONDER, ENVIAR_REABERTURA, INFORMAR_NAO_RESOLVEU -> IconesApp.Enviar
+        MARCAR_ENVIADO -> IconesApp.UsarItem
+        ABRIR_PLAY_STORE -> IconesApp.BackupNuvem
     }
 
     fun ehAcaoDeFluxo(): Boolean = when (this) {
@@ -599,9 +587,9 @@ fun ChamadoDetailSuccessContent(
                         ) {
                             Icon(
                                 imageVector = if (fechamentoBloqueadoPorVersao) {
-                                    Icons.Outlined.Warning
+                                    IconesApp.Alerta
                                 } else {
-                                    Icons.Outlined.CheckCircle
+                                    IconesApp.UsarItem
                                 },
                                 contentDescription = null,
                                 tint = if (fechamentoBloqueadoPorVersao) {
@@ -659,7 +647,7 @@ fun ChamadoDetailSuccessContent(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.CheckCircle,
+                                    imageVector = IconesApp.UsarItem,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -684,7 +672,7 @@ fun ChamadoDetailSuccessContent(
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Close,
+                                    imageVector = IconesApp.Fechar,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp)
                                 )
@@ -704,7 +692,7 @@ fun ChamadoDetailSuccessContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.InsertDriveFile,
+                        imageVector = IconesApp.Documento,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -792,7 +780,7 @@ fun ChamadoDetailSuccessContent(
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                imageVector = Icons.Outlined.History,
+                                imageVector = IconesApp.Historico,
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.primary
@@ -945,7 +933,7 @@ private fun ChamadoMetricasIndicator(chamado: Chamado, modifier: Modifier = Modi
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(
-                imageVector = Icons.Outlined.Info,
+                imageVector = IconesApp.Informacao,
                 contentDescription = "Métricas de andamento do chamado",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(14.dp)
@@ -1071,7 +1059,7 @@ fun EnvioAutomaticoCard(
                     )
                 } else {
                     Icon(
-                        imageVector = Icons.Outlined.Refresh,
+                        imageVector = IconesApp.Reiniciar,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
@@ -1177,7 +1165,7 @@ fun SincronizacaoZipCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Outlined.CloudUpload,
+                    imageVector = IconesApp.BackupNuvem,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.size(24.dp)
@@ -1491,7 +1479,7 @@ fun ImportacaoConfirmacaoDialog(
                             modifier = Modifier.padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Outlined.Warning, null, modifier = Modifier.size(20.dp))
+                            Icon(IconesApp.Alerta, null, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = avisoDivergenciaNome,
@@ -1564,7 +1552,7 @@ fun ExportacaoRespostaDialog(
                         )
                         IconButton(onClick = onAdicionarAnexos) {
                             Icon(
-                                Icons.Outlined.AttachFile,
+                                IconesApp.Anexo,
                                 null,
                                 tint = MaterialTheme.colorScheme.primary
                             )
@@ -1592,7 +1580,7 @@ fun ExportacaoRespostaDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Icon(
-                                            Icons.Outlined.InsertDriveFile,
+                                            IconesApp.Documento,
                                             null,
                                             modifier = Modifier.size(16.dp)
                                         )
@@ -1608,7 +1596,7 @@ fun ExportacaoRespostaDialog(
                                             modifier = Modifier.size(24.dp)
                                         ) {
                                             Icon(
-                                                Icons.Outlined.Close,
+                                                IconesApp.Fechar,
                                                 null,
                                                 modifier = Modifier.size(16.dp)
                                             )
@@ -1760,7 +1748,7 @@ private fun ChamadoAttachmentCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (info.isImage) Icons.Outlined.AttachFile else Icons.Outlined.InsertDriveFile,
+                            imageVector = if (info.isImage) IconesApp.Anexo else IconesApp.Documento,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
