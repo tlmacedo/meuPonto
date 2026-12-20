@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -173,7 +172,7 @@ private fun ComparacaoHeader(v1: VersaoJornada, v2: VersaoJornada) {
         ) {
             VersaoHeaderResumo(versao = v1, modifier = Modifier.weight(1f))
             Icon(
-                imageVector = Icons.Default.ChevronRight,
+                imageVector = IconesApp.Avancar,
                 contentDescription = null,
                 modifier = Modifier.padding(horizontal = 8.dp),
                 tint = MaterialTheme.colorScheme.outline
@@ -260,7 +259,7 @@ private fun ComparacaoLinha(item: ComparacaoLinhaData) {
                 color = if (alterado) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             )
             Icon(
-                imageVector = Icons.Default.ChevronRight,
+                imageVector = IconesApp.Avancar,
                 contentDescription = null,
                 modifier = Modifier
                     .padding(horizontal = 8.dp)

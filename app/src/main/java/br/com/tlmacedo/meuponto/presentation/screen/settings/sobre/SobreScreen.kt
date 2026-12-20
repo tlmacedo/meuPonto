@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.sobre
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import android.content.Intent
 import android.net.Uri
 import androidx.annotation.DrawableRes
@@ -18,11 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Email
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -198,7 +194,7 @@ fun SobreScreen(
             // INFORMAÇÕES DA VERSÃO E DESENVOLVEDOR
             // ══════════════════════════════════════════════════════════════
             InfoCard(
-                icon = Icons.Outlined.Code,
+                icon = IconesApp.Codigo,
                 title = "Versão",
                 value = BuildConfig.VERSION_NAME,
                 subtitle = "Build ${BuildConfig.VERSION_CODE}",
@@ -236,7 +232,7 @@ fun SobreScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Email,
+                            imageVector = IconesApp.Email,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(32.dp)
@@ -282,7 +278,7 @@ fun SobreScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.AutoAwesome,
+                        imageVector = IconesApp.Sugestao,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(32.dp)
@@ -413,7 +409,7 @@ private fun DesenvolvidoPorCard(modifier: Modifier = Modifier) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Outlined.Person,
+                    imageVector = IconesApp.Pessoa,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(32.dp)
