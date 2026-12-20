@@ -1,5 +1,5 @@
 components/AusenciaBanner.kt:1175
-components/EdicaoPontoModal.kt:600
+components/EdicaoPontoModal.kt:598
 components/FotoPontoModal.kt:531
 components/LocationPickerDialog.kt:522
 components/RegistrarPontoModal.kt:770

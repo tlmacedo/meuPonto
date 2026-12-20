@@ -1,23 +1,15 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos
 
-import androidx.compose.foundation.layout.size
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,8 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import java.time.LocalDate
 
@@ -93,8 +88,10 @@ internal fun NovoEventoSaldoDialog(
                 onJustificativaChange = { justificativa = it },
             )
         },
+        // Padrão de botões: criação = "Cancelar" (texto) + "Criar evento" (principal verde).
         confirmButton = {
-            TextButton(
+            BotaoPrincipal(
+                texto = "Criar evento",
                 onClick = {
                     onConfirm(
                         tipoSelecionado,
@@ -105,14 +102,10 @@ internal fun NovoEventoSaldoDialog(
                 },
                 enabled = justificativa.isNotBlank() &&
                         (!exigeValor || valorAbsolutoMinutos > 0)
-            ) {
-                Text("Criar")
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
-            }
+            BotaoTexto(texto = "Cancelar", onClick = onDismiss)
         }
     )
 }
@@ -132,7 +125,6 @@ internal fun NovoEventoSaldoCampos(
     justificativa: String,
     onJustificativaChange: (String) -> Unit,
 ) {
-    var tipoMenuAberto by rememberSaveable { mutableStateOf(false) }
     val exigeValor = tipo != TipoAjusteSaldo.ZERAR_BANCO_MANUAL
 
     Column(
@@ -144,38 +136,15 @@ internal fun NovoEventoSaldoCampos(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Box {
-            OutlinedButton(
-                onClick = { tipoMenuAberto = true },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "${tipo.emoji} ${tipo.descricao}",
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = IconesApp.Expandir,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            DropdownMenu(
-                expanded = tipoMenuAberto,
-                onDismissRequest = { tipoMenuAberto = false }
-            ) {
-                TipoAjusteSaldo.disponiveisParaUsuario.forEach { opcao ->
-                    DropdownMenuItem(
-                        text = { Text("${opcao.emoji} ${opcao.descricao}") },
-                        onClick = {
-                            tipoMenuAberto = false
-                            onTipoChange(opcao)
-                        }
-                    )
-                }
-            }
-        }
+        // Tipo do evento: campo de seleção da família padrão (o menu abre de dentro do próprio campo).
+        CampoSelecao(
+            valorExibido = "${tipo.emoji} ${tipo.descricao}",
+            opcoes = TipoAjusteSaldo.disponiveisParaUsuario,
+            rotuloDaOpcao = { "${it.emoji} ${it.descricao}" },
+            onSelecionar = onTipoChange,
+            rotulo = "Tipo",
+            modifier = Modifier.fillMaxWidth()
+        )
 
         CampoData(
             data = data,

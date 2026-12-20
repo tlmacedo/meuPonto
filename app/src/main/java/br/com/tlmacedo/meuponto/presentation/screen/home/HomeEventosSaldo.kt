@@ -52,6 +52,11 @@ import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
 import br.com.tlmacedo.meuponto.presentation.components.TimePickerDialog
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 
@@ -88,71 +93,44 @@ internal fun NovoAjusteSaldoDialog(
                     )
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Horas", style = MaterialTheme.typography.labelSmall)
-                        NumberPicker(
-                            value = uiState.novoAjusteHoras,
-                            onValueChange = { onAction(HomeAction.AlterarNovoAjusteHoras(it)) },
-                            range = 0..4,
-                            modifier = Modifier.width(72.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(":", style = MaterialTheme.typography.titleLarge)
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Minutos", style = MaterialTheme.typography.labelSmall)
-                        NumberPicker(
-                            value = uiState.novoAjusteMinutos,
-                            onValueChange = { onAction(HomeAction.AlterarNovoAjusteMinutos(it)) },
-                            range = 0..59,
-                            modifier = Modifier.width(72.dp)
-                        )
-                    }
-                }
-
-                CleanOutlinedTextField(
-                    value = uiState.novoAjusteJustificativa,
-                    onValueChange = { onAction(HomeAction.AlterarNovoAjusteJustificativa(it)) },
-                    label = "Justificativa",
-                    placeholder = "Mínimo 10 caracteres",
-                    supportingText = { Text("${uiState.novoAjusteJustificativa.length}/500") },
-                    isError = uiState.novoAjusteErro != null,
-                    minLines = 2,
-                    maxLines = 4,
+                // Duração: campo padrão (o seletor abre de dentro do campo); limite igual ao antigo (0h a 4h59).
+                CampoDuracao(
+                    minutos = uiState.novoAjusteHoras * 60L + uiState.novoAjusteMinutos,
+                    onMinutosChange = { total ->
+                        onAction(HomeAction.AlterarNovoAjusteHoras((total / 60).toInt()))
+                        onAction(HomeAction.AlterarNovoAjusteMinutos((total % 60).toInt()))
+                    },
+                    rotulo = "Quantidade de horas",
+                    maxHoras = 4,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                uiState.novoAjusteErro?.let { erro ->
-                    Text(
-                        text = erro,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+                CampoTexto(
+                    valor = uiState.novoAjusteJustificativa,
+                    onValorChange = { onAction(HomeAction.AlterarNovoAjusteJustificativa(it)) },
+                    rotulo = "Justificativa",
+                    dica = "Mínimo 10 caracteres",
+                    ajuda = "${uiState.novoAjusteJustificativa.length}/500",
+                    erro = uiState.novoAjusteErro,
+                    maxLinhas = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
-            Button(
+            // Criação: "Cancelar" (texto) + "Criar ajuste" (principal verde).
+            BotaoPrincipal(
+                texto = if (uiState.novoAjusteSalvando) "Salvando…" else "Criar ajuste",
                 onClick = { onAction(HomeAction.SalvarNovoAjusteSaldo) },
-                enabled = uiState.podeSalvarNovoAjusteSaldo
-            ) {
-                if (uiState.novoAjusteSalvando) {
-                    CircularProgressIndicator(modifier = Modifier.padding(horizontal = 8.dp))
-                } else {
-                    Text("Salvar")
-                }
-            }
+                enabled = uiState.podeSalvarNovoAjusteSaldo && !uiState.novoAjusteSalvando
+            )
         },
         dismissButton = {
-            TextButton(onClick = { onAction(HomeAction.FecharNovoAjusteSaldo) }) {
-                Text("Cancelar")
-            }
+            BotaoTexto(
+                texto = "Cancelar",
+                onClick = { onAction(HomeAction.FecharNovoAjusteSaldo) },
+                enabled = !uiState.novoAjusteSalvando
+            )
         }
     )
 }
@@ -199,23 +177,16 @@ internal fun EventosSaldoDiaCard(
                 )
             },
             confirmButton = {
-                TextButton(
+                BotaoPerigo(
+                    texto = "Excluir",
                     onClick = {
                         onExcluirConfirm(evento)
                         eventoParaExcluir = null
                     }
-                ) {
-                    Text(
-                        text = "Excluir",
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                )
             },
             dismissButton = {
-                TextButton(onClick = { eventoParaExcluir = null }) {
-                    Text("Cancelar")
-                }
+                BotaoTexto(texto = "Cancelar", onClick = { eventoParaExcluir = null })
             }
         )
     }
@@ -249,9 +220,7 @@ internal fun EventosSaldoDiaCard(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { eventoParaDetalhes = null }) {
-                    Text("Entendi")
-                }
+                BotaoTexto(texto = "Entendi", onClick = { eventoParaDetalhes = null })
             }
         )
     }
