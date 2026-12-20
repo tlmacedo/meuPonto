@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/components/ImportarFeriadosDialog.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +44,7 @@ fun ImportarFeriadosDialog(
                 CircularProgressIndicator(modifier = Modifier.size(48.dp))
             } else {
                 Icon(
-                    imageVector = Icons.Default.CloudDownload,
+                    imageVector = IconesApp.NuvemBaixar,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
                     tint = MaterialTheme.colorScheme.primary

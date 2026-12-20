@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/editar/EditarFeriadoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -182,7 +181,7 @@ fun EditarFeriadoContent(
                 actions = {
                     if (uiState.isEditing) {
                         IconButton(onClick = acoes.onExcluir, enabled = !uiState.isDeleting) {
-                            Icon(Icons.Default.Delete, contentDescription = "Excluir", tint = MaterialTheme.colorScheme.error)
+                            Icon(IconesApp.Lixeira, contentDescription = "Excluir", tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 }

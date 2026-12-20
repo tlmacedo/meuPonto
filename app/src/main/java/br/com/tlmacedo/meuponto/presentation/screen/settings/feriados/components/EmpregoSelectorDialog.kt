@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/components/EmpregoSelectorDialog.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components
 
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
@@ -12,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,7 +75,7 @@ fun EmpregoSelectorDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Business,
+                                imageVector = IconesApp.Empresa,
                                 contentDescription = null,
                                 tint = if (isSelected) {
                                     MaterialTheme.colorScheme.primary
@@ -101,7 +99,7 @@ fun EmpregoSelectorDialog(
 
                             if (isSelected) {
                                 Icon(
-                                    imageVector = Icons.Default.CheckCircle,
+                                    imageVector = IconesApp.UsarItem,
                                     contentDescription = "Selecionado",
                                     tint = MaterialTheme.colorScheme.primary
                                 )
