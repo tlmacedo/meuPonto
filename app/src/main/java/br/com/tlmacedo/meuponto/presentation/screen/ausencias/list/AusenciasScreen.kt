@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/AusenciasScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.list
 
-import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,13 +55,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
 import br.com.tlmacedo.meuponto.presentation.screen.history.ESPACO_FIM_COM_FAB
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSummaryCard
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.AusenciaCard
+import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.BarraFiltrosAusencias
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.components.AusenciaFilterBottomSheet
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
@@ -129,21 +131,16 @@ fun AusenciasScreen(
                 )
             },
             confirmButton = {
-                TextButton(
+                BotaoPerigo(
+                    texto = stringResource(R.string.btn_excluir),
                     onClick = { viewModel.onAction(AusenciasAction.ConfirmarExclusao) }
-                ) {
-                    Text(
-                        stringResource(R.string.btn_excluir),
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
+                )
             },
             dismissButton = {
-                TextButton(
+                BotaoTexto(
+                    texto = stringResource(R.string.btn_cancelar),
                     onClick = { viewModel.onAction(AusenciasAction.CancelarExclusao) }
-                ) {
-                    Text(stringResource(R.string.btn_cancelar))
-                }
+                )
             }
         )
     }
@@ -202,21 +199,22 @@ fun AusenciasScreen(
                     .padding(paddingValues)
             ) {
                 if (!uiState.visualizacaoCalendario) {
-                    // Filtros (Apenas na Lista)
-                    val filtrosDescricao = when {
-                        !uiState.temFiltrosAtivos -> "Refine por tipo e ano"
-                        uiState.filtroTipos.size == 1 -> uiState.filtroTipos.first().descricao
-                        uiState.filtroTipos.isNotEmpty() -> "${uiState.filtroTipos.first().descricao} + ${pluralizar(uiState.filtroTipos.size - 1, "tipo", "tipos")}"
-                        uiState.filtroAno != null -> "Ano ${uiState.filtroAno}"
-                        else -> "Filtros ativos"
-                    }
-
-                    AppFilterSummaryCard(
-                        title = if (uiState.temFiltrosAtivos) "Filtros ativos" else "Filtros de ausências",
-                        description = filtrosDescricao,
-                        activeFiltersCount = uiState.filtroTipos.size + (if (uiState.filtroAno != null) 1 else 0),
-                        onOpenFilters = { showFilterSheet = true },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    // Filtros (apenas na lista): chip que abre a folha e chips dos filtros ativos.
+                    BarraFiltrosAusencias(
+                        tipos = uiState.filtroTipos,
+                        ano = uiState.filtroAno,
+                        onAbrirFiltros = { showFilterSheet = true },
+                        onRemoverTipo = { tipo ->
+                            viewModel.onAction(
+                                AusenciasAction.AplicarFiltros(uiState.filtroTipos - tipo, uiState.filtroAno, uiState.ordemData)
+                            )
+                        },
+                        onRemoverAno = {
+                            viewModel.onAction(
+                                AusenciasAction.AplicarFiltros(uiState.filtroTipos, null, uiState.ordemData)
+                            )
+                        },
+                        onLimpar = { viewModel.onAction(AusenciasAction.LimparFiltros) }
                     )
                 } else {
                     // Seletor de Ano no Calendário
@@ -424,7 +422,7 @@ private fun YearNavigator(
                 Icon(
                     Icons.Default.CalendarMonth,
                     null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = acentoSecundario(),
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))

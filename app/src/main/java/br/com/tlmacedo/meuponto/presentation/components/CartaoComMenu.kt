@@ -42,18 +42,21 @@ fun CartaoNeutro(
     modifier: Modifier = Modifier,
     atenuado: Boolean = false,
     selecionado: Boolean = false,
+    // Quando informado, o cartão inteiro vira um botão acessível (papel e área de toque corretos).
+    onClick: (() -> Unit)? = null,
     conteudo: @Composable RowScope.() -> Unit
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = if (selecionado) MaterialTheme.colorScheme.surfaceContainerHighest
-        else MaterialTheme.colorScheme.surfaceContainerHigh,
-        // Selecionado (modo de seleção): borda de 2dp em Pergaminho, sem verde.
-        border = if (selecionado) BorderStroke(2.dp, acentoSecundario())
-        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth().alpha(if (atenuado) 0.85f else 1f)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, content = conteudo)
+    val cor = if (selecionado) MaterialTheme.colorScheme.surfaceContainerHighest
+    else MaterialTheme.colorScheme.surfaceContainerHigh
+    // Selecionado (modo de seleção): borda de 2dp em Pergaminho, sem verde.
+    val borda = if (selecionado) BorderStroke(2.dp, acentoSecundario())
+    else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val moldura = modifier.fillMaxWidth().alpha(if (atenuado) 0.85f else 1f)
+    val linha: @Composable () -> Unit = { Row(verticalAlignment = Alignment.CenterVertically, content = conteudo) }
+    if (onClick != null) {
+        Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = cor, border = borda, modifier = moldura, content = linha)
+    } else {
+        Surface(shape = MaterialTheme.shapes.large, color = cor, border = borda, modifier = moldura, content = linha)
     }
 }
 
