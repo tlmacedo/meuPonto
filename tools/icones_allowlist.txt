@@ -1,5 +1,4 @@
 screen/assinatura/AssinaturaScreen.kt:19
-screen/auditoria/AuditoriaScreen.kt:35
 screen/bancohoras/ExplicacaoSaldoScreen.kt:14
 screen/calculadora/CalculadoraSalarioScreen.kt:3
 screen/camera/CameraCaptureScreen.kt:8
@@ -27,17 +26,5 @@ screen/history/HistoryResumoConfig.kt:4
 screen/history/HistoryResumoGrid.kt:4
 screen/history/HistoryResumoItens.kt:4
 screen/history/HistoryResumoPeriodo.kt:32
-screen/lixeira/LixeiraScreen.kt:34
 screen/onboarding/OnboardingScreen.kt:88
 screen/relatorios/RelatoriosScreen.kt:15
-screen/settings/backup/BackupScreen.kt:73
-screen/settings/backup/importacao/ImportarPontoFacilScreen.kt:20
-screen/settings/comprovantes/ComprovantesScreen.kt:16
-screen/settings/empregos/GerenciarEmpregosScreen.kt:3
-screen/settings/empregos/cargos/AjusteFormCard.kt:10
-screen/settings/empregos/cargos/EditarCargoScreen.kt:13
-screen/settings/empregos/configuracoes/LocalizacaoTrabalhoScreen.kt:7
-screen/settings/feriados/components/EmpregoSelectorDialog.kt:5
-screen/settings/feriados/components/FeriadoCard.kt:7
-screen/settings/feriados/components/ImportarFeriadosDialog.kt:3
-screen/settings/feriados/editar/EditarFeriadoScreen.kt:3
