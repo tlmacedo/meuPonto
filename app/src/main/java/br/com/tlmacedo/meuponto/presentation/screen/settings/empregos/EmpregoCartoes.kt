@@ -168,7 +168,7 @@ private fun NomeEEmpregoDesde(emprego: Emprego, atenuado: Boolean) {
 
 /** Logo do emprego em círculo; sem logo, as iniciais do nome num círculo neutro. */
 @Composable
-private fun LogoEmprego(emprego: Emprego, atenuado: Boolean) {
+internal fun LogoEmprego(emprego: Emprego, atenuado: Boolean) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
@@ -202,7 +202,7 @@ internal fun iniciais(nome: String): String =
 
 /** Etiqueta "Em uso": texto e borda em `acentoSecundario()`, sem fundo preenchido. */
 @Composable
-private fun EtiquetaEmUso() {
+internal fun EtiquetaEmUso() {
     val cor = acentoSecundario()
     Surface(
         shape = CircleShape,

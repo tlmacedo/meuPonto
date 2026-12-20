@@ -73,7 +73,7 @@ class CamposLote1CapturaTest {
         EditarEmpregoContent(
             uiState = EditarEmpregoUiState(
                 isLoading = false, isNovoEmprego = true, nome = "Empresa Nova", funcaoInicial = "Desenvolvedor Android",
-                salarioInicial = 4250.0, secaoExpandida = SecaoFormulario.HISTORICO_CARGOS,
+                salarioInicial = 4250.0, secaoExpandida = SecaoFormulario.CARGO_INICIAL,
             ),
             onAction = {},
         )
@@ -164,19 +164,6 @@ class CamposLote1CapturaTest {
 
     @Test fun versao_fechamento_fonte2x() = gravar("versao_fechamento_fonte2x", 2f) {
         EditarVersaoContent(versao(SecaoVersao.FECHAMENTO_SALDO), onAction = {}, onNavigateBack = {}, snackbarHostState = remember { SnackbarHostState() })
-    }
-
-    private val empregoOpcoes = emprego.copy(
-        secaoExpandida = SecaoFormulario.OPCOES_DE_REGISTRO, habilitarNsr = true, habilitarLocalizacao = true,
-        localizacaoAutomatica = true, fotoHabilitada = true, raioGeofencing = 300,
-    )
-
-    @Test fun emprego_opcoes_registro() = gravar("emprego_opcoes_registro", 1f) {
-        EditarEmpregoContent(uiState = empregoOpcoes, onAction = {})
-    }
-
-    @Test fun emprego_opcoes_registro_fonte2x() = gravar("emprego_opcoes_registro_fonte2x", 2f) {
-        EditarEmpregoContent(uiState = empregoOpcoes, onAction = {})
     }
 
     // ---- 5. Horários -------------------------------------------------------------------------------------

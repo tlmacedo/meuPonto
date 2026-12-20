@@ -5,7 +5,7 @@ components/LocationPickerDialog.kt:522
 components/RegistrarPontoModal.kt:770
 components/TimePickerDialog.kt:754
 components/input/TimeCompactField.kt:636
-navigation/MeuPontoNavHost.kt:1040
+navigation/MeuPontoNavHost.kt:1026
 screen/auditoria/AuditoriaScreen.kt:973
 screen/ausencias/form/AusenciaFormScreen.kt:1528
 screen/ausencias/form/AusenciaFormViewModel.kt:899
@@ -30,10 +30,8 @@ screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:547
 screen/settings/comprovantes/ComprovantesScreen.kt:604
 screen/settings/design/AparenciaScreen.kt:730
 screen/settings/design/NotificacoesScreen.kt:920
-screen/settings/empregos/EmpregoSettingsDetailScreen.kt:705
 screen/settings/empregos/cargos/CargosScreen.kt:733
 screen/settings/empregos/configuracoes/OpcoesRegistroScreen.kt:534
-screen/settings/empregos/editar/EditarEmpregoScreen.kt:697
 screen/settings/feriados/editar/EditarFeriadoScreen.kt:993
 screen/settings/sobre/SobreScreen.kt:532
 screen/settings/versoes/EditarVersaoViewModel.kt:822

@@ -81,13 +81,15 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * Tela de edição/criação de emprego.
+ * Tela "Dados da empresa" (edição) e "Novo emprego" (criação).
+ *
+ * Só traz os dados da empresa (logo, nome, apelido, datas e endereço). Opções de registro, versões de jornada e
+ * cargos têm tela própria, acessadas pelo hub de detalhes do emprego (decisão do dono, 2026-12-19). Na criação,
+ * o cargo inicial continua aqui porque o cadastro o exige.
  */
 @Composable
 fun EditarEmpregoScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToVersoes: (() -> Unit)? = null,
-    onNavigateToCargos: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     viewModel: EditarEmpregoViewModel = hiltViewModel()
 ) {
@@ -139,9 +141,6 @@ fun EditarEmpregoScreen(
             EditarEmpregoContent(
                 uiState = uiState,
                 onAction = viewModel::onAction,
-                locationService = viewModel.locationService,
-                onNavigateToVersoes = onNavigateToVersoes,
-                onNavigateToCargos = onNavigateToCargos,
                 modifier = Modifier.padding(paddingValues)
             )
         }
@@ -153,25 +152,8 @@ fun EditarEmpregoScreen(
 internal fun EditarEmpregoContent(
     uiState: EditarEmpregoUiState,
     onAction: (EditarEmpregoAction) -> Unit,
-    locationService: LocationService? = null,
-    onNavigateToVersoes: (() -> Unit)? = null,
-    onNavigateToCargos: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    // LOCATION PICKER
-    if (uiState.showLocationPicker && locationService != null) {
-        LocationPickerDialog(
-            localizacaoInicial = if (uiState.latitude != null && uiState.longitude != null) {
-                Localizacao(uiState.latitude, uiState.longitude)
-            } else null,
-            onConfirm = { loc ->
-                onAction(EditarEmpregoAction.AlterarCoordenadas(loc.latitude, loc.longitude))
-            },
-            onDismiss = { onAction(EditarEmpregoAction.SetShowLocationPicker(false)) },
-            locationService = locationService
-        )
-    }
-
     // As datas de início e término usam CampoData (C-87): o calendário padrão abre de dentro do campo e o estado
     // de "aberto" é interno dele, por isso o ViewModel não guarda mais flags de seletor de data.
 
@@ -193,7 +175,7 @@ internal fun EditarEmpregoContent(
         // 📋 INFORMAÇÕES BÁSICAS
         item {
             SecaoFormulario(
-                titulo = "Informações Básicas",
+                titulo = "Informações básicas",
                 icone = IconesApp.Empresa,
                 expandida = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
                 onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
@@ -333,263 +315,18 @@ internal fun EditarEmpregoContent(
             }
         }
 
-        // ⚙️ OPÇÕES DE REGISTRO
-        item {
-            SecaoFormulario(
-                titulo = "Opções de Registro",
-                icone = IconesApp.Ajustes,
-                expandida = uiState.secaoExpandida == SecaoFormulario.OPCOES_DE_REGISTRO,
-                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.OPCOES_DE_REGISTRO)) },
-                mostrarSalvar = uiState.temMudancasOpcoesRegistro,
-                onSalvar = { onAction(EditarEmpregoAction.SalvarOpcoesRegistro) },
-                salvando = uiState.isSaving,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    SwitchOption(
-                        title = "Habilitar NSR",
-                        description = "Permitir informar Número Sequencial de Registro",
-                        checked = uiState.habilitarNsr,
-                        onCheckedChange = { onAction(EditarEmpregoAction.AlterarHabilitarNsr(it)) }
-                    )
-
-                    AnimatedVisibility(visible = uiState.habilitarNsr) {
-                        // Formato do NSR depende de "Habilitar NSR": um degrau a mais de recuo.
-                        Column(modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)) {
-                            SeletorNeutro(
-                                opcoes = listOf(TipoNsr.NUMERICO, TipoNsr.ALFANUMERICO),
-                                selecionada = uiState.tipoNsr,
-                                rotuloDaOpcao = { if (it == TipoNsr.NUMERICO) "Só números" else "Letras e números" },
-                                onSelecionar = { onAction(EditarEmpregoAction.AlterarTipoNsr(it)) }
-                            )
-                        }
-                    }
-
-                    HorizontalDivider()
-
-                    SwitchOption(
-                        title = "Habilitar Localização",
-                        description = "Capturar GPS no momento do registro",
-                        checked = uiState.habilitarLocalizacao,
-                        onCheckedChange = {
-                            onAction(
-                                EditarEmpregoAction.AlterarHabilitarLocalizacao(
-                                    it
-                                )
-                            )
-                        }
-                    )
-
-                    AnimatedVisibility(visible = uiState.habilitarLocalizacao) {
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                            modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)
-                        ) {
-                            SwitchOption(
-                                title = "Localização Automática",
-                                description = "Registrar sem intervenção manual quando estiver no local",
-                                checked = uiState.localizacaoAutomatica,
-                                onCheckedChange = {
-                                    onAction(
-                                        EditarEmpregoAction.AlterarLocalizacaoAutomatica(
-                                            it
-                                        )
-                                    )
-                                }
-                            )
-
-                            // Configuração de Geofencing
-                            OutlinedCard(
-                                onClick = { onAction(EditarEmpregoAction.SetShowLocationPicker(true)) },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(16.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = IconesApp.Local,
-                                        contentDescription = null,
-                                        tint = acentoSecundario()
-                                    )
-                                    Spacer(modifier = Modifier.width(16.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            "Local de Trabalho",
-                                            style = MaterialTheme.typography.titleSmall
-                                        )
-                                        Text(
-                                            text = if (uiState.latitude != null && uiState.longitude != null)
-                                                "Coordenadas: %.6f, %.6f".format(
-                                                    uiState.latitude,
-                                                    uiState.longitude
-                                                )
-                                            else "Nenhum local definido",
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                    }
-                                    SetaAvancar()
-                                }
-                            }
-
-                            Column {
-                                SliderComLabel(
-                                    label = "Raio do local",
-                                    valor = uiState.raioGeofencing,
-                                    range = 50f..1000f,
-                                    steps = 18,
-                                    unitStep = 50f,
-                                    onValorChange = { onAction(EditarEmpregoAction.AlterarRaioGeofencing(it.toInt())) },
-                                    formatar = { "$it m" }
-                                )
-                                Text(
-                                    text = "Define a área de alcance para o registro automático ou lembretes.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-
-                    HorizontalDivider()
-
-                    SwitchOption(
-                        title = "Habilitar Foto",
-                        description = "Capturar foto no momento do registro",
-                        checked = uiState.fotoHabilitada,
-                        onCheckedChange = { onAction(EditarEmpregoAction.AlterarFotoHabilitada(it)) }
-                    )
-
-                    AnimatedVisibility(visible = uiState.fotoHabilitada) {
-                        Column(modifier = Modifier.padding(start = RECUO_OPCAO_DEPENDENTE)) {
-                            SwitchOption(
-                                title = "Foto Obrigatória",
-                                description = "Impedir registro sem foto",
-                                checked = uiState.fotoObrigatoria,
-                                onCheckedChange = {
-                                    onAction(
-                                        EditarEmpregoAction.AlterarFotoObrigatoria(
-                                            it
-                                        )
-                                    )
-                                }
-                            )
-                        }
-                    }
-
-                    HorizontalDivider()
-
-                    SwitchOption(
-                        title = "Habilitar Comentários",
-                        description = "Permitir observações no registro",
-                        checked = uiState.comentarioHabilitado,
-                        onCheckedChange = {
-                            onAction(
-                                EditarEmpregoAction.AlterarComentarioHabilitado(
-                                    it
-                                )
-                            )
-                        }
-                    )
-                }
-            }
-        }
-
-        // 🕒 JORNADAS VERSIONADAS
-        item {
-            SecaoFormulario(
-                titulo = "Jornadas Versionadas",
-                icone = IconesApp.Jornada,
-                expandida = uiState.secaoExpandida == SecaoFormulario.JORNADAS_VERSIONADAS,
-                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.JORNADAS_VERSIONADAS)) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (!uiState.isNovoEmprego && onNavigateToVersoes != null) {
-                    Column {
-                        Text(
-                            "Gerencie o histórico de horários, carga horária e regras específicas.",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                        OutlinedCard(
-                            onClick = onNavigateToVersoes,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(16.dp)
-                            ) {
-                                Icon(
-                                    IconesApp.Jornada,
-                                    contentDescription = null,
-                                    tint = acentoSecundario()
-                                )
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        "Configurar Jornadas",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    Text(
-                                        "Regras que mudam ao longo do tempo.",
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                                SetaAvancar()
-                            }
-                        }
-                    }
-                } else if (uiState.isNovoEmprego) {
-                    Text(
-                        "As configurações detalhadas de jornada estarão disponíveis logo após a criação do emprego.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-
-        // 💼 HISTÓRICO DE CARGOS
-        item {
-            SecaoFormulario(
-                titulo = "Histórico de Cargos",
-                icone = IconesApp.Cargo,
-                expandida = uiState.secaoExpandida == SecaoFormulario.HISTORICO_CARGOS,
-                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.HISTORICO_CARGOS)) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                if (!uiState.isNovoEmprego && onNavigateToCargos != null) {
-                    Card(
-                        onClick = onNavigateToCargos,
-                        // Neutro com borda: o acento nunca é fundo de cartão (regra 60/30/10)
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(16.dp)
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    "Gerenciar Cargos e Salários",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Text(
-                                    "Acesse o histórico completo de funções e ajustes salariais.",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                            SetaAvancar()
-                        }
-                    }
-                } else if (uiState.isNovoEmprego) {
+        // 💼 CARGO INICIAL (só na criação: o cadastro exige função e salário; depois, o histórico fica em
+        // "Cargos e salários" no hub do emprego)
+        if (uiState.isNovoEmprego) {
+            item {
+                SecaoFormulario(
+                    titulo = "Cargo inicial",
+                    icone = IconesApp.Cargo,
+                    expandida = uiState.secaoExpandida == SecaoFormulario.CARGO_INICIAL,
+                    onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.CARGO_INICIAL)) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(
-                            "Dados do cargo inicial:",
-                            style = MaterialTheme.typography.titleSmall,
-                        )
-
                         CampoTexto(
                             valor = uiState.funcaoInicial,
                             onValorChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
@@ -649,15 +386,6 @@ internal fun EditarEmpregoContent(
 }
 
 
-/** Linha de switch das opções de registro: título, descrição e switch padrão (texto nunca passa por baixo). */
-@Composable
-private fun SwitchOption(
-    title: String,
-    description: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) = LinhaSwitch(titulo = title, subtitulo = description, checked = checked, onCheckedChange = onCheckedChange)
-
 //@Preview(showBackground = true)
 @Composable
 private fun EditarEmpregoContentPreview() {
@@ -686,12 +414,3 @@ private fun EditarEmpregoContentEditingPreview() {
         )
     }
 }
-
-/** Seta de "abrir" dos cartões: 20dp e neutra (padrão de ícones C-86). */
-@Composable
-private fun SetaAvancar() = Icon(
-    IconesApp.Avancar,
-    contentDescription = null,
-    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-    modifier = Modifier.size(20.dp)
-)

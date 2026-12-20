@@ -5,10 +5,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.data.service.GeofenceManager
-import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.AtualizarEmpregoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.AtualizarEmpregoUseCase.Parametros
+import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.CriarEmpregoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoComConfiguracaoUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
@@ -34,8 +34,7 @@ class EditarEmpregoViewModel @Inject constructor(
     private val criarEmpregoUseCase: CriarEmpregoUseCase,
     private val atualizarEmpregoUseCase: AtualizarEmpregoUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository,
-    private val geofenceManager: GeofenceManager,
-    val locationService: LocationService
+    private val geofenceManager: GeofenceManager
 ) : ViewModel() {
 
     private val empregoId: Long =
@@ -67,79 +66,6 @@ class EditarEmpregoViewModel @Inject constructor(
 
             is EditarEmpregoAction.AlterarLogo -> _uiState.update { it.copy(logo = action.uri) }
 
-            // Opções de Registro
-            is EditarEmpregoAction.AlterarHabilitarNsr -> _uiState.update { it.copy(habilitarNsr = action.habilitar) }
-            is EditarEmpregoAction.AlterarTipoNsr -> _uiState.update { it.copy(tipoNsr = action.tipo) }
-            is EditarEmpregoAction.AlterarHabilitarLocalizacao -> _uiState.update {
-                it.copy(
-                    habilitarLocalizacao = action.habilitar
-                )
-            }
-
-            is EditarEmpregoAction.AlterarLocalizacaoAutomatica -> _uiState.update {
-                it.copy(
-                    localizacaoAutomatica = action.habilitar
-                )
-            }
-
-            is EditarEmpregoAction.AlterarExibirLocalizacaoDetalhes -> _uiState.update {
-                it.copy(
-                    exibirLocalizacaoDetalhes = action.exibir
-                )
-            }
-
-            is EditarEmpregoAction.AlterarCoordenadas -> _uiState.update {
-                it.copy(
-                    latitude = action.lat,
-                    longitude = action.lon,
-                    showLocationPicker = false
-                )
-            }
-
-            is EditarEmpregoAction.AlterarRaioGeofencing -> _uiState.update { it.copy(raioGeofencing = action.raio) }
-            is EditarEmpregoAction.SetShowLocationPicker -> _uiState.update {
-                it.copy(
-                    showLocationPicker = action.show
-                )
-            }
-
-            is EditarEmpregoAction.AlterarFotoHabilitada -> _uiState.update { it.copy(fotoHabilitada = action.habilitar) }
-            is EditarEmpregoAction.AlterarFotoObrigatoria -> _uiState.update {
-                it.copy(
-                    fotoObrigatoria = action.obrigatoria
-                )
-            }
-
-            is EditarEmpregoAction.AlterarFotoValidarComprovante -> _uiState.update {
-                it.copy(
-                    fotoValidarComprovante = action.validar
-                )
-            }
-
-            is EditarEmpregoAction.AlterarComentarioHabilitado -> _uiState.update {
-                it.copy(
-                    comentarioHabilitado = action.habilitar
-                )
-            }
-
-            is EditarEmpregoAction.AlterarComentarioObrigatorioHoraExtra -> _uiState.update {
-                it.copy(
-                    comentarioObrigatorioHoraExtra = action.obrigatorio
-                )
-            }
-
-            is EditarEmpregoAction.AlterarExibirDuracaoTurno -> _uiState.update {
-                it.copy(
-                    exibirDuracaoTurno = action.exibir
-                )
-            }
-
-            is EditarEmpregoAction.AlterarExibirDuracaoIntervalo -> _uiState.update {
-                it.copy(
-                    exibirDuracaoIntervalo = action.exibir
-                )
-            }
-
             // Cargo Inicial
             is EditarEmpregoAction.AlterarFuncaoInicial -> _uiState.update { it.copy(funcaoInicial = action.funcao) }
             is EditarEmpregoAction.AlterarSalarioInicial -> _uiState.update { it.copy(salarioInicial = action.valor) }
@@ -148,7 +74,6 @@ class EditarEmpregoViewModel @Inject constructor(
             is EditarEmpregoAction.ToggleSecao -> toggleSecao(action.secao)
             is EditarEmpregoAction.Salvar -> salvar()
             is EditarEmpregoAction.SalvarDadosBasicos -> salvarDadosBasicos()
-            is EditarEmpregoAction.SalvarOpcoesRegistro -> salvarOpcoesRegistro()
             is EditarEmpregoAction.Cancelar -> cancelar()
             is EditarEmpregoAction.LimparErro -> limparErro()
         }
@@ -182,22 +107,6 @@ class EditarEmpregoViewModel @Inject constructor(
                             originalDataInicioTrabalho = emprego.dataInicioTrabalho,
                             originalDataTerminoTrabalho = emprego.dataTerminoTrabalho,
                             originalLogo = emprego.logo,
-
-                            habilitarNsr = config.habilitarNsr,
-                            tipoNsr = config.tipoNsr,
-                            habilitarLocalizacao = config.habilitarLocalizacao,
-                            localizacaoAutomatica = config.localizacaoAutomatica,
-                            exibirLocalizacaoDetalhes = config.exibirLocalizacaoDetalhes,
-                            latitude = config.latitude,
-                            longitude = config.longitude,
-                            raioGeofencing = config.raioGeofencing,
-                            fotoHabilitada = config.fotoHabilitada,
-                            fotoObrigatoria = config.fotoObrigatoria,
-                            fotoValidarComprovante = config.fotoValidarComprovante,
-                            comentarioHabilitado = config.comentarioHabilitado,
-                            comentarioObrigatorioHoraExtra = config.comentarioObrigatorioHoraExtra,
-                            exibirDuracaoTurno = config.exibirDuracaoTurno,
-                            exibirDuracaoIntervalo = config.exibirDuracaoIntervalo,
 
                             originalHabilitarNsr = config.habilitarNsr,
                             originalTipoNsr = config.tipoNsr,
@@ -287,40 +196,6 @@ class EditarEmpregoViewModel @Inject constructor(
         )
     }
 
-    private fun salvarOpcoesRegistro() {
-        val state = _uiState.value
-        executarAtualizacaoGranular(
-            Parametros(
-                empregoId = state.empregoId!!,
-                nome = state.originalNome,
-                apelido = state.originalApelido,
-                endereco = state.originalEndereco,
-                descricao = state.originalDescricao,
-                dataInicioTrabalho = state.originalDataInicioTrabalho ?: LocalDate.now(),
-                dataTerminoTrabalho = state.originalDataTerminoTrabalho,
-                logo = state.originalLogo,
-
-                habilitarNsr = state.habilitarNsr,
-                tipoNsr = state.tipoNsr,
-                habilitarLocalizacao = state.habilitarLocalizacao,
-                localizacaoAutomatica = state.localizacaoAutomatica,
-                exibirLocalizacaoDetalhes = state.exibirLocalizacaoDetalhes,
-                latitude = state.latitude,
-                longitude = state.longitude,
-                raioGeofencing = state.raioGeofencing,
-                fotoHabilitada = state.fotoHabilitada,
-                fotoObrigatoria = state.fotoObrigatoria,
-                fotoValidarComprovante = state.fotoValidarComprovante,
-
-                comentarioHabilitado = state.comentarioHabilitado,
-                comentarioObrigatorioHoraExtra = state.comentarioObrigatorioHoraExtra,
-                exibirDuracaoTurno = state.exibirDuracaoTurno,
-                exibirDuracaoIntervalo = state.exibirDuracaoIntervalo
-            ),
-            sucessoMsg = "Opções de registro atualizadas"
-        )
-    }
-
     private fun executarAtualizacaoGranular(params: Parametros, sucessoMsg: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
@@ -358,8 +233,15 @@ class EditarEmpregoViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Cria o emprego (o botão "Salvar" só existe na criação; a edição salva por seção, em [salvarDadosBasicos]).
+     *
+     * As opções de registro deixaram de ser pedidas nesta tela: o emprego novo nasce com [OPCOES_REGISTRO_PADRAO]
+     * (os mesmos valores iniciais que o formulário tinha antes) e o dono ajusta depois em "Opções de registro".
+     */
     private fun salvar() {
         val state = _uiState.value
+        if (!state.isNovoEmprego) return
 
         if (state.nome.isBlank()) {
             viewModelScope.launch { _eventos.emit(EditarEmpregoEvent.MostrarErro("Nome é obrigatório")) }
@@ -370,98 +252,35 @@ class EditarEmpregoViewModel @Inject constructor(
             _uiState.update { it.copy(isSaving = true) }
 
             try {
-                if (state.isNovoEmprego) {
-                    val params = CriarEmpregoUseCase.Parametros(
-                        nome = state.nome,
-                        apelido = state.apelido,
-                        endereco = state.endereco,
-                        dataInicioTrabalho = state.dataInicioTrabalho ?: LocalDate.now(),
-                        dataTerminoTrabalho = state.dataTerminoTrabalho,
-                        logo = state.logo,
-                        funcao = state.funcaoInicial,
-                        salarioInicial = state.salarioInicial ?: 0.0,
-                        habilitarNsr = state.habilitarNsr,
-                        tipoNsr = state.tipoNsr,
-                        habilitarLocalizacao = state.habilitarLocalizacao,
-                        localizacaoAutomatica = state.localizacaoAutomatica,
-                        latitude = state.latitude,
-                        longitude = state.longitude,
-                        raioGeofencing = state.raioGeofencing,
-                        fotoHabilitada = state.fotoHabilitada,
-                        fotoObrigatoria = state.fotoObrigatoria
-                    )
+                val params = CriarEmpregoUseCase.Parametros(
+                    nome = state.nome,
+                    apelido = state.apelido,
+                    endereco = state.endereco,
+                    dataInicioTrabalho = state.dataInicioTrabalho ?: LocalDate.now(),
+                    dataTerminoTrabalho = state.dataTerminoTrabalho,
+                    logo = state.logo,
+                    funcao = state.funcaoInicial,
+                    salarioInicial = state.salarioInicial ?: 0.0,
+                    habilitarNsr = OPCOES_REGISTRO_PADRAO.habilitarNsr,
+                    tipoNsr = OPCOES_REGISTRO_PADRAO.tipoNsr,
+                    habilitarLocalizacao = OPCOES_REGISTRO_PADRAO.habilitarLocalizacao,
+                    localizacaoAutomatica = OPCOES_REGISTRO_PADRAO.localizacaoAutomatica,
+                    latitude = OPCOES_REGISTRO_PADRAO.latitude,
+                    longitude = OPCOES_REGISTRO_PADRAO.longitude,
+                    raioGeofencing = OPCOES_REGISTRO_PADRAO.raioGeofencing,
+                    fotoHabilitada = OPCOES_REGISTRO_PADRAO.fotoHabilitada,
+                    fotoObrigatoria = OPCOES_REGISTRO_PADRAO.fotoObrigatoria
+                )
 
-                    when (val resultado = criarEmpregoUseCase(params)) {
-                        is CriarEmpregoUseCase.Resultado.Sucesso -> {
-                            if (params.localizacaoAutomatica && params.latitude != null && params.longitude != null) {
-                                geofenceManager.monitorarTrabalho(
-                                    params.latitude,
-                                    params.longitude,
-                                    params.raioGeofencing.toFloat()
-                                )
-                            }
-                            _eventos.emit(EditarEmpregoEvent.SalvoComSucesso("Emprego criado com sucesso"))
-                        }
+                when (val resultado = criarEmpregoUseCase(params)) {
+                    is CriarEmpregoUseCase.Resultado.Sucesso ->
+                        _eventos.emit(EditarEmpregoEvent.SalvoComSucesso("Emprego criado com sucesso"))
 
-                        is CriarEmpregoUseCase.Resultado.Validacao -> {
-                            _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.erros.first()))
-                        }
+                    is CriarEmpregoUseCase.Resultado.Validacao ->
+                        _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.erros.first()))
 
-                        is CriarEmpregoUseCase.Resultado.Erro -> {
-                            _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.mensagem))
-                        }
-                    }
-                } else {
-                    val params = Parametros(
-                        empregoId = state.empregoId!!,
-                        nome = state.nome,
-                        apelido = state.apelido,
-                        endereco = state.endereco,
-                        descricao = state.descricao,
-                        dataInicioTrabalho = state.dataInicioTrabalho ?: LocalDate.now(),
-                        dataTerminoTrabalho = state.dataTerminoTrabalho,
-                        logo = state.logo,
-
-                        habilitarNsr = state.habilitarNsr,
-                        tipoNsr = state.tipoNsr,
-                        habilitarLocalizacao = state.habilitarLocalizacao,
-                        localizacaoAutomatica = state.localizacaoAutomatica,
-                        exibirLocalizacaoDetalhes = state.exibirLocalizacaoDetalhes,
-                        latitude = state.latitude,
-                        longitude = state.longitude,
-                        raioGeofencing = state.raioGeofencing,
-                        fotoHabilitada = state.fotoHabilitada,
-                        fotoObrigatoria = state.fotoObrigatoria,
-                        fotoValidarComprovante = state.fotoValidarComprovante,
-
-                        comentarioHabilitado = state.comentarioHabilitado,
-                        comentarioObrigatorioHoraExtra = state.comentarioObrigatorioHoraExtra,
-                        exibirDuracaoTurno = state.exibirDuracaoTurno,
-                        exibirDuracaoIntervalo = state.exibirDuracaoIntervalo
-                    )
-
-                    when (val resultado = atualizarEmpregoUseCase(params)) {
-                        is AtualizarEmpregoUseCase.Resultado.Sucesso -> {
-                            if (params.localizacaoAutomatica && params.latitude != null && params.longitude != null) {
-                                geofenceManager.monitorarTrabalho(
-                                    params.latitude,
-                                    params.longitude,
-                                    params.raioGeofencing.toFloat()
-                                )
-                            } else {
-                                geofenceManager.pararMonitoramento()
-                            }
-                            _eventos.emit(EditarEmpregoEvent.SalvoComSucesso("Alterações salvas com sucesso"))
-                        }
-
-                        is AtualizarEmpregoUseCase.Resultado.NaoEncontrado -> {
-                            _eventos.emit(EditarEmpregoEvent.MostrarErro("Emprego não encontrado"))
-                        }
-
-                        is AtualizarEmpregoUseCase.Resultado.Erro -> {
-                            _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.mensagem))
-                        }
-                    }
+                    is CriarEmpregoUseCase.Resultado.Erro ->
+                        _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.mensagem))
                 }
             } catch (e: Exception) {
                 _eventos.emit(EditarEmpregoEvent.MostrarErro("Erro ao salvar: ${e.message}"))
@@ -474,3 +293,21 @@ class EditarEmpregoViewModel @Inject constructor(
     private fun cancelar() = viewModelScope.launch { _eventos.emit(EditarEmpregoEvent.Voltar) }
     private fun limparErro() = _uiState.update { it.copy(erro = null) }
 }
+
+/**
+ * Opções de registro de um emprego novo: os valores iniciais que o formulário de criação já usava (note que a
+ * captura automática de localização nasce desligada aqui, ao contrário do padrão do caso de uso).
+ */
+private data class OpcoesRegistroIniciais(
+    val habilitarNsr: Boolean = false,
+    val tipoNsr: TipoNsr = TipoNsr.NUMERICO,
+    val habilitarLocalizacao: Boolean = false,
+    val localizacaoAutomatica: Boolean = false,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+    val raioGeofencing: Int = 200,
+    val fotoHabilitada: Boolean = false,
+    val fotoObrigatoria: Boolean = false
+)
+
+private val OPCOES_REGISTRO_PADRAO = OpcoesRegistroIniciais()

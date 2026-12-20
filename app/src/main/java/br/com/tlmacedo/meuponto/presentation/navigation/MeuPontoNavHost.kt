@@ -721,22 +721,8 @@ fun NavGraphBuilder.meuPontoNavGraph(
                 defaultValue = -1L
             }
         )
-    ) { backStackEntry ->
-        val empregoId =
-            backStackEntry.arguments?.getLong(MeuPontoDestinations.ARG_EMPREGO_ID) ?: -1L
-
-        EditarEmpregoScreen(
-            onNavigateBack = { navController.popBackStack() },
-            onNavigateToVersoes = {
-                if (empregoId > 0) {
-                    navController.navigate(MeuPontoDestinations.versoesJornada(empregoId))
-                }
-            },
-            onNavigateToCargos = {
-                if (empregoId > 0) {
-                    navController.navigate(MeuPontoDestinations.cargosEmprego(empregoId))
-                }
-            })
+    ) {
+        EditarEmpregoScreen(onNavigateBack = { navController.popBackStack() })
     }
 
     // ===== AJUSTES DE SALDO =====
