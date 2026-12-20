@@ -94,6 +94,7 @@ fun HistoryScreen(
         onNovoFeriado = { onNovoFeriadoComData(it.toString()) },
         onNavigateToGraficos = onNavigateToGraficos,
         onIrParaHoje = viewModel::irParaHoje,
+        onIrParaDia = viewModel::irParaDia,
         onDefinirDiaVisivel = viewModel::definirDiaVisivel,
         onCarregarMesAnterior = viewModel::carregarMesAnterior,
         onCarregarProximoMes = viewModel::carregarProximoMes,
@@ -149,6 +150,8 @@ fun HistoryContent(
     onTentarDeNovo: () -> Unit = {},
     onTentarResumoDeNovo: () -> Unit = {},
     onDefinirResumoCiclo: (ciclo: Boolean) -> Unit = {},
+    /** Salta para o período anterior/seguinte (setas do cartão de resumo). */
+    onIrParaDia: (LocalDate) -> Unit = {},
     rolagemSolicitada: RolagemSolicitada? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** Abre a folha de detalhes do resumo já na composição (capturas de tela). */
@@ -194,6 +197,7 @@ fun HistoryContent(
         onTentarDeNovo = onTentarDeNovo,
         onTentarResumoDeNovo = onTentarResumoDeNovo,
         onDefinirResumoCiclo = onDefinirResumoCiclo,
+        onIrParaDia = onIrParaDia,
         modifier = modifier,
         rolagemSolicitada = rolagemSolicitada,
         snackbarHostState = snackbarHostState,
@@ -233,6 +237,7 @@ private fun HistoryContentEfetivo(
     onTentarDeNovo: () -> Unit,
     onTentarResumoDeNovo: () -> Unit,
     onDefinirResumoCiclo: (ciclo: Boolean) -> Unit,
+    onIrParaDia: (LocalDate) -> Unit,
     modifier: Modifier,
     rolagemSolicitada: RolagemSolicitada?,
     snackbarHostState: SnackbarHostState,
@@ -313,10 +318,7 @@ private fun HistoryContentEfetivo(
         onEditarAusencia = onEditarAusencia
     )
 
-    if (mostrarLegenda) HistoryLegendaSheet(
-        periodo = periodoDestacadoDoCalendario(uiState),
-        onDismiss = { mostrarLegenda = false }
-    )
+    if (mostrarLegenda) HistoryLegendaSheet(onDismiss = { mostrarLegenda = false })
 
     // Fora do telefone há largura para "Hoje" e Calendário/Lista como ícones na barra.
     val atalhosNaBarra = !LocalAdaptiveInfo.current.isCompactWidth
@@ -387,6 +389,7 @@ private fun HistoryContentEfetivo(
                 onTentarDeNovo = onTentarDeNovo,
                 onTentarResumoDeNovo = onTentarResumoDeNovo,
                 onDefinirResumoCiclo = onDefinirResumoCiclo,
+                onIrParaDia = onIrParaDia,
                 onAbrirDia = onAbrirDia,
                 onAlternarFeriado = onAlternarFeriado,
                 onEditarFeriado = onEditarFeriado,

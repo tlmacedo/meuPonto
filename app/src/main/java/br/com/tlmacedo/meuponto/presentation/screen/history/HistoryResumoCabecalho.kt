@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoCabecalho.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,12 +23,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.corDePendencia
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -59,23 +61,22 @@ internal fun HistoryResumoCabecalho(
     totalDias: Int,
     onAbrirDetalhes: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Setas do cartão: saltam para o período anterior e o seguinte. */
+    onPeriodoAnterior: () -> Unit = {},
+    onPeriodoSeguinte: () -> Unit = {},
     /** O resumo do mês falhou ao carregar: no lugar dos números, a mensagem e "Tentar de novo". */
     erroResumo: Boolean = false,
     onTentarResumoDeNovo: () -> Unit = {}
 ) {
     val adaptive = LocalAdaptiveInfo.current
     val cores = MaterialTheme.colorScheme
-    Surface(
+    // Cartão neutro com borda (padrão da Home e das Configurações); o toque no corpo abre os detalhes.
+    CartaoNeutro(
         onClick = onAbrirDetalhes,
-        shape = MaterialTheme.shapes.large,
-        color = cores.surface,
-        border = BorderStroke(1.dp, cores.outline.copy(alpha = 0.14f)),
-        modifier = modifier
-            .fillMaxWidth()
-            // O ThemedScaffold já dá o padding lateral da tela.
-            .padding(vertical = 8.dp)
+        // O ThemedScaffold já dá o padding lateral da tela.
+        modifier = modifier.padding(vertical = 8.dp)
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(modifier = Modifier.weight(1f).padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -96,13 +97,8 @@ internal fun HistoryResumoCabecalho(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = IconesApp.Avancar,
-                    contentDescription = "Ver detalhes do mês",
-                    tint = cores.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
+                SetaDePeriodo(IconesApp.Anterior, "Período anterior", onPeriodoAnterior)
+                SetaDePeriodo(IconesApp.Avancar, "Período seguinte", onPeriodoSeguinte)
             }
             Spacer(Modifier.height(10.dp))
             // Mês de RH ainda não começado: o saldo seria só a projeção da meta; mostra a meta prevista.
@@ -131,12 +127,12 @@ internal fun HistoryResumoCabecalho(
                 )
             }
             if (erroResumo) {
-                HistoryResumoErro(onTentarDeNovo = onTentarResumoDeNovo)
+                HistoryResumoErro(onTentarDeNovo = onTentarResumoDeNovo, modifier = Modifier.padding(end = 12.dp))
                 return@Column
             }
             // Lado a lado só quando os três valores cabem na largura com a fonte atual (a largura
             // necessária cresce com a escala da fonte); senão, uma linha por número.
-            BoxWithConstraints {
+            BoxWithConstraints(modifier = Modifier.padding(end = 12.dp)) {
                 val ladoALado = !adaptive.isLargeFont &&
                     maxWidth >= LARGURA_METRICAS_LADO_A_LADO * LocalDensity.current.fontScale
                 if (ladoALado) {
@@ -153,6 +149,19 @@ internal fun HistoryResumoCabecalho(
                 }
             }
         }
+    }
+}
+
+/** Seta do cartão de resumo (alvo de 48dp), em cor neutra. */
+@Composable
+private fun SetaDePeriodo(icone: ImageVector, descricao: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(
+            imageVector = icone,
+            contentDescription = descricao,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
 

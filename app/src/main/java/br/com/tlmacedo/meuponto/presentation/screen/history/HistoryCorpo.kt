@@ -49,6 +49,7 @@ internal fun HistoryCorpo(
     onTentarDeNovo: () -> Unit,
     onTentarResumoDeNovo: () -> Unit,
     onDefinirResumoCiclo: (ciclo: Boolean) -> Unit,
+    onIrParaDia: (LocalDate) -> Unit,
     onAbrirDia: (LocalDate) -> Unit,
     onAlternarFeriado: (Feriado) -> Unit,
     onEditarFeriado: (Long) -> Unit,
@@ -103,7 +104,9 @@ internal fun HistoryCorpo(
                     metaMinutos = uiState.resumoPeriodo.totalHorasUteisMinutos,
                     diasUteis = uiState.resumoPeriodo.diasUteis,
                     totalDias = uiState.resumoPeriodo.totalDiasPeriodo,
-                    onAbrirDetalhes = onAbrirDetalhes
+                    onAbrirDetalhes = onAbrirDetalhes,
+                    onPeriodoAnterior = { onIrParaDia(uiState.periodoResumoVisivel.dataInicio.minusDays(1)) },
+                    onPeriodoSeguinte = { onIrParaDia(uiState.periodoResumoVisivel.dataFim.plusDays(1)) }
                 )
             }
             // Falha ao ampliar a janela com dias já na tela: a lista fica como estava e o erro oferece retry.

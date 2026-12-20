@@ -351,7 +351,7 @@ class HistoryViewModel @Inject constructor(
     }
 
     /** Garante o mês de [dia] na janela, torna-o o dia visível e pede à tela para rolar até ele. */
-    private fun irParaDia(diaPedido: LocalDate) {
+    fun irParaDia(diaPedido: LocalDate) {
         val antes = _uiState.value
         val dia = antes.diaDentroDoLimite(diaPedido, hoje())
         saltoPendente = SaltoPendente(dia, saltoPendente?.diaVisivelAnterior ?: antes.diaVisivel)

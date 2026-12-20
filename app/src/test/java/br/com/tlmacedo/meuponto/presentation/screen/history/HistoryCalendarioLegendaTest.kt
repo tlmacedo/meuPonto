@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** Legenda do calendário: o item do período ("Mês de RH" ou "Ciclo do banco") aparece no Histórico (há período destacado) e nunca em Ausências. */
+/** Legenda do calendário: o Histórico lista Hoje, Pendência, Ausência e Falta/feriado; o período não é mais legendado (sem colchete) e Ausências tem legenda própria. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi")
 class HistoryCalendarioLegendaTest {
@@ -42,7 +42,7 @@ class HistoryCalendarioLegendaTest {
     }
 
     @Test
-    fun `legenda do Historico inclui Periodo`() {
+    fun `legenda do Historico nao traz mais o Periodo (sem colchete no calendario)`() {
         val uiState = HistoryUiState(
             janelaPedida = umMes, diaInicioFechamento = 11, diaVisivel = LocalDate.of(2026, 10, 25)
         )
@@ -50,8 +50,9 @@ class HistoryCalendarioLegendaTest {
             itensCalendarioContinuo(uiState, emptyMap(), emptySet(), 1f) {}
         }
 
-        composeRule.onAllNodesWithText("Mês de RH").assertCountEquals(1)
+        composeRule.onAllNodesWithText("Mês de RH").assertCountEquals(0)
         composeRule.onAllNodesWithText("Hoje").assertCountEquals(1)
+        composeRule.onAllNodesWithText("Pendência").assertCountEquals(1)
     }
 
     @Test

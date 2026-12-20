@@ -44,7 +44,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | --- | --- | --- | --- |
 | Início (HOME) | `HomeScreen` | Concluída | Redesenho da Home, PRs 1–7 (2026-12-15) |
 | Configurações (SETTINGS) | `SettingsMainScreen` | Concluída | #199 (2026-12-19) |
-| Histórico (HISTORY) | `HistoryScreen` | Revisar | Onda visual do Histórico (2026-11-15) |
+| Histórico (HISTORY) | `HistoryScreen` | Concluída | 2026-12-20: cartões neutros e etiquetas de aviso na lista, calendário sem contornos do ciclo, resumo com setas de período, detalhe do dia no padrão; testado no aparelho |
 | Busca de Configurações | `SettingsSearchUi` | Pendente | ainda com os ícones antigos (`SettingsSearchIndex*`): trocar pelo `IconesApp` nesta vez |
 | Chamados: lista | `ChamadoListScreen` | Pendente | |
 | Chamados: detalhe | `ChamadoDetailScreen` | Pendente | |

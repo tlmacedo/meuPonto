@@ -137,7 +137,6 @@ internal fun CalendarDay(
     // Só hoje tem borda de 2dp; dia de categoria (sem esmaecer) não tem borda; as demais, 1dp.
     val espessuraBorda = espessuraBordaDaCelula(hoje, sobreFundoDaCategoria)
     val forma = MaterialTheme.shapes.extraSmall
-    val corFaixa = corDoPeriodo(periodoEhCiclo)
     val descricao = if (isCurrentMonth) descreverDia(
         date, infoDia, hoje, pendente, mostrarConteudo, marcaPeriodo,
         periodoEhCiclo = periodoEhCiclo,
@@ -163,9 +162,8 @@ internal fun CalendarDay(
                     Modifier.clearAndSetSemantics { }
                 }
             )
-            // Faixa do período: desenhada no slot inteiro (antes do recuo) e fora do alpha da célula,
-            // para a linha de topo ser contínua entre vizinhas; o contorno de hoje (interno) continua vencendo.
-            .faixaPeriodo(marcaPeriodo, corFaixa, periodoDestacadoNoDia)
+            // O colchete/faixa azul do período foi retirado do visual (padrão neutro do Histórico); o período
+            // continua descrito ao leitor de tela (descreverDia) e no cartão de resumo do cabeçalho.
             .padding(2.dp)
     ) {
         // Grade densa: limita a escala de fonte para o conteúdo nunca vazar da célula.

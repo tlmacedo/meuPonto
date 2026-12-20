@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -157,18 +156,6 @@ class HistoryDiaCardCategoriaTest {
         listOf("Feriado", "Férias", "Falta").forEach {
             composeRule.onAllNodesWithText(it, substring = true).assertCountEquals(0)
         }
-    }
-
-    @Test
-    fun `barra do periodo aparece so com marca`() {
-        comCartao(dia(), MarcaPeriodo.DENTRO)
-        composeRule.onAllNodesWithTag(TAG_BARRA_PERIODO_DIA, useUnmergedTree = true).assertCountEquals(1)
-    }
-
-    @Test
-    fun `sem marca nao ha barra do periodo`() {
-        comCartao(dia(), MarcaPeriodo.NENHUMA)
-        composeRule.onAllNodesWithTag(TAG_BARRA_PERIODO_DIA, useUnmergedTree = true).assertCountEquals(0)
     }
 
     // --- Contraste ---
