@@ -26,6 +26,18 @@ passa de novo pelo roteiro, só no que divergir.
 | Subitens | Recuados sob o item pai (o ícone do subitem alinha com o texto do pai) | Feito em Configurações (#199, C-85) |
 | Textos | Em `strings.xml` (pt-BR e en-US), nunca escritos direto na tela | A criar (C-88) |
 
+## Ordem das próximas telas (definida pelo dono em 2026-12-20)
+
+Depois do PR 5 do C-92 (Ausências, Férias, Ajustes de saldo):
+
+1. **Telas de uso diário:** Histórico (revisar), Painel de Pendências, Horas Extras, Conciliação, Editar ponto.
+2. **Configurações globais:** Aparência, Notificações, Notificações do dia, Privacidade, Jornada, Global e Busca de Configurações.
+3. **Idiomas pt-BR e en-US (C-88):** ~518 textos para `strings.xml`.
+4. **Todas as demais telas** que ainda estiverem `Pendente` nesta tabela (nenhuma fica de fora).
+5. **Boas-vindas (onboarding), por último.**
+
+Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
+
 ## Telas
 
 | Tela (rota) | Arquivo | Status | PR / data |
@@ -39,18 +51,18 @@ passa de novo pelo roteiro, só no que divergir.
 | Chamados: novo | `ChamadoCreateScreen` | Pendente | |
 | Histórico de ciclos | `HistoricoCiclosScreen` | Pendente | |
 | Editar ponto | `EditPontoScreen` | Pendente | sem caminho na interface hoje (ver plano de correções) |
-| Ausência: nova/editar | `AusenciaFormScreen` | Pendente | |
+| Ausência: nova/editar | `AusenciaFormScreen` | Em andamento | C-92 salvar/aviso ao sair: #210 (2026-12-20); faltam campos padrão (DateTimeButton etc.) e o roteiro completo |
 | Ausências do emprego | `AusenciasScreen` | Pendente | |
 | Assinatura | `AssinaturaScreen` | Pendente | |
 | Gerenciador de Comprovantes | `ComprovantesScreen` | Pendente | |
 | Detalhes do emprego | `EmpregoSettingsDetailScreen` | Concluída | #208, 2026-12-19: um cartão com Empresa / Ponto e jornada / Afastamentos e saldo; Editar emprego virou "Dados da empresa" |
 | Gerenciar Empregos | `GerenciarEmpregosScreen` | Concluída | #207, 2026-12-19; atenção: Empregos Ativos; redesenho aprovado em 2026-12-19: sem arrastar, toque no cartão abre a edição, menu ⋮ (Usar este emprego / Editar / Arquivar), cartão neutro com borda, chip "Em uso" em Pergaminho, verde só no "Novo emprego" |
 | Editar emprego | `EditarEmpregoScreen` | Concluída | #205, 2026-12-19; barra de salvar C-92 em 2026-12-19 |
-| Opções de registro | `OpcoesRegistroScreen` | Pendente | |
-| Local de trabalho | `LocalizacaoTrabalhoScreen` | Pendente | |
-| Cargos | `CargosScreen` | Pendente | |
+| Opções de registro | `OpcoesRegistroScreen` | Concluída | #210, 2026-12-20: cartões por grupo, switches padrão, barra de salvar |
+| Local de trabalho | `LocalizacaoTrabalhoScreen` | Concluída | #210, 2026-12-20: barra de salvar; o mapa demorou a carregar no teste (rede/chave, fora do PR) |
+| Cargos | `CargosScreen` | Em andamento | #212 aberto (2026-12-20): cartões neutros e menu ⋮; falta teste no aparelho |
 | Cargo: novo/editar | `EditarCargoScreen` | Pendente | campos já trocados pela família padrão (C-87); falta o roteiro completo (título "Reajustes e Premiações" quebra mal a 2.0×) |
-| Versões de jornada | `VersoesJornadaScreen` | Pendente | |
+| Versões de jornada | `VersoesJornadaScreen` | Em andamento | #212 aberto (2026-12-20); falta teste no aparelho |
 | Editar versão | `EditarVersaoScreen` | Concluída | #205, 2026-12-19: durações em CampoDuracao, subitens recuados, Horas extras e noturno no padrão; barra de salvar C-92 em 2026-12-19 |
 | Horários da versão | `HorariosScreen` | Concluída | #205, 2026-12-19 |
 | Comparar versões | `CompararVersoesScreen` | Pendente | |
@@ -59,7 +71,7 @@ passa de novo pelo roteiro, só no que divergir.
 | Férias | `FeriasHubScreen` | Pendente | |
 | Ciclo de férias | `CicloFeriasScreen` | Pendente | |
 | Ajustes de férias | `AjustesFeriasScreen` | Pendente | |
-| Feriado: novo/editar | `EditarFeriadoScreen` | Pendente | |
+| Feriado: novo/editar | `EditarFeriadoScreen` | Concluída | #210, 2026-12-20: campos padrão e barra de salvar/criar (caminho: botão Adicionar da Home > Registrar feriado) |
 | Configurações globais | `GlobalSettingsScreen` | Pendente | |
 | Aparência | `AparenciaScreen` | Pendente | |
 | Notificações | `NotificacoesScreen` | Pendente | |
