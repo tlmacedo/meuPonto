@@ -13,6 +13,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlinx.coroutines.delay
 import br.com.tlmacedo.meuponto.presentation.components.relogio.RelogioDigitos
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
@@ -60,36 +61,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.Comment
-import androidx.compose.material.icons.filled.AccessTime
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.CloudDone
-import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PinDrop
-import androidx.compose.material.icons.filled.Restore
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -469,7 +440,7 @@ private fun OnboardingImportBackupTopButton(
                 )
             } else {
                 Icon(
-                    imageVector = Icons.Default.Restore,
+                    imageVector = IconesApp.Restaurar,
                     contentDescription = null,
                     modifier = Modifier.size(17.dp)
                 )
@@ -610,7 +581,7 @@ private fun OnboardingBottomBar(
                 modifier = if (adaptive.isLargeFont) Modifier.fillMaxWidth() else Modifier
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
+                    IconesApp.Voltar,
                     contentDescription = null,
                     modifier = Modifier.size(22.dp)
                 )
@@ -659,7 +630,7 @@ private fun OnboardingBottomBar(
                     )
                 } else {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowForward,
+                        IconesApp.Seguir,
                         contentDescription = null,
                         modifier = Modifier.size(24.dp)
                     )
@@ -863,7 +834,7 @@ private fun OnboardingAdvancedSection(
                     label = "giroSeta"
                 )
                 Icon(
-                    Icons.Default.ExpandMore,
+                    IconesApp.Expandir,
                     contentDescription = if (expanded) "Recolher" else "Expandir",
                     modifier = Modifier.rotate(giro),
                     tint = MaterialTheme.colorScheme.primary
@@ -955,7 +926,7 @@ private fun WelcomePage() {
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    Icons.Default.AccessTime,
+                    IconesApp.Ponto,
                     contentDescription = null,
                     modifier = Modifier.size(15.dp),
                     tint = MaterialTheme.colorScheme.secondary
@@ -977,17 +948,17 @@ private fun WelcomePage() {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             WelcomeFeatureItem(
-                Icons.Default.AccessTime,
+                IconesApp.Ponto,
                 "Registre ponto com precisão",
                 "Entrada, saída e intervalos com foto, GPS e NSR opcionais"
             )
             WelcomeFeatureItem(
-                Icons.Default.AccountBalance,
+                IconesApp.BancoHoras,
                 "Banco de horas completo",
                 "Saldo diário, mensal e acumulado sempre atualizado"
             )
             WelcomeFeatureItem(
-                Icons.Default.CloudUpload,
+                IconesApp.BackupNuvem,
                 "Backup opcional na nuvem",
                 "Conecte Google Drive, Dropbox ou OneDrive quando quiser"
             )
@@ -1011,9 +982,9 @@ private fun WelcomePage() {
             modifier = Modifier.fillMaxWidth()
         ) {
             listOf(
-                Icons.Default.Person to "Você e seu emprego",
-                Icons.Default.Schedule to "Sua jornada",
-                Icons.Default.Lock to "Privacidade"
+                IconesApp.Pessoa to "Você e seu emprego",
+                IconesApp.Ponto to "Sua jornada",
+                IconesApp.Privacidade to "Privacidade"
             ).forEachIndexed { index, (_, label) ->
                 Surface(
                     shape = RoundedCornerShape(999.dp),
@@ -1114,7 +1085,7 @@ private fun VoceEEmpregoPage(
         }
     PageColumn {
         OnboardingHero(
-            Icons.Default.Person,
+            IconesApp.Pessoa,
             "Você e seu emprego",
             "Só o essencial para começar. O resto você ajusta quando quiser."
         )
@@ -1125,7 +1096,7 @@ private fun VoceEEmpregoPage(
             label = { Text("Seu nome *") },
             placeholder = { Text("Ex: João Silva") },
             singleLine = true,
-            leadingIcon = { Icon(Icons.Default.Person, null) },
+            leadingIcon = { Icon(IconesApp.Pessoa, null) },
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Next
@@ -1139,7 +1110,7 @@ private fun VoceEEmpregoPage(
             label = { Text("Nome da empresa *") },
             placeholder = { Text("Ex: Empresa ABC") },
             singleLine = true,
-            leadingIcon = { Icon(Icons.Default.Business, null) },
+            leadingIcon = { Icon(IconesApp.Empresa, null) },
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Done
@@ -1157,7 +1128,7 @@ private fun VoceEEmpregoPage(
                 label = { Text("Apelido") },
                 placeholder = { Text("Ex: João") },
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Default.Person, null) },
+                leadingIcon = { Icon(IconesApp.Pessoa, null) },
                 trailingIcon = {
                     InfoTooltipIcon(
                         "Apelido",
@@ -1200,7 +1171,7 @@ private fun VoceEEmpregoPage(
                 label = { Text("Apelido do emprego") },
                 placeholder = { Text("Ex: Trabalho principal") },
                 singleLine = true,
-                leadingIcon = { Icon(Icons.Default.Business, null) },
+                leadingIcon = { Icon(IconesApp.Empresa, null) },
                 trailingIcon = {
                     InfoTooltipIcon(
                         "Apelido do emprego",
@@ -1250,7 +1221,7 @@ private fun VoceEEmpregoPage(
                 onValueChange = onEnderecoChange,
                 label = { Text("Endereço") },
                 placeholder = { Text("Ex: Avenida Darcy Vargas, 654") },
-                leadingIcon = { Icon(Icons.Default.LocationOn, null) },
+                leadingIcon = { Icon(IconesApp.Local, null) },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
@@ -1278,7 +1249,7 @@ private fun VoceEEmpregoPage(
                         )
                     } else {
                         Icon(
-                            Icons.Default.Add,
+                            IconesApp.Adicionar,
                             contentDescription = "Selecionar logo",
                             modifier = Modifier.size(28.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1355,7 +1326,7 @@ private fun SuaJornadaPage(
 
     PageColumn {
         OnboardingHero(
-            Icons.Default.Schedule,
+            IconesApp.Ponto,
             "Sua jornada",
             "Confirme a escala padrão ou ajuste os dias e horários."
         )
@@ -1416,7 +1387,7 @@ private fun SuaJornadaPage(
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(IconesApp.Flash, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("Restaurar Seg–Sex, 08:00–17:00", fontWeight = FontWeight.Bold)
             }
@@ -1570,7 +1541,7 @@ private fun EditarHorarioDialog(
                 )
                 Spacer(Modifier.height(24.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OnboardingIconTile(Icons.Default.Timer, size = 64.dp, iconSize = 34.dp)
+                    OnboardingIconTile(IconesApp.Jornada, size = 64.dp, iconSize = 34.dp)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -1585,7 +1556,7 @@ private fun EditarHorarioDialog(
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.ExpandMore, contentDescription = "Fechar")
+                        Icon(IconesApp.Expandir, contentDescription = "Fechar")
                     }
                 }
                 Spacer(Modifier.height(20.dp))
@@ -1649,7 +1620,7 @@ private fun EditarHorarioDialog(
                                 pontos.removeAt(entradaIndex)
                                 carga = calcularCargaMinutos(pontos.toList())
                             }) {
-                                Icon(Icons.Default.Delete, null, modifier = Modifier.size(16.dp))
+                                Icon(IconesApp.Lixeira, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text("Remover")
                             }
@@ -1666,7 +1637,7 @@ private fun EditarHorarioDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                Icons.Default.AccessTime,
+                                IconesApp.Ponto,
                                 null,
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.primary
@@ -1696,7 +1667,7 @@ private fun EditarHorarioDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                Icons.Default.AccessTime,
+                                IconesApp.Ponto,
                                 null,
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.secondary
@@ -1739,7 +1710,7 @@ private fun EditarHorarioDialog(
                         MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
                     )
                 ) {
-                    Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                    Icon(IconesApp.Adicionar, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Adicionar turno")
                 }
@@ -1819,7 +1790,7 @@ private fun HorarioDiaRow(
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
-                        imageVector = Icons.Default.ContentCopy,
+                        imageVector = IconesApp.Copiar,
                         contentDescription = "Copiar para outros dias",
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.primary
@@ -1952,7 +1923,7 @@ private fun CargaHorariaConteudo(
 ) {
     Column {
         SectionCard(
-            Icons.Default.Schedule,
+            IconesApp.Ponto,
             "Jornada de trabalho"
         ) {
             SliderComInfo(
@@ -2013,7 +1984,7 @@ private fun IntervalosConteudo(
 ) {
     Column {
         SectionCard(
-            Icons.Default.AccessTime,
+            IconesApp.Ponto,
             "Intervalos e tolerância"
         ) {
             SliderComInfo(
@@ -2077,14 +2048,14 @@ private fun FechamentoBancoPage(
 ) {
     PageColumn {
         OnboardingHero(
-            Icons.Default.AccountBalance,
+            IconesApp.BancoHoras,
             "Fechamento e banco",
             "Opcional. Configure o fechamento do mês e, se tiver, o banco de horas e o saldo inicial.",
             tint = MaterialTheme.colorScheme.secondary
         )
         Spacer(Modifier.height(24.dp))
         SectionCard(
-            Icons.Default.AccountBalance,
+            IconesApp.BancoHoras,
             "Fechamento e saldo",
             info = Pair(
                 "Período de apuração",
@@ -2131,7 +2102,7 @@ private fun FechamentoBancoPage(
                 subtitle = "Opções para zerar ou ocultar saldos acumulados."
             ) {
                 ToggleItem(
-                    Icons.Default.AccountBalance,
+                    IconesApp.BancoHoras,
                     "Zerar saldo no fechamento RH",
                     "Reinicia o saldo ao fim de cada período.",
                     uiState.zerarSaldoPeriodoRH,
@@ -2142,7 +2113,7 @@ private fun FechamentoBancoPage(
                     )
                 )
                 ToggleItem(
-                    Icons.Default.AccountBalance,
+                    IconesApp.BancoHoras,
                     "Ocultar saldo total na home",
                     "Esconde o saldo acumulado na tela inicial.",
                     uiState.ocultarSaldoTotal,
@@ -2156,7 +2127,7 @@ private fun FechamentoBancoPage(
         }
         Spacer(Modifier.height(16.dp))
         SectionCard(
-            Icons.Default.History,
+            IconesApp.Historico,
             "Banco de horas",
             info = Pair(
                 "O que é banco de horas",
@@ -2164,7 +2135,7 @@ private fun FechamentoBancoPage(
             )
         ) {
             ToggleItem(
-                Icons.Default.History,
+                IconesApp.Historico,
                 "Habilitar banco de horas",
                 "Controla créditos, débitos e saldo acumulado.",
                 uiState.bancoHorasHabilitado,
@@ -2194,7 +2165,7 @@ private fun FechamentoBancoPage(
                         )
                         Spacer(Modifier.height(12.dp))
                         ToggleItem(
-                            Icons.Default.History,
+                            IconesApp.Historico,
                             "Sugestão de ajuste automático",
                             "Sugere compensações perto do fim do ciclo.",
                             uiState.habilitarSugestaoAjuste,
@@ -2338,7 +2309,7 @@ private fun OpcoesRegistroPage(
 ) {
     PageColumn {
         OnboardingHero(
-            Icons.Default.Settings,
+            IconesApp.Ajustes,
             "Opções de registro",
             "Opcional. Escolha o que será capturado ao bater ponto.",
             tint = MaterialTheme.colorScheme.secondary
@@ -2349,7 +2320,7 @@ private fun OpcoesRegistroPage(
             subtitle = "Use se sua empresa exige Número Sequencial de Registro."
         ) {
             ToggleItem(
-                Icons.Default.Info,
+                IconesApp.Informacao,
                 "Habilitar NSR",
                 "Permite informar Número Sequencial de Registro.",
                 uiState.nsrHabilitado,
@@ -2369,9 +2340,9 @@ private fun OpcoesRegistroPage(
             }
         }
         Spacer(Modifier.height(14.dp))
-        SectionCard(Icons.Default.PinDrop, "Localização") {
+        SectionCard(IconesApp.Local, "Localização") {
             ToggleItem(
-                Icons.Default.LocationOn,
+                IconesApp.Local,
                 "Habilitar localização",
                 "Captura GPS no momento do registro.",
                 uiState.localizacaoHabilitada,
@@ -2384,7 +2355,7 @@ private fun OpcoesRegistroPage(
                         subtitle = "Ative registro automático e ajuste o raio do local."
                     ) {
                         ToggleItem(
-                            Icons.Default.LocationOn,
+                            IconesApp.Local,
                             "Localização automática",
                             "Registra sem intervenção quando estiver no local.",
                             uiState.localizacaoAutomatica,
@@ -2408,16 +2379,16 @@ private fun OpcoesRegistroPage(
             }
         }
         Spacer(Modifier.height(14.dp))
-        SectionCard(Icons.Default.CameraAlt, "Foto e comentários") {
+        SectionCard(IconesApp.Camera, "Foto e comentários") {
             ToggleItem(
-                Icons.Default.CameraAlt,
+                IconesApp.Camera,
                 "Habilitar foto",
                 "Captura foto no momento do registro.",
                 uiState.fotoHabilitada,
                 onFotoChange
             )
             ToggleItem(
-                Icons.AutoMirrored.Filled.Comment,
+                IconesApp.Observacao,
                 "Comentários",
                 "Permite observações no registro.",
                 uiState.comentarioHabilitado,
@@ -2429,7 +2400,7 @@ private fun OpcoesRegistroPage(
             ) {
                 AnimatedVisibility(uiState.fotoHabilitada) {
                     ToggleItem(
-                        Icons.Default.CameraAlt,
+                        IconesApp.Camera,
                         "Foto obrigatória",
                         "Impede registro sem foto.",
                         uiState.fotoObrigatoria,
@@ -2441,7 +2412,7 @@ private fun OpcoesRegistroPage(
                     )
                 }
                 ToggleItem(
-                    Icons.Default.ErrorOutline,
+                    IconesApp.Erro,
                     "Justificativa em inconsistências",
                     "Solicita justificativa quando algo foge do padrão.",
                     uiState.exigeJustificativaInconsistencia,
@@ -2465,14 +2436,14 @@ private fun CloudSyncPage(
 ) {
     PageColumn {
         OnboardingHero(
-            Icons.Default.CloudUpload,
+            IconesApp.BackupNuvem,
             "Backup na nuvem",
             "Opcional. Conecte um serviço agora ou faça isso depois em Backups e Dados.",
             tint = MaterialTheme.colorScheme.secondary
         )
         Spacer(Modifier.height(24.dp))
         ToggleItem(
-            Icons.Default.CloudUpload,
+            IconesApp.BackupNuvem,
             "Backup automático",
             "Ativa o backup depois que a configuração for finalizada.",
             uiState.backupNuvemHabilitado,
@@ -2522,7 +2493,7 @@ private fun CloudSyncPage(
         }
         Spacer(Modifier.height(16.dp))
         InfoCard(
-            Icons.Default.Info,
+            IconesApp.Informacao,
             "Sem envio agora",
             "A conexão é opcional. O primeiro backup só será agendado depois que o emprego e a jornada forem criados."
         )
@@ -2558,7 +2529,7 @@ private fun CloudProviderSelectionCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
-                if (isConnected) Icons.Default.CloudDone else Icons.Default.Cloud,
+                if (isConnected) IconesApp.NuvemSincronizada else IconesApp.BackupNuvem,
                 contentDescription = null,
                 modifier = Modifier.size(28.dp),
                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -2578,7 +2549,7 @@ private fun CloudProviderSelectionCard(
             }
             if (isConnected) {
                 Icon(
-                    Icons.Default.Check,
+                    IconesApp.Salvar,
                     contentDescription = "Conectado",
                     modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.primary
@@ -2607,7 +2578,7 @@ private fun CloudProviderCard(
         ProvedorNuvem.ONEDRIVE -> uiState.isOneDriveAutenticado
     }
     val isLoading = uiState.autenticandoProvedor == provedor
-    SectionCard(if (conectado) Icons.Default.CloudDone else Icons.Default.Cloud, provedor.titulo) {
+    SectionCard(if (conectado) IconesApp.NuvemSincronizada else IconesApp.BackupNuvem, provedor.titulo) {
         Text(
             text = if (conectado) "Conectado como ${conta ?: "conta autorizada"}" else "Autorize o Meu Ponto a criar e ler arquivos de backup neste provedor.",
             style = MaterialTheme.typography.bodyMedium,
@@ -2633,7 +2604,7 @@ private fun CloudProviderCard(
                 Text("Conectando...")
             } else {
                 Icon(
-                    if (conectado) Icons.Default.Check else Icons.Default.CloudUpload,
+                    if (conectado) IconesApp.Salvar else IconesApp.BackupNuvem,
                     null,
                     modifier = Modifier.size(18.dp)
                 )
@@ -2651,12 +2622,12 @@ private fun PrivacidadePage(
 ) {
     PageColumn {
         OnboardingHero(
-            Icons.Default.Lock,
+            IconesApp.Privacidade,
             "Quase pronto!",
             "Revise como o Meu Ponto trata seus dados. Depois é só concluir."
         )
         Spacer(Modifier.height(24.dp))
-        SectionCard(Icons.Default.Lock, "Dados que podem ser tratados") {
+        SectionCard(IconesApp.Privacidade, "Dados que podem ser tratados") {
             listOf(
                 "Horários de registro de ponto",
                 "Localização aproximada, somente se autorizada",
@@ -2666,7 +2637,7 @@ private fun PrivacidadePage(
             ).forEach { BulletText(it) }
         }
         Spacer(Modifier.height(14.dp))
-        SectionCard(Icons.Default.Info, "O Meu Ponto") {
+        SectionCard(IconesApp.Informacao, "O Meu Ponto") {
             Text(
                 "é uma ferramenta de controle pessoal e conferência. Não substitui o sistema oficial de ponto da empresa e não possui valor legal como registro empregatício oficial.",
                 style = MaterialTheme.typography.bodySmall,
@@ -2674,7 +2645,7 @@ private fun PrivacidadePage(
             )
         }
         Spacer(Modifier.height(14.dp))
-        SectionCard(Icons.Default.Info, "Permissões") {
+        SectionCard(IconesApp.Informacao, "Permissões") {
             Text(
                 "Ao concluir, o Android pode pedir acesso à localização (para registrar o local do ponto) e às notificações (lembretes). Você pode negar e usar o app normalmente.",
                 style = MaterialTheme.typography.bodySmall,
@@ -2744,7 +2715,7 @@ private fun InfoTooltipIcon(infoTitle: String, infoMessage: String) {
         onClick = { showDialog = true }
     ) {
         Icon(
-            Icons.Default.Info,
+            IconesApp.Informacao,
             contentDescription = "Mais informações sobre $infoTitle",
             modifier = Modifier.size(18.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
