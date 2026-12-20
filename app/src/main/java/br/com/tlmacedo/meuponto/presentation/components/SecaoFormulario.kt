@@ -17,9 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,8 +45,9 @@ val RECUO_OPCAO_DEPENDENTE = 12.dp
  * Seção recolhível de formulário (padrão único do app; antes Editar Emprego e Editar Versão tinham cada uma a sua).
  *
  * Segue o DESIGN.md: ícone Phosphor ([IconesApp]) em `acentoSecundario()` (Pergaminho no Escuro 1), sem verde
- * decorativo (regra 60/30/10); seta neutra de 20dp; com a seção fechada mostra o [subtitulo] como resumo. O botão
- * de salvar da seção aparece só aberta e com mudanças ([mostrarSalvar]). O conteúdo aberto fica recuado até o
+ * decorativo (regra 60/30/10); seta neutra de 20dp; com a seção fechada mostra o [subtitulo] como resumo. Não há
+ * salvar por seção: o salvar é um só por tela (`BarraSalvar`); com [alteracoesPendentes] > 0 o cabeçalho mostra
+ * "• N alterações", aberta ou fechada. O conteúdo aberto fica recuado até o
  * início do título, com linha guia vertical fina; opção dependente de outra ganha mais [RECUO_OPCAO_DEPENDENTE].
  */
 @Composable
@@ -59,9 +58,7 @@ fun SecaoFormulario(
     onAlternar: () -> Unit,
     modifier: Modifier = Modifier,
     subtitulo: String? = null,
-    mostrarSalvar: Boolean = false,
-    onSalvar: () -> Unit = {},
-    salvando: Boolean = false,
+    alteracoesPendentes: Int = 0,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
@@ -87,15 +84,14 @@ fun SecaoFormulario(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-                if (mostrarSalvar && expandida) {
-                    IconButton(onClick = onSalvar, enabled = !salvando) {
-                        if (salvando) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        } else {
-                            // Salvar é ação da seção: usa o primário (controle), como o DESIGN.md permite.
-                            Icon(IconesApp.Salvar, contentDescription = "Salvar seção", tint = MaterialTheme.colorScheme.primary)
-                        }
+                    if (alteracoesPendentes > 0) {
+                        // Padrão de salvar (C-92): visível com a seção aberta ou fechada; o salvar é um só, na barra.
+                        // Fica sob o título (não ao lado) para não espremer o nome da seção com fonte grande.
+                        Text(
+                            text = if (alteracoesPendentes == 1) "• 1 alteração" else "• $alteracoesPendentes alterações",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 Icon(

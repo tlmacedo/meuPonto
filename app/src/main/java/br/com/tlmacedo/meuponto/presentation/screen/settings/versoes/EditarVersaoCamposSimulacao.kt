@@ -45,6 +45,7 @@ internal fun CamposSimulacaoPagamento(
             valor = uiState.divisorHoraMensalTexto,
             maxDigitos = 4,
             erro = uiState.erroDivisorHoraMensal,
+            valorAnterior = uiState.anterior(CampoVersao.DIVISOR_HORA_MENSAL),
             onValorChange = { onAction(EditarVersaoAction.AlterarDivisorHoraMensal(it)) }
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -54,6 +55,7 @@ internal fun CamposSimulacaoPagamento(
             valor = uiState.adicionalHoraExtraTexto,
             maxDigitos = 4,
             erro = uiState.erroAdicionalHoraExtra,
+            valorAnterior = uiState.anterior(CampoVersao.ADICIONAL_HORA_EXTRA),
             onValorChange = { onAction(EditarVersaoAction.AlterarAdicionalHoraExtra(it)) }
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -63,6 +65,7 @@ internal fun CamposSimulacaoPagamento(
             valor = uiState.adicionalNoturnoTexto,
             maxDigitos = 4,
             erro = uiState.erroAdicionalNoturno,
+            valorAnterior = uiState.anterior(CampoVersao.ADICIONAL_NOTURNO),
             onValorChange = { onAction(EditarVersaoAction.AlterarAdicionalNoturno(it)) }
         )
     }

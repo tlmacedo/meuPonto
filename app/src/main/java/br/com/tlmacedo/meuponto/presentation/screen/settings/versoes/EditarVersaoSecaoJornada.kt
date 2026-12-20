@@ -42,14 +42,13 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
         ),
         expandida = uiState.secaoExpandida == SecaoVersao.JORNADA_CARGA,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.JORNADA_CARGA)) },
-        mostrarSalvar = uiState.temMudancasJornada,
-        onSalvar = { onAction(EditarVersaoAction.SalvarJornada) },
-        salvando = uiState.isSaving
+        alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.JORNADA_CARGA)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
             GrupoDeCampos("Jornada") {
                 CampoDuracaoMinutos(
                     rotulo = "Carga horária diária",
+                    valorAnterior = uiState.anterior(CampoVersao.CARGA_DIARIA),
                     ajuda = "Tempo de trabalho no dia",
                     minutos = uiState.cargaHorariaDiariaMinutos,
                     minimo = 15, maximo = 720,
@@ -57,6 +56,7 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
                 )
                 CampoDuracaoMinutos(
                     rotulo = "Acréscimo diário (dias ponte)",
+                    valorAnterior = uiState.anterior(CampoVersao.ACRESCIMO_DIAS_PONTE),
                     minutos = uiState.acrescimoMinutosDiasPontes,
                     minimo = 0, maximo = 60,
                     onChange = { onAction(EditarVersaoAction.AlterarAcrescimoDiasPontes(it)) }
@@ -66,18 +66,21 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
             GrupoDeCampos("Intervalos") {
                 CampoDuracaoMinutos(
                     rotulo = "Intervalo mínimo de almoço",
+                    valorAnterior = uiState.anterior(CampoVersao.INTERVALO_ALMOCO),
                     minutos = uiState.intervaloMinimoAlmocoMinutos,
                     minimo = 15, maximo = 120,
                     onChange = { onAction(EditarVersaoAction.AlterarIntervaloAlmoco(it)) }
                 )
                 CampoDuracaoMinutos(
                     rotulo = "Intervalo mínimo de descanso",
+                    valorAnterior = uiState.anterior(CampoVersao.INTERVALO_DESCANSO),
                     minutos = uiState.intervaloMinimoDescansoMinutos,
                     minimo = 0, maximo = 30,
                     onChange = { onAction(EditarVersaoAction.AlterarIntervaloDescanso(it)) }
                 )
                 CampoDuracaoMinutos(
                     rotulo = "Tolerância no retorno do almoço",
+                    valorAnterior = uiState.anterior(CampoVersao.TOLERANCIA_RETORNO),
                     minutos = uiState.toleranciaRetornoIntervaloMinutos,
                     minimo = 0, maximo = 40,
                     onChange = { onAction(EditarVersaoAction.AlterarToleranciaRetornoIntervalo(it)) }
@@ -86,6 +89,7 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
                     titulo = "Tolerância só no primeiro intervalo",
                     subtitulo = "Aplicada no primeiro intervalo que for aplicável",
                     checked = uiState.toleranciaAplicadaPrimeiroIntervalo,
+                    valorAnterior = uiState.anterior(CampoVersao.TOLERANCIA_SO_PRIMEIRO),
                     onCheckedChange = { onAction(EditarVersaoAction.AlterarToleranciaAplicadaPrimeiroIntervalo(it)) }
                 )
             }
@@ -93,6 +97,7 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
             GrupoDeCampos("Limites") {
                 CampoDuracaoMinutos(
                     rotulo = "Jornada máxima diária",
+                    valorAnterior = uiState.anterior(CampoVersao.JORNADA_MAXIMA),
                     minutos = uiState.jornadaMaximaDiariaMinutos,
                     minimo = 15, maximo = 720,
                     onChange = { onAction(EditarVersaoAction.AlterarJornadaMaxima(it)) }
@@ -101,10 +106,12 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
                     titulo = "Excedente pago no contracheque",
                     subtitulo = "Não entra no banco de horas",
                     checked = uiState.excedenteJornadaNaoContabilizaBanco,
+                    valorAnterior = uiState.anterior(CampoVersao.EXCEDENTE_PAGO),
                     onCheckedChange = { onAction(EditarVersaoAction.AlterarExcedenteJornadaNaoContabilizaBanco(it)) }
                 )
                 CampoDuracaoMinutos(
                     rotulo = "Interjornada mínima",
+                    valorAnterior = uiState.anterior(CampoVersao.INTERJORNADA),
                     ajuda = "Tempo da saída até a próxima entrada",
                     minutos = uiState.intervaloMinimoInterjornadaMinutos,
                     minimo = 0, maximo = 720,
@@ -112,6 +119,7 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
                 )
                 CampoDuracaoMinutos(
                     rotulo = "Turno máximo (entrada e saída)",
+                    valorAnterior = uiState.anterior(CampoVersao.TURNO_MAXIMO),
                     minutos = uiState.turnoMaximoMinutos,
                     minimo = 0, maximo = uiState.cargaHorariaDiariaMinutos,
                     onChange = { onAction(EditarVersaoAction.AlterarTurnoMaximo(it)) }
@@ -174,7 +182,8 @@ internal fun CampoDuracaoMinutos(
     minimo: Int,
     maximo: Int,
     onChange: (Int) -> Unit,
-    ajuda: String? = null
+    ajuda: String? = null,
+    valorAnterior: String? = null
 ) {
     val teto = maxOf(minimo, maximo)
     CampoDuracao(
@@ -182,6 +191,7 @@ internal fun CampoDuracaoMinutos(
         onMinutosChange = { onChange(it.toInt().coerceIn(minimo, teto)) },
         rotulo = rotulo,
         ajuda = ajuda,
+        valorAnterior = valorAnterior,
         maxHoras = ((teto + 59) / 60).coerceAtLeast(1),
         modifier = Modifier.fillMaxWidth()
     )

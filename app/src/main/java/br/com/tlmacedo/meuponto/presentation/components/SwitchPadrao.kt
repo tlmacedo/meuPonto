@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import androidx.compose.ui.unit.dp
 
 /**
@@ -49,6 +52,8 @@ fun SwitchPadrao(
 /**
  * Linha de switch: texto (e [subtitulo] opcional) em `weight(1f)` com 16dp de espaço antes do switch, para o texto
  * nunca passar por baixo dele. A linha inteira é clicável (um só nó de acessibilidade, papel Switch).
+ *
+ * [valorAnterior] ("ligado"/"desligado", o valor salvo) marca a linha como alteração não salva (C-92).
  */
 @Composable
 fun LinhaSwitch(
@@ -58,21 +63,34 @@ fun LinhaSwitch(
     modifier: Modifier = Modifier,
     subtitulo: String? = null,
     enabled: Boolean = true,
+    valorAnterior: String? = null,
 ) {
+    // Padrão de salvar (C-92): com alteração não salva, ponto antes do título, título em onSurface e "antes ..." abaixo.
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .semantics { valorAnterior?.let { stateDescription = (if (checked) "ligado" else "desligado") + ", alterado, antes $it" } },
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (valorAnterior != null) PontoDeNaoSalvo()
+                Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
+            }
             if (subtitulo != null) {
                 Text(
                     text = subtitulo,
                     style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (valorAnterior != null) {
+                Text(
+                    text = "antes $valorAnterior",
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

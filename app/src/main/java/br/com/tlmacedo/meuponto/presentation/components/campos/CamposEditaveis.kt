@@ -72,6 +72,7 @@ fun CampoTexto(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
     maxLinhas: Int = 1,
 ) {
@@ -83,6 +84,7 @@ fun CampoTexto(
         erro = erro,
         focado = focado,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
         acessorio = if (valor.isNotEmpty() && habilitado) {
             {
                 Box(
@@ -122,6 +124,7 @@ fun CampoNumero(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     imeAction: ImeAction = ImeAction.Next,
 ) {
     var focado by remember { mutableStateOf(false) }
@@ -132,6 +135,7 @@ fun CampoNumero(
         erro = erro,
         focado = focado,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
     ) {
         BasicTextField(
             value = valor,
@@ -164,6 +168,7 @@ fun CampoMoeda(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     imeAction: ImeAction = ImeAction.Next,
     locale: Locale = localeDosCampos(),
 ) {
@@ -176,6 +181,7 @@ fun CampoMoeda(
         erro = erro,
         focado = focado,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
     ) {
         BasicTextField(
             // O cursor fica sempre ao final: campo mascarado.
@@ -210,6 +216,7 @@ fun CampoPercentual(
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
+    valorAnterior: String? = null,
     imeAction: ImeAction = ImeAction.Next,
     locale: Locale = localeDosCampos(),
 ) {
@@ -222,6 +229,7 @@ fun CampoPercentual(
         erro = erro,
         focado = focado,
         habilitado = habilitado,
+        valorAnterior = valorAnterior,
         acessorio = {
             Text("%", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         },

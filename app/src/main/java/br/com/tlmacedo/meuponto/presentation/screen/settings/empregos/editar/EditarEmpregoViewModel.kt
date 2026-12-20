@@ -72,16 +72,17 @@ class EditarEmpregoViewModel @Inject constructor(
 
             // UI
             is EditarEmpregoAction.ToggleSecao -> toggleSecao(action.secao)
-            is EditarEmpregoAction.Salvar -> salvar()
-            is EditarEmpregoAction.SalvarDadosBasicos -> salvarDadosBasicos()
+            is EditarEmpregoAction.Salvar -> if (_uiState.value.isNovoEmprego) salvar() else salvarDadosBasicos()
+            is EditarEmpregoAction.SalvarESair -> salvarDadosBasicos(sair = true)
+            is EditarEmpregoAction.Descartar -> descartar()
             is EditarEmpregoAction.Cancelar -> cancelar()
             is EditarEmpregoAction.LimparErro -> limparErro()
         }
     }
 
-    private fun carregarEmprego(id: Long) {
+    private fun carregarEmprego(id: Long, mostrarCarregando: Boolean = true) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            if (mostrarCarregando) _uiState.update { it.copy(isLoading = true) }
 
             when (val resultado = obterEmpregoComConfiguracaoUseCase(id)) {
                 is ObterEmpregoComConfiguracaoUseCase.Resultado.Sucesso -> {
@@ -158,10 +159,22 @@ class EditarEmpregoViewModel @Inject constructor(
     private fun toggleSecao(secao: SecaoFormulario) =
         _uiState.update { state -> state.copy(secaoExpandida = if (state.secaoExpandida == secao) null else secao) }
 
-    private fun salvarDadosBasicos() {
+    /** Descartar: volta os campos ao valor salvo; a contagem zera e a barra de salvar some. */
+    fun descartar() {
+        _uiState.update { it.descartado() }
+    }
+
+    /**
+     * Salva os dados da empresa (edição). Com [sair] verdadeiro volta à tela anterior só se gravar; sem ele, fica na
+     * tela, recarrega o salvo (sem spinner) e a barra de salvar some.
+     */
+    fun salvarDadosBasicos(sair: Boolean = false) {
         val state = _uiState.value
-        if (state.nome.isBlank()) {
-            viewModelScope.launch { _eventos.emit(EditarEmpregoEvent.MostrarErro("Nome é obrigatório")) }
+        if (state.isSaving || state.isNovoEmprego) return
+        if (!state.podeSalvar) {
+            viewModelScope.launch {
+                _eventos.emit(EditarEmpregoEvent.MostrarErro(state.nomeErro ?: "Nome é obrigatório"))
+            }
             return
         }
         executarAtualizacaoGranular(
@@ -192,11 +205,12 @@ class EditarEmpregoViewModel @Inject constructor(
                 exibirDuracaoTurno = state.originalExibirDuracaoTurno,
                 exibirDuracaoIntervalo = state.originalExibirDuracaoIntervalo
             ),
-            sucessoMsg = "Dados básicos atualizados"
+            sucessoMsg = "Dados da empresa atualizados",
+            sair = sair
         )
     }
 
-    private fun executarAtualizacaoGranular(params: Parametros, sucessoMsg: String) {
+    private fun executarAtualizacaoGranular(params: Parametros, sucessoMsg: String, sair: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }
             try {
@@ -212,7 +226,8 @@ class EditarEmpregoViewModel @Inject constructor(
                             geofenceManager.pararMonitoramento()
                         }
                         _eventos.emit(EditarEmpregoEvent.MostrarErro(sucessoMsg))
-                        carregarEmprego(params.empregoId)
+                        if (sair) _eventos.emit(EditarEmpregoEvent.Voltar)
+                        else carregarEmprego(params.empregoId, mostrarCarregando = false)
                     }
 
                     is AtualizarEmpregoUseCase.Resultado.NaoEncontrado -> _eventos.emit(
@@ -234,7 +249,7 @@ class EditarEmpregoViewModel @Inject constructor(
     }
 
     /**
-     * Cria o emprego (o botão "Salvar" só existe na criação; a edição salva por seção, em [salvarDadosBasicos]).
+     * Cria o emprego (a edição salva em [salvarDadosBasicos]).
      *
      * As opções de registro deixaram de ser pedidas nesta tela: o emprego novo nasce com [OPCOES_REGISTRO_PADRAO]
      * (os mesmos valores iniciais que o formulário tinha antes) e o dono ajusta depois em "Opções de registro".
@@ -247,6 +262,7 @@ class EditarEmpregoViewModel @Inject constructor(
             viewModelScope.launch { _eventos.emit(EditarEmpregoEvent.MostrarErro("Nome é obrigatório")) }
             return
         }
+        if (state.isSaving) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true) }

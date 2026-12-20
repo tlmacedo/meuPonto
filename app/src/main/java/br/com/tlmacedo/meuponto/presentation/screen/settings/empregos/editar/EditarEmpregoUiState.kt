@@ -57,19 +57,9 @@ data class EditarEmpregoUiState(
     val secaoExpandida: SecaoFormulario? = SecaoFormulario.DADOS_BASICOS
 ) {
     val tituloTela: String = if (isNovoEmprego) "Novo Emprego" else "Dados da empresa"
-    val textoBotaoSalvar: String = if (isNovoEmprego) "Criar Emprego" else "Salvar Alterações"
-
-    val temMudancasDadosBasicos: Boolean = !isNovoEmprego && (
-            nome != originalNome ||
-                    apelido != originalApelido ||
-                    endereco != originalEndereco ||
-                    descricao != originalDescricao ||
-                    dataInicioTrabalho != originalDataInicioTrabalho ||
-                    dataTerminoTrabalho != originalDataTerminoTrabalho ||
-                    logo != originalLogo
-            )
-
-    val temMudancas: Boolean = temMudancasDadosBasicos
+    
+    /** Salvar liberado: nome válido (e, na criação, cargo inicial) e sem gravação em andamento. */
+    val podeSalvar: Boolean get() = formularioValido && !isSaving
 
     val formularioValido: Boolean = nome.isNotBlank() &&
             nomeErro == null &&

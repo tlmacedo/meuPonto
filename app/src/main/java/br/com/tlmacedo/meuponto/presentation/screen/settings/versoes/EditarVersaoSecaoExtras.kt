@@ -36,9 +36,7 @@ internal fun SecaoHorasExtrasNoturno(
         subtitulo = resumoHorasExtrasNoturno(uiState),
         expandida = uiState.secaoExpandida == SecaoVersao.HORAS_EXTRAS_NOTURNO,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)) },
-        mostrarSalvar = uiState.temMudancasExtras && uiState.extrasValidos,
-        onSalvar = { onAction(EditarVersaoAction.SalvarExtras) },
-        salvando = uiState.isSaving
+        alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)
     ) {
         LegendaDeGrupo("Limite de horas extras")
         Spacer(modifier = Modifier.height(8.dp))
@@ -48,7 +46,8 @@ internal fun SecaoHorasExtrasNoturno(
             rotuloDaOpcao = {
                 if (it == ModoLimiteExcedente.GLOBAL) "Único por dia" else "Por categoria"
             },
-            onSelecionar = { onAction(EditarVersaoAction.AlterarModoLimiteExcedente(it)) }
+            onSelecionar = { onAction(EditarVersaoAction.AlterarModoLimiteExcedente(it)) },
+            valorAnterior = uiState.anterior(CampoVersao.MODO_LIMITE)
         )
         Text(
             text = "A regra por categoria é uma hipótese. Ative só se o extrato da empresa confirmar.",
@@ -62,6 +61,7 @@ internal fun SecaoHorasExtrasNoturno(
                 hora = horaDoDia(uiState.noturnoInicioMin),
                 onHoraChange = { onAction(EditarVersaoAction.AlterarNoturnoInicio(minutosDoDia(it))) },
                 rotulo = "Início do período noturno",
+                valorAnterior = uiState.anterior(CampoVersao.NOTURNO_INICIO),
                 erro = uiState.erroNoturnoInicio,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -69,6 +69,7 @@ internal fun SecaoHorasExtrasNoturno(
                 hora = horaDoDia(uiState.noturnoFimMin),
                 onHoraChange = { onAction(EditarVersaoAction.AlterarNoturnoFim(minutosDoDia(it))) },
                 rotulo = "Fim do período noturno",
+                valorAnterior = uiState.anterior(CampoVersao.NOTURNO_FIM),
                 erro = uiState.erroNoturnoFim,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -76,6 +77,7 @@ internal fun SecaoHorasExtrasNoturno(
                 segundos = uiState.horaNoturnaSegundos,
                 onSegundosChange = { onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(it)) },
                 rotulo = "Duração da hora noturna",
+                valorAnterior = uiState.anterior(CampoVersao.HORA_NOTURNA),
                 erro = uiState.erroHoraNoturna,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -83,10 +85,6 @@ internal fun SecaoHorasExtrasNoturno(
         CamposSimulacaoPagamento(uiState, onAction)
     }
 }
-
-/** Minutos do dia (0..1439) como hora; valores fora da faixa são ajustados. */
-private fun horaDoDia(minutosDoDia: Int): LocalTime =
-    LocalTime.of((minutosDoDia / 60).coerceIn(0, 23), (minutosDoDia % 60).coerceIn(0, 59))
 
 private fun minutosDoDia(hora: LocalTime): Int = hora.hour * 60 + hora.minute
 

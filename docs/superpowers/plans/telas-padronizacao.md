@@ -43,15 +43,15 @@ passa de novo pelo roteiro, só no que divergir.
 | Ausências do emprego | `AusenciasScreen` | Pendente | |
 | Assinatura | `AssinaturaScreen` | Pendente | |
 | Gerenciador de Comprovantes | `ComprovantesScreen` | Pendente | |
-| Detalhes do emprego | `EmpregoSettingsDetailScreen` | Pendente | atenção: Empregos Ativos |
-| Gerenciar Empregos | `GerenciarEmpregosScreen` | Pendente | atenção: Empregos Ativos; redesenho aprovado em 2026-12-19: sem arrastar, toque no cartão abre a edição, menu ⋮ (Usar este emprego / Editar / Arquivar), cartão neutro com borda, chip "Em uso" em Pergaminho, verde só no "Novo emprego" |
-| Editar emprego | `EditarEmpregoScreen` | Concluída | #205, 2026-12-19 (falta a barra de salvar, C-92) |
+| Detalhes do emprego | `EmpregoSettingsDetailScreen` | Concluída | #208, 2026-12-19: um cartão com Empresa / Ponto e jornada / Afastamentos e saldo; Editar emprego virou "Dados da empresa" |
+| Gerenciar Empregos | `GerenciarEmpregosScreen` | Concluída | #207, 2026-12-19; atenção: Empregos Ativos; redesenho aprovado em 2026-12-19: sem arrastar, toque no cartão abre a edição, menu ⋮ (Usar este emprego / Editar / Arquivar), cartão neutro com borda, chip "Em uso" em Pergaminho, verde só no "Novo emprego" |
+| Editar emprego | `EditarEmpregoScreen` | Concluída | #205, 2026-12-19; barra de salvar C-92 em 2026-12-19 |
 | Opções de registro | `OpcoesRegistroScreen` | Pendente | |
 | Local de trabalho | `LocalizacaoTrabalhoScreen` | Pendente | |
 | Cargos | `CargosScreen` | Pendente | |
 | Cargo: novo/editar | `EditarCargoScreen` | Pendente | campos já trocados pela família padrão (C-87); falta o roteiro completo (título "Reajustes e Premiações" quebra mal a 2.0×) |
 | Versões de jornada | `VersoesJornadaScreen` | Pendente | |
-| Editar versão | `EditarVersaoScreen` | Concluída | #205, 2026-12-19: durações em CampoDuracao, subitens recuados, Horas extras e noturno no padrão (falta a barra de salvar, C-92) |
+| Editar versão | `EditarVersaoScreen` | Concluída | #205, 2026-12-19: durações em CampoDuracao, subitens recuados, Horas extras e noturno no padrão; barra de salvar C-92 em 2026-12-19 |
 | Horários da versão | `HorariosScreen` | Concluída | #205, 2026-12-19 |
 | Comparar versões | `CompararVersoesScreen` | Pendente | |
 | Ajustes de saldo | `AjusteSaldoEmpregoScreen` | Concluída | #205, 2026-12-19 |

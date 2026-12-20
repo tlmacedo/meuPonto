@@ -37,8 +37,6 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import kotlin.math.roundToLong
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,7 +55,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.activity.compose.BackHandler
+import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
+import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,6 +118,28 @@ fun EditarEmpregoScreen(
         }
     }
 
+    // Sair com alterações não salvas (padrão de salvar, C-92): o voltar do topo e o do sistema passam pelo mesmo
+    // aviso. Só vale na edição; na criação a contagem é 0 e sai direto.
+    val totalAlteracoes = uiState.totalAlteracoes
+    var pedindoSaida by remember { mutableStateOf(false) }
+    BackHandler(enabled = totalAlteracoes > 0) { pedindoSaida = true }
+    if (pedindoSaida) {
+        DialogoSairSemSalvar(
+            quantidade = totalAlteracoes,
+            podeSalvar = uiState.podeSalvar,
+            onSalvarESair = {
+                pedindoSaida = false
+                viewModel.onAction(EditarEmpregoAction.SalvarESair)
+            },
+            onContinuar = { pedindoSaida = false },
+            onDescartar = {
+                pedindoSaida = false
+                viewModel.onAction(EditarEmpregoAction.Descartar)
+                viewModel.onAction(EditarEmpregoAction.Cancelar)
+            },
+        )
+    }
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
@@ -122,8 +147,13 @@ fun EditarEmpregoScreen(
                 subtitle = uiState.apelido.ifBlank { uiState.nome }.uppercase(),
                 logo = uiState.logo,
                 showBackButton = true,
-                onBackClick = { viewModel.onAction(EditarEmpregoAction.Cancelar) }
+                onBackClick = {
+                    if (totalAlteracoes > 0) pedindoSaida = true else viewModel.onAction(EditarEmpregoAction.Cancelar)
+                }
             )
+        },
+        bottomBar = {
+            if (!uiState.isLoading) BarraDoEmprego(uiState = uiState, onAction = viewModel::onAction)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
@@ -179,9 +209,7 @@ internal fun EditarEmpregoContent(
                 icone = IconesApp.Empresa,
                 expandida = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
                 onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
-                mostrarSalvar = uiState.temMudancasDadosBasicos,
-                onSalvar = { onAction(EditarEmpregoAction.SalvarDadosBasicos) },
-                salvando = uiState.isSaving,
+                alteracoesPendentes = uiState.totalAlteracoes,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 // Logo Picker
@@ -247,6 +275,17 @@ internal fun EditarEmpregoContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        // Padrão de salvar (C-92): o logotipo alterado ganha a mesma marca dos campos.
+                        uiState.anterior(CampoEmprego.LOGO)?.let { anterior ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PontoDeNaoSalvo()
+                                Text(
+                                    text = "antes $anterior",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                         if (uiState.logo != null) {
                             TextButton(
                                 onClick = { onAction(EditarEmpregoAction.AlterarLogo(null)) },
@@ -266,6 +305,7 @@ internal fun EditarEmpregoContent(
                         rotulo = "Nome da Empresa",
                         maxLinhas = 3, // razão social longa: quebra em vez de cortar com fonte grande
                         dica = "Ex: Empresa ABC",
+                        valorAnterior = uiState.anterior(CampoEmprego.NOME),
                         erro = uiState.nomeErro,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
@@ -279,6 +319,7 @@ internal fun EditarEmpregoContent(
                         onValorChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
                         rotulo = "Apelido",
                         dica = "Ex: Meu Trabalho Principal",
+                        valorAnterior = uiState.anterior(CampoEmprego.APELIDO),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
                             imeAction = ImeAction.Next
@@ -291,6 +332,7 @@ internal fun EditarEmpregoContent(
                         data = uiState.dataInicioTrabalho,
                         onDataChange = { onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(it)) },
                         rotulo = "Data de Início",
+                        valorAnterior = uiState.anterior(CampoEmprego.DATA_INICIO),
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -298,6 +340,7 @@ internal fun EditarEmpregoContent(
                         data = uiState.dataTerminoTrabalho,
                         onDataChange = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(it)) },
                         rotulo = "Data de Término",
+                        valorAnterior = uiState.anterior(CampoEmprego.DATA_TERMINO),
                         // Opcional (emprego em andamento): "Limpar" volta a vazio; nunca antes do início.
                         minimo = uiState.dataInicioTrabalho,
                         onLimpar = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(null)) },
@@ -309,6 +352,7 @@ internal fun EditarEmpregoContent(
                         onValorChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
                         rotulo = "Endereço",
                         dica = "Ex: Av. Paulista, 1000 - São Paulo/SP",
+                        valorAnterior = uiState.anterior(CampoEmprego.ENDERECO),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -353,35 +397,6 @@ internal fun EditarEmpregoContent(
                 }
             }
         }
-
-        // SALVAR (Apenas para novos empregos, os existentes usam salvamento granular por seção)
-        if (uiState.isNovoEmprego) {
-            item {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { onAction(EditarEmpregoAction.Salvar) },
-                        enabled = uiState.formularioValido && !uiState.isSaving,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        if (uiState.isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                        }
-                        Icon(imageVector = IconesApp.Salvar, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(uiState.textoBotaoSalvar)
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-            }
-        }
-
     }
 }
 

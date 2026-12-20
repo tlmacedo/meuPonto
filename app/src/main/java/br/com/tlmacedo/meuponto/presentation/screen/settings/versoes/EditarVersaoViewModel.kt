@@ -11,8 +11,6 @@ import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.DefinirSaldoInicialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.banco.GerenciarCicloBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RecalcularToleranciasPontosUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.AtualizarVersaoJornadaUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.CriarVersaoJornadaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.versaojornada.VersaoJornadaUseCases
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -142,6 +140,15 @@ class EditarVersaoViewModel @Inject constructor(
                         originalSaldoInicialIsCredito = isCredito
                     )
                 }
+            } else {
+                // Sem saldo inicial salvo (ex.: o evento foi removido ao desligar o banco): zera atual e original,
+                // senão o valor antigo ficaria preso no estado e a contagem de alterações não zeraria.
+                _uiState.update {
+                    it.copy(
+                        saldoInicialHoras = 0, saldoInicialMinutos = 0, saldoInicialIsCredito = true,
+                        originalSaldoInicialHoras = 0, originalSaldoInicialMinutos = 0, originalSaldoInicialIsCredito = true
+                    )
+                }
             }
         } catch (e: Exception) {
             Timber.e(e, "Erro ao carregar saldo inicial do emprego %d", empId)
@@ -183,7 +190,11 @@ class EditarVersaoViewModel @Inject constructor(
             // Período/Saldo
             is EditarVersaoAction.AlterarPrimeiroDiaSemana -> _uiState.update { it.copy(primeiroDiaSemana = action.dia) }
 
-            is EditarVersaoAction.AlterarDiaInicioFechamentoRH -> _uiState.update { it.copy(diaInicioFechamentoRH = action.dia.coerceIn(1, 28)) }
+            is EditarVersaoAction.AlterarDiaInicioFechamentoRH -> _uiState.update {
+                it.copy(diaInicioFechamentoRH = action.dia.coerceIn(1, 28), diaInicioFechamentoTexto = action.dia.coerceIn(1, 28).toString())
+            }
+
+            is EditarVersaoAction.AlterarDiaInicioFechamentoTexto -> alterarDiaInicioFechamentoTexto(action.texto)
 
             is EditarVersaoAction.AlterarZerarSaldoSemanal -> _uiState.update {
                 it.copy(
@@ -280,22 +291,18 @@ class EditarVersaoViewModel @Inject constructor(
             is EditarVersaoAcaoExtras -> _uiState.update { it.comAcaoExtras(action) }
 
             is EditarVersaoAction.ToggleSecao -> toggleSecao(action.secao)
-            is EditarVersaoAction.Salvar -> salvar()
-            is EditarVersaoAction.SalvarVigencia -> salvarVigencia()
-            is EditarVersaoAction.SalvarJornada -> salvarJornada()
-            is EditarVersaoAction.SalvarFechamento -> salvarFechamento()
-            is EditarVersaoAction.SalvarBancoHoras -> salvarBancoHoras()
-            is EditarVersaoAction.SalvarValidacao -> salvarValidacao()
-            is EditarVersaoAction.SalvarExtras -> salvarExtras()
+            is EditarVersaoAction.Salvar -> salvarTudo()
+            is EditarVersaoAction.SalvarESair -> salvarTudo(sair = true)
+            is EditarVersaoAction.Descartar -> descartar()
             is EditarVersaoAction.Cancelar -> cancelar()
             is EditarVersaoAction.LimparErro -> limparErro()
             is EditarVersaoAction.ConfigurarHorarios -> configurarHorarios()
         }
     }
 
-    private fun carregarVersao(id: Long) {
+    private fun carregarVersao(id: Long, mostrarCarregando: Boolean = true) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            if (mostrarCarregando) _uiState.update { it.copy(isLoading = true) }
 
             try {
                 val versao = versaoJornadaRepository.buscarPorId(id)
@@ -348,6 +355,7 @@ class EditarVersaoViewModel @Inject constructor(
                             // Período/Saldo
                             primeiroDiaSemana = versao.primeiroDiaSemana,
                             diaInicioFechamentoRH = versao.diaInicioFechamentoRH,
+                            diaInicioFechamentoTexto = versao.diaInicioFechamentoRH.toString(),
                             zerarSaldoSemanal = versao.zerarSaldoSemanal,
                             zerarSaldoPeriodoRH = versao.zerarSaldoPeriodoRH,
                             ocultarSaldoTotal = versao.ocultarSaldoTotal,
@@ -446,166 +454,6 @@ class EditarVersaoViewModel @Inject constructor(
         }
     }
 
-    private fun salvarVigencia() {
-        val state = _uiState.value
-        executarAtualizacaoGranular(
-            criarParams(state).copy(
-                descricao = state.descricao,
-                dataInicio = state.dataInicio,
-                dataFim = state.dataFim
-            ),
-            "Vigência atualizada"
-        )
-    }
-
-    private fun salvarJornada() {
-        val state = _uiState.value
-        executarAtualizacaoGranular(
-            criarParams(state).copy(
-                cargaHorariaDiariaMinutos = state.cargaHorariaDiariaMinutos,
-                acrescimoMinutosDiasPontes = state.acrescimoMinutosDiasPontes,
-                jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
-                excedenteJornadaNaoContabilizaBanco = state.excedenteJornadaNaoContabilizaBanco,
-                intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
-                intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
-                toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
-                toleranciaAplicadaPrimeiroIntervalo = state.toleranciaAplicadaPrimeiroIntervalo,
-                intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
-                turnoMaximoMinutos = state.turnoMaximoMinutos
-            ),
-            "Jornada atualizada"
-        )
-    }
-
-    private fun salvarFechamento() {
-        val state = _uiState.value
-        executarAtualizacaoGranular(
-            criarParams(state).copy(
-                diaInicioFechamentoRH = state.diaInicioFechamentoRH,
-                primeiroDiaSemana = state.primeiroDiaSemana,
-                zerarSaldoPeriodoRH = state.zerarSaldoPeriodoRH,
-                ocultarSaldoTotal = state.ocultarSaldoTotal
-            ),
-            "Fechamento atualizado"
-        )
-    }
-
-    private fun salvarBancoHoras() {
-        val state = _uiState.value
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true) }
-            try {
-                // 1. Salva as configurações da versão de jornada
-                val params = criarParams(state).copy(
-                    bancoHorasHabilitado = state.bancoHorasHabilitado,
-                    periodoBancoDias = state.periodoBancoDias,
-                    periodoBancoSemanas = state.periodoBancoSemanas,
-                    periodoBancoMeses = state.periodoBancoMeses,
-                    periodoBancoAnos = state.periodoBancoAnos,
-                    dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
-                    habilitarSugestaoAjuste = state.habilitarSugestaoAjuste
-                )
-                versaoJornadaUseCases.atualizar(params).onSuccess {
-                    // 2. Salva o saldo inicial (mesmo quando banco de horas está desabilitado,
-                    //    permite ao usuário limpar o saldo ao desabilitar)
-                    definirSaldoInicialUseCase(
-                        empregoId = state.empregoId,
-                        minutos = if (state.bancoHorasHabilitado) state.saldoInicialMinutosTotal else 0,
-                        dataInicioCiclo = state.dataInicio
-                    )
-
-                    if (state.bancoHorasHabilitado) {
-                        gerenciarCicloBancoHorasUseCase(state.empregoId)
-                    }
-
-                    recalcularToleranciasDoEmpregoAtual("salvar banco de horas")
-
-                    _eventos.emit(EditarVersaoEvent.MostrarMensagem("Banco de horas atualizado"))
-                    carregarVersao(params.versaoId)
-                }.onFailure { e ->
-                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(e.message ?: "Erro ao salvar"))
-                }
-            } catch (e: Exception) {
-                _eventos.emit(EditarVersaoEvent.MostrarMensagem("Erro ao salvar: ${e.message}"))
-            } finally {
-                _uiState.update { it.copy(isSaving = false) }
-            }
-        }
-    }
-
-    private fun salvarValidacao() {
-        val state = _uiState.value
-        executarAtualizacaoGranular(
-            criarParams(state).copy(
-                exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia
-            ),
-            "Regras de validação atualizadas"
-        )
-    }
-
-    private fun salvarExtras() {
-        val state = _uiState.value
-        if (state.extrasValidos) {
-            executarAtualizacaoGranular(criarParams(state).comExtras(state), "Horas extras e noturno atualizados")
-        }
-    }
-
-    private fun criarParams(state: EditarVersaoUiState) = AtualizarVersaoJornadaUseCase.Params(
-        versaoId = state.versaoId!!,
-        dataInicio = state.originalDataInicio,
-        dataFim = state.originalDataFim,
-        descricao = state.originalDescricao.ifBlank { null },
-        vigente = state.vigente,
-        jornadaMaximaDiariaMinutos = state.originalJornadaMaximaDiariaMinutos,
-        excedenteJornadaNaoContabilizaBanco = state.originalExcedenteJornadaNaoContabilizaBanco,
-        intervaloMinimoInterjornadaMinutos = state.originalIntervaloMinimoInterjornadaMinutos,
-        intervaloMinimoAlmocoMinutos = state.originalIntervaloMinimoAlmocoMinutos,
-        intervaloMinimoDescansoMinutos = state.originalIntervaloMinimoDescansoMinutos,
-        toleranciaRetornoIntervaloMinutos = state.originalToleranciaRetornoIntervaloMinutos,
-        toleranciaAplicadaPrimeiroIntervalo = state.originalToleranciaAplicadaPrimeiroIntervalo,
-        turnoMaximoMinutos = state.originalTurnoMaximoMinutos,
-        cargaHorariaDiariaMinutos = state.originalCargaHorariaDiariaMinutos,
-        acrescimoMinutosDiasPontes = state.originalAcrescimoMinutosDiasPontes,
-        cargaHorariaSemanalMinutos = state.originalCargaHorariaSemanalMinutos,
-        primeiroDiaSemana = state.originalPrimeiroDiaSemana,
-        diaInicioFechamentoRH = state.originalDiaInicioFechamentoRH,
-        zerarSaldoSemanal = state.originalZerarSaldoSemanal,
-        zerarSaldoPeriodoRH = state.originalZerarSaldoPeriodoRH,
-        ocultarSaldoTotal = state.originalOcultarSaldoTotal,
-        bancoHorasHabilitado = state.originalBancoHorasHabilitado,
-        periodoBancoDias = state.originalPeriodoBancoDias,
-        periodoBancoSemanas = state.originalPeriodoBancoSemanas,
-        periodoBancoMeses = state.originalPeriodoBancoMeses,
-        periodoBancoAnos = state.originalPeriodoBancoAnos,
-        dataInicioCicloBancoAtual = state.originalDataInicioCicloBancoAtual,
-        diasUteisLembreteFechamento = state.originalDiasUteisLembreteFechamento,
-        habilitarSugestaoAjuste = state.originalHabilitarSugestaoAjuste,
-        zerarBancoAntesPeriodo = state.originalZerarBancoAntesPeriodo,
-        exigeJustificativaInconsistencia = state.originalExigeJustificativaInconsistencia
-    )
-
-    private fun executarAtualizacaoGranular(
-        params: AtualizarVersaoJornadaUseCase.Params,
-        msg: String
-    ) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true) }
-            try {
-                versaoJornadaUseCases.atualizar(params).onSuccess {
-                    recalcularToleranciasDoEmpregoAtual(msg)
-                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(msg))
-                    carregarVersao(params.versaoId)
-                }.onFailure { e ->
-                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(e.message ?: "Erro ao salvar"))
-                }
-            } catch (e: Exception) {
-                _eventos.emit(EditarVersaoEvent.MostrarMensagem("Erro ao salvar: ${e.message}"))
-            } finally {
-                _uiState.update { it.copy(isSaving = false) }
-            }
-        }
-    }
-
     private suspend fun recalcularToleranciasDoEmpregoAtual(origem: String) {
         val empregoIdAtual = _uiState.value.empregoId
 
@@ -663,12 +511,25 @@ class EditarVersaoViewModel @Inject constructor(
     }
 
 
-    private fun salvar() {
+    /**
+     * Salvar da tela inteira (padrão de salvar, C-92): na CRIAÇÃO cria a versão e navega; na EDIÇÃO grava TODAS as
+     * seções numa só chamada de atualização (o estado atual completo, não campo a campo), então nenhuma edição
+     * pendente de uma seção se perde ao salvar outra. Com [sair] verdadeiro, volta à tela anterior só se o
+     * salvamento der certo; sem ele, a tela fica aberta, recarrega o salvo e a barra de salvar some.
+     *
+     * Qualquer campo inválido (extras, dia do RH, data fim) bloqueia o salvar com o erro no próprio campo.
+     */
+    fun salvarTudo(sair: Boolean = false) {
         val state = _uiState.value
+        if (state.isSaving) return
 
         if (state.empregoId <= 0L) {
+            viewModelScope.launch { _eventos.emit(EditarVersaoEvent.MostrarMensagem("Emprego inválido")) }
+            return
+        }
+        if (!state.podeSalvar) {
             viewModelScope.launch {
-                _eventos.emit(EditarVersaoEvent.MostrarMensagem("Emprego inválido"))
+                _eventos.emit(EditarVersaoEvent.MostrarMensagem("Corrija os campos destacados antes de salvar"))
             }
             return
         }
@@ -678,127 +539,67 @@ class EditarVersaoViewModel @Inject constructor(
 
             try {
                 val resultado = if (state.isNovaVersao) {
-                    val params = CriarVersaoJornadaUseCase.Params(
-                        dataInicio = state.dataInicio,
-                        dataFim = state.dataFim,
-                        descricao = state.descricao.ifBlank { null },
-                        vigente = state.vigente,
-                        jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
-                        excedenteJornadaNaoContabilizaBanco = state.excedenteJornadaNaoContabilizaBanco,
-                        intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
-                        intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
-                        intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
-                        toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
-                        toleranciaAplicadaPrimeiroIntervalo = state.toleranciaAplicadaPrimeiroIntervalo,
-                        turnoMaximoMinutos = state.turnoMaximoMinutos,
-
-                        // Carga horária
-                        cargaHorariaDiariaMinutos = state.cargaHorariaDiariaMinutos,
-                        acrescimoMinutosDiasPontes = state.acrescimoMinutosDiasPontes,
-                        cargaHorariaSemanalMinutos = state.cargaHorariaSemanalMinutos,
-
-                        // Período/Saldo
-                        primeiroDiaSemana = state.primeiroDiaSemana,
-                        diaInicioFechamentoRH = state.diaInicioFechamentoRH,
-                        zerarSaldoSemanal = state.zerarSaldoSemanal,
-                        zerarSaldoPeriodoRH = state.zerarSaldoPeriodoRH,
-                        ocultarSaldoTotal = state.ocultarSaldoTotal,
-
-                        // Banco de Horas
-                        bancoHorasHabilitado = state.bancoHorasHabilitado,
-                        periodoBancoDias = state.periodoBancoDias,
-                        periodoBancoSemanas = state.periodoBancoSemanas,
-                        periodoBancoMeses = state.periodoBancoMeses,
-                        periodoBancoAnos = state.periodoBancoAnos,
-                        dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
-                        diasUteisLembreteFechamento = state.diasUteisLembreteFechamento,
-                        habilitarSugestaoAjuste = state.habilitarSugestaoAjuste,
-                        zerarBancoAntesPeriodo = state.zerarBancoAntesPeriodo,
-
-                        // Validação
-                        exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia,
-
-                        criarHorariosPadrao = true
-                    )
-                    versaoJornadaUseCases.criar(params.comExtras(state))
+                    versaoJornadaUseCases.criar(state.paramsParaCriar())
                 } else {
-                    val params = AtualizarVersaoJornadaUseCase.Params(
-                        versaoId = state.versaoId!!,
-                        dataInicio = state.dataInicio,
-                        dataFim = state.dataFim,
-                        descricao = state.descricao.ifBlank { null },
-                        vigente = state.vigente,
-                        jornadaMaximaDiariaMinutos = state.jornadaMaximaDiariaMinutos,
-                        excedenteJornadaNaoContabilizaBanco = state.excedenteJornadaNaoContabilizaBanco,
-                        intervaloMinimoInterjornadaMinutos = state.intervaloMinimoInterjornadaMinutos,
-                        intervaloMinimoAlmocoMinutos = state.intervaloMinimoAlmocoMinutos,
-                        intervaloMinimoDescansoMinutos = state.intervaloMinimoDescansoMinutos,
-                        toleranciaRetornoIntervaloMinutos = state.toleranciaRetornoIntervaloMinutos,
-                        toleranciaAplicadaPrimeiroIntervalo = state.toleranciaAplicadaPrimeiroIntervalo,
-                        turnoMaximoMinutos = state.turnoMaximoMinutos,
-
-                        // Carga horária
-                        cargaHorariaDiariaMinutos = state.cargaHorariaDiariaMinutos,
-                        acrescimoMinutosDiasPontes = state.acrescimoMinutosDiasPontes,
-                        cargaHorariaSemanalMinutos = state.cargaHorariaSemanalMinutos,
-
-                        // Período/Saldo
-                        primeiroDiaSemana = state.primeiroDiaSemana,
-                        diaInicioFechamentoRH = state.diaInicioFechamentoRH,
-                        zerarSaldoSemanal = state.zerarSaldoSemanal,
-                        zerarSaldoPeriodoRH = state.zerarSaldoPeriodoRH,
-                        ocultarSaldoTotal = state.ocultarSaldoTotal,
-
-                        // Banco de Horas
-                        bancoHorasHabilitado = state.bancoHorasHabilitado,
-                        periodoBancoDias = state.periodoBancoDias,
-                        periodoBancoSemanas = state.periodoBancoSemanas,
-                        periodoBancoMeses = state.periodoBancoMeses,
-                        periodoBancoAnos = state.periodoBancoAnos,
-                        dataInicioCicloBancoAtual = state.dataInicioCicloBancoAtual,
-                        diasUteisLembreteFechamento = state.diasUteisLembreteFechamento,
-                        habilitarSugestaoAjuste = state.habilitarSugestaoAjuste,
-                        zerarBancoAntesPeriodo = state.zerarBancoAntesPeriodo,
-
-                        // Validação
-                        exigeJustificativaInconsistencia = state.exigeJustificativaInconsistencia
-                    )
-                    versaoJornadaUseCases.atualizar(params.comExtras(state))
+                    versaoJornadaUseCases.atualizar(state.paramsParaAtualizar())
                 }
 
                 resultado.onSuccess {
-                    // Saldo inicial de banco de horas:
-                    // cria/atualiza o evento SALDO_INICIAL no primeiro dia da vigência da versão.
-                    // Se banco estiver desabilitado ou saldo estiver zerado, remove o evento existente.
-                    definirSaldoInicialUseCase(
-                        empregoId = state.empregoId,
-                        minutos = if (state.bancoHorasHabilitado && state.temSaldoInicial) {
-                            state.saldoInicialMinutosTotal
-                        } else {
-                            0
-                        },
-                        dataInicioCiclo = state.dataInicio
-                    )
+                    // Saldo inicial e ciclo do banco: na criação sempre; na edição só quando algo do banco de horas
+                    // mudou (como o antigo salvar da seção), para não apagar o saldo inicial existente ao salvar,
+                    // por exemplo, só a descrição com o banco desligado.
+                    if (state.isNovaVersao || state.alteracoesDaSecao(SecaoVersao.BANCO_HORAS) > 0) {
+                        definirSaldoInicialUseCase(
+                            empregoId = state.empregoId,
+                            minutos = if (state.bancoHorasHabilitado && state.temSaldoInicial) {
+                                state.saldoInicialMinutosTotal
+                            } else {
+                                0
+                            },
+                            dataInicioCiclo = state.dataInicio
+                        )
 
-                    if (state.bancoHorasHabilitado) {
-                        gerenciarCicloBancoHorasUseCase(state.empregoId)
+                        if (state.bancoHorasHabilitado) {
+                            gerenciarCicloBancoHorasUseCase(state.empregoId)
+                        }
                     }
 
                     recalcularToleranciasDoEmpregoAtual("salvar versão")
 
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem("Versão salva com sucesso"))
-                    _eventos.emit(EditarVersaoEvent.SalvoComSucesso)
+                    when {
+                        state.isNovaVersao -> _eventos.emit(EditarVersaoEvent.SalvoComSucesso)
+                        sair -> _eventos.emit(EditarVersaoEvent.Voltar)
+                        // Recarrega o salvo sem passar por "carregando": mantém rolagem e campos; a contagem zera.
+                        else -> carregarVersao(state.versaoId!!, mostrarCarregando = false)
+                    }
                 }.onFailure { e ->
                     _eventos.emit(EditarVersaoEvent.MostrarMensagem(e.message ?: "Erro ao salvar"))
                 }
             } catch (e: Exception) {
+                // Falha no meio (ex.: depois de gravar a versão): as edições da tela ficam como estão e um novo
+                // Salvar regrava tudo (a gravação é idempotente), sem perder nada.
                 Timber.e(e, "Erro ao salvar versão")
-                _eventos.emit(
-                    EditarVersaoEvent.MostrarMensagem("Erro ao salvar: ${e.message}")
-                )
+                _eventos.emit(EditarVersaoEvent.MostrarMensagem("Erro ao salvar: ${e.message}"))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }
+        }
+    }
+
+    /** Descartar: volta todos os campos ao valor salvo; a contagem de alterações zera e a barra some. */
+    fun descartar() {
+        _uiState.update { it.descartado() }
+    }
+
+    /**
+     * Texto digitado do dia de início do mês RH: guarda sempre o texto (para o campo mostrar o erro) e só altera o
+     * valor numérico quando está entre 1 e 28.
+     */
+    private fun alterarDiaInicioFechamentoTexto(texto: String) {
+        _uiState.update { state ->
+            val dia = texto.toIntOrNull()?.takeIf { it in 1..28 }
+            state.copy(diaInicioFechamentoTexto = texto, diaInicioFechamentoRH = dia ?: state.diaInicioFechamentoRH)
         }
     }
 

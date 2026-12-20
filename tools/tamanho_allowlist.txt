@@ -34,7 +34,7 @@ screen/settings/empregos/cargos/CargosScreen.kt:733
 screen/settings/empregos/configuracoes/OpcoesRegistroScreen.kt:534
 screen/settings/feriados/editar/EditarFeriadoScreen.kt:993
 screen/settings/sobre/SobreScreen.kt:532
-screen/settings/versoes/EditarVersaoViewModel.kt:822
+screen/settings/versoes/EditarVersaoViewModel.kt:623
 screen/settings/versoes/VersoesJornadaScreen.kt:681
 widget/MeuPontoWidget.kt:2404
 widget/WidgetConfigActivity.kt:644

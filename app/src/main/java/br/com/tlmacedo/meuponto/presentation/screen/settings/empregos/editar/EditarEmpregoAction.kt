@@ -20,12 +20,16 @@ sealed class EditarEmpregoAction {
     data class AlterarFuncaoInicial(val funcao: String) : EditarEmpregoAction()
     data class AlterarSalarioInicial(val valor: Double?) : EditarEmpregoAction()
 
-    // Salvar Granular
-    data object SalvarDadosBasicos : EditarEmpregoAction()
-
     // UI
     data class ToggleSecao(val secao: SecaoFormulario) : EditarEmpregoAction()
+    /** Salvar da tela: na criação cria o emprego; na edição grava os dados da empresa e fica na tela. */
     data object Salvar : EditarEmpregoAction()
+
+    /** "Salvar e sair" do aviso ao sair: grava e só volta se o salvamento der certo. */
+    data object SalvarESair : EditarEmpregoAction()
+
+    /** Descartar: volta todos os campos ao valor salvo. */
+    data object Descartar : EditarEmpregoAction()
     data object Cancelar : EditarEmpregoAction()
     data object LimparErro : EditarEmpregoAction()
 }

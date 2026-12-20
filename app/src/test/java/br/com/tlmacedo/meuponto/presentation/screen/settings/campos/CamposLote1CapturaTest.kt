@@ -59,6 +59,8 @@ class CamposLote1CapturaTest {
         dataInicioTrabalho = LocalDate.of(2023, 1, 9),
         dataTerminoTrabalho = null,
         secaoExpandida = SecaoFormulario.DADOS_BASICOS,
+        originalNome = "Empresa Exemplo Ltda", originalApelido = "Empresa Exemplo",
+        originalEndereco = "Av. Paulista, 1000 - São Paulo/SP", originalDataInicioTrabalho = LocalDate.of(2023, 1, 9),
     )
 
     @Test fun emprego_dados_basicos() = gravar("emprego_dados_basicos", 1f) {
@@ -111,6 +113,10 @@ class CamposLote1CapturaTest {
         dataInicio = LocalDate.of(2026, 3, 1), dataFim = null, secaoExpandida = secao,
         bancoHorasHabilitado = true, dataInicioCicloBancoAtual = LocalDate.of(2026, 9, 1),
         saldoInicialHoras = 12, saldoInicialMinutos = 40,
+        // Sem alterações pendentes: os originais iguais aos valores (capturas dos campos, sem a barra de salvar)
+        empregoId = 1L, originalDescricao = "Jornada 2026", originalDataInicio = LocalDate.of(2026, 3, 1),
+        originalBancoHorasHabilitado = true, originalDataInicioCicloBancoAtual = LocalDate.of(2026, 9, 1),
+        originalSaldoInicialHoras = 12, originalSaldoInicialMinutos = 40,
     )
 
     @Test fun versao_horas_extras_noturno() = gravar("versao_horas_extras_noturno", 1f) {
