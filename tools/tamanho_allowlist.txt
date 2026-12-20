@@ -30,9 +30,9 @@ screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:547
 screen/settings/comprovantes/ComprovantesScreen.kt:604
 screen/settings/design/AparenciaScreen.kt:730
 screen/settings/design/NotificacoesScreen.kt:920
-screen/settings/empregos/cargos/CargosScreen.kt:733
+screen/settings/empregos/cargos/CargosScreen.kt:657
 screen/settings/sobre/SobreScreen.kt:532
 screen/settings/versoes/EditarVersaoViewModel.kt:623
-screen/settings/versoes/VersoesJornadaScreen.kt:681
+screen/settings/versoes/VersoesJornadaScreen.kt:563
 widget/MeuPontoWidget.kt:2404
 widget/WidgetConfigActivity.kt:644
