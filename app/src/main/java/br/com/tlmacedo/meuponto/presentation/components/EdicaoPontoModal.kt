@@ -34,8 +34,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
@@ -46,7 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -66,6 +63,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -166,8 +166,32 @@ fun EdicaoModal(
         )
     }
 
+    // Alterações não salvas: Cancelar, o X e o voltar perguntam antes de descartar (padrão de salvar, C-92).
+    val totalAlteracoes = contarAlteracoesEdicaoPonto(
+        horaOriginal = ponto.hora, horaAtual = hora, nsrOriginal = ponto.nsr, nsrAtual = nsr,
+        observacaoOriginal = ponto.observacao, observacaoAtual = observacao,
+        motivo = motivoSelecionado, detalhes = detalhes, fotoAlterada = fotoUri != null || fotoRemovida
+    )
+    var pedindoSaida by remember { mutableStateOf(false) }
+    fun pedirParaFechar() { if (totalAlteracoes > 0) pedindoSaida = true else onDismiss() }
+    fun salvar() {
+        onConfirmar(
+            hora, nsr.ifBlank { null }, motivoSelecionado,
+            if (detalhes.isBlank()) null else detalhes.trim(), observacao.ifBlank { null }
+        )
+    }
+    if (pedindoSaida) {
+        DialogoSairSemSalvar(
+            quantidade = totalAlteracoes,
+            podeSalvar = podeSalvar,
+            onSalvarESair = { pedindoSaida = false; salvar() },
+            onContinuar = { pedindoSaida = false },
+            onDescartar = { pedindoSaida = false; onDismiss() }
+        )
+    }
+
     Dialog(
-        onDismissRequest = { if (!isSaving) onDismiss() },
+        onDismissRequest = { if (!isSaving) pedirParaFechar() },
         properties = DialogProperties(
             dismissOnBackPress = !isSaving,
             dismissOnClickOutside = !isSaving,
@@ -229,7 +253,7 @@ fun EdicaoModal(
                     }
 
                     if (!isSaving) {
-                        IconButton(onClick = onDismiss) {
+                        IconButton(onClick = ::pedirParaFechar) {
                             Icon(Icons.Default.Close, contentDescription = "Fechar")
                         }
                     }
@@ -556,43 +580,17 @@ fun EdicaoModal(
 
                 Spacer(modifier = Modifier.height(32.dp))
 
-                // AÇÕES
+                // AÇÕES (padrão: "Cancelar" em texto + "Salvar" principal verde, sem cor por tipo de ponto)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    OutlinedButton(
-                        onClick = onDismiss,
-                        modifier = Modifier.weight(1f),
-                        enabled = !isSaving
-                    ) {
-                        Text("Cancelar")
-                    }
-
-                    Button(
-                        onClick = {
-                            onConfirmar(
-                                hora,
-                                nsr.ifBlank { null },
-                                motivoSelecionado,
-                                if (detalhes.isBlank()) null else detalhes.trim(),
-                                observacao.ifBlank { null }
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                        enabled = podeSalvar,
-                        colors = ButtonDefaults.buttonColors(containerColor = corPrincipal)
-                    ) {
-                        if (isSaving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text("Salvar")
-                        }
-                    }
+                    BotaoTexto(texto = "Cancelar", onClick = ::pedirParaFechar, enabled = !isSaving)
+                    BotaoPrincipal(
+                        texto = if (isSaving) "Salvando…" else "Salvar",
+                        onClick = ::salvar,
+                        enabled = podeSalvar
+                    )
                 }
             }
         }
