@@ -16,9 +16,6 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -79,6 +76,7 @@ import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -605,7 +603,7 @@ private fun SecaoVenda(
                 onClick = { onAtualizarVenda(diasVendidosAoDiminuir(vendidos, ciclo.saldo.alvoVendaAjustada), c.vendaSolicitadaEm) },
                 enabled = editavel && vendidos > 0,
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Icon(Icons.Default.Remove, contentDescription = "Vender um dia a menos") }
+            ) { Icon(IconesApp.Remover, contentDescription = "Vender um dia a menos") }
             Text(
                 text = "Dias vendidos: $vendidos (máximo $limite)",
                 style = MaterialTheme.typography.bodyLarge,
@@ -618,7 +616,7 @@ private fun SecaoVenda(
                 // Sem dias restantes (ex.: Quitado), vender mais só geraria recusa.
                 enabled = editavel && vendidos < limite && ciclo.saldo.restante > 0,
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Icon(Icons.Default.Add, contentDescription = "Vender um dia a mais") }
+            ) { Icon(IconesApp.Adicionar, contentDescription = "Vender um dia a mais") }
         }
 
         OutlinedDatePicker(

@@ -19,10 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,6 +54,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 private const val LARGURA_MAXIMA_PX = 1600
 
@@ -126,7 +123,7 @@ fun DocumentoPdfPreview(
                         }
                     }
                     IconButton(onClick = aoFechar, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.Close, contentDescription = "Fechar")
+                        Icon(IconesApp.Fechar, contentDescription = "Fechar")
                     }
                 }
                 HorizontalDivider()
@@ -161,7 +158,7 @@ fun DocumentoPdfPreview(
                         onClick = aoCompartilhar,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(IconesApp.Compartilhar, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Compartilhar")
                     }
@@ -169,7 +166,7 @@ fun DocumentoPdfPreview(
                         onClick = aoAbrirNoLeitor,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Icon(Icons.Default.FileOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(IconesApp.ImportarArquivo, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text("Abrir no leitor")
                     }
