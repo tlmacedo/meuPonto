@@ -44,5 +44,6 @@ screen/settings/empregos/GerenciarEmpregosScreen.kt:3
 screen/settings/main/SettingsMainScreen.kt:4
 screen/settings/search/SettingsSearchHighlight.kt:1
 screen/settings/update/AtualizacaoSoftwareScreen.kt:3
-widget/MeuPontoWidget.kt:51
-widget/WidgetConfigActivity.kt:5
+widget/MeuPontoWidget.kt:3
+widget/WidgetConfigActivity.kt:3
+widget/WidgetThemePalettes.kt:12

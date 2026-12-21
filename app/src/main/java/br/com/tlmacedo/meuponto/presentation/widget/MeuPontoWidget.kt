@@ -79,110 +79,7 @@ object WidgetBackgroundDefaults {
     fun corPadrao(temaId: String?): Int = when (temaId?.lowercase()) {
         "light", "claro", "light_premium" -> 0xE6F7F8FA.toInt()
         "amoled", "amoled_dark", "black", "preto" -> 0xE6000000.toInt()
-        else -> 0xE610131A.toInt()
-    }
-}
-
-private data class WidgetThemePalette(
-    val id: String,
-    val background: ColorProvider,
-    val surface: ColorProvider,
-    val surfaceAlt: ColorProvider,
-    val border: ColorProvider,
-    val primary: ColorProvider,
-    val primarySoft: ColorProvider,
-    val accentPink: ColorProvider,
-    val accentPinkSoft: ColorProvider,
-    val accentGreen: ColorProvider,
-    val accentGreenSoft: ColorProvider,
-    val accentBlue: ColorProvider,
-    val accentBlueSoft: ColorProvider,
-    val accentOrange: ColorProvider,
-    val textPrimary: ColorProvider,
-    val textSecondary: ColorProvider,
-    val tagBg: ColorProvider,
-    val textPrimaryArgb: Int,
-    val textSecondaryArgb: Int,
-    val accentPinkArgb: Int
-)
-
-private object WidgetThemePalettes { // acento no azul da marca e neutros frios do app (C-33, dono 2026-11-21)
-    val PremiumDark = WidgetThemePalette(
-        id = "premium_dark",
-        background = ColorProvider(Color(0xE610131A)),
-        surface = ColorProvider(Color(0xFF171B24)),
-        surfaceAlt = ColorProvider(Color(0xCC232834)),
-        border = ColorProvider(Color(0xFF3A4150)),
-        primary = ColorProvider(Color(0xFF7C94FF)),
-        primarySoft = ColorProvider(Color(0x551F2C50)),
-        accentPink = ColorProvider(Color(0xFFFF4FA3)),
-        accentPinkSoft = ColorProvider(Color(0x55271428)),
-        accentGreen = ColorProvider(Color(0xFF45E07A)),
-        accentGreenSoft = ColorProvider(Color(0x55113525)),
-        accentBlue = ColorProvider(Color(0xFF3F8CFF)),
-        accentBlueSoft = ColorProvider(Color(0x55122645)),
-        accentOrange = ColorProvider(Color(0xFFFF9F45)),
-        textPrimary = ColorProvider(Color(0xFFFFFFFF)),
-        textSecondary = ColorProvider(Color(0xFF9AA3B2)),
-        tagBg = ColorProvider(Color(0x441F2C50)),
-        textPrimaryArgb = 0xFFFFFFFF.toInt(),
-        textSecondaryArgb = 0xFF9AA3B2.toInt(),
-        accentPinkArgb = 0xFFFF4FA3.toInt()
-    )
-
-    val Light = WidgetThemePalette(
-        id = "light",
-        background = ColorProvider(Color(0xE6F7F8FA)),
-        surface = ColorProvider(Color(0xFFFFFFFF)),
-        surfaceAlt = ColorProvider(Color(0xCCEEF1F5)),
-        border = ColorProvider(Color(0xFFC6CCD6)),
-        primary = ColorProvider(Color(0xFF3059E3)),
-        primarySoft = ColorProvider(Color(0x223059E3)),
-        accentPink = ColorProvider(Color(0xFFD81B60)),
-        accentPinkSoft = ColorProvider(Color(0x22D81B60)),
-        accentGreen = ColorProvider(Color(0xFF1E9B55)),
-        accentGreenSoft = ColorProvider(Color(0x221E9B55)),
-        accentBlue = ColorProvider(Color(0xFF1565C0)),
-        accentBlueSoft = ColorProvider(Color(0x221565C0)),
-        accentOrange = ColorProvider(Color(0xFFE8710A)),
-        textPrimary = ColorProvider(Color(0xFF181C25)),
-        textSecondary = ColorProvider(Color(0xFF5B6472)),
-        tagBg = ColorProvider(Color(0x223059E3)),
-        textPrimaryArgb = 0xFF181C25.toInt(),
-        textSecondaryArgb = 0xFF5B6472.toInt(),
-        accentPinkArgb = 0xFFD81B60.toInt()
-    )
-
-    val Amoled = WidgetThemePalette(
-        id = "amoled",
-        background = ColorProvider(Color(0xE6000000)),
-        surface = ColorProvider(Color(0xFF111111)),
-        surfaceAlt = ColorProvider(Color(0xCC181818)),
-        border = ColorProvider(Color(0xFF2C2C2C)),
-        primary = ColorProvider(Color(0xFF7C94FF)),
-        primarySoft = ColorProvider(Color(0x331F2C50)),
-        accentPink = ColorProvider(Color(0xFFFF4FA3)),
-        accentPinkSoft = ColorProvider(Color(0x332A1020)),
-        accentGreen = ColorProvider(Color(0xFF45E07A)),
-        accentGreenSoft = ColorProvider(Color(0x33103018)),
-        accentBlue = ColorProvider(Color(0xFF3F8CFF)),
-        accentBlueSoft = ColorProvider(Color(0x33102035)),
-        accentOrange = ColorProvider(Color(0xFFFF9F45)),
-        textPrimary = ColorProvider(Color(0xFFFFFFFF)),
-        textSecondary = ColorProvider(Color(0xFFA8A8A8)),
-        tagBg = ColorProvider(Color(0x337C94FF)),
-        textPrimaryArgb = 0xFFFFFFFF.toInt(),
-        textSecondaryArgb = 0xFFA8A8A8.toInt(),
-        accentPinkArgb = 0xFFFF4FA3.toInt()
-    )
-
-    fun from(id: String?): WidgetThemePalette {
-        return when (id?.lowercase()) {
-            "light", "claro", "light_premium" -> Light
-            "amoled", "amoled_dark", "black", "preto" -> Amoled
-            "dark", "dark_premium", "darkula", "system", "sistema", null -> PremiumDark
-            else -> PremiumDark
-        }
+        else -> 0xE615171C.toInt()
     }
 }
 
@@ -723,7 +620,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
                             style = TextStyle(
                                 fontSize = widgetSp(11),
                                 fontWeight = FontWeight.Bold,
-                                color = palette.accentPink
+                                color = palette.primary
                             ),
                             maxLines = 1
                         )

@@ -33,5 +33,5 @@ screen/settings/empregos/cargos/CargosScreen.kt:657
 screen/settings/sobre/SobreScreen.kt:528
 screen/settings/versoes/EditarVersaoViewModel.kt:623
 screen/settings/versoes/VersoesJornadaScreen.kt:563
-widget/MeuPontoWidget.kt:2404
+widget/MeuPontoWidget.kt:2301
 widget/WidgetConfigActivity.kt:644
