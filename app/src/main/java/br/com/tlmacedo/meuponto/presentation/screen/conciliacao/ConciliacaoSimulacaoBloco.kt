@@ -1,7 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -9,14 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SimulacaoPagamento
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import kotlin.math.abs
 
-private val TECLADO_VALOR = KeyboardOptions(keyboardType = KeyboardType.Decimal)
 
 /** Texto fixo do bloco: a simulação nunca substitui o contracheque. */
 internal const val AVISO_SIMULACAO = "Simulação: estimativa, não substitui o contracheque."
@@ -56,29 +53,22 @@ internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAct
             )
         }
         if (state.pedeSalario || state.salarioTexto.isNotBlank()) {
-            CleanOutlinedTextField(
-                value = state.salarioTexto,
-                onValueChange = { onAction(ConciliacaoAction.AlterarSalarioSimulacao(it)) },
-                label = "Salário para simular",
-                placeholder = "Ex.: 1.234,56",
-                required = state.pedeSalario && sim == null,
-                isError = state.salarioTextoInvalido,
-                supportingText = { Text(if (state.salarioTextoInvalido) "Valor inválido. Use o formato 1.234,56." else "Só para esta simulação; nada é gravado.") },
-                singleLine = true,
-                keyboardOptions = TECLADO_VALOR,
+            CampoMoeda(
+                centavos = ValorMonetario.centavosDoTexto(state.salarioTexto),
+                onCentavosChange = { onAction(ConciliacaoAction.AlterarSalarioSimulacao(ValorMonetario.textoDosCentavos(it))) },
+                rotulo = if (state.pedeSalario && sim == null) "Salário para simular *" else "Salário para simular",
+                ajuda = if (state.salarioTextoInvalido) null else "Só para esta simulação; nada é gravado.",
+                erro = if (state.salarioTextoInvalido) "Valor inválido. Use o formato 1.234,56." else null,
                 modifier = Modifier.fillMaxWidth()
             )
         }
         if (sim != null) {
-            CleanOutlinedTextField(
-                value = state.contrachequeTexto,
-                onValueChange = { onAction(ConciliacaoAction.AlterarContracheque(it)) },
-                label = "Contracheque (R$)",
-                placeholder = "Ex.: 1.234,56",
-                isError = state.contrachequeTexto.isNotBlank() && ValorMonetario.analisar(state.contrachequeTexto, permitirZero = true) == null,
-                supportingText = { Text("Opcional. Só compara; nada é ajustado automaticamente.") },
-                singleLine = true,
-                keyboardOptions = TECLADO_VALOR,
+            CampoMoeda(
+                centavos = ValorMonetario.centavosDoTexto(state.contrachequeTexto),
+                onCentavosChange = { onAction(ConciliacaoAction.AlterarContracheque(ValorMonetario.textoDosCentavos(it))) },
+                rotulo = "Contracheque (R$)",
+                ajuda = "Opcional. Só compara; nada é ajustado automaticamente.",
+                erro = if (state.contrachequeTexto.isNotBlank() && ValorMonetario.analisar(state.contrachequeTexto, permitirZero = true) == null) "Valor inválido. Use o formato 1.234,56." else null,
                 modifier = Modifier.fillMaxWidth()
             )
             state.diferencaContracheque?.let { DiferencaContracheque(it) }

@@ -87,7 +87,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Gráficos do Ponto | (rota GRAFICOS) | Pendente | |
 | Horas Extras | `HorasExtrasScreen` | Concluída | 2026-12-20: seletor e cartão de resumo do Histórico, dia em cartão neutro; falta ver no aparelho |
 | Como o saldo foi calculado | `ExplicacaoSaldoScreen` | Pendente | |
-| Conciliação | `ConciliacaoScreen` | Concluída | 2026-12-20: lista com mês no padrão, dia em cartão neutro, detalhe em um cartão com seções; só visual; falta ver no aparelho |
+| Conciliação | `ConciliacaoScreen` | Concluída | 2026-12-20: lista com mês no padrão, dia em cartão neutro, detalhe em um cartão com seções, campos padrão (moeda, data, texto); só visual; falta ver no aparelho |
 | Calculadora de Salário | `CalculadoraSalarioScreen` | Pendente | |
 | Atualização de software | `AtualizacaoSoftwareScreen` | Pendente | |
 | Informações do App | `SobreScreen` | Pendente | |

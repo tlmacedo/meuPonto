@@ -39,7 +39,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.OutlinedDatePicker
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
@@ -103,15 +103,15 @@ internal fun ReprocessamentoConteudo(
                 )
             }
             item {
-                OutlinedDatePicker(
-                    value = estado.de, onValueChange = { it?.let { d -> onAction(ReprocessamentoAction.AlterarDe(d)) } },
-                    label = "De", modifier = Modifier.fillMaxWidth()
+                CampoData(
+                    data = estado.de, onDataChange = { onAction(ReprocessamentoAction.AlterarDe(it)) },
+                    rotulo = "De", modifier = Modifier.fillMaxWidth()
                 )
             }
             item {
-                OutlinedDatePicker(
-                    value = estado.ate, onValueChange = { it?.let { d -> onAction(ReprocessamentoAction.AlterarAte(d)) } },
-                    label = "Até", modifier = Modifier.fillMaxWidth()
+                CampoData(
+                    data = estado.ate, onDataChange = { onAction(ReprocessamentoAction.AlterarAte(it)) },
+                    rotulo = "Até", modifier = Modifier.fillMaxWidth()
                 )
             }
             item {

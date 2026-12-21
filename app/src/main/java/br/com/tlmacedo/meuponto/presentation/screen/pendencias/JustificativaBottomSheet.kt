@@ -28,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.util.pluralizar
 
@@ -91,15 +91,13 @@ internal fun JustificativaBottomSheet(
                 onSugestaoSelecionada = onSugestaoSelecionada
             )
 
-            CleanOutlinedTextField(
-                value = dialogo.textoAtual,
-                onValueChange = onTextoAlterado,
-                label = "Justificativa",
-                placeholder = "Descreva o motivo da pendência...",
+            CampoTexto(
+                valor = dialogo.textoAtual,
+                onValorChange = onTextoAlterado,
+                rotulo = "Justificativa",
+                dica = "Descreva o motivo da pendência...",
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-                maxLines = 6,
-                shape = MaterialTheme.shapes.small
+                maxLinhas = 6
             )
 
             /*
