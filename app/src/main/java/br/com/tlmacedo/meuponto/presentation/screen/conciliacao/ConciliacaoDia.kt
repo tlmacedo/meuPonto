@@ -4,13 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -23,7 +20,10 @@ import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 
 /** Visão do dia aberto: divergência, extrato, sugestão, decisões, prévia e movimentos já aplicados. */
 @Composable
@@ -49,14 +49,19 @@ internal fun ConciliacaoDia(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
-            BlocoDivergencia(state)
-            BlocoExtratoRegistrado(state)
-            FormularioExtrato(state, onAction)
-            BlocoSugestao(state, onAction)
-            FormularioDecisoes(state, onAction)
-            BlocoPrevia(state, onAction)
-            BlocoSimulacao(state, onAction)
-            BlocoMovimentosAplicados(state, onReverter)
+            // Todas as seções num cartão neutro só, separadas por divisor fino.
+            CartaoSecoes {
+                BlocoDivergencia(state)
+                BlocoExtratoRegistrado(state)
+                FormularioExtrato(state, onAction)
+                BlocoSugestao(state, onAction)
+                FormularioDecisoes(state, onAction)
+                BlocoPrevia(state)
+                BlocoSimulacao(state, onAction)
+                BlocoMovimentosAplicados(state, onReverter)
+            }
+            // Os dois botões de fluxo ficam FORA do cartão; "Aplicar conciliação" é o único verde da tela.
+            AcoesDoFluxo(state, onAction)
         }
         state.mensagemErro?.let { erro ->
             AlertaInlineCard(
@@ -64,10 +69,7 @@ internal fun ConciliacaoDia(
                 mensagem = erro,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
-            TextButton(
-                onClick = { onAction(ConciliacaoAction.LimparErro) },
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("Dispensar aviso") }
+            BotaoTexto(texto = "Dispensar aviso", onClick = { onAction(ConciliacaoAction.LimparErro) })
         }
     }
 }
@@ -75,7 +77,7 @@ internal fun ConciliacaoDia(
 @Composable
 private fun BlocoDivergencia(state: ConciliacaoUiState) {
     val div = state.divergencia
-    SecaoCard("App × Oficial × Diferença") {
+    SecaoCard("App × Oficial × Diferença", comDivisor = false) {
         if (state.erroDivergencia != null) {
             // Falha ao calcular: não convidar a "registrar o extrato", que não resolve.
             AlertaInlineCard(
@@ -98,7 +100,7 @@ private fun BlocoDivergencia(state: ConciliacaoUiState) {
         // Sem extrato registrado o "oficial" é zero e a diferença não significa nada.
         if (state.extratoRegistrado.isNotEmpty()) {
             LinhaValor("Oficial", textoDuracao(div.oficialMin))
-            LinhaValor("Diferença", textoSaldo(div.diferencaMin), destaque = true)
+            LinhaValor("Diferença", textoSaldo(div.diferencaMin), corValor = saldoColor(div.diferencaMin))
         } else {
             Text(
                 text = "Oficial: extrato ainda não informado.",
@@ -164,10 +166,11 @@ private fun BlocoSugestao(state: ConciliacaoUiState, onAction: (ConciliacaoActio
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        OutlinedButton(
+        BotaoSecundario(
+            texto = "Usar sugestão",
             onClick = { onAction(ConciliacaoAction.UsarSugestao) },
             enabled = !state.bloqueado,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text("Usar sugestão") }
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

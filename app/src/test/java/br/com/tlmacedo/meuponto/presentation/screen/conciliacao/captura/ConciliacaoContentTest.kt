@@ -166,7 +166,8 @@ class ConciliacaoContentTest {
         composeRule.onNodeWithText("01h 48min", substring = true).assertExists()
         composeRule.onNodeWithText("03h 36min").assertExists()
         composeRule.onNodeWithText("+01h 48min").assertExists()
-        composeRule.onNodeWithText("15/10/2026", substring = true).performClick()
+        // O cartão mostra só o dia do mês (o mês está na navegação): "15" + "QUI".
+        composeRule.onNodeWithText("15").performClick()
         assertEquals(listOf<ConciliacaoAction>(ConciliacaoAction.AbrirDia(LocalDate.of(2026, 10, 15))), acoes)
     }
 

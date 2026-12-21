@@ -15,10 +15,14 @@ private val LOCALE_PT_BR = Locale("pt", "BR")
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val FORMATO_MES: DateTimeFormatter = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", LOCALE_PT_BR)
 
-/** Título de um dia: data seguida do dia da semana, ex.: "15/10/2026 • Quinta-feira". */
+/** Título de um dia: data seguida do dia da semana, ex.: "15/10/2026 · Quinta-feira". */
 internal fun tituloDia(data: LocalDate): String =
-    data.format(FORMATO_DATA) + " • " +
+    data.format(FORMATO_DATA) + " · " +
         data.dayOfWeek.getDisplayName(TextStyle.FULL, LOCALE_PT_BR).replaceFirstChar { it.uppercase() }
+
+/** Dia da semana abreviado em caixa alta, sem ponto final: "QUI". */
+internal fun diaSemanaAbreviado(data: LocalDate): String =
+    data.dayOfWeek.getDisplayName(TextStyle.SHORT, LOCALE_PT_BR).trimEnd('.').uppercase(LOCALE_PT_BR)
 
 /** Título do mês navegado, ex.: "Outubro de 2026". */
 internal fun tituloMes(mes: YearMonth): String =
