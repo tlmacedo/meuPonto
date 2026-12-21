@@ -50,7 +50,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Chamados: detalhe | `ChamadoDetailScreen` | Pendente | |
 | Chamados: novo | `ChamadoCreateScreen` | Pendente | |
 | Histórico de ciclos | `HistoricoCiclosScreen` | Pendente | |
-| Editar ponto | `EditPontoScreen` | Pendente | sem caminho na interface hoje (ver plano de correções) |
+| Editar ponto | `EditPontoScreen` | Concluída | 2026-12-20: campos padrão (Data, Hora, Observação; emprego não se altera na edição), comprovante em cartão neutro com OCR secundário e avisos em etiquetas; falta ver no aparelho |
 | Ausência: nova/editar | `AusenciaFormScreen` | Em andamento | C-92 salvar/aviso ao sair: #210 (2026-12-20); faltam campos padrão (DateTimeButton etc.) e o roteiro completo |
 | Ausências do emprego | `AusenciasScreen` | Pendente | |
 | Assinatura | `AssinaturaScreen` | Pendente | |
