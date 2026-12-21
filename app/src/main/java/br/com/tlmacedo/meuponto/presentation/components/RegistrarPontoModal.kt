@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/RegistrarPontoModal.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.Arrangement
@@ -234,6 +237,11 @@ fun RegistrarPontoModal(
                     dica = if (comentarioObrigatorio) "Obrigatória" else "Opcional",
                     habilitado = !state.isSaving,
                     maxLinhas = 6,
+                    // Campo de várias linhas: o Enter quebra a linha (como antes), não avança o foco.
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Default
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(gap))

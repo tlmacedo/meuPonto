@@ -101,8 +101,8 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 
 | Modal | Arquivo | Status | PR / data |
 | --- | --- | --- | --- |
-| Registrar ponto | `RegistrarPontoModal` (Home) | Concluída | Redesenho da Home |
-| Adicionar Comprovante (câmera/galeria) | `FotoSourceDialog` | Pendente | C-82: 3 botões → 2 |
+| Registrar ponto | modal | Concluída | 2026-12-20: cartão Comprovante, NSR e Observação em campos padrão, cartões neutros; falta ver no aparelho |
+| Adicionar Comprovante (câmera/galeria) | folha | Concluída | 2026-12-20: folha com só Escanear documento e Galeria; falta ver no aparelho |
 | Avisos de registro | `AvisoRegistroDialog` | Revisar | |
 | Trocar emprego ativo | `TrocarEmpregoBottomSheet` | Pendente | |
 | Lote de pendências | `LoteBottomSheet` | Pendente | |

@@ -270,7 +270,7 @@ fun HomeScreen(
     // UI COMPOSITION
     // ══════════════════════════════════════════════════════════════════════
 
-    if (uiState.showCameraCapture) {
+    if (rememberPermissaoCameraPropria(uiState.showCameraCapture) { viewModel.onAction(HomeAction.FecharCameraCapture) } && uiState.showCameraCapture) {
         CameraCaptureScreen(
             onImageCaptured = { uri ->
                 viewModel.onAction(HomeAction.SelecionarFotoComprovante(uri, FotoOrigem.CAMERA))
