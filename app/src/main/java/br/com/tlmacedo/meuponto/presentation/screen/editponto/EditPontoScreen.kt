@@ -2,34 +2,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -37,33 +11,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
-import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoHora
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
-import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
 /**
  * Tela de edição de ponto existente.
  *
- * Permite ao usuário alterar data, hora, emprego, observação, NSR
- * e foto de comprovante de um ponto já registrado.
+ * Permite ao usuário alterar data, hora e observação e tratar a foto do comprovante de um ponto já registrado.
+ * O emprego não é editável aqui (decisão do dono): o ponto fica sempre no emprego em que foi registrado.
+ * O desenho está em [EditPontoContent]; esta função cuida de ViewModel, efeitos e diálogos.
  *
  * ## Sobre tipoPonto:
  * Esta tela não exibe nem edita o tipo do ponto. O tipo é calculado
@@ -139,255 +96,13 @@ fun EditPontoScreen(
         }
     }
 
-    ThemedScaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            MeuPontoTopBar(
-                title = "Editar Ponto",
-                subtitle = (uiState.empregoApelido?.uppercase()
-                    ?: (uiState.empregoSelecionado?.apelido
-                        ?: uiState.empregoSelecionado?.nome)?.uppercase()),
-                logo = uiState.empregoLogo ?: uiState.empregoSelecionado?.logo,
-                showBackButton = true,
-                onBackClick = { if (totalAlteracoes > 0) pedindoSaida = true else onNavigateBack() },
-                actions = {
-                    IconButton(
-                        onClick = { mostrarConfirmacaoExclusao = true },
-                        enabled = !uiState.isLoading
-                    ) {
-                        Icon(
-                            imageVector = IconesApp.Lixeira,
-                            contentDescription = stringResource(R.string.btn_excluir),
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            if (!uiState.isLoading) {
-                BarraSalvar(
-                    quantidade = totalAlteracoes,
-                    salvando = uiState.isSalvando,
-                    // Sem emprego a mensagem de erro do salvar explica; a barra não fica cinza sem motivo.
-                    podeSalvar = true,
-                    onDescartar = { viewModel.onAction(EditPontoAction.Descartar) },
-                    onSalvar = { viewModel.onAction(EditPontoAction.Salvar) },
-                )
-            }
-        }
-    ) { innerPadding ->
-
-        if (uiState.isLoading) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-            return@ThemedScaffold
-        }
-
-        val adaptive = LocalAdaptiveInfo.current
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = adaptive.screenHorizontalPadding, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(adaptive.cardSpacing)
-        ) {
-
-            CampoData(
-                data = uiState.data,
-                onDataChange = { viewModel.onAction(EditPontoAction.AlterarData(it)) },
-                rotulo = "Data",
-                habilitado = !uiState.isSalvando,
-                valorAnterior = uiState.anterior(CampoPonto.DATA),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            CampoHora(
-                hora = uiState.hora,
-                onHoraChange = { viewModel.onAction(EditPontoAction.AlterarHora(it)) },
-                rotulo = "Hora",
-                habilitado = !uiState.isSalvando,
-                valorAnterior = uiState.anterior(CampoPonto.HORA),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (uiState.empregos.isNotEmpty()) {
-                CampoSelecao(
-                    valorExibido = uiState.empregoSelecionado?.nome,
-                    opcoes = uiState.empregos,
-                    rotuloDaOpcao = { it.nome },
-                    onSelecionar = { viewModel.onAction(EditPontoAction.AlterarEmprego(it)) },
-                    rotulo = "Emprego",
-                    habilitado = !uiState.isSalvando,
-                    valorAnterior = uiState.anterior(CampoPonto.EMPREGO),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            CampoTexto(
-                valor = uiState.observacao,
-                onValorChange = { viewModel.onAction(EditPontoAction.AlterarObservacao(it)) },
-                rotulo = stringResource(R.string.lancamento_observacao),
-                habilitado = !uiState.isSalvando,
-                valorAnterior = uiState.anterior(CampoPonto.OBSERVACAO),
-                maxLinhas = 4,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            // A foto removida fica marcada até salvar (o arquivo só é apagado ao salvar); Descartar a devolve.
-            if (uiState.fotoRemovida) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    PontoDeNaoSalvo()
-                    Text(
-                        text = "Foto do comprovante removida · " + (uiState.anterior(CampoPonto.FOTO) ?: ""),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            // ================================================================
-            // FOTO DE COMPROVANTE
-            // ================================================================
-            if (uiState.temFoto) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.foto_titulo),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    TextButton(
-                        onClick = {
-                            viewModel.onAction(EditPontoAction.RemoverFoto)
-                        },
-                        enabled = !uiState.isLoading
-                    ) {
-                        Text(
-                            text = stringResource(R.string.foto_excluir),
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-
-                // Botão OCR
-                AnimatedVisibility(
-                    visible = !uiState.ocrProcessando,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    OutlinedButton(
-                        onClick = { viewModel.onAction(EditPontoAction.ProcessarOcr(null)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !uiState.isLoading
-                    ) {
-                        Icon(
-                            imageVector = IconesApp.Sugestao,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Escanear comprovante (OCR)")
-                    }
-                }
-
-                // Progresso OCR
-                if (uiState.ocrProcessando) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Extraindo dados do comprovante...",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-
-                // Destaque de campos preenchidos por OCR
-                if (uiState.ocrCamposDestacados.isNotEmpty() && !uiState.ocrProcessando) {
-                    val campos = uiState.ocrCamposDestacados.joinToString(", ") { campo ->
-                        when (campo) { "hora" -> "Hora"; "nsr" -> "NSR"; else -> campo }
-                    }
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = IconesApp.Sugestao,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "OCR preencheu: $campos",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-                }
-
-                // Alerta de divergência
-                if (uiState.ocrDivergenciaMinutos != null && !uiState.ocrProcessando) {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f)
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = IconesApp.Alerta,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text(
-                                    text = "Divergência detectada",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                                Text(
-                                    text = "O comprovante indica ${uiState.ocrDivergenciaMinutos}min de diferença em relação ao horário registrado.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-        }
-    }
+    EditPontoContent(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        onVoltar = { if (totalAlteracoes > 0) pedindoSaida = true else onNavigateBack() },
+        onExcluir = { mostrarConfirmacaoExclusao = true },
+        onAction = viewModel::onAction
+    )
 
     // ========================================================================
     // DIALOG DE CONFIRMAÇÃO DE EXCLUSÃO
