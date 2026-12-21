@@ -104,6 +104,6 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Registrar ponto | modal | Concluída | 2026-12-20: cartão Comprovante, NSR e Observação em campos padrão, cartões neutros; falta ver no aparelho |
 | Adicionar Comprovante (câmera/galeria) | folha | Concluída | 2026-12-20: folha com só Escanear documento e Galeria; falta ver no aparelho |
 | Avisos de registro | `AvisoRegistroDialog` | Revisar | |
-| Trocar emprego ativo | `TrocarEmpregoBottomSheet` | Pendente | |
-| Lote de pendências | `LoteBottomSheet` | Pendente | |
+| Trocar emprego ativo | folha | Concluída | 2026-12-20: lista em cartão neutro, "Ativo" em pílula, Gerenciar empregos secundário; falta ver no aparelho |
+| Lote de pendências | folha | Concluída | 2026-12-20: período em campo padrão, modos em seletor, Resolver dias único verde; falta ver no aparelho |
 | Widget da tela inicial | `presentation/widget` | Pendente | ainda usa as cores antigas |
