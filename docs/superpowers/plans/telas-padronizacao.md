@@ -106,4 +106,4 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Avisos de registro | `AvisoRegistroDialog` | Revisar | |
 | Trocar emprego ativo | folha | Concluída | 2026-12-20: lista em cartão neutro, "Ativo" em pílula, Gerenciar empregos secundário; falta ver no aparelho |
 | Lote de pendências | folha | Concluída | 2026-12-20: período em campo padrão, modos em seletor, Resolver dias único verde; falta ver no aparelho |
-| Widget da tela inicial | `presentation/widget` | Pendente | ainda usa as cores antigas |
+| Widget da tela inicial | widget (8 tipos) | Concluída (falta ver no aparelho) | 2026-12-20: paleta Escuro 1 por padrão (claro/AMOLED na mesma lógica); cor personalizável e degradê salvo preservados; APK debug instalado, aparelho travado: conferir contraste dos 8 widgets nos 3 temas |
