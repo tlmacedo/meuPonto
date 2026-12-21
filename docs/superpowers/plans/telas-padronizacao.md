@@ -82,10 +82,10 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Importar Ponto Fácil | `ImportarPontoFacilScreen` | Pendente | |
 | Lixeira | `LixeiraScreen` | Pendente | |
 | Auditoria | `AuditoriaScreen` | Pendente | |
-| Painel de Pendências | `PendenciasScreen` | Pendente | |
+| Painel de Pendências | `PendenciasScreen` | Concluída | 2026-12-20: um cartão com seções recolhíveis, saúde e mês no padrão; testado no aparelho |
 | Espelho de Ponto (relatórios) | `RelatoriosScreen` | Pendente | |
 | Gráficos do Ponto | (rota GRAFICOS) | Pendente | |
-| Horas Extras | `HorasExtrasScreen` | Pendente | |
+| Horas Extras | `HorasExtrasScreen` | Concluída | 2026-12-20: seletor e cartão de resumo do Histórico, dia em cartão neutro; falta ver no aparelho |
 | Como o saldo foi calculado | `ExplicacaoSaldoScreen` | Pendente | |
 | Conciliação | `ConciliacaoScreen` | Pendente | |
 | Calculadora de Salário | `CalculadoraSalarioScreen` | Pendente | |
