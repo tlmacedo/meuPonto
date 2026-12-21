@@ -103,7 +103,13 @@ internal fun ConciliacaoLista(
  */
 @Composable
 private fun CartaoDia(dia: DiaParaConciliar, onAbrir: () -> Unit) {
-    CartaoNeutro(onClick = onAbrir, modifier = Modifier.heightIn(min = 48.dp)) {
+    CartaoNeutro(
+        onClick = onAbrir,
+        // Rótulo único para leitor de tela: o cartão mostra só "15 / QUI", sem mês nem ano.
+        modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) {
+            contentDescription = tituloDia(dia.data)
+        }
+    ) {
         Column(
             modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)

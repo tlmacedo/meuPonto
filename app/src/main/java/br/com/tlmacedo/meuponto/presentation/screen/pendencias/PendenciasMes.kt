@@ -85,7 +85,8 @@ internal fun PendenciasMes(
                 imageVector = IconesApp.Avancar,
                 contentDescription = "Próximo mês",
                 modifier = Modifier.size(18.dp),
-                tint = acentoSecundario()
+                // Esmaece a seta quando o avanço está desligado (o tint fixo anularia o estado desabilitado).
+                tint = acentoSecundario().copy(alpha = if (podeAvancar) 1f else 0.38f)
             )
         }
     }
