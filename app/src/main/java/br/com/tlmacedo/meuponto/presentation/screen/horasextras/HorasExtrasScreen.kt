@@ -89,7 +89,10 @@ internal fun HorasExtrasContent(
             item {
                 HistoryResumoSeletor(
                     modoCiclo = uiState.periodoSelecionado == PeriodoHorasExtras.CICLO_BANCO,
-                    visivel = uiState.cicloBancoDisponivel,
+                    // Com datas editadas (PERSONALIZADO) o atalho "Mês RH" precisa continuar à mão, mesmo sem ciclo.
+                    visivel = uiState.cicloBancoDisponivel || uiState.periodoSelecionado == PeriodoHorasExtras.PERSONALIZADO,
+                    semSelecao = uiState.periodoSelecionado == PeriodoHorasExtras.PERSONALIZADO,
+                    mostrarCiclo = uiState.cicloBancoDisponivel,
                     onSelecionar = { ciclo ->
                         onAction(
                             HorasExtrasAction.SelecionarPeriodo(
