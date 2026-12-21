@@ -1,42 +1,20 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryBarraSuperior.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import br.com.tlmacedo.meuponto.presentation.components.LocalImage
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TopBarOverflowAction
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
- * Cabeçalho do Histórico (padrão das telas redesenhadas): título e emprego em caixa alta pequena alinhados à
- * esquerda, sem moldura arredondada ao redor; o filtro (com a quantidade de filtros ativos) e o menu ⋮ à direita.
- * Os itens do menu vêm em [overflowActions]; no tablet "Hoje" e a troca de visão ficam à vista ([atalhos]).
+ * Barra superior do Histórico: título com o emprego ativo, o botão de filtros sempre à vista
+ * (com a quantidade de filtros ativos) e o menu de 3 pontos.
  */
 @Composable
 internal fun HistoryBarraSuperior(
@@ -49,78 +27,22 @@ internal fun HistoryBarraSuperior(
     atalhos: AtalhosBarraHistory? = null
 ) {
     val quantidadeFiltros = uiState.filtrosAtivos.size
-    val emprego = (uiState.apelidoEmprego ?: uiState.nomeEmprego)?.uppercase()
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        // O ThemedScaffold não dá margem à barra superior: 16dp alinham o título com as bordas dos cartões.
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)
-    ) {
-        uiState.logoEmprego?.let {
-            LocalImage(
-                imagePath = it,
-                contentDescription = "Logo",
-                modifier = Modifier.padding(end = 12.dp).size(36.dp).clip(MaterialTheme.shapes.small),
-                contentScale = ContentScale.Crop
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "Histórico",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }
-            )
-            emprego?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        atalhos?.let { BotoesAtalho(it) }
-        if (mostrarFiltro) BotaoFiltros(quantidadeFiltros, onAbrirFiltros)
-        MenuMais(overflowActions)
-    }
-}
-
-/** Botão ⋮ com o menu suspenso das ações do Histórico; some quando não há ação. */
-@Composable
-private fun MenuMais(acoes: List<TopBarOverflowAction>) {
-    if (acoes.isEmpty()) return
-    var aberto by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { aberto = true }) {
-            Icon(IconesApp.MaisAcoes, contentDescription = "Mais opções")
-        }
-        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
-            acoes.forEach { item ->
-                DropdownMenuItem(
-                    text = { Text(item.label) },
-                    onClick = {
-                        aberto = false
-                        item.onClick()
-                    },
-                    enabled = item.enabled,
-                    leadingIcon = item.icon?.let { icone ->
-                        {
-                            Icon(
-                                imageVector = icone,
-                                contentDescription = null,
-                                tint = item.tint ?: MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                )
-            }
+    val acoes: (@Composable RowScope.() -> Unit)? = if (!mostrarFiltro && atalhos == null) null else {
+        {
+            atalhos?.let { BotoesAtalho(it) }
+            if (mostrarFiltro) BotaoFiltros(quantidadeFiltros, onAbrirFiltros)
         }
     }
+    MeuPontoTopBar(
+        title = "Histórico",
+        subtitle = (uiState.apelidoEmprego ?: uiState.nomeEmprego)?.uppercase(),
+        logo = uiState.logoEmprego,
+        // Raiz de aba (barra inferior): sem seta de voltar. O voltar do sistema volta à tela anterior da pilha
+        // (o Início, quando aberta pela aba).
+        showBackButton = false,
+        actions = acoes,
+        overflowActions = overflowActions
+    )
 }
 
 /** Atalhos da barra no tablet: ir para hoje e alternar Calendário/Lista. */
