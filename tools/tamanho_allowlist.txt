@@ -2,7 +2,6 @@ components/AusenciaBanner.kt:1151
 components/EdicaoPontoModal.kt:590
 components/FotoPontoModal.kt:523
 components/LocationPickerDialog.kt:510
-components/RegistrarPontoModal.kt:758
 components/TimePickerDialog.kt:748
 components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:1026
