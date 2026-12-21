@@ -125,6 +125,17 @@ internal object ValorMonetario {
         return valor.toDouble()
     }
 
+    /**
+     * Ponte do estado em texto ("1.234,56") para o campo de moeda padrão, que trabalha em centavos. Vazio ou
+     * ilegível vira nulo (campo vazio); a validade continua sendo julgada por [analisar] sobre o texto do estado.
+     */
+    fun centavosDoTexto(texto: String): Long? =
+        analisar(texto, permitirZero = true)?.let { BigDecimal.valueOf(it).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong() }
+
+    /** Ponte inversa: centavos do campo de moeda de volta ao texto do estado ("1.234,56"; nulo = vazio). */
+    fun textoDosCentavos(centavos: Long?): String =
+        centavos?.let { MascaraCampo.formatarMoeda(it).removePrefix("R$").trim() }.orEmpty()
+
     /** "R$ 1.234,56" com símbolos pt-BR explícitos (não depende do idioma do aparelho). */
     fun formatar(valor: Double): String = formatar(BigDecimal.valueOf(valor))
 

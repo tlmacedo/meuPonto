@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
@@ -197,10 +197,11 @@ internal fun CorpoDialogoReverter(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        CleanOutlinedTextField(
-            value = justificativa,
-            onValueChange = { justificativa = it },
-            label = "Justificativa",
+        CampoTexto(
+            valor = justificativa,
+            onValorChange = { justificativa = it },
+            rotulo = "Justificativa",
+            maxLinhas = 4,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
         )
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {

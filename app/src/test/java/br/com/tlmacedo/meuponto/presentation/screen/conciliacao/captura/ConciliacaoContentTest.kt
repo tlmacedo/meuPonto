@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performTextInput
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -133,7 +134,8 @@ class ConciliacaoContentTest {
         composeRule.onNodeWithText("Efeito atual: +01h 48min no banco").assertExists()
         composeRule.onNodeWithText("Ao reverter: -01h 48min no banco (ajuste inverso).").assertExists()
         composeRule.onAllNodes(hasText("Reverter") and hasClickAction()).onFirst().assertIsNotEnabled()
-        composeRule.onNodeWithText("Justificativa").performTextInput("  Erro de digitação ")
+        // O campo padrão junta rótulo e valor num nó só; a digitação vai no nó que aceita texto.
+        composeRule.onNode(hasSetTextAction()).performTextInput("  Erro de digitação ")
         composeRule.onAllNodes(hasText("Reverter") and hasClickAction()).onFirst().assertIsEnabled().performClick()
         assertEquals(listOf("Erro de digitação"), confirmados)
     }
@@ -235,7 +237,8 @@ class ConciliacaoContentTest {
         composeRule.onNodeWithText("Divergência com o contracheque").assertExists()
         composeRule.onNodeWithText("Contracheque (R$)", substring = true).assertExists()
         // Digitar só dispara a ação de texto; nenhuma ação de gravação.
-        composeRule.onNodeWithText("180,00").performTextInput("1")
+        // Só o contracheque é editável aqui; o valor aparece no formato do idioma do aparelho (R$ 180,00 / $180.00).
+        composeRule.onNode(hasSetTextAction()).performTextInput("1")
         assertTrue(acoes.all { it is ConciliacaoAction.AlterarContracheque })
     }
 

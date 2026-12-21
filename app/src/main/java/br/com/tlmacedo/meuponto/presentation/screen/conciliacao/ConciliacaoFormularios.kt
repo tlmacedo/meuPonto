@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -110,48 +110,48 @@ private fun EventoExtratoCampos(
             }
             CamposParelhos(
                 primeiro = { m ->
-                    CleanOutlinedTextField(
-                        value = evento.codigo,
-                        onValueChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(codigo = it))) },
-                        label = "Código", singleLine = true, modifier = m
+                    CampoTexto(
+                        valor = evento.codigo,
+                        onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(codigo = it))) },
+                        rotulo = "Código", modifier = m
                     )
                 },
                 segundo = { m ->
-                    CleanOutlinedTextField(
-                        value = evento.status,
-                        onValueChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(status = it))) },
-                        label = "Status", singleLine = true, modifier = m
+                    CampoTexto(
+                        valor = evento.status,
+                        onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(status = it))) },
+                        rotulo = "Status", modifier = m
                     )
                 }
             )
-            CleanOutlinedTextField(
-                value = evento.descricao,
-                onValueChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(descricao = it))) },
-                label = "Descrição", modifier = Modifier.fillMaxWidth()
+            CampoTexto(
+                valor = evento.descricao,
+                onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(descricao = it))) },
+                rotulo = "Descrição", maxLinhas = 4, modifier = Modifier.fillMaxWidth()
             )
             CamposParelhos(
                 primeiro = { m ->
-                    CleanOutlinedTextField(
-                        value = evento.credito,
-                        onValueChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(credito = it))) },
-                        label = "Crédito (HH:mm)", singleLine = true, keyboardOptions = TECLADO_TEXTO, modifier = m
+                    CampoTexto(
+                        valor = evento.credito,
+                        onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(credito = it))) },
+                        rotulo = "Crédito (HH:mm)", dica = "HH:mm", keyboardOptions = TECLADO_TEXTO, modifier = m
                     )
                 },
                 segundo = { m ->
-                    CleanOutlinedTextField(
-                        value = evento.debito,
-                        onValueChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(debito = it))) },
-                        label = "Débito (HH:mm)", singleLine = true, keyboardOptions = TECLADO_TEXTO, modifier = m
+                    CampoTexto(
+                        valor = evento.debito,
+                        onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(debito = it))) },
+                        rotulo = "Débito (HH:mm)", dica = "HH:mm", keyboardOptions = TECLADO_TEXTO, modifier = m
                     )
                 }
             )
-            CleanOutlinedTextField(
-                value = evento.saldoOficial,
-                onValueChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(saldoOficial = it))) },
-                label = "Saldo oficial",
+            CampoTexto(
+                valor = evento.saldoOficial,
+                onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(saldoOficial = it))) },
+                rotulo = "Saldo oficial",
                 // Rótulo curto (o dos campos é de 1 linha); o detalhe vai no texto de apoio, que quebra.
-                supportingText = { Text("Opcional. HH:mm, aceita sinal -") },
-                singleLine = true, keyboardOptions = TECLADO_TEXTO, modifier = Modifier.fillMaxWidth()
+                ajuda = "Opcional. HH:mm, aceita sinal -",
+                keyboardOptions = TECLADO_TEXTO, modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -224,26 +224,26 @@ private fun DecisaoCampos(
             }
             CamposParelhos(
                 primeiro = { m ->
-                    CleanOutlinedTextField(
-                        value = decisao.minutos,
-                        onValueChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(minutos = it))) },
-                        label = "Tempo (HH:mm)", singleLine = true, keyboardOptions = TECLADO_TEXTO, modifier = m
+                    CampoTexto(
+                        valor = decisao.minutos,
+                        onValorChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(minutos = it))) },
+                        rotulo = "Tempo (HH:mm)", dica = "HH:mm", keyboardOptions = TECLADO_TEXTO, modifier = m
                     )
                 },
                 segundo = { m ->
-                    CleanOutlinedTextField(
-                        value = decisao.competencia,
-                        onValueChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(competencia = it))) },
-                        label = "Competência",
-                        supportingText = { Text("Opcional. AAAA-MM") },
-                        singleLine = true, keyboardOptions = TECLADO_TEXTO, modifier = m
+                    CampoTexto(
+                        valor = decisao.competencia,
+                        onValorChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(competencia = it))) },
+                        rotulo = "Competência",
+                        ajuda = "Opcional. AAAA-MM",
+                        keyboardOptions = TECLADO_TEXTO, modifier = m
                     )
                 }
             )
-            CleanOutlinedTextField(
-                value = decisao.justificativa,
-                onValueChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(justificativa = it))) },
-                label = "Justificativa", modifier = Modifier.fillMaxWidth()
+            CampoTexto(
+                valor = decisao.justificativa,
+                onValorChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(justificativa = it))) },
+                rotulo = "Justificativa", maxLinhas = 4, modifier = Modifier.fillMaxWidth()
             )
         }
     }

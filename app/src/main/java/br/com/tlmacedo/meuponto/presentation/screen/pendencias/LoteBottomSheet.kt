@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ModoLote
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes.DateRangePickerModal
 import java.time.LocalDate
@@ -108,15 +108,13 @@ private fun LoteBottomSheet(
                 ModoChip("Registrar falta justificada", ModoLote.AUSENCIA, lote.modo, onEvent)
             }
 
-            CleanOutlinedTextField(
-                value = lote.motivo,
-                onValueChange = { onEvent(PendenciasEvent.AlterarMotivoLote(it)) },
-                label = "Motivo",
-                placeholder = "Descreva o motivo...",
+            CampoTexto(
+                valor = lote.motivo,
+                onValorChange = { onEvent(PendenciasEvent.AlterarMotivoLote(it)) },
+                rotulo = "Motivo",
+                dica = "Descreva o motivo...",
                 modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
-                maxLines = 4,
-                shape = MaterialTheme.shapes.small
+                maxLinhas = 4
             )
 
             // FlowRow: o botão desce de linha em vez de quebrar o rótulo no meio da palavra.
