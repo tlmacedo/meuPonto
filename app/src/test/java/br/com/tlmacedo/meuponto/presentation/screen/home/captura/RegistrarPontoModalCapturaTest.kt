@@ -30,20 +30,30 @@ class RegistrarPontoModalCapturaTest {
 
     private val hoje = LocalDate.of(2026, 10, 12)
 
-    private fun capturar(nome: String, competencia: LocalDate, dataHora: LocalDateTime, fonte: Float = 1f) {
+    private fun capturar(
+        nome: String,
+        competencia: LocalDate,
+        dataHora: LocalDateTime,
+        fonte: Float = 1f,
+        campos: Boolean = false
+    ) {
         RuntimeEnvironment.setFontScale(fonte)
         composeRule.setContent {
             MeuPontoTheme(temaForcado = "dark") {
                 RegistrarPontoModal(
-                    state = RegistrarPontoModalState(dataHora = dataHora, dataCompetencia = competencia),
+                    state = RegistrarPontoModalState(
+                        dataHora = dataHora,
+                        dataCompetencia = competencia,
+                        nsrAutoFilled = campos
+                    ),
                     proximoTipo = ProximoPonto(isEntrada = false, descricao = "Saída", indice = 1),
-                    nsrHabilitado = false,
+                    nsrHabilitado = campos,
                     tipoNsr = TipoNsr.NUMERICO,
                     fotoHabilitada = true,
                     fotoObrigatoria = false,
                     ocrHabilitado = true,
                     configLocalizacaoHabilitada = false,
-                    comentarioHabilitado = false,
+                    comentarioHabilitado = campos,
                     comentarioObrigatorio = false,
                     onNsrChange = {},
                     onObservacaoChange = {},
@@ -80,5 +90,15 @@ class RegistrarPontoModalCapturaTest {
     @Test
     fun diaSeguinte() = capturar(
         "registro_modal_dia_seguinte", hoje.minusDays(1), LocalDateTime.of(hoje, LocalTime.of(0, 40))
+    )
+
+    @Test
+    fun comNsrEObservacao() = capturar(
+        "registro_modal_campos", hoje, as1731(hoje), campos = true
+    )
+
+    @Test
+    fun comNsrEObservacao_fonteGrande() = capturar(
+        "registro_modal_campos_fonte2", hoje, as1731(hoje), 2f, campos = true
     )
 }

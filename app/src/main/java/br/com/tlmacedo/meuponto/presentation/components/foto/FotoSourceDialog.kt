@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/foto/FotoSourceDialog.kt
 package br.com.tlmacedo.meuponto.presentation.components.foto
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,150 +9,160 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
+import br.com.tlmacedo.meuponto.presentation.components.IconeEmCirculo
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
- * Diálogo para seleção de fonte da foto (câmera ou galeria).
+ * Folha "Adicionar comprovante" com as duas formas de obter a foto: escanear o documento (câmera do aparelho,
+ * com recorte e correção de perspectiva) ou escolher da galeria.
  *
- * IMPORTANTE: Este diálogo NÃO fecha automaticamente ao selecionar uma opção.
+ * IMPORTANTE: Esta folha NÃO fecha automaticamente ao selecionar uma opção.
  * O fechamento é controlado pelo componente pai após receber o resultado
  * da câmera/galeria, evitando que o ComprovanteImagePicker seja removido
  * da composição antes de processar o callback.
  *
+ * @param ocrHabilitado Quando verdadeiro, "Escanear documento" ganha a etiqueta "lê horário e NSR".
+ *
  * @author Thiago
  * @since 10.0.0
  * @updated 10.2.0 - Removido onDismiss automático nas opções para evitar perda de callbacks
+ * @updated 12.3.0 - Virou folha no padrão visual; só "Escanear documento" e "Galeria" (a opção "Câmera" saiu)
  */
 @Composable
 fun FotoSourceDialog(
     onDismiss: () -> Unit,
     onCameraSelected: () -> Unit,
-    onCustomCameraSelected: () -> Unit,
-    onGallerySelected: () -> Unit
+    onGallerySelected: () -> Unit,
+    ocrHabilitado: Boolean = false
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .safeDialogBounds(horizontal = 0.dp, vertical = 0.dp),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
-            )
+    ThemedModalBottomSheet(onDismissRequest = onDismiss) {
+        FotoSourceConteudo(
+            onDismiss = onDismiss,
+            onCameraSelected = onCameraSelected,
+            onGallerySelected = onGallerySelected,
+            ocrHabilitado = ocrHabilitado
+        )
+    }
+}
+
+/** Conteúdo puro da folha: sem estado próprio (testável e capturável sem a janela da folha). */
+@Composable
+internal fun FotoSourceConteudo(
+    onDismiss: () -> Unit,
+    onCameraSelected: () -> Unit,
+    onGallerySelected: () -> Unit,
+    ocrHabilitado: Boolean
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
+        Text(
+            text = "Adicionar comprovante",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = "Escolha de onde vem a foto",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        CartaoNeutro {
+            Column(modifier = Modifier.weight(1f)) {
+                OpcaoDeFoto(
+                    icone = IconesApp.Escanear,
+                    titulo = "Escanear documento",
+                    subtitulo = "Recorta e endireita o comprovante",
+                    etiqueta = if (ocrHabilitado) "lê horário e NSR" else null,
+                    onClick = onCameraSelected
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                OpcaoDeFoto(
+                    icone = IconesApp.Imagem,
+                    titulo = "Galeria",
+                    subtitulo = "Escolher uma foto já salva",
+                    etiqueta = null,
+                    onClick = onGallerySelected
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        BotaoTexto(
+            texto = "Cancelar",
+            onClick = onDismiss,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
+        )
+    }
+}
+
+/** Linha de opção: ícone em círculo com contorno, título, etiqueta opcional e subtítulo. */
+@Composable
+private fun OpcaoDeFoto(
+    icone: ImageVector,
+    titulo: String,
+    subtitulo: String,
+    etiqueta: String?,
+    onClick: () -> Unit
+) {
+    Surface(onClick = onClick, color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            IconeEmCirculo(icone = icone)
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Adicionar Comprovante",
-                    style = MaterialTheme.typography.titleLarge,
+                    text = titulo,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
+                if (etiqueta != null) EtiquetaPilula(etiqueta)
                 Text(
-                    text = "Escolha como deseja adicionar a foto do comprovante",
+                    text = subtitulo,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    SourceOption(
-                        icon = IconesApp.Escanear,
-                        label = "Escanear",
-                        onClick = onCameraSelected,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    SourceOption(
-                        icon = IconesApp.Camera,
-                        label = "Câmera",
-                        onClick = onCustomCameraSelected,
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    SourceOption(
-                        icon = IconesApp.Imagem,
-                        label = "Galeria",
-                        onClick = onGallerySelected,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Text("Cancelar")
-                }
             }
         }
     }
 }
 
+/** Etiqueta em pílula neutra (contorno fino, sem cor de marca). */
 @Composable
-private fun SourceOption(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        onClick = onClick,
-        modifier = modifier.height(110.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
-        )
+private fun EtiquetaPilula(texto: String) {
+    Surface(
+        // Forma grande (e não círculo total): com fonte 2.0× o texto quebra e a pílula não corta as letras.
+        shape = MaterialTheme.shapes.large,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.onPrimaryContainer
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+        )
     }
 }
 
@@ -159,11 +170,11 @@ private fun SourceOption(
 @Composable
 private fun FotoSourceDialogPreview() {
     br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme {
-        FotoSourceDialog(
+        FotoSourceConteudo(
             onDismiss = {},
             onCameraSelected = {},
-            onCustomCameraSelected = {},
-            onGallerySelected = {}
+            onGallerySelected = {},
+            ocrHabilitado = true
         )
     }
 }

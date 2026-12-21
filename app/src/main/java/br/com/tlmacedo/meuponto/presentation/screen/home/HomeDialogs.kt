@@ -94,7 +94,9 @@ internal fun HomeDialogs(
             }
         },
         onPermissionDenied = { onAction(HomeAction.MostrarMensagem(it)) },
-        onLaunchCustomCamera = { onAction(HomeAction.AbrirCameraCapture) },
+        // A etiqueta de leitura só faz sentido fora do fluxo de ausências (foto de ausência não passa pelo OCR).
+        ocrHabilitado = uiState.configuracaoEmprego?.fotoRegistrarPontoOcr == true &&
+            uiState.ausenciaParaAdicionarImagem == null,
         docScanner = docScanner,
         scannerLauncher = scannerLauncher
     )
