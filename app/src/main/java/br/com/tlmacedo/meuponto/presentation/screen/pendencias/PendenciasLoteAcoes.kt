@@ -2,29 +2,23 @@
 package br.com.tlmacedo.meuponto.presentation.screen.pendencias
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 
 /** Botão "Resolver em lote": só aparece quando há dia pendente sem justificativa no mês. */
 @Composable
 internal fun PendenciasLoteAcoes(visivel: Boolean, onClick: () -> Unit) {
     if (!visivel) return
-    OutlinedButton(
+    BotaoSecundario(
+        texto = "Resolver em lote",
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-    ) {
-        Text("Resolver em lote", maxLines = 2, softWrap = true, textAlign = TextAlign.Center)
-    }
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 /** Mostra a mensagem; com [comDesfazer], oferece a ação e devolve true se foi tocada. */

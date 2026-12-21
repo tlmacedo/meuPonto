@@ -24,8 +24,8 @@ data class LoteState(
     val modo: ModoLote = ModoLote.JUSTIFICATIVA,
 )
 
-enum class TabPendencias(val label: String) {
-    TODOS("Todos"),
+/** Situações em que os dias com pendência são agrupados (seções recolhíveis da tela). */
+enum class SecaoPendencias(val label: String) {
     BLOQUEADOS("Bloqueados"),
     PENDENTES("Pendentes"),
     EM_ANDAMENTO("Em andamento"),
@@ -36,7 +36,6 @@ data class PendenciasUiState(
     val isLoading: Boolean = false,
     val resultado: ListarPendenciasPontoUseCase.ResultadoPendencias? = null,
     val saude: CalcularSaudeDoEmpregoUseCase.SaudeEmprego? = null,
-    val tabSelecionada: TabPendencias = TabPendencias.TODOS,
     val mesReferencia: YearMonth = YearMonth.now(),
     val mensagemErro: String? = null,
     val empregoId: Long? = null,
@@ -56,30 +55,20 @@ data class PendenciasUiState(
                 p.inconsistencias.any { it.inconsistencia == Inconsistencia.FALTA_SEM_JUSTIFICATIVA }
         } == true
 
-    val diasExibidos: List<PendenciaDia>
+    /**
+     * Dias agrupados por situação, na ordem de exibição. Seções sem itens ficam de fora, e a lista
+     * de cada seção vem da mais recente para a mais antiga.
+     */
+    val secoes: List<Pair<SecaoPendencias, List<PendenciaDia>>>
         get() {
             val r = resultado ?: return emptyList()
-            return when (tabSelecionada) {
-                TabPendencias.TODOS -> (r.bloqueados + r.pendentes + r.emAndamento + r.informativos)
-                    .sortedByDescending { it.data }
-
-                TabPendencias.BLOQUEADOS -> r.bloqueados
-                TabPendencias.PENDENTES -> r.pendentes
-                TabPendencias.EM_ANDAMENTO -> r.emAndamento
-                TabPendencias.INFORMATIVOS -> r.informativos
-            }
-        }
-
-    val contadorPorTab: Map<TabPendencias, Int>
-        get() {
-            val r = resultado ?: return emptyMap()
-            return mapOf(
-                TabPendencias.TODOS to r.total,
-                TabPendencias.BLOQUEADOS to r.bloqueados.size,
-                TabPendencias.PENDENTES to r.pendentes.size,
-                TabPendencias.EM_ANDAMENTO to r.emAndamento.size,
-                TabPendencias.INFORMATIVOS to r.informativos.size
-            )
+            return listOf(
+                SecaoPendencias.BLOQUEADOS to r.bloqueados,
+                SecaoPendencias.PENDENTES to r.pendentes,
+                SecaoPendencias.EM_ANDAMENTO to r.emAndamento,
+                SecaoPendencias.INFORMATIVOS to r.informativos,
+            ).filter { it.second.isNotEmpty() }
+                .map { (secao, dias) -> secao to dias.sortedByDescending { it.data } }
         }
 
     val temPendencias: Boolean get() = resultado?.temPendencias == true
@@ -88,7 +77,6 @@ data class PendenciasUiState(
 sealed class PendenciasEvent {
     data object Carregar : PendenciasEvent()
     data class AlterarMes(val delta: Long) : PendenciasEvent()
-    data class SelecionarTab(val tab: TabPendencias) : PendenciasEvent()
     data object LimparErro : PendenciasEvent()
     data object LimparSucesso : PendenciasEvent()
     data class AbrirDialogoJustificativa(val pendencia: PendenciaDia) : PendenciasEvent()
