@@ -72,15 +72,19 @@ internal fun HistoryResumoSeletor(
     modoCiclo: Boolean,
     visivel: Boolean,
     onSelecionar: (ciclo: Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Período fora dos dois atalhos (ex.: datas De/Até editadas): nenhum botão fica marcado e ambos reagem ao toque.
+    semSelecao: Boolean = false,
+    // Emprego sem ciclo do banco: só o atalho "Mês de RH" (útil para sair do período personalizado).
+    mostrarCiclo: Boolean = true
 ) {
     if (!visivel) return
-    val opcoes = listOf(ROTULO_MES_RH to false, ROTULO_CICLO_BANCO to true)
+    val opcoes = listOf(ROTULO_MES_RH to false, ROTULO_CICLO_BANCO to true).filter { mostrarCiclo || !it.second }
     SingleChoiceSegmentedButtonRow(
         modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 8.dp)
     ) {
         opcoes.forEachIndexed { indice, (rotulo, ciclo) ->
-            val selecionado = modoCiclo == ciclo
+            val selecionado = !semSelecao && modoCiclo == ciclo
             SegmentedButton(
                 selected = selecionado,
                 onClick = { if (!selecionado) onSelecionar(ciclo) },
