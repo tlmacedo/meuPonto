@@ -154,12 +154,12 @@ internal fun HistoryResumoCabecalho(
 
 /** Seta do cartão de resumo (alvo de 48dp), em cor neutra. */
 @Composable
-private fun SetaDePeriodo(icone: ImageVector, descricao: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+internal fun SetaDePeriodo(icone: ImageVector, descricao: String, onClick: () -> Unit, habilitado: Boolean = true) {
+    IconButton(onClick = onClick, enabled = habilitado) {
         Icon(
             imageVector = icone,
             contentDescription = descricao,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (habilitado) 1f else 0.38f),
             modifier = Modifier.size(22.dp)
         )
     }
