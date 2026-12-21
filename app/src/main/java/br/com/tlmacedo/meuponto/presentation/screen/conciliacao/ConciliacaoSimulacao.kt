@@ -129,8 +129,13 @@ internal object ValorMonetario {
      * Ponte do estado em texto ("1.234,56") para o campo de moeda padrão, que trabalha em centavos. Vazio ou
      * ilegível vira nulo (campo vazio); a validade continua sendo julgada por [analisar] sobre o texto do estado.
      */
-    fun centavosDoTexto(texto: String): Long? =
-        analisar(texto, permitirZero = true)?.let { BigDecimal.valueOf(it).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong() }
+    fun centavosDoTexto(texto: String): Long? {
+        val limpo = texto.trim().removePrefix("R$").trim()
+        if (!padrao.matches(limpo)) return null
+        // Sem o teto de MAXIMO: um valor acima dele precisa continuar visível no campo junto do erro
+        // "Valor inválido" (quem julga a validade é analisar); o campo de moeda aceita até 12 dígitos.
+        return BigDecimal(limpo.replace(".", "").replace(',', '.')).movePointRight(2).setScale(0, RoundingMode.HALF_UP).toLong()
+    }
 
     /** Ponte inversa: centavos do campo de moeda de volta ao texto do estado ("1.234,56"; nulo = vazio). */
     fun textoDosCentavos(centavos: Long?): String =
