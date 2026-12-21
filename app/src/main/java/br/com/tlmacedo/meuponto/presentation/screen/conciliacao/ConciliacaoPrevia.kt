@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,20 +25,25 @@ import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 
 /** Texto de uma linha de movimento: "Restituído · Diurna · 01h 48min". */
 private fun resumoMovimento(m: ConciliacaoMovimento): String =
     "${rotulo(m.tipo)} · ${rotulo(m.categoria)} · ${textoDuracao(m.minutos)}"
 
 /**
- * Prévia da conciliação (simulação). Aparece depois de "Gerar prévia"; o botão Aplicar só habilita com
- * [ConciliacaoUiState.podeAplicar]. O aviso de hipótese é fixo e em cor de aviso (nunca verde).
+ * Seção "Prévia" (simulação), dentro do cartão do dia; só aparece com a prévia gerada ou com ajuste manual já
+ * lançado no dia. O aviso de hipótese é fixo e em cor de aviso (nunca verde).
  */
 @Composable
-internal fun BlocoPrevia(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
-    SecaoCard("Prévia e aplicação") {
-        // Ajuste manual já lançado no dia: aplicar a conciliação creditaria o excedente de novo.
-        val manuaisMin = state.divergencia?.ajustesManuaisMin ?: 0
+internal fun BlocoPrevia(state: ConciliacaoUiState) {
+    // Ajuste manual já lançado no dia: aplicar a conciliação creditaria o excedente de novo.
+    val manuaisMin = state.divergencia?.ajustesManuaisMin ?: 0
+    val previa = state.previa
+    if (manuaisMin == 0 && previa == null) return
+    SecaoCard("Prévia") {
         if (manuaisMin != 0) {
             AlertaInlineCard(
                 tipo = TipoAlertaInline.ATENCAO,
@@ -50,18 +52,6 @@ internal fun BlocoPrevia(state: ConciliacaoUiState, onAction: (ConciliacaoAction
                     "Aplicar a conciliação credita o excedente de novo e pode duplicar o ajuste."
             )
         }
-        FilledTonalButton(
-            onClick = { onAction(ConciliacaoAction.GerarPrevia) },
-            enabled = state.decisoesForm.isNotEmpty() && !state.bloqueado,
-            // Tonal da cor primária do tema (verde só para sucesso/aviso).
-            colors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text("Gerar prévia") }
-
-        val previa = state.previa
         if (previa != null) {
             AlertaInlineCard(
                 tipo = TipoAlertaInline.ATENCAO,
@@ -99,24 +89,44 @@ internal fun BlocoPrevia(state: ConciliacaoUiState, onAction: (ConciliacaoAction
                     }
                 }
             }
-            TextButton(
-                onClick = { onAction(ConciliacaoAction.DescartarPrevia) },
-                enabled = !state.bloqueado,
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("Descartar prévia") }
-        } else {
+        }
+    }
+}
+
+/**
+ * Botões de fluxo do dia, FORA do cartão: "Gerar prévia" (secundário) e "Aplicar conciliação" (o único verde,
+ * habilitado só com [ConciliacaoUiState.podeAplicar]). Descartar a prévia fica aqui, como ação de baixa ênfase.
+ */
+@Composable
+internal fun AcoesDoFluxo(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        if (state.previa == null) {
             Text(
                 text = "Gere a prévia para ver o banco de horas antes e depois. Nada é gravado até você aplicar.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        Button(
+        BotaoSecundario(
+            texto = "Gerar prévia",
+            onClick = { onAction(ConciliacaoAction.GerarPrevia) },
+            enabled = state.decisoesForm.isNotEmpty() && !state.bloqueado,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (state.previa != null) {
+            BotaoTexto(
+                texto = "Descartar prévia",
+                onClick = { onAction(ConciliacaoAction.DescartarPrevia) },
+                enabled = !state.bloqueado,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        BotaoPrincipal(
+            texto = "Aplicar conciliação",
             onClick = { onAction(ConciliacaoAction.Aplicar) },
             enabled = state.podeAplicar,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text("Aplicar conciliação") }
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -135,11 +145,7 @@ internal fun BlocoMovimentosAplicados(state: ConciliacaoUiState, onReverter: (Co
                     }
                     Text(textoEfeitoBanco(m), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                     Text(m.justificativa, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(
-                        onClick = { onReverter(m) },
-                        enabled = !state.bloqueado,
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) { Text("Reverter") }
+                    BotaoTexto(texto = "Reverter", onClick = { onReverter(m) }, enabled = !state.bloqueado)
                 }
             }
         }

@@ -6,13 +6,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
@@ -27,6 +25,7 @@ import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
 import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
@@ -66,19 +65,19 @@ internal fun FormularioExtrato(state: ConciliacaoUiState, onAction: (Conciliacao
         state.eventosForm.forEachIndexed { indice, evento ->
             key(evento.id) { EventoExtratoCampos(indice + 1, evento, state.bloqueado, onAction) }
         }
-        OutlinedButton(
+        BotaoSecundario(
+            texto = "Adicionar evento",
             onClick = { onAction(ConciliacaoAction.AdicionarEvento()) },
             enabled = !state.bloqueado,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) {
-            Icon(IconesApp.Adicionar, contentDescription = null)
-            Text("Adicionar evento", modifier = Modifier.padding(start = 8.dp))
-        }
-        OutlinedButton(
+            icone = IconesApp.Adicionar,
+            modifier = Modifier.fillMaxWidth()
+        )
+        BotaoSecundario(
+            texto = "Registrar extrato",
             onClick = { onAction(ConciliacaoAction.RegistrarExtrato) },
             enabled = state.eventosForm.isNotEmpty() && !state.bloqueado,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) { Text("Registrar extrato") }
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -165,14 +164,13 @@ internal fun FormularioDecisoes(state: ConciliacaoUiState, onAction: (Conciliaca
         state.decisoesForm.forEachIndexed { indice, decisao ->
             key(decisao.id) { DecisaoCampos(indice + 1, decisao, state.bloqueado, onAction) }
         }
-        OutlinedButton(
+        BotaoSecundario(
+            texto = "Adicionar decisão",
             onClick = { onAction(ConciliacaoAction.AdicionarDecisao()) },
             enabled = !state.bloqueado,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        ) {
-            Icon(IconesApp.Adicionar, contentDescription = null)
-            Text("Adicionar decisão", modifier = Modifier.padding(start = 8.dp))
-        }
+            icone = IconesApp.Adicionar,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

@@ -37,7 +37,9 @@ private val FormatoMesAno: DateTimeFormatter =
 internal fun PendenciasMes(
     mesReferencia: YearMonth,
     onMesAlterado: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Telas que não deixam avançar para meses futuros (ex.: Conciliação) desligam a seta Próximo.
+    podeAvancar: Boolean = true
 ) {
     val muitoGrande = LocalAdaptiveInfo.current.isVeryLargeFont
     Row(
@@ -78,12 +80,13 @@ internal fun PendenciasMes(
                 modifier = Modifier.padding(vertical = 2.dp)
             )
         }
-        IconButton(onClick = { onMesAlterado(1L) }, modifier = Modifier.size(48.dp)) {
+        IconButton(onClick = { onMesAlterado(1L) }, enabled = podeAvancar, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = IconesApp.Avancar,
                 contentDescription = "Próximo mês",
                 modifier = Modifier.size(18.dp),
-                tint = acentoSecundario()
+                // Esmaece a seta quando o avanço está desligado (o tint fixo anularia o estado desabilitado).
+                tint = acentoSecundario().copy(alpha = if (podeAvancar) 1f else 0.38f)
             )
         }
     }

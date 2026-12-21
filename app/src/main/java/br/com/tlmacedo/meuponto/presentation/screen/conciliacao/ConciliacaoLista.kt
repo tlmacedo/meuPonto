@@ -10,16 +10,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,10 +22,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaParaConciliar
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.screen.pendencias.PendenciasMes
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
 import br.com.tlmacedo.meuponto.presentation.components.MensagemCentralComAcao
@@ -47,13 +46,21 @@ internal fun ConciliacaoLista(
     onReprocessar: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())) {
-        NavegacaoMes(state, onAction)
+        // Navegação de mês no padrão da Home (mesma linha da tela de Pendências); sem avançar para o futuro.
+        PendenciasMes(
+            mesReferencia = state.mes,
+            onMesAlterado = { delta ->
+                onAction(if (delta < 0) ConciliacaoAction.MesAnterior else ConciliacaoAction.MesProximo)
+            },
+            podeAvancar = state.podeAvancarMes
+        )
         // Visível também com a lista vazia/erro: reprocessar é justamente para dias que a regra nova alterou.
-        OutlinedButton(onClick = onReprocessar, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Icon(IconesApp.Historico, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Reprocessar período")
-        }
+        BotaoSecundario(
+            texto = "Reprocessar período",
+            onClick = onReprocessar,
+            icone = IconesApp.Historico,
+            modifier = Modifier.fillMaxWidth()
+        )
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
                 state.carregandoLista -> LoadingIndicator()
@@ -85,75 +92,67 @@ internal fun ConciliacaoLista(
                 mensagem = erro,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
-            TextButton(
-                onClick = { onAction(ConciliacaoAction.LimparErro) },
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("Dispensar aviso") }
+            BotaoTexto(texto = "Dispensar aviso", onClick = { onAction(ConciliacaoAction.LimparErro) })
         }
     }
 }
 
-@Composable
-private fun NavegacaoMes(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = { onAction(ConciliacaoAction.MesAnterior) }) {
-            Icon(IconesApp.Anterior, contentDescription = "Mês anterior")
-        }
-        Text(
-            text = tituloMes(state.mes),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(
-            onClick = { onAction(ConciliacaoAction.MesProximo) },
-            enabled = state.podeAvancarMes
-        ) {
-            Icon(IconesApp.Avancar, contentDescription = "Próximo mês")
-        }
-    }
-}
-
-/** Um dia da lista: data, retido pendente e, havendo extrato, app × oficial × diferença (uma linha cada). */
+/**
+ * Um dia da lista, em cartão neutro: dia grande e dia da semana à esquerda, "Retido pendente" ao centro e a seta
+ * à direita; abaixo, App × Oficial × Diferença (uma linha cada, diferença na cor de saldo) e os avisos em pílula.
+ */
 @Composable
 private fun CartaoDia(dia: DiaParaConciliar, onAbrir: () -> Unit) {
-    Card(onClick = onAbrir, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+    CartaoNeutro(
+        onClick = onAbrir,
+        // Rótulo único para leitor de tela: o cartão mostra só "15 / QUI", sem mês nem ano.
+        modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) {
+            contentDescription = tituloDia(dia.data)
+        }
+    ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                text = tituloDia(dia.data),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
-            )
-            if (dia.retidoPendenteMin > 0) {
-                Text(
-                    text = "Retido pendente ${textoDuracao(dia.retidoPendenteMin)}",
-                    style = MaterialTheme.typography.bodyMedium
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = dia.data.dayOfMonth.toString().padStart(2, '0'),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = diaSemanaAbreviado(dia.data),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (dia.retidoPendenteMin > 0) {
+                    Text(
+                        text = "Retido pendente ${textoDuracao(dia.retidoPendenteMin)}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
+                Icon(
+                    imageVector = IconesApp.Avancar,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
             }
             if (dia.oficialMin != null && dia.diferencaMin != null) {
                 LinhaValor("App", textoDuracao(dia.appMin))
                 LinhaValor("Oficial", textoDuracao(dia.oficialMin))
-                LinhaValor("Diferença", textoSaldo(dia.diferencaMin), destaque = true)
+                LinhaValor("Diferença", textoSaldo(dia.diferencaMin), corValor = saldoColor(dia.diferencaMin))
             } else if (dia.temExtrato.not()) {
-                Text(
-                    text = "Extrato oficial ainda não informado",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                EtiquetaAviso("Extrato oficial ainda não informado")
             }
             if (dia.temMovimentos) {
-                Text(
-                    text = "Já há conciliação aplicada neste dia",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                EtiquetaAviso("Já há conciliação aplicada neste dia")
             }
         }
     }
