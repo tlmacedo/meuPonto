@@ -72,12 +72,12 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Ciclo de férias | `CicloFeriasScreen` | Concluída | PR 5c (2026-12-24): CampoData, CampoNumero, calendário de período padrão; falta ver no aparelho |
 | Ajustes de férias | `AjustesFeriasScreen` | Concluída | PR 5c (2026-12-24): CampoSelecao, LinhaSwitch; falta ver no aparelho |
 | Feriado: novo/editar | `EditarFeriadoScreen` | Concluída | #210, 2026-12-20: campos padrão e barra de salvar/criar (caminho: botão Adicionar da Home > Registrar feriado) |
-| Configurações globais | `GlobalSettingsScreen` | Pendente | |
+| Configurações globais | `GlobalSettingsScreen` | Concluída | PR 6a (2026-12-24): tela órfã (sem rota de entrada, itens sem ação) removida, com a rota |
 | Aparência | `AparenciaScreen` | Pendente | |
 | Notificações | `NotificacoesScreen` | Pendente | |
-| Notificações do dia | `NotificacoesDiaScreen` | Pendente | |
-| Privacidade | `PrivacidadeScreen` | Pendente | |
-| Configuração de jornada | `JornadaScreen` | Pendente | |
+| Notificações do dia | `NotificacoesDiaScreen` | Concluída | PR 6a (2026-12-24): cartão neutro, status só por ícone; falta ver no aparelho |
+| Privacidade | `PrivacidadeScreen` | Concluída | PR 6a (2026-12-24): 3 seções recolhíveis, LinhaSwitch, CampoTexto no diálogo; falta ver no aparelho |
+| Configuração de jornada | `JornadaScreen` | Concluída | PR 6a (2026-12-24): CampoDuracao no lugar dos sliders; falta ver no aparelho |
 | Backup e dados | `BackupScreen` | Pendente | arquivo de ~3.250 linhas |
 | Importar Ponto Fácil | `ImportarPontoFacilScreen` | Pendente | |
 | Lixeira | `LixeiraScreen` | Pendente | |

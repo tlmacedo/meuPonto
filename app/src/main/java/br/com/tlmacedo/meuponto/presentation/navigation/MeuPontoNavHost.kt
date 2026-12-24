@@ -41,7 +41,6 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configurac
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes.OpcoesRegistroScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar.EditarEmpregoScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar.EditarFeriadoScreen
-import br.com.tlmacedo.meuponto.presentation.screen.settings.global.GlobalSettingsScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.horarios.HorariosScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.jornada.JornadaScreen
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SettingsMainScreen
@@ -608,13 +607,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
         )
     ) {
         CompararVersoesScreen(
-            onNavigateBack = { navController.popBackStack() })
-    }
-
-    // ===== CONFIGURAÇÕES GLOBAIS =====
-
-    composable(MeuPontoDestinations.CONFIGURACOES_GLOBAIS) {
-        GlobalSettingsScreen(
             onNavigateBack = { navController.popBackStack() })
     }
 

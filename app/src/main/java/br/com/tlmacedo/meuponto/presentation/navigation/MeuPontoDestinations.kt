@@ -138,9 +138,6 @@ object MeuPontoDestinations {
     const val RELATORIOS = "relatorios"
     const val HORAS_EXTRAS = "horas_extras"
 
-    // Configurações globais
-    const val CONFIGURACOES_GLOBAIS = "configuracoes_globais"
-
     // Importação
     const val IMPORTAR_PONTO_FACIL = "importar_ponto_facil"
 
