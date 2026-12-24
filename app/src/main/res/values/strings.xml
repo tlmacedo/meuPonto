@@ -228,6 +228,17 @@
          NOTIFICAÇÕES
          ==================================================================== -->
     <string name="notificacoes_titulo">Notificações</string>
+    <string name="notificacoes_dia_titulo">Dia</string>
+    <string name="notificacoes_dia_subtitulo">Próximas notificações</string>
+    <string name="notificacoes_dia_atualizar">Atualizar</string>
+    <string name="notificacoes_dia_vazio">Nenhuma notificação calculada para hoje.</string>
+    <string name="notificacoes_dia_alarme_titulo">Alarme exato indisponível</string>
+    <string name="notificacoes_dia_alarme_descricao">O Android precisa permitir alarmes exatos para que os lembretes disparem no horário correto.</string>
+    <string name="notificacoes_dia_abrir_configuracao">Abrir configuração</string>
+    <string name="notificacoes_dia_status_agendada">Agendada</string>
+    <string name="notificacoes_dia_status_disparada">Disparada</string>
+    <string name="notificacoes_dia_status_cancelada">Cancelada</string>
+    <string name="notificacoes_dia_status_indisponivel">Indisponível</string>
     <string name="notificacoes_habilitar">Habilitar notificações</string>
     <string name="notificacoes_lembrar_entrada">Lembrete de entrada</string>
     <string name="notificacoes_lembrar_saida">Lembrete de saída</string>
