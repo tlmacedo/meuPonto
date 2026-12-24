@@ -20,6 +20,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -131,45 +134,32 @@ internal fun JornadaConteudo(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    CampoDuracao(
-                        minutos = uiState.cargaHorariaMinutos.toLong(),
-                        // O seletor só limita horas; a faixa de 0 a 24h é garantida pela coerção.
-                        onMinutosChange = {
-                            onAction(JornadaAction.AlterarCargaHoraria(it.toInt().coerceIn(0, 1440)))
-                        },
+                    CampoDuracaoComFaixa(
+                        salvoMin = uiState.cargaHorariaMinutos,
+                        maximoMin = 1440,
                         rotulo = "Carga Horária Diária",
-                        ajuda = "De 0 a 24h",
+                        faixa = "De 0 a 24h",
                         maxHoras = 24,
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedTarget == SettingsSearchTargets.JORNADA_CARGA,
-                            MaterialTheme.colorScheme.primary,
-                        ),
+                        destacado = highlightedTarget == SettingsSearchTargets.JORNADA_CARGA,
+                        onSalvar = { onAction(JornadaAction.AlterarCargaHoraria(it)) },
                     )
-                    CampoDuracao(
-                        minutos = uiState.intervaloMinimoMinutos.toLong(),
-                        onMinutosChange = {
-                            onAction(JornadaAction.AlterarIntervaloMinimo(it.toInt().coerceIn(0, 240)))
-                        },
+                    CampoDuracaoComFaixa(
+                        salvoMin = uiState.intervaloMinimoMinutos,
+                        maximoMin = 240,
                         rotulo = "Intervalo Mínimo",
-                        ajuda = "De 0 a 240min (4h)",
+                        faixa = "De 0 a 240min (4h)",
                         maxHoras = 4,
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedTarget == SettingsSearchTargets.JORNADA_INTERVALO,
-                            MaterialTheme.colorScheme.primary,
-                        ),
+                        destacado = highlightedTarget == SettingsSearchTargets.JORNADA_INTERVALO,
+                        onSalvar = { onAction(JornadaAction.AlterarIntervaloMinimo(it)) },
                     )
-                    CampoDuracao(
-                        minutos = uiState.toleranciaGeralMinutos.toLong(),
-                        onMinutosChange = {
-                            onAction(JornadaAction.AlterarToleranciaGeral(it.toInt().coerceIn(0, 60)))
-                        },
+                    CampoDuracaoComFaixa(
+                        salvoMin = uiState.toleranciaGeralMinutos,
+                        maximoMin = 60,
                         rotulo = "Tolerância Geral",
-                        ajuda = "De 0 a 60min",
+                        faixa = "De 0 a 60min",
                         maxHoras = 1,
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedTarget == SettingsSearchTargets.JORNADA_TOLERANCIA,
-                            MaterialTheme.colorScheme.primary,
-                        ),
+                        destacado = highlightedTarget == SettingsSearchTargets.JORNADA_TOLERANCIA,
+                        onSalvar = { onAction(JornadaAction.AlterarToleranciaGeral(it)) },
                     )
                 }
             }
@@ -203,4 +193,40 @@ internal fun JornadaConteudo(
             }
         }
     }
+}
+
+/**
+ * Campo de duração com faixa em minutos. O seletor só limita horas (minutos vão de 00 a 59), então 24h59 ou 4h30
+ * podem ser escolhidos. Sem ajuste silencioso (padrão de `CamposQueAbrem`): o valor fora da faixa NÃO é salvo,
+ * continua visível no campo e a mensagem de erro explica a faixa; ao escolher um valor válido, salva.
+ */
+@Composable
+private fun CampoDuracaoComFaixa(
+    salvoMin: Int,
+    maximoMin: Int,
+    rotulo: String,
+    faixa: String,
+    maxHoras: Int,
+    destacado: Boolean,
+    onSalvar: (Int) -> Unit,
+) {
+    // Tentativa recusada (fora da faixa): só existe até o próximo valor válido.
+    var recusado by rememberSaveable { mutableStateOf<Int?>(null) }
+    CampoDuracao(
+        minutos = (recusado ?: salvoMin).toLong(),
+        onMinutosChange = { novo ->
+            val minutos = novo.toInt()
+            if (minutos in 0..maximoMin) {
+                recusado = null
+                onSalvar(minutos)
+            } else {
+                recusado = minutos
+            }
+        },
+        rotulo = rotulo,
+        ajuda = faixa,
+        erro = recusado?.let { "Valor acima do máximo. $faixa." },
+        maxHoras = maxHoras,
+        modifier = Modifier.searchTargetHighlight(destacado, MaterialTheme.colorScheme.primary),
+    )
 }
