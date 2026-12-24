@@ -51,7 +51,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Chamados: novo | `ChamadoCreateScreen` | Pendente | |
 | Histórico de ciclos | `HistoricoCiclosScreen` | Pendente | |
 | Editar ponto | `EditPontoScreen` | Concluída | 2026-12-20: campos padrão (Data, Hora, Observação; emprego não se altera na edição), comprovante em cartão neutro com OCR secundário e avisos em etiquetas; falta ver no aparelho |
-| Ausência: nova/editar | `AusenciaFormScreen` | Em andamento | C-92 salvar/aviso ao sair: #210 (2026-12-20); faltam campos padrão (DateTimeButton etc.) e o roteiro completo |
+| Ausência: nova/editar | `AusenciaFormScreen` | Concluída | PR 5a, 2026-12-24: um cartão por assunto (tipo, período, declaração, ciclo de férias, motivo e comprovante); período em um campo só no calendário padrão (início e fim marcados juntos); campos padrão de data, hora, duração, quantidade e texto; seletor neutro no lugar dos chips; "antes" da C-92 nos campos; datas empilhadas (meia largura quebrava a data a 360dp); falta ver no aparelho |
 | Ausências do emprego | `AusenciasScreen` | Pendente | |
 | Assinatura | `AssinaturaScreen` | Pendente | |
 | Gerenciador de Comprovantes | `ComprovantesScreen` | Pendente | |

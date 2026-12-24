@@ -194,13 +194,6 @@ data class AusenciaFormUiState(
 
     // Dialogs e Bottom Sheets
     val showTipoSelector: Boolean = false,
-    val showDatePickerInicio: Boolean = false,
-    val showDatePickerFim: Boolean = false,
-    val showDatePickerInicioPeriodoAquisitivo: Boolean = false,
-    val showDatePickerFimPeriodoAquisitivo: Boolean = false,
-    val showTimePickerInicio: Boolean = false,
-    val showDuracaoDeclaracaoPicker: Boolean = false,
-    val showDuracaoAbonoPicker: Boolean = false,
     val showImagePicker: Boolean = false,
     val showDeleteImagemDialog: Boolean = false,
     val showImagemFullScreen: Boolean = false,

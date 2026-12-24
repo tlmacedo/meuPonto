@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.FormatoCampos
 import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import br.com.tlmacedo.meuponto.presentation.components.campos.localeDosCampos
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
+import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.ModoPeriodo
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -29,7 +30,8 @@ import java.util.Locale
 
 /** Campos da ausência; cada um conta UMA alteração. */
 enum class CampoAusencia {
-    TIPO, TIPO_FOLGA, DATA_INICIO, DATA_FIM, HORA_INICIO, DURACAO, ABONO, PERIODO_AQUISITIVO, CONTADOR, OBSERVACAO, ANEXO
+    TIPO, TIPO_FOLGA, DATA_INICIO, PERIODO, QUANTIDADE_DIAS, HORA_INICIO, DURACAO, ABONO, PERIODO_AQUISITIVO, CONTADOR,
+    OBSERVACAO, ANEXO
 }
 
 private val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
@@ -42,8 +44,15 @@ fun AusenciaFormUiState.alterado(campo: CampoAusencia): Boolean {
     return when (campo) {
         CampoAusencia.TIPO -> tipo != s.tipo
         CampoAusencia.TIPO_FOLGA -> mostrarTipoFolga && tipoFolga != s.tipoFolga
-        CampoAusencia.DATA_INICIO -> dataInicio != s.dataInicio
-        CampoAusencia.DATA_FIM -> usaPeriodo && dataFimCalculada != s.dataFimCalculada
+        // Cada campo desenhado conta UMA alteração. Modo "Data final": Início e Fim são um campo só (PERIODO). Modo
+        // "Qtd. de dias": Início (DATA_INICIO) e Quantidade (QUANTIDADE_DIAS) são campos separados. Declaração e
+        // abono têm só a data (DATA_INICIO).
+        CampoAusencia.DATA_INICIO -> (usaIntervaloHoras || (usaPeriodo && modoPeriodo == ModoPeriodo.QUANTIDADE_DIAS)) &&
+            dataInicio != s.dataInicio
+        CampoAusencia.PERIODO -> usaPeriodo && modoPeriodo == ModoPeriodo.DATA_FINAL &&
+            (dataInicio != s.dataInicio || dataFimCalculada != s.dataFimCalculada)
+        CampoAusencia.QUANTIDADE_DIAS -> usaPeriodo && modoPeriodo == ModoPeriodo.QUANTIDADE_DIAS &&
+            totalDias != s.totalDias
         CampoAusencia.HORA_INICIO -> usaIntervaloHoras && horaInicio != s.horaInicio
         CampoAusencia.DURACAO -> usaIntervaloHoras && duracaoDeclaracaoTotalMinutos != s.duracaoDeclaracaoTotalMinutos
         // O abono automático já grava o valor calculado em duracaoAbono*; vale o efetivo.
@@ -60,7 +69,8 @@ fun AusenciaFormUiState.alterado(campo: CampoAusencia): Boolean {
 val AusenciaFormUiState.totalAlteracoes: Int
     get() = if (!isEdicao) 0 else CampoAusencia.entries.count { alterado(it) }
 
-private fun minutosComoTexto(total: Int): String = if (total % 60 == 0) "${total / 60}h" else "${total / 60}h${"%02d".format(total % 60)}"
+/** Duração no mesmo formato que o campo de duração exibe ("2h 00min"), para o "antes" bater com o campo. */
+private fun minutosComoTexto(total: Int): String = FormatoCampos.formatarDuracao(total.toLong())
 
 /** Valor GRAVADO do [campo] como o campo o exibe ("antes X"); nulo se não foi alterado. */
 fun AusenciaFormUiState.valorAnterior(campo: CampoAusencia, locale: Locale = PT_BR): String? {
@@ -71,7 +81,8 @@ fun AusenciaFormUiState.valorAnterior(campo: CampoAusencia, locale: Locale = PT_
         CampoAusencia.TIPO -> s.tipo.descricao
         CampoAusencia.TIPO_FOLGA -> s.tipoFolga.descricao
         CampoAusencia.DATA_INICIO -> data(s.dataInicio)
-        CampoAusencia.DATA_FIM -> data(s.dataFimCalculada)
+        CampoAusencia.PERIODO -> "${data(s.dataInicio)} – ${data(s.dataFimCalculada)}"
+        CampoAusencia.QUANTIDADE_DIAS -> "${s.totalDias} ${if (s.totalDias == 1) "dia" else "dias"}"
         CampoAusencia.HORA_INICIO -> FormatoCampos.formatarHora(s.horaInicio, locale)
         CampoAusencia.DURACAO -> minutosComoTexto(s.duracaoDeclaracaoTotalMinutos)
         CampoAusencia.ABONO -> minutosComoTexto(s.duracaoAbonoTotalMinutos)
@@ -82,7 +93,10 @@ fun AusenciaFormUiState.valorAnterior(campo: CampoAusencia, locale: Locale = PT_
     }
 }
 
-/** Linha "• antes X" sob um campo alterado (nada se não mudou). Os campos desta tela são próprios, não os padrão. */
+/**
+ * Linha "• antes X" sob um campo alterado. Os campos padrão (data, hora, duração, texto, seletor, switch) já mostram o
+ * "antes" sozinhos pelo parâmetro `valorAnterior`; esta linha serve só ao que não é campo padrão (o comprovante).
+ */
 @Composable
 internal fun MarcaAnterior(estado: AusenciaFormUiState, campo: CampoAusencia, modifier: Modifier = Modifier) {
     val anterior = estado.valorAnterior(campo, localeDosCampos()) ?: return
