@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.ModoLegenda
 import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.screen.history.sangriaGradeCalendario
 import java.time.LocalDate
 import java.time.YearMonth
@@ -38,8 +39,8 @@ internal fun LazyListScope.itensCalendarioAusencias(
         Text(
             text = mes.atDay(1).format(FORMATO_MES).replaceFirstChar { it.uppercase() },
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Bold,
+            color = acentoSecundario(),
             modifier = Modifier.padding(vertical = 12.dp)
         )
 
