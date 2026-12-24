@@ -46,18 +46,4 @@ class PeriodoAquisitivoNoBancoUiTextTest {
         assertThat(resultado.separador).isNotEqualTo("-")
         assertThat(resultado.separador).isEqualTo("até")
     }
-
-    @Test
-    fun montarTextoCompactoBotaoDataHora_devePreservarDataCompleta() {
-        val resultado = montarTextoCompactoBotaoDataHora("24/05/2026")
-
-        assertThat(resultado).isEqualTo("24/05/2026")
-    }
-
-    @Test
-    fun montarTextoCompactoBotaoDataHora_deveRemoverEspacosExternos() {
-        val resultado = montarTextoCompactoBotaoDataHora(" 24/05/2026 ")
-
-        assertThat(resultado).isEqualTo("24/05/2026")
-    }
 }

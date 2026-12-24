@@ -256,6 +256,7 @@ class AusenciaFormViewModel @Inject constructor(
 
             is AusenciaFormAction.SelecionarDataInicio -> selecionarDataInicio(action.data)
             is AusenciaFormAction.SelecionarDataFim -> selecionarDataFim(action.data)
+            is AusenciaFormAction.SelecionarPeriodo -> selecionarPeriodo(action.inicio, action.fim)
             is AusenciaFormAction.AtualizarQuantidadeDias -> {
                 val dias = action.dias.coerceIn(1, 365)
                 _uiState.update { it.copy(quantidadeDias = dias) }
@@ -265,32 +266,15 @@ class AusenciaFormViewModel @Inject constructor(
                 }
             }
 
-            is AusenciaFormAction.AbrirDatePickerInicio -> {
-                _uiState.update { it.copy(showDatePickerInicio = true) }
-            }
-
-            is AusenciaFormAction.FecharDatePickerInicio -> {
-                _uiState.update { it.copy(showDatePickerInicio = false) }
-            }
-
-            is AusenciaFormAction.AbrirDatePickerFim -> {
-                _uiState.update { it.copy(showDatePickerFim = true) }
-            }
-
-            is AusenciaFormAction.FecharDatePickerFim -> {
-                _uiState.update { it.copy(showDatePickerFim = false) }
-            }
-
             is AusenciaFormAction.SelecionarHoraInicio -> {
-                _uiState.update { it.copy(horaInicio = action.hora, showTimePickerInicio = false) }
+                _uiState.update { it.copy(horaInicio = action.hora) }
             }
 
             is AusenciaFormAction.AtualizarDuracaoDeclaracao -> {
                 _uiState.update { state ->
                     val novoState = state.copy(
                         duracaoDeclaracaoHoras = action.horas.coerceIn(0, 12),
-                        duracaoDeclaracaoMinutos = action.minutos.coerceIn(0, 59),
-                        showDuracaoDeclaracaoPicker = false
+                        duracaoDeclaracaoMinutos = action.minutos.coerceIn(0, 59)
                     )
                     when {
                         novoState.abonoAutoCompletar -> recalcularAbonoAuto(novoState)
@@ -319,47 +303,20 @@ class AusenciaFormViewModel @Inject constructor(
                     if (totalAbono <= totalDeclaracao) {
                         state.copy(
                             duracaoAbonoHoras = novasHoras,
-                            duracaoAbonoMinutos = novosMinutos,
-                            showDuracaoAbonoPicker = false
+                            duracaoAbonoMinutos = novosMinutos
                         )
                     } else {
                         state.copy(
-                            erro = "O tempo de abono não pode ser maior que a duração da declaração",
-                            showDuracaoAbonoPicker = false
+                            erro = "O tempo de abono não pode ser maior que a duração da declaração"
                         )
                     }
                 }
             }
 
-            is AusenciaFormAction.AbrirTimePickerInicio -> {
-                _uiState.update { it.copy(showTimePickerInicio = true) }
-            }
-
-            is AusenciaFormAction.FecharTimePickerInicio -> {
-                _uiState.update { it.copy(showTimePickerInicio = false) }
-            }
-
-            is AusenciaFormAction.AbrirDuracaoDeclaracaoPicker -> {
-                _uiState.update { it.copy(showDuracaoDeclaracaoPicker = true) }
-            }
-
-            is AusenciaFormAction.FecharDuracaoDeclaracaoPicker -> {
-                _uiState.update { it.copy(showDuracaoDeclaracaoPicker = false) }
-            }
-
-            is AusenciaFormAction.AbrirDuracaoAbonoPicker -> {
-                _uiState.update { it.copy(showDuracaoAbonoPicker = true) }
-            }
-
-            is AusenciaFormAction.FecharDuracaoAbonoPicker -> {
-                _uiState.update { it.copy(showDuracaoAbonoPicker = false) }
-            }
-
             is AusenciaFormAction.SelecionarDataInicioPeriodoAquisitivo -> {
                 _uiState.update {
                     it.copy(
-                        dataInicioPeriodoAquisitivo = action.data,
-                        showDatePickerInicioPeriodoAquisitivo = false
+                        dataInicioPeriodoAquisitivo = action.data
                     )
                 }
                 atualizarMetadataFerias(_uiState.value.dataInicio)
@@ -368,8 +325,7 @@ class AusenciaFormViewModel @Inject constructor(
             is AusenciaFormAction.SelecionarDataFimPeriodoAquisitivo -> {
                 _uiState.update {
                     it.copy(
-                        dataFimPeriodoAquisitivo = action.data,
-                        showDatePickerFimPeriodoAquisitivo = false
+                        dataFimPeriodoAquisitivo = action.data
                     )
                 }
                 atualizarMetadataFerias(_uiState.value.dataInicio)
@@ -377,22 +333,6 @@ class AusenciaFormViewModel @Inject constructor(
 
             is AusenciaFormAction.SelecionarCicloFerias -> selecionarCicloFerias(action.ciclo)
             is AusenciaFormAction.VincularAoCiclo -> vincular(action.ciclo)
-
-            is AusenciaFormAction.AbrirDatePickerInicioPeriodoAquisitivo -> {
-                _uiState.update { it.copy(showDatePickerInicioPeriodoAquisitivo = true) }
-            }
-
-            is AusenciaFormAction.FecharDatePickerInicioPeriodoAquisitivo -> {
-                _uiState.update { it.copy(showDatePickerInicioPeriodoAquisitivo = false) }
-            }
-
-            is AusenciaFormAction.AbrirDatePickerFimPeriodoAquisitivo -> {
-                _uiState.update { it.copy(showDatePickerFimPeriodoAquisitivo = true) }
-            }
-
-            is AusenciaFormAction.FecharDatePickerFimPeriodoAquisitivo -> {
-                _uiState.update { it.copy(showDatePickerFimPeriodoAquisitivo = false) }
-            }
 
             is AusenciaFormAction.AtualizarDescricao -> {
                 _uiState.update { it.copy(descricao = action.descricao) }
@@ -627,7 +567,6 @@ class AusenciaFormViewModel @Inject constructor(
                 state.copy(
                     dataInicio = data,
                     dataFim = novaDataFim,
-                    showDatePickerInicio = false,
                     exibirContadorFerias = state.exibirContadorFerias &&
                             state.tipo == TipoAusencia.Ferias &&
                             data.isAfter(LocalDate.now())
@@ -669,12 +608,32 @@ class AusenciaFormViewModel @Inject constructor(
         )
     }
 
+    /**
+     * Grava início e fim do período escolhidos juntos no calendário padrão. Mesma regra de [selecionarDataInicio] e
+     * [selecionarDataFim] (fim nunca antes do início; contador de férias só para início futuro), mas com UMA
+     * recomposição das férias, para o resumo e a validação do ciclo nunca verem um par início/fim pela metade.
+     */
+    private fun selecionarPeriodo(inicio: LocalDate, fim: LocalDate) {
+        _uiState.update { state ->
+            state.copy(
+                dataInicio = inicio,
+                dataFim = if (fim < inicio) inicio else fim,
+                exibirContadorFerias = state.exibirContadorFerias &&
+                        state.tipo == TipoAusencia.Ferias &&
+                        inicio.isAfter(LocalDate.now())
+            )
+        }
+        if (_uiState.value.tipo == TipoAusencia.Ferias) {
+            atualizarMetadataFerias(_uiState.value.dataInicio)
+            atualizarValidacaoCiclo()
+        }
+    }
+
     private fun selecionarDataFim(data: LocalDate) {
         _uiState.update { state ->
             val dataFimValida = if (data < state.dataInicio) state.dataInicio else data
             state.copy(
-                dataFim = dataFimValida,
-                showDatePickerFim = false
+                dataFim = dataFimValida
             )
         }
         if (_uiState.value.tipo == TipoAusencia.Ferias) {

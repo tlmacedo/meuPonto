@@ -30,11 +30,13 @@ sealed interface AusenciaFormAction {
     data class SelecionarModoPeriodo(val modo: ModoPeriodo) : AusenciaFormAction
     data class SelecionarDataInicio(val data: LocalDate) : AusenciaFormAction
     data class SelecionarDataFim(val data: LocalDate) : AusenciaFormAction
+
+    /**
+     * Período inteiro escolhido de uma vez no calendário padrão (modo "Data final"). Grava início e fim juntos e
+     * recalcula as férias UMA vez, para nunca avaliar um par início/fim pela metade.
+     */
+    data class SelecionarPeriodo(val inicio: LocalDate, val fim: LocalDate) : AusenciaFormAction
     data class AtualizarQuantidadeDias(val dias: Int) : AusenciaFormAction
-    data object AbrirDatePickerInicio : AusenciaFormAction
-    data object FecharDatePickerInicio : AusenciaFormAction
-    data object AbrirDatePickerFim : AusenciaFormAction
-    data object FecharDatePickerFim : AusenciaFormAction
 
     // ========================================================================
     // HORÁRIOS (DECLARAÇÃO)
@@ -42,22 +44,12 @@ sealed interface AusenciaFormAction {
     data class SelecionarHoraInicio(val hora: LocalTime) : AusenciaFormAction
     data class AtualizarDuracaoDeclaracao(val horas: Int, val minutos: Int) : AusenciaFormAction
     data class AtualizarDuracaoAbono(val horas: Int, val minutos: Int) : AusenciaFormAction
-    data object AbrirTimePickerInicio : AusenciaFormAction
-    data object FecharTimePickerInicio : AusenciaFormAction
-    data object AbrirDuracaoDeclaracaoPicker : AusenciaFormAction
-    data object FecharDuracaoDeclaracaoPicker : AusenciaFormAction
-    data object AbrirDuracaoAbonoPicker : AusenciaFormAction
-    data object FecharDuracaoAbonoPicker : AusenciaFormAction
 
     // ========================================================================
     // PERÍODO AQUISITIVO (FERIAS)
     // ========================================================================
     data class SelecionarDataInicioPeriodoAquisitivo(val data: LocalDate) : AusenciaFormAction
     data class SelecionarDataFimPeriodoAquisitivo(val data: LocalDate) : AusenciaFormAction
-    data object AbrirDatePickerInicioPeriodoAquisitivo : AusenciaFormAction
-    data object FecharDatePickerInicioPeriodoAquisitivo : AusenciaFormAction
-    data object AbrirDatePickerFimPeriodoAquisitivo : AusenciaFormAction
-    data object FecharDatePickerFimPeriodoAquisitivo : AusenciaFormAction
 
     /** Seletor de ciclos reais (substitui o combo de strings quando há admissão). */
     data class SelecionarCicloFerias(val ciclo: CicloComSaldo) : AusenciaFormAction

@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import java.time.LocalTime
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiEvent
+import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.ModoPeriodo
 
 /** Padrão de salvar (C-92) em Editar ausência: contagem sem alteração fantasma, descartar, salvar na tela e sair. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -180,6 +181,63 @@ class AusenciaFormViewModelSalvarTest {
 
         vm.onAction(AusenciaFormAction.AtualizarObservacao("Consulta"))
         assertEquals(3, vm.uiState.value.totalAlteracoes)
+    }
+
+    @Test
+    fun `periodo em um campo so conta uma alteracao e mostra o periodo anterior`() {
+        val vm = viewModel(ferias)
+
+        vm.onAction(AusenciaFormAction.SelecionarPeriodo(LocalDate.of(2026, 2, 2), LocalDate.of(2026, 2, 11)))
+
+        val s = vm.uiState.value
+        assertEquals(LocalDate.of(2026, 2, 2), s.dataInicio)
+        assertEquals(LocalDate.of(2026, 2, 11), s.dataFim)
+        assertEquals(1, s.totalAlteracoes)
+        assertEquals(
+            "12/01/2026 – 21/01/2026",
+            s.valorAnterior(CampoAusencia.PERIODO, java.util.Locale.forLanguageTag("pt-BR"))
+        )
+        // O início e o fim não contam à parte: o campo desenhado é um só.
+        assertNull(s.valorAnterior(CampoAusencia.DATA_INICIO))
+    }
+
+    @Test
+    fun `mudar so o fim do periodo tambem e uma alteracao e voltar ao gravado zera`() {
+        val vm = viewModel(ferias)
+
+        vm.onAction(AusenciaFormAction.SelecionarPeriodo(ferias.dataInicio, LocalDate.of(2026, 1, 30)))
+        assertEquals(1, vm.uiState.value.totalAlteracoes)
+
+        vm.onAction(AusenciaFormAction.SelecionarPeriodo(ferias.dataInicio, ferias.dataFim))
+        assertEquals(0, vm.uiState.value.totalAlteracoes)
+    }
+
+    @Test
+    fun `periodo com fim antes do inicio fecha no inicio`() {
+        val vm = viewModel(ferias)
+
+        vm.onAction(AusenciaFormAction.SelecionarPeriodo(LocalDate.of(2026, 3, 10), LocalDate.of(2026, 3, 1)))
+
+        assertEquals(LocalDate.of(2026, 3, 10), vm.uiState.value.dataInicio)
+        assertEquals(LocalDate.of(2026, 3, 10), vm.uiState.value.dataFim)
+    }
+
+    @Test
+    fun `modo quantidade de dias conta inicio e quantidade em campos separados`() {
+        val vm = viewModel(ferias)
+
+        vm.onAction(AusenciaFormAction.SelecionarModoPeriodo(ModoPeriodo.QUANTIDADE_DIAS))
+        // Só trocar de modo não altera nada gravado.
+        assertEquals(0, vm.uiState.value.totalAlteracoes)
+
+        vm.onAction(AusenciaFormAction.AtualizarQuantidadeDias(5))
+        vm.onAction(AusenciaFormAction.SelecionarDataInicio(LocalDate.of(2026, 1, 14)))
+
+        val s = vm.uiState.value
+        assertEquals(2, s.totalAlteracoes)
+        assertEquals("10 dias", s.valorAnterior(CampoAusencia.QUANTIDADE_DIAS))
+        assertEquals("12/01/2026", s.valorAnterior(CampoAusencia.DATA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
+        assertNull(s.valorAnterior(CampoAusencia.PERIODO))
     }
 
     @Test
