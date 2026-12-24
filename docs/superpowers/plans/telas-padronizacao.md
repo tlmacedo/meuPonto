@@ -68,9 +68,9 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Comparar versões | `CompararVersoesScreen` | Pendente | |
 | Ajustes de saldo | `AjusteSaldoEmpregoScreen` | Concluída | #205, 2026-12-19 |
 | Eventos de saldo (inícios de ciclo) | `IniciosCicloBancoScreen` | Concluída | #205, 2026-12-19 (o seletor de tipo segue como estava) |
-| Férias | `FeriasHubScreen` | Pendente | |
-| Ciclo de férias | `CicloFeriasScreen` | Pendente | |
-| Ajustes de férias | `AjustesFeriasScreen` | Pendente | |
+| Férias | `FeriasHubScreen` | Concluída | PR 5c (2026-12-24); falta ver no aparelho |
+| Ciclo de férias | `CicloFeriasScreen` | Concluída | PR 5c (2026-12-24): CampoData, CampoNumero, calendário de período padrão; falta ver no aparelho |
+| Ajustes de férias | `AjustesFeriasScreen` | Concluída | PR 5c (2026-12-24): CampoSelecao, LinhaSwitch; falta ver no aparelho |
 | Feriado: novo/editar | `EditarFeriadoScreen` | Concluída | #210, 2026-12-20: campos padrão e barra de salvar/criar (caminho: botão Adicionar da Home > Registrar feriado) |
 | Configurações globais | `GlobalSettingsScreen` | Pendente | |
 | Aparência | `AparenciaScreen` | Pendente | |

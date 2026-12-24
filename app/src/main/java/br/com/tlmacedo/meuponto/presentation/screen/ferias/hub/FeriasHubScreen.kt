@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,11 +23,12 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -39,15 +40,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
+import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
+import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.warningContainerColor
 import java.time.LocalDate
@@ -198,14 +201,23 @@ fun FeriasHubContent(
 
                 if (uiState.ciclosIgnorados.isNotEmpty()) {
                     item(key = "ignorados_titulo") {
-                        TextButton(onClick = onAlternarIgnorados, modifier = Modifier.fillMaxWidth()) {
+                        // Cabeçalho recolhível: linha clicável com papel de botão e ícone em acento secundário.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(role = Role.Button, onClick = onAlternarIgnorados)
+                                .padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
                                 text = "Ciclos ignorados (${uiState.ciclosIgnorados.size})",
+                                style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(
                                 imageVector = if (uiState.mostrarIgnorados) IconesApp.Recolher else IconesApp.Expandir,
-                                contentDescription = if (uiState.mostrarIgnorados) "Recolher" else "Expandir"
+                                contentDescription = if (uiState.mostrarIgnorados) "Recolher" else "Expandir",
+                                tint = acentoSecundario()
                             )
                         }
                     }
@@ -225,22 +237,13 @@ fun FeriasHubContent(
 
 @Composable
 private fun CartaoOrientacaoAdmissao(onEditar: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-        colors = CardDefaults.cardColors(containerColor = warningContainerColor())
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "Informe a data de admissão para o app calcular seus ciclos de férias",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onTertiaryContainer
-            )
-            BotaoPrincipal(texto = "Editar emprego", onClick = onEditar)
-        }
+    // Aviso de atenção (cor de warning, sem verde) + única ação principal da tela.
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AlertaInlineCard(
+            tipo = TipoAlertaInline.ATENCAO,
+            mensagem = "Informe a data de admissão para o app calcular seus ciclos de férias"
+        )
+        BotaoPrincipal(texto = "Editar emprego", onClick = onEditar)
     }
 }
 
@@ -258,7 +261,7 @@ private fun CartaoDicaPontoDeCorte(onAbrirAjustes: () -> Unit) {
                 text = "Ciclos anteriores ao uso do app? Defina 'Controlar a partir de' nos ajustes",
                 style = MaterialTheme.typography.bodyMedium
             )
-            TextButton(onClick = onAbrirAjustes) { Text("Abrir ajustes de férias") }
+            BotaoTexto(texto = "Abrir ajustes de férias", onClick = onAbrirAjustes)
         }
     }
 }
@@ -280,11 +283,7 @@ private fun LinhaFeriasSemCiclo(ferias: Ausencia, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
-            Text(
-                text = if (dias == 1L) "1 dia" else "$dias dias",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            EtiquetaNeutra(if (dias == 1L) "1 dia" else "$dias dias")
         }
     }
 }
@@ -297,6 +296,25 @@ private fun EstadoCiclo.rotulo(): String = when (this) {
     EstadoCiclo.VENCIDO -> "Vencido"
     EstadoCiclo.SEM_DIREITO -> "Sem direito (faltas)"
     EstadoCiclo.IGNORADO -> "Ignorado"
+}
+
+/** Etiqueta neutra (contorno fino, sem fundo), igual à de duração das ausências. */
+@Composable
+private fun EtiquetaNeutra(texto: String) {
+    Surface(
+        shape = CircleShape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
 }
 
 /** Cartão de um ciclo de férias: estado, números do saldo, progresso e prazo. */
@@ -375,9 +393,11 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
 @Composable
 private fun SeloEstado(estado: EstadoCiclo) {
     val alerta = estado == EstadoCiclo.VENCIDO || estado == EstadoCiclo.SEM_DIREITO
-    val fundo = if (alerta) warningContainerColor() else MaterialTheme.colorScheme.surfaceContainerHighest
+    val fundo = if (alerta) warningContainerColor() else Color.Transparent
+    // Estados neutros: só contorno fino; alertas mantêm o fundo de warning.
+    val contorno = if (alerta) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     val conteudo = if (alerta) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(shape = RoundedCornerShape(MeuPontoTokens.Raio.Pequeno), color = fundo) {
+    Surface(shape = CircleShape, color = fundo, border = contorno) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

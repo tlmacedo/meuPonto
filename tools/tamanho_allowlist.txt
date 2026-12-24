@@ -11,7 +11,6 @@ screen/camera/CameraCaptureScreen.kt:588
 screen/chamado/detail/ChamadoDetailScreen.kt:2035
 screen/chamado/detail/ChamadoDetailViewModel.kt:589
 screen/chamado/list/ChamadoListScreen.kt:1350
-screen/ferias/ciclo/CicloFeriasScreen.kt:693
 screen/graficos/GraficosComponents.kt:983
 screen/graficos/GraficosViewModel.kt:595
 screen/historicociclos/HistoricoCiclosScreen.kt:701
