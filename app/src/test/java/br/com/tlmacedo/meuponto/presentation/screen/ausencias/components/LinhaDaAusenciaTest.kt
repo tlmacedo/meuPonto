@@ -6,7 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.LocalDate
 
-class AusenciaCardTest {
+class LinhaDaAusenciaTest {
 
     @Test
     fun `ausencia sem imagem permite adicionar foto`() {

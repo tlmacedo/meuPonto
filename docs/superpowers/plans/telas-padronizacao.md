@@ -52,7 +52,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Histórico de ciclos | `HistoricoCiclosScreen` | Pendente | |
 | Editar ponto | `EditPontoScreen` | Concluída | 2026-12-20: campos padrão (Data, Hora, Observação; emprego não se altera na edição), comprovante em cartão neutro com OCR secundário e avisos em etiquetas; falta ver no aparelho |
 | Ausência: nova/editar | `AusenciaFormScreen` | Concluída | PR 5a, 2026-12-24: um cartão por assunto (tipo, período, declaração, ciclo de férias, motivo e comprovante); período em um campo só no calendário padrão (início e fim marcados juntos); campos padrão de data, hora, duração, quantidade e texto; seletor neutro no lugar dos chips; "antes" da C-92 nos campos; datas empilhadas (meia largura quebrava a data a 360dp); falta ver no aparelho |
-| Ausências do emprego | `AusenciasScreen` | Pendente | |
+| Ausências do emprego | `AusenciasScreen` | Concluída | PR 5b (2026-12-24): um cartão por ano recolhível, ícone Phosphor por tipo, etiqueta neutra de duração; falta ver no aparelho. Calendário mantém as células do `CalendarView` compartilhado com o Histórico (decisão do dono pendente) |
 | Assinatura | `AssinaturaScreen` | Pendente | |
 | Gerenciador de Comprovantes | `ComprovantesScreen` | Pendente | |
 | Detalhes do emprego | `EmpregoSettingsDetailScreen` | Concluída | #208, 2026-12-19: um cartão com Empresa / Ponto e jornada / Afastamentos e saldo; Editar emprego virou "Dados da empresa" |
