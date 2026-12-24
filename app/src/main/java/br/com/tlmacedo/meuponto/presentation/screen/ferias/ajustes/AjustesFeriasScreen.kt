@@ -1,34 +1,24 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ajustes
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,20 +27,22 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.selection.toggleable
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
+import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.MensagemErroAnunciada
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -133,7 +125,7 @@ fun AjustesFeriasContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(uiState.erro, style = MaterialTheme.typography.bodyMedium)
-                Button(onClick = onTentarNovamente, modifier = Modifier.heightIn(min = 48.dp)) { Text("Tentar de novo") }
+                BotaoPrincipal(texto = "Tentar de novo", onClick = onTentarNovamente)
             }
 
             else -> LazyColumn(
@@ -176,13 +168,23 @@ fun AjustesFeriasContent(
                         )
                     }
                 }
-                items(uiState.ciclos, key = { "ciclo_${it.ciclo.id ?: it.ciclo.inicioAquisitivo}" }) { ciclo ->
-                    LinhaCiclo(
-                        ciclo = ciclo,
-                        habilitado = !uiState.salvando,
-                        onIgnorar = onIgnorar,
-                        onReativar = onReativar
-                    )
+                if (uiState.ciclos.isNotEmpty()) {
+                    item(key = "ciclos") {
+                        // Todas as linhas num único cartão neutro, separadas por divisor fino.
+                        CartaoNeutroFerias {
+                            uiState.ciclos.forEachIndexed { indice, ciclo ->
+                                key(ciclo.ciclo.id ?: ciclo.ciclo.inicioAquisitivo) {
+                                    if (indice > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                    LinhaCiclo(
+                                        ciclo = ciclo,
+                                        habilitado = !uiState.salvando,
+                                        onIgnorar = onIgnorar,
+                                        onReativar = onReativar
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 item(key = "avisos") { SecaoAvisosEmBreve() }
@@ -191,7 +193,22 @@ fun AjustesFeriasContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Cartão neutro do padrão visual (mesma superfície de CartaoNeutro): `surfaceContainerHigh`, borda de 1dp
+ * `outlineVariant`, forma `large`. Sem verde; o verde fica só no botão principal.
+ */
+@Composable
+private fun CartaoNeutroFerias(conteudo: @Composable () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column { conteudo() }
+    }
+}
+
 @Composable
 private fun SecaoCorte(
     ciclos: List<CicloComSaldo>,
@@ -200,54 +217,30 @@ private fun SecaoCorte(
     mensagem: String?,
     onDefinirCorte: (LocalDate?) -> Unit
 ) {
-    var expandido by rememberSaveable { mutableStateOf(false) }
     val atual = when {
         controlarAPartirDe == null -> ROTULO_TODOS
         else -> ciclos.firstOrNull { it.ciclo.inicioAquisitivo == controlarAPartirDe }?.rotulo()
             ?: "A partir de ${controlarAPartirDe.format(FORMATO_DATA)}"
     }
+    // Opções: null = controlar todos os ciclos; senão, o início aquisitivo do ciclo escolhido.
+    val opcoes: List<CicloComSaldo?> = listOf<CicloComSaldo?>(null) + ciclos
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
+    CartaoNeutroFerias {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = "Controlar a partir de",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
-            ExposedDropdownMenuBox(
-                expanded = expandido && habilitado,
-                onExpandedChange = { if (habilitado) expandido = it }
-            ) {
-                OutlinedTextField(
-                    value = atual,
-                    onValueChange = {},
-                    readOnly = true,
-                    enabled = habilitado,
-                    label = { Text("Início do controle") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandido) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                )
-                ExposedDropdownMenu(expanded = expandido && habilitado, onDismissRequest = { expandido = false }) {
-                    DropdownMenuItem(
-                        text = { Text(ROTULO_TODOS) },
-                        onClick = { expandido = false; onDefinirCorte(null) },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    )
-                    ciclos.forEach { c ->
-                        DropdownMenuItem(
-                            text = { Text(c.rotulo()) },
-                            onClick = { expandido = false; onDefinirCorte(c.ciclo.inicioAquisitivo) },
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        )
-                    }
-                }
-            }
+            CampoSelecao(
+                valorExibido = atual,
+                opcoes = opcoes,
+                rotuloDaOpcao = { it?.rotulo() ?: ROTULO_TODOS },
+                onSelecionar = { onDefinirCorte(it?.ciclo?.inicioAquisitivo) },
+                rotulo = "Início do controle",
+                habilitado = habilitado,
+                modifier = Modifier.fillMaxWidth()
+            )
             Text(
                 text = TEXTO_CORTE,
                 style = MaterialTheme.typography.bodySmall,
@@ -270,42 +263,21 @@ private fun LinhaCiclo(
     val ligado = ciclo.ciclo.estaIgnorado
     val rotulo = ciclo.rotulo()
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Medio),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .toggleable(
-                    value = ligado,
-                    enabled = habilitado && !porCorte,
-                    role = Role.Switch,
-                    onValueChange = { novo -> if (novo) pedindoMotivo = true else onReativar(ciclo) }
-                )
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(rotulo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                val apoio = when {
-                    porCorte -> "Ignorado pelo ponto de corte"
-                    ciclo.ciclo.ignorado -> ciclo.ciclo.motivoIgnorado?.let { "Ignorado: $it" } ?: "Ignorado"
-                    else -> "Ignorar"
-                }
-                Text(
-                    text = apoio,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            // O toque é tratado pela linha inteira (toggleable); o Switch só mostra o estado.
-            Switch(checked = ligado, onCheckedChange = null, enabled = habilitado && !porCorte)
-        }
+    val apoio = when {
+        porCorte -> "Ignorado pelo ponto de corte"
+        ciclo.ciclo.ignorado -> ciclo.ciclo.motivoIgnorado?.let { "Ignorado: $it" } ?: "Ignorado"
+        else -> "Ignorar"
     }
+
+    // A linha inteira é o alvo de toque (LinhaSwitch): desabilitada com corte; ligar pede motivo, desligar reativa.
+    LinhaSwitch(
+        titulo = rotulo,
+        subtitulo = apoio,
+        checked = ligado,
+        enabled = habilitado && !porCorte,
+        onCheckedChange = { novo -> if (novo) pedindoMotivo = true else onReativar(ciclo) },
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    )
 
     if (pedindoMotivo) {
         DialogoMotivo(
@@ -328,23 +300,20 @@ private fun DialogoMotivo(rotuloCiclo: String, onConfirmar: (String?) -> Unit, o
                     "$rotuloCiclo deixa de entrar nos alertas e no saldo. Informar um motivo é opcional.",
                     style = MaterialTheme.typography.bodyMedium
                 )
-                OutlinedTextField(
-                    value = motivo,
-                    onValueChange = { if (it.length <= 120) motivo = it },
-                    label = { Text("Motivo (opcional)") },
-                    placeholder = { Text("Ex.: quitado fora do app") },
+                CampoTexto(
+                    valor = motivo,
+                    onValorChange = { if (it.length <= 120) motivo = it },
+                    rotulo = "Motivo (opcional)",
+                    dica = "Ex.: quitado fora do app",
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
-            TextButton(
-                onClick = { onConfirmar(motivo.trim().ifEmpty { null }) },
-                modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("Ignorar") }
+            BotaoPrincipal(texto = "Ignorar", onClick = { onConfirmar(motivo.trim().ifEmpty { null }) })
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+            BotaoTexto(texto = "Cancelar", onClick = onDismiss)
         }
     )
 }
