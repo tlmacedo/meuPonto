@@ -4,11 +4,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 
 /**
  * Conteúdo do card "Estilo das mensagens" (opções de tom + texto que acompanha a seleção).
@@ -32,18 +36,21 @@ internal fun EstiloMensagensConteudo(
         selecionada = tomSelecionado == TomMensagensNotificacao.SERIAS,
         onClick = { onSelecionar(TomMensagensNotificacao.SERIAS) }
     )
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     OpcaoTomMensagens(
         titulo = "Misturar",
         descricao = "Um pouco de cada tom",
         selecionada = tomSelecionado == TomMensagensNotificacao.MISTURAR,
         onClick = { onSelecionar(TomMensagensNotificacao.MISTURAR) }
     )
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     OpcaoTomMensagens(
         titulo = "Engraçadas",
         descricao = "Mais humor nos lembretes",
         selecionada = tomSelecionado == TomMensagensNotificacao.ENGRACADAS,
         onClick = { onSelecionar(TomMensagensNotificacao.ENGRACADAS) }
     )
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     OpcaoTomMensagens(
         titulo = "Sarcásticas",
         descricao = "Padrão: ironia e crítica na lata, com gíria e sem dó",
@@ -63,7 +70,7 @@ internal fun EstiloMensagensConteudo(
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 8.dp)
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
     )
 }
 
@@ -78,10 +85,16 @@ internal fun OpcaoTomMensagens(
         modifier = Modifier
             .fillMaxWidth()
             .selectable(selected = selecionada, onClick = onClick, role = Role.RadioButton)
-            .padding(vertical = 6.dp),
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selecionada, onClick = null)
+        // Rádio neutro: cor de acento secundário (Pergaminho no Escuro 1), sem o verde do botão principal.
+        RadioButton(
+            selected = selecionada,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = acentoSecundario())
+        )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(text = titulo, style = MaterialTheme.typography.bodyLarge)

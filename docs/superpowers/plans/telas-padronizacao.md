@@ -73,8 +73,8 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Ajustes de férias | `AjustesFeriasScreen` | Concluída | PR 5c (2026-12-24): CampoSelecao, LinhaSwitch; falta ver no aparelho |
 | Feriado: novo/editar | `EditarFeriadoScreen` | Concluída | #210, 2026-12-20: campos padrão e barra de salvar/criar (caminho: botão Adicionar da Home > Registrar feriado) |
 | Configurações globais | `GlobalSettingsScreen` | Concluída | PR 6a (2026-12-24): tela órfã (sem rota de entrada, itens sem ação) removida, com a rota |
-| Aparência | `AparenciaScreen` | Pendente | |
-| Notificações | `NotificacoesScreen` | Pendente | |
+| Aparência | `AparenciaScreen` | Concluída | PR 6b (2026-12-24): cartão único com seções recolhíveis, seletor de tema com amostras, LinhaSwitch, CampoTexto; falta ver no aparelho |
+| Notificações | `NotificacoesScreen` | Concluída | PR 6b (2026-12-24): seções recolhíveis, CampoSelecao, LinhaSwitch, aviso em warning; falta ver no aparelho |
 | Notificações do dia | `NotificacoesDiaScreen` | Concluída | PR 6a (2026-12-24): cartão neutro, status só por ícone; falta ver no aparelho |
 | Privacidade | `PrivacidadeScreen` | Concluída | PR 6a (2026-12-24): 3 seções recolhíveis, LinhaSwitch, CampoTexto no diálogo; falta ver no aparelho |
 | Configuração de jornada | `JornadaScreen` | Concluída | PR 6a (2026-12-24): CampoDuracao no lugar dos sliders; falta ver no aparelho |

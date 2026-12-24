@@ -1,66 +1,57 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
-import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
+import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
+import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AparenciaScreen(
     onNavigateBack: () -> Unit,
@@ -71,24 +62,7 @@ fun AparenciaScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState()
     val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
-
-    LaunchedEffect(initialSearchTarget, uiState.temaExpandido) {
-        val index = when (initialSearchTarget) {
-            SettingsSearchTargets.APARENCIA_PERSONALIZACAO -> 0
-            SettingsSearchTargets.APARENCIA_SPLASH -> 1
-            SettingsSearchTargets.APARENCIA_TEMA -> 2
-            SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO -> 3
-            SettingsSearchTargets.APARENCIA_MATERIAL_YOU -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 4 else 0
-            SettingsSearchTargets.APARENCIA_ACESSIBILIDADE -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 5 else 4
-            else -> null
-        }
-        if (initialSearchTarget == SettingsSearchTargets.APARENCIA_TEMA && !uiState.temaExpandido) {
-            viewModel.onAction(AparenciaAction.ToggleTemaExpandido)
-        }
-        index?.let { listState.animateScrollToItem(it) }
-    }
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
@@ -112,606 +86,236 @@ fun AparenciaScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         modifier = modifier
     ) { padding ->
-        Box(
+        AparenciaConteudo(
+            uiState = uiState,
+            onAction = viewModel::onAction,
+            alvoBusca = initialSearchTarget,
+            alvoDestacado = highlightedTarget,
+            modifier = Modifier.padding(padding),
+        )
+    }
+}
+
+/** Seções recolhíveis controladas localmente (o tema é controlado pelo ViewModel: `temaExpandido`). */
+internal enum class SecaoAparencia { PERSONALIZACAO, SPLASH, TURNOS, MATERIAL_YOU, ACESSIBILIDADE }
+
+/**
+ * Corpo da tela, sem Hilt (testável): um cartão neutro com seções recolhíveis e, por cima, a barra de prévia.
+ * Busca de configurações: ao receber [alvoBusca], expande a seção do alvo e rola até ela; o destaque
+ * ([alvoDestacado]) fica na seção. [secoesIniciais] define quais seções começam abertas.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun AparenciaConteudo(
+    uiState: AparenciaUiState,
+    onAction: (AparenciaAction) -> Unit,
+    alvoBusca: String?,
+    alvoDestacado: String?,
+    modifier: Modifier = Modifier,
+    materialYouDisponivel: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+    secoesIniciais: Set<SecaoAparencia> = setOf(SecaoAparencia.PERSONALIZACAO, SecaoAparencia.SPLASH),
+) {
+    var personalizacaoAberta by rememberSaveable { mutableStateOf(SecaoAparencia.PERSONALIZACAO in secoesIniciais) }
+    var splashAberta by rememberSaveable { mutableStateOf(SecaoAparencia.SPLASH in secoesIniciais) }
+    var turnosAberta by rememberSaveable { mutableStateOf(SecaoAparencia.TURNOS in secoesIniciais) }
+    var materialYouAberta by rememberSaveable { mutableStateOf(SecaoAparencia.MATERIAL_YOU in secoesIniciais) }
+    var acessibilidadeAberta by rememberSaveable { mutableStateOf(SecaoAparencia.ACESSIBILIDADE in secoesIniciais) }
+    val rolagemPersonalizacao = remember { BringIntoViewRequester() }
+    val rolagemSplash = remember { BringIntoViewRequester() }
+    val rolagemTema = remember { BringIntoViewRequester() }
+    val rolagemTurnos = remember { BringIntoViewRequester() }
+    val rolagemMaterialYou = remember { BringIntoViewRequester() }
+    val rolagemAcessibilidade = remember { BringIntoViewRequester() }
+
+    // Contrato da busca (antes: índices de LazyColumn): abre a seção do alvo e rola até ela.
+    LaunchedEffect(alvoBusca) {
+        val requisitor = when (alvoBusca) {
+            SettingsSearchTargets.APARENCIA_PERSONALIZACAO -> rolagemPersonalizacao.also { personalizacaoAberta = true }
+            SettingsSearchTargets.APARENCIA_SPLASH -> rolagemSplash.also { splashAberta = true }
+            SettingsSearchTargets.APARENCIA_TEMA -> rolagemTema.also {
+                if (!uiState.temaExpandido) onAction(AparenciaAction.ToggleTemaExpandido)
+            }
+            SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO -> rolagemTurnos.also { turnosAberta = true }
+            SettingsSearchTargets.APARENCIA_MATERIAL_YOU ->
+                if (materialYouDisponivel) rolagemMaterialYou.also { materialYouAberta = true } else null
+            SettingsSearchTargets.APARENCIA_ACESSIBILIDADE -> rolagemAcessibilidade.also { acessibilidadeAberta = true }
+            else -> null
+        } ?: return@LaunchedEffect
+        delay(100) // espera a seção expandir antes de rolar
+        requisitor.bringIntoView()
+    }
+
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
         ) {
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                item {
-                    Column(
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedTarget == SettingsSearchTargets.APARENCIA_PERSONALIZACAO,
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+            val destaque = MaterialTheme.colorScheme.primary
+            CartaoNeutroPrivacidade {
+                Column {
+                    SecaoRecolhivelPrivacidade(
+                        titulo = "Personalização",
+                        icone = IconesApp.Pessoa,
+                        resumo = if (uiState.apelidoUsuarioSalvo.isBlank()) "Sem apelido" else "Apelido: ${uiState.apelidoUsuarioSalvo}",
+                        expandido = personalizacaoAberta,
+                        onAlternar = { personalizacaoAberta = !personalizacaoAberta },
+                        modifier = Modifier
+                            .bringIntoViewRequester(rolagemPersonalizacao)
+                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_PERSONALIZACAO, destaque),
                     ) {
-                        SectionHeader(title = "Personalização", icon = IconesApp.Pessoa)
-                        ThemedSectionSurface(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "Seu Apelido",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = "Usado para habilitar recursos especiais no app.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                CleanOutlinedTextField(
-                                    value = uiState.apelidoUsuario,
-                                    onValueChange = {
-                                        viewModel.onAction(
-                                            AparenciaAction.AtualizarApelidoUsuario(
-                                                it
-                                            )
-                                        )
-                                    },
-                                    label = "Apelido",
-                                    placeholder = "Ex: thiago",
-                                    singleLine = true,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    TextButton(
-                                        enabled = !uiState.isSavingApelido &&
-                                                uiState.apelidoUsuario.trim() != uiState.apelidoUsuarioSalvo,
-                                        onClick = {
-                                            viewModel.onAction(AparenciaAction.SalvarApelidoUsuario)
-                                        }
-                                    ) {
-                                        Text(
-                                            if (uiState.isSavingApelido) {
-                                                "Salvando..."
-                                            } else {
-                                                "Salvar apelido"
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                        SecaoApelido(uiState, onAction)
                     }
-                }
-
-                item {
-                    Column(
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedTarget == SettingsSearchTargets.APARENCIA_SPLASH,
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SecaoRecolhivelPrivacidade(
+                        titulo = "Telas splash",
+                        icone = IconesApp.Sugestao,
+                        resumo = if (uiState.exibirTelaSplash) "Ligado" else "Desligado",
+                        expandido = splashAberta,
+                        onAlternar = { splashAberta = !splashAberta },
+                        modifier = Modifier
+                            .bringIntoViewRequester(rolagemSplash)
+                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_SPLASH, destaque),
                     ) {
-                        SectionHeader(title = "Telas splash", icon = IconesApp.Sugestao)
-                        ThemedSectionSurface(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Exibir telas splash",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = "Mostra a animação de abertura do app. Pode ser desativado a qualquer momento.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(16.dp))
-                                Switch(
-                                    checked = uiState.exibirTelaSplash,
-                                    onCheckedChange = {
-                                        viewModel.onAction(
-                                            AparenciaAction.ToggleExibirTelaSplash(it)
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Column(
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedTarget == SettingsSearchTargets.APARENCIA_TEMA,
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SectionHeader(title = "Tema do aplicativo", icon = IconesApp.Aparencia)
-
-                        ThemedSectionSurface(
-                            onClick = {
-                                viewModel.onAction(AparenciaAction.ToggleTemaExpandido)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(16.dp)
-                            ) {
-                                ThemedIconTile(
-                                    icon = IconesApp.Aparencia,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-
-                                Spacer(modifier = Modifier.width(16.dp))
-
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = AppTheme.fromKey(uiState.temaSelecionado).titulo,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = if (uiState.temaExpandido) {
-                                            "Toque para recolher a lista de temas"
-                                        } else {
-                                            "Toque para escolher outro tema"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-
-                                Icon(
-                                    imageVector = if (uiState.temaExpandido) {
-                                        IconesApp.Recolher
-                                    } else {
-                                        IconesApp.Expandir
-                                    },
-                                    contentDescription = if (uiState.temaExpandido) {
-                                        "Recolher temas"
-                                    } else {
-                                        "Expandir temas"
-                                    },
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-
-                        AnimatedVisibility(visible = uiState.temaExpandido) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TemaOption(
-                                    tema = AppTheme.LIGHT,
-                                    icon = IconesApp.Claro,
-                                    isSelected = uiState.temaSelecionado == AppTheme.LIGHT.key,
-                                    isPremiumAtivo = uiState.isPremiumAtivo,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.PrevisualiarTema(
-                                                AppTheme.LIGHT.key
-                                            )
-                                        )
-                                    }
-                                )
-
-                                TemaOption(
-                                    tema = AppTheme.DARK,
-                                    icon = IconesApp.Noturno,
-                                    isSelected = uiState.temaSelecionado == AppTheme.DARK.key,
-                                    isPremiumAtivo = uiState.isPremiumAtivo,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.PrevisualiarTema(
-                                                AppTheme.DARK.key
-                                            )
-                                        )
-                                    }
-                                )
-
-                                TemaOption(
-                                    tema = AppTheme.LIGHT_PREMIUM,
-                                    icon = IconesApp.Claro,
-                                    isSelected = uiState.temaSelecionado == AppTheme.LIGHT_PREMIUM.key,
-                                    isPremiumAtivo = uiState.isPremiumAtivo,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.PrevisualiarTema(
-                                                AppTheme.LIGHT_PREMIUM.key
-                                            )
-                                        )
-                                    }
-                                )
-
-                                TemaOption(
-                                    tema = AppTheme.DARK_PREMIUM,
-                                    icon = IconesApp.Contraste,
-                                    isSelected = uiState.temaSelecionado == AppTheme.DARK_PREMIUM.key,
-                                    isPremiumAtivo = uiState.isPremiumAtivo,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.PrevisualiarTema(
-                                                AppTheme.DARK_PREMIUM.key
-                                            )
-                                        )
-                                    }
-                                )
-
-                                TemaOption(
-                                    tema = AppTheme.DARKULA,
-                                    icon = IconesApp.Codigo,
-                                    isSelected = uiState.temaSelecionado == AppTheme.DARKULA.key,
-                                    isPremiumAtivo = uiState.isPremiumAtivo,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.PrevisualiarTema(
-                                                AppTheme.DARKULA.key
-                                            )
-                                        )
-                                    }
-                                )
-
-                                TemaOption(
-                                    tema = AppTheme.AMOLED_DARK,
-                                    icon = IconesApp.Noturno,
-                                    isSelected = uiState.temaSelecionado == AppTheme.AMOLED_DARK.key,
-                                    isPremiumAtivo = uiState.isPremiumAtivo,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.PrevisualiarTema(
-                                                AppTheme.AMOLED_DARK.key
-                                            )
-                                        )
-                                    }
-                                )
-
-                                TemaOption(
-                                    tema = AppTheme.SYSTEM,
-                                    icon = IconesApp.App,
-                                    isSelected = uiState.temaSelecionado == AppTheme.SYSTEM.key,
-                                    isPremiumAtivo = uiState.isPremiumAtivo,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.PrevisualiarTema(
-                                                AppTheme.SYSTEM.key
-                                            )
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Column(
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedTarget == SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO,
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SectionHeader(
-                            title = "Visualização de turnos",
-                            icon = IconesApp.LinhaDoTempo
+                        LinhaSwitch(
+                            titulo = "Exibir telas splash",
+                            subtitulo = "Mostra a animação de abertura do app. Pode ser desativado a qualquer momento.",
+                            checked = uiState.exibirTelaSplash,
+                            onCheckedChange = { onAction(AparenciaAction.ToggleExibirTelaSplash(it)) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SecaoRecolhivelPrivacidade(
+                        titulo = "Tema do aplicativo",
+                        icone = IconesApp.Aparencia,
+                        resumo = AppTheme.fromKey(uiState.temaSelecionado).titulo,
+                        expandido = uiState.temaExpandido,
+                        onAlternar = { onAction(AparenciaAction.ToggleTemaExpandido) },
+                        modifier = Modifier
+                            .bringIntoViewRequester(rolagemTema)
+                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_TEMA, destaque),
+                    ) {
+                        SeletorTema(
+                            temaSelecionado = uiState.temaSelecionado,
+                            isPremiumAtivo = uiState.isPremiumAtivo,
+                            onPrevisualizar = { onAction(AparenciaAction.PrevisualiarTema(it)) },
+                        )
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SecaoRecolhivelPrivacidade(
+                        titulo = "Visualização de turnos",
+                        icone = IconesApp.LinhaDoTempo,
+                        resumo = EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurnoSelecionado).titulo,
+                        expandido = turnosAberta,
+                        onAlternar = { turnosAberta = !turnosAberta },
+                        modifier = Modifier
+                            .bringIntoViewRequester(rolagemTurnos)
+                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO, destaque),
+                    ) {
+                        Column {
+                            Text(
+                                text = "Escolha como os turnos (entrada/saída) do dia são exibidos na tela inicial.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            )
+                            SelecaoEstiloTurno(
+                                estiloSelecionado = uiState.estiloVisualizacaoTurnoSelecionado,
+                                onSelecionar = { onAction(AparenciaAction.SelecionarEstiloVisualizacaoTurno(it)) },
+                            )
+                        }
+                    }
+                    if (materialYouDisponivel) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        SecaoRecolhivelPrivacidade(
+                            titulo = "Material You",
+                            icone = IconesApp.Sugestao,
+                            resumo = if (uiState.corDinamicaAtiva) "Ligado" else "Desligado",
+                            expandido = materialYouAberta,
+                            onAlternar = { materialYouAberta = !materialYouAberta },
+                            modifier = Modifier
+                                .bringIntoViewRequester(rolagemMaterialYou)
+                                .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_MATERIAL_YOU, destaque),
+                        ) {
+                            LinhaSwitch(
+                                titulo = "Cores dinâmicas",
+                                subtitulo = "Adapta as cores ao papel de parede do sistema",
+                                checked = uiState.corDinamicaAtiva,
+                                onCheckedChange = { onAction(AparenciaAction.ToggleCorDinamica(it)) },
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SecaoRecolhivelPrivacidade(
+                        titulo = "Acessibilidade",
+                        icone = IconesApp.Contraste,
+                        resumo = "Em breve",
+                        expandido = acessibilidadeAberta,
+                        onAlternar = { acessibilidadeAberta = !acessibilidadeAberta },
+                        modifier = Modifier
+                            .bringIntoViewRequester(rolagemAcessibilidade)
+                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_ACESSIBILIDADE, destaque),
+                    ) {
                         Text(
-                            text = "Escolha como os turnos (entrada/saída) do dia são exibidos na tela inicial.",
+                            text = "Opções de alto contraste e ajuste de tamanho de fonte estarão disponíveis em uma próxima atualização.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            EstiloVisualizacaoTurno.entries.forEach { estilo ->
-                                EstiloVisualizacaoTurnoOption(
-                                    estilo = estilo,
-                                    isSelected = uiState.estiloVisualizacaoTurnoSelecionado == estilo.key,
-                                    onClick = {
-                                        viewModel.onAction(
-                                            AparenciaAction.SelecionarEstiloVisualizacaoTurno(estilo.key)
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    item {
-                        Column(
-                            modifier = Modifier.searchTargetHighlight(
-                                highlightedTarget == SettingsSearchTargets.APARENCIA_MATERIAL_YOU,
-                                MaterialTheme.colorScheme.primary,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            SectionHeader(
-                                title = "Material You",
-                                icon = IconesApp.Sugestao
-                            )
-                            ThemedSectionSurface(
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "Cores dinâmicas",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                        Text(
-                                            text = "Adapta as cores ao papel de parede do sistema",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(16.dp))
-                                    Switch(
-                                        checked = uiState.corDinamicaAtiva,
-                                        onCheckedChange = {
-                                            viewModel.onAction(AparenciaAction.ToggleCorDinamica(it))
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Column(
-                        modifier = Modifier.searchTargetHighlight(
-                            highlightedTarget == SettingsSearchTargets.APARENCIA_ACESSIBILIDADE,
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SectionHeader(title = "Acessibilidade", icon = IconesApp.Contraste)
-                        ThemedSectionSurface(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = "🚧 Em breve",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Opções de alto contraste e ajuste de tamanho de fonte estarão disponíveis em uma próxima atualização.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                }
-
-                item { Spacer(modifier = Modifier.height(96.dp)) }
-            }
-
-            AnimatedVisibility(
-                visible = uiState.temaEmPrevia != null,
-                enter = slideInVertically(initialOffsetY = { it }),
-                exit = slideOutVertically(targetOffsetY = { it }),
-                modifier = Modifier.align(Alignment.BottomCenter)
-            ) {
-                uiState.temaEmPrevia?.let { temaPrevia ->
-                    MeuPontoTheme(temaForcado = temaPrevia) {
-                        TemaPreviewBar(
-                            onConfirmar = { viewModel.onAction(AparenciaAction.ConfirmarPrevia) },
-                            onCancelar = { viewModel.onAction(AparenciaAction.CancelarPrevia) }
+                            modifier = Modifier.padding(16.dp),
                         )
                     }
                 }
             }
-        } // Box
-    }
-}
-
-@Composable
-private fun TemaPreviewBar(
-    onConfirmar: () -> Unit,
-    onCancelar: () -> Unit
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 8.dp,
-        shadowElevation = 8.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "Prévia do tema",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.secondary,
-                    MaterialTheme.colorScheme.tertiary,
-                    MaterialTheme.colorScheme.surface,
-                    MaterialTheme.colorScheme.background
-                ).forEach { color ->
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(color)
-                            .border(1.dp, MaterialTheme.colorScheme.outline, CircleShape)
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedButton(onClick = onCancelar, modifier = Modifier.weight(1f)) {
-                    Text("Cancelar")
-                }
-                Button(onClick = onConfirmar, modifier = Modifier.weight(1f)) {
-                    Text("Aplicar")
-                }
-            }
+            Spacer(modifier = Modifier.height(96.dp)) // folga para a barra de prévia não cobrir o fim da lista
         }
-    }
-}
 
-@Composable
-private fun SectionHeader(
-    title: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-    }
-}
-
-@Composable
-private fun TemaOption(
-    tema: AppTheme,
-    icon: ImageVector,
-    isSelected: Boolean,
-    isPremiumAtivo: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val bloqueado = tema.isPremium && !isPremiumAtivo
-
-    ThemedSectionSurface(
-        onClick = onClick,
-        selected = isSelected,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Box {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(16.dp)
-            ) {
-                ThemedIconTile(
-                    icon = icon,
-                    tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Spacer(modifier = Modifier.width(16.dp))
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = tema.titulo,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = tema.subtitulo,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                when {
-                    isSelected -> Icon(
-                        imageVector = IconesApp.Salvar,
-                        contentDescription = "Selecionado",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-
-                    bloqueado -> PremiumBadge()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun EstiloVisualizacaoTurnoOption(
-    estilo: EstiloVisualizacaoTurno,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    ThemedSectionSurface(
-        onClick = onClick,
-        selected = isSelected,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp)
+        AnimatedVisibility(
+            visible = uiState.temaEmPrevia != null,
+            enter = slideInVertically(initialOffsetY = { it }),
+            exit = slideOutVertically(targetOffsetY = { it }),
+            modifier = Modifier.align(Alignment.BottomCenter),
         ) {
-            ThemedIconTile(
-                icon = IconesApp.LinhaDoTempo,
-                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            uiState.temaEmPrevia?.let { temaPrevia ->
+                // A barra é desenhada no tema em prévia: mostrar o resultado é a função dela.
+                MeuPontoTheme(temaForcado = temaPrevia) {
+                    TemaPreviewBar(
+                        tituloTema = AppTheme.fromKey(temaPrevia).titulo,
+                        onConfirmar = { onAction(AparenciaAction.ConfirmarPrevia) },
+                        onCancelar = { onAction(AparenciaAction.CancelarPrevia) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Apelido: campo da família + botão secundário habilitado só com alteração (mesma regra de antes). */
+@Composable
+private fun SecaoApelido(uiState: AparenciaUiState, onAction: (AparenciaAction) -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.padding(16.dp),
+    ) {
+        CampoTexto(
+            valor = uiState.apelidoUsuario,
+            onValorChange = { onAction(AparenciaAction.AtualizarApelidoUsuario(it)) },
+            rotulo = "Seu apelido",
+            dica = "Ex: thiago",
+            ajuda = "Usado para habilitar recursos especiais no app.",
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            BotaoSecundario(
+                texto = if (uiState.isSavingApelido) "Salvando..." else "Salvar apelido",
+                icone = IconesApp.Salvar,
+                enabled = !uiState.isSavingApelido &&
+                    uiState.apelidoUsuario.trim() != uiState.apelidoUsuarioSalvo,
+                onClick = { onAction(AparenciaAction.SalvarApelidoUsuario) },
             )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = estilo.titulo,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = estilo.subtitulo,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (isSelected) {
-                Icon(
-                    imageVector = IconesApp.Salvar,
-                    contentDescription = "Selecionado",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
         }
     }
 }

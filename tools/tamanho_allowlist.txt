@@ -25,8 +25,6 @@ screen/settings/backup/BackupViewModel.kt:1278
 screen/settings/backup/importacao/ImportarPontoFacilScreen.kt:2267
 screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:547
 screen/settings/comprovantes/ComprovantesScreen.kt:598
-screen/settings/design/AparenciaScreen.kt:717
-screen/settings/design/NotificacoesScreen.kt:904
 screen/settings/empregos/cargos/CargosScreen.kt:657
 screen/settings/sobre/SobreScreen.kt:528
 screen/settings/versoes/EditarVersaoViewModel.kt:623
