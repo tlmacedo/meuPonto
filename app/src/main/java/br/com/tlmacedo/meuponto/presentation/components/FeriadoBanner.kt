@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -40,16 +41,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
-import br.com.tlmacedo.meuponto.presentation.theme.Info
-import br.com.tlmacedo.meuponto.presentation.theme.InfoLight
-import br.com.tlmacedo.meuponto.presentation.theme.OnWarning
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaBlue
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaDarkGreen
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaLightGray
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaNavy
-import br.com.tlmacedo.meuponto.presentation.theme.SidiaSoftGreen
-import br.com.tlmacedo.meuponto.presentation.theme.SurfaceVariant
-import br.com.tlmacedo.meuponto.presentation.theme.WarningLight
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
@@ -111,15 +102,17 @@ fun FeriadoBanner(
     val feriadoPrincipal = feriados.first()
     val temMultiplos = feriados.size > 1
 
-    val backgroundColor = feriadoPrincipal.tipo.getBackgroundColor()
-    val contentColor = feriadoPrincipal.tipo.getContentColor()
+    // Cartão neutro como os demais (decisão do dono, 2026-12-25): o tipo do feriado é dito pelo ícone e pela
+    // etiqueta, não por uma cor de fundo fixa que ficava clara dentro do tema escuro.
+    val contentColor = MaterialTheme.colorScheme.onSurface
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .animateContentSize(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -329,7 +322,7 @@ private fun FeriadoItemCompacto(
     onEditar: ((Feriado) -> Unit)? = null,
     onExcluir: ((Feriado) -> Unit)? = null
 ) {
-    val contentColor = feriado.tipo.getContentColor()
+    val contentColor = MaterialTheme.colorScheme.onSurface
     var menuExpanded by remember { mutableStateOf(false) }
 
     Row(
@@ -418,28 +411,6 @@ private fun FeriadoItemCompacto(
 // ============================================================================
 // Extensões para TipoFeriado
 // ============================================================================
-
-/**
- * Retorna a cor de fundo apropriada para cada tipo de feriado.
- */
-private fun TipoFeriado.getBackgroundColor(): Color = when (this) {
-    TipoFeriado.NACIONAL -> SidiaSoftGreen
-    TipoFeriado.ESTADUAL -> SurfaceVariant
-    TipoFeriado.MUNICIPAL -> WarningLight
-    TipoFeriado.FACULTATIVO -> SidiaLightGray
-    TipoFeriado.PONTE -> InfoLight
-}
-
-/**
- * Retorna a cor de conteúdo apropriada para cada tipo de feriado.
- */
-private fun TipoFeriado.getContentColor(): Color = when (this) {
-    TipoFeriado.NACIONAL -> SidiaDarkGreen
-    TipoFeriado.ESTADUAL -> SidiaBlue
-    TipoFeriado.MUNICIPAL -> OnWarning
-    TipoFeriado.FACULTATIVO -> SidiaNavy
-    TipoFeriado.PONTE -> Info
-}
 
 /**
  * Retorna o ícone apropriado para cada tipo de feriado.
