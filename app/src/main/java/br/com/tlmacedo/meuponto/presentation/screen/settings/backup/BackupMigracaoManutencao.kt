@@ -1,214 +1,146 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
-/** Conteúdo do cartão "Migração de Dados" (importação do Ponto Fácil). */
+/** Seção "Restaurar ou importar": pacote .zip de qualquer pasta e planilha do Ponto Fácil. */
 @Composable
-internal fun BackupMigracaoConteudo(onNavigateToImportarPontoFacil: () -> Unit) {
-    ThemedOutlinedSurface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        accentColor = MaterialTheme.colorScheme.primary
+internal fun RestaurarImportarConteudo(
+    importando: Boolean,
+    onRestaurarDeArquivo: () -> Unit,
+    onImportarPontoFacil: () -> Unit,
+) {
+    Column {
+        LinhaAcaoBackup(
+            titulo = "Restaurar de um arquivo",
+            descricao = "Escolha um arquivo .zip de backup em qualquer pasta do aparelho, sem precisar conceder " +
+                "acesso a uma pasta inteira. Nome esperado: meuponto_back_yyyymmdd_hhmmss.zip",
+            icone = IconesApp.Restaurar,
+            ocupado = importando,
+            onClick = onRestaurarDeArquivo,
+        )
+        DivisorBackup()
+        LinhaAcaoBackup(
+            titulo = "Importar do Ponto Fácil",
+            descricao = "Importe pontos e ausências de outro app (.xlsx) diretamente para o MeuPonto.",
+            icone = IconesApp.ImportarArquivo,
+            onClick = onImportarPontoFacil,
+        )
+    }
+}
+
+@Composable
+private fun LinhaAcaoBackup(
+    titulo: String,
+    descricao: String,
+    icone: ImageVector,
+    onClick: () -> Unit,
+    ocupado: Boolean = false,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clickable(enabled = !ocupado, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        if (ocupado) {
+            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+        } else {
+            Icon(icone, contentDescription = null, tint = acentoSecundario(), modifier = Modifier.size(22.dp))
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
             Text(
-                "Importe pontos e ausências de outro app diretamente para o MeuPonto.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = descricao,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(
-                onClick = onNavigateToImportarPontoFacil,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(28.dp)
-            ) {
-                Icon(IconesApp.ImportarArquivo, null)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "Importar do Ponto Fácil (.xlsx)",
-                    fontWeight = FontWeight.Bold
-                )
-            }
         }
     }
 }
 
-/** Conteúdo do cartão "Manutenção" (limpeza de registros antigos). */
+/** Seção "Manutenção": quantos meses manter e a limpeza dos registros antigos (confirmada em diálogo). */
 @Composable
-internal fun BackupManutencaoConteudo(
-    uiState: BackupUiState,
-    onAction: (BackupAction) -> Unit,
-    onLimparAgora: () -> Unit
+internal fun ManutencaoConteudo(
+    meses: Int,
+    onAlterarMeses: (Int) -> Unit,
+    onLimpar: () -> Unit,
 ) {
-    val adaptive = LocalAdaptiveInfo.current
-    ThemedOutlinedSurface(
-        modifier = Modifier.fillMaxWidth(),
-        accentColor = MaterialTheme.colorScheme.error
-    ) {
-        Column(modifier = Modifier.padding(adaptive.cardPadding)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    IconesApp.LimparTudo,
-                    null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Limpar Dados Antigos",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Text(
-                        "Remover registros de ponto anteriores a uma data específica",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+    val rotulo: @Composable (Modifier) -> Unit = { modificador ->
+        Text("Manter últimos", style = MaterialTheme.typography.bodyLarge, modifier = modificador)
+    }
+    val passo: @Composable () -> Unit = {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BotaoPasso("−", "Diminuir meses", habilitado = meses > 1) { onAlterarMeses(meses - 1) }
+            Text("$meses meses", style = MaterialTheme.typography.bodyLarge)
+            BotaoPasso("+", "Aumentar meses") { onAlterarMeses(meses + 1) }
+        }
+    }
+    Column {
+        val margem = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        if (LocalAdaptiveInfo.current.isLargeFont) {
+            Column(modifier = margem, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                rotulo(Modifier)
+                passo()
             }
-
-            Spacer(Modifier.height(16.dp))
-
-            if (adaptive.isStackedLayout) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        "Manter últimos",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = {
-                                if (uiState.mesesParaLimpeza > 1) {
-                                    onAction(
-                                        BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza - 1)
-                                    )
-                                }
-                            },
-                            enabled = uiState.mesesParaLimpeza > 1
-                        ) {
-                            Text(
-                                "-",
-                                style = MaterialTheme.typography.headlineSmall
-                            )
-                        }
-                        Text(
-                            "${uiState.mesesParaLimpeza} meses",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        IconButton(
-                            onClick = {
-                                onAction(
-                                    BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza + 1)
-                                )
-                            }
-                        ) {
-                            Text(
-                                "+",
-                                style = MaterialTheme.typography.headlineSmall
-                            )
-                        }
-                    }
-                }
-            } else {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        "Manter últimos",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        IconButton(
-                            onClick = {
-                                if (uiState.mesesParaLimpeza > 1) {
-                                    onAction(
-                                        BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza - 1)
-                                    )
-                                }
-                            },
-                            enabled = uiState.mesesParaLimpeza > 1
-                        ) {
-                            Text(
-                                "-",
-                                style = MaterialTheme.typography.headlineSmall
-                            )
-                        }
-                        Text(
-                            "${uiState.mesesParaLimpeza} meses",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        IconButton(
-                            onClick = {
-                                onAction(
-                                    BackupAction.AlterarMesesLimpeza(uiState.mesesParaLimpeza + 1)
-                                )
-                            }
-                        ) {
-                            Text(
-                                "+",
-                                style = MaterialTheme.typography.headlineSmall
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            Button(
-                onClick = { onLimparAgora() },
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                ),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(28.dp)
-            ) {
-                Icon(IconesApp.LimparTudo, null)
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "Limpar Dados Agora",
-                    fontWeight = FontWeight.Bold
-                )
+        } else {
+            Row(modifier = margem, verticalAlignment = Alignment.CenterVertically) {
+                rotulo(Modifier.weight(1f))
+                passo()
             }
         }
+        DivisorBackup()
+        BlocoBackup {
+            BotaoContornadoBackup(
+                texto = "Limpar dados antigos",
+                onClick = onLimpar,
+                icone = IconesApp.LimparTudo,
+                destrutivo = true,
+            )
+            Text(
+                text = "Apaga registros de ponto anteriores a esse período. Faça um backup antes.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BotaoPasso(sinal: String, descricao: String, habilitado: Boolean = true, onClick: () -> Unit) {
+    OutlinedIconButton(
+        onClick = onClick,
+        enabled = habilitado,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.size(48.dp).semantics { contentDescription = descricao },
+    ) {
+        Text(sinal, style = MaterialTheme.typography.titleMedium)
     }
 }

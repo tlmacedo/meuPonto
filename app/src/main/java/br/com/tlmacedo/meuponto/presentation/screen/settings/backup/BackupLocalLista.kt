@@ -3,35 +3,26 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import br.com.tlmacedo.meuponto.util.pluralizar
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 @Composable
 internal fun BackupsLocaisModal(
@@ -116,118 +107,12 @@ internal fun BackupLocalModalRow(
     onRestaurar: (LocalBackupFile) -> Unit,
     onExcluir: (LocalBackupFile) -> Unit
 ) {
-    val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").format(
-        Instant.ofEpochMilli(backup.dataCriacao)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDateTime()
-    )
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ThemedIconTile(
-                icon = IconesApp.Dados,
-                tint = MaterialTheme.colorScheme.primary,
-                size = 38.dp,
-                iconSize = 19.dp
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = dataFormatada,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = backup.tamanho.formatarTamanho(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = backup.nome,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            BackupLocalActionsRow(
-                backup = backup,
-                onInfo = onInfo,
-                onRestaurar = onRestaurar,
-                onExcluir = onExcluir
-            )
-        }
-    }
-}
-
-@Composable
-internal fun BackupLocalActionsRow(
-    backup: LocalBackupFile,
-    onInfo: (LocalBackupFile) -> Unit,
-    onRestaurar: (LocalBackupFile) -> Unit,
-    onExcluir: (LocalBackupFile) -> Unit
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(
-            onClick = { onInfo(backup) },
-            modifier = Modifier.size(36.dp)
-        ) {
-            Icon(
-                IconesApp.Informacao,
-                contentDescription = "Verificar backup",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
-        IconButton(
-            onClick = { onRestaurar(backup) },
-            modifier = Modifier.size(36.dp)
-        ) {
-            Icon(
-                IconesApp.Restaurar,
-                contentDescription = "Restaurar backup",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
-        IconButton(
-            onClick = { onExcluir(backup) },
-            modifier = Modifier.size(36.dp)
-        ) {
-            Icon(
-                IconesApp.LimparTudo,
-                contentDescription = "Excluir backup",
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+    val dataFormatada = formatarInstanteBackup(backup.dataCriacao, DateFormatters.DATA_HORA)
+    LinhaBackupComMenu(
+        titulo = dataFormatada,
+        detalhes = listOf(backup.tamanho.formatarTamanho(), backup.nome),
+        nomeDoMenu = "backup de $dataFormatada",
+    ) { fechar ->
+        ItensMenuBackupLocal(backup, fechar, onInfo, onRestaurar, onExcluir)
     }
 }

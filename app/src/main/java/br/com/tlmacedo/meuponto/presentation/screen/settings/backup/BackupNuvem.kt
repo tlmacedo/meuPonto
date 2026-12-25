@@ -1,328 +1,181 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.components.ItemMenuAcao
+import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
 
-// ── NuvemTabSection ──────────────────────────────────────────────────────────
+private val NOMES_DOS_PROVEDORES = listOf("Google", "Dropbox", "OneDrive")
 
+/** Quantidade de arquivos da nuvem exibidos na seção. */
+private const val ARQUIVOS_VISIVEIS = 5
+
+/** Seção "Nuvem": seletor de provedor (marca no conectado), conta e arquivos do provedor escolhido. */
 @Composable
-internal fun NuvemTabSection(
+internal fun NuvemConteudo(
     uiState: BackupUiState,
-    tabSelecionado: Int,
-    onTabSelecionado: (Int) -> Unit,
-    onRestaurarGoogle: (CloudFile) -> Unit,
-    onExcluirGoogle: (CloudFile) -> Unit,
-    onExcluirTudoGoogle: () -> Unit,
-    onAutenticarGoogle: () -> Unit,
-    onDeslogarGoogle: () -> Unit,
-    onBackupAgoraGoogle: () -> Unit,
-    onToggleGoogle: (Boolean) -> Unit,
-    onRestaurarDropbox: (CloudFile) -> Unit,
-    onExcluirDropbox: (CloudFile) -> Unit,
-    onExcluirTudoDropbox: () -> Unit,
-    onAutenticarDropbox: () -> Unit,
-    onDeslogarDropbox: () -> Unit,
-    onBackupAgoraDropbox: () -> Unit,
-    onToggleDropbox: (Boolean) -> Unit,
-    onRestaurarOneDrive: (CloudFile) -> Unit,
-    onExcluirOneDrive: (CloudFile) -> Unit,
-    onExcluirTudoOneDrive: () -> Unit,
-    onAutenticarOneDrive: () -> Unit,
-    onDeslogarOneDrive: () -> Unit,
-    onBackupAgoraOneDrive: () -> Unit,
-    onToggleOneDrive: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    showHeader: Boolean = true
+    provedorSelecionado: Int,
+    onSelecionarProvedor: (Int) -> Unit,
+    dialogos: BackupTelaDialogos,
+    onAction: (BackupAction) -> Unit,
 ) {
-    val agendamentoResumo = "${uiState.backupPeriodo.descricao} às %02d:%02d (%s)".format(
+    val conectados = listOf(uiState.isGoogleAutenticado, uiState.isDropboxAutenticado, uiState.isOneDriveAutenticado)
+    val agendamentoResumo = "%s às %02d:%02d, %s".format(
+        uiState.backupPeriodo.descricao,
         uiState.backupHora,
         uiState.backupMinuto,
-        if (uiState.backupApenasWifi) "Wi-Fi" else "Qualquer rede"
+        if (uiState.backupApenasWifi) "só no Wi-Fi" else "em qualquer rede",
     )
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (showHeader) {
-            SectionHeader("Backup em Nuvem", IconesApp.BackupNuvem)
-        }
-        ThemedOutlinedSurface(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                TabRow(selectedTabIndex = tabSelecionado) {
-                    Tab(
-                        selected = tabSelecionado == 0,
-                        onClick = { onTabSelecionado(0) },
-                        text = {
-                            BadgedBox(
-                                badge = {
-                                    if (uiState.isGoogleAutenticado) {
-                                        Badge(containerColor = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                            ) {
-                                Text(
-                                    "Google Drive",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(end = if (uiState.isGoogleAutenticado) 6.dp else 0.dp)
-                                )
-                            }
-                        }
-                    )
-                    Tab(
-                        selected = tabSelecionado == 1,
-                        onClick = { onTabSelecionado(1) },
-                        text = {
-                            BadgedBox(
-                                badge = {
-                                    if (uiState.isDropboxAutenticado) {
-                                        Badge(containerColor = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                            ) {
-                                Text(
-                                    "Dropbox",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(end = if (uiState.isDropboxAutenticado) 6.dp else 0.dp)
-                                )
-                            }
-                        }
-                    )
-                    Tab(
-                        selected = tabSelecionado == 2,
-                        onClick = { onTabSelecionado(2) },
-                        text = {
-                            BadgedBox(
-                                badge = {
-                                    if (uiState.isOneDriveAutenticado) {
-                                        Badge(containerColor = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                            ) {
-                                Text(
-                                    "OneDrive",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    modifier = Modifier.padding(end = if (uiState.isOneDriveAutenticado) 6.dp else 0.dp)
-                                )
-                            }
-                        }
+    Column {
+        SeletorNeutro(
+            opcoes = NOMES_DOS_PROVEDORES.indices.toList(),
+            selecionada = provedorSelecionado,
+            rotuloDaOpcao = { NOMES_DOS_PROVEDORES[it] },
+            onSelecionar = onSelecionarProvedor,
+            marcada = { conectados[it] },
+            descricaoDaMarca = "Conectado",
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        )
+        DivisorBackup()
+        when (provedorSelecionado) {
+            0 -> {
+                ProvedorNuvemConteudo(
+                    isAutenticado = uiState.isGoogleAutenticado,
+                    verificando = uiState.verificandoGoogle,
+                    conta = uiState.contaGoogle,
+                    ultimoBackup = uiState.ultimoBackupNuvem,
+                    backupAtivo = uiState.backupNuvemAtivo,
+                    autenticando = uiState.emOperacao("autenticar_google"),
+                    fazendoBackup = uiState.emOperacao("backup_nuvem"),
+                    labelConectar = "Conectar com Google",
+                    descricaoServico = "Armazene seu banco de dados de forma privada no seu Google Drive.",
+                    agendamentoResumo = agendamentoResumo,
+                    onAutenticar = { onAction(BackupAction.AutenticarGoogle) },
+                    onDeslogar = { onAction(BackupAction.DeslogarGoogle) },
+                    onBackupAgora = { onAction(BackupAction.BackupNuvemAgora) },
+                    onToggleAutomatico = { onAction(BackupAction.ToggleBackupNuvem(it)) },
+                )
+                if (uiState.isGoogleAutenticado) {
+                    ArquivosNaNuvem(
+                        titulo = "Arquivos no Drive",
+                        arquivos = uiState.backupsNuvem,
+                        onRestaurar = { dialogos.backupParaRestaurar = it },
+                        onExcluir = { dialogos.backupParaExcluirNuvem = it },
+                        onLimparTodos = { dialogos.showConfirmExcluirTudoNuvem = true },
                     )
                 }
+            }
 
-                AnimatedContent(
-                    targetState = tabSelecionado,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() },
-                    label = "cloudTabContent"
-                ) { tab ->
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        when (tab) {
-                            0 -> {
-                                CloudProviderCard(
-                                    isAutenticado = uiState.isGoogleAutenticado,
-                                    verificando = uiState.verificandoGoogle,
-                                    conta = uiState.contaGoogle,
-                                    ultimoBackup = uiState.ultimoBackupNuvem,
-                                    backupAtivo = uiState.backupNuvemAtivo,
-                                    isProcessando = uiState.isProcessando,
-                                    operacaoAtual = uiState.operacaoAtual,
-                                    operacaoBackup = "backup_nuvem",
-                                    operacaoAutenticar = "autenticar_google",
-                                    labelConectar = "Conectar com Google",
-                                    descricaoServico = "Armazene seu banco de dados de forma privada no seu Google Drive.",
-                                    agendamentoResumo = agendamentoResumo,
-                                    onAutenticar = onAutenticarGoogle,
-                                    onDeslogar = onDeslogarGoogle,
-                                    onBackupAgora = onBackupAgoraGoogle,
-                                    onToggleAutomatico = onToggleGoogle
-                                )
-                                if (uiState.isGoogleAutenticado && uiState.backupsNuvem.isNotEmpty()) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                                    HistoricoCloudSection(
-                                        titulo = "Histórico Google Drive",
-                                        backups = uiState.backupsNuvem,
-                                        onRestaurar = onRestaurarGoogle,
-                                        onExcluir = onExcluirGoogle,
-                                        onExcluirTodos = onExcluirTudoGoogle
-                                    )
-                                }
-                            }
+            1 -> {
+                ProvedorNuvemConteudo(
+                    isAutenticado = uiState.isDropboxAutenticado,
+                    verificando = uiState.verificandoDropbox,
+                    conta = uiState.contaDropbox,
+                    ultimoBackup = uiState.ultimoBackupDropbox,
+                    backupAtivo = uiState.backupDropboxAtivo,
+                    autenticando = uiState.emOperacao("autenticar_dropbox"),
+                    fazendoBackup = uiState.emOperacao("backup_dropbox"),
+                    labelConectar = "Conectar com Dropbox",
+                    descricaoServico = "Armazene seu banco de dados e fotos na sua conta Dropbox.",
+                    agendamentoResumo = agendamentoResumo,
+                    onAutenticar = { onAction(BackupAction.AutenticarDropbox) },
+                    onDeslogar = { onAction(BackupAction.DeslogarDropbox) },
+                    onBackupAgora = { onAction(BackupAction.BackupDropboxAgora) },
+                    onToggleAutomatico = { onAction(BackupAction.ToggleBackupDropbox(it)) },
+                )
+                if (uiState.isDropboxAutenticado) {
+                    ArquivosNaNuvem(
+                        titulo = "Arquivos no Dropbox",
+                        arquivos = uiState.backupsDropbox,
+                        onRestaurar = { dialogos.backupParaRestaurarDropbox = it },
+                        onExcluir = { dialogos.backupParaExcluirDropbox = it },
+                        onLimparTodos = { dialogos.showConfirmExcluirTudoDropbox = true },
+                    )
+                }
+            }
 
-                            1 -> {
-                                CloudProviderCard(
-                                    isAutenticado = uiState.isDropboxAutenticado,
-                                    verificando = uiState.verificandoDropbox,
-                                    conta = uiState.contaDropbox,
-                                    ultimoBackup = uiState.ultimoBackupDropbox,
-                                    backupAtivo = uiState.backupDropboxAtivo,
-                                    isProcessando = uiState.isProcessando,
-                                    operacaoAtual = uiState.operacaoAtual,
-                                    operacaoBackup = "backup_dropbox",
-                                    operacaoAutenticar = "autenticar_dropbox",
-                                    labelConectar = "Conectar com Dropbox",
-                                    descricaoServico = "Armazene seu banco de dados e fotos na sua conta Dropbox.",
-                                    agendamentoResumo = agendamentoResumo,
-                                    onAutenticar = onAutenticarDropbox,
-                                    onDeslogar = onDeslogarDropbox,
-                                    onBackupAgora = onBackupAgoraDropbox,
-                                    onToggleAutomatico = onToggleDropbox
-                                )
-                                if (uiState.isDropboxAutenticado && uiState.backupsDropbox.isNotEmpty()) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                                    HistoricoCloudSection(
-                                        titulo = "Histórico Dropbox",
-                                        backups = uiState.backupsDropbox,
-                                        onRestaurar = onRestaurarDropbox,
-                                        onExcluir = onExcluirDropbox,
-                                        onExcluirTodos = onExcluirTudoDropbox
-                                    )
-                                }
-                            }
-
-                            else -> {
-                                CloudProviderCard(
-                                    isAutenticado = uiState.isOneDriveAutenticado,
-                                    verificando = uiState.verificandoOneDrive,
-                                    conta = uiState.contaOneDrive,
-                                    ultimoBackup = uiState.ultimoBackupOneDrive,
-                                    backupAtivo = uiState.backupOneDriveAtivo,
-                                    isProcessando = uiState.isProcessando,
-                                    operacaoAtual = uiState.operacaoAtual,
-                                    operacaoBackup = "backup_onedrive",
-                                    operacaoAutenticar = "autenticar_onedrive",
-                                    labelConectar = "Conectar com Microsoft",
-                                    descricaoServico = "Armazene seu banco de dados e fotos no OneDrive.",
-                                    agendamentoResumo = agendamentoResumo,
-                                    onAutenticar = onAutenticarOneDrive,
-                                    onDeslogar = onDeslogarOneDrive,
-                                    onBackupAgora = onBackupAgoraOneDrive,
-                                    onToggleAutomatico = onToggleOneDrive
-                                )
-                                if (uiState.isOneDriveAutenticado && uiState.backupsOneDrive.isNotEmpty()) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                                    HistoricoCloudSection(
-                                        titulo = "Histórico OneDrive",
-                                        backups = uiState.backupsOneDrive,
-                                        onRestaurar = onRestaurarOneDrive,
-                                        onExcluir = onExcluirOneDrive,
-                                        onExcluirTodos = onExcluirTudoOneDrive
-                                    )
-                                }
-                            }
-                        }
-                    }
+            else -> {
+                ProvedorNuvemConteudo(
+                    isAutenticado = uiState.isOneDriveAutenticado,
+                    verificando = uiState.verificandoOneDrive,
+                    conta = uiState.contaOneDrive,
+                    ultimoBackup = uiState.ultimoBackupOneDrive,
+                    backupAtivo = uiState.backupOneDriveAtivo,
+                    autenticando = uiState.emOperacao("autenticar_onedrive"),
+                    fazendoBackup = uiState.emOperacao("backup_onedrive"),
+                    labelConectar = "Conectar com Microsoft",
+                    descricaoServico = "Armazene seu banco de dados e fotos no OneDrive.",
+                    agendamentoResumo = agendamentoResumo,
+                    onAutenticar = { onAction(BackupAction.AutenticarOneDrive) },
+                    onDeslogar = { onAction(BackupAction.DeslogarOneDrive) },
+                    onBackupAgora = { onAction(BackupAction.BackupOneDriveAgora) },
+                    onToggleAutomatico = { onAction(BackupAction.ToggleBackupOneDrive(it)) },
+                )
+                if (uiState.isOneDriveAutenticado) {
+                    ArquivosNaNuvem(
+                        titulo = "Arquivos no OneDrive",
+                        arquivos = uiState.backupsOneDrive,
+                        onRestaurar = { dialogos.backupParaRestaurarOneDrive = it },
+                        onExcluir = { dialogos.backupParaExcluirOneDrive = it },
+                        onLimparTodos = { dialogos.showConfirmExcluirTudoOneDrive = true },
+                    )
                 }
             }
         }
     }
 }
 
+private fun BackupUiState.emOperacao(operacao: String) = isProcessando && operacaoAtual == operacao
+
+/** Lista dos arquivos no provedor, cada um com menu ⋮; some quando não há arquivos. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun HistoricoCloudSection(
+private fun ArquivosNaNuvem(
     titulo: String,
-    backups: List<CloudFile>,
+    arquivos: List<CloudFile>,
     onRestaurar: (CloudFile) -> Unit,
     onExcluir: (CloudFile) -> Unit,
-    onExcluirTodos: () -> Unit,
-    modifier: Modifier = Modifier
+    onLimparTodos: () -> Unit,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(titulo, IconesApp.Historico)
-        ThemedOutlinedSurface(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    TextButton(
-                        onClick = onExcluirTodos,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Text("Limpar Todos", style = MaterialTheme.typography.labelSmall)
-                    }
-                }
-                backups.take(5).forEachIndexed { index, backup ->
-                    val data = LocalDateTime.ofInstant(
-                        Instant.ofEpochMilli(backup.modifiedTime),
-                        ZoneId.systemDefault()
-                    )
-                        .format(DateFormatters.DATA_HORA)
-                    ListItem(
-                        headlineContent = { Text(data) },
-                        supportingContent = { Text("Tamanho: ${backup.size.formatarTamanho()}") },
-                        leadingContent = {
-                            Icon(
-                                IconesApp.NuvemBaixar,
-                                null,
-                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                            )
-                        },
-                        trailingContent = {
-                            Row {
-                                IconButton(onClick = { onRestaurar(backup) }) {
-                                    Icon(
-                                        IconesApp.Restaurar,
-                                        "Restaurar",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                IconButton(onClick = { onExcluir(backup) }) {
-                                    Icon(
-                                        IconesApp.LimparTudo,
-                                        "Excluir",
-                                        tint = MaterialTheme.colorScheme.error
-                                    )
-                                }
-                            }
-                        },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent)
-                    )
-                    if (index < backups.size - 1 && index < 4) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        )
-                    }
-                }
-            }
+    if (arquivos.isEmpty()) return
+    DivisorBackup()
+    // FlowRow: com fonte grande o botão desce para a linha de baixo em vez de espremer o título.
+    FlowRow(
+        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+    ) {
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+        BotaoPerigo(texto = "Limpar todos", onClick = onLimparTodos)
+    }
+    arquivos.take(ARQUIVOS_VISIVEIS).forEachIndexed { indice, arquivo ->
+        if (indice > 0) DivisorBackup()
+        val data = formatarInstanteBackup(arquivo.modifiedTime)
+        LinhaBackupComMenu(
+            titulo = data,
+            detalhes = listOf(arquivo.size.formatarTamanho()),
+            nomeDoMenu = "backup de $data",
+        ) { fechar ->
+            ItemMenuAcao("Restaurar", IconesApp.Restaurar) { fechar(); onRestaurar(arquivo) }
+            ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { fechar(); onExcluir(arquivo) }
         }
     }
 }
