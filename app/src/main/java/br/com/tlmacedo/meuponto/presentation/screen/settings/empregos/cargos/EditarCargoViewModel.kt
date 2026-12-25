@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel para criação/edição de cargo e salário.
@@ -37,6 +40,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class EditarCargoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val historicoCargoRepository: HistoricoCargoRepository
@@ -321,34 +325,37 @@ class EditarCargoViewModel @Inject constructor(
         val state = _uiState.value
         if (state.isSaving) return
         if (recargaPendente) {
-            viewModelScope.launch { _eventos.emit(EditarCargoEvent.MostrarErro("Salvou, mas não foi possível recarregar. Reabra a tela")) }
+            viewModelScope.launch { _eventos.emit(EditarCargoEvent.MostrarErro(context.getString(R.string.config_salvou_mas_nao_foi_possivel_recarregar_reabra))) }
             return
         }
 
         // Validações
         var hasError = false
         if (state.funcao.isBlank()) {
-            _uiState.update { it.copy(funcaoErro = "Informe a função/cargo") }
+            _uiState.update { it.copy(funcaoErro = context.getString(R.string.config_informe_a_funcao_cargo)) }
             hasError = true
         }
         val salarioCentavos = state.salarioInicialCentavos
         if (salarioCentavos == null || salarioCentavos <= 0L) {
-            _uiState.update { it.copy(salarioErro = "Informe um salário válido") }
+            _uiState.update { it.copy(salarioErro = context.getString(R.string.config_informe_um_salario_valido)) }
             hasError = true
         }
         if (state.dataInicio == null) {
-            _uiState.update { it.copy(dataInicioErro = "Informe a data de início") }
+            _uiState.update { it.copy(dataInicioErro = context.getString(R.string.config_informe_a_data_de_inicio)) }
             hasError = true
         }
         if (state.ajustes.any { (it.valorCentavos ?: 0L) <= 0L }) {
-            viewModelScope.launch { _eventos.emit(EditarCargoEvent.MostrarErro("Informe o valor de todos os ajustes")) }
+            viewModelScope.launch { _eventos.emit(EditarCargoEvent.MostrarErro(context.getString(R.string.config_informe_o_valor_de_todos_os_ajustes))) }
             hasError = true
         }
 
         // Validar se as datas dos ajustes são posteriores à data de início do cargo
         state.ajustes.forEachIndexed { index, ajuste ->
             if (state.dataInicio != null && ajuste.dataAjuste.isBefore(state.dataInicio)) {
-                viewModelScope.launch { _eventos.emit(EditarCargoEvent.MostrarErro("O ajuste ${index + 1} não pode ser anterior ao início do cargo")) }
+                viewModelScope.launch { _eventos.emit(EditarCargoEvent.MostrarErro(context.getString(
+                    R.string.config_o_ajuste_nao_pode_ser_anterior_ao,
+                    index + 1,
+                ))) }
                 hasError = true
             }
         }
@@ -410,10 +417,10 @@ class EditarCargoViewModel @Inject constructor(
 
                 if (state.isNovoCargo) {
                     _uiState.update { it.copy(isSaving = false) }
-                    _eventos.emit(EditarCargoEvent.SalvoComSucesso("Cargo criado com sucesso"))
+                    _eventos.emit(EditarCargoEvent.SalvoComSucesso(context.getString(R.string.config_cargo_criado_com_sucesso)))
                 } else if (sair) {
                     _uiState.update { it.copy(isSaving = false) }
-                    _eventos.emit(EditarCargoEvent.SalvoComSucesso("Cargo atualizado com sucesso"))
+                    _eventos.emit(EditarCargoEvent.SalvoComSucesso(context.getString(R.string.config_cargo_atualizado_com_sucesso)))
                 } else {
                     // Releitura dentro do fluxo: só libera o salvar depois dela. Se falhar, o estado ainda tem
                     // ajustes com id 0 já gravados; um novo salvar os duplicaria, então fica bloqueado.
@@ -425,18 +432,21 @@ class EditarCargoViewModel @Inject constructor(
                         Timber.e(e, "Cargo salvo, mas a releitura falhou")
                         recargaPendente = true
                         _uiState.update { it.copy(isSaving = false) }
-                        _eventos.emit(EditarCargoEvent.MostrarErro("Salvou, mas não foi possível recarregar. Reabra a tela"))
+                        _eventos.emit(EditarCargoEvent.MostrarErro(context.getString(R.string.config_salvou_mas_nao_foi_possivel_recarregar_reabra)))
                         return@launch
                     }
                     _uiState.update { it.copy(isSaving = false) }
-                    _eventos.emit(EditarCargoEvent.Salvo("Cargo atualizado com sucesso"))
+                    _eventos.emit(EditarCargoEvent.Salvo(context.getString(R.string.config_cargo_atualizado_com_sucesso)))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar cargo")
                 _uiState.update { it.copy(isSaving = false) }
-                _eventos.emit(EditarCargoEvent.MostrarErro("Erro ao salvar cargo: ${e.message}"))
+                _eventos.emit(EditarCargoEvent.MostrarErro(context.getString(
+                    R.string.config_erro_ao_salvar_cargo,
+                    e.message,
+                )))
             }
         }
     }

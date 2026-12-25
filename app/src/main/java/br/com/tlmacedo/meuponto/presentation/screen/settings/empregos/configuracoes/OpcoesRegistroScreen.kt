@@ -32,6 +32,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSear
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Opções de registro do emprego (NSR, localização, foto, comentários e exibição), no padrão de salvar (C-92):
@@ -101,7 +103,7 @@ fun OpcoesRegistroScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Opções de Registro",
+                title = stringResource(R.string.config_opcoes_de_registro_2),
                 subtitle = (uiState.apelidoEmprego ?: uiState.nomeEmprego).uppercase(),
                 logo = uiState.logoEmprego,
                 showBackButton = true,

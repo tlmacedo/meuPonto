@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,6 +27,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel para a tela de detalhes/configurações de um emprego específico.
@@ -38,6 +41,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class EmpregoSettingsDetailViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
@@ -93,7 +97,7 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    errorMessage = "Emprego inválido"
+                    errorMessage = context.getString(R.string.config_emprego_invalido)
                 )
             }
             return
@@ -109,7 +113,7 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Emprego não encontrado"
+                            errorMessage = context.getString(R.string.config_emprego_nao_encontrado)
                         )
                     }
                     return@launch
@@ -143,7 +147,7 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message ?: "Erro ao carregar emprego"
+                        errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_emprego)
                     )
                 }
             }
@@ -212,8 +216,9 @@ data class EmpregoSettingsDetailUiState(
     val empregoEmUsoId: Long? = null,
     val errorMessage: String? = null
 ) {
-    val nomeEmprego: String
-        get() = emprego?.nome ?: "Emprego"
+    /** Nulo sem emprego carregado: a tela mostra o rótulo genérico. */
+    val nomeEmprego: String?
+        get() = emprego?.nome
 
     /** Este é o emprego em uso (o flag `ativo` do cadastro é outra coisa: vale para todos os não arquivados). */
     val emUso: Boolean

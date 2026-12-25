@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +36,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.ausencias.form.AvisoNeutro
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Bloco de um reajuste ou premiação do cargo, com os campos da família padrão (C-87). Fica dentro do cartão
@@ -66,7 +69,7 @@ internal fun AjusteFormCard(
             IconButton(onClick = onRemover) {
                 Icon(
                     imageVector = IconesApp.Lixeira,
-                    contentDescription = "Remover ${ajuste.tipo.rotulo.lowercase()}",
+                    contentDescription = stringResource(R.string.config_remover, ajuste.tipo.rotulo.lowercase()),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(20.dp)
                 )
@@ -78,7 +81,7 @@ internal fun AjusteFormCard(
             CampoSelecao(
                 valorExibido = ajuste.tipo.rotulo,
                 onClick = { menuTipo = true },
-                rotulo = "Tipo",
+                rotulo = stringResource(R.string.config_tipo),
                 modifier = Modifier.fillMaxWidth()
             )
             DropdownMenu(expanded = menuTipo, onDismissRequest = { menuTipo = false }) {
@@ -97,14 +100,14 @@ internal fun AjusteFormCard(
         CampoData(
             data = ajuste.dataAjuste,
             onDataChange = onAlterarData,
-            rotulo = "Data",
+            rotulo = stringResource(R.string.config_data),
             modifier = Modifier.fillMaxWidth()
         )
 
         if (ajuste.tipo.alteraSalario) {
             AvisoNeutro(
                 icone = IconesApp.Informacao,
-                texto = "Salário vigente antes: " +
+                texto = stringResource(R.string.config_salario_vigente_antes) +
                     MascaraCampo.formatarMoeda(CalculosSalariais.centavosDe(ajuste.baseVigente), localeDosCampos()),
             )
             // Fonte grande (≥ 1,3×): os dois campos não cabem lado a lado em 360dp, então empilham.
@@ -113,13 +116,13 @@ internal fun AjusteFormCard(
                 CampoPercentual(
                     percentual = ajuste.percentual,
                     onPercentualChange = onAlterarPercentual,
-                    rotulo = "Reajuste",
+                    rotulo = stringResource(R.string.config_reajuste),
                     modifier = modPercentual
                 )
                 CampoMoeda(
                     centavos = ajuste.valorCentavos,
                     onCentavosChange = onAlterarValor,
-                    rotulo = "Valor com ajuste",
+                    rotulo = stringResource(R.string.config_valor_com_ajuste),
                     imeAction = ImeAction.Done,
                     modifier = modValor
                 )
@@ -137,12 +140,12 @@ internal fun AjusteFormCard(
             CampoMoeda(
                 centavos = ajuste.valorCentavos,
                 onCentavosChange = onAlterarValor,
-                rotulo = "Valor da premiação",
+                rotulo = stringResource(R.string.config_valor_da_premiacao),
                 imeAction = ImeAction.Done,
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        ajuste.divergencia?.let { FaixaDeAviso(it.texto()) }
+        ajuste.divergencia?.let { FaixaDeAviso(it.texto(LocalContext.current.resources)) }
     }
 }

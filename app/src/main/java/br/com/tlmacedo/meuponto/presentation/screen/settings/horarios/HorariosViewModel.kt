@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/horarios/HorariosViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -24,9 +27,11 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDateTime
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 @HiltViewModel
 class HorariosViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val horarioDiaSemanaRepository: HorarioDiaSemanaRepository,
@@ -67,12 +72,12 @@ class HorariosViewModel @Inject constructor(
         when {
             versaoJornadaId <= 0L -> {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Versão de jornada inválida")
+                    it.copy(isLoading = false, errorMessage = context.getString(R.string.config_versao_de_jornada_invalida))
                 }
             }
             empregoId <= 0L -> {
                 _uiState.update {
-                    it.copy(isLoading = false, errorMessage = "Emprego inválido")
+                    it.copy(isLoading = false, errorMessage = context.getString(R.string.config_emprego_invalido))
                 }
             }
             else -> carregarDadosIniciais()
@@ -86,12 +91,15 @@ class HorariosViewModel @Inject constructor(
                 val versao = versaoJornadaRepository.buscarPorId(versaoJornadaId)
                 val emprego = empregoRepository.buscarPorId(empregoId)
                 if (versao == null) {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = "Versão não encontrada") }
+                    _uiState.update { it.copy(isLoading = false, errorMessage = context.getString(R.string.config_versao_nao_encontrada)) }
                     return@launch
                 }
                 _uiState.update {
                     it.copy(
-                        versaoDescricao = versao.descricao ?: "Versão ${versao.numeroVersao}",
+                        versaoDescricao = versao.descricao ?: context.getString(
+                            R.string.config_versao,
+                            versao.numeroVersao,
+                        ),
                         versaoJornada = versao,
                         empregoApelido = emprego?.apelido ?: emprego?.nome,
                         empregoLogo = emprego?.logo
@@ -100,7 +108,7 @@ class HorariosViewModel @Inject constructor(
                 observarHorarios()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar dados iniciais")
-                _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "Erro ao carregar dados") }
+                _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_dados)) }
             }
         }
     }
@@ -110,7 +118,7 @@ class HorariosViewModel @Inject constructor(
             horarioDiaSemanaRepository.observarPorVersaoJornada(versaoJornadaId)
                 .catch { e ->
                     Timber.e(e, "Erro ao observar horários da versão %d", versaoJornadaId)
-                    _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "Erro ao carregar horários") }
+                    _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_horarios)) }
                 }
                 .collect { horarios ->
                     if (horarios.isEmpty()) criarHorariosPadrao()
@@ -126,7 +134,10 @@ class HorariosViewModel @Inject constructor(
             )
         } catch (e: Exception) {
             Timber.e(e, "Erro ao criar horários padrão")
-            _eventos.emit(HorariosEvent.MostrarMensagem("Erro ao criar horários: ${e.message}"))
+            _eventos.emit(HorariosEvent.MostrarMensagem(context.getString(
+                R.string.config_erro_ao_criar_horarios,
+                e.message,
+            )))
         }
     }
 
@@ -141,7 +152,7 @@ class HorariosViewModel @Inject constructor(
                 horarioDiaSemanaRepository.atualizar(horario.copy(ativo = !horario.ativo, atualizadoEm = LocalDateTime.now()))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao alternar estado do dia %s", diaSemana)
-                _eventos.emit(HorariosEvent.MostrarMensagem("Erro: ${e.message}"))
+                _eventos.emit(HorariosEvent.MostrarMensagem(context.getString(R.string.config_erro, e.message)))
             }
         }
     }
@@ -152,11 +163,17 @@ class HorariosViewModel @Inject constructor(
             try {
                 horarioDiaSemanaRepository.atualizar(horario.copy(atualizadoEm = LocalDateTime.now()))
                 _uiState.update { it.copy(isSaving = false, mostrarDialogEdicao = false, horarioEmEdicao = null) }
-                _eventos.emit(HorariosEvent.MostrarMensagem("${horario.diaSemana.descricao} atualizado"))
+                _eventos.emit(HorariosEvent.MostrarMensagem(context.getString(
+                    R.string.config_atualizado,
+                    horario.diaSemana.descricao,
+                )))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar horário")
                 _uiState.update { it.copy(isSaving = false) }
-                _eventos.emit(HorariosEvent.MostrarMensagem("Erro ao salvar: ${e.message}"))
+                _eventos.emit(HorariosEvent.MostrarMensagem(context.getString(
+                    R.string.config_erro_ao_salvar,
+                    e.message,
+                )))
             }
         }
     }
@@ -195,11 +212,19 @@ class HorariosViewModel @Inject constructor(
                     }
                 horariosParaAtualizar.forEach { horarioDiaSemanaRepository.atualizar(it) }
                 _uiState.update { it.copy(isSaving = false, mostrarDialogCopiar = false, diaSelecionadoParaCopiar = null) }
-                _eventos.emit(HorariosEvent.MostrarMensagem("Configurações copiadas para ${pluralizar(diasDestino.size, "dia", "dias")}"))
+                _eventos.emit(HorariosEvent.MostrarMensagem(context.getString(
+                        R.string.config_configuracoes_copiadas_para,
+                        context.resources.getQuantityString(
+                            R.plurals.config_dias, formaPlural(diasDestino.size), diasDestino.size,
+                        ),
+                    )))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao copiar horários")
                 _uiState.update { it.copy(isSaving = false) }
-                _eventos.emit(HorariosEvent.MostrarMensagem("Erro ao copiar: ${e.message}"))
+                _eventos.emit(HorariosEvent.MostrarMensagem(context.getString(
+                    R.string.config_erro_ao_copiar,
+                    e.message,
+                )))
             }
         }
     }

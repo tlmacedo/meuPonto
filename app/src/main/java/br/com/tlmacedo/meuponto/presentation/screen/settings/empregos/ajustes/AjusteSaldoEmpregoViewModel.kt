@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -24,9 +26,11 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 @HiltViewModel
 class AjusteSaldoEmpregoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val listarAjustesUseCase: ListarAjustesUseCase,
@@ -158,7 +162,10 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
                     fecharDialog()
                 } catch (e: Exception) {
                     Timber.e(e, "Erro ao atualizar ajuste")
-                    _uiState.update { it.copy(isSaving = false, formErro = "Erro ao salvar: ${e.message}") }
+                    _uiState.update { it.copy(isSaving = false, formErro = context.getString(
+                        R.string.config_erro_ao_salvar,
+                        e.message,
+                    )) }
                 }
             } else {
                 val resultado = registrarAjusteUseCase(
@@ -183,13 +190,13 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
             _uiState.update { it.copy(ajusteParaExcluir = null) }
             when (val resultado = excluirAjusteUseCase(ajuste.id)) {
                 is ExcluirAjusteUseCase.Resultado.Sucesso -> {
-                    _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem("Ajuste excluído"))
+                    _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem(context.getString(R.string.config_ajuste_excluido)))
                 }
                 is ExcluirAjusteUseCase.Resultado.Erro -> {
                     _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem(resultado.mensagem))
                 }
                 is ExcluirAjusteUseCase.Resultado.NaoEncontrado -> {
-                    _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem("Ajuste não encontrado"))
+                    _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem(context.getString(R.string.config_ajuste_nao_encontrado)))
                 }
             }
         }

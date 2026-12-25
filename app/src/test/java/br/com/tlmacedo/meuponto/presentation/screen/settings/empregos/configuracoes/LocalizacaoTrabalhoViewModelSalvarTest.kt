@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
@@ -25,6 +29,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /** Padrão de salvar (C-92) no Local de trabalho: contagem, descartar e salvar sem trocar o mapa por spinner. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocalizacaoTrabalhoViewModelSalvarTest {
 
@@ -46,6 +52,7 @@ class LocalizacaoTrabalhoViewModelSalvarTest {
             raioGeofencing = 200,
         )
         return LocalizacaoTrabalhoViewModel(
+            RuntimeEnvironment.getApplication(),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository, empregoRepository, locationService,
         )

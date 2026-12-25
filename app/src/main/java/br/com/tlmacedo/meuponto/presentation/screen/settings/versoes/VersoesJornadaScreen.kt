@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -66,6 +66,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.pluralizar
 import kotlinx.coroutines.flow.collectLatest
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun VersoesJornadaScreen(
@@ -135,7 +137,7 @@ fun VersoesJornadaContent(
                 )
             } else {
                 MeuPontoTopBar(
-                    title = "Versões de Jornada",
+                    title = stringResource(R.string.config_versoes_de_jornada_2),
                     subtitle = (uiState.empregoApelido ?: uiState.nomeEmprego).uppercase(),
                     logo = uiState.empregoLogo,
                     showBackButton = true,
@@ -151,7 +153,7 @@ fun VersoesJornadaContent(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     onClick = { onAction(VersoesJornadaAction.CriarNovaVersao) },
                     icon = { Icon(IconesApp.Adicionar, contentDescription = null) },
-                    text = { Text("Nova versão") }
+                    text = { Text(stringResource(R.string.config_nova_versao_2)) }
                 )
             }
         },
@@ -176,7 +178,7 @@ fun VersoesJornadaContent(
                         .padding(paddingValues)
                 ) {
                     Text(
-                        text = uiState.errorMessage ?: "Erro desconhecido",
+                        text = uiState.errorMessage ?: stringResource(R.string.config_erro_desconhecido),
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.padding(24.dp)
                     )
@@ -209,7 +211,7 @@ fun VersoesJornadaContent(
                     }
 
                     uiState.versaoVigente?.let { vigente ->
-                        item { TituloSecao("Versão vigente") }
+                        item { TituloSecao(stringResource(R.string.config_versao_vigente)) }
                         item {
                             VersaoCartao(
                                 versao = vigente,
@@ -222,7 +224,7 @@ fun VersoesJornadaContent(
 
                     val historicas = uiState.versoes.filterNot { it.vigente }
                     if (historicas.isNotEmpty()) {
-                        item { TituloSecao("Histórico") }
+                        item { TituloSecao(stringResource(R.string.config_historico)) }
                         items(historicas, key = { it.id }) { versao ->
                             VersaoCartao(
                                 versao = versao,
@@ -253,9 +255,9 @@ fun VersoesJornadaContent(
         uiState.versaoParaExcluir?.let { versao ->
             ThemedAlertDialog(
                 onDismissRequest = { onAction(VersoesJornadaAction.FecharDialogExcluir) },
-                title = { Text("Excluir versão") },
+                title = { Text(stringResource(R.string.config_excluir_versao)) },
                 text = {
-                    Text("Tem certeza que deseja excluir a versão \"${versao.titulo}\"? Esta ação não pode ser desfeita.")
+                    Text(stringResource(R.string.config_tem_certeza_que_deseja_excluir_a_versao, versao.titulo))
                 },
                 confirmButton = {
                     if (uiState.isExcluindo) {
@@ -265,11 +267,11 @@ fun VersoesJornadaContent(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        BotaoPerigo(texto = "Excluir", onClick = { onAction(VersoesJornadaAction.ConfirmarExclusao) })
+                        BotaoPerigo(texto = stringResource(R.string.config_excluir), onClick = { onAction(VersoesJornadaAction.ConfirmarExclusao) })
                     }
                 },
                 dismissButton = {
-                    BotaoTexto(texto = "Cancelar", onClick = { onAction(VersoesJornadaAction.FecharDialogExcluir) })
+                    BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = { onAction(VersoesJornadaAction.FecharDialogExcluir) })
                 }
             )
         }
@@ -302,11 +304,11 @@ private fun NovaVersaoDialog(
 ) {
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nova versão de jornada") },
+        title = { Text(stringResource(R.string.config_nova_versao_de_jornada)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    text = "A nova versão passará a valer a partir da data de início selecionada. A versão anterior será encerrada automaticamente um dia antes.",
+                    text = stringResource(R.string.config_a_nova_versao_passara_a_valer_a),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -314,15 +316,15 @@ private fun NovaVersaoDialog(
                 CampoData(
                     data = dataInicio,
                     onDataChange = onDataInicioChange,
-                    rotulo = "Data de início",
+                    rotulo = stringResource(R.string.config_data_de_inicio_2),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 CampoTexto(
                     valor = descricao,
                     onValorChange = onDescricaoChange,
-                    rotulo = "Descrição",
-                    dica = "Ex: Horário de Verão, Promoção...",
+                    rotulo = stringResource(R.string.config_descricao),
+                    dica = stringResource(R.string.config_ex_horario_de_verao_promocao),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -335,7 +337,7 @@ private fun NovaVersaoDialog(
                         .toggleable(value = copiarHorarios, role = Role.Switch, onValueChange = onCopiarHorariosToggle)
                 ) {
                     Text(
-                        text = "Copiar horários da versão atual",
+                        text = stringResource(R.string.config_copiar_horarios_da_versao_atual),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
@@ -345,10 +347,10 @@ private fun NovaVersaoDialog(
             }
         },
         confirmButton = {
-            BotaoPrincipal(texto = "Criar versão", onClick = onConfirmar, enabled = !isSaving)
+            BotaoPrincipal(texto = stringResource(R.string.config_criar_versao), onClick = onConfirmar, enabled = !isSaving)
         },
         dismissButton = {
-            BotaoTexto(texto = "Cancelar", onClick = onDismiss)
+            BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = onDismiss)
         }
     )
 }
@@ -368,7 +370,7 @@ private fun VersoesResumo(
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = pluralizar(totalVersoes, "versão cadastrada", "versões cadastradas"),
+            text = pluralStringResource(R.plurals.config_versoes_cadastradas, formaPlural(totalVersoes), totalVersoes),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -383,16 +385,16 @@ private fun SelectionTopBar(
     onClose: () -> Unit
 ) {
     SelectionTopAppBar(
-        title = { Text(pluralizar(count, "selecionada", "selecionadas")) },
+        title = { Text(pluralStringResource(R.plurals.config_selecionadas, formaPlural(count), count)) },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(IconesApp.Fechar, contentDescription = "Limpar seleção")
+                Icon(IconesApp.Fechar, contentDescription = stringResource(R.string.config_limpar_selecao))
             }
         },
         actions = {
             if (count == 2) {
                 IconButton(onClick = onComparar) {
-                    Icon(IconesApp.Comparar, contentDescription = "Comparar")
+                    Icon(IconesApp.Comparar, contentDescription = stringResource(R.string.config_comparar))
                 }
             }
         }
@@ -447,8 +449,11 @@ private fun VersaoJornadaCard(
                 .weight(1f)
                 .combinedClickable(
                     role = Role.Button,
-                    onClickLabel = if (modoSelecao) "Alternar seleção de ${versao.titulo}" else "Editar ${versao.titulo}",
-                    onLongClickLabel = "Selecionar ${versao.titulo} para comparar",
+                    onClickLabel = if (modoSelecao) stringResource(R.string.config_alternar_selecao_de, versao.titulo) else stringResource(
+                        R.string.config_editar,
+                        versao.titulo,
+                    ),
+                    onLongClickLabel = stringResource(R.string.config_selecionar_para_comparar, versao.titulo),
                     onLongClick = onAlternarSelecao,
                     onClick = { if (modoSelecao) onAlternarSelecao() else onEditar() }
                 )
@@ -475,7 +480,7 @@ private fun VersaoJornadaCard(
                     )
                     if (isVigente) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        EtiquetaAcento("Vigente")
+                        EtiquetaAcento(stringResource(R.string.config_vigente_2))
                     }
                 }
                 if (!modoSelecao) {
@@ -485,11 +490,11 @@ private fun VersaoJornadaCard(
                         onAbrir = { menuAberto = true },
                         onFechar = { menuAberto = false }
                     ) {
-                        ItemMenuAcao("Editar", IconesApp.Editar) { menuAberto = false; onEditar() }
+                        ItemMenuAcao(stringResource(R.string.config_editar_2), IconesApp.Editar) { menuAberto = false; onEditar() }
                         if (!isVigente) {
-                            ItemMenuAcao("Definir como vigente", IconesApp.UsarItem) { menuAberto = false; onDefinirVigente() }
+                            ItemMenuAcao(stringResource(R.string.config_definir_como_vigente), IconesApp.UsarItem) { menuAberto = false; onDefinirVigente() }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { menuAberto = false; onExcluir() }
+                            ItemMenuAcao(stringResource(R.string.config_excluir), IconesApp.Lixeira, erro = true) { menuAberto = false; onExcluir() }
                         }
                     }
                 }
@@ -506,9 +511,9 @@ private fun VersaoJornadaCard(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Metrica(valor = versao.jornadaMaximaFormatada, rotulo = "Jornada máx.")
-                    Metrica(valor = versao.intervaloInterjornadaFormatado, rotulo = "Interjornada")
-                    Metrica(valor = "${versao.numeroVersao}", rotulo = "Versão")
+                    Metrica(valor = versao.jornadaMaximaFormatada, rotulo = stringResource(R.string.config_jornada_max))
+                    Metrica(valor = versao.intervaloInterjornadaFormatado, rotulo = stringResource(R.string.config_interjornada))
+                    Metrica(valor = "${versao.numeroVersao}", rotulo = stringResource(R.string.config_versao_2))
                 }
             }
         }
@@ -529,35 +534,5 @@ private fun Metrica(valor: String, rotulo: String) {
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-private fun EmptyStateVersoes(modifier: Modifier = Modifier) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Card(
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Text(
-                    text = "Nenhuma versão cadastrada",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Crie a primeira versão de jornada para começar a configurar horários e regras específicas deste emprego. " +
-                            "Toque em \"Nova versão\" para começar.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
     }
 }

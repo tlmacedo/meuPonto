@@ -1,0 +1,569 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de Configurações: empregos, versões, horários e jornada (C-88). -->
+<resources>
+
+    <!-- EmpregoCartoes.kt -->
+    <string name="config_editar">Editar %1$s</string>
+    <string name="config_em_uso">Em uso</string>
+    <string name="config_usar_este_emprego">Usar este emprego</string>
+    <string name="config_editar_2">Editar</string>
+    <string name="config_arquivar">Arquivar</string>
+    <string name="config_restaurar">Restaurar</string>
+    <string name="config_excluir">Excluir</string>
+    <string name="config_desde">desde %1$s</string>
+    <string name="config_logo_de">Logo de %1$s</string>
+
+    <!-- EmpregoSettingsDetailScreen.kt -->
+    <string name="config_emprego">Emprego</string>
+    <string name="config_erro_desconhecido">Erro desconhecido</string>
+    <string name="config_tentar_novamente">Tentar novamente</string>
+    <string name="config_historico_de_funcoes_salarios_e_dissidios">Histórico de funções, salários e dissídios</string>
+    <string name="config_atual">Atual: %1$s</string>
+    <string name="config_vigente">Vigente: %1$s</string>
+    <string name="config_foto">Foto</string>
+    <string name="config_nsr_localizacao_e_foto">NSR, Localização e Foto</string>
+    <string name="config_empresa">Empresa</string>
+    <string name="config_dados_da_empresa">Dados da empresa</string>
+    <string name="config_nome_apelido_logo_endereco">Nome, apelido, logo, endereço</string>
+    <string name="config_cargos_e_salarios">Cargos e salários</string>
+    <string name="config_ponto_e_jornada">Ponto e jornada</string>
+    <string name="config_versoes_de_jornada">Versões de jornada</string>
+    <string name="config_afastamentos_e_saldo">Afastamentos e saldo</string>
+    <string name="config_ausencias">Ausências</string>
+    <string name="config_ferias_e_licencas">Férias e licenças</string>
+    <string name="config_ferias">Férias</string>
+    <string name="config_ciclos_saldo_e_venda_de_dias">Ciclos, saldo e venda de dias</string>
+    <string name="config_ajustes_de_saldo">Ajustes de saldo</string>
+    <string name="config_manual_no_banco">Manual no banco</string>
+    <string name="config_cargo_atual">Cargo atual</string>
+    <string name="config_jornada_vigente">Jornada vigente</string>
+
+    <!-- EmpregoSettingsDetailViewModel.kt -->
+    <string name="config_emprego_invalido">Emprego inválido</string>
+    <string name="config_erro_ao_carregar_emprego">Erro ao carregar emprego</string>
+
+    <!-- GerenciarEmpregosScreen.kt -->
+    <string name="config_gerenciar_empregos_2">Gerenciar Empregos</string>
+    <string name="config_novo_emprego">Novo emprego</string>
+    <string name="config_empregos_ativos">Empregos ativos</string>
+    <string name="config_arquivados">Arquivados (%1$s)</string>
+    <string name="config_ocultar">Ocultar</string>
+    <string name="config_mostrar">Mostrar</string>
+    <string name="config_nenhum_emprego_cadastrado">Nenhum emprego cadastrado</string>
+    <string name="config_toque_em_novo_emprego_para_adicionar">Toque em \"Novo emprego\" para adicionar</string>
+    <string name="config_excluir_emprego">Excluir Emprego</string>
+    <string name="config_tem_certeza_que_deseja_excluir_esta_acao">Tem certeza que deseja excluir \"%1$s\"?\n\nEsta ação é irreversível e todos os registros de ponto associados serão perdidos.</string>
+
+    <!-- GerenciarEmpregosViewModel.kt -->
+    <string name="config_definido_como_ativo">%1$s definido como ativo</string>
+    <string name="config_arquivado">%1$s arquivado</string>
+    <string name="config_nao_e_possivel_arquivar_o_unico_emprego">Não é possível arquivar o único emprego</string>
+    <string name="config_restaurado">%1$s restaurado</string>
+    <string name="config_erro_inesperado">Erro inesperado</string>
+    <string name="config_excluido">%1$s excluído</string>
+
+    <!-- AjusteSaldoEmpregoScreen.kt -->
+    <string name="config_excluir_ajuste">Excluir ajuste?</string>
+    <string name="config_deseja_excluir_o_ajuste_de_esta_acao">Deseja excluir o ajuste %1$s de %2$s? Esta ação não pode ser desfeita.</string>
+    <string name="config_ajustes_de_saldo_2">Ajustes de Saldo</string>
+    <string name="config_novo_ajuste">Novo Ajuste</string>
+    <string name="config_nenhum_ajuste_registrado">Nenhum ajuste registrado</string>
+    <string name="config_use_o_botao_para_adicionar_um_ajuste">Use o botão + para adicionar um ajuste manual ao banco de horas.</string>
+    <string name="config_editar_ajuste">Editar Ajuste</string>
+    <string name="config_salvando_2">Salvando…</string>
+    <string name="config_salvar">Salvar</string>
+    <string name="config_criar_ajuste">Criar ajuste</string>
+    <string name="config_data">Data</string>
+    <string name="config_credito">+ Crédito</string>
+    <string name="config_debito">− Débito</string>
+    <string name="config_quantidade_de_horas">Quantidade de horas</string>
+    <string name="config_tipo">Tipo</string>
+    <string name="config_justificativa">Justificativa</string>
+    <string name="config_minimo_10_caracteres">Mínimo 10 caracteres</string>
+
+    <!-- AjusteSaldoEmpregoViewModel.kt -->
+    <string name="config_erro_ao_salvar">Erro ao salvar: %1$s</string>
+    <string name="config_ajuste_excluido">Ajuste excluído</string>
+    <string name="config_ajuste_nao_encontrado">Ajuste não encontrado</string>
+
+    <!-- AjusteSaldoListaItens.kt -->
+    <string name="config_resumo">Resumo</string>
+    <string name="config_saldo_liquido">saldo líquido</string>
+    <string name="config_recolher_reinicios_automaticos">Recolher reinícios automáticos</string>
+    <string name="config_expandir_reinicios_automaticos">Expandir reinícios automáticos</string>
+    <string name="config_reinicios_automaticos">Reinícios automáticos</string>
+    <string name="config_ajuste_de">ajuste de %1$s</string>
+    <string name="config_editar_ajuste_2">Editar ajuste</string>
+    <string name="config_excluir_ajuste_2">Excluir ajuste</string>
+
+    <!-- AjusteFormCard.kt -->
+    <string name="config_remover">Remover %1$s</string>
+    <string name="config_salario_vigente_antes">"Salário vigente antes: "</string>
+    <string name="config_reajuste">Reajuste</string>
+    <string name="config_valor_com_ajuste">Valor com ajuste</string>
+    <string name="config_valor_da_premiacao">Valor da premiação</string>
+
+    <!-- CargosScreen.kt -->
+    <string name="config_cargos_e_salarios_2">Cargos e Salários</string>
+    <string name="config_novo_cargo">Novo cargo</string>
+    <string name="config_excluir_cargo">Excluir cargo</string>
+    <string name="config_tem_certeza_que_deseja_excluir_o_cargo">Tem certeza que deseja excluir o cargo \"%1$s\"?\n\nTodos os ajustes salariais associados também serão removidos.</string>
+    <string name="config_cargo_atual_2">Cargo atual: %1$s</string>
+    <string name="config_atual_2">Atual</string>
+    <string name="config_salario_inicial">Salário inicial: %1$s</string>
+    <string name="config_recolher_registros_salariais">Recolher registros salariais</string>
+    <string name="config_expandir_registros_salariais">Expandir registros salariais</string>
+    <string name="config_ha_divergencia_de_cascata">Há divergência de cascata</string>
+    <string name="config_salario_atual">Salário atual:</string>
+    <string name="config_nenhum_cargo_registrado">Nenhum cargo registrado</string>
+    <string name="config_adicione_o_historico_de_cargos_e_salarios">Adicione o histórico de cargos e salários para acompanhar sua evolução profissional. Toque em \"Novo cargo\" para começar.</string>
+
+    <!-- CargosViewModel.kt -->
+    <string name="config_cargo_excluido_com_sucesso">Cargo excluído com sucesso</string>
+    <string name="config_erro_ao_excluir_cargo">Erro ao excluir cargo</string>
+
+    <!-- EditarCargoAlteracoes.kt -->
+    <string name="config_nao_definida">não definida</string>
+    <string name="config_cargo_atual_3">cargo atual</string>
+    <string name="config_sem_termino">sem término</string>
+
+    <!-- EditarCargoScreen.kt -->
+    <string name="config_novo_cargo_2">Novo Cargo</string>
+    <string name="config_editar_cargo">Editar Cargo</string>
+    <string name="config_criar_cargo">Criar cargo</string>
+
+    <!-- EditarCargoSecoes.kt -->
+    <string name="config_dados_do_cargo">Dados do cargo</string>
+    <string name="config_funcao_cargo">Função / Cargo</string>
+    <string name="config_ex_analista_pleno_gerente">Ex: Analista Pleno, Gerente...</string>
+    <string name="config_salario_inicial_2">Salário Inicial</string>
+    <string name="config_periodo">Período</string>
+    <string name="config_data_de_inicio">Data de Início</string>
+    <string name="config_sem_data_de_termino_cargo_em_exercicio">Sem data de término (cargo em exercício)</string>
+    <string name="config_data_de_termino">Data de Término</string>
+    <string name="config_reajustes_e_premiacoes">Reajustes e premiações</string>
+    <string name="config_nenhum_registro_salarial_adicione_aumentos_ajustes_dissidios">Nenhum registro salarial. Adicione aumentos, ajustes, dissídios ou premiações.</string>
+    <string name="config_adicionar_reajuste_ou_premiacao">Adicionar reajuste ou premiação</string>
+
+    <!-- EditarCargoViewModel.kt -->
+    <string name="config_salvou_mas_nao_foi_possivel_recarregar_reabra">Salvou, mas não foi possível recarregar. Reabra a tela</string>
+    <string name="config_informe_a_funcao_cargo">Informe a função/cargo</string>
+    <string name="config_informe_um_salario_valido">Informe um salário válido</string>
+    <string name="config_informe_a_data_de_inicio">Informe a data de início</string>
+    <string name="config_informe_o_valor_de_todos_os_ajustes">Informe o valor de todos os ajustes</string>
+    <string name="config_o_ajuste_nao_pode_ser_anterior_ao">O ajuste %1$s não pode ser anterior ao início do cargo</string>
+    <string name="config_cargo_criado_com_sucesso">Cargo criado com sucesso</string>
+    <string name="config_cargo_atualizado_com_sucesso">Cargo atualizado com sucesso</string>
+    <string name="config_erro_ao_salvar_cargo">Erro ao salvar cargo: %1$s</string>
+
+    <!-- TextoDivergencia.kt -->
+    <string name="config_esperado_sobre_gravado_diferenca">Esperado %1$s (%2$s%% sobre %3$s). Gravado %4$s. Diferença %5$s%6$s</string>
+
+    <!-- IniciosCicloBancoScreen.kt -->
+    <string name="config_validando_eventos_de_saldo_do_banco">Validando eventos de saldo do banco...</string>
+    <string name="config_eventos_de_saldo_do_banco">Eventos de saldo do banco</string>
+    <string name="config_ajustes_saldos_iniciais_e_reinicios_que_impactam">Ajustes, saldos iniciais e reinícios que impactam o banco de horas.</string>
+    <string name="config_total_de_eventos_registrados">Total de eventos registrados: %1$s</string>
+    <string name="config_evento_mais_recente">Evento mais recente: %1$s</string>
+    <string name="config_novo_evento">Novo evento</string>
+    <string name="config_revalidar_eventos">Revalidar eventos</string>
+    <string name="config_reinicio">Reinício</string>
+    <string name="config_ciclo_atual">Ciclo atual</string>
+    <string name="config_saldo_inicial_do_banco_de_horas">Saldo inicial do banco de horas.</string>
+    <string name="config_zeramento_manual_do_banco_de_horas">Zeramento manual do banco de horas.</string>
+    <string name="config_reinicio_automatico_do_banco_de_horas_no">Reinício automático do banco de horas no início do ciclo.</string>
+    <string name="config_evento_de_saldo_do_banco_de_horas">Evento de saldo do banco de horas.</string>
+    <string name="config_nenhum_evento_de_saldo_registrado">Nenhum evento de saldo registrado</string>
+    <string name="config_revalide_os_eventos_ou_confira_se_o">Revalide os eventos ou confira se o banco de horas está habilitado na versão atual.</string>
+
+    <!-- IniciosCicloBancoViewModel.kt -->
+    <string name="config_emprego_nao_encontrado_2">Emprego não encontrado.</string>
+    <string name="config_erro_ao_carregar_eventos_de_saldo">Erro ao carregar eventos de saldo.</string>
+    <string name="config_eventos_de_saldo_revalidados">Eventos de saldo revalidados.</string>
+    <string name="config_erro_ao_revalidar_ciclos">Erro ao revalidar ciclos.</string>
+    <string name="config_informe_uma_justificativa_para_criar_o_evento">Informe uma justificativa para criar o evento.</string>
+    <string name="config_nao_e_permitido_criar_evento_de_saldo">Não é permitido criar evento de saldo em data futura.</string>
+    <string name="config_zeramento_automatico_e_criado_pelo_sistema_use">Zeramento automático é criado pelo sistema. Use Zerar Banco Manual.</string>
+    <string name="config_informe_um_valor_diferente_de_zero_para">Informe um valor diferente de zero para este tipo de evento.</string>
+    <string name="config_ja_existe_um_saldo_inicial_edite_ou">Já existe um Saldo Inicial. Edite ou exclua o evento existente antes de criar outro.</string>
+    <string name="config_evento_de_saldo_criado">Evento de saldo criado.</string>
+    <string name="config_erro_ao_criar_evento_de_saldo">Erro ao criar evento de saldo.</string>
+
+    <!-- NovoEventoSaldoDialog.kt -->
+    <string name="config_novo_evento_de_saldo">Novo evento de saldo</string>
+    <string name="config_criar_evento">Criar evento</string>
+    <string name="config_o_evento_sera_registrado_no_banco_de">O evento será registrado no banco de horas e entrará na auditoria.</string>
+    <string name="config_data_de_inicio_2">Data de início</string>
+    <string name="config_credito_2">Crédito</string>
+    <string name="config_debito_2">Débito</string>
+    <string name="config_saldo_inicial">Saldo inicial</string>
+    <string name="config_zerar_banco_manual_e_um_marcador_de">Zerar Banco Manual é um marcador de reinício. Ele não soma nem subtrai minutos.</string>
+    <string name="config_justificativa_obrigatoria">Justificativa (obrigatória)</string>
+
+    <!-- LocalizacaoTrabalhoScreen.kt -->
+    <string name="config_local_de_trabalho">Local de Trabalho</string>
+    <string name="config_ajustar_raio_do_geofencing">Ajustar raio do geofencing</string>
+    <string name="config_usar_localizacao_atual">Usar localização atual</string>
+    <string name="config_toque_no_mapa_para_selecionar_o_local">Toque no mapa para selecionar o local</string>
+    <string name="config_raio_do_geofencing_metros">Raio do Geofencing: %1$s metros</string>
+    <string name="config_o_registro_automatico_validacao_ocorrera_dentro_deste">O registro automático/validação ocorrerá dentro deste círculo.</string>
+    <string name="config_concluido">Concluído</string>
+    <string name="config_permissao_de_localizacao">Permissão de localização</string>
+    <string name="config_conceda_permissao_para_centralizar_o_mapa_na">Conceda permissão para centralizar o mapa na sua posição atual</string>
+    <string name="config_permitir_localizacao">Permitir localização</string>
+    <string name="config_mapa_demorando_para_carregar">Mapa demorando para carregar</string>
+    <string name="config_mapa_indisponivel_neste_dispositivo">Mapa indisponível neste dispositivo</string>
+    <string name="config_verifique_a_conexao_e_tente_novamente_se">Verifique a conexão e tente novamente. Se continuar em branco, a chave do Google Maps pode estar bloqueada para este app/dispositivo.</string>
+    <string name="config_atualize_ou_habilite_o_google_play_services">Atualize ou habilite o Google Play Services para configurar o local pelo mapa.</string>
+
+    <!-- LocalizacaoTrabalhoViewModel.kt -->
+    <string name="config_local_de_trabalho_salvo">Local de trabalho salvo</string>
+
+    <!-- OpcoesRegistroAlteracoes.kt -->
+    <string name="config_0_min">0 min</string>
+    <string name="config_min">%1$s min</string>
+    <string name="config_numerico">Numérico</string>
+    <string name="config_alfanumerico">Alfanumérico</string>
+    <string name="config_de_ativas">%1$s de %2$s ativas</string>
+
+    <!-- OpcoesRegistroScreen.kt -->
+    <string name="config_opcoes_de_registro_2">Opções de Registro</string>
+
+    <!-- OpcoesRegistroSecoes.kt -->
+    <string name="config_habilitar_nsr">Habilitar NSR</string>
+    <string name="config_exibir_campo_para_informar_o_nsr_do">Exibir campo para informar o NSR do comprovante</string>
+    <string name="config_nsr_obrigatorio">NSR obrigatório</string>
+    <string name="config_impedir_registro_sem_informar_o_nsr">Impedir registro sem informar o NSR</string>
+    <string name="config_tipo_de_nsr">Tipo de NSR</string>
+    <string name="config_habilitar_localizacao">Habilitar localização</string>
+    <string name="config_vincular_coordenadas_geograficas_ao_registro">Vincular coordenadas geográficas ao registro</string>
+    <string name="config_localizacao_obrigatoria">Localização obrigatória</string>
+    <string name="config_impedir_registro_sem_coordenadas_geograficas">Impedir registro sem coordenadas geográficas</string>
+    <string name="config_captura_automatica">Captura automática</string>
+    <string name="config_obter_localizacao_sem_intervencao_do_usuario">Obter localização sem intervenção do usuário</string>
+    <string name="config_exibir_detalhes">Exibir detalhes</string>
+    <string name="config_mostrar_endereco_aproximado_no_registro">Mostrar endereço aproximado no registro</string>
+    <string name="config_raio_m_definido">Raio %1$s m · definido</string>
+    <string name="config_nao_definido">não definido</string>
+    <string name="config_local_de_trabalho_2">Local de trabalho</string>
+    <string name="config_foto_e_comprovante_2">Foto e comprovante</string>
+    <string name="config_habilitar_foto">Habilitar foto</string>
+    <string name="config_permitir_anexar_foto_ao_registro">Permitir anexar foto ao registro</string>
+    <string name="config_foto_obrigatoria">Foto obrigatória</string>
+    <string name="config_impedir_registro_sem_foto">Impedir registro sem foto</string>
+    <string name="config_validar_comprovante">Validar comprovante</string>
+    <string name="config_usar_ocr_para_validar_dados_do_comprovante">Usar OCR para validar dados do comprovante</string>
+    <string name="config_habilitar_comentarios">Habilitar comentários</string>
+    <string name="config_permitir_adicionar_notas_aos_registros">Permitir adicionar notas aos registros</string>
+    <string name="config_obrigatorio_em_hora_extra">Obrigatório em hora extra</string>
+    <string name="config_exigir_justificativa_quando_houver_hora_extra_acima">Exigir justificativa quando houver hora extra acima da tolerância</string>
+    <string name="config_tempo_permitido_de_hora_extra_sem_justificativa">Tempo permitido de hora extra sem justificativa (min)</string>
+    <string name="config_o_comentario_sera_obrigatorio_se_a_hora">O comentário será obrigatório se a hora extra do dia passar deste valor (0 a 120 min). Um débito de saldo acima de 3x esse valor, ao final do dia, gera uma pendência informativa de \"Débito de horas\", sem bloquear o registro.</string>
+    <string name="config_opcoes_de_exibicao_2">Opções de exibição</string>
+    <string name="config_duracao_do_turno">Duração do turno</string>
+    <string name="config_exibir_tempo_decorrido_no_turno_atual">Exibir tempo decorrido no turno atual</string>
+    <string name="config_duracao_do_intervalo">Duração do intervalo</string>
+    <string name="config_exibir_tempo_decorrido_no_intervalo_atual">Exibir tempo decorrido no intervalo atual</string>
+
+    <!-- OpcoesRegistroViewModel.kt -->
+    <string name="config_nao_foi_possivel_carregar_as_opcoes">Não foi possível carregar as opções: %1$s</string>
+    <string name="config_nao_foi_possivel_acompanhar_a_configuracao">Não foi possível acompanhar a configuração: %1$s</string>
+    <string name="config_opcoes_de_registro_salvas">Opções de registro salvas</string>
+
+    <!-- EditarEmpregoAlteracoes.kt -->
+    <string name="config_em_andamento">em andamento</string>
+    <string name="config_sem_logotipo">sem logotipo</string>
+    <string name="config_outro_logotipo">outro logotipo</string>
+
+    <!-- EditarEmpregoBarra.kt -->
+    <string name="config_criar_emprego">Criar emprego</string>
+
+    <!-- EditarEmpregoScreen.kt -->
+    <string name="config_informacoes_basicas">Informações básicas</string>
+    <string name="config_trocar_logo">Trocar logo</string>
+    <string name="config_logotipo_da_empresa">Logotipo da Empresa</string>
+    <string name="config_toque_para_selecionar_uma_imagem_da_galeria">Toque para selecionar uma imagem da galeria.</string>
+    <string name="config_antes">antes %1$s</string>
+    <string name="config_remover_logo">Remover logo</string>
+    <string name="config_nome_da_empresa">Nome da Empresa</string>
+    <string name="config_ex_empresa_abc">Ex: Empresa ABC</string>
+    <string name="config_apelido_2">Apelido</string>
+    <string name="config_ex_meu_trabalho_principal">Ex: Meu Trabalho Principal</string>
+    <string name="config_endereco">Endereço</string>
+    <string name="config_ex_av_paulista_1000_sao_paulo_sp">Ex: Av. Paulista, 1000 - São Paulo/SP</string>
+    <string name="config_cargo_inicial">Cargo inicial</string>
+    <string name="config_funcao_cargo_2">Função/Cargo</string>
+    <string name="config_ex_desenvolvedor_android">Ex: Desenvolvedor Android</string>
+    <string name="config_o_historico_completo_de_cargos_e_ajustes">O histórico completo de cargos e ajustes salariais poderá ser gerenciado após a criação.</string>
+
+    <!-- EditarEmpregoViewModel.kt -->
+    <string name="config_nome_e_obrigatorio">Nome é obrigatório</string>
+    <string name="config_nome_muito_curto">Nome muito curto</string>
+    <string name="config_dados_da_empresa_atualizados">Dados da empresa atualizados</string>
+    <string name="config_emprego_criado_com_sucesso">Emprego criado com sucesso</string>
+
+    <!-- HorariosDialogs.kt -->
+    <string name="config_h_min">%1$sh %2$smin</string>
+    <string name="config_jornada_do_dia">Jornada do dia</string>
+    <string name="config_turno">Turno %1$s</string>
+    <string name="config_remover_2">Remover</string>
+    <string name="config_adicionar_turno">Adicionar turno</string>
+    <string name="config_entrada">Entrada</string>
+    <string name="config_entrada_turno">Entrada — Turno %1$s</string>
+    <string name="config_saida">Saída</string>
+    <string name="config_saida_turno">Saída — Turno %1$s</string>
+    <string name="config_copiar">Copiar %1$s</string>
+    <string name="config_selecione_os_dias_para_copiar_as_configuracoes">Selecione os dias para copiar as configurações:</string>
+    <string name="config_dias_uteis">Dias úteis</string>
+    <string name="config_todos">Todos</string>
+    <string name="config_limpar">Limpar</string>
+    <string name="config_copiando">Copiando…</string>
+    <string name="config_copiar_2">Copiar (%1$s)</string>
+
+    <!-- HorariosScreen.kt -->
+    <string name="config_horarios">Horários</string>
+    <string name="config_carga_horaria_semanal">Carga Horária Semanal</string>
+    <string name="config_dias_de_trabalho">Dias de Trabalho</string>
+    <string name="config_dias">%1$s dias</string>
+    <string name="config_copiar_para_outros_dias">Copiar para outros dias</string>
+    <string name="config_carga">Carga: %1$s</string>
+    <string name="config_intervalo_min">Intervalo mín: %1$s</string>
+    <string name="config_folga">Folga</string>
+
+    <!-- HorariosViewModel.kt -->
+    <string name="config_versao_de_jornada_invalida">Versão de jornada inválida</string>
+    <string name="config_versao_nao_encontrada">Versão não encontrada</string>
+    <string name="config_erro_ao_carregar_dados">Erro ao carregar dados</string>
+    <string name="config_erro_ao_carregar_horarios">Erro ao carregar horários</string>
+    <string name="config_erro_ao_criar_horarios">Erro ao criar horários: %1$s</string>
+    <string name="config_erro">Erro: %1$s</string>
+    <string name="config_atualizado">%1$s atualizado</string>
+    <string name="config_erro_ao_copiar">Erro ao copiar: %1$s</string>
+
+    <!-- JornadaScreen.kt -->
+    <string name="config_configuracoes_de_jornada">Configurações de Jornada</string>
+    <string name="config_defina_os_valores_padrao_que_serao_sugeridos">Defina os valores padrão que serão sugeridos ao criar novos empregos ou versões de jornada.</string>
+    <string name="config_de_0_a_24h">De 0 a 24h</string>
+    <string name="config_de_0_a_240min_4h">De 0 a 240min (4h)</string>
+    <string name="config_de_0_a_60min">De 0 a 60min</string>
+    <string name="config_dica">Dica</string>
+    <string name="config_estas_configuracoes_sao_salvas_automaticamente_neste_aparelho">Estas configurações são salvas automaticamente neste aparelho.</string>
+    <string name="config_valor_acima_do_maximo">Valor acima do máximo. %1$s.</string>
+
+    <!-- JornadaViewModel.kt -->
+    <string name="config_carga_horaria_atualizada">Carga horária atualizada</string>
+    <string name="config_intervalo_minimo_atualizado">Intervalo mínimo atualizado</string>
+    <string name="config_tolerancia_geral_atualizada">Tolerância geral atualizada</string>
+
+    <!-- EditarVersaoAlteracoes.kt -->
+    <string name="config_unico_por_dia">Único por dia</string>
+    <string name="config_por_categoria">Por categoria</string>
+
+    <!-- EditarVersaoCamposSimulacao.kt -->
+    <string name="config_simulacao_de_pagamento">Simulação de pagamento</string>
+    <string name="config_usado_apenas_na_simulacao_de_pagamento_estimativa">Usado apenas na simulação de pagamento (estimativa).</string>
+    <string name="config_divisor_da_hora_mensal">Divisor da hora mensal</string>
+    <string name="config_de_a">De %1$s a %2$s</string>
+    <string name="config_adicional_de_hora_extra" formatted="false">Adicional de hora extra (%)</string>
+    <string name="config_adicional_noturno" formatted="false">Adicional noturno (%)</string>
+
+    <!-- EditarVersaoScreen.kt -->
+    <string name="config_nova_versao">Nova Versão</string>
+    <string name="config_editar_versao">Editar Versão</string>
+    <string name="config_criar_versao">Criar versão</string>
+    <string name="config_vigencia_e_identificacao">Vigência e Identificação</string>
+    <string name="config_descricao_da_versao">Descrição da versão</string>
+    <string name="config_ex_jornada_2024">Ex: Jornada 2024</string>
+    <string name="config_data_inicio">Data início</string>
+    <string name="config_data_fim">Data fim</string>
+    <string name="config_validacao_e_regras">Validação e Regras</string>
+    <string name="config_rigorosa">Rigorosa</string>
+    <string name="config_flexivel">Flexível</string>
+    <string name="config_exigir_justificativa_em_inconsistencias">Exigir justificativa em inconsistências</string>
+    <string name="config_carga_int">Carga: %1$s | Int: %2$s</string>
+
+    <!-- EditarVersaoSecaoExtras.kt -->
+    <string name="config_horas_extras_e_noturno">Horas extras e noturno</string>
+    <string name="config_limite_de_horas_extras">Limite de horas extras</string>
+    <string name="config_a_regra_por_categoria_e_uma_hipotese">A regra por categoria é uma hipótese. Ative só se o extrato da empresa confirmar.</string>
+    <string name="config_noturno">Noturno</string>
+    <string name="config_inicio_do_periodo_noturno">Início do período noturno</string>
+    <string name="config_fim_do_periodo_noturno">Fim do período noturno</string>
+    <string name="config_duracao_da_hora_noturna">Duração da hora noturna</string>
+    <string name="config_min_s">%1$s min %2$s s</string>
+    <string name="config_limite_unico">Limite único</string>
+    <string name="config_noturno_as">%1$s | Noturno %2$s às %3$s</string>
+
+    <!-- EditarVersaoSecaoJornada.kt -->
+    <string name="config_jornada_e_carga_horaria">Jornada e Carga Horária</string>
+    <string name="config_jornada">Jornada</string>
+    <string name="config_carga_horaria_diaria_2">Carga horária diária</string>
+    <string name="config_tempo_de_trabalho_no_dia">Tempo de trabalho no dia</string>
+    <string name="config_acrescimo_diario_dias_ponte">Acréscimo diário (dias ponte)</string>
+    <string name="config_intervalos">Intervalos</string>
+    <string name="config_intervalo_minimo_de_almoco">Intervalo mínimo de almoço</string>
+    <string name="config_intervalo_minimo_de_descanso">Intervalo mínimo de descanso</string>
+    <string name="config_tolerancia_no_retorno_do_almoco">Tolerância no retorno do almoço</string>
+    <string name="config_tolerancia_so_no_primeiro_intervalo">Tolerância só no primeiro intervalo</string>
+    <string name="config_aplicada_no_primeiro_intervalo_que_for_aplicavel">Aplicada no primeiro intervalo que for aplicável</string>
+    <string name="config_limites">Limites</string>
+    <string name="config_jornada_maxima_diaria">Jornada máxima diária</string>
+    <string name="config_excedente_pago_no_contracheque">Excedente pago no contracheque</string>
+    <string name="config_nao_entra_no_banco_de_horas">Não entra no banco de horas</string>
+    <string name="config_interjornada_minima">Interjornada mínima</string>
+    <string name="config_tempo_da_saida_ate_a_proxima_entrada">Tempo da saída até a próxima entrada</string>
+    <string name="config_turno_maximo_entrada_e_saida">Turno máximo (entrada e saída)</string>
+    <string name="config_escala_e_horarios_padrao">Escala e Horários Padrão</string>
+    <string name="config_configure_os_horarios_para_cada_dia_da">Configure os horários para cada dia da semana</string>
+
+    <!-- EditarVersaoSecoesSaldo.kt -->
+    <string name="config_fechamento_e_saldo">Fechamento e Saldo</string>
+    <string name="config_rh_dia">RH: Dia %1$s | %2$s</string>
+    <string name="config_dia_de_inicio_do_mes_rh">Dia de início do mês RH</string>
+    <string name="config_primeiro_dia_da_semana">Primeiro dia da semana</string>
+    <string name="config_zerar_saldo_no_fechamento_rh">Zerar saldo no fechamento RH</string>
+    <string name="config_ocultar_saldo_total_na_home">Ocultar saldo total na home</string>
+    <string name="config_banco_de_horas">Banco de Horas</string>
+    <string name="config_habilitar_banco_de_horas">Habilitar Banco de Horas</string>
+    <string name="config_ciclo_do_banco">Ciclo do banco</string>
+    <string name="config_data_inicio_ciclo_atual">Data Início Ciclo Atual</string>
+    <string name="config_sugestao_de_ajuste_automatico">Sugestão de ajuste automático</string>
+    <string name="config_saldo_inicial_opcional">Saldo inicial (opcional)</string>
+    <string name="config_informe_o_saldo_que_voce_ja_possuia">Informe o saldo que você já possuía antes de começar a usar o app. Isso garante que o banco de horas reflita seu histórico real.</string>
+    <string name="config_horas_e_minutos">Horas e minutos</string>
+
+    <!-- EditarVersaoViewModel.kt -->
+    <string name="config_versao_nao_pertence_a_este_emprego">Versão não pertence a este emprego</string>
+    <string name="config_erro_ao_carregar_versao">Erro ao carregar versão</string>
+    <string name="config_corrija_os_campos_destacados_antes_de_salvar">Corrija os campos destacados antes de salvar</string>
+    <string name="config_versao_salva_com_sucesso">Versão salva com sucesso</string>
+    <string name="config_erro_ao_salvar_2">Erro ao salvar</string>
+
+    <!-- VersoesJornadaScreen.kt -->
+    <string name="config_versoes_de_jornada_2">Versões de Jornada</string>
+    <string name="config_nova_versao_2">Nova versão</string>
+    <string name="config_versao_vigente">Versão vigente</string>
+    <string name="config_excluir_versao">Excluir versão</string>
+    <string name="config_tem_certeza_que_deseja_excluir_a_versao">Tem certeza que deseja excluir a versão \"%1$s\"? Esta ação não pode ser desfeita.</string>
+    <string name="config_nova_versao_de_jornada">Nova versão de jornada</string>
+    <string name="config_a_nova_versao_passara_a_valer_a">A nova versão passará a valer a partir da data de início selecionada. A versão anterior será encerrada automaticamente um dia antes.</string>
+    <string name="config_descricao">Descrição</string>
+    <string name="config_ex_horario_de_verao_promocao">Ex: Horário de Verão, Promoção...</string>
+    <string name="config_copiar_horarios_da_versao_atual">Copiar horários da versão atual</string>
+    <string name="config_limpar_selecao">Limpar seleção</string>
+    <string name="config_comparar">Comparar</string>
+    <string name="config_alternar_selecao_de">Alternar seleção de %1$s</string>
+    <string name="config_selecionar_para_comparar">Selecionar %1$s para comparar</string>
+    <string name="config_vigente_2">Vigente</string>
+    <string name="config_definir_como_vigente">Definir como vigente</string>
+    <string name="config_jornada_max">Jornada máx.</string>
+    <string name="config_interjornada">Interjornada</string>
+    <string name="config_versao_2">Versão</string>
+    <string name="config_nenhuma_versao_cadastrada">Nenhuma versão cadastrada</string>
+    <string name="config_crie_a_primeira_versao_de_jornada_para">Crie a primeira versão de jornada para começar a configurar horários e regras específicas deste emprego. Toque em \"Nova versão\" para começar.</string>
+
+    <!-- VersoesJornadaViewModel.kt -->
+    <string name="config_erro_ao_carregar_versoes">Erro ao carregar versões</string>
+    <string name="config_nova_versao_criada">Nova versão criada</string>
+    <string name="config_nao_e_possivel_excluir_a_unica_versao">Não é possível excluir a única versão</string>
+    <string name="config_nao_e_possivel_excluir_a_versao_vigente">Não é possível excluir a versão vigente</string>
+    <string name="config_versao_excluida">Versão excluída</string>
+    <string name="config_erro_ao_excluir">Erro ao excluir: %1$s</string>
+    <string name="config_versao_definida_como_vigente">Versão definida como vigente</string>
+
+    <!-- CompararVersoesComponentes.kt -->
+    <string name="config_dados_basicos">Dados Básicos</string>
+    <string name="config_titulo">Título</string>
+    <string name="config_sim">Sim</string>
+    <string name="config_nao">Não</string>
+    <string name="config_regras_de_jornada">Regras de Jornada</string>
+    <string name="config_jornada_maxima">Jornada Máxima</string>
+    <string name="config_carga_horaria">Carga Horária</string>
+    <string name="config_para">para</string>
+    <string name="config_expandida">expandida</string>
+    <string name="config_recolhida">recolhida</string>
+    <string name="config_alterado">alterado</string>
+
+    <!-- CompararVersoesScreen.kt -->
+    <string name="config_comparar_versoes">Comparar Versões</string>
+    <string name="config_nao_foi_possivel_carregar_as_versoes">Não foi possível carregar as versões</string>
+
+    <!-- CompararVersoesViewModel.kt -->
+    <string name="config_identificadores_de_versao_invalidos">Identificadores de versão inválidos</string>
+    <string name="config_uma_ou_ambas_as_versoes_nao_foram">Uma ou ambas as versões não foram encontradas</string>
+
+    <!-- Plurais e textos montados fora da composição -->
+    <string name="config_vazio">vazio</string>
+    <string name="config_ligado_minusculo">ligado</string>
+    <string name="config_desligado_minusculo">desligado</string>
+    <string name="config_indefinida">indefinida</string>
+    <plurals name="config_cargos_registrados">
+        <item quantity="one">%1$d cargo registrado</item>
+        <item quantity="other">%1$d cargos registrados</item>
+    </plurals>
+    <plurals name="config_versoes">
+        <item quantity="one">%1$d versão</item>
+        <item quantity="other">%1$d versões</item>
+    </plurals>
+    <plurals name="config_versoes_cadastradas">
+        <item quantity="one">%1$d versão cadastrada</item>
+        <item quantity="other">%1$d versões cadastradas</item>
+    </plurals>
+    <plurals name="config_selecionadas">
+        <item quantity="one">%1$d selecionada</item>
+        <item quantity="other">%1$d selecionadas</item>
+    </plurals>
+    <plurals name="config_registros_salariais">
+        <item quantity="one">%1$d registro salarial</item>
+        <item quantity="other">%1$d registros salariais</item>
+    </plurals>
+    <plurals name="config_ajustes_com_divergencia">
+        <item quantity="one">%1$d ajuste com divergência</item>
+        <item quantity="other">%1$d ajustes com divergência</item>
+    </plurals>
+    <plurals name="config_reinicios_gerados">
+        <item quantity="one">%1$d reinício gerado no fechamento de ciclo</item>
+        <item quantity="other">%1$d reinícios gerados no fechamento de ciclo</item>
+    </plurals>
+    <plurals name="config_dias">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <string name="config_configuracoes_copiadas_para">Configurações copiadas para %1$s</string>
+    <plurals name="config_anos">
+        <item quantity="one">%1$d Ano</item>
+        <item quantity="other">%1$d Anos</item>
+    </plurals>
+    <plurals name="config_meses">
+        <item quantity="one">%1$d Mês</item>
+        <item quantity="other">%1$d Meses</item>
+    </plurals>
+    <plurals name="config_semanas">
+        <item quantity="one">%1$d Semana</item>
+        <item quantity="other">%1$d Semanas</item>
+    </plurals>
+    <plurals name="config_quantidade_dias">
+        <item quantity="one">%1$d Dia</item>
+        <item quantity="other">%1$d Dias</item>
+    </plurals>
+    <string name="config_nao_definido_2">Não definido</string>
+    <string name="config_indefinido">Indefinido</string>
+    <string name="config_sem_diferencas">Sem diferenças</string>
+    <plurals name="config_diferencas">
+        <item quantity="one">%1$d diferença</item>
+        <item quantity="other">%1$d diferenças</item>
+    </plurals>
+    <string name="config_entre_as_versoes">%1$s entre as versões</string>
+    <string name="config_saldo_inicial_completo">Saldo inicial: %1$s%2$sh %3$smin</string>
+    <string name="config_use_um_dia_de_1_a">Use um dia de 1 a 28</string>
+    <string name="config_data_fim_anterior_a_inicio">A data fim não pode ser anterior à data início.</string>
+    <string name="config_informe_horario_valido">Informe um horário entre 00:00 e 23:59.</string>
+    <string name="config_fim_diferente_do_inicio">O fim deve ser diferente do início.</string>
+    <string name="config_duracao_hora_noturna_invalida">A duração deve ficar entre 1 s e 60 min.</string>
+    <string name="config_informe_divisor">Informe um divisor entre %1$d e %2$d.</string>
+    <string name="config_informe_percentual">Informe um percentual entre %1$d e %2$d.</string>
+    <string name="config_novo_emprego_2">Novo Emprego</string>
+    <string name="config_novo">novo</string>
+    <string name="config_atual_minusculo">atual</string>
+    <string name="config_pontual">" (pontual)"</string>
+</resources>

@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
@@ -32,6 +36,8 @@ import java.time.LocalDate
 /**
  * Testes dos campos de horas extras e noturno na edição de versão (CHM-20261130-3F748AF8).
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditarVersaoViewModelExtrasTest {
 
@@ -70,6 +76,7 @@ class EditarVersaoViewModelExtrasTest {
     )
 
     private fun criarViewModel(versaoId: Long): EditarVersaoViewModel = EditarVersaoViewModel(
+        context = RuntimeEnvironment.getApplication(),
         savedStateHandle = SavedStateHandle(
             mapOf(
                 MeuPontoDestinations.ARG_EMPREGO_ID to 1L,
@@ -100,7 +107,7 @@ class EditarVersaoViewModelExtrasTest {
         assertEquals(ModoLimiteExcedente.GLOBAL, s.modoLimiteExcedente)
         assertEquals("22:00", formatarHorarioDoDia(s.noturnoInicioMin))
         assertEquals("05:00", formatarHorarioDoDia(s.noturnoFimMin))
-        assertEquals("52 min 30 s", formatarDuracaoHoraNoturna(s.horaNoturnaSegundos))
+        assertEquals("52 min 30 s", formatarDuracaoHoraNoturna(RuntimeEnvironment.getApplication().resources, s.horaNoturnaSegundos))
         assertEquals(0, s.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO))
         assertTrue(s.extrasValidos)
     }

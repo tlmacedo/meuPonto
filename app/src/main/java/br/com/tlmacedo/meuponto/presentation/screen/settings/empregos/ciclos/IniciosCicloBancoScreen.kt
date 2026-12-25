@@ -52,6 +52,8 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun IniciosCicloBancoScreen(
@@ -104,7 +106,7 @@ private fun IniciosCicloBancoContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Eventos de saldo", logo = br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra().logo,
+                title = stringResource(R.string.config_eventos_de_saldo), logo = br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra().logo,
                 subtitle = uiState.emprego?.apelido?.uppercase(),
                 showBackButton = true,
                 onBackClick = onNavigateBack
@@ -123,7 +125,7 @@ private fun IniciosCicloBancoContent(
                 CircularProgressIndicator()
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Validando eventos de saldo do banco...",
+                    text = stringResource(R.string.config_validando_eventos_de_saldo_do_banco),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -199,12 +201,12 @@ private fun ResumoIniciosCicloCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Eventos de saldo do banco",
+                        text = stringResource(R.string.config_eventos_de_saldo_do_banco),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Ajustes, saldos iniciais e reinícios que impactam o banco de horas.",
+                        text = stringResource(R.string.config_ajustes_saldos_iniciais_e_reinicios_que_impactam),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -214,14 +216,17 @@ private fun ResumoIniciosCicloCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f))
 
             Text(
-                text = "Total de eventos registrados: $total",
+                text = stringResource(R.string.config_total_de_eventos_registrados, total),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
 
             cicloAtual?.let {
                 Text(
-                    text = "Evento mais recente: ${it.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))}",
+                    text = stringResource(
+                        R.string.config_evento_mais_recente,
+                        it.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = acentoSecundario(),
                     fontWeight = FontWeight.Bold
@@ -237,7 +242,7 @@ private fun ResumoIniciosCicloCard(
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                Text("Novo evento")
+                Text(stringResource(R.string.config_novo_evento))
             }
 
             FilledTonalButton(
@@ -249,7 +254,7 @@ private fun ResumoIniciosCicloCard(
                     contentDescription = null
                 )
                 Spacer(modifier = Modifier.padding(horizontal = 4.dp))
-                Text("Revalidar eventos")
+                Text(stringResource(R.string.config_revalidar_eventos))
             }
         }
     }
@@ -263,7 +268,7 @@ private fun InicioCicloItem(
 ) {
     val isMarcadorZeramento = ciclo.tipo.name.startsWith("ZERAR_BANCO")
     val valorTexto = if (isMarcadorZeramento) {
-        "Reinício"
+        stringResource(R.string.config_reinicio)
     } else {
         ciclo.minutosFormatadosExtenso
     }
@@ -318,7 +323,7 @@ private fun InicioCicloItem(
                     if (isAtual) {
                         AssistChip(
                             onClick = {},
-                            label = { Text("Ciclo atual") }
+                            label = { Text(stringResource(R.string.config_ciclo_atual)) }
                         )
                     }
 
@@ -339,16 +344,16 @@ private fun InicioCicloItem(
                     text = ciclo.justificativa.ifBlank {
                         when {
                             ciclo.tipo.name == "SALDO_INICIAL" ->
-                                "Saldo inicial do banco de horas."
+                                stringResource(R.string.config_saldo_inicial_do_banco_de_horas)
 
                             ciclo.tipo.name == "ZERAR_BANCO_MANUAL" ->
-                                "Zeramento manual do banco de horas."
+                                stringResource(R.string.config_zeramento_manual_do_banco_de_horas)
 
                             ciclo.tipo.name.startsWith("ZERAR_BANCO") ->
-                                "Reinício automático do banco de horas no início do ciclo."
+                                stringResource(R.string.config_reinicio_automatico_do_banco_de_horas_no)
 
                             else ->
-                                "Evento de saldo do banco de horas."
+                                stringResource(R.string.config_evento_de_saldo_do_banco_de_horas)
                         }
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -382,13 +387,13 @@ private fun EstadoVazioCiclosCard() {
             )
 
             Text(
-                text = "Nenhum evento de saldo registrado",
+                text = stringResource(R.string.config_nenhum_evento_de_saldo_registrado),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
 
             Text(
-                text = "Revalide os eventos ou confira se o banco de horas está habilitado na versão atual.",
+                text = stringResource(R.string.config_revalide_os_eventos_ou_confira_se_o),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

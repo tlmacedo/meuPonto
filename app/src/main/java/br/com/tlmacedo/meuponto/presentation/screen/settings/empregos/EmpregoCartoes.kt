@@ -44,6 +44,8 @@ import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Formato da data de início exibida na linha secundária do cartão. */
 private val FormatoDataCartao: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -65,14 +67,15 @@ internal fun EmpregoCartao(
     modifier: Modifier = Modifier
 ) {
     var menuAberto by rememberSaveable { mutableStateOf(false) }
+    val rotuloEmUso = stringResource(R.string.config_em_uso)
     CartaoNeutro(modifier = modifier, atenuado = false) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
                 // O toque (Role.Button) cobre logo e textos; o ⋮ fica fora, com seu próprio alvo de 48dp.
-                .clickable(role = Role.Button, onClickLabel = "Editar ${emprego.nome}", onClick = onEditar)
-                .semantics { if (emUso) stateDescription = "Em uso" }
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.config_editar, emprego.nome), onClick = onEditar)
+                .semantics { if (emUso) stateDescription = rotuloEmUso }
                 .padding(start = 12.dp, top = 14.dp, bottom = 14.dp)
         ) {
             LogoEmprego(emprego, atenuado = false)
@@ -86,11 +89,11 @@ internal fun EmpregoCartao(
         }
         BotaoMaisAcoes(nome = emprego.nome, aberto = menuAberto, onAbrir = { menuAberto = true }, onFechar = { menuAberto = false }) {
             if (!emUso) {
-                ItemMenuAcao("Usar este emprego", IconesApp.UsarItem) { menuAberto = false; onUsar() }
+                ItemMenuAcao(stringResource(R.string.config_usar_este_emprego), IconesApp.UsarItem) { menuAberto = false; onUsar() }
             }
-            ItemMenuAcao("Editar", IconesApp.Editar) { menuAberto = false; onEditar() }
+            ItemMenuAcao(stringResource(R.string.config_editar_2), IconesApp.Editar) { menuAberto = false; onEditar() }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ItemMenuAcao("Arquivar", IconesApp.Arquivar) { menuAberto = false; onArquivar() }
+            ItemMenuAcao(stringResource(R.string.config_arquivar), IconesApp.Arquivar) { menuAberto = false; onArquivar() }
         }
     }
 }
@@ -120,9 +123,9 @@ internal fun EmpregoArquivadoCartao(
             }
         }
         BotaoMaisAcoes(nome = emprego.nome, aberto = menuAberto, onAbrir = { menuAberto = true }, onFechar = { menuAberto = false }) {
-            ItemMenuAcao("Restaurar", IconesApp.Restaurar) { menuAberto = false; onRestaurar() }
+            ItemMenuAcao(stringResource(R.string.config_restaurar), IconesApp.Restaurar) { menuAberto = false; onRestaurar() }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { menuAberto = false; onExcluir() }
+            ItemMenuAcao(stringResource(R.string.config_excluir), IconesApp.Lixeira, erro = true) { menuAberto = false; onExcluir() }
         }
     }
 }
@@ -140,7 +143,7 @@ private fun NomeEEmpregoDesde(emprego: Emprego, atenuado: Boolean) {
     )
     emprego.dataInicioTrabalho?.let { inicio ->
         Text(
-            text = "desde ${inicio.format(FormatoDataCartao)}",
+            text = stringResource(R.string.config_desde, inicio.format(FormatoDataCartao)),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -161,7 +164,7 @@ internal fun LogoEmprego(emprego: Emprego, atenuado: Boolean) {
         if (emprego.logo != null) {
             LocalImage(
                 imagePath = emprego.logo,
-                contentDescription = "Logo de ${emprego.nome}",
+                contentDescription = stringResource(R.string.config_logo_de, emprego.nome),
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -183,4 +186,4 @@ internal fun iniciais(nome: String): String =
 
 /** Etiqueta "Em uso" (ver [EtiquetaAcento]). */
 @Composable
-internal fun EtiquetaEmUso() = EtiquetaAcento("Em uso")
+internal fun EtiquetaEmUso() = EtiquetaAcento(stringResource(R.string.config_em_uso))

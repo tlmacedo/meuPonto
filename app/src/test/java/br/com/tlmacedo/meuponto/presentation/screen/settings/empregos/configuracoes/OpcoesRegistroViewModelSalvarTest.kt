@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
@@ -27,6 +31,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /** Padrão de salvar (C-92) nas Opções de registro: contagem, valor anterior, descartar, salvar e mudanças externas. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 @OptIn(ExperimentalCoroutinesApi::class)
 class OpcoesRegistroViewModelSalvarTest {
 
@@ -45,6 +51,7 @@ class OpcoesRegistroViewModelSalvarTest {
         coEvery { configuracaoRepository.observarPorEmpregoId(5L) } returns banco
         coEvery { configuracaoRepository.atualizar(any()) } answers { banco.value = firstArg() }
         return OpcoesRegistroViewModel(
+            RuntimeEnvironment.getApplication(),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository,
             empregoRepository,
@@ -63,7 +70,7 @@ class OpcoesRegistroViewModelSalvarTest {
 
         assertFalse(s.isLoading)
         assertEquals(0, s.totalAlteracoes)
-        assertNull(s.valorAnterior(CampoOpcao.NSR_HABILITAR))
+        assertNull(s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoOpcao.NSR_HABILITAR))
     }
 
     @Test
@@ -78,9 +85,9 @@ class OpcoesRegistroViewModelSalvarTest {
         assertEquals(3, s.totalAlteracoes)
         assertEquals(1, s.alteracoesDa(SecaoOpcoes.NSR))
         assertEquals(1, s.alteracoesDa(SecaoOpcoes.FOTO))
-        assertEquals("Numérico", s.valorAnterior(CampoOpcao.NSR_TIPO))
-        assertEquals("desligado", s.valorAnterior(CampoOpcao.FOTO_HABILITAR))
-        assertEquals("ligado", s.valorAnterior(CampoOpcao.EXIB_TURNO))
+        assertEquals("Numérico", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoOpcao.NSR_TIPO))
+        assertEquals("desligado", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoOpcao.FOTO_HABILITAR))
+        assertEquals("ligado", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoOpcao.EXIB_TURNO))
 
         vm.onAction(OpcoesRegistroAction.AlterarFotoHabilitada(false))
         assertEquals(2, vm.uiState.value.totalAlteracoes)
@@ -103,7 +110,7 @@ class OpcoesRegistroViewModelSalvarTest {
 
         vm.onAction(OpcoesRegistroAction.AlterarLimiteHoraExtraSemComentario(999))
         assertEquals(120, vm.uiState.value.valores.limiteHoraExtraSemComentario)
-        assertEquals("15 min", vm.uiState.value.valorAnterior(CampoOpcao.COM_TOLERANCIA))
+        assertEquals("15 min", vm.uiState.value.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoOpcao.COM_TOLERANCIA))
 
         vm.onAction(OpcoesRegistroAction.AlterarLimiteHoraExtraSemComentario(-5))
         assertEquals(0, vm.uiState.value.valores.limiteHoraExtraSemComentario)
@@ -204,6 +211,7 @@ class OpcoesRegistroViewModelSalvarTest {
         coEvery { configuracaoRepository.observarPorEmpregoId(5L) } returns MutableStateFlow(null)
         coEvery { configuracaoRepository.inserir(any()) } returns 1L
         val vm = OpcoesRegistroViewModel(
+            RuntimeEnvironment.getApplication(),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository, empregoRepository,
         )
@@ -224,6 +232,7 @@ class OpcoesRegistroViewModelSalvarTest {
         }
         coEvery { configuracaoRepository.observarPorEmpregoId(5L) } returns banco
         val vm = OpcoesRegistroViewModel(
+            RuntimeEnvironment.getApplication(),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository,
             empregoRepository,
@@ -247,6 +256,7 @@ class OpcoesRegistroViewModelSalvarTest {
             throw IllegalStateException("flow falhou")
         }
         val vm = OpcoesRegistroViewModel(
+            RuntimeEnvironment.getApplication(),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository,
             empregoRepository,

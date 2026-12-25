@@ -16,8 +16,8 @@ screen/onboarding/OnboardingScreen.kt:2947
 screen/onboarding/OnboardingViewModel.kt:929
 screen/settings/backup/BackupViewModel.kt:1278
 screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:506
-screen/settings/empregos/cargos/CargosScreen.kt:657
-screen/settings/versoes/EditarVersaoViewModel.kt:623
-screen/settings/versoes/VersoesJornadaScreen.kt:563
+screen/settings/empregos/cargos/CargosScreen.kt:624
+screen/settings/versoes/EditarVersaoViewModel.kt:598
+screen/settings/versoes/VersoesJornadaScreen.kt:538
 widget/MeuPontoWidget.kt:2301
 widget/WidgetConfigActivity.kt:644

@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,8 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracaoSegun
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoHora
 import java.time.LocalTime
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Seção "Horas extras e noturno" da edição de versão de jornada
@@ -31,54 +35,56 @@ internal fun SecaoHorasExtrasNoturno(
     // oculta em release até a fatia 3 ligar o cálculo (CHM-20261130-3F748AF8)
     if (!BuildConfig.DEBUG) return
     SecaoFormulario(
-        titulo = "Horas extras e noturno",
+        titulo = stringResource(R.string.config_horas_extras_e_noturno),
         icone = IconesApp.Noturno,
-        subtitulo = resumoHorasExtrasNoturno(uiState),
+        subtitulo = resumoHorasExtrasNoturno(LocalContext.current.resources, uiState),
         expandida = uiState.secaoExpandida == SecaoVersao.HORAS_EXTRAS_NOTURNO,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)) },
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)
     ) {
-        LegendaDeGrupo("Limite de horas extras")
+        LegendaDeGrupo(stringResource(R.string.config_limite_de_horas_extras))
         Spacer(modifier = Modifier.height(8.dp))
+        val rotuloGlobal = stringResource(R.string.config_unico_por_dia)
+        val rotuloPorCategoria = stringResource(R.string.config_por_categoria)
         SeletorNeutro(
             opcoes = listOf(ModoLimiteExcedente.GLOBAL, ModoLimiteExcedente.POR_CATEGORIA),
             selecionada = uiState.modoLimiteExcedente,
             rotuloDaOpcao = {
-                if (it == ModoLimiteExcedente.GLOBAL) "Único por dia" else "Por categoria"
+                if (it == ModoLimiteExcedente.GLOBAL) rotuloGlobal else rotuloPorCategoria
             },
             onSelecionar = { onAction(EditarVersaoAction.AlterarModoLimiteExcedente(it)) },
             valorAnterior = uiState.anterior(CampoVersao.MODO_LIMITE)
         )
         Text(
-            text = "A regra por categoria é uma hipótese. Ative só se o extrato da empresa confirmar.",
+            text = stringResource(R.string.config_a_regra_por_categoria_e_uma_hipotese),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
         )
 
-        GrupoDeCampos("Noturno") {
+        GrupoDeCampos(stringResource(R.string.config_noturno)) {
             CampoHora(
                 hora = horaDoDia(uiState.noturnoInicioMin),
                 onHoraChange = { onAction(EditarVersaoAction.AlterarNoturnoInicio(minutosDoDia(it))) },
-                rotulo = "Início do período noturno",
+                rotulo = stringResource(R.string.config_inicio_do_periodo_noturno),
                 valorAnterior = uiState.anterior(CampoVersao.NOTURNO_INICIO),
-                erro = uiState.erroNoturnoInicio,
+                erro = uiState.erroNoturnoInicio?.let { stringResource(it) },
                 modifier = Modifier.fillMaxWidth()
             )
             CampoHora(
                 hora = horaDoDia(uiState.noturnoFimMin),
                 onHoraChange = { onAction(EditarVersaoAction.AlterarNoturnoFim(minutosDoDia(it))) },
-                rotulo = "Fim do período noturno",
+                rotulo = stringResource(R.string.config_fim_do_periodo_noturno),
                 valorAnterior = uiState.anterior(CampoVersao.NOTURNO_FIM),
-                erro = uiState.erroNoturnoFim,
+                erro = uiState.erroNoturnoFim?.let { stringResource(it) },
                 modifier = Modifier.fillMaxWidth()
             )
             CampoDuracaoSegundos(
                 segundos = uiState.horaNoturnaSegundos,
                 onSegundosChange = { onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(it)) },
-                rotulo = "Duração da hora noturna",
+                rotulo = stringResource(R.string.config_duracao_da_hora_noturna),
                 valorAnterior = uiState.anterior(CampoVersao.HORA_NOTURNA),
-                erro = uiState.erroHoraNoturna,
+                erro = uiState.erroHoraNoturna?.let { stringResource(it) },
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -93,15 +99,19 @@ internal fun formatarHorarioDoDia(minutosDoDia: Int): String =
     String.format(java.util.Locale("pt", "BR"), "%02d:%02d", minutosDoDia / 60, minutosDoDia % 60)
 
 /** Formata a duração da hora noturna (ex.: 3150 vira "52 min 30 s"). */
-internal fun formatarDuracaoHoraNoturna(segundos: Int): String =
-    "${segundos / 60} min ${segundos % 60} s"
+internal fun formatarDuracaoHoraNoturna(resources: Resources, segundos: Int): String =
+    resources.getString(R.string.config_min_s, segundos / 60, segundos % 60)
 
-internal fun resumoHorasExtrasNoturno(uiState: EditarVersaoUiState): String {
+internal fun resumoHorasExtrasNoturno(resources: Resources, uiState: EditarVersaoUiState): String {
     val modo = if (uiState.modoLimiteExcedente == ModoLimiteExcedente.GLOBAL) {
-        "Limite único"
+        resources.getString(R.string.config_limite_unico)
     } else {
-        "Por categoria"
+        resources.getString(R.string.config_por_categoria)
     }
-    return "$modo | Noturno ${formatarHorarioDoDia(uiState.noturnoInicioMin)} " +
-        "às ${formatarHorarioDoDia(uiState.noturnoFimMin)}"
+    return resources.getString(
+        R.string.config_noturno_as,
+        modo,
+        formatarHorarioDoDia(uiState.noturnoInicioMin),
+        formatarHorarioDoDia(uiState.noturnoFimMin),
+    )
 }

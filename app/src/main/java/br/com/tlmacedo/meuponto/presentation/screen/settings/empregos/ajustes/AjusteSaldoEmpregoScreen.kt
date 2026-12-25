@@ -45,6 +45,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun AjusteSaldoEmpregoScreen(
@@ -95,14 +97,18 @@ internal fun AjusteSaldoEmpregoContent(
     uiState.ajusteParaExcluir?.let { ajuste ->
         ThemedAlertDialog(
             onDismissRequest = { onAction(AjusteSaldoEmpregoAction.CancelarExclusao) },
-            title = { Text("Excluir ajuste?") },
-            text = { Text("Deseja excluir o ajuste ${ajuste.descricaoResumida} de ${ajuste.dataFormatada}? Esta ação não pode ser desfeita.") },
+            title = { Text(stringResource(R.string.config_excluir_ajuste)) },
+            text = { Text(stringResource(
+                R.string.config_deseja_excluir_o_ajuste_de_esta_acao,
+                ajuste.descricaoResumida,
+                ajuste.dataFormatada,
+            )) },
             // Ação destrutiva: botão de perigo (texto em vermelho), sem botão colorido solto.
             confirmButton = {
-                BotaoPerigo(texto = "Excluir", onClick = { onAction(AjusteSaldoEmpregoAction.ConfirmarExclusao) })
+                BotaoPerigo(texto = stringResource(R.string.config_excluir), onClick = { onAction(AjusteSaldoEmpregoAction.ConfirmarExclusao) })
             },
             dismissButton = {
-                BotaoTexto(texto = "Cancelar", onClick = { onAction(AjusteSaldoEmpregoAction.CancelarExclusao) })
+                BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = { onAction(AjusteSaldoEmpregoAction.CancelarExclusao) })
             }
         )
     }
@@ -111,7 +117,7 @@ internal fun AjusteSaldoEmpregoContent(
         topBar = {
             MeuPontoTopBar(
                 logo = logoEmprego,
-                title = "Ajustes de Saldo",
+                title = stringResource(R.string.config_ajustes_de_saldo_2),
                 subtitle = uiState.empregoApelido.uppercase().ifBlank { null },
                 showBackButton = true,
                 onBackClick = onNavigateBack,
@@ -123,7 +129,7 @@ internal fun AjusteSaldoEmpregoContent(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = { onAction(AjusteSaldoEmpregoAction.NovoAjuste) },
                 icon = { Icon(IconesApp.Adicionar, contentDescription = null) },
-                text = { Text("Novo Ajuste") },
+                text = { Text(stringResource(R.string.config_novo_ajuste)) },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -151,12 +157,12 @@ internal fun AjusteSaldoEmpregoContent(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "Nenhum ajuste registrado",
+                            text = stringResource(R.string.config_nenhum_ajuste_registrado),
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Use o botão + para adicionar um ajuste manual ao banco de horas.",
+                            text = stringResource(R.string.config_use_o_botao_para_adicionar_um_ajuste),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -215,16 +221,16 @@ private fun AjusteFormDialog(
     ThemedAlertDialog(
         onDismissRequest = { onAction(AjusteSaldoEmpregoAction.FecharDialog) },
         title = {
-            Text(if (uiState.ajusteEmEdicao != null) "Editar Ajuste" else "Novo Ajuste")
+            Text(if (uiState.ajusteEmEdicao != null) stringResource(R.string.config_editar_ajuste) else stringResource(R.string.config_novo_ajuste))
         },
         text = { AjusteFormCampos(uiState = uiState, onAction = onAction) },
         // Padrão de botões: "Cancelar" (texto) + principal verde; "Criar ajuste" na criação, "Salvar" na edição.
         confirmButton = {
             BotaoPrincipal(
                 texto = when {
-                    uiState.isSaving -> "Salvando…"
-                    uiState.ajusteEmEdicao != null -> "Salvar"
-                    else -> "Criar ajuste"
+                    uiState.isSaving -> stringResource(R.string.config_salvando_2)
+                    uiState.ajusteEmEdicao != null -> stringResource(R.string.config_salvar)
+                    else -> stringResource(R.string.config_criar_ajuste)
                 },
                 onClick = { onAction(AjusteSaldoEmpregoAction.SalvarAjuste) },
                 enabled = uiState.podeSalvarForm && !uiState.isSaving,
@@ -232,7 +238,7 @@ private fun AjusteFormDialog(
         },
         dismissButton = {
             BotaoTexto(
-                texto = "Cancelar",
+                texto = stringResource(R.string.config_cancelar),
                 onClick = { onAction(AjusteSaldoEmpregoAction.FecharDialog) },
                 enabled = !uiState.isSaving,
             )
@@ -251,7 +257,7 @@ internal fun AjusteFormCampos(
             CampoData(
                 data = uiState.formData,
                 onDataChange = { onAction(AjusteSaldoEmpregoAction.AlterarData(it)) },
-                rotulo = "Data",
+                rotulo = stringResource(R.string.config_data),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -260,13 +266,13 @@ internal fun AjusteFormCampos(
                 FilterChip(
                     selected = uiState.formIsCredito,
                     onClick = { onAction(AjusteSaldoEmpregoAction.AlterarIsCredito(true)) },
-                    label = { Text("+ Crédito") },
+                    label = { Text(stringResource(R.string.config_credito)) },
                     modifier = Modifier.weight(1f),
                 )
                 FilterChip(
                     selected = !uiState.formIsCredito,
                     onClick = { onAction(AjusteSaldoEmpregoAction.AlterarIsCredito(false)) },
-                    label = { Text("− Débito") },
+                    label = { Text(stringResource(R.string.config_debito)) },
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -277,7 +283,7 @@ internal fun AjusteFormCampos(
             CampoDuracao(
                 minutos = (uiState.formHoras * 60L + uiState.formMinutos),
                 onMinutosChange = { onAction(AjusteSaldoEmpregoAction.AlterarDuracao(it.toInt())) },
-                rotulo = "Quantidade de horas",
+                rotulo = stringResource(R.string.config_quantidade_de_horas),
                 maxHoras = 4,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -290,7 +296,7 @@ internal fun AjusteFormCampos(
                 opcoes = TipoAjusteSaldo.disponiveisParaUsuario,
                 rotuloDaOpcao = { "${it.emoji} ${it.descricao}" },
                 onSelecionar = { onAction(AjusteSaldoEmpregoAction.AlterarTipo(it)) },
-                rotulo = "Tipo",
+                rotulo = stringResource(R.string.config_tipo),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -299,10 +305,10 @@ internal fun AjusteFormCampos(
             CampoTexto(
                 valor = uiState.formJustificativa,
                 onValorChange = { onAction(AjusteSaldoEmpregoAction.AlterarJustificativa(it)) },
-                rotulo = "Justificativa",
+                rotulo = stringResource(R.string.config_justificativa),
                 // Várias linhas, como o campo antigo (2 a 4): justificativas costumam ser frases.
                 maxLinhas = 4,
-                dica = "Mínimo 10 caracteres",
+                dica = stringResource(R.string.config_minimo_10_caracteres),
                 ajuda = "${uiState.formJustificativa.length}/500",
                 erro = uiState.formErro,
                 modifier = Modifier.fillMaxWidth(),

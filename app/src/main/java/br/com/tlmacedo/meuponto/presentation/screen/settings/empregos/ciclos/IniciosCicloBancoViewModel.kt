@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/ciclos/IniciosCicloBancoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +22,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 data class IniciosCicloBancoUiState(
     val isLoading: Boolean = true,
@@ -35,6 +38,7 @@ data class IniciosCicloBancoUiState(
 
 @HiltViewModel
 class IniciosCicloBancoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
@@ -62,7 +66,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            erro = "Emprego não encontrado."
+                            erro = context.getString(R.string.config_emprego_nao_encontrado_2)
                         )
                     }
                     return@launch
@@ -93,7 +97,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = throwable.message ?: "Erro ao carregar eventos de saldo."
+                        erro = throwable.message ?: context.getString(R.string.config_erro_ao_carregar_eventos_de_saldo)
                     )
                 }
             }
@@ -119,7 +123,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         ciclos = ciclos,
-                        mensagem = "Eventos de saldo revalidados.",
+                        mensagem = context.getString(R.string.config_eventos_de_saldo_revalidados),
                         erro = null
                     )
                 }
@@ -127,7 +131,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = throwable.message ?: "Erro ao revalidar ciclos."
+                        erro = throwable.message ?: context.getString(R.string.config_erro_ao_revalidar_ciclos)
                     )
                 }
             }
@@ -145,21 +149,21 @@ class IniciosCicloBancoViewModel @Inject constructor(
 
             if (textoJustificativa.isBlank()) {
                 _uiState.update {
-                    it.copy(erro = "Informe uma justificativa para criar o evento.")
+                    it.copy(erro = context.getString(R.string.config_informe_uma_justificativa_para_criar_o_evento))
                 }
                 return@launch
             }
 
             if (data.isAfter(LocalDate.now())) {
                 _uiState.update {
-                    it.copy(erro = "Não é permitido criar evento de saldo em data futura.")
+                    it.copy(erro = context.getString(R.string.config_nao_e_permitido_criar_evento_de_saldo))
                 }
                 return@launch
             }
 
             if (tipo == TipoAjusteSaldo.ZERAR_BANCO_AUTOMATICO || tipo == TipoAjusteSaldo.ZERAR_BANCO) {
                 _uiState.update {
-                    it.copy(erro = "Zeramento automático é criado pelo sistema. Use Zerar Banco Manual.")
+                    it.copy(erro = context.getString(R.string.config_zeramento_automatico_e_criado_pelo_sistema_use))
                 }
                 return@launch
             }
@@ -176,7 +180,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 minutosPersistidos == 0
             ) {
                 _uiState.update {
-                    it.copy(erro = "Informe um valor diferente de zero para este tipo de evento.")
+                    it.copy(erro = context.getString(R.string.config_informe_um_valor_diferente_de_zero_para))
                 }
                 return@launch
             }
@@ -187,7 +191,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
 
                 if (jaExisteSaldoInicial) {
                     _uiState.update {
-                        it.copy(erro = "Já existe um Saldo Inicial. Edite ou exclua o evento existente antes de criar outro.")
+                        it.copy(erro = context.getString(R.string.config_ja_existe_um_saldo_inicial_edite_ou))
                     }
                     return@launch
                 }
@@ -217,7 +221,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         ciclos = ciclos,
-                        mensagem = "Evento de saldo criado.",
+                        mensagem = context.getString(R.string.config_evento_de_saldo_criado),
                         erro = null
                     )
                 }
@@ -225,7 +229,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = throwable.message ?: "Erro ao criar evento de saldo."
+                        erro = throwable.message ?: context.getString(R.string.config_erro_ao_criar_evento_de_saldo)
                     )
                 }
             }

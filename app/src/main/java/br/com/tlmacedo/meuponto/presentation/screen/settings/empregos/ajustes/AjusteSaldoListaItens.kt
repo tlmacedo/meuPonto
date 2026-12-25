@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/ajustes/AjusteSaldoListaItens.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,6 +38,8 @@ import br.com.tlmacedo.meuponto.presentation.components.ItemMenuAcao
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Limite de reinícios automáticos exibidos já abertos; acima disso o grupo começa recolhido. */
 internal const val LIMITE_GRUPO_ABERTO = 3
@@ -59,7 +63,7 @@ internal fun ResumoAjustesCard(
     CartaoNeutro(modifier = modifier) {
         Column(modifier = Modifier.weight(1f).padding(16.dp)) {
             Text(
-                text = "Resumo",
+                text = stringResource(R.string.config_resumo),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -76,7 +80,7 @@ internal fun ResumoAjustesCard(
                         color = saldoColor(resumo.saldoTotal.totalMinutos),
                     )
                     Text(
-                        text = "saldo líquido",
+                        text = stringResource(R.string.config_saldo_liquido),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -134,7 +138,7 @@ internal fun GrupoReiniciosAutomaticos(
                     .heightIn(min = 56.dp)
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = if (aberto) "Recolher reinícios automáticos" else "Expandir reinícios automáticos",
+                        onClickLabel = if (aberto) stringResource(R.string.config_recolher_reinicios_automaticos) else stringResource(R.string.config_expandir_reinicios_automaticos),
                     ) { aberto = !aberto }
                     .padding(horizontal = 16.dp, vertical = 8.dp),
             ) {
@@ -147,13 +151,12 @@ internal fun GrupoReiniciosAutomaticos(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Reinícios automáticos",
+                        text = stringResource(R.string.config_reinicios_automaticos),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        text = if (reinicios.size == 1) "1 reinício gerado no fechamento de ciclo"
-                        else "${reinicios.size} reinícios gerados no fechamento de ciclo",
+                        text = pluralStringResource(R.plurals.config_reinicios_gerados, formaPlural(reinicios.size), reinicios.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -218,16 +221,16 @@ private fun LinhaAjuste(
             )
         }
         BotaoMaisAcoes(
-            nome = "ajuste de ${ajuste.dataFormatada}",
+            nome = stringResource(R.string.config_ajuste_de, ajuste.dataFormatada),
             aberto = menuAberto,
             onAbrir = { menuAberto = true },
             onFechar = { menuAberto = false },
         ) {
-            ItemMenuAcao("Editar ajuste", IconesApp.Editar) {
+            ItemMenuAcao(stringResource(R.string.config_editar_ajuste_2), IconesApp.Editar) {
                 menuAberto = false
                 onEditar()
             }
-            ItemMenuAcao("Excluir ajuste", IconesApp.Lixeira, erro = true) {
+            ItemMenuAcao(stringResource(R.string.config_excluir_ajuste_2), IconesApp.Lixeira, erro = true) {
                 menuAberto = false
                 onExcluir()
             }

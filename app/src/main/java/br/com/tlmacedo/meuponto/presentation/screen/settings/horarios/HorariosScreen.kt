@@ -47,6 +47,8 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun HorariosScreen(
@@ -74,7 +76,7 @@ fun HorariosScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Horários",
+                title = stringResource(R.string.config_horarios),
                 subtitle = "${uiState.empregoApelido?.uppercase()} - ${uiState.versaoDescricao}",
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -104,7 +106,7 @@ fun HorariosScreen(
                         .padding(paddingValues)
                 ) {
                     Text(
-                        text = uiState.errorMessage ?: "Erro desconhecido",
+                        text = uiState.errorMessage ?: stringResource(R.string.config_erro_desconhecido),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -209,7 +211,7 @@ private fun ResumoSemanalCard(
         ) {
             Column {
                 Text(
-                    text = "Carga Horária Semanal",
+                    text = stringResource(R.string.config_carga_horaria_semanal),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -223,12 +225,12 @@ private fun ResumoSemanalCard(
 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = "Dias de Trabalho",
+                    text = stringResource(R.string.config_dias_de_trabalho),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "$diasAtivos dias",
+                    text = stringResource(R.string.config_dias, diasAtivos),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -285,7 +287,7 @@ private fun HorarioDiaCard(
                         ) {
                             Icon(
                                 imageVector = IconesApp.Copiar,
-                                contentDescription = "Copiar para outros dias",
+                                contentDescription = stringResource(R.string.config_copiar_para_outros_dias),
                                 modifier = Modifier.size(18.dp),
                                 tint = acentoSecundario()
                             )
@@ -341,7 +343,7 @@ private fun HorarioDiaCard(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Carga: ${horario.cargaHorariaFormatada}",
+                        text = stringResource(R.string.config_carga, horario.cargaHorariaFormatada),
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -350,7 +352,7 @@ private fun HorarioDiaCard(
                     Spacer(modifier = Modifier.width(16.dp))
 
                     Text(
-                        text = "Intervalo mín: ${horario.intervaloMinimoFormatado}",
+                        text = stringResource(R.string.config_intervalo_min, horario.intervaloMinimoFormatado),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -383,7 +385,7 @@ private fun HorarioDiaCard(
             } else {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Folga",
+                    text = stringResource(R.string.config_folga),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

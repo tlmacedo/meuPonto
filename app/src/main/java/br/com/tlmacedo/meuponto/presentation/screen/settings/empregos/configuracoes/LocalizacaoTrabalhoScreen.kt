@@ -61,6 +61,8 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun LocalizacaoTrabalhoScreen(
@@ -104,7 +106,7 @@ fun LocalizacaoTrabalhoScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Local de Trabalho",
+                title = stringResource(R.string.config_local_de_trabalho),
                 subtitle = topBarState.subtitle,
                 logo = topBarState.logo,
                 showBackButton = true,
@@ -243,7 +245,7 @@ private fun LocalizacaoTrabalhoContent(
                 uiState.localizacaoSelecionada?.let { loc ->
                     Marker(
                         state = remember(loc) { MarkerState(position = loc) },
-                        title = "Local de Trabalho",
+                        title = stringResource(R.string.config_local_de_trabalho),
                         draggable = true
                     )
                     Circle(
@@ -279,7 +281,7 @@ private fun LocalizacaoTrabalhoContent(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
-                Icon(IconesApp.Alvo, contentDescription = "Ajustar raio do geofencing")
+                Icon(IconesApp.Alvo, contentDescription = stringResource(R.string.config_ajustar_raio_do_geofencing))
             }
             SmallFloatingActionButton(
                 onClick = {
@@ -292,7 +294,7 @@ private fun LocalizacaoTrabalhoContent(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
-                Icon(IconesApp.MinhaPosicao, contentDescription = "Usar localização atual")
+                Icon(IconesApp.MinhaPosicao, contentDescription = stringResource(R.string.config_usar_localizacao_atual))
             }
         }
 
@@ -311,7 +313,7 @@ private fun LocalizacaoTrabalhoContent(
                 colors = CardDefaults.cardColors(containerColor = Color.Black.copy(alpha = 0.7f))
             ) {
                 Text(
-                    text = "Toque no mapa para selecionar o local",
+                    text = stringResource(R.string.config_toque_no_mapa_para_selecionar_o_local),
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium
@@ -342,7 +344,7 @@ private fun RaioGeofencingBottomSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp)
         ) {
             Text(
-                text = "Raio do Geofencing: $raioMetros metros",
+                text = stringResource(R.string.config_raio_do_geofencing_metros, raioMetros),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -354,12 +356,12 @@ private fun RaioGeofencingBottomSheet(
                 unitStep = 50f
             )
             Text(
-                text = "O registro automático/validação ocorrerá dentro deste círculo.",
+                text = stringResource(R.string.config_o_registro_automatico_validacao_ocorrera_dentro_deste),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             BotaoSecundario(
-                texto = "Concluído",
+                texto = stringResource(R.string.config_concluido),
                 onClick = onDismissRequest,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -392,18 +394,18 @@ private fun PermissaoLocalizacaoBanner(
                 .weight(1f)
                 .padding(start = 12.dp)) {
                 Text(
-                    text = "Permissão de localização",
+                    text = stringResource(R.string.config_permissao_de_localizacao),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Text(
-                    text = "Conceda permissão para centralizar o mapa na sua posição atual",
+                    text = stringResource(R.string.config_conceda_permissao_para_centralizar_o_mapa_na),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
                 )
             }
-            BotaoTexto(texto = "Permitir localização", onClick = onSolicitarPermissao)
+            BotaoTexto(texto = stringResource(R.string.config_permitir_localizacao), onClick = onSolicitarPermissao)
         }
     }
 }
@@ -427,9 +429,9 @@ private fun MapaIndisponivelCard(
         ) {
             Text(
                 text = if (mapasDisponiveis) {
-                    "Mapa demorando para carregar"
+                    stringResource(R.string.config_mapa_demorando_para_carregar)
                 } else {
-                    "Mapa indisponível neste dispositivo"
+                    stringResource(R.string.config_mapa_indisponivel_neste_dispositivo)
                 },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
@@ -437,9 +439,9 @@ private fun MapaIndisponivelCard(
             )
             Text(
                 text = if (mapasDisponiveis) {
-                    "Verifique a conexão e tente novamente. Se continuar em branco, a chave do Google Maps pode estar bloqueada para este app/dispositivo."
+                    stringResource(R.string.config_verifique_a_conexao_e_tente_novamente_se)
                 } else {
-                    "Atualize ou habilite o Google Play Services para configurar o local pelo mapa."
+                    stringResource(R.string.config_atualize_ou_habilite_o_google_play_services)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer

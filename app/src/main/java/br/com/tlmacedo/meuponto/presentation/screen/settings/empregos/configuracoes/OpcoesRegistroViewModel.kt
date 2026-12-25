@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel das Opções de registro do emprego, no padrão de salvar (C-92): estado com o valor atual e o salvo,
@@ -30,6 +33,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class OpcoesRegistroViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val configuracaoRepository: ConfiguracaoEmpregoRepository,
     private val empregoRepository: EmpregoRepository
@@ -144,7 +148,10 @@ class OpcoesRegistroViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar as opções de registro do emprego %d", empregoId)
                 _uiState.update { it.copy(isLoading = false) }
-                _eventos.emit(OpcoesRegistroEvent.MostrarErro("Não foi possível carregar as opções: ${e.message}"))
+                _eventos.emit(OpcoesRegistroEvent.MostrarErro(context.getString(
+                    R.string.config_nao_foi_possivel_carregar_as_opcoes,
+                    e.message,
+                )))
             }
         }
     }
@@ -159,7 +166,10 @@ class OpcoesRegistroViewModel @Inject constructor(
             configuracaoRepository.observarPorEmpregoId(empregoId).catch { e ->
                 // Sem isto o erro do Flow derrubaria o app (corrotina do viewModelScope sem handler).
                 Timber.e(e, "Erro ao acompanhar a configuração do emprego %d", empregoId)
-                _eventos.emit(OpcoesRegistroEvent.MostrarErro("Não foi possível acompanhar a configuração: ${e.message}"))
+                _eventos.emit(OpcoesRegistroEvent.MostrarErro(context.getString(
+                    R.string.config_nao_foi_possivel_acompanhar_a_configuracao,
+                    e.message,
+                )))
             }.collect { config ->
                 _uiState.update { s ->
                     if (s.isLoading || config == null) return@update s
@@ -197,13 +207,16 @@ class OpcoesRegistroViewModel @Inject constructor(
                 }
                 // O gravado vira o novo "salvo"; o que o usuário digitou durante a gravação continua pendente.
                 _uiState.update { it.copy(salvo = valoresParaGravar) }
-                _eventos.emit(OpcoesRegistroEvent.SalvoComSucesso("Opções de registro salvas"))
+                _eventos.emit(OpcoesRegistroEvent.SalvoComSucesso(context.getString(R.string.config_opcoes_de_registro_salvas)))
                 if (sair) _eventos.emit(OpcoesRegistroEvent.Voltar)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar as opções de registro do emprego %d", empregoId)
-                _eventos.emit(OpcoesRegistroEvent.MostrarErro("Erro ao salvar: ${e.message}"))
+                _eventos.emit(OpcoesRegistroEvent.MostrarErro(context.getString(
+                    R.string.config_erro_ao_salvar,
+                    e.message,
+                )))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun CompararVersoesScreen(
@@ -48,7 +51,7 @@ fun CompararVersoesContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Comparar Versões",
+                title = stringResource(R.string.config_comparar_versoes),
                 subtitle = uiState.empregoApelido?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -96,12 +99,12 @@ internal fun CompararVersoesCorpo(
             contentPadding = PaddingValues(16.dp)
         ) {
             item {
-                CartaoErroComparacao(uiState.errorMessage ?: "Não foi possível carregar as versões")
+                CartaoErroComparacao(uiState.errorMessage ?: stringResource(R.string.config_nao_foi_possivel_carregar_as_versoes))
             }
         }
 
         else -> {
-            val secoes = montarSecoesComparacao(v1, v2)
+            val secoes = montarSecoesComparacao(LocalContext.current.resources, v1, v2)
             var abertas by rememberSaveable { mutableStateOf(secoesAbertasInicial.toList()) }
             LazyColumn(
                 modifier = modifier.fillMaxSize(),

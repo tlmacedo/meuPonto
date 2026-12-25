@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import androidx.annotation.StringRes
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
@@ -163,35 +166,37 @@ data class EditarVersaoUiState(
         get() = !isSaving && empregoId > 0L && extrasValidos && erroDiaInicioFechamento == null && erroDataFim == null
 
     /** Erro do "Dia de início do mês RH" digitado (1 a 28), ou nulo se válido. */
-    val erroDiaInicioFechamento: String?
-        get() = if (diaInicioFechamentoTexto.toIntOrNull() in 1..28) null else "Use um dia de 1 a 28"
+    @get:StringRes
+    val erroDiaInicioFechamento: Int?
+        get() = if (diaInicioFechamentoTexto.toIntOrNull() in 1..28) null else R.string.config_use_um_dia_de_1_a
 
     /** Erro da data fim anterior ao início da vigência, ou nulo. */
-    val erroDataFim: String?
-        get() = if (dataFim != null && dataFim < dataInicio) "A data fim não pode ser anterior à data início." else null
-
-    val titulo: String
-        get() = if (descricao.isNotBlank()) descricao else "Versão $numeroVersao"
+    @get:StringRes
+    val erroDataFim: Int?
+        get() = if (dataFim != null && dataFim < dataInicio) R.string.config_data_fim_anterior_a_inicio else null
 
     // ALTERAÇÕES NÃO SALVAS: contagem por campo, valor anterior e descartar ficam em EditarVersaoAlteracoes.kt.
 
     // HORAS EXTRAS E NOTURNO - VALIDAÇÃO (CHM-20261130-3F748AF8)
 
     /** Erro do início do período noturno (faixa 00:00 a 23:59), ou nulo se válido. */
-    val erroNoturnoInicio: String?
-        get() = if (noturnoInicioMin in 0..1439) null else "Informe um horário entre 00:00 e 23:59."
+    @get:StringRes
+    val erroNoturnoInicio: Int?
+        get() = if (noturnoInicioMin in 0..1439) null else R.string.config_informe_horario_valido
 
     /** Erro do fim do período noturno (faixa válida e diferente do início), ou nulo. */
-    val erroNoturnoFim: String?
+    @get:StringRes
+    val erroNoturnoFim: Int?
         get() = when {
-            noturnoFimMin !in 0..1439 -> "Informe um horário entre 00:00 e 23:59."
-            noturnoFimMin == noturnoInicioMin -> "O fim deve ser diferente do início."
+            noturnoFimMin !in 0..1439 -> R.string.config_informe_horario_valido
+            noturnoFimMin == noturnoInicioMin -> R.string.config_fim_diferente_do_inicio
             else -> null
         }
 
     /** Erro da duração da hora noturna (1 segundo a 60 minutos), ou nulo se válida. */
-    val erroHoraNoturna: String?
-        get() = if (horaNoturnaSegundos in 1..3600) null else "A duração deve ficar entre 1 s e 60 min."
+    @get:StringRes
+    val erroHoraNoturna: Int?
+        get() = if (horaNoturnaSegundos in 1..3600) null else R.string.config_duracao_hora_noturna_invalida
 
     /** Divisor da hora mensal digitado, ou nulo se vazio/não numérico. */
     val divisorHoraMensal: Int? get() = divisorHoraMensalTexto.toIntOrNull()
@@ -202,17 +207,20 @@ data class EditarVersaoUiState(
     /** Adicional noturno digitado (%), ou nulo se vazio/não numérico. */
     val adicionalNoturnoPercentual: Int? get() = adicionalNoturnoTexto.toIntOrNull()
 
-    val erroDivisorHoraMensal: String?
+    @get:StringRes
+    val erroDivisorHoraMensal: Int?
         get() = if (divisorHoraMensal in LimitesSimulacao.FAIXA_DIVISOR) null
-        else "Informe um divisor entre ${LimitesSimulacao.DIVISOR_MIN} e ${LimitesSimulacao.DIVISOR_MAX}."
+        else R.string.config_informe_divisor
 
-    val erroAdicionalHoraExtra: String?
+    @get:StringRes
+    val erroAdicionalHoraExtra: Int?
         get() = if (adicionalHoraExtraPercentual in LimitesSimulacao.FAIXA_PERCENTUAL) null
-        else "Informe um percentual entre ${LimitesSimulacao.PERCENTUAL_MIN} e ${LimitesSimulacao.PERCENTUAL_MAX}."
+        else R.string.config_informe_percentual
 
-    val erroAdicionalNoturno: String?
+    @get:StringRes
+    val erroAdicionalNoturno: Int?
         get() = if (adicionalNoturnoPercentual in LimitesSimulacao.FAIXA_PERCENTUAL) null
-        else "Informe um percentual entre ${LimitesSimulacao.PERCENTUAL_MIN} e ${LimitesSimulacao.PERCENTUAL_MAX}."
+        else R.string.config_informe_percentual
 
     val extrasValidos: Boolean
         get() = erroNoturnoInicio == null && erroNoturnoFim == null && erroHoraNoturna == null &&
@@ -233,8 +241,8 @@ data class EditarVersaoUiState(
     val temBancoHoras: Boolean
         get() = bancoHorasHabilitado && (periodoBancoDias > 0 || periodoBancoSemanas > 0 || periodoBancoMeses > 0 || periodoBancoAnos > 0)
 
-    val labelCicloBanco: String
-        get() = rotuloDoCiclo(periodoBancoDias, periodoBancoSemanas, periodoBancoMeses, periodoBancoAnos)
+    fun labelCicloBanco(resources: Resources): String =
+        rotuloDoCiclo(resources, periodoBancoDias, periodoBancoSemanas, periodoBancoMeses, periodoBancoAnos)
 
     val progressoCicloBanco: Float
         get() {
@@ -266,12 +274,6 @@ data class EditarVersaoUiState(
                 else -> return "—"
             }
             return dataFim.format(dateFormatter)
-        }
-
-    val cicloDescricao: String
-        get() {
-            if (!temBancoHoras || dataInicioCicloBancoAtual == null) return "Não configurado"
-            return "${dataInicioCicloBancoAtual.format(dateFormatter)} ~ $dataFimCicloCalculada"
         }
 
     private fun formatarMinutosEmHoras(minutos: Int, usarFormatoReduzido: Boolean = false): String {

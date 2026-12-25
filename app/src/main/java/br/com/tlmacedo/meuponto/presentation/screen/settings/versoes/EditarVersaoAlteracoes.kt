@@ -1,9 +1,13 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import androidx.annotation.PluralsRes
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import android.content.res.Resources
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.presentation.components.campos.FormatoCampos
 import java.time.LocalTime
 import java.util.Locale
+import br.com.tlmacedo.meuponto.R
 
 /*
  * Alterações não salvas da edição de versão (padrão de salvar, C-92): quais campos mudaram em relação ao que está
@@ -59,12 +63,15 @@ enum class CampoVersao(val secao: SecaoVersao) {
 private val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
 
 /** Rótulo do ciclo do banco ("1 Ano", "3 Meses"…) a partir das quatro propriedades de período. */
-internal fun rotuloDoCiclo(dias: Int, semanas: Int, meses: Int, anos: Int): String = when {
-    anos > 0 -> if (anos == 1) "1 Ano" else "$anos Anos"
-    meses > 0 -> if (meses == 1) "1 Mês" else "$meses Meses"
-    semanas > 0 -> if (semanas == 1) "1 Semana" else "$semanas Semanas"
-    dias > 0 -> if (dias == 1) "1 Dia" else "$dias Dias"
-    else -> "Não definido"
+internal fun rotuloDoCiclo(resources: Resources, dias: Int, semanas: Int, meses: Int, anos: Int): String {
+    fun plural(@PluralsRes id: Int, n: Int) = resources.getQuantityString(id, formaPlural(n), n)
+    return when {
+        anos > 0 -> plural(R.plurals.config_anos, anos)
+        meses > 0 -> plural(R.plurals.config_meses, meses)
+        semanas > 0 -> plural(R.plurals.config_semanas, semanas)
+        dias > 0 -> plural(R.plurals.config_quantidade_dias, dias)
+        else -> resources.getString(R.string.config_nao_definido_2)
+    }
 }
 
 /** Verdadeiro se o [campo] difere do valor salvo. Em criação nada é "alteração" (não há o que comparar). */
@@ -124,14 +131,14 @@ val EditarVersaoUiState.temAlteracoes: Boolean get() = totalAlteracoes > 0
  * Valor SALVO do [campo], formatado como o próprio campo o exibe, para a marca "antes X"; nulo quando o campo não
  * foi alterado (sem marca). [locale] segue o idioma dos campos (datas e horas).
  */
-fun EditarVersaoUiState.valorAnterior(campo: CampoVersao, locale: Locale = PT_BR): String? {
+fun EditarVersaoUiState.valorAnterior(resources: Resources, campo: CampoVersao, locale: Locale = PT_BR): String? {
     if (!alterado(campo)) return null
     fun minutos(m: Int) = FormatoCampos.formatarDuracao(m.toLong())
-    fun ligado(b: Boolean) = if (b) "ligado" else "desligado"
+    fun ligado(b: Boolean) = resources.getString(if (b) R.string.config_ligado_minusculo else R.string.config_desligado_minusculo)
     return when (campo) {
-        CampoVersao.DESCRICAO -> originalDescricao.ifBlank { "vazio" }
+        CampoVersao.DESCRICAO -> originalDescricao.ifBlank { resources.getString(R.string.config_vazio) }
         CampoVersao.DATA_INICIO -> FormatoCampos.formatarData(originalDataInicio, locale)
-        CampoVersao.DATA_FIM -> originalDataFim?.let { FormatoCampos.formatarData(it, locale) } ?: "indefinida"
+        CampoVersao.DATA_FIM -> originalDataFim?.let { FormatoCampos.formatarData(it, locale) } ?: resources.getString(R.string.config_indefinida)
         CampoVersao.CARGA_DIARIA -> minutos(originalCargaHorariaDiariaMinutos)
         CampoVersao.ACRESCIMO_DIAS_PONTE -> minutos(originalAcrescimoMinutosDiasPontes)
         CampoVersao.INTERVALO_ALMOCO -> minutos(originalIntervaloMinimoAlmocoMinutos)
@@ -148,17 +155,17 @@ fun EditarVersaoUiState.valorAnterior(campo: CampoVersao, locale: Locale = PT_BR
         CampoVersao.OCULTAR_SALDO -> ligado(originalOcultarSaldoTotal)
         CampoVersao.BANCO_HABILITADO -> ligado(originalBancoHorasHabilitado)
         CampoVersao.CICLO_BANCO -> rotuloDoCiclo(
-            originalPeriodoBancoDias, originalPeriodoBancoSemanas, originalPeriodoBancoMeses, originalPeriodoBancoAnos
+            resources, originalPeriodoBancoDias, originalPeriodoBancoSemanas, originalPeriodoBancoMeses, originalPeriodoBancoAnos
         )
-        CampoVersao.INICIO_CICLO -> originalDataInicioCicloBancoAtual?.let { FormatoCampos.formatarData(it, locale) } ?: "não definido"
+        CampoVersao.INICIO_CICLO -> originalDataInicioCicloBancoAtual?.let { FormatoCampos.formatarData(it, locale) } ?: resources.getString(R.string.config_nao_definido)
         CampoVersao.SUGESTAO_AJUSTE -> ligado(originalHabilitarSugestaoAjuste)
-        CampoVersao.SALDO_INICIAL_TIPO -> if (originalSaldoInicialIsCredito) "Crédito" else "Débito"
+        CampoVersao.SALDO_INICIAL_TIPO -> if (originalSaldoInicialIsCredito) resources.getString(R.string.config_credito_2) else resources.getString(R.string.config_debito_2)
         CampoVersao.SALDO_INICIAL_DURACAO -> FormatoCampos.formatarDuracao(
             (originalSaldoInicialHoras * 60 + originalSaldoInicialMinutos).toLong()
         )
         CampoVersao.EXIGE_JUSTIFICATIVA -> ligado(originalExigeJustificativaInconsistencia)
         CampoVersao.MODO_LIMITE ->
-            if (originalModoLimiteExcedente == ModoLimiteExcedente.GLOBAL) "Único por dia" else "Por categoria"
+            if (originalModoLimiteExcedente == ModoLimiteExcedente.GLOBAL) resources.getString(R.string.config_unico_por_dia) else resources.getString(R.string.config_por_categoria)
         CampoVersao.NOTURNO_INICIO -> FormatoCampos.formatarHora(horaDoDia(originalNoturnoInicioMin), locale)
         CampoVersao.NOTURNO_FIM -> FormatoCampos.formatarHora(horaDoDia(originalNoturnoFimMin), locale)
         CampoVersao.HORA_NOTURNA -> FormatoCampos.formatarMinutosSegundos(originalHoraNoturnaSegundos)
@@ -222,4 +229,4 @@ fun EditarVersaoUiState.descartado(): EditarVersaoUiState = copy(
 /** [valorAnterior] no idioma dos campos da tela (datas e horas); para uso dentro das seções. */
 @androidx.compose.runtime.Composable
 internal fun EditarVersaoUiState.anterior(campo: CampoVersao): String? =
-    valorAnterior(campo, br.com.tlmacedo.meuponto.presentation.components.campos.localeDosCampos())
+    valorAnterior(androidx.compose.ui.platform.LocalContext.current.resources, campo, br.com.tlmacedo.meuponto.presentation.components.campos.localeDosCampos())

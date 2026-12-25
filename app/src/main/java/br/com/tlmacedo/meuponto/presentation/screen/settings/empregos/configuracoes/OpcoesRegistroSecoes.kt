@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,8 @@ import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoNumero
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /*
  * Os cinco grupos (cartões) das Opções de registro, no padrão de formulário do app: cartão recolhível com ícone
@@ -52,7 +55,7 @@ private fun GrupoOpcoes(
         icone = icone,
         expandida = secao in uiState.secoesAbertas,
         onAlternar = { onAction(OpcoesRegistroAction.AlternarSecao(secao)) },
-        subtitulo = uiState.valores.resumo(secao),
+        subtitulo = uiState.valores.resumo(LocalContext.current.resources, secao),
         alteracoesPendentes = uiState.alteracoesDa(secao),
         modifier = modifier,
         conteudo = conteudo,
@@ -70,28 +73,29 @@ private fun Dependentes(visivel: Boolean, conteudo: @Composable () -> Unit) {
 @Composable
 internal fun GrupoNsr(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistroAction) -> Unit, modifier: Modifier) {
     val v = uiState.valores
-    GrupoOpcoes(SecaoOpcoes.NSR, "Número Sequencial de Registro (NSR)", IconesApp.Comprovante, uiState, onAction, modifier) {
+    val recursos = LocalContext.current.resources
+    GrupoOpcoes(SecaoOpcoes.NSR, stringResource(R.string.config_numero_sequencial_de_registro_nsr), IconesApp.Comprovante, uiState, onAction, modifier) {
         LinhaSwitch(
-            titulo = "Habilitar NSR",
-            subtitulo = "Exibir campo para informar o NSR do comprovante",
+            titulo = stringResource(R.string.config_habilitar_nsr),
+            subtitulo = stringResource(R.string.config_exibir_campo_para_informar_o_nsr_do),
             checked = v.habilitarNsr,
             onCheckedChange = { onAction(OpcoesRegistroAction.AlterarHabilitarNsr(it)) },
-            valorAnterior = uiState.valorAnterior(CampoOpcao.NSR_HABILITAR),
+            valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.NSR_HABILITAR),
         )
         Dependentes(v.habilitarNsr) {
             LinhaSwitch(
-                titulo = "NSR obrigatório",
-                subtitulo = "Impedir registro sem informar o NSR",
+                titulo = stringResource(R.string.config_nsr_obrigatorio),
+                subtitulo = stringResource(R.string.config_impedir_registro_sem_informar_o_nsr),
                 checked = v.nsrObrigatorio,
                 onCheckedChange = { onAction(OpcoesRegistroAction.AlterarNsrObrigatorio(it)) },
-                valorAnterior = uiState.valorAnterior(CampoOpcao.NSR_OBRIGATORIO),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.NSR_OBRIGATORIO),
             )
         }
         // O seletor ocupa a largura toda (sem o recuo extra): "Alfanumérico" não cabe quebrado em 360dp.
         AnimatedVisibility(visible = v.habilitarNsr) {
             Column {
             Text(
-                text = "Tipo de NSR",
+                text = stringResource(R.string.config_tipo_de_nsr),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp),
@@ -99,9 +103,9 @@ internal fun GrupoNsr(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistroA
             SeletorNeutro(
                 opcoes = TipoNsr.entries,
                 selecionada = v.tipoNsr,
-                rotuloDaOpcao = ::rotuloTipoNsr,
+                rotuloDaOpcao = { rotuloTipoNsr(recursos, it) },
                 onSelecionar = { onAction(OpcoesRegistroAction.AlterarTipoNsr(it)) },
-                valorAnterior = uiState.valorAnterior(CampoOpcao.NSR_TIPO),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.NSR_TIPO),
             )
             }
         }
@@ -111,39 +115,43 @@ internal fun GrupoNsr(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistroA
 @Composable
 internal fun GrupoLocalizacao(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistroAction) -> Unit, modifier: Modifier) {
     val v = uiState.valores
-    GrupoOpcoes(SecaoOpcoes.LOCALIZACAO, "Localização", IconesApp.Local, uiState, onAction, modifier) {
+    val recursos = LocalContext.current.resources
+    GrupoOpcoes(SecaoOpcoes.LOCALIZACAO, stringResource(R.string.config_localizacao), IconesApp.Local, uiState, onAction, modifier) {
         LinhaSwitch(
-            titulo = "Habilitar localização",
-            subtitulo = "Vincular coordenadas geográficas ao registro",
+            titulo = stringResource(R.string.config_habilitar_localizacao),
+            subtitulo = stringResource(R.string.config_vincular_coordenadas_geograficas_ao_registro),
             checked = v.habilitarLocalizacao,
             onCheckedChange = { onAction(OpcoesRegistroAction.AlterarHabilitarLocalizacao(it)) },
-            valorAnterior = uiState.valorAnterior(CampoOpcao.LOC_HABILITAR),
+            valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.LOC_HABILITAR),
         )
         Dependentes(v.habilitarLocalizacao) {
             LinhaSwitch(
-                titulo = "Localização obrigatória",
-                subtitulo = "Impedir registro sem coordenadas geográficas",
+                titulo = stringResource(R.string.config_localizacao_obrigatoria),
+                subtitulo = stringResource(R.string.config_impedir_registro_sem_coordenadas_geograficas),
                 checked = v.localizacaoObrigatoria,
                 onCheckedChange = { onAction(OpcoesRegistroAction.AlterarLocalizacaoObrigatoria(it)) },
-                valorAnterior = uiState.valorAnterior(CampoOpcao.LOC_OBRIGATORIA),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.LOC_OBRIGATORIA),
             )
             LinhaSwitch(
-                titulo = "Captura automática",
-                subtitulo = "Obter localização sem intervenção do usuário",
+                titulo = stringResource(R.string.config_captura_automatica),
+                subtitulo = stringResource(R.string.config_obter_localizacao_sem_intervencao_do_usuario),
                 checked = v.localizacaoAutomatica,
                 onCheckedChange = { onAction(OpcoesRegistroAction.AlterarLocalizacaoAutomatica(it)) },
-                valorAnterior = uiState.valorAnterior(CampoOpcao.LOC_AUTOMATICA),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.LOC_AUTOMATICA),
             )
             LinhaSwitch(
-                titulo = "Exibir detalhes",
-                subtitulo = "Mostrar endereço aproximado no registro",
+                titulo = stringResource(R.string.config_exibir_detalhes),
+                subtitulo = stringResource(R.string.config_mostrar_endereco_aproximado_no_registro),
                 checked = v.exibirLocalizacaoDetalhes,
                 onCheckedChange = { onAction(OpcoesRegistroAction.AlterarExibirLocalizacaoDetalhes(it)) },
-                valorAnterior = uiState.valorAnterior(CampoOpcao.LOC_DETALHES),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.LOC_DETALHES),
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LinhaLocalDeTrabalho(
-                resumo = if (uiState.localDefinido) "Raio ${uiState.raioGeofencing} m · definido" else "não definido",
+                resumo = if (uiState.localDefinido) stringResource(
+                    R.string.config_raio_m_definido,
+                    uiState.raioGeofencing,
+                ) else stringResource(R.string.config_nao_definido),
                 onClick = { onAction(OpcoesRegistroAction.ConfigurarLocalizacao) },
             )
         }
@@ -162,7 +170,7 @@ private fun LinhaLocalDeTrabalho(resumo: String, onClick: () -> Unit) {
             .padding(vertical = 8.dp),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(text = "Local de trabalho", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(text = stringResource(R.string.config_local_de_trabalho_2), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(
                 text = resumo,
                 style = MaterialTheme.typography.bodySmall,
@@ -182,28 +190,29 @@ private fun LinhaLocalDeTrabalho(resumo: String, onClick: () -> Unit) {
 @Composable
 internal fun GrupoFoto(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistroAction) -> Unit, modifier: Modifier) {
     val v = uiState.valores
-    GrupoOpcoes(SecaoOpcoes.FOTO, "Foto e comprovante", IconesApp.Camera, uiState, onAction, modifier) {
+    val recursos = LocalContext.current.resources
+    GrupoOpcoes(SecaoOpcoes.FOTO, stringResource(R.string.config_foto_e_comprovante_2), IconesApp.Camera, uiState, onAction, modifier) {
         LinhaSwitch(
-            titulo = "Habilitar foto",
-            subtitulo = "Permitir anexar foto ao registro",
+            titulo = stringResource(R.string.config_habilitar_foto),
+            subtitulo = stringResource(R.string.config_permitir_anexar_foto_ao_registro),
             checked = v.fotoHabilitada,
             onCheckedChange = { onAction(OpcoesRegistroAction.AlterarFotoHabilitada(it)) },
-            valorAnterior = uiState.valorAnterior(CampoOpcao.FOTO_HABILITAR),
+            valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.FOTO_HABILITAR),
         )
         Dependentes(v.fotoHabilitada) {
             LinhaSwitch(
-                titulo = "Foto obrigatória",
-                subtitulo = "Impedir registro sem foto",
+                titulo = stringResource(R.string.config_foto_obrigatoria),
+                subtitulo = stringResource(R.string.config_impedir_registro_sem_foto),
                 checked = v.fotoObrigatoria,
                 onCheckedChange = { onAction(OpcoesRegistroAction.AlterarFotoObrigatoria(it)) },
-                valorAnterior = uiState.valorAnterior(CampoOpcao.FOTO_OBRIGATORIA),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.FOTO_OBRIGATORIA),
             )
             LinhaSwitch(
-                titulo = "Validar comprovante",
-                subtitulo = "Usar OCR para validar dados do comprovante",
+                titulo = stringResource(R.string.config_validar_comprovante),
+                subtitulo = stringResource(R.string.config_usar_ocr_para_validar_dados_do_comprovante),
                 checked = v.fotoValidarComprovante,
                 onCheckedChange = { onAction(OpcoesRegistroAction.AlterarFotoValidarComprovante(it)) },
-                valorAnterior = uiState.valorAnterior(CampoOpcao.FOTO_VALIDAR),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.FOTO_VALIDAR),
             )
         }
     }
@@ -212,21 +221,22 @@ internal fun GrupoFoto(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistro
 @Composable
 internal fun GrupoComentarios(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistroAction) -> Unit, modifier: Modifier) {
     val v = uiState.valores
-    GrupoOpcoes(SecaoOpcoes.COMENTARIOS, "Comentários", IconesApp.Editar, uiState, onAction, modifier) {
+    val recursos = LocalContext.current.resources
+    GrupoOpcoes(SecaoOpcoes.COMENTARIOS, stringResource(R.string.config_comentarios), IconesApp.Editar, uiState, onAction, modifier) {
         LinhaSwitch(
-            titulo = "Habilitar comentários",
-            subtitulo = "Permitir adicionar notas aos registros",
+            titulo = stringResource(R.string.config_habilitar_comentarios),
+            subtitulo = stringResource(R.string.config_permitir_adicionar_notas_aos_registros),
             checked = v.comentarioHabilitado,
             onCheckedChange = { onAction(OpcoesRegistroAction.AlterarComentarioHabilitado(it)) },
-            valorAnterior = uiState.valorAnterior(CampoOpcao.COM_HABILITAR),
+            valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.COM_HABILITAR),
         )
         Dependentes(v.comentarioHabilitado) {
             LinhaSwitch(
-                titulo = "Obrigatório em hora extra",
-                subtitulo = "Exigir justificativa quando houver hora extra acima da tolerância",
+                titulo = stringResource(R.string.config_obrigatorio_em_hora_extra),
+                subtitulo = stringResource(R.string.config_exigir_justificativa_quando_houver_hora_extra_acima),
                 checked = v.comentarioObrigatorioHoraExtra,
                 onCheckedChange = { onAction(OpcoesRegistroAction.AlterarComentarioObrigatorioHoraExtra(it)) },
-                valorAnterior = uiState.valorAnterior(CampoOpcao.COM_OBRIGATORIO_HORA_EXTRA),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.COM_OBRIGATORIO_HORA_EXTRA),
             )
         }
         Dependentes(v.comentarioHabilitado && v.comentarioObrigatorioHoraExtra) {
@@ -234,13 +244,11 @@ internal fun GrupoComentarios(uiState: OpcoesRegistroUiState, onAction: (OpcoesR
             CampoNumero(
                 valor = if (v.limiteHoraExtraSemComentario == 0) "" else v.limiteHoraExtraSemComentario.toString(),
                 onValorChange = { onAction(OpcoesRegistroAction.AlterarLimiteHoraExtraSemComentario(it.toIntOrNull() ?: 0)) },
-                rotulo = "Tempo permitido de hora extra sem justificativa (min)",
+                rotulo = stringResource(R.string.config_tempo_permitido_de_hora_extra_sem_justificativa),
                 maxDigitos = 3,
                 dica = "0",
-                ajuda = "O comentário será obrigatório se a hora extra do dia passar deste valor (0 a 120 min). " +
-                    "Um débito de saldo acima de 3x esse valor, ao final do dia, gera uma pendência informativa de " +
-                    "\"Débito de horas\", sem bloquear o registro.",
-                valorAnterior = uiState.valorAnterior(CampoOpcao.COM_TOLERANCIA),
+                ajuda = stringResource(R.string.config_o_comentario_sera_obrigatorio_se_a_hora),
+                valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.COM_TOLERANCIA),
                 modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
             )
         }
@@ -250,20 +258,21 @@ internal fun GrupoComentarios(uiState: OpcoesRegistroUiState, onAction: (OpcoesR
 @Composable
 internal fun GrupoExibicao(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistroAction) -> Unit, modifier: Modifier) {
     val v = uiState.valores
-    GrupoOpcoes(SecaoOpcoes.EXIBICAO, "Opções de exibição", IconesApp.Aparencia, uiState, onAction, modifier) {
+    val recursos = LocalContext.current.resources
+    GrupoOpcoes(SecaoOpcoes.EXIBICAO, stringResource(R.string.config_opcoes_de_exibicao_2), IconesApp.Aparencia, uiState, onAction, modifier) {
         LinhaSwitch(
-            titulo = "Duração do turno",
-            subtitulo = "Exibir tempo decorrido no turno atual",
+            titulo = stringResource(R.string.config_duracao_do_turno),
+            subtitulo = stringResource(R.string.config_exibir_tempo_decorrido_no_turno_atual),
             checked = v.exibirDuracaoTurno,
             onCheckedChange = { onAction(OpcoesRegistroAction.AlterarExibirDuracaoTurno(it)) },
-            valorAnterior = uiState.valorAnterior(CampoOpcao.EXIB_TURNO),
+            valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.EXIB_TURNO),
         )
         LinhaSwitch(
-            titulo = "Duração do intervalo",
-            subtitulo = "Exibir tempo decorrido no intervalo atual",
+            titulo = stringResource(R.string.config_duracao_do_intervalo),
+            subtitulo = stringResource(R.string.config_exibir_tempo_decorrido_no_intervalo_atual),
             checked = v.exibirDuracaoIntervalo,
             onCheckedChange = { onAction(OpcoesRegistroAction.AlterarExibirDuracaoIntervalo(it)) },
-            valorAnterior = uiState.valorAnterior(CampoOpcao.EXIB_INTERVALO),
+            valorAnterior = uiState.valorAnterior(recursos, CampoOpcao.EXIB_INTERVALO),
         )
     }
 }

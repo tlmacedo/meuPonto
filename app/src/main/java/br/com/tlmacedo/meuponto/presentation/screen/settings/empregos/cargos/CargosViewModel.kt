@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -26,6 +28,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel para a tela de listagem de cargos e salários.
@@ -35,6 +38,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class CargosViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val historicoCargoRepository: HistoricoCargoRepository
@@ -167,11 +171,11 @@ class CargosViewModel @Inject constructor(
             try {
                 historicoCargoRepository.excluir(cargo)
                 _uiState.update { it.copy(cargoParaExcluir = null, isExcluindo = false) }
-                _eventos.emit(CargosEvent.MostrarMensagem("Cargo excluído com sucesso"))
+                _eventos.emit(CargosEvent.MostrarMensagem(context.getString(R.string.config_cargo_excluido_com_sucesso)))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao excluir cargo %d", cargo.id)
                 _uiState.update { it.copy(isExcluindo = false) }
-                _eventos.emit(CargosEvent.MostrarMensagem("Erro ao excluir cargo"))
+                _eventos.emit(CargosEvent.MostrarMensagem(context.getString(R.string.config_erro_ao_excluir_cargo)))
             }
         }
     }

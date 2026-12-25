@@ -2,6 +2,8 @@
 
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.clickable
@@ -54,13 +56,15 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
-private fun formatarMinutos(minutos: Int): String {
-    if (minutos == 0) return "0 min"
+private fun formatarMinutos(resources: Resources, minutos: Int): String {
+    if (minutos == 0) return resources.getString(R.string.config_0_min)
     val h = minutos / 60
     val m = minutos % 60
     return when {
-        h > 0 && m > 0 -> "${h}h ${m}min"
+        h > 0 && m > 0 -> resources.getString(R.string.config_h_min, h, m)
         h > 0 -> "${h}h"
         else -> "${m}min"
     }
@@ -110,12 +114,12 @@ fun EditarHorarioDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "Jornada do dia",
+                        stringResource(R.string.config_jornada_do_dia),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium
                     )
                     Text(
-                        formatarMinutos(carga),
+                        formatarMinutos(LocalContext.current.resources, carga),
                         style = MaterialTheme.typography.titleMedium,
                         color = acentoSecundario(),
                         fontWeight = FontWeight.Bold
@@ -149,7 +153,7 @@ fun EditarHorarioDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "Turno ${turnoIndex + 1}",
+                            stringResource(R.string.config_turno, turnoIndex + 1),
                             style = MaterialTheme.typography.labelLarge,
                             color = acentoSecundario(),
                             fontWeight = FontWeight.SemiBold
@@ -157,7 +161,7 @@ fun EditarHorarioDialog(
                         if (numTurnos > 1) {
                             // remover é destrutivo: botão de perigo do padrão
                             BotaoPerigo(
-                                texto = "Remover",
+                                texto = stringResource(R.string.config_remover_2),
                                 icone = IconesApp.Lixeira,
                                 onClick = {
                                     pontos.removeAt(saidaIndex)
@@ -201,7 +205,7 @@ fun EditarHorarioDialog(
 
                 // Adicionar turno
                 BotaoSecundario(
-                    texto = "Adicionar turno",
+                    texto = stringResource(R.string.config_adicionar_turno),
                     icone = IconesApp.Adicionar,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
@@ -220,10 +224,10 @@ fun EditarHorarioDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End
                 ) {
-                    BotaoTexto(texto = "Cancelar", onClick = onDismiss, enabled = !isSaving)
+                    BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = onDismiss, enabled = !isSaving)
                     Spacer(Modifier.width(8.dp))
                     BotaoPrincipal(
-                        texto = if (isSaving) "Salvando…" else "Salvar",
+                        texto = if (isSaving) stringResource(R.string.config_salvando_2) else stringResource(R.string.config_salvar),
                         enabled = !isSaving,
                         onClick = {
                             onSalvar(
@@ -262,23 +266,23 @@ internal fun CamposEntradaSaida(
     if (LocalAdaptiveInfo.current.isLargeFont) {
         Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CampoHora(
-                hora = entrada, onHoraChange = onEntradaChange, rotulo = "Entrada", modifier = Modifier.fillMaxWidth(),
-                horaSugerida = sugerida, tituloDoSeletor = "Entrada — Turno $turno",
+                hora = entrada, onHoraChange = onEntradaChange, rotulo = stringResource(R.string.config_entrada), modifier = Modifier.fillMaxWidth(),
+                horaSugerida = sugerida, tituloDoSeletor = stringResource(R.string.config_entrada_turno, turno),
             )
             CampoHora(
-                hora = saida, onHoraChange = onSaidaChange, rotulo = "Saída", modifier = Modifier.fillMaxWidth(),
-                horaSugerida = sugerida, tituloDoSeletor = "Saída — Turno $turno",
+                hora = saida, onHoraChange = onSaidaChange, rotulo = stringResource(R.string.config_saida), modifier = Modifier.fillMaxWidth(),
+                horaSugerida = sugerida, tituloDoSeletor = stringResource(R.string.config_saida_turno, turno),
             )
         }
     } else {
         Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CampoHora(
-                hora = entrada, onHoraChange = onEntradaChange, rotulo = "Entrada", modifier = Modifier.weight(1f),
-                horaSugerida = sugerida, tituloDoSeletor = "Entrada — Turno $turno",
+                hora = entrada, onHoraChange = onEntradaChange, rotulo = stringResource(R.string.config_entrada), modifier = Modifier.weight(1f),
+                horaSugerida = sugerida, tituloDoSeletor = stringResource(R.string.config_entrada_turno, turno),
             )
             CampoHora(
-                hora = saida, onHoraChange = onSaidaChange, rotulo = "Saída", modifier = Modifier.weight(1f),
-                horaSugerida = sugerida, tituloDoSeletor = "Saída — Turno $turno",
+                hora = saida, onHoraChange = onSaidaChange, rotulo = stringResource(R.string.config_saida), modifier = Modifier.weight(1f),
+                horaSugerida = sugerida, tituloDoSeletor = stringResource(R.string.config_saida_turno, turno),
             )
         }
     }
@@ -297,7 +301,7 @@ fun CopiarHorarioDialog(
 
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Copiar ${diaOrigem.descricao}") },
+        title = { Text(stringResource(R.string.config_copiar, diaOrigem.descricao)) },
         text = {
             Column(
                 modifier = Modifier
@@ -305,7 +309,7 @@ fun CopiarHorarioDialog(
                     .verticalScroll(rememberScrollState())
             ) {
                 Text(
-                    text = "Selecione os dias para copiar as configurações:",
+                    text = stringResource(R.string.config_selecione_os_dias_para_copiar_as_configuracoes),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(16.dp))
@@ -337,27 +341,27 @@ fun CopiarHorarioDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    BotaoTexto(texto = "Dias úteis", onClick = {
+                    BotaoTexto(texto = stringResource(R.string.config_dias_uteis), onClick = {
                         diasSelecionados.clear()
                         diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem && it.isDiaUtil })
                     })
-                    BotaoTexto(texto = "Todos", onClick = {
+                    BotaoTexto(texto = stringResource(R.string.config_todos), onClick = {
                         diasSelecionados.clear()
                         diasSelecionados.addAll(diasDisponiveis.filter { it != diaOrigem })
                     })
-                    BotaoTexto(texto = "Limpar", onClick = { diasSelecionados.clear() })
+                    BotaoTexto(texto = stringResource(R.string.config_limpar), onClick = { diasSelecionados.clear() })
                 }
             }
         },
         confirmButton = {
             BotaoPrincipal(
-                texto = if (isSaving) "Copiando…" else "Copiar (${diasSelecionados.size})",
+                texto = if (isSaving) stringResource(R.string.config_copiando) else stringResource(R.string.config_copiar_2, diasSelecionados.size),
                 onClick = { onConfirmar(diasSelecionados.toList()) },
                 enabled = diasSelecionados.isNotEmpty() && !isSaving
             )
         },
         dismissButton = {
-            BotaoTexto(texto = "Cancelar", onClick = onDismiss, enabled = !isSaving)
+            BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = onDismiss, enabled = !isSaving)
         }
     )
 }
