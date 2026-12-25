@@ -9,7 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -42,8 +44,8 @@ internal fun BackupsLocaisConteudo(
                 val tamanho = backup.tamanho.formatarTamanho()
                 LinhaBackupComMenu(
                     titulo = data,
-                    detalhes = listOf(if (indice == 0) "$tamanho · mais recente" else tamanho),
-                    nomeDoMenu = "backup de $data",
+                    detalhes = listOf(if (indice == 0) stringResource(R.string.backup_mais_recente, tamanho) else tamanho),
+                    nomeDoMenu = stringResource(R.string.backup_backup_de, data),
                 ) { fechar ->
                     ItensMenuBackupLocal(
                         backup = backup,
@@ -58,11 +60,11 @@ internal fun BackupsLocaisConteudo(
         DivisorBackup()
         BlocoBackup {
             BotaoContornadoBackup(
-                texto = "Ver todos (${backups.size})",
+                texto = stringResource(R.string.backup_ver_todos, backups.size),
                 onClick = { dialogos.showBackupsLocaisModal = true },
             )
             BotaoTexto(
-                texto = "Ajuda sobre validação do backup",
+                texto = stringResource(R.string.backup_ajuda_sobre_validacao_do_backup),
                 onClick = { dialogos.showAjudaBackupsTooltip = true },
                 icone = IconesApp.Informacao,
             )
@@ -71,7 +73,7 @@ internal fun BackupsLocaisConteudo(
                     onClick = onEscolherPasta,
                     colors = ButtonDefaults.textButtonColors(contentColor = acentoSecundario()),
                 ) {
-                    Text("Usar a pasta Download/MeuPonto", textAlign = TextAlign.Center)
+                    Text(stringResource(R.string.backup_usar_a_pasta_download_meuponto), textAlign = TextAlign.Center)
                 }
             }
         }
@@ -83,27 +85,17 @@ private fun ConvitePastaDeBackups(pastaConfigurada: Boolean, onEscolherPasta: ()
     BlocoBackup {
         Text(
             text = if (pastaConfigurada) {
-                "Nenhum backup encontrado na pasta configurada."
+                stringResource(R.string.backup_nenhum_backup_encontrado_na_pasta)
             } else {
-                "Seus backups podem estar na pasta Download/MeuPonto deste aparelho. " +
-                    "No seletor que vai abrir, NÃO selecione a pasta Download " +
-                    "diretamente — o Android bloqueia esse acesso desde a versão 11 " +
-                    "(mensagem \"Para proteger sua privacidade, escolha outra " +
-                    "pasta\"). Se a pasta MeuPonto já existe dentro de Download, " +
-                    "apenas toque para ABRIR/ENTRAR nela e então toque em \"Usar " +
-                    "esta pasta\" (não selecione pelo checkbox/seleção múltipla de " +
-                    "fora — é preciso estar com ela aberta, como se fosse navegar " +
-                    "para dentro). Se ainda não existir, toque em \"Criar nova " +
-                    "pasta\", nomeie como \"MeuPonto\", entre nela e então toque em " +
-                    "\"Usar esta pasta\"."
+                stringResource(R.string.backup_seus_backups_podem_estar_na)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
         )
         BotaoContornadoBackup(
-            texto = if (pastaConfigurada) "Alterar pasta de backups"
-            else "Escolher pasta de backups (Download/MeuPonto)",
+            texto = if (pastaConfigurada) stringResource(R.string.backup_alterar_pasta_de_backups)
+            else stringResource(R.string.backup_escolher_pasta_de_backups_download),
             onClick = onEscolherPasta,
             icone = IconesApp.ImportarArquivo,
         )

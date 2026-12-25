@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -33,8 +34,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.importacao.DecisaoPendenciaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.PendenciaImportacaoAssistidaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.SessaoImportacaoAssistidaPontoFacil
@@ -108,11 +111,11 @@ internal fun TelaRevisao(
 
         item {
             SecaoTitulo(
-                titulo = filtroSelecionado.titulo,
+                titulo = stringResource(filtroSelecionado.titulo),
                 descricao = when (filtroSelecionado) {
-                    RevisaoFiltro.PENDENCIAS -> "Resolva ou ignore esses pontos para liberar a importação final."
-                    RevisaoFiltro.REVISADOS -> "Esses dias já receberam uma decisão manual e estão prontos para seguir."
-                    RevisaoFiltro.AUTOMATICOS -> "Dias sem conflito, já validados para importação automática."
+                    RevisaoFiltro.PENDENCIAS -> stringResource(R.string.importar_resolva_ou_ignore_esses_pontos)
+                    RevisaoFiltro.REVISADOS -> stringResource(R.string.importar_esses_dias_ja_receberam_uma)
+                    RevisaoFiltro.AUTOMATICOS -> stringResource(R.string.importar_dias_sem_conflito_ja_validados)
                 },
             )
         }
@@ -121,12 +124,12 @@ internal fun TelaRevisao(
             item {
                 CartaoNeutroColuna {
                     Text(
-                        "Nada por aqui",
+                        stringResource(R.string.importar_nada_por_aqui),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Nenhum dia se encaixa nesse filtro no momento.",
+                        stringResource(R.string.importar_nenhum_dia_se_encaixa_nesse),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -149,13 +152,13 @@ internal fun TelaRevisao(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 BotaoPrincipal(
-                    texto = "Concluir importação",
+                    texto = stringResource(R.string.importar_concluir_importacao),
                     onClick = onConcluir,
                     enabled = sessao.podeConcluirImportacao,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 BotaoTexto(
-                    texto = "Cancelar",
+                    texto = stringResource(R.string.backup_cancelar),
                     onClick = onCancelar,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -219,29 +222,29 @@ internal fun ResumoRevisaoCard(
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                "Central de revisão",
+                stringResource(R.string.importar_central_de_revisao),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
         }
         Text(
-            "Revise apenas o que precisa de intervenção. Nada é gravado no app antes de concluir a importação.",
+            stringResource(R.string.importar_revise_apenas_o_que_precisa),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // Grade neutra de rótulo/valor: uma linha por métrica, separadas por divisores finos.
         Column {
-            ResumoMetricCard("Dias no lote", "${sessao.totalDias}")
+            ResumoMetricCard(stringResource(R.string.importar_dias_no_lote), "${sessao.totalDias}")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ResumoMetricCard("Pendências abertas", "${sessao.pendenciasAbertas}")
+            ResumoMetricCard(stringResource(R.string.importar_pendencias_abertas_2), "${sessao.pendenciasAbertas}")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ResumoMetricCard("Dias com pendência", "$diasComPendencia")
+            ResumoMetricCard(stringResource(R.string.importar_dias_com_pendencia), "$diasComPendencia")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ResumoMetricCard("Dias revisados", "$diasResolvidos")
+            ResumoMetricCard(stringResource(R.string.importar_dias_revisados), "$diasResolvidos")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ResumoMetricCard("Dias automáticos", "$diasAutomaticos")
+            ResumoMetricCard(stringResource(R.string.importar_dias_automaticos), "$diasAutomaticos")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            ResumoMetricCard("Pendências resolvidas", "${sessao.pendenciasResolvidas}")
+            ResumoMetricCard(stringResource(R.string.importar_pendencias_resolvidas), "${sessao.pendenciasResolvidas}")
         }
     }
 }
@@ -301,7 +304,7 @@ internal fun RevisaoFiltroRow(
                 RevisaoFiltro.AUTOMATICOS -> diasAutomaticos
             }
             BadgeFilterChip(
-                label = filtro.rotulo,
+                label = stringResource(filtro.rotulo),
                 contador = contador,
                 selected = filtroSelecionado == filtro,
                 onClick = { onFiltroSelecionado(filtro) },
@@ -340,10 +343,10 @@ internal fun BadgeFilterChip(
 }
 
 internal enum class RevisaoFiltro(
-    val rotulo: String,
-    val titulo: String,
+    @param:StringRes val rotulo: Int,
+    @param:StringRes val titulo: Int,
 ) {
-    PENDENCIAS("Pendências", "Pendências para resolver"),
-    REVISADOS("Revisados", "Dias revisados"),
-    AUTOMATICOS("Automáticos", "Dias automáticos"),
+    PENDENCIAS(R.string.importar_pendencias, R.string.importar_pendencias_para_resolver),
+    REVISADOS(R.string.importar_revisados, R.string.importar_dias_revisados),
+    AUTOMATICOS(R.string.importar_automaticos, R.string.importar_dias_automaticos),
 }

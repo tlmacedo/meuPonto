@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.DecisaoPendenciaPontoFacil
@@ -11,82 +14,82 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 internal enum class ResolucaoAba(
-    val rotulo: String,
-    val titulo: String,
-    val descricao: String,
-    val acaoPrimaria: String,
+    @param:StringRes val rotulo: Int,
+    @param:StringRes val titulo: Int,
+    @param:StringRes val descricao: Int,
+    @param:StringRes val acaoPrimaria: Int,
 ) {
     APROVAR_ANOTACAO(
-        rotulo = "Aprovar anotação",
-        titulo = "Registrar anotação informativa",
-        descricao = "Mantém o registro do banco zerado como anotação e evento neutro de auditoria.",
-        acaoPrimaria = "Aprovar",
+        rotulo = R.string.importar_aprovar_anotacao,
+        titulo = R.string.importar_registrar_anotacao_informativa,
+        descricao = R.string.importar_mantem_o_registro_do_banco,
+        acaoPrimaria = R.string.importar_aprovar,
     ),
     IGNORAR_BANCO(
-        rotulo = "Ignorar",
-        titulo = "Ignorar banco zerado",
-        descricao = "Descarta essa informação do arquivo sem criar anotação no app.",
-        acaoPrimaria = "Ignorar",
+        rotulo = R.string.importar_ignorar,
+        titulo = R.string.importar_ignorar_banco_zerado,
+        descricao = R.string.importar_descarta_essa_informacao_do_arquivo,
+        acaoPrimaria = R.string.importar_ignorar,
     ),
     AUSENCIA(
-        rotulo = "Ausência",
-        titulo = "Converter em ausência",
-        descricao = "Cria uma ausência no dia com horário e duração revisados por você.",
-        acaoPrimaria = "Salvar ausência",
+        rotulo = R.string.importar_ausencia,
+        titulo = R.string.importar_converter_em_ausencia,
+        descricao = R.string.importar_cria_uma_ausencia_no_dia,
+        acaoPrimaria = R.string.importar_salvar_ausencia,
     ),
     SALDO(
-        rotulo = "Saldo",
-        titulo = "Converter em ajuste de saldo",
-        descricao = "Cria um evento de banco de horas com crédito ou débito manual.",
-        acaoPrimaria = "Salvar saldo",
+        rotulo = R.string.importar_saldo,
+        titulo = R.string.importar_converter_em_ajuste_de_saldo,
+        descricao = R.string.importar_cria_um_evento_de_banco,
+        acaoPrimaria = R.string.importar_salvar_saldo,
     ),
     ANOTACAO(
-        rotulo = "Anotação",
-        titulo = "Aprovar apenas como anotação",
-        descricao = "Guarda o ajuste manual só como referência, sem impactar ausências ou saldo.",
-        acaoPrimaria = "Salvar anotação",
+        rotulo = R.string.importar_anotacao,
+        titulo = R.string.importar_aprovar_apenas_como_anotacao,
+        descricao = R.string.importar_guarda_o_ajuste_manual_so,
+        acaoPrimaria = R.string.importar_salvar_anotacao,
     ),
     IGNORAR_AJUSTE(
-        rotulo = "Ignorar",
-        titulo = "Ignorar ajuste manual",
-        descricao = "Descarta esse ajuste do arquivo e não cria nenhum dado no app.",
-        acaoPrimaria = "Ignorar ajuste",
+        rotulo = R.string.importar_ignorar,
+        titulo = R.string.importar_ignorar_ajuste_manual,
+        descricao = R.string.importar_descarta_esse_ajuste_do_arquivo,
+        acaoPrimaria = R.string.importar_ignorar_ajuste,
     ),
     ADICIONAR_PONTO(
-        rotulo = "Adicionar ponto",
-        titulo = "Completar a sequência de batidas",
-        descricao = "Adiciona uma nova batida para deixar o dia consistente antes da importação.",
-        acaoPrimaria = "Adicionar ponto",
+        rotulo = R.string.importar_adicionar_ponto,
+        titulo = R.string.importar_completar_a_sequencia_de_batidas,
+        descricao = R.string.importar_adiciona_uma_nova_batida_para,
+        acaoPrimaria = R.string.importar_adicionar_ponto,
     ),
     REMOVER_ULTIMA(
-        rotulo = "Remover última",
-        titulo = "Remover a última batida do arquivo",
-        descricao = "Descarta a batida final identificada no arquivo para corrigir a quantidade ímpar.",
-        acaoPrimaria = "Remover batida",
+        rotulo = R.string.importar_remover_ultima,
+        titulo = R.string.importar_remover_a_ultima_batida_do,
+        descricao = R.string.importar_descarta_a_batida_final_identificada,
+        acaoPrimaria = R.string.importar_remover_batida,
     ),
     IGNORAR_DIA(
-        rotulo = "Ignorar dia",
-        titulo = "Ignorar as batidas deste dia",
-        descricao = "Descarta todas as batidas importáveis deste dia e mantém o restante como está.",
-        acaoPrimaria = "Ignorar dia",
+        rotulo = R.string.importar_ignorar_dia,
+        titulo = R.string.importar_ignorar_as_batidas_deste_dia,
+        descricao = R.string.importar_descarta_todas_as_batidas_importaveis,
+        acaoPrimaria = R.string.importar_ignorar_dia,
     ),
     MANTER_APP(
-        rotulo = "Manter app",
-        titulo = "Preservar o que já existe no app",
-        descricao = "Mantém os dados atuais do app e descarta os itens conflitantes do arquivo.",
-        acaoPrimaria = "Manter dados",
+        rotulo = R.string.importar_manter_app,
+        titulo = R.string.importar_preservar_o_que_ja_existe,
+        descricao = R.string.importar_mantem_os_dados_atuais_do,
+        acaoPrimaria = R.string.importar_manter_dados,
     ),
     SUBSTITUIR_ARQUIVO(
-        rotulo = "Substituir arquivo",
-        titulo = "Usar os dados do arquivo",
-        descricao = "Prioriza o conteúdo importado do Ponto Fácil para este dia.",
-        acaoPrimaria = "Substituir",
+        rotulo = R.string.importar_substituir_arquivo,
+        titulo = R.string.importar_usar_os_dados_do_arquivo,
+        descricao = R.string.importar_prioriza_o_conteudo_importado_do,
+        acaoPrimaria = R.string.importar_substituir,
     ),
     IGNORAR_CONFLITO(
-        rotulo = "Ignorar",
-        titulo = "Ignorar pendência",
-        descricao = "Descarta os dados conflitantes deste item e segue sem importar esse trecho.",
-        acaoPrimaria = "Ignorar",
+        rotulo = R.string.importar_ignorar,
+        titulo = R.string.importar_ignorar_pendencia,
+        descricao = R.string.importar_descarta_os_dados_conflitantes_deste,
+        acaoPrimaria = R.string.importar_ignorar,
     ),
 }
 
@@ -183,27 +186,27 @@ internal fun validarResolucao(
     duracaoSelecionadaMinutos: Long?,
     saldoMinutos: String,
     ultimaBatida: LocalTime?,
-): String? =
+): Int? =
     when (aba) {
         ResolucaoAba.AUSENCIA -> when {
-            duracaoSelecionadaMinutos == null || duracaoSelecionadaMinutos <= 0L -> "Informe uma duração válida para a ausência."
+            duracaoSelecionadaMinutos == null || duracaoSelecionadaMinutos <= 0L -> R.string.importar_informe_uma_duracao_valida_para
             else -> null
         }
 
         ResolucaoAba.SALDO -> if (saldoMinutos.toIntOrNull() == null) {
-            "Digite um valor numérico em minutos para o ajuste de saldo."
+            R.string.importar_digite_um_valor_numerico_em
         } else {
             null
         }
 
         ResolucaoAba.ADICIONAR_PONTO -> if (horaInicio == null) {
-            "Escolha o horário da nova batida antes de aplicar."
+            R.string.importar_escolha_o_horario_da_nova
         } else {
             null
         }
 
         ResolucaoAba.REMOVER_ULTIMA -> if (ultimaBatida == null) {
-            "Não foi possível localizar a última batida do arquivo para remover."
+            R.string.importar_nao_foi_possivel_localizar_a
         } else {
             null
         }
@@ -307,45 +310,47 @@ internal fun criarConfirmacaoAcao(
     aba: ResolucaoAba,
     pendencia: PendenciaImportacaoAssistidaPontoFacil,
     decisao: DecisaoPendenciaPontoFacil,
+    resources: Resources,
 ): ConfirmacaoAcaoImportacao =
     when (aba) {
         ResolucaoAba.SUBSTITUIR_ARQUIVO -> ConfirmacaoAcaoImportacao(
-            titulo = "Substituir dados do app por dados do arquivo?",
-            descricao = "Essa escolha prioriza o conteúdo importado para ${
+            titulo = resources.getString(R.string.importar_substituir_dados_do_app_por),
+            descricao = resources.getString(
+                R.string.importar_essa_escolha_prioriza_o_conteudo,
                 pendencia.data.format(
                     DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
-                )
-            }. Revise se o arquivo está correto antes de seguir.",
-            confirmarLabel = "Substituir",
+                ),
+            ),
+            confirmarLabel = resources.getString(R.string.importar_substituir),
             decisao = decisao,
         )
 
         ResolucaoAba.MANTER_APP -> ConfirmacaoAcaoImportacao(
-            titulo = "Manter somente os dados atuais do app?",
-            descricao = "As batidas importáveis desse dia serão descartadas para preservar o que já existe no app.",
-            confirmarLabel = "Manter app",
+            titulo = resources.getString(R.string.importar_manter_somente_os_dados_atuais),
+            descricao = resources.getString(R.string.importar_as_batidas_importaveis_desse_dia),
+            confirmarLabel = resources.getString(R.string.importar_manter_app),
             decisao = decisao,
         )
 
         ResolucaoAba.REMOVER_ULTIMA -> ConfirmacaoAcaoImportacao(
-            titulo = "Remover a última batida do arquivo?",
-            descricao = "Essa ação descarta uma batida da importação para corrigir a sequência do dia.",
-            confirmarLabel = "Remover",
+            titulo = resources.getString(R.string.importar_remover_a_ultima_batida_do_2),
+            descricao = resources.getString(R.string.importar_essa_acao_descarta_uma_batida),
+            confirmarLabel = resources.getString(R.string.importar_remover),
             decisao = decisao,
         )
 
         ResolucaoAba.IGNORAR_DIA -> ConfirmacaoAcaoImportacao(
-            titulo = "Ignorar todas as batidas deste dia?",
-            descricao = "As batidas importáveis desse dia não serão aplicadas no app.",
-            confirmarLabel = "Ignorar dia",
+            titulo = resources.getString(R.string.importar_ignorar_todas_as_batidas_deste),
+            descricao = resources.getString(R.string.importar_as_batidas_importaveis_desse_dia_2),
+            confirmarLabel = resources.getString(R.string.importar_ignorar_dia),
             decisao = decisao,
         )
 
         ResolucaoAba.IGNORAR_AJUSTE,
         ResolucaoAba.IGNORAR_CONFLITO -> ConfirmacaoAcaoImportacao(
-            titulo = "Ignorar esta pendência?",
-            descricao = "Os dados relacionados a essa pendência serão descartados da importação.",
-            confirmarLabel = "Ignorar",
+            titulo = resources.getString(R.string.importar_ignorar_esta_pendencia),
+            descricao = resources.getString(R.string.importar_os_dados_relacionados_a_essa),
+            confirmarLabel = resources.getString(R.string.importar_ignorar),
             decisao = decisao,
         )
 
@@ -359,36 +364,46 @@ internal fun descreverImpactoResolucao(
     duracaoSelecionadaMinutos: Long?,
     saldoMinutos: String,
     ultimaBatida: LocalTime?,
+    resources: Resources,
 ): String =
     when (aba) {
-        ResolucaoAba.APROVAR_ANOTACAO -> "Será criada uma anotação de banco zerado para manter o histórico dessa importação."
-        ResolucaoAba.IGNORAR_BANCO -> "Nenhuma anotação será criada para este banco zerado."
+        ResolucaoAba.APROVAR_ANOTACAO -> resources.getString(R.string.importar_sera_criada_uma_anotacao_de)
+        ResolucaoAba.IGNORAR_BANCO -> resources.getString(R.string.importar_nenhuma_anotacao_sera_criada_para)
         ResolucaoAba.AUSENCIA -> {
-            val hora = horaInicio?.toString() ?: "hora a definir"
-            val duracao = formatarDuracaoHumana(duracaoSelecionadaMinutos) ?: "duração a definir"
-            "Será criada uma ausência no dia ${
+            val hora = horaInicio?.toString() ?: resources.getString(R.string.importar_hora_a_definir)
+            val duracao = formatarDuracaoHumana(duracaoSelecionadaMinutos) ?: resources.getString(R.string.importar_duracao_a_definir)
+            resources.getString(
+                R.string.importar_sera_criada_uma_ausencia_no,
                 pendencia.data.format(
                     DateTimeFormatter.ofPattern(
                         "dd/MM/yyyy",
                         PT_BR_LOCALE
-                    )
                 )
-            } com início às $hora e duração de $duracao."
+                ),
+                hora,
+                duracao,
+            )
         }
 
         ResolucaoAba.SALDO -> {
             val minutos = saldoMinutos.toIntOrNull()
             val sinal = if ((minutos ?: 0) > 0) "+" else ""
             val duracao = formatarDuracaoHumana(kotlin.math.abs((minutos ?: 0).toLong())) ?: "00min"
-            "Será criado um evento de banco de horas de $sinal$duracao."
+            resources.getString(R.string.importar_sera_criado_um_evento_de, sinal, duracao)
         }
 
-        ResolucaoAba.ANOTACAO -> "Será registrada apenas uma anotação informativa, sem alterar banco de horas nem ausências."
-        ResolucaoAba.IGNORAR_AJUSTE -> "O ajuste manual do arquivo será descartado."
-        ResolucaoAba.ADICIONAR_PONTO -> "Será adicionada uma nova batida em ${horaInicio?.toString() ?: "horário a definir"} para completar a sequência do dia."
-        ResolucaoAba.REMOVER_ULTIMA -> "A batida ${ultimaBatida?.toString() ?: "final"} será removida do lote importado."
-        ResolucaoAba.IGNORAR_DIA -> "Todas as batidas importáveis deste dia serão ignoradas."
-        ResolucaoAba.MANTER_APP -> "Os dados atuais do app serão preservados e os dados conflitantes do arquivo serão descartados."
-        ResolucaoAba.SUBSTITUIR_ARQUIVO -> "O app passará a considerar os dados do arquivo como referência principal deste dia."
-        ResolucaoAba.IGNORAR_CONFLITO -> "Essa pendência será descartada e nenhum novo dado desse conflito será importado."
+        ResolucaoAba.ANOTACAO -> resources.getString(R.string.importar_sera_registrada_apenas_uma_anotacao)
+        ResolucaoAba.IGNORAR_AJUSTE -> resources.getString(R.string.importar_o_ajuste_manual_do_arquivo)
+        ResolucaoAba.ADICIONAR_PONTO -> resources.getString(
+            R.string.importar_sera_adicionada_uma_nova_batida,
+            horaInicio?.toString() ?: resources.getString(R.string.importar_horario_a_definir),
+        )
+        ResolucaoAba.REMOVER_ULTIMA -> resources.getString(
+            R.string.importar_a_batida_sera_removida_do,
+            ultimaBatida?.toString() ?: resources.getString(R.string.importar_final),
+        )
+        ResolucaoAba.IGNORAR_DIA -> resources.getString(R.string.importar_todas_as_batidas_importaveis_deste)
+        ResolucaoAba.MANTER_APP -> resources.getString(R.string.importar_os_dados_atuais_do_app)
+        ResolucaoAba.SUBSTITUIR_ARQUIVO -> resources.getString(R.string.importar_o_app_passara_a_considerar)
+        ResolucaoAba.IGNORAR_CONFLITO -> resources.getString(R.string.importar_essa_pendencia_sera_descartada_e)
     }

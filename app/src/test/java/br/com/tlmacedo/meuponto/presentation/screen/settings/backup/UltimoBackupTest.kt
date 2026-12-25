@@ -13,7 +13,7 @@ class UltimoBackupTest {
 
     @Test
     fun `sem nenhum registro nao ha ultimo backup`() {
-        assertNull(ultimoBackupMaisRecente(BackupUiState()))
+        assertNull(ultimoBackupMaisRecente(BackupUiState(), "Neste aparelho"))
     }
 
     @Test
@@ -24,7 +24,7 @@ class UltimoBackupTest {
             ultimoBackupLocal = 1_000L,
         )
 
-        assertEquals(UltimoBackup(2_000L, "Google Drive", 500L), ultimoBackupMaisRecente(estado))
+        assertEquals(UltimoBackup(2_000L, "Google Drive", 500L), ultimoBackupMaisRecente(estado, "Neste aparelho"))
     }
 
     @Test
@@ -35,27 +35,27 @@ class UltimoBackupTest {
             backupsLocais = listOf(LocalBackupFile("b.zip", "/b.zip", 900L, 3_000L)),
         )
 
-        assertEquals(UltimoBackup(3_000L, "Neste aparelho", 900L), ultimoBackupMaisRecente(estado))
+        assertEquals(UltimoBackup(3_000L, "Neste aparelho", 900L), ultimoBackupMaisRecente(estado, "Neste aparelho"))
     }
 
     @Test
     fun `sem arquivos listados vale o registro salvo, sem tamanho`() {
         val estado = BackupUiState(ultimoBackupOneDrive = 5_000L)
 
-        assertEquals(UltimoBackup(5_000L, "OneDrive", null), ultimoBackupMaisRecente(estado))
+        assertEquals(UltimoBackup(5_000L, "OneDrive", null), ultimoBackupMaisRecente(estado, "Neste aparelho"))
     }
 
     @Test
     fun `arquivo excluido nao continua aparecendo, vale o mais novo da lista`() {
         val estado = BackupUiState(ultimoBackupOneDrive = 5_000L, backupsOneDrive = listOf(nuvem(4_000L)))
 
-        assertEquals(UltimoBackup(4_000L, "OneDrive", 500L), ultimoBackupMaisRecente(estado))
+        assertEquals(UltimoBackup(4_000L, "OneDrive", 500L), ultimoBackupMaisRecente(estado, "Neste aparelho"))
     }
 
     @Test
     fun `lista com arquivos e sem registro salvo aparece no topo`() {
         val estado = BackupUiState(backupsDropbox = listOf(nuvem(1_000L), nuvem(2_000L)))
 
-        assertEquals(UltimoBackup(2_000L, "Dropbox", 500L), ultimoBackupMaisRecente(estado))
+        assertEquals(UltimoBackup(2_000L, "Dropbox", 500L), ultimoBackupMaisRecente(estado, "Neste aparelho"))
     }
 }

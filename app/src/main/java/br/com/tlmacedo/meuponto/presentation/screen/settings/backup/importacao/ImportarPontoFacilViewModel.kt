@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.importacao.AnaliseImportacaoPontoFacil
@@ -225,7 +226,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
                     fase = FaseImportacao.PARSEANDO,
                     isLoading = true,
                     mensagemProcessamento =
-                        "Lendo arquivo do Ponto Fácil…",
+                        context.getString(R.string.importar_lendo_arquivo_do_ponto_facil),
                     mensagemErro = null,
                 )
             }
@@ -249,14 +250,14 @@ class ImportarPontoFacilViewModel @Inject constructor(
                             ).getOrThrow()
                         }
                         ?: throw IllegalStateException(
-                            "Não foi possível ler o arquivo selecionado."
+                            context.getString(R.string.importar_nao_foi_possivel_ler_o)
                         )
                 }
 
                 _uiState.update {
                     it.copy(
                         mensagemProcessamento =
-                            "Analisando registros…"
+                            context.getString(R.string.importar_analisando_registros)
                     )
                 }
 
@@ -299,8 +300,8 @@ class ImportarPontoFacilViewModel @Inject constructor(
 
                 _eventos.emit(
                     ImportarPontoFacilEvent.MostrarMensagem(
-                        "Erro ao abrir o arquivo: " +
-                                (e.message ?: "erro desconhecido")
+                        context.getString(R.string.importar_erro_ao_abrir_o_arquivo) +
+                                (e.message ?: context.getString(R.string.importar_erro_desconhecido))
                     )
                 )
             }
@@ -335,7 +336,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
                         mensagemErro = e.message
                     )
                 }
-                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Erro ao preparar a revisão: ${e.message}"))
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(context.getString(R.string.importar_erro_ao_preparar_a_revisao, e.message)))
             }
         }
     }
@@ -388,7 +389,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
         val sessao = _uiState.value.sessaoAssistida ?: return
         if (!sessao.podeConcluirImportacao) {
             viewModelScope.launch {
-                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Resolva ou ignore todas as pendências antes de concluir."))
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(context.getString(R.string.importar_resolva_ou_ignore_todas_as)))
             }
             return
         }
@@ -451,7 +452,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
                         mensagemErro = e.message
                     )
                 }
-                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem("Erro durante a importação: ${e.message}"))
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(context.getString(R.string.importar_erro_durante_a_importacao, e.message)))
             }
         }
     }
@@ -465,54 +466,8 @@ class ImportarPontoFacilViewModel @Inject constructor(
         }
     }
 
-    fun formatarRelatorioTexto(resultado: ResultadoImportacaoPontoFacil): String {
-        val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
-        return buildString {
-            appendLine("Relatório de Importação — ${resultado.appOrigem}")
-            appendLine("Gerado em: ${resultado.geradoEm}")
-            val inicio = resultado.periodoInicio?.format(fmt) ?: "?"
-            val fim = resultado.periodoFim?.format(fmt) ?: "?"
-            appendLine("Período: $inicio a $fim")
-            appendLine()
-            appendLine("RESUMO")
-            appendLine("- Dias processados: ${resultado.diasProcessados}")
-            appendLine("- Batidas importadas: ${resultado.pontosImportados}")
-            appendLine("- Batidas ignoradas: ${resultado.pontosIgnorados}")
-            appendLine("- Ausências importadas: ${resultado.ausenciasImportadas}")
-            appendLine("- Ausências ignoradas: ${resultado.ausenciasIgnoradas}")
-            appendLine("- Eventos de banco criados: ${resultado.eventosBancoImportados}")
-            appendLine("- Anotações aprovadas: ${resultado.anotacoesImportadas}")
-            appendLine("- Pendências resolvidas: ${resultado.pendenciasResolvidas}")
-            appendLine("- Itens ignorados pelo usuário: ${resultado.itensIgnoradosPeloUsuario}")
-            appendLine()
-            appendLine("RECÁLCULO")
-            appendLine("- Dias recalculados: ${resultado.diasRecalculados}")
-            appendLine("- Pontos recalculados: ${resultado.pontosRecalculados}")
-            appendLine("- Hora considerada atualizada: ${resultado.pontosComHoraConsideradaAtualizada}")
-            if (resultado.temPendencias) {
-                appendLine()
-                appendLine("PENDÊNCIAS ABERTAS (${resultado.pendencias.size})")
-                resultado.pendencias.forEach { p ->
-                    appendLine("[${p.data.format(fmt)}] [${p.tipo.name}] ${p.descricao}")
-                }
-            }
-            if (resultado.auditoria.isNotEmpty()) {
-                appendLine()
-                appendLine("AUDITORIA (${resultado.auditoria.size})")
-                resultado.auditoria.forEach { item ->
-                    appendLine("[${item.data.format(fmt)}] ${item.acao} | ${item.valorOriginal.orEmpty()} -> ${item.valorAplicado.orEmpty()}")
-                }
-            }
-            if (resultado.temErros) {
-                appendLine()
-                appendLine("ERROS (${resultado.erros.size})")
-                resultado.erros.forEach { e ->
-                    val data = e.data?.format(fmt) ?: "—"
-                    appendLine("[$data] ${e.descricao}")
-                }
-            }
-        }.trimEnd()
-    }
+    fun formatarRelatorioTexto(resultado: ResultadoImportacaoPontoFacil): String =
+        montarRelatorioImportacao(context.resources, resultado)
 
     fun construirPreview(
         extrato: PontoFacilExtrato,
@@ -521,9 +476,13 @@ class ImportarPontoFacilViewModel @Inject constructor(
         val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale("pt", "BR"))
         val periodo = when {
             extrato.metadados.periodoInicio != null && extrato.metadados.periodoFim != null ->
-                "${extrato.metadados.periodoInicio.format(fmt)} a ${extrato.metadados.periodoFim.format(fmt)}"
+                context.getString(
+                    R.string.importar_a_4,
+                    extrato.metadados.periodoInicio.format(fmt),
+                    extrato.metadados.periodoFim.format(fmt),
+                )
 
-            else -> "Período não identificado"
+            else -> context.getString(R.string.importar_periodo_nao_identificado)
         }
 
         return PreviewInfo(
@@ -532,7 +491,7 @@ class ImportarPontoFacilViewModel @Inject constructor(
             eventosEspeciais = analise.totalEventosReconhecidos,
             pendencias = analise.pendencias.size,
             periodoFormatado = periodo,
-            appOrigem = "Ponto Fácil ${extrato.metadados.appVersao}",
+            appOrigem = context.getString(R.string.importar_ponto_facil, extrato.metadados.appVersao),
             geradoEm = extrato.metadados.geradoEm,
             diasComBatidas = analise.diasComBatidas,
             batidasImportaveis = analise.batidasImportaveis,

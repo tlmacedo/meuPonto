@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -8,10 +9,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.EventoBancoHorasResolvidoPontoFacil
-import br.com.tlmacedo.meuponto.util.pluralizar
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -20,43 +22,45 @@ internal val PT_BR_LOCALE: Locale = Locale.forLanguageTag("pt-BR")
 
 internal fun formatarPontoExistente(
     ponto: Ponto,
+    resources: Resources,
 ): String = buildString {
     append("• ")
     append(ponto.horaFormatada)
 
     if (ponto.temAjusteTolerancia) {
-        append(" → considerado ")
+        append(resources.getString(R.string.importar_considerado))
         append(ponto.horaConsideradaFormatada)
     }
 
     ponto.nsr
         ?.takeIf { it.isNotBlank() }
         ?.let {
-            append(" • NSR ")
+            append(resources.getString(R.string.importar_nsr))
             append(it)
         }
 
     if (ponto.isEditadoManualmente) {
-        append(" • editado manualmente")
+        append(resources.getString(R.string.importar_editado_manualmente))
     }
 
     ponto.observacao
         ?.takeIf { it.isNotBlank() }
         ?.let {
-            append("\n  Observação: ")
+            append(resources.getString(R.string.importar_observacao))
             append(it)
         }
 
     ponto.endereco
         ?.takeIf { it.isNotBlank() }
         ?.let {
-            append("\n  Local: ")
+            append(resources.getString(R.string.importar_local))
             append(it)
         }
 }
 
 internal fun formatarPeriodoAusencia(
     ausencia: Ausencia,
+    resources: Resources,
 ): List<String> {
     val dataFormatter =
         DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
@@ -68,11 +72,11 @@ internal fun formatarPeriodoAusencia(
     ) {
         ausencia.dataInicio.format(dataFormatter)
     } else {
-        "${ausencia.dataInicio.format(dataFormatter)} a " +
+        resources.getString(R.string.importar_a, ausencia.dataInicio.format(dataFormatter)) +
                 ausencia.dataFim.format(dataFormatter)
     }
 
-    linhas += "Período: $periodo"
+    linhas += resources.getString(R.string.importar_periodo, periodo)
 
     ausencia.horaInicio?.let { inicio ->
         val duracao = ausencia.duracaoDeclaracaoMinutos
@@ -81,22 +85,22 @@ internal fun formatarPeriodoAusencia(
             val fim = inicio.plusMinutes(duracao.toLong())
 
             linhas += buildString {
-                append("Horário: ")
+                append(resources.getString(R.string.importar_horario))
                 append(inicio)
-                append(" às ")
+                append(resources.getString(R.string.importar_as))
                 append(fim)
                 append(" • ")
-                append(formatarMinutosAusencia(duracao))
+                append(formatarMinutosAusencia(duracao, resources))
             }
         } else {
-            linhas += "Início: $inicio"
+            linhas += resources.getString(R.string.importar_inicio, inicio)
         }
     }
 
     ausencia.duracaoAbonoMinutos
         ?.takeIf { it > 0 }
         ?.let {
-            linhas += "Abono: ${formatarMinutosAusencia(it)}"
+            linhas += resources.getString(R.string.importar_abono, formatarMinutosAusencia(it, resources))
         }
 
     ausencia.descricao
@@ -108,13 +112,13 @@ internal fun formatarPeriodoAusencia(
                     )
         }
         ?.let {
-            linhas += "Descrição: $it"
+            linhas += resources.getString(R.string.importar_descricao, it)
         }
 
     ausencia.observacao
         ?.takeIf { it.isNotBlank() }
         ?.let {
-            linhas += "Observação: $it"
+            linhas += resources.getString(R.string.importar_observacao_2, it)
         }
 
     val periodoAquisitivo = when {
@@ -122,7 +126,7 @@ internal fun formatarPeriodoAusencia(
                 ausencia.dataFimPeriodoAquisitivo != null -> {
             ausencia.dataInicioPeriodoAquisitivo.format(
                 dataFormatter
-            ) + " a " +
+            ) + resources.getString(R.string.importar_a_2) +
                     ausencia.dataFimPeriodoAquisitivo.format(
                         dataFormatter
                     )
@@ -136,15 +140,15 @@ internal fun formatarPeriodoAusencia(
     }
 
     periodoAquisitivo?.let {
-        linhas += "Período aquisitivo: $it"
+        linhas += resources.getString(R.string.importar_periodo_aquisitivo, it)
     }
 
     if (!ausencia.imagemUri.isNullOrBlank()) {
-        linhas += "Anexo: imagem disponível"
+        linhas += resources.getString(R.string.importar_anexo_imagem_disponivel)
     }
 
     if (!ausencia.ativo) {
-        linhas += "Situação: desativada"
+        linhas += resources.getString(R.string.importar_situacao_desativada)
     }
 
     return linhas
@@ -152,13 +156,14 @@ internal fun formatarPeriodoAusencia(
 
 internal fun formatarMinutosAusencia(
     totalMinutos: Int,
+    resources: Resources,
 ): String {
     val horas = totalMinutos / 60
     val minutos = totalMinutos % 60
 
     return when {
         horas > 0 && minutos > 0 ->
-            "${horas}h ${minutos.toString().padStart(2, '0')}min"
+            resources.getString(R.string.importar_h_min, horas, minutos.toString().padStart(2, '0'))
 
         horas > 0 ->
             "${horas}h"
@@ -196,6 +201,7 @@ internal fun formatarDuracaoHumana(totalMinutos: Long?): String? {
 
 internal fun formatarPreviaAusencia(
     ausencia: br.com.tlmacedo.meuponto.domain.model.importacao.AusenciaResolvidaPontoFacil,
+    resources: Resources,
 ): String {
     val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
     val periodo = when {
@@ -204,7 +210,12 @@ internal fun formatarPreviaAusencia(
                 ausencia.dataInicio,
                 ausencia.dataFim
             ) + 1
-            "${ausencia.dataInicio.format(fmt)} a ${ausencia.dataFim.format(fmt)} • ${pluralizar(dias, "dia", "dias")}"
+            resources.getString(
+                R.string.importar_a_3,
+                ausencia.dataInicio.format(fmt),
+                ausencia.dataFim.format(fmt),
+                resources.getQuantityString(R.plurals.importar_dias, formaPlural(dias.toInt()), dias),
+            )
         }
 
         else -> ausencia.dataInicio.format(fmt)
@@ -219,7 +230,7 @@ internal fun formatarPreviaAusencia(
             append(it)
         }
         ausencia.horaInicio?.let {
-            append(" • início ")
+            append(resources.getString(R.string.importar_inicio_2))
             append(it)
         }
     }

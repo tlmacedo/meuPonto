@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import android.content.res.Resources
 import android.database.sqlite.SQLiteDatabase
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
@@ -92,19 +96,22 @@ internal data class BackupArquivoDetalhes(
     }
 }
 
-internal suspend fun carregarDetalhesReaisDoBackup(caminhoBackup: String): BackupArquivoDetalhes =
+internal suspend fun carregarDetalhesReaisDoBackup(
+    caminhoBackup: String,
+    resources: Resources,
+): BackupArquivoDetalhes =
     withContext(Dispatchers.IO) {
         runCatching {
             val backupFile = File(caminhoBackup)
             require(backupFile.exists() && backupFile.isFile) {
-                "Arquivo de backup não encontrado"
+                resources.getString(R.string.backup_arquivo_de_backup_nao_encontrado)
             }
 
             ZipFile(backupFile).use { zip ->
                 val entries = zip.entries().asSequence().toList()
                 val manifestEntry = zip.getEntry("manifest/backup_manifest.txt")
                 val databaseEntry = zip.getEntry("database/meuponto.db")
-                    ?: throw IllegalArgumentException("Banco database/meuponto.db não encontrado no ZIP")
+                    ?: throw IllegalArgumentException(resources.getString(R.string.backup_banco_database_meuponto_db_nao))
 
                 val imagemEntries = entries.filter {
                     !it.isDirectory && it.name.startsWith("files/images/")
@@ -224,12 +231,13 @@ internal fun BackupLocalDetalhesDialog(
     onRestaurar: (LocalBackupFile) -> Unit,
     onExcluir: (LocalBackupFile) -> Unit
 ) {
+    val recursos = LocalContext.current.resources
     var detalhes by remember(backup.caminho, backup.dataCriacao) {
         mutableStateOf<BackupArquivoDetalhes?>(null)
     }
 
     LaunchedEffect(backup.caminho, backup.dataCriacao) {
-        detalhes = carregarDetalhesReaisDoBackup(backup.caminho)
+        detalhes = carregarDetalhesReaisDoBackup(backup.caminho, recursos)
     }
 
     val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").format(
@@ -247,7 +255,7 @@ internal fun BackupLocalDetalhesDialog(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Detalhes do backup") },
+        title = { Text(stringResource(R.string.backup_detalhes_do_backup)) },
         text = {
             LazyColumn(
                 modifier = Modifier
@@ -267,13 +275,13 @@ internal fun BackupLocalDetalhesDialog(
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            BackupDetalheItem("Arquivo", backup.nome)
-                            BackupDetalheItem("Data", dataFormatada)
-                            BackupDetalheItem("Tamanho do pacote", backup.tamanho.formatarTamanho())
-                            BackupDetalheItem("Origem", "Backup interno local")
-                            BackupDetalheItem("Backups na pasta", totalBackups.toString())
+                            BackupDetalheItem(stringResource(R.string.backup_arquivo), backup.nome)
+                            BackupDetalheItem(stringResource(R.string.backup_data), dataFormatada)
+                            BackupDetalheItem(stringResource(R.string.backup_tamanho_do_pacote), backup.tamanho.formatarTamanho())
+                            BackupDetalheItem(stringResource(R.string.backup_origem), stringResource(R.string.backup_backup_interno_local))
+                            BackupDetalheItem(stringResource(R.string.backup_backups_na_pasta), totalBackups.toString())
                             BackupDetalheItem(
-                                "Tamanho total da pasta",
+                                stringResource(R.string.backup_tamanho_total_da_pasta),
                                 tamanhoTotalBackups.formatarTamanho()
                             )
                         }
@@ -297,7 +305,7 @@ internal fun BackupLocalDetalhesDialog(
                                         strokeWidth = 2.dp
                                     )
                                     Text(
-                                        text = "Lendo estatísticas reais do backup...",
+                                        text = stringResource(R.string.backup_lendo_estatisticas_reais_do_backup),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -316,7 +324,7 @@ internal fun BackupLocalDetalhesDialog(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = "Não foi possível ler as estatísticas internas",
+                                        text = stringResource(R.string.backup_nao_foi_possivel_ler_as),
                                         style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.error
                                     )
@@ -337,7 +345,7 @@ internal fun BackupLocalDetalhesDialog(
 
                 item {
                     Text(
-                        text = "Use 'Validar integridade' para confirmar a consistência do pacote antes de restaurar.",
+                        text = stringResource(R.string.backup_use_validar_integridade_para_confirmar),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -355,7 +363,7 @@ internal fun BackupLocalDetalhesDialog(
                         ) {
                             Icon(IconesApp.Informacao, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Validar")
+                            Text(stringResource(R.string.backup_validar))
                         }
 
                         OutlinedButton(
@@ -365,7 +373,7 @@ internal fun BackupLocalDetalhesDialog(
                         ) {
                             Icon(IconesApp.Restaurar, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
-                            Text("Restaurar")
+                            Text(stringResource(R.string.backup_restaurar))
                         }
                     }
                 }
@@ -383,7 +391,7 @@ internal fun BackupLocalDetalhesDialog(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "Excluir backup",
+                            stringResource(R.string.backup_excluir_backup),
                             color = MaterialTheme.colorScheme.error
                         )
                     }
@@ -392,7 +400,7 @@ internal fun BackupLocalDetalhesDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Fechar")
+                Text(stringResource(R.string.backup_fechar))
             }
         }
     )

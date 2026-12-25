@@ -14,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -68,9 +70,9 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text("Limpar Dados Antigos") },
+            title = { Text(stringResource(R.string.backup_limpar_dados_antigos)) },
             text = {
-                Text("Esta ação removerá registros de ponto anteriores a ${uiState.mesesParaLimpeza} meses atrás.\n\nRecomendamos fazer um backup antes de prosseguir.\n\nEsta ação NÃO pode ser desfeita.")
+                Text(stringResource(R.string.backup_esta_acao_removera_registros_de, uiState.mesesParaLimpeza))
             },
             confirmButton = {
                 TextButton(
@@ -79,25 +81,25 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
                             false; viewModel.onAction(BackupAction.LimparDadosAntigos)
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Limpar") }
+                ) { Text(stringResource(R.string.backup_limpar)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showConfirmLimpeza = false
-                }) { Text("Cancelar") }
+                }) { Text(stringResource(R.string.backup_cancelar)) }
             }
         )
     }
 
     ConfirmRestaurarDialog(
-        backup = backupParaRestaurar, provedor = "Google Drive",
+        backup = backupParaRestaurar, provedor = stringResource(R.string.backup_google_drive),
         onConfirm = {
             viewModel.onAction(BackupAction.RestaurarBackupNuvem(it)); backupParaRestaurar = null
         },
         onDismiss = { backupParaRestaurar = null })
 
     ConfirmExcluirCloudDialog(
-        backup = backupParaExcluirNuvem, provedor = "Google Drive",
+        backup = backupParaExcluirNuvem, provedor = stringResource(R.string.backup_google_drive),
         onConfirm = {
             viewModel.onAction(BackupAction.ExcluirBackupNuvem(it)); backupParaExcluirNuvem = null
         },
@@ -105,7 +107,7 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
 
     if (showConfirmExcluirTudoNuvem) {
         ConfirmExcluirTudoDialog(
-            provedor = "Google Drive",
+            provedor = stringResource(R.string.backup_google_drive),
             onConfirm = {
                 showConfirmExcluirTudoNuvem =
                     false; viewModel.onAction(BackupAction.ExcluirTodosBackupsNuvem)
@@ -114,7 +116,7 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
     }
 
     ConfirmRestaurarDialog(
-        backup = backupParaRestaurarDropbox, provedor = "Dropbox",
+        backup = backupParaRestaurarDropbox, provedor = stringResource(R.string.backup_dropbox),
         onConfirm = {
             viewModel.onAction(BackupAction.RestaurarBackupDropbox(it)); backupParaRestaurarDropbox =
             null
@@ -122,7 +124,7 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
         onDismiss = { backupParaRestaurarDropbox = null })
 
     ConfirmExcluirCloudDialog(
-        backup = backupParaExcluirDropbox, provedor = "Dropbox",
+        backup = backupParaExcluirDropbox, provedor = stringResource(R.string.backup_dropbox),
         onConfirm = {
             viewModel.onAction(BackupAction.ExcluirBackupDropbox(it)); backupParaExcluirDropbox =
             null
@@ -131,7 +133,7 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
 
     if (showConfirmExcluirTudoDropbox) {
         ConfirmExcluirTudoDialog(
-            provedor = "Dropbox",
+            provedor = stringResource(R.string.backup_dropbox),
             onConfirm = {
                 showConfirmExcluirTudoDropbox =
                     false; viewModel.onAction(BackupAction.ExcluirTodosBackupsDropbox)
@@ -140,7 +142,7 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
     }
 
     ConfirmRestaurarDialog(
-        backup = backupParaRestaurarOneDrive, provedor = "OneDrive",
+        backup = backupParaRestaurarOneDrive, provedor = stringResource(R.string.backup_onedrive),
         onConfirm = {
             viewModel.onAction(BackupAction.RestaurarBackupOneDrive(it)); backupParaRestaurarOneDrive =
             null
@@ -148,7 +150,7 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
         onDismiss = { backupParaRestaurarOneDrive = null })
 
     ConfirmExcluirCloudDialog(
-        backup = backupParaExcluirOneDrive, provedor = "OneDrive",
+        backup = backupParaExcluirOneDrive, provedor = stringResource(R.string.backup_onedrive),
         onConfirm = {
             viewModel.onAction(BackupAction.ExcluirBackupOneDrive(it)); backupParaExcluirOneDrive =
             null
@@ -157,7 +159,7 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
 
     if (showConfirmExcluirTudoOneDrive) {
         ConfirmExcluirTudoDialog(
-            provedor = "OneDrive",
+            provedor = stringResource(R.string.backup_onedrive),
             onConfirm = {
                 showConfirmExcluirTudoOneDrive =
                     false; viewModel.onAction(BackupAction.ExcluirTodosBackupsOneDrive)
@@ -169,9 +171,9 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
         ThemedAlertDialog(
             onDismissRequest = { uriBackupParaImportar = null },
             icon = { Icon(IconesApp.Restaurar, null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("Importar Backup de Arquivo") },
+            title = { Text(stringResource(R.string.backup_importar_backup_de_arquivo)) },
             text = {
-                Text("Deseja importar este arquivo de backup?\n\nIsso substituirá banco, imagens, logos e preferências restauráveis do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
+                Text(stringResource(R.string.backup_deseja_importar_este_arquivo_de))
             },
             confirmButton = {
                 Button(onClick = {
@@ -180,12 +182,12 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
                     context.contentResolver.openInputStream(uri)?.let { inputStream ->
                         viewModel.onAction(BackupAction.ImportarBackup(inputStream))
                     }
-                }) { Text("Importar") }
+                }) { Text(stringResource(R.string.backup_botao_importar)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     uriBackupParaImportar = null
-                }) { Text("Cancelar") }
+                }) { Text(stringResource(R.string.backup_cancelar)) }
             }
         )
     }
@@ -194,14 +196,14 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
         ThemedAlertDialog(
             onDismissRequest = { backupLocalParaRestaurar = null },
             icon = { Icon(IconesApp.Restaurar, null, tint = MaterialTheme.colorScheme.primary) },
-            title = { Text("Restaurar Backup Local") },
+            title = { Text(stringResource(R.string.backup_restaurar_backup_local)) },
             text = {
                 val data = LocalDateTime.ofInstant(
                     Instant.ofEpochMilli(backupLocalParaRestaurar!!.dataCriacao),
                     ZoneId.systemDefault()
                 )
                     .format(DateFormatters.DATA_HORA)
-                Text("Deseja restaurar o pacote interno de $data?\n\nIsso substituirá banco, imagens, logos e preferências restauráveis do aplicativo.\n\nEsta ação NÃO pode ser desfeita.")
+                Text(stringResource(R.string.backup_deseja_restaurar_o_pacote_interno, data))
             },
             confirmButton = {
                 Button(onClick = {
@@ -210,12 +212,12 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
                             backupLocalParaRestaurar!!.nome
                         )
                     ); backupLocalParaRestaurar = null
-                }) { Text("Restaurar") }
+                }) { Text(stringResource(R.string.backup_restaurar)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     backupLocalParaRestaurar = null
-                }) { Text("Cancelar") }
+                }) { Text(stringResource(R.string.backup_cancelar)) }
             }
         )
     }
@@ -230,8 +232,8 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text("Excluir Todos os Backups") },
-            text = { Text("Deseja excluir permanentemente todos os arquivos de backup local deste emprego?\n\nEsta ação não pode ser desfeita.") },
+            title = { Text(stringResource(R.string.backup_excluir_todos_os_backups_2)) },
+            text = { Text(stringResource(R.string.backup_deseja_excluir_permanentemente_todos_os)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -239,12 +241,12 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
                             false; viewModel.onAction(BackupAction.ExcluirTodosBackupsLocais)
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Excluir Tudo") }
+                ) { Text(stringResource(R.string.backup_excluir_tudo)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     showConfirmExcluirTudo = false
-                }) { Text("Cancelar") }
+                }) { Text(stringResource(R.string.backup_cancelar)) }
             }
         )
     }
@@ -259,8 +261,8 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text("Excluir Backup") },
-            text = { Text("Deseja excluir o arquivo '${backupLocalParaExcluir!!.nome}'?") },
+            title = { Text(stringResource(R.string.backup_excluir_backup_3)) },
+            text = { Text(stringResource(R.string.backup_deseja_excluir_o_arquivo, backupLocalParaExcluir!!.nome)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -271,12 +273,12 @@ internal fun BackupTelaDialogos.BackupDialogosTela(
                         ); backupLocalParaExcluir = null
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) { Text("Excluir") }
+                ) { Text(stringResource(R.string.backup_excluir)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     backupLocalParaExcluir = null
-                }) { Text("Cancelar") }
+                }) { Text(stringResource(R.string.backup_cancelar)) }
             }
         )
     }

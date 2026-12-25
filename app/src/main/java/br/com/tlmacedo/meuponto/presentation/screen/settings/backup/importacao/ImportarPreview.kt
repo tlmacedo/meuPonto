@@ -26,9 +26,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.importacao.EstrategiaConflitoPonto
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -153,18 +155,18 @@ internal fun AcoesPreview(
     if (LocalDensity.current.fontScale > 1.3f) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             BotaoPrincipal(
-                texto = "Iniciar revisão",
+                texto = stringResource(R.string.importar_iniciar_revisao),
                 onClick = onIniciarRevisao,
                 enabled = iniciarHabilitado,
                 modifier = Modifier.fillMaxWidth(),
             )
-            BotaoSecundario(texto = "Cancelar", onClick = onCancelar, modifier = Modifier.fillMaxWidth())
+            BotaoSecundario(texto = stringResource(R.string.backup_cancelar), onClick = onCancelar, modifier = Modifier.fillMaxWidth())
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            BotaoSecundario(texto = "Cancelar", onClick = onCancelar, modifier = Modifier.weight(1f))
+            BotaoSecundario(texto = stringResource(R.string.backup_cancelar), onClick = onCancelar, modifier = Modifier.weight(1f))
             BotaoPrincipal(
-                texto = "Iniciar revisão",
+                texto = stringResource(R.string.importar_iniciar_revisao),
                 onClick = onIniciarRevisao,
                 enabled = iniciarHabilitado,
                 modifier = Modifier.weight(1f),
@@ -176,22 +178,22 @@ internal fun AcoesPreview(
 @Composable
 internal fun ResumoArquivoCard(preview: PreviewInfo) {
     CartaoFaseImportacao {
-        TituloCartaoImportacao("Arquivo reconhecido", IconesApp.ImportarArquivo)
-        LinhaDadoImportacao("App de origem", preview.appOrigem)
-        LinhaDadoImportacao("Gerado em", preview.geradoEm)
-        LinhaDadoImportacao("Período", preview.periodoFormatado)
+        TituloCartaoImportacao(stringResource(R.string.importar_arquivo_reconhecido), IconesApp.ImportarArquivo)
+        LinhaDadoImportacao(stringResource(R.string.importar_app_de_origem), preview.appOrigem)
+        LinhaDadoImportacao(stringResource(R.string.importar_gerado_em_2), preview.geradoEm)
+        LinhaDadoImportacao(stringResource(R.string.importar_periodo_2), preview.periodoFormatado)
     }
 }
 
 @Composable
 internal fun ResumoAnaliseCard(preview: PreviewInfo) {
     CartaoFaseImportacao {
-        TituloCartaoImportacao("Resumo da análise", IconesApp.UsarItem)
-        LinhaDadoImportacao("Dias encontrados", "${preview.diasEncontrados}")
-        LinhaDadoImportacao("Dias com batidas", "${preview.diasComBatidas}")
-        LinhaDadoImportacao("Batidas encontradas", "${preview.pontosEncontrados}")
-        LinhaDadoImportacao("Ausências reconhecidas", "${preview.ausenciasImportaveis}")
-        LinhaDadoImportacao("Pendências", "${preview.pendencias}")
+        TituloCartaoImportacao(stringResource(R.string.importar_resumo_da_analise), IconesApp.UsarItem)
+        LinhaDadoImportacao(stringResource(R.string.importar_dias_encontrados), "${preview.diasEncontrados}")
+        LinhaDadoImportacao(stringResource(R.string.importar_dias_com_batidas), "${preview.diasComBatidas}")
+        LinhaDadoImportacao(stringResource(R.string.importar_batidas_encontradas), "${preview.pontosEncontrados}")
+        LinhaDadoImportacao(stringResource(R.string.importar_ausencias_reconhecidas), "${preview.ausenciasImportaveis}")
+        LinhaDadoImportacao(stringResource(R.string.importar_pendencias), "${preview.pendencias}")
     }
 }
 
@@ -199,15 +201,15 @@ internal fun ResumoAnaliseCard(preview: PreviewInfo) {
 @Composable
 internal fun AlertaPendenciasCard(preview: PreviewInfo) {
     CartaoFaseImportacao {
-        TituloCartaoImportacao("Pendências para revisão", IconesApp.Alerta, MaterialTheme.appColors.warning)
+        TituloCartaoImportacao(stringResource(R.string.importar_pendencias_para_revisao), IconesApp.Alerta, MaterialTheme.appColors.warning)
         Text(
-            "A importação final só será habilitada quando todas as pendências estiverem resolvidas ou ignoradas.",
+            stringResource(R.string.importar_a_importacao_final_so_sera),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (preview.pendenciasBancoZerado > 0) LinhaDadoImportacao("Banco zerado", "${preview.pendenciasBancoZerado}")
-        if (preview.pendenciasAjusteManual > 0) LinhaDadoImportacao("Ajustes manuais", "${preview.pendenciasAjusteManual}")
-        if (preview.pendenciasBatidaImpar > 0) LinhaDadoImportacao("Batidas ímpares", "${preview.pendenciasBatidaImpar}")
+        if (preview.pendenciasBancoZerado > 0) LinhaDadoImportacao(stringResource(R.string.importar_banco_zerado), "${preview.pendenciasBancoZerado}")
+        if (preview.pendenciasAjusteManual > 0) LinhaDadoImportacao(stringResource(R.string.importar_ajustes_manuais), "${preview.pendenciasAjusteManual}")
+        if (preview.pendenciasBatidaImpar > 0) LinhaDadoImportacao(stringResource(R.string.importar_batidas_impares), "${preview.pendenciasBatidaImpar}")
     }
 }
 
@@ -224,8 +226,8 @@ internal fun SeletorEmprego(
         CampoSelecao(
             valorExibido = empregoAtual?.let { it.apelido ?: it.nome },
             onClick = { expanded = true },
-            rotulo = "Importar para o emprego",
-            dica = "Selecionar emprego",
+            rotulo = stringResource(R.string.importar_importar_para_o_emprego),
+            dica = stringResource(R.string.importar_selecionar_emprego),
             modifier = Modifier.fillMaxWidth(),
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -251,23 +253,23 @@ internal fun SeletorEstrategia(
     Box(modifier = Modifier.fillMaxWidth()) {
         CampoSelecao(
             valorExibido = when (estrategia) {
-                EstrategiaConflitoPonto.MANTER_ADICIONANDO -> "Manter dados atuais e adicionar novos"
-                EstrategiaConflitoPonto.SOBRESCREVER_DIA -> "Sobrescrever registros do dia"
+                EstrategiaConflitoPonto.MANTER_ADICIONANDO -> stringResource(R.string.importar_manter_dados_atuais_e_adicionar)
+                EstrategiaConflitoPonto.SOBRESCREVER_DIA -> stringResource(R.string.importar_sobrescrever_registros_do_dia)
             },
             onClick = { expanded = true },
-            rotulo = "Tipo de importação",
+            rotulo = stringResource(R.string.importar_tipo_de_importacao),
             modifier = Modifier.fillMaxWidth(),
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuItem(
-                text = { Text("Manter dados atuais e adicionar novos") },
+                text = { Text(stringResource(R.string.importar_manter_dados_atuais_e_adicionar)) },
                 onClick = {
                     onAlterarEstrategia(EstrategiaConflitoPonto.MANTER_ADICIONANDO)
                     expanded = false
                 },
             )
             DropdownMenuItem(
-                text = { Text("Sobrescrever registros do dia") },
+                text = { Text(stringResource(R.string.importar_sobrescrever_registros_do_dia)) },
                 onClick = {
                     onAlterarEstrategia(EstrategiaConflitoPonto.SOBRESCREVER_DIA)
                     expanded = false

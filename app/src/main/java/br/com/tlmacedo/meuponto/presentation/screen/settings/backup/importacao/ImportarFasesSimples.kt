@@ -22,9 +22,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.importacao.ResultadoImportacaoPontoFacil
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
@@ -50,21 +52,21 @@ internal fun TelaIdle(onSelecionarArquivo: () -> Unit) {
         )
         Spacer(Modifier.height(24.dp))
         Text(
-            "Importar do Ponto Fácil",
+            stringResource(R.string.backup_importar_do_ponto_facil),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(12.dp))
         Text(
-            "Selecione o arquivo .xlsx exportado pelo app Ponto Fácil para iniciar a análise e revisão assistida.",
+            stringResource(R.string.importar_selecione_o_arquivo_xlsx_exportado),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(32.dp))
         BotaoPrincipal(
-            texto = "Selecionar arquivo .xlsx",
+            texto = stringResource(R.string.importar_selecionar_arquivo_xlsx),
             onClick = onSelecionarArquivo,
             icone = IconesApp.ImportarArquivo,
             modifier = Modifier.fillMaxWidth(),
@@ -106,14 +108,14 @@ internal fun TelaErro(
         )
         Spacer(Modifier.height(16.dp))
         Text(
-            "Não foi possível processar o arquivo",
+            stringResource(R.string.importar_nao_foi_possivel_processar_o),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Verifique se o arquivo é um extrato válido exportado pelo app Ponto Fácil e tente novamente.",
+            stringResource(R.string.importar_verifique_se_o_arquivo_e),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -128,9 +130,9 @@ internal fun TelaErro(
             )
         }
         Spacer(Modifier.height(24.dp))
-        BotaoPrincipal(texto = "Tentar novamente", onClick = onTentarNovamente, modifier = Modifier.fillMaxWidth())
+        BotaoPrincipal(texto = stringResource(R.string.importar_tentar_novamente), onClick = onTentarNovamente, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
-        BotaoSecundario(texto = "Voltar", onClick = onVoltar, modifier = Modifier.fillMaxWidth())
+        BotaoSecundario(texto = stringResource(R.string.importar_voltar), onClick = onVoltar, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -164,7 +166,7 @@ internal fun TelaRelatorio(
                         modifier = Modifier.size(48.dp),
                     )
                     Text(
-                        if (resultado.sucesso) "Importação concluída" else "Importação com erros",
+                        if (resultado.sucesso) stringResource(R.string.importar_importacao_concluida) else stringResource(R.string.importar_importacao_com_erros),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -180,34 +182,34 @@ internal fun TelaRelatorio(
         }
         item {
             CartaoFaseImportacao {
-                TituloCartaoImportacao("Resumo final", IconesApp.UsarItem)
-                LinhaDadoImportacao("Batidas importadas", "${resultado.pontosImportados}")
-                LinhaDadoImportacao("Ausências importadas", "${resultado.ausenciasImportadas}")
-                LinhaDadoImportacao("Eventos de banco", "${resultado.eventosBancoImportados}")
-                LinhaDadoImportacao("Anotações", "${resultado.anotacoesImportadas}")
-                LinhaDadoImportacao("Pendências resolvidas", "${resultado.pendenciasResolvidas}")
-                LinhaDadoImportacao("Erros", "${resultado.erros.size}")
+                TituloCartaoImportacao(stringResource(R.string.importar_resumo_final), IconesApp.UsarItem)
+                LinhaDadoImportacao(stringResource(R.string.importar_batidas_importadas), "${resultado.pontosImportados}")
+                LinhaDadoImportacao(stringResource(R.string.importar_ausencias_importadas), "${resultado.ausenciasImportadas}")
+                LinhaDadoImportacao(stringResource(R.string.importar_eventos_de_banco), "${resultado.eventosBancoImportados}")
+                LinhaDadoImportacao(stringResource(R.string.importar_anotacoes), "${resultado.anotacoesImportadas}")
+                LinhaDadoImportacao(stringResource(R.string.importar_pendencias_resolvidas), "${resultado.pendenciasResolvidas}")
+                LinhaDadoImportacao(stringResource(R.string.importar_erros), "${resultado.erros.size}")
             }
         }
         if (resultado.diasRecalculados > 0) {
             item {
                 CartaoFaseImportacao {
-                    TituloCartaoImportacao("Recálculo de integridade", IconesApp.Reiniciar)
+                    TituloCartaoImportacao(stringResource(R.string.importar_recalculo_de_integridade), IconesApp.Reiniciar)
                     Text(
-                        "As batidas importadas passaram pelo motor de tolerâncias do app.",
+                        stringResource(R.string.importar_as_batidas_importadas_passaram_pelo),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    LinhaDadoImportacao("Dias processados", "${resultado.diasRecalculados}")
-                    LinhaDadoImportacao("Pontos validados", "${resultado.pontosRecalculados}")
-                    LinhaDadoImportacao("Tolerâncias aplicadas", "${resultado.pontosComHoraConsideradaAtualizada}")
+                    LinhaDadoImportacao(stringResource(R.string.importar_dias_processados), "${resultado.diasRecalculados}")
+                    LinhaDadoImportacao(stringResource(R.string.importar_pontos_validados), "${resultado.pontosRecalculados}")
+                    LinhaDadoImportacao(stringResource(R.string.importar_tolerancias_aplicadas), "${resultado.pontosComHoraConsideradaAtualizada}")
                 }
             }
         }
         if (resultado.auditoria.isNotEmpty()) {
             item {
                 Text(
-                    "Auditoria",
+                    stringResource(R.string.importar_auditoria),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -219,8 +221,8 @@ internal fun TelaRelatorio(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    item.valorOriginal?.let { Text("Original: $it", style = MaterialTheme.typography.bodySmall) }
-                    item.valorAplicado?.let { Text("Aplicado: $it", style = MaterialTheme.typography.bodySmall) }
+                    item.valorOriginal?.let { Text(stringResource(R.string.importar_original, it), style = MaterialTheme.typography.bodySmall) }
+                    item.valorAplicado?.let { Text(stringResource(R.string.importar_aplicado, it), style = MaterialTheme.typography.bodySmall) }
                     item.observacao?.let {
                         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -230,12 +232,12 @@ internal fun TelaRelatorio(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 BotaoPrincipal(
-                    texto = "Concluir importação",
+                    texto = stringResource(R.string.importar_concluir_importacao),
                     onClick = onConcluir,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 BotaoSecundario(
-                    texto = "Compartilhar relatório",
+                    texto = stringResource(R.string.importar_compartilhar_relatorio),
                     icone = IconesApp.Compartilhar,
                     onClick = {
                         val shareIntent =
@@ -244,24 +246,24 @@ internal fun TelaRelatorio(
                                 putExtra(android.content.Intent.EXTRA_TEXT, onCompartilhar())
                                 putExtra(
                                     android.content.Intent.EXTRA_SUBJECT,
-                                    "Relatório de Importação — Ponto Fácil"
+                                    context.getString(R.string.importar_relatorio_de_importacao_ponto_facil)
                                 )
                             }
                         context.startActivity(
-                            android.content.Intent.createChooser(shareIntent, "Compartilhar relatório")
+                            android.content.Intent.createChooser(shareIntent, context.getString(R.string.importar_compartilhar_relatorio))
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 BotaoSecundario(
-                    texto = "Importar outro arquivo",
+                    texto = stringResource(R.string.importar_importar_outro_arquivo),
                     icone = IconesApp.Reiniciar,
                     onClick = onNovaImportacao,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (logSalvo) {
                     Text(
-                        "Relatório salvo",
+                        stringResource(R.string.importar_relatorio_salvo),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

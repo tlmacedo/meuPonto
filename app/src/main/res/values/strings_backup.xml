@@ -1,0 +1,519 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela de Backup e dados e da importação do Ponto Fácil (C-88). -->
+<resources>
+
+    <!-- BackupAgendamento.kt -->
+    <string name="backup_backup_local_automatico">Backup local automático</string>
+    <string name="backup_salva_um_pacote_no_aparelho">Salva um pacote no aparelho, sem nuvem</string>
+    <string name="backup_repetir">Repetir</string>
+    <string name="backup_horario">Horário</string>
+    <string name="backup_horario_do_backup_automatico">Horário do backup automático</string>
+    <string name="backup_vale_para_o_backup_local">Vale para o backup local e para a nuvem com backup automático ligado.</string>
+
+    <!-- BackupCorpo.kt -->
+    <string name="backup_secao_nuvem">Nuvem</string>
+    <string name="backup_agendamento">Agendamento</string>
+    <string name="backup_s_as_02d_02d" formatted="false">%s às %02d:%02d</string>
+    <string name="backup_neste_aparelho">Neste aparelho</string>
+    <string name="backup_restaurar_ou_importar">Restaurar ou importar</string>
+    <string name="backup_arquivo_zip_ou_ponto_facil">Arquivo .zip ou Ponto Fácil</string>
+    <string name="backup_dados_no_aparelho">Dados no aparelho</string>
+    <string name="backup_carregando">Carregando…</string>
+    <string name="backup_manutencao">Manutenção</string>
+    <string name="backup_limpar_registros_antigos">Limpar registros antigos</string>
+    <string name="backup_google_drive" translatable="false">Google Drive</string>
+    <string name="backup_dropbox" translatable="false">Dropbox</string>
+    <string name="backup_onedrive" translatable="false">OneDrive</string>
+    <string name="backup_conectado">%1$s conectado</string>
+    <string name="backup_conectados">%1$s conectados</string>
+    <string name="backup_verificando_conexao">Verificando conexão…</string>
+    <string name="backup_nenhum_servico_conectado">Nenhum serviço conectado</string>
+    <string name="backup_nenhum_backup_encontrado">Nenhum backup encontrado</string>
+
+    <!-- BackupDetalhes.kt -->
+    <string name="backup_arquivo_de_backup_nao_encontrado">Arquivo de backup não encontrado</string>
+    <string name="backup_banco_database_meuponto_db_nao">Banco database/meuponto.db não encontrado no ZIP</string>
+    <string name="backup_detalhes_do_backup">Detalhes do backup</string>
+    <string name="backup_arquivo">Arquivo</string>
+    <string name="backup_data">Data</string>
+    <string name="backup_tamanho_do_pacote">Tamanho do pacote</string>
+    <string name="backup_origem">Origem</string>
+    <string name="backup_backup_interno_local">Backup interno local</string>
+    <string name="backup_backups_na_pasta">Backups na pasta</string>
+    <string name="backup_tamanho_total_da_pasta">Tamanho total da pasta</string>
+    <string name="backup_lendo_estatisticas_reais_do_backup">Lendo estatísticas reais do backup...</string>
+    <string name="backup_nao_foi_possivel_ler_as">Não foi possível ler as estatísticas internas</string>
+    <string name="backup_use_validar_integridade_para_confirmar">Use \'Validar integridade\' para confirmar a consistência do pacote antes de restaurar.</string>
+    <string name="backup_validar">Validar</string>
+    <string name="backup_restaurar">Restaurar</string>
+    <string name="backup_excluir_backup">Excluir backup</string>
+    <string name="backup_fechar">Fechar</string>
+
+    <!-- BackupDialogos.kt -->
+    <string name="backup_restaurar_backup">Restaurar backup — %1$s</string>
+    <string name="backup_voce_vai_restaurar_o_backup">Você vai restaurar o backup de %1$s.\n\nTodos os dados atuais do app serão substituídos.\n\nEssa ação não pode ser desfeita.</string>
+    <string name="backup_restaurar_agora">Restaurar agora</string>
+    <string name="backup_cancelar">Cancelar</string>
+    <string name="backup_excluir_backup_2">Excluir backup — %1$s</string>
+    <string name="backup_voce_vai_excluir_permanentemente_o">Você vai excluir permanentemente o backup de %1$s em %2$s.</string>
+    <string name="backup_excluir_todos_os_backups">Excluir todos os backups — %1$s</string>
+    <string name="backup_voce_vai_excluir_permanentemente_todos">Você vai excluir permanentemente todos os backups armazenados em %1$s.</string>
+    <string name="backup_excluir_todos">Excluir todos</string>
+
+    <!-- BackupDialogosTela.kt -->
+    <string name="backup_limpar_dados_antigos">Limpar Dados Antigos</string>
+    <string name="backup_esta_acao_removera_registros_de">Esta ação removerá registros de ponto anteriores a %1$s meses atrás.\n\nRecomendamos fazer um backup antes de prosseguir.\n\nEsta ação NÃO pode ser desfeita.</string>
+    <string name="backup_limpar">Limpar</string>
+    <string name="backup_importar_backup_de_arquivo">Importar Backup de Arquivo</string>
+    <string name="backup_deseja_importar_este_arquivo_de">Deseja importar este arquivo de backup?\n\nIsso substituirá banco, imagens, logos e preferências restauráveis do aplicativo.\n\nEsta ação NÃO pode ser desfeita.</string>
+    <string name="backup_botao_importar">Importar</string>
+    <string name="backup_restaurar_backup_local">Restaurar Backup Local</string>
+    <string name="backup_deseja_restaurar_o_pacote_interno">Deseja restaurar o pacote interno de %1$s?\n\nIsso substituirá banco, imagens, logos e preferências restauráveis do aplicativo.\n\nEsta ação NÃO pode ser desfeita.</string>
+    <string name="backup_excluir_todos_os_backups_2">Excluir Todos os Backups</string>
+    <string name="backup_deseja_excluir_permanentemente_todos_os">Deseja excluir permanentemente todos os arquivos de backup local deste emprego?\n\nEsta ação não pode ser desfeita.</string>
+    <string name="backup_excluir_tudo">Excluir Tudo</string>
+    <string name="backup_excluir_backup_3">Excluir Backup</string>
+    <string name="backup_deseja_excluir_o_arquivo">Deseja excluir o arquivo \'%1$s\'?</string>
+    <string name="backup_excluir">Excluir</string>
+
+    <!-- BackupEfeitos.kt -->
+    <string name="backup_pacote_completo_exportado_com_sucesso">Pacote completo exportado com sucesso. Guarde o arquivo ZIP em local seguro.</string>
+    <string name="backup_pacote_completo_importado_com_sucesso">Pacote completo importado com sucesso. O app será reiniciado para aplicar os dados.</string>
+    <string name="backup_registros_removidos_com_sucesso">%1$s registros removidos com sucesso.</string>
+
+    <!-- BackupEstatisticas.kt -->
+    <string name="backup_empregos">Empregos</string>
+    <string name="backup_registros">Registros</string>
+    <string name="backup_feriados">Feriados</string>
+    <string name="backup_banco_de_dados">Banco de dados</string>
+    <string name="backup_imagens">Imagens</string>
+    <string name="backup_total">Total</string>
+    <string name="backup_conteudo_real_do_pacote">Conteúdo real do pacote</string>
+    <string name="backup_ausencias">Ausências</string>
+    <string name="backup_fotos">Fotos</string>
+    <string name="backup_marcadores">Marcadores</string>
+    <string name="backup_banco_db">Banco DB</string>
+    <string name="backup_comprovantes">Comprovantes</string>
+    <string name="backup_logos">Logos</string>
+    <string name="backup_manifesto">Manifesto</string>
+    <string name="backup_encontrado">Encontrado</string>
+    <string name="backup_ausente">Ausente</string>
+    <string name="backup_banco_sqlite">Banco SQLite</string>
+    <string name="backup_encontrado_e_legivel">Encontrado e legível</string>
+    <string name="backup_nao_validado">Não validado</string>
+    <string name="backup_entradas_no_zip">Entradas no ZIP</string>
+    <string name="backup_comprovantes_no_pacote">Comprovantes no pacote</string>
+    <string name="backup_logos_no_pacote">Logos no pacote</string>
+    <string name="backup_chamados_no_pacote">Chamados no pacote</string>
+    <string name="backup_preferencias_datastore">Preferências/DataStore</string>
+    <string name="backup_tabelas_lidas">Tabelas lidas</string>
+
+    <!-- BackupLinhas.kt -->
+    <string name="backup_verificar">Verificar</string>
+
+    <!-- BackupLocal.kt -->
+    <string name="backup_mais_recente">%1$s · mais recente</string>
+    <string name="backup_backup_de">backup de %1$s</string>
+    <string name="backup_ver_todos">Ver todos (%1$s)</string>
+    <string name="backup_ajuda_sobre_validacao_do_backup">Ajuda sobre validação do backup</string>
+    <string name="backup_usar_a_pasta_download_meuponto">Usar a pasta Download/MeuPonto</string>
+    <string name="backup_nenhum_backup_encontrado_na_pasta">Nenhum backup encontrado na pasta configurada.</string>
+    <string name="backup_seus_backups_podem_estar_na">Seus backups podem estar na pasta Download/MeuPonto deste aparelho. No seletor que vai abrir, NÃO selecione a pasta Download diretamente — o Android bloqueia esse acesso desde a versão 11 (mensagem \"Para proteger sua privacidade, escolha outra pasta\"). Se a pasta MeuPonto já existe dentro de Download, apenas toque para ABRIR/ENTRAR nela e então toque em \"Usar esta pasta\" (não selecione pelo checkbox/seleção múltipla de fora — é preciso estar com ela aberta, como se fosse navegar para dentro). Se ainda não existir, toque em \"Criar nova pasta\", nomeie como \"MeuPonto\", entre nela e então toque em \"Usar esta pasta\".</string>
+    <string name="backup_alterar_pasta_de_backups">Alterar pasta de backups</string>
+    <string name="backup_escolher_pasta_de_backups_download">Escolher pasta de backups (Download/MeuPonto)</string>
+
+    <!-- BackupLocalLista.kt -->
+    <string name="backup_no_total">%1$s • %2$s no total</string>
+    <string name="backup_limpar_todos">Limpar todos</string>
+
+    <!-- BackupMigracaoManutencao.kt -->
+    <string name="backup_restaurar_de_um_arquivo">Restaurar de um arquivo</string>
+    <string name="backup_escolha_um_arquivo_zip_de">Escolha um arquivo .zip de backup em qualquer pasta do aparelho, sem precisar conceder acesso a uma pasta inteira. Nome esperado: meuponto_back_yyyymmdd_hhmmss.zip</string>
+    <string name="backup_importar_do_ponto_facil">Importar do Ponto Fácil</string>
+    <string name="backup_importe_pontos_e_ausencias_de">Importe pontos e ausências de outro app (.xlsx) diretamente para o MeuPonto.</string>
+    <string name="backup_manter_ultimos">Manter últimos</string>
+    <string name="backup_diminuir_meses">Diminuir meses</string>
+    <string name="backup_meses">%1$s meses</string>
+    <string name="backup_aumentar_meses">Aumentar meses</string>
+    <string name="backup_limpar_dados_antigos_2">Limpar dados antigos</string>
+    <string name="backup_apaga_registros_de_ponto_anteriores">Apaga registros de ponto anteriores a esse período. Faça um backup antes.</string>
+
+    <!-- BackupNuvem.kt -->
+    <string name="backup_google" translatable="false">Google</string>
+    <string name="backup_s_as_02d_02d_s" formatted="false">%s às %02d:%02d, %s</string>
+    <string name="backup_so_no_wi_fi">só no Wi-Fi</string>
+    <string name="backup_em_qualquer_rede">em qualquer rede</string>
+    <string name="backup_conectado_2">Conectado</string>
+    <string name="backup_conectar_com_google">Conectar com Google</string>
+    <string name="backup_armazene_seu_banco_de_dados">Armazene seu banco de dados de forma privada no seu Google Drive.</string>
+    <string name="backup_arquivos_no_drive">Arquivos no Drive</string>
+    <string name="backup_conectar_com_dropbox">Conectar com Dropbox</string>
+    <string name="backup_armazene_seu_banco_de_dados_2">Armazene seu banco de dados e fotos na sua conta Dropbox.</string>
+    <string name="backup_arquivos_no_dropbox">Arquivos no Dropbox</string>
+    <string name="backup_conectar_com_microsoft">Conectar com Microsoft</string>
+    <string name="backup_armazene_seu_banco_de_dados_3">Armazene seu banco de dados e fotos no OneDrive.</string>
+    <string name="backup_arquivos_no_onedrive">Arquivos no OneDrive</string>
+
+    <!-- BackupNuvemProvedor.kt -->
+    <string name="backup_confirmando_sessao_em_segundo_plano">Confirmando sessão em segundo plano…</string>
+    <string name="backup_backup_automatico">Backup automático</string>
+    <string name="backup_fazer_backup_agora">Fazer backup agora</string>
+    <string name="backup_ultimo_em">Último: %1$s</string>
+    <string name="backup_conectado_como">Conectado como</string>
+    <string name="backup_usuario_conectado">Usuário conectado</string>
+    <string name="backup_sair">Sair</string>
+
+    <!-- BackupScreen.kt -->
+    <string name="backup_backup_e_dados">Backup e Dados</string>
+
+    <!-- BackupTopo.kt -->
+    <string name="backup_nenhum_backup_automatico_ou_na">Nenhum backup automático ou na nuvem</string>
+    <string name="backup_ultimo_backup_automatico_ou_na">Último backup automático ou na nuvem</string>
+    <string name="backup_exportar_pacote_completo">Exportar pacote completo</string>
+    <string name="backup_arquivo_zip_com_banco_comprovantes">Arquivo .zip com banco, comprovantes, logos e preferências</string>
+
+    <!-- BackupValidacao.kt -->
+    <string name="backup_validacao_guiada_do_backup">Validação guiada do backup</string>
+    <string name="backup_antes_de_confiar_no_backup">Antes de confiar no backup para troca de aparelho, valide este fluxo:</string>
+    <string name="backup_1_exporte_o_pacote_e">1. Exporte o pacote e confirme que o arquivo foi criado como ZIP.</string>
+    <string name="backup_2_use_verificar_no_menu">2. Use \"Verificar\" no menu ⋮ do backup para validar se ele está íntegro.</string>
+    <string name="backup_3_restaure_somente_apos_confirmar">3. Restaure somente após confirmar que os dados atuais podem ser substituídos.</string>
+    <string name="backup_4_em_outro_aparelho_reconecte">4. Em outro aparelho, reconecte serviços externos que exigirem novo login.</string>
+    <string name="backup_entendi">Entendi</string>
+
+    <!-- BackupViewModel.kt -->
+    <string name="backup_sessao_do_google_drive_expirou">Sessão do Google Drive expirou. Reconecte sua conta.</string>
+    <string name="backup_sessao_do_dropbox_expirou_reconecte">Sessão do Dropbox expirou. Reconecte sua conta.</string>
+    <string name="backup_autenticacao_google_drive_cancelada">Autenticação Google Drive cancelada</string>
+    <string name="backup_tempo_esgotado_ao_conectar_com">Tempo esgotado ao conectar com o Google Drive</string>
+    <string name="backup_google_drive_conectado_com_sucesso">Google Drive conectado com sucesso!</string>
+    <string name="backup_erro_ao_conectar_google_drive">Erro ao conectar Google Drive: %1$s</string>
+    <string name="backup_autenticacao_dropbox_cancelada">Autenticação Dropbox cancelada</string>
+    <string name="backup_tempo_esgotado_ao_conectar_com_2">Tempo esgotado ao conectar com o Dropbox</string>
+    <string name="backup_dropbox_conectado_com_sucesso">Dropbox conectado com sucesso!</string>
+    <string name="backup_erro_ao_conectar_dropbox">Erro ao conectar Dropbox: %1$s</string>
+    <string name="backup_autenticacao_onedrive_cancelada">Autenticação OneDrive cancelada</string>
+    <string name="backup_tempo_esgotado_ao_conectar_com_3">Tempo esgotado ao conectar com o OneDrive</string>
+    <string name="backup_onedrive_conectado_com_sucesso">OneDrive conectado com sucesso!</string>
+    <string name="backup_erro_ao_conectar_onedrive">Erro ao conectar OneDrive: %1$s</string>
+    <string name="backup_falha_ao_conectar">Falha ao conectar</string>
+    <string name="backup_login_cancelado">Login cancelado</string>
+    <string name="backup_erro_ao_iniciar_google_drive">Erro ao iniciar Google Drive: %1$s</string>
+    <string name="backup_erro_ao_iniciar_dropbox">Erro ao iniciar Dropbox: %1$s</string>
+    <string name="backup_erro_ao_iniciar_onedrive">Erro ao iniciar OneDrive: %1$s</string>
+    <string name="backup_backup_restaurado_com_sucesso_reabrindo">Backup restaurado com sucesso. Reabrindo o app...</string>
+    <string name="backup_erro_ao_carregar_estatisticas">Erro ao carregar estatísticas</string>
+    <string name="backup_erro_ao_exportar_pacote_completo">Erro ao exportar pacote completo: %1$s</string>
+    <string name="backup_erro_ao_importar_pacote_completo">Erro ao importar pacote completo: %1$s</string>
+    <string name="backup_erro_ao_limpar">Erro ao limpar: %1$s</string>
+    <string name="backup_backup_no_google_drive_concluido">Backup no Google Drive concluído!</string>
+    <string name="backup_erro_no_backup_google_drive">Erro no backup Google Drive: verifique o log.</string>
+    <string name="backup_conta_google_desconectada">Conta Google desconectada</string>
+    <string name="backup_erro_ao_desconectar">Erro ao desconectar: %1$s</string>
+    <string name="backup_erro_na_restauracao">Erro na restauração: %1$s</string>
+    <string name="backup_backup_removido_do_google_drive">Backup removido do Google Drive</string>
+    <string name="backup_erro_ao_excluir">Erro ao excluir: %1$s</string>
+    <string name="backup_todos_os_backups_do_google">Todos os backups do Google Drive foram excluídos</string>
+    <string name="backup_erro_generico">Erro: %1$s</string>
+    <string name="backup_backup_no_dropbox_concluido">Backup no Dropbox concluído!</string>
+    <string name="backup_erro_no_backup_dropbox_verifique">Erro no backup Dropbox: verifique o log.</string>
+    <string name="backup_dropbox_desconectado">Dropbox desconectado</string>
+    <string name="backup_erro_na_restauracao_dropbox">Erro na restauração Dropbox: %1$s</string>
+    <string name="backup_backup_removido_do_dropbox">Backup removido do Dropbox</string>
+    <string name="backup_todos_os_backups_dropbox_foram">Todos os backups Dropbox foram excluídos</string>
+    <string name="backup_backup_no_onedrive_concluido">Backup no OneDrive concluído!</string>
+    <string name="backup_erro_no_backup_onedrive_verifique">Erro no backup OneDrive: verifique o log.</string>
+    <string name="backup_onedrive_desconectado">OneDrive desconectado</string>
+    <string name="backup_erro_na_restauracao_onedrive">Erro na restauração OneDrive: %1$s</string>
+    <string name="backup_backup_removido_do_onedrive">Backup removido do OneDrive</string>
+    <string name="backup_todos_os_backups_onedrive_foram">Todos os backups OneDrive foram excluídos</string>
+    <string name="backup_pasta_de_backups_configurada">Pasta de backups configurada.</string>
+    <string name="backup_nao_foi_possivel_acessar_a">Não foi possível acessar a pasta escolhida.</string>
+    <string name="backup_arquivo_nao_encontrado">Arquivo não encontrado</string>
+    <string name="backup_backup_integro_pronto_para_uso">Backup íntegro! Pronto para uso.</string>
+    <string name="backup_falha_nao_identificada">falha não identificada</string>
+    <string name="backup_atencao_backup_invalido_motivo">Atenção: backup inválido. Motivo: %1$s</string>
+    <string name="backup_backup_excluido">Backup excluído</string>
+    <string name="backup_todos_os_backups_locais_foram">Todos os backups locais foram excluídos</string>
+
+    <!-- importacao/ImportarFasesSimples.kt -->
+    <string name="importar_selecione_o_arquivo_xlsx_exportado">Selecione o arquivo .xlsx exportado pelo app Ponto Fácil para iniciar a análise e revisão assistida.</string>
+    <string name="importar_selecionar_arquivo_xlsx">Selecionar arquivo .xlsx</string>
+    <string name="importar_nao_foi_possivel_processar_o">Não foi possível processar o arquivo</string>
+    <string name="importar_verifique_se_o_arquivo_e">Verifique se o arquivo é um extrato válido exportado pelo app Ponto Fácil e tente novamente.</string>
+    <string name="importar_tentar_novamente">Tentar novamente</string>
+    <string name="importar_voltar">Voltar</string>
+    <string name="importar_importacao_concluida">Importação concluída</string>
+    <string name="importar_importacao_com_erros">Importação com erros</string>
+    <string name="importar_resumo_final">Resumo final</string>
+    <string name="importar_batidas_importadas">Batidas importadas</string>
+    <string name="importar_ausencias_importadas">Ausências importadas</string>
+    <string name="importar_eventos_de_banco">Eventos de banco</string>
+    <string name="importar_anotacoes">Anotações</string>
+    <string name="importar_pendencias_resolvidas">Pendências resolvidas</string>
+    <string name="importar_erros">Erros</string>
+    <string name="importar_recalculo_de_integridade">Recálculo de integridade</string>
+    <string name="importar_as_batidas_importadas_passaram_pelo">As batidas importadas passaram pelo motor de tolerâncias do app.</string>
+    <string name="importar_dias_processados">Dias processados</string>
+    <string name="importar_pontos_validados">Pontos validados</string>
+    <string name="importar_tolerancias_aplicadas">Tolerâncias aplicadas</string>
+    <string name="importar_auditoria">Auditoria</string>
+    <string name="importar_original">Original: %1$s</string>
+    <string name="importar_aplicado">Aplicado: %1$s</string>
+    <string name="importar_concluir_importacao">Concluir importação</string>
+    <string name="importar_compartilhar_relatorio">Compartilhar relatório</string>
+    <string name="importar_relatorio_de_importacao_ponto_facil">Relatório de Importação — Ponto Fácil</string>
+    <string name="importar_importar_outro_arquivo">Importar outro arquivo</string>
+    <string name="importar_relatorio_salvo">Relatório salvo</string>
+
+    <!-- importacao/ImportarFormatacao.kt -->
+    <string name="importar_considerado">" → considerado "</string>
+    <string name="importar_nsr">" • NSR "</string>
+    <string name="importar_editado_manualmente">" • editado manualmente"</string>
+    <string name="importar_observacao">"\n  Observação: "</string>
+    <string name="importar_local">"\n  Local: "</string>
+    <string name="importar_a">"%1$s a "</string>
+    <string name="importar_periodo">Período: %1$s</string>
+    <string name="importar_horario">"Horário: "</string>
+    <string name="importar_as">" às "</string>
+    <string name="importar_inicio">Início: %1$s</string>
+    <string name="importar_abono">Abono: %1$s</string>
+    <string name="importar_descricao">Descrição: %1$s</string>
+    <string name="importar_observacao_2">Observação: %1$s</string>
+    <string name="importar_a_2">" a "</string>
+    <string name="importar_periodo_aquisitivo">Período aquisitivo: %1$s</string>
+    <string name="importar_anexo_imagem_disponivel">Anexo: imagem disponível</string>
+    <string name="importar_situacao_desativada">Situação: desativada</string>
+    <string name="importar_h_min">%1$sh %2$smin</string>
+    <string name="importar_a_3">%1$s a %2$s • %3$s</string>
+    <string name="importar_inicio_2">" • início "</string>
+
+    <!-- importacao/ImportarPontoFacilScreen.kt -->
+    <string name="importar_importacao_concluida_2">Importação concluída.</string>
+    <string name="importar_processando_arquivo">Processando arquivo…</string>
+    <string name="importar_aplicando_importacao">Aplicando importação...</string>
+    <string name="importar_finalizando">Finalizando...</string>
+
+    <!-- importacao/ImportarPontoFacilViewModel.kt -->
+    <string name="importar_lendo_arquivo_do_ponto_facil">Lendo arquivo do Ponto Fácil…</string>
+    <string name="importar_nao_foi_possivel_ler_o">Não foi possível ler o arquivo selecionado.</string>
+    <string name="importar_analisando_registros">Analisando registros…</string>
+    <string name="importar_erro_ao_abrir_o_arquivo">"Erro ao abrir o arquivo: "</string>
+    <string name="importar_erro_desconhecido">erro desconhecido</string>
+    <string name="importar_erro_ao_preparar_a_revisao">Erro ao preparar a revisão: %1$s</string>
+    <string name="importar_resolva_ou_ignore_todas_as">Resolva ou ignore todas as pendências antes de concluir.</string>
+    <string name="importar_erro_durante_a_importacao">Erro durante a importação: %1$s</string>
+    <string name="importar_relatorio_de_importacao">Relatório de Importação — %1$s</string>
+    <string name="importar_gerado_em">Gerado em: %1$s</string>
+    <string name="importar_periodo_a">Período: %1$s a %2$s</string>
+    <string name="importar_resumo">RESUMO</string>
+    <string name="importar_dias_processados_2">- Dias processados: %1$s</string>
+    <string name="importar_batidas_importadas_2">- Batidas importadas: %1$s</string>
+    <string name="importar_batidas_ignoradas">- Batidas ignoradas: %1$s</string>
+    <string name="importar_ausencias_importadas_2">- Ausências importadas: %1$s</string>
+    <string name="importar_ausencias_ignoradas">- Ausências ignoradas: %1$s</string>
+    <string name="importar_eventos_de_banco_criados">- Eventos de banco criados: %1$s</string>
+    <string name="importar_anotacoes_aprovadas">- Anotações aprovadas: %1$s</string>
+    <string name="importar_pendencias_resolvidas_2">- Pendências resolvidas: %1$s</string>
+    <string name="importar_itens_ignorados_pelo_usuario">- Itens ignorados pelo usuário: %1$s</string>
+    <string name="importar_recalculo">RECÁLCULO</string>
+    <string name="importar_dias_recalculados">- Dias recalculados: %1$s</string>
+    <string name="importar_pontos_recalculados">- Pontos recalculados: %1$s</string>
+    <string name="importar_hora_considerada_atualizada">- Hora considerada atualizada: %1$s</string>
+    <string name="importar_pendencias_abertas">PENDÊNCIAS ABERTAS (%1$s)</string>
+    <string name="importar_auditoria_2">AUDITORIA (%1$s)</string>
+    <string name="importar_erros_2">ERROS (%1$s)</string>
+    <string name="importar_a_4">%1$s a %2$s</string>
+    <string name="importar_periodo_nao_identificado">Período não identificado</string>
+    <string name="importar_ponto_facil">Ponto Fácil %1$s</string>
+
+    <!-- importacao/ImportarPreview.kt -->
+    <string name="importar_iniciar_revisao">Iniciar revisão</string>
+    <string name="importar_arquivo_reconhecido">Arquivo reconhecido</string>
+    <string name="importar_app_de_origem">App de origem</string>
+    <string name="importar_gerado_em_2">Gerado em</string>
+    <string name="importar_periodo_2">Período</string>
+    <string name="importar_resumo_da_analise">Resumo da análise</string>
+    <string name="importar_dias_encontrados">Dias encontrados</string>
+    <string name="importar_dias_com_batidas">Dias com batidas</string>
+    <string name="importar_batidas_encontradas">Batidas encontradas</string>
+    <string name="importar_ausencias_reconhecidas">Ausências reconhecidas</string>
+    <string name="importar_pendencias">Pendências</string>
+    <string name="importar_pendencias_para_revisao">Pendências para revisão</string>
+    <string name="importar_a_importacao_final_so_sera">A importação final só será habilitada quando todas as pendências estiverem resolvidas ou ignoradas.</string>
+    <string name="importar_banco_zerado">Banco zerado</string>
+    <string name="importar_ajustes_manuais">Ajustes manuais</string>
+    <string name="importar_batidas_impares">Batidas ímpares</string>
+    <string name="importar_importar_para_o_emprego">Importar para o emprego</string>
+    <string name="importar_selecionar_emprego">Selecionar emprego</string>
+    <string name="importar_manter_dados_atuais_e_adicionar">Manter dados atuais e adicionar novos</string>
+    <string name="importar_sobrescrever_registros_do_dia">Sobrescrever registros do dia</string>
+    <string name="importar_tipo_de_importacao">Tipo de importação</string>
+
+    <!-- importacao/ImportarResolucaoPecas.kt -->
+    <string name="importar_observacao_3">Observação</string>
+    <string name="importar_tipo_de_ausencia">Tipo de ausência</string>
+
+    <!-- importacao/ImportarResolucaoRegras.kt -->
+    <string name="importar_aprovar_anotacao">Aprovar anotação</string>
+    <string name="importar_registrar_anotacao_informativa">Registrar anotação informativa</string>
+    <string name="importar_mantem_o_registro_do_banco">Mantém o registro do banco zerado como anotação e evento neutro de auditoria.</string>
+    <string name="importar_aprovar">Aprovar</string>
+    <string name="importar_ignorar">Ignorar</string>
+    <string name="importar_ignorar_banco_zerado">Ignorar banco zerado</string>
+    <string name="importar_descarta_essa_informacao_do_arquivo">Descarta essa informação do arquivo sem criar anotação no app.</string>
+    <string name="importar_ausencia">Ausência</string>
+    <string name="importar_converter_em_ausencia">Converter em ausência</string>
+    <string name="importar_cria_uma_ausencia_no_dia">Cria uma ausência no dia com horário e duração revisados por você.</string>
+    <string name="importar_salvar_ausencia">Salvar ausência</string>
+    <string name="importar_saldo">Saldo</string>
+    <string name="importar_converter_em_ajuste_de_saldo">Converter em ajuste de saldo</string>
+    <string name="importar_cria_um_evento_de_banco">Cria um evento de banco de horas com crédito ou débito manual.</string>
+    <string name="importar_salvar_saldo">Salvar saldo</string>
+    <string name="importar_anotacao">Anotação</string>
+    <string name="importar_aprovar_apenas_como_anotacao">Aprovar apenas como anotação</string>
+    <string name="importar_guarda_o_ajuste_manual_so">Guarda o ajuste manual só como referência, sem impactar ausências ou saldo.</string>
+    <string name="importar_salvar_anotacao">Salvar anotação</string>
+    <string name="importar_ignorar_ajuste_manual">Ignorar ajuste manual</string>
+    <string name="importar_descarta_esse_ajuste_do_arquivo">Descarta esse ajuste do arquivo e não cria nenhum dado no app.</string>
+    <string name="importar_ignorar_ajuste">Ignorar ajuste</string>
+    <string name="importar_adicionar_ponto">Adicionar ponto</string>
+    <string name="importar_completar_a_sequencia_de_batidas">Completar a sequência de batidas</string>
+    <string name="importar_adiciona_uma_nova_batida_para">Adiciona uma nova batida para deixar o dia consistente antes da importação.</string>
+    <string name="importar_remover_ultima">Remover última</string>
+    <string name="importar_remover_a_ultima_batida_do">Remover a última batida do arquivo</string>
+    <string name="importar_descarta_a_batida_final_identificada">Descarta a batida final identificada no arquivo para corrigir a quantidade ímpar.</string>
+    <string name="importar_remover_batida">Remover batida</string>
+    <string name="importar_ignorar_dia">Ignorar dia</string>
+    <string name="importar_ignorar_as_batidas_deste_dia">Ignorar as batidas deste dia</string>
+    <string name="importar_descarta_todas_as_batidas_importaveis">Descarta todas as batidas importáveis deste dia e mantém o restante como está.</string>
+    <string name="importar_manter_app">Manter app</string>
+    <string name="importar_preservar_o_que_ja_existe">Preservar o que já existe no app</string>
+    <string name="importar_mantem_os_dados_atuais_do">Mantém os dados atuais do app e descarta os itens conflitantes do arquivo.</string>
+    <string name="importar_manter_dados">Manter dados</string>
+    <string name="importar_substituir_arquivo">Substituir arquivo</string>
+    <string name="importar_usar_os_dados_do_arquivo">Usar os dados do arquivo</string>
+    <string name="importar_prioriza_o_conteudo_importado_do">Prioriza o conteúdo importado do Ponto Fácil para este dia.</string>
+    <string name="importar_substituir">Substituir</string>
+    <string name="importar_ignorar_pendencia">Ignorar pendência</string>
+    <string name="importar_descarta_os_dados_conflitantes_deste">Descarta os dados conflitantes deste item e segue sem importar esse trecho.</string>
+    <string name="importar_informe_uma_duracao_valida_para">Informe uma duração válida para a ausência.</string>
+    <string name="importar_digite_um_valor_numerico_em">Digite um valor numérico em minutos para o ajuste de saldo.</string>
+    <string name="importar_escolha_o_horario_da_nova">Escolha o horário da nova batida antes de aplicar.</string>
+    <string name="importar_nao_foi_possivel_localizar_a">Não foi possível localizar a última batida do arquivo para remover.</string>
+    <string name="importar_substituir_dados_do_app_por">Substituir dados do app por dados do arquivo?</string>
+    <string name="importar_essa_escolha_prioriza_o_conteudo">Essa escolha prioriza o conteúdo importado para %1$s. Revise se o arquivo está correto antes de seguir.</string>
+    <string name="importar_manter_somente_os_dados_atuais">Manter somente os dados atuais do app?</string>
+    <string name="importar_as_batidas_importaveis_desse_dia">As batidas importáveis desse dia serão descartadas para preservar o que já existe no app.</string>
+    <string name="importar_remover_a_ultima_batida_do_2">Remover a última batida do arquivo?</string>
+    <string name="importar_essa_acao_descarta_uma_batida">Essa ação descarta uma batida da importação para corrigir a sequência do dia.</string>
+    <string name="importar_remover">Remover</string>
+    <string name="importar_ignorar_todas_as_batidas_deste">Ignorar todas as batidas deste dia?</string>
+    <string name="importar_as_batidas_importaveis_desse_dia_2">As batidas importáveis desse dia não serão aplicadas no app.</string>
+    <string name="importar_ignorar_esta_pendencia">Ignorar esta pendência?</string>
+    <string name="importar_os_dados_relacionados_a_essa">Os dados relacionados a essa pendência serão descartados da importação.</string>
+    <string name="importar_sera_criada_uma_anotacao_de">Será criada uma anotação de banco zerado para manter o histórico dessa importação.</string>
+    <string name="importar_nenhuma_anotacao_sera_criada_para">Nenhuma anotação será criada para este banco zerado.</string>
+    <string name="importar_hora_a_definir">hora a definir</string>
+    <string name="importar_duracao_a_definir">duração a definir</string>
+    <string name="importar_sera_criada_uma_ausencia_no">Será criada uma ausência no dia %1$s com início às %2$s e duração de %3$s.</string>
+    <string name="importar_sera_criado_um_evento_de">Será criado um evento de banco de horas de %1$s%2$s.</string>
+    <string name="importar_sera_registrada_apenas_uma_anotacao">Será registrada apenas uma anotação informativa, sem alterar banco de horas nem ausências.</string>
+    <string name="importar_o_ajuste_manual_do_arquivo">O ajuste manual do arquivo será descartado.</string>
+    <string name="importar_horario_a_definir">horário a definir</string>
+    <string name="importar_sera_adicionada_uma_nova_batida">Será adicionada uma nova batida em %1$s para completar a sequência do dia.</string>
+    <string name="importar_final">final</string>
+    <string name="importar_a_batida_sera_removida_do">A batida %1$s será removida do lote importado.</string>
+    <string name="importar_todas_as_batidas_importaveis_deste">Todas as batidas importáveis deste dia serão ignoradas.</string>
+    <string name="importar_os_dados_atuais_do_app">Os dados atuais do app serão preservados e os dados conflitantes do arquivo serão descartados.</string>
+    <string name="importar_o_app_passara_a_considerar">O app passará a considerar os dados do arquivo como referência principal deste dia.</string>
+    <string name="importar_essa_pendencia_sera_descartada_e">Essa pendência será descartada e nenhum novo dado desse conflito será importado.</string>
+
+    <!-- importacao/ImportarResolucaoSheet.kt -->
+    <string name="importar_escolha_como_o_app_deve">Escolha como o app deve tratar essa pendência. A decisão só entra no banco quando você concluir a importação.</string>
+    <string name="importar_como_tratar">Como tratar</string>
+    <string name="importar_hora_inicial_vazio_ultima_saida">Hora inicial (vazio = última saída)</string>
+    <string name="importar_limpar_hora_inicial">Limpar hora inicial</string>
+    <string name="importar_duracao">Duração</string>
+    <string name="importar_minutos">Minutos (+/-)</string>
+    <string name="importar_informe_um_numero_inteiro">Informe um número inteiro.</string>
+    <string name="importar_nova_batida">Nova batida</string>
+    <string name="importar_batida_a_remover">Batida a remover</string>
+    <string name="importar_o_que_acontece_agora">O que acontece agora</string>
+
+    <!-- importacao/ImportarRevisao.kt -->
+    <string name="importar_resolva_ou_ignore_esses_pontos">Resolva ou ignore esses pontos para liberar a importação final.</string>
+    <string name="importar_esses_dias_ja_receberam_uma">Esses dias já receberam uma decisão manual e estão prontos para seguir.</string>
+    <string name="importar_dias_sem_conflito_ja_validados">Dias sem conflito, já validados para importação automática.</string>
+    <string name="importar_nada_por_aqui">Nada por aqui</string>
+    <string name="importar_nenhum_dia_se_encaixa_nesse">Nenhum dia se encaixa nesse filtro no momento.</string>
+    <string name="importar_central_de_revisao">Central de revisão</string>
+    <string name="importar_revise_apenas_o_que_precisa">Revise apenas o que precisa de intervenção. Nada é gravado no app antes de concluir a importação.</string>
+    <string name="importar_dias_no_lote">Dias no lote</string>
+    <string name="importar_pendencias_abertas_2">Pendências abertas</string>
+    <string name="importar_dias_com_pendencia">Dias com pendência</string>
+    <string name="importar_dias_revisados">Dias revisados</string>
+    <string name="importar_dias_automaticos">Dias automáticos</string>
+    <string name="importar_pendencias_para_resolver">Pendências para resolver</string>
+    <string name="importar_revisados">Revisados</string>
+    <string name="importar_automaticos">Automáticos</string>
+
+    <!-- importacao/ImportarRevisaoDia.kt -->
+    <string name="importar_batidas_do_arquivo">Batidas do arquivo: %1$s</string>
+    <string name="importar_previa_do_que_sera_aplicado">Prévia do que será aplicado</string>
+    <string name="importar_batidas">Batidas: %1$s</string>
+    <string name="importar_ausencias">Ausências: %1$s</string>
+    <string name="importar_eventos_de_banco_2">Eventos de banco: %1$s</string>
+    <string name="importar_anotacoes_2">Anotações: %1$s</string>
+    <string name="importar_dados_atuais_no_app">Dados atuais no app</string>
+    <string name="importar_aguardando_decisao">Aguardando decisão</string>
+    <string name="importar_revisado_e_pronto">Revisado e pronto</string>
+    <string name="importar_pronto_automaticamente">Pronto automaticamente</string>
+    <string name="importar_resolvida">Resolvida</string>
+    <string name="importar_ignorada">Ignorada</string>
+    <string name="importar_aprovada_com_anotacao">Aprovada com anotação</string>
+    <string name="importar_convertida_em_ausencia">Convertida em ausência</string>
+    <string name="importar_corrigida_manualmente">Corrigida manualmente</string>
+    <string name="importar_descartada">Descartada</string>
+    <string name="importar_ajuste_manual">Ajuste manual</string>
+    <string name="importar_batida_impar">Batida ímpar</string>
+    <string name="importar_duplicata_provavel">Duplicata provável</string>
+    <string name="importar_conflito_com_ausencia">Conflito com ausência</string>
+    <string name="importar_evento_desconhecido">Evento desconhecido</string>
+    <string name="importar_resolver">Resolver</string>
+    <string name="importar_revisar">Revisar</string>
+
+    <!-- Plurais: a forma é escolhida com formaPlural (zero usa o plural). -->
+    <plurals name="backup_empregos">
+        <item quantity="one">%1$s emprego</item>
+        <item quantity="other">%1$s empregos</item>
+    </plurals>
+    <plurals name="backup_registros">
+        <item quantity="one">%1$s registro</item>
+        <item quantity="other">%1$s registros</item>
+    </plurals>
+    <plurals name="backup_backups">
+        <item quantity="one">%1$s backup</item>
+        <item quantity="other">%1$s backups</item>
+    </plurals>
+    <plurals name="backup_arquivos">
+        <item quantity="one">%1$s arquivo</item>
+        <item quantity="other">%1$s arquivos</item>
+    </plurals>
+    <plurals name="importar_dias">
+        <item quantity="one">%1$s dia</item>
+        <item quantity="other">%1$s dias</item>
+    </plurals>
+    <plurals name="importar_abertas">
+        <item quantity="one">%1$s aberta</item>
+        <item quantity="other">%1$s abertas</item>
+    </plurals>
+    <plurals name="importar_registros_de_ponto">
+        <item quantity="one">%1$s registro de ponto</item>
+        <item quantity="other">%1$s registros de ponto</item>
+    </plurals>
+    <plurals name="importar_ausencias_cadastradas">
+        <item quantity="one">%1$s ausência cadastrada</item>
+        <item quantity="other">%1$s ausências cadastradas</item>
+    </plurals>
+</resources>

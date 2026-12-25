@@ -16,14 +16,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import br.com.tlmacedo.meuponto.util.formatarTamanho
-import br.com.tlmacedo.meuponto.util.pluralizar
 
 @Composable
 internal fun BackupsLocaisModal(
@@ -43,13 +46,15 @@ internal fun BackupsLocaisModal(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Backups na pasta") },
+        title = { Text(stringResource(R.string.backup_backups_na_pasta)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "${pluralizar(backups.size, "backup", "backups")} • ${
-                        backups.sumOf { it.tamanho }.formatarTamanho()
-                    } no total",
+                    text = stringResource(
+                        R.string.backup_no_total,
+                        pluralStringResource(R.plurals.backup_backups, formaPlural(backups.size), backups.size),
+                        backups.sumOf { it.tamanho }.formatarTamanho(),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -90,13 +95,13 @@ internal fun BackupsLocaisModal(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Fechar")
+                Text(stringResource(R.string.backup_fechar))
             }
         },
         dismissButton = {
             if (backups.size > 1) {
                 TextButton(onClick = onLimparTodos) {
-                    Text("Limpar todos", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.backup_limpar_todos), color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -114,7 +119,7 @@ internal fun BackupLocalModalRow(
     LinhaBackupComMenu(
         titulo = dataFormatada,
         detalhes = listOf(backup.tamanho.formatarTamanho(), backup.nome),
-        nomeDoMenu = "backup de $dataFormatada",
+        nomeDoMenu = stringResource(R.string.backup_backup_de, dataFormatada),
     ) { fechar ->
         ItensMenuBackupLocal(backup, fechar, onInfo, onRestaurar, onExcluir)
     }

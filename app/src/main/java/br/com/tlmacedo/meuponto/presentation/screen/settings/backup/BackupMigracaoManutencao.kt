@@ -18,10 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -35,17 +37,16 @@ internal fun RestaurarImportarConteudo(
 ) {
     Column {
         LinhaAcaoBackup(
-            titulo = "Restaurar de um arquivo",
-            descricao = "Escolha um arquivo .zip de backup em qualquer pasta do aparelho, sem precisar conceder " +
-                "acesso a uma pasta inteira. Nome esperado: meuponto_back_yyyymmdd_hhmmss.zip",
+            titulo = stringResource(R.string.backup_restaurar_de_um_arquivo),
+            descricao = stringResource(R.string.backup_escolha_um_arquivo_zip_de),
             icone = IconesApp.Restaurar,
             ocupado = importando,
             onClick = onRestaurarDeArquivo,
         )
         DivisorBackup()
         LinhaAcaoBackup(
-            titulo = "Importar do Ponto Fácil",
-            descricao = "Importe pontos e ausências de outro app (.xlsx) diretamente para o MeuPonto.",
+            titulo = stringResource(R.string.backup_importar_do_ponto_facil),
+            descricao = stringResource(R.string.backup_importe_pontos_e_ausencias_de),
             icone = IconesApp.ImportarArquivo,
             onClick = onImportarPontoFacil,
         )
@@ -93,13 +94,13 @@ internal fun ManutencaoConteudo(
     onLimpar: () -> Unit,
 ) {
     val rotulo: @Composable (Modifier) -> Unit = { modificador ->
-        Text("Manter últimos", style = MaterialTheme.typography.bodyLarge, modifier = modificador)
+        Text(stringResource(R.string.backup_manter_ultimos), style = MaterialTheme.typography.bodyLarge, modifier = modificador)
     }
     val passo: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BotaoPasso("−", "Diminuir meses", habilitado = meses > 1) { onAlterarMeses(meses - 1) }
-            Text("$meses meses", style = MaterialTheme.typography.bodyLarge)
-            BotaoPasso("+", "Aumentar meses") { onAlterarMeses(meses + 1) }
+            BotaoPasso("−", stringResource(R.string.backup_diminuir_meses), habilitado = meses > 1) { onAlterarMeses(meses - 1) }
+            Text(stringResource(R.string.backup_meses, meses), style = MaterialTheme.typography.bodyLarge)
+            BotaoPasso("+", stringResource(R.string.backup_aumentar_meses)) { onAlterarMeses(meses + 1) }
         }
     }
     Column {
@@ -118,13 +119,13 @@ internal fun ManutencaoConteudo(
         DivisorBackup()
         BlocoBackup {
             BotaoContornadoBackup(
-                texto = "Limpar dados antigos",
+                texto = stringResource(R.string.backup_limpar_dados_antigos_2),
                 onClick = onLimpar,
                 icone = IconesApp.LimparTudo,
                 destrutivo = true,
             )
             Text(
-                text = "Apaga registros de ponto anteriores a esse período. Faça um backup antes.",
+                text = stringResource(R.string.backup_apaga_registros_de_ponto_anteriores),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth(),

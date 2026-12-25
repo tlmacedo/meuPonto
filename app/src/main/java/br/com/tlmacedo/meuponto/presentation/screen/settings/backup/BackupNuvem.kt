@@ -11,7 +11,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.presentation.components.ItemMenuAcao
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
@@ -19,7 +22,7 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 
-private val NOMES_DOS_PROVEDORES = listOf("Google", "Dropbox", "OneDrive")
+private val NOMES_DOS_PROVEDORES = listOf(R.string.backup_google, R.string.backup_dropbox, R.string.backup_onedrive)
 
 /** Quantidade de arquivos da nuvem exibidos na seção. */
 private const val ARQUIVOS_VISIVEIS = 5
@@ -33,22 +36,23 @@ internal fun NuvemConteudo(
     dialogos: BackupTelaDialogos,
     onAction: (BackupAction) -> Unit,
 ) {
+    val recursos = LocalContext.current.resources
     val conectados = listOf(uiState.isGoogleAutenticado, uiState.isDropboxAutenticado, uiState.isOneDriveAutenticado)
-    val agendamentoResumo = "%s às %02d:%02d, %s".format(
+    val agendamentoResumo = stringResource(R.string.backup_s_as_02d_02d_s).format(
         uiState.backupPeriodo.descricao,
         uiState.backupHora,
         uiState.backupMinuto,
-        if (uiState.backupApenasWifi) "só no Wi-Fi" else "em qualquer rede",
+        if (uiState.backupApenasWifi) stringResource(R.string.backup_so_no_wi_fi) else stringResource(R.string.backup_em_qualquer_rede),
     )
 
     Column {
         SeletorNeutro(
             opcoes = NOMES_DOS_PROVEDORES.indices.toList(),
             selecionada = provedorSelecionado,
-            rotuloDaOpcao = { NOMES_DOS_PROVEDORES[it] },
+            rotuloDaOpcao = { recursos.getString(NOMES_DOS_PROVEDORES[it]) },
             onSelecionar = onSelecionarProvedor,
             marcada = { conectados[it] },
-            descricaoDaMarca = "Conectado",
+            descricaoDaMarca = stringResource(R.string.backup_conectado_2),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
         )
         DivisorBackup()
@@ -62,8 +66,8 @@ internal fun NuvemConteudo(
                     backupAtivo = uiState.backupNuvemAtivo,
                     autenticando = uiState.emOperacao("autenticar_google"),
                     fazendoBackup = uiState.emOperacao("backup_nuvem"),
-                    labelConectar = "Conectar com Google",
-                    descricaoServico = "Armazene seu banco de dados de forma privada no seu Google Drive.",
+                    labelConectar = stringResource(R.string.backup_conectar_com_google),
+                    descricaoServico = stringResource(R.string.backup_armazene_seu_banco_de_dados),
                     agendamentoResumo = agendamentoResumo,
                     onAutenticar = { onAction(BackupAction.AutenticarGoogle) },
                     onDeslogar = { onAction(BackupAction.DeslogarGoogle) },
@@ -72,7 +76,7 @@ internal fun NuvemConteudo(
                 )
                 if (uiState.isGoogleAutenticado) {
                     ArquivosNaNuvem(
-                        titulo = "Arquivos no Drive",
+                        titulo = stringResource(R.string.backup_arquivos_no_drive),
                         arquivos = uiState.backupsNuvem,
                         onRestaurar = { dialogos.backupParaRestaurar = it },
                         onExcluir = { dialogos.backupParaExcluirNuvem = it },
@@ -90,8 +94,8 @@ internal fun NuvemConteudo(
                     backupAtivo = uiState.backupDropboxAtivo,
                     autenticando = uiState.emOperacao("autenticar_dropbox"),
                     fazendoBackup = uiState.emOperacao("backup_dropbox"),
-                    labelConectar = "Conectar com Dropbox",
-                    descricaoServico = "Armazene seu banco de dados e fotos na sua conta Dropbox.",
+                    labelConectar = stringResource(R.string.backup_conectar_com_dropbox),
+                    descricaoServico = stringResource(R.string.backup_armazene_seu_banco_de_dados_2),
                     agendamentoResumo = agendamentoResumo,
                     onAutenticar = { onAction(BackupAction.AutenticarDropbox) },
                     onDeslogar = { onAction(BackupAction.DeslogarDropbox) },
@@ -100,7 +104,7 @@ internal fun NuvemConteudo(
                 )
                 if (uiState.isDropboxAutenticado) {
                     ArquivosNaNuvem(
-                        titulo = "Arquivos no Dropbox",
+                        titulo = stringResource(R.string.backup_arquivos_no_dropbox),
                         arquivos = uiState.backupsDropbox,
                         onRestaurar = { dialogos.backupParaRestaurarDropbox = it },
                         onExcluir = { dialogos.backupParaExcluirDropbox = it },
@@ -118,8 +122,8 @@ internal fun NuvemConteudo(
                     backupAtivo = uiState.backupOneDriveAtivo,
                     autenticando = uiState.emOperacao("autenticar_onedrive"),
                     fazendoBackup = uiState.emOperacao("backup_onedrive"),
-                    labelConectar = "Conectar com Microsoft",
-                    descricaoServico = "Armazene seu banco de dados e fotos no OneDrive.",
+                    labelConectar = stringResource(R.string.backup_conectar_com_microsoft),
+                    descricaoServico = stringResource(R.string.backup_armazene_seu_banco_de_dados_3),
                     agendamentoResumo = agendamentoResumo,
                     onAutenticar = { onAction(BackupAction.AutenticarOneDrive) },
                     onDeslogar = { onAction(BackupAction.DeslogarOneDrive) },
@@ -128,7 +132,7 @@ internal fun NuvemConteudo(
                 )
                 if (uiState.isOneDriveAutenticado) {
                     ArquivosNaNuvem(
-                        titulo = "Arquivos no OneDrive",
+                        titulo = stringResource(R.string.backup_arquivos_no_onedrive),
                         arquivos = uiState.backupsOneDrive,
                         onRestaurar = { dialogos.backupParaRestaurarOneDrive = it },
                         onExcluir = { dialogos.backupParaExcluirOneDrive = it },
@@ -165,7 +169,7 @@ private fun ArquivosNaNuvem(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 16.dp),
         )
-        BotaoPerigo(texto = "Limpar todos", onClick = onLimparTodos)
+        BotaoPerigo(texto = stringResource(R.string.backup_limpar_todos), onClick = onLimparTodos)
     }
     arquivos.take(ARQUIVOS_VISIVEIS).forEachIndexed { indice, arquivo ->
         // A chave prende o menu ⋮ ao arquivo: se a lista atualizar, ele não passa a agir sobre outro.
@@ -175,10 +179,10 @@ private fun ArquivosNaNuvem(
             LinhaBackupComMenu(
                 titulo = data,
                 detalhes = listOf(arquivo.size.formatarTamanho()),
-                nomeDoMenu = "backup de $data",
+                nomeDoMenu = stringResource(R.string.backup_backup_de, data),
             ) { fechar ->
-                ItemMenuAcao("Restaurar", IconesApp.Restaurar) { fechar(); onRestaurar(arquivo) }
-                ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { fechar(); onExcluir(arquivo) }
+                ItemMenuAcao(stringResource(R.string.backup_restaurar), IconesApp.Restaurar) { fechar(); onRestaurar(arquivo) }
+                ItemMenuAcao(stringResource(R.string.backup_excluir), IconesApp.Lixeira, erro = true) { fechar(); onExcluir(arquivo) }
             }
         }
     }

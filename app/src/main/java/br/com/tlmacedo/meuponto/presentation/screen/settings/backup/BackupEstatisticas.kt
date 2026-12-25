@@ -15,14 +15,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.util.formatarTamanho
-import br.com.tlmacedo.meuponto.util.pluralizar
 
 /** Seção "Dados no aparelho": as estatísticas do banco local em linhas rótulo/valor. */
 @Composable
@@ -34,12 +37,12 @@ internal fun DadosNoAparelhoConteudo(uiState: BackupUiState) {
         return
     }
     val linhas = listOf(
-        "Empregos" to uiState.totalEmpregos.toString(),
-        "Registros" to uiState.totalPontos.toString(),
-        "Feriados" to uiState.totalFeriados.toString(),
-        "Banco de dados" to uiState.tamanhoBanco,
-        "Imagens" to uiState.tamanhoImagens,
-        "Total" to uiState.tamanhoEstimado,
+        stringResource(R.string.backup_empregos) to uiState.totalEmpregos.toString(),
+        stringResource(R.string.backup_registros) to uiState.totalPontos.toString(),
+        stringResource(R.string.backup_feriados) to uiState.totalFeriados.toString(),
+        stringResource(R.string.backup_banco_de_dados) to uiState.tamanhoBanco,
+        stringResource(R.string.backup_imagens) to uiState.tamanhoImagens,
+        stringResource(R.string.backup_total) to uiState.tamanhoEstimado,
     )
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         linhas.forEach { (rotulo, valor) ->
@@ -75,32 +78,32 @@ internal fun BackupStatsReaisSection(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "Conteúdo real do pacote",
+                text = stringResource(R.string.backup_conteudo_real_do_pacote),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             BackupMetricRow(
                 metrics = listOf(
-                    "Empregos" to detalhes.empregos.toString(),
-                    "Registros" to detalhes.registros.toString(),
-                    "Feriados" to detalhes.feriados.toString()
+                    stringResource(R.string.backup_empregos) to detalhes.empregos.toString(),
+                    stringResource(R.string.backup_registros) to detalhes.registros.toString(),
+                    stringResource(R.string.backup_feriados) to detalhes.feriados.toString()
                 )
             )
 
             BackupMetricRow(
                 metrics = listOf(
-                    "Ausências" to detalhes.ausencias.toString(),
-                    "Fotos" to detalhes.fotosComprovantes.toString(),
-                    "Marcadores" to detalhes.marcadores.toString()
+                    stringResource(R.string.backup_ausencias) to detalhes.ausencias.toString(),
+                    stringResource(R.string.backup_fotos) to detalhes.fotosComprovantes.toString(),
+                    stringResource(R.string.backup_marcadores) to detalhes.marcadores.toString()
                 )
             )
 
             BackupMetricRow(
                 metrics = listOf(
-                    "Banco DB" to detalhes.tamanhoBanco.formatarTamanho(),
-                    "Comprovantes" to detalhes.tamanhoComprovantes.formatarTamanho(),
-                    "Logos" to detalhes.tamanhoLogos.formatarTamanho()
+                    stringResource(R.string.backup_banco_db) to detalhes.tamanhoBanco.formatarTamanho(),
+                    stringResource(R.string.backup_comprovantes) to detalhes.tamanhoComprovantes.formatarTamanho(),
+                    stringResource(R.string.backup_logos) to detalhes.tamanhoLogos.formatarTamanho()
                 )
             )
 
@@ -110,35 +113,35 @@ internal fun BackupStatsReaisSection(
             )
 
             BackupDetalheItem(
-                titulo = "Manifesto",
-                valor = if (detalhes.manifestoOk) "Encontrado" else "Ausente"
+                titulo = stringResource(R.string.backup_manifesto),
+                valor = if (detalhes.manifestoOk) stringResource(R.string.backup_encontrado) else stringResource(R.string.backup_ausente)
             )
             BackupDetalheItem(
-                titulo = "Banco SQLite",
-                valor = if (detalhes.bancoOk) "Encontrado e legível" else "Não validado"
+                titulo = stringResource(R.string.backup_banco_sqlite),
+                valor = if (detalhes.bancoOk) stringResource(R.string.backup_encontrado_e_legivel) else stringResource(R.string.backup_nao_validado)
             )
             BackupDetalheItem(
-                titulo = "Entradas no ZIP",
+                titulo = stringResource(R.string.backup_entradas_no_zip),
                 valor = detalhes.entradasZip.toString()
             )
             BackupDetalheItem(
-                titulo = "Comprovantes no pacote",
-                valor = "${pluralizar(detalhes.quantidadeComprovantes, "arquivo", "arquivos")} • ${detalhes.tamanhoComprovantes.formatarTamanho()}"
+                titulo = stringResource(R.string.backup_comprovantes_no_pacote),
+                valor = "${pluralStringResource(R.plurals.backup_arquivos, formaPlural(detalhes.quantidadeComprovantes), detalhes.quantidadeComprovantes)} • ${detalhes.tamanhoComprovantes.formatarTamanho()}"
             )
             BackupDetalheItem(
-                titulo = "Logos no pacote",
-                valor = "${pluralizar(detalhes.quantidadeLogos, "arquivo", "arquivos")} • ${detalhes.tamanhoLogos.formatarTamanho()}"
+                titulo = stringResource(R.string.backup_logos_no_pacote),
+                valor = "${pluralStringResource(R.plurals.backup_arquivos, formaPlural(detalhes.quantidadeLogos), detalhes.quantidadeLogos)} • ${detalhes.tamanhoLogos.formatarTamanho()}"
             )
             BackupDetalheItem(
-                titulo = "Chamados no pacote",
-                valor = "${pluralizar(detalhes.quantidadeChamados, "arquivo", "arquivos")} • ${detalhes.tamanhoChamados.formatarTamanho()}"
+                titulo = stringResource(R.string.backup_chamados_no_pacote),
+                valor = "${pluralStringResource(R.plurals.backup_arquivos, formaPlural(detalhes.quantidadeChamados), detalhes.quantidadeChamados)} • ${detalhes.tamanhoChamados.formatarTamanho()}"
             )
             BackupDetalheItem(
-                titulo = "Preferências/DataStore",
-                valor = pluralizar(detalhes.quantidadeDatastore, "arquivo", "arquivos")
+                titulo = stringResource(R.string.backup_preferencias_datastore),
+                valor = pluralStringResource(R.plurals.backup_arquivos, formaPlural(detalhes.quantidadeDatastore), detalhes.quantidadeDatastore)
             )
             BackupDetalheItem(
-                titulo = "Tabelas lidas",
+                titulo = stringResource(R.string.backup_tabelas_lidas),
                 valor = detalhes.tabelasLidas.toString()
             )
         }
