@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +51,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTarget
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Tela de detalhes e configurações de um emprego específico.
@@ -122,7 +127,7 @@ fun EmpregoSettingsDetailScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Emprego",
+                title = stringResource(R.string.config_emprego),
                 subtitle = (uiState.emprego?.apelido ?: uiState.emprego?.nome)?.uppercase(),
                 showBackButton = true,
                 onBackClick = onNavigateBack
@@ -152,14 +157,14 @@ fun EmpregoSettingsDetailScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = uiState.errorMessage ?: "Erro desconhecido",
+                            text = uiState.errorMessage ?: stringResource(R.string.config_erro_desconhecido),
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Button(
                             onClick = { viewModel.onAction(EmpregoSettingsDetailAction.Recarregar) }
                         ) {
-                            Text("Tentar novamente")
+                            Text(stringResource(R.string.config_tentar_novamente))
                         }
                     }
                 }
@@ -235,6 +240,7 @@ internal fun EmpregoSettingsDetailContent(
     }
 
     val secoes = secoesDoEmprego(
+        resources = LocalContext.current.resources,
         uiState = uiState,
         onEditar = onNavigateToEditar,
         onCargos = onNavigateToCargos,
@@ -273,6 +279,7 @@ internal fun EmpregoSettingsDetailContent(
 
 /** Monta as três seções do hub; cada item navega para o mesmo destino de antes. */
 private fun secoesDoEmprego(
+    resources: Resources,
     uiState: EmpregoSettingsDetailUiState,
     onEditar: () -> Unit,
     onCargos: () -> Unit,
@@ -283,53 +290,55 @@ private fun secoesDoEmprego(
     onAjustesSaldo: () -> Unit
 ): List<ConfigSecao> {
     val resumoCargos = when {
-        uiState.totalCargos == 0 -> "Histórico de funções, salários e dissídios"
-        uiState.cargoAtual != null -> "Atual: ${uiState.cargoAtual}"
-        else -> pluralizar(uiState.totalCargos, "cargo registrado", "cargos registrados")
+        uiState.totalCargos == 0 -> resources.getString(R.string.config_historico_de_funcoes_salarios_e_dissidios)
+        uiState.cargoAtual != null -> resources.getString(R.string.config_atual, uiState.cargoAtual)
+        else -> resources.getQuantityString(
+            R.plurals.config_cargos_registrados, formaPlural(uiState.totalCargos), uiState.totalCargos,
+        )
     }
-    val resumoVersoes = uiState.versaoVigenteDescricao?.let { "Vigente: $it" }
-        ?: pluralizar(uiState.totalVersoes, "versão", "versões")
+    val resumoVersoes = uiState.versaoVigenteDescricao?.let { resources.getString(R.string.config_vigente, it) }
+        ?: resources.getQuantityString(R.plurals.config_versoes, formaPlural(uiState.totalVersoes), uiState.totalVersoes)
     val resumoOpcoes = uiState.configuracao?.let { cfg ->
         listOfNotNull(
             "NSR".takeIf { cfg.habilitarNsr },
-            "Localização".takeIf { cfg.habilitarLocalizacao },
-            "Foto".takeIf { cfg.fotoHabilitada }
+            resources.getString(R.string.config_localizacao).takeIf { cfg.habilitarLocalizacao },
+            resources.getString(R.string.config_foto).takeIf { cfg.fotoHabilitada }
         ).joinToString(" · ").ifEmpty { null }
-    } ?: "NSR, Localização e Foto"
+    } ?: resources.getString(R.string.config_nsr_localizacao_e_foto)
 
     return listOf(
         ConfigSecao(
             chave = SECAO_EMPRESA,
-            titulo = "Empresa",
+            titulo = resources.getString(R.string.config_empresa),
             icone = IconesApp.Empresa,
             itens = listOf(
-                ConfigItem("Dados da empresa", "Nome, apelido, logo, endereço", IconesApp.Editar, onEditar),
+                ConfigItem(resources.getString(R.string.config_dados_da_empresa), resources.getString(R.string.config_nome_apelido_logo_endereco), IconesApp.Editar, onEditar),
                 ConfigItem(
-                    "Cargos e salários", resumoCargos, IconesApp.Cargo, onCargos,
+                    resources.getString(R.string.config_cargos_e_salarios), resumoCargos, IconesApp.Cargo, onCargos,
                     contador = uiState.totalCargos.takeIf { it > 0 }?.toString()
                 )
             )
         ),
         ConfigSecao(
             chave = SECAO_PONTO_JORNADA,
-            titulo = "Ponto e jornada",
+            titulo = resources.getString(R.string.config_ponto_e_jornada),
             icone = IconesApp.Ponto,
             itens = listOf(
                 ConfigItem(
-                    "Versões de jornada", resumoVersoes, IconesApp.Jornada, onVersoes,
+                    resources.getString(R.string.config_versoes_de_jornada), resumoVersoes, IconesApp.Jornada, onVersoes,
                     contador = uiState.totalVersoes.takeIf { it > 0 }?.toString()
                 ),
-                ConfigItem("Opções de registro", resumoOpcoes, IconesApp.Ajustes, onOpcoesRegistro)
+                ConfigItem(resources.getString(R.string.config_opcoes_de_registro), resumoOpcoes, IconesApp.Ajustes, onOpcoesRegistro)
             )
         ),
         ConfigSecao(
             chave = SECAO_AFASTAMENTOS,
-            titulo = "Afastamentos e saldo",
+            titulo = resources.getString(R.string.config_afastamentos_e_saldo),
             icone = IconesApp.BancoHoras,
             itens = listOf(
-                ConfigItem("Ausências", "Férias e licenças", IconesApp.Ausencia, onAusencias),
-                ConfigItem("Férias", "Ciclos, saldo e venda de dias", IconesApp.Ferias, onFerias),
-                ConfigItem("Ajustes de saldo", "Manual no banco", IconesApp.EventosSaldo, onAjustesSaldo)
+                ConfigItem(resources.getString(R.string.config_ausencias), resources.getString(R.string.config_ferias_e_licencas), IconesApp.Ausencia, onAusencias),
+                ConfigItem(resources.getString(R.string.config_ferias), resources.getString(R.string.config_ciclos_saldo_e_venda_de_dias), IconesApp.Ferias, onFerias),
+                ConfigItem(resources.getString(R.string.config_ajustes_de_saldo), resources.getString(R.string.config_manual_no_banco), IconesApp.EventosSaldo, onAjustesSaldo)
             )
         )
     )
@@ -359,7 +368,7 @@ private fun EmpregoCabecalhoCartao(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = uiState.nomeEmprego,
+                        text = uiState.nomeEmprego ?: stringResource(R.string.config_emprego),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -380,16 +389,16 @@ private fun EmpregoCabecalhoCartao(
                 Spacer(modifier = Modifier.height(12.dp))
                 if (empilhar) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        uiState.cargoAtual?.let { InfoDoCabecalho("Cargo atual", it, TextAlign.Start) }
-                        uiState.versaoVigenteDescricao?.let { InfoDoCabecalho("Jornada vigente", it, TextAlign.Start) }
+                        uiState.cargoAtual?.let { InfoDoCabecalho(stringResource(R.string.config_cargo_atual), it, TextAlign.Start) }
+                        uiState.versaoVigenteDescricao?.let { InfoDoCabecalho(stringResource(R.string.config_jornada_vigente), it, TextAlign.Start) }
                     }
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         uiState.cargoAtual?.let {
-                            InfoDoCabecalho("Cargo atual", it, TextAlign.Start, Modifier.weight(1f))
+                            InfoDoCabecalho(stringResource(R.string.config_cargo_atual), it, TextAlign.Start, Modifier.weight(1f))
                         }
                         uiState.versaoVigenteDescricao?.let {
-                            InfoDoCabecalho("Jornada vigente", it, TextAlign.End, Modifier.weight(1f))
+                            InfoDoCabecalho(stringResource(R.string.config_jornada_vigente), it, TextAlign.End, Modifier.weight(1f))
                         }
                     }
                 }

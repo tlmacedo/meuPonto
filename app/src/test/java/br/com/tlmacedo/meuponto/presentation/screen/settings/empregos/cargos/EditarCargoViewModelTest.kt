@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSalarial
 import br.com.tlmacedo.meuponto.domain.model.HistoricoCargo
@@ -23,6 +27,8 @@ import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditarCargoViewModelTest {
 
@@ -40,6 +46,7 @@ class EditarCargoViewModelTest {
         coEvery { empregoRepository.buscarPorId(1L) } returns null
         coEvery { historicoRepository.salvar(any()) } returns 10L
         viewModel = EditarCargoViewModel(
+            context = RuntimeEnvironment.getApplication(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
                     MeuPontoDestinations.ARG_EMPREGO_ID to 1L,
@@ -249,6 +256,7 @@ class EditarCargoViewModelTest {
         coEvery { historicoRepository.listarAjustes(5L) } returns
             flowOf(listOf(ajusteExistente1, ajusteExistente2))
         return EditarCargoViewModel(
+            context = RuntimeEnvironment.getApplication(),
             savedStateHandle = SavedStateHandle(
                 mapOf(
                     MeuPontoDestinations.ARG_EMPREGO_ID to 1L,

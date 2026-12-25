@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +35,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Linha de comparação: rótulo e os valores da versão anterior e da nova. */
 data class ComparacaoLinhaData(
@@ -53,33 +58,31 @@ internal data class ComparacaoSecaoData(
 }
 
 /** Monta as duas seções a partir das versões (mesmas linhas de antes). */
-internal fun montarSecoesComparacao(v1: VersaoJornada, v2: VersaoJornada): List<ComparacaoSecaoData> = listOf(
+internal fun montarSecoesComparacao(resources: Resources, v1: VersaoJornada, v2: VersaoJornada): List<ComparacaoSecaoData> = listOf(
     ComparacaoSecaoData(
-        titulo = "Dados Básicos",
+        titulo = resources.getString(R.string.config_dados_basicos),
         icone = IconesApp.Documento,
         itens = listOf(
-            ComparacaoLinhaData("Título", v1.titulo, v2.titulo),
-            ComparacaoLinhaData("Período", v1.periodoFormatado, v2.periodoFormatado),
-            ComparacaoLinhaData("Vigente", if (v1.vigente) "Sim" else "Não", if (v2.vigente) "Sim" else "Não")
+            ComparacaoLinhaData(resources.getString(R.string.config_titulo), v1.titulo, v2.titulo),
+            ComparacaoLinhaData(resources.getString(R.string.config_periodo), v1.periodoFormatado, v2.periodoFormatado),
+            ComparacaoLinhaData(resources.getString(R.string.config_vigente_2), if (v1.vigente) resources.getString(R.string.config_sim) else resources.getString(R.string.config_nao), if (v2.vigente) resources.getString(R.string.config_sim) else resources.getString(R.string.config_nao))
         )
     ),
     ComparacaoSecaoData(
-        titulo = "Regras de Jornada",
+        titulo = resources.getString(R.string.config_regras_de_jornada),
         icone = IconesApp.HorasExtras,
         itens = listOf(
-            ComparacaoLinhaData("Jornada Máxima", v1.jornadaMaximaFormatada, v2.jornadaMaximaFormatada),
-            ComparacaoLinhaData("Interjornada", v1.intervaloInterjornadaFormatado, v2.intervaloInterjornadaFormatado),
-            ComparacaoLinhaData("Carga Horária", v1.cargaHorariaDiariaFormatada, v2.cargaHorariaDiariaFormatada)
+            ComparacaoLinhaData(resources.getString(R.string.config_jornada_maxima), v1.jornadaMaximaFormatada, v2.jornadaMaximaFormatada),
+            ComparacaoLinhaData(resources.getString(R.string.config_interjornada), v1.intervaloInterjornadaFormatado, v2.intervaloInterjornadaFormatado),
+            ComparacaoLinhaData(resources.getString(R.string.config_carga_horaria), v1.cargaHorariaDiariaFormatada, v2.cargaHorariaDiariaFormatada)
         )
     )
 )
 
 /** Texto de contagem: "3 diferenças", "1 diferença" ou "Sem diferenças". */
-internal fun textoDiferencas(n: Int): String = when (n) {
-    0 -> "Sem diferenças"
-    1 -> "1 diferença"
-    else -> "$n diferenças"
-}
+internal fun textoDiferencas(resources: Resources, n: Int): String =
+    if (n == 0) resources.getString(R.string.config_sem_diferencas)
+    else resources.getQuantityString(R.plurals.config_diferencas, formaPlural(n), n)
 
 /** Cartão neutro (mesmo padrão do CartaoDoAno): superfície elevada com borda fina. */
 @Composable
@@ -111,7 +114,7 @@ internal fun CabecalhoComparacao(v1: VersaoJornada, v2: VersaoJornada, totalDife
                 ResumoVersao(versao = v1, modifier = Modifier.weight(1f))
                 Icon(
                     imageVector = IconesApp.Avancar,
-                    contentDescription = "para",
+                    contentDescription = stringResource(R.string.config_para),
                     modifier = Modifier.padding(horizontal = 8.dp),
                     tint = MaterialTheme.colorScheme.outline
                 )
@@ -132,7 +135,10 @@ internal fun CabecalhoComparacao(v1: VersaoJornada, v2: VersaoJornada, totalDife
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "${textoDiferencas(totalDiferencas)} entre as versões",
+                    text = stringResource(
+                        R.string.config_entre_as_versoes,
+                        textoDiferencas(LocalContext.current.resources, totalDiferencas),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -145,7 +151,7 @@ internal fun CabecalhoComparacao(v1: VersaoJornada, v2: VersaoJornada, totalDife
 private fun ResumoVersao(versao: VersaoJornada, modifier: Modifier = Modifier) {
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = "Versão ${versao.numeroVersao}",
+            text = stringResource(R.string.config_versao, versao.numeroVersao),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
@@ -165,6 +171,7 @@ internal fun SecaoComparacao(
     expandida: Boolean,
     onAlternar: () -> Unit
 ) {
+    val estadoDaSecao = stringResource(if (expandida) R.string.config_expandida else R.string.config_recolhida)
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -173,7 +180,7 @@ internal fun SecaoComparacao(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clickable(role = Role.Button, onClick = onAlternar)
-                .semantics { stateDescription = if (expandida) "expandida" else "recolhida" }
+                .semantics { stateDescription = estadoDaSecao }
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
             Icon(
@@ -191,7 +198,7 @@ internal fun SecaoComparacao(
                 )
                 if (!expandida) {
                     Text(
-                        text = textoDiferencas(secao.diferencas),
+                        text = textoDiferencas(LocalContext.current.resources, secao.diferencas),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -221,11 +228,12 @@ internal fun SecaoComparacao(
 internal fun LinhaComparacao(item: ComparacaoLinhaData) {
     val empilhar = LocalConfiguration.current.fontScale >= 1.3f
     val alterado = item.alterado
+    val descricaoAlterado = stringResource(R.string.config_alterado)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
-                if (alterado) stateDescription = "alterado"
+                if (alterado) stateDescription = descricaoAlterado
             }
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
@@ -249,7 +257,7 @@ internal fun LinhaComparacao(item: ComparacaoLinhaData) {
                 if (alterado) {
                     Icon(
                         imageVector = IconesApp.SetaBaixo,
-                        contentDescription = "para",
+                        contentDescription = stringResource(R.string.config_para),
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(16.dp)
                     )
@@ -266,7 +274,7 @@ internal fun LinhaComparacao(item: ComparacaoLinhaData) {
                 ValorAntigo(item, alterado, Modifier.weight(1f))
                 Icon(
                     imageVector = IconesApp.Avancar,
-                    contentDescription = "para",
+                    contentDescription = stringResource(R.string.config_para),
                     modifier = Modifier
                         .padding(horizontal = 8.dp)
                         .size(16.dp),

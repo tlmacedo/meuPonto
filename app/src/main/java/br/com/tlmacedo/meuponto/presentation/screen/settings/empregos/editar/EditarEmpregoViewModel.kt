@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/editar/EditarEmpregoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,12 +25,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel da tela de edição/criação de emprego.
  */
 @HiltViewModel
 class EditarEmpregoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val obterEmpregoComConfiguracaoUseCase: ObterEmpregoComConfiguracaoUseCase,
     private val criarEmpregoUseCase: CriarEmpregoUseCase,
@@ -132,7 +136,7 @@ class EditarEmpregoViewModel @Inject constructor(
 
                 is ObterEmpregoComConfiguracaoUseCase.Resultado.NaoEncontrado -> {
                     _uiState.update { it.copy(isLoading = false) }
-                    _eventos.emit(EditarEmpregoEvent.MostrarErro("Emprego não encontrado"))
+                    _eventos.emit(EditarEmpregoEvent.MostrarErro(context.getString(R.string.config_emprego_nao_encontrado)))
                     _eventos.emit(EditarEmpregoEvent.Voltar)
                 }
 
@@ -146,8 +150,8 @@ class EditarEmpregoViewModel @Inject constructor(
 
     private fun alterarNome(nome: String) {
         val erro = when {
-            nome.isBlank() -> "Nome é obrigatório"
-            nome.length < 2 -> "Nome muito curto"
+            nome.isBlank() -> context.getString(R.string.config_nome_e_obrigatorio)
+            nome.length < 2 -> context.getString(R.string.config_nome_muito_curto)
             else -> null
         }
         _uiState.update { it.copy(nome = nome, nomeErro = erro) }
@@ -173,7 +177,7 @@ class EditarEmpregoViewModel @Inject constructor(
         if (state.isSaving || state.isNovoEmprego) return
         if (!state.podeSalvar) {
             viewModelScope.launch {
-                _eventos.emit(EditarEmpregoEvent.MostrarErro(state.nomeErro ?: "Nome é obrigatório"))
+                _eventos.emit(EditarEmpregoEvent.MostrarErro(state.nomeErro ?: context.getString(R.string.config_nome_e_obrigatorio)))
             }
             return
         }
@@ -205,7 +209,7 @@ class EditarEmpregoViewModel @Inject constructor(
                 exibirDuracaoTurno = state.originalExibirDuracaoTurno,
                 exibirDuracaoIntervalo = state.originalExibirDuracaoIntervalo
             ),
-            sucessoMsg = "Dados da empresa atualizados",
+            sucessoMsg = context.getString(R.string.config_dados_da_empresa_atualizados),
             sair = sair
         )
     }
@@ -231,7 +235,7 @@ class EditarEmpregoViewModel @Inject constructor(
                     }
 
                     is AtualizarEmpregoUseCase.Resultado.NaoEncontrado -> _eventos.emit(
-                        EditarEmpregoEvent.MostrarErro("Emprego não encontrado")
+                        EditarEmpregoEvent.MostrarErro(context.getString(R.string.config_emprego_nao_encontrado))
                     )
 
                     is AtualizarEmpregoUseCase.Resultado.Erro -> _eventos.emit(
@@ -241,7 +245,10 @@ class EditarEmpregoViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                _eventos.emit(EditarEmpregoEvent.MostrarErro("Erro ao salvar: ${e.message}"))
+                _eventos.emit(EditarEmpregoEvent.MostrarErro(context.getString(
+                    R.string.config_erro_ao_salvar,
+                    e.message,
+                )))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }
@@ -259,7 +266,7 @@ class EditarEmpregoViewModel @Inject constructor(
         if (!state.isNovoEmprego) return
 
         if (state.nome.isBlank()) {
-            viewModelScope.launch { _eventos.emit(EditarEmpregoEvent.MostrarErro("Nome é obrigatório")) }
+            viewModelScope.launch { _eventos.emit(EditarEmpregoEvent.MostrarErro(context.getString(R.string.config_nome_e_obrigatorio))) }
             return
         }
         if (state.isSaving) return
@@ -290,7 +297,7 @@ class EditarEmpregoViewModel @Inject constructor(
 
                 when (val resultado = criarEmpregoUseCase(params)) {
                     is CriarEmpregoUseCase.Resultado.Sucesso ->
-                        _eventos.emit(EditarEmpregoEvent.SalvoComSucesso("Emprego criado com sucesso"))
+                        _eventos.emit(EditarEmpregoEvent.SalvoComSucesso(context.getString(R.string.config_emprego_criado_com_sucesso)))
 
                     is CriarEmpregoUseCase.Resultado.Validacao ->
                         _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.erros.first()))
@@ -299,7 +306,10 @@ class EditarEmpregoViewModel @Inject constructor(
                         _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.mensagem))
                 }
             } catch (e: Exception) {
-                _eventos.emit(EditarEmpregoEvent.MostrarErro("Erro ao salvar: ${e.message}"))
+                _eventos.emit(EditarEmpregoEvent.MostrarErro(context.getString(
+                    R.string.config_erro_ao_salvar,
+                    e.message,
+                )))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }

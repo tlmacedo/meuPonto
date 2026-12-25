@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,14 +25,20 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.components.rotuloDoCicloBanco
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Seção "Fechamento e Saldo": dia de início do mês RH (campo numérico) e primeiro dia da semana (seleção). */
 @Composable
 internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (EditarVersaoAction) -> Unit) {
     SecaoFormulario(
-        titulo = "Fechamento e Saldo",
+        titulo = stringResource(R.string.config_fechamento_e_saldo),
         icone = IconesApp.EventosSaldo,
-        subtitulo = "RH: Dia ${uiState.diaInicioFechamentoRH} | ${uiState.primeiroDiaSemana.descricaoCurta}",
+        subtitulo = stringResource(
+            R.string.config_rh_dia,
+            uiState.diaInicioFechamentoRH,
+            uiState.primeiroDiaSemana.descricaoCurta,
+        ),
         expandida = uiState.secaoExpandida == SecaoVersao.FECHAMENTO_SALDO,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.FECHAMENTO_SALDO)) },
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.FECHAMENTO_SALDO)
@@ -41,9 +49,9 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
             CampoNumero(
                 valor = uiState.diaInicioFechamentoTexto,
                 onValorChange = { onAction(EditarVersaoAction.AlterarDiaInicioFechamentoTexto(it)) },
-                rotulo = "Dia de início do mês RH",
+                rotulo = stringResource(R.string.config_dia_de_inicio_do_mes_rh),
                 maxDigitos = 2,
-                erro = uiState.erroDiaInicioFechamento,
+                erro = uiState.erroDiaInicioFechamento?.let { stringResource(it) },
                 valorAnterior = uiState.anterior(CampoVersao.DIA_INICIO_RH),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -53,20 +61,20 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
                 opcoes = DiaSemana.entries.toList(),
                 rotuloDaOpcao = { it.descricao },
                 onSelecionar = { onAction(EditarVersaoAction.AlterarPrimeiroDiaSemana(it)) },
-                rotulo = "Primeiro dia da semana",
+                rotulo = stringResource(R.string.config_primeiro_dia_da_semana),
                 valorAnterior = uiState.anterior(CampoVersao.PRIMEIRO_DIA_SEMANA),
                 modifier = Modifier.fillMaxWidth()
             )
 
             LinhaSwitch(
-                titulo = "Zerar saldo no fechamento RH",
+                titulo = stringResource(R.string.config_zerar_saldo_no_fechamento_rh),
                 checked = uiState.zerarSaldoPeriodoRH,
                 valorAnterior = uiState.anterior(CampoVersao.ZERAR_SALDO_RH),
                 onCheckedChange = { onAction(EditarVersaoAction.AlterarZerarSaldoPeriodoRH(it)) }
             )
 
             LinhaSwitch(
-                titulo = "Ocultar saldo total na home",
+                titulo = stringResource(R.string.config_ocultar_saldo_total_na_home),
                 checked = uiState.ocultarSaldoTotal,
                 valorAnterior = uiState.anterior(CampoVersao.OCULTAR_SALDO),
                 onCheckedChange = { onAction(EditarVersaoAction.AlterarOcultarSaldoTotal(it)) }
@@ -79,15 +87,15 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
 @Composable
 internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVersaoAction) -> Unit) {
     SecaoFormulario(
-        titulo = "Banco de Horas",
+        titulo = stringResource(R.string.config_banco_de_horas),
         icone = IconesApp.BancoHoras,
-        subtitulo = if (uiState.bancoHorasHabilitado) "Ativo" else "Desativado",
+        subtitulo = if (uiState.bancoHorasHabilitado) stringResource(R.string.config_ativo) else stringResource(R.string.config_desativado),
         expandida = uiState.secaoExpandida == SecaoVersao.BANCO_HORAS,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.BANCO_HORAS)) },
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.BANCO_HORAS)
     ) {
         LinhaSwitch(
-            titulo = "Habilitar Banco de Horas",
+            titulo = stringResource(R.string.config_habilitar_banco_de_horas),
             checked = uiState.bancoHorasHabilitado,
             valorAnterior = uiState.anterior(CampoVersao.BANCO_HABILITADO),
             onCheckedChange = { onAction(EditarVersaoAction.AlterarBancoHorasHabilitado(it)) }
@@ -97,11 +105,11 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Mesmas 21 opções do antigo slider (1 a 6 dias, 1 a 3 semanas, 1 a 11 meses, 1 ano).
                 CampoSelecao(
-                    valorExibido = uiState.labelCicloBanco,
+                    valorExibido = uiState.labelCicloBanco(LocalContext.current.resources),
                     opcoes = OPCOES_CICLO_BANCO,
                     rotuloDaOpcao = ::rotuloDoCicloBanco,
                     onSelecionar = { onAction(EditarVersaoAction.AlterarProgressoCicloBanco(it.toFloat())) },
-                    rotulo = "Ciclo do banco",
+                    rotulo = stringResource(R.string.config_ciclo_do_banco),
                     valorAnterior = uiState.anterior(CampoVersao.CICLO_BANCO),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -110,14 +118,14 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
                 CampoData(
                     data = uiState.dataInicioCicloBancoAtual,
                     onDataChange = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it)) },
-                    rotulo = "Data Início Ciclo Atual",
+                    rotulo = stringResource(R.string.config_data_inicio_ciclo_atual),
                     valorAnterior = uiState.anterior(CampoVersao.INICIO_CICLO),
                     onLimpar = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(null)) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 LinhaSwitch(
-                    titulo = "Sugestão de ajuste automático",
+                    titulo = stringResource(R.string.config_sugestao_de_ajuste_automatico),
                     checked = uiState.habilitarSugestaoAjuste,
                     valorAnterior = uiState.anterior(CampoVersao.SUGESTAO_AJUSTE),
                     onCheckedChange = { onAction(EditarVersaoAction.AlterarHabilitarSugestaoAjuste(it)) }
@@ -134,17 +142,19 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
 @Composable
 private fun SaldoInicial(uiState: EditarVersaoUiState, onAction: (EditarVersaoAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LegendaDeGrupo("Saldo inicial (opcional)")
+        LegendaDeGrupo(stringResource(R.string.config_saldo_inicial_opcional))
         Text(
-            text = "Informe o saldo que você já possuía antes de começar a usar o app. Isso garante que o banco de horas reflita seu histórico real.",
+            text = stringResource(R.string.config_informe_o_saldo_que_voce_ja_possuia),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
+        val rotuloCredito = stringResource(R.string.config_credito_2)
+        val rotuloDebito = stringResource(R.string.config_debito_2)
         SeletorNeutro(
             opcoes = listOf(true, false),
             selecionada = uiState.saldoInicialIsCredito,
-            rotuloDaOpcao = { if (it) "Crédito" else "Débito" },
+            rotuloDaOpcao = { if (it) rotuloCredito else rotuloDebito },
             onSelecionar = { onAction(EditarVersaoAction.AlterarSaldoInicialIsCredito(it)) },
             valorAnterior = uiState.anterior(CampoVersao.SALDO_INICIAL_TIPO)
         )
@@ -157,7 +167,7 @@ private fun SaldoInicial(uiState: EditarVersaoUiState, onAction: (EditarVersaoAc
                 onAction(EditarVersaoAction.AlterarSaldoInicialHoras((total / 60).toInt()))
                 onAction(EditarVersaoAction.AlterarSaldoInicialMinutos((total % 60).toInt()))
             },
-            rotulo = "Horas e minutos",
+            rotulo = stringResource(R.string.config_horas_e_minutos),
             valorAnterior = uiState.anterior(CampoVersao.SALDO_INICIAL_DURACAO),
             maxHoras = 999,
             modifier = Modifier.fillMaxWidth()
@@ -165,7 +175,7 @@ private fun SaldoInicial(uiState: EditarVersaoUiState, onAction: (EditarVersaoAc
 
         val totalMinutos = uiState.saldoInicialHoras * 60 + uiState.saldoInicialMinutos
         Text(
-            text = textoSaldoInicial(uiState),
+            text = textoSaldoInicial(LocalContext.current.resources, uiState),
             style = MaterialTheme.typography.bodySmall,
             // diferente de zero usa o token semântico de saldo (nunca o primário); zero fica neutro
             color = if (totalMinutos == 0) MaterialTheme.colorScheme.onSurfaceVariant
@@ -176,6 +186,10 @@ private fun SaldoInicial(uiState: EditarVersaoUiState, onAction: (EditarVersaoAc
 }
 
 /** Texto do saldo inicial, ex.: "Saldo inicial: +12h 40min" (minutos sempre com 2 dígitos). */
-internal fun textoSaldoInicial(uiState: EditarVersaoUiState): String =
-    "Saldo inicial: ${if (uiState.saldoInicialIsCredito) "+" else "-"}${uiState.saldoInicialHoras}h " +
-        "%02dmin".format(uiState.saldoInicialMinutos)
+internal fun textoSaldoInicial(resources: Resources, uiState: EditarVersaoUiState): String =
+    resources.getString(
+        R.string.config_saldo_inicial_completo,
+        if (uiState.saldoInicialIsCredito) "+" else "-",
+        uiState.saldoInicialHoras.toString(),
+        "%02d".format(uiState.saldoInicialMinutos),
+    )

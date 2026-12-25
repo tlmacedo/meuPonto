@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -21,8 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
@@ -71,6 +72,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Tela de listagem de cargos e salários de um emprego.
@@ -129,7 +132,7 @@ internal fun CargosContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Cargos e Salários",
+                title = stringResource(R.string.config_cargos_e_salarios_2),
                 subtitle = uiState.apelidoEmprego?.uppercase() ?: uiState.nomeEmprego,
                 logo = uiState.logoEmprego,
                 showBackButton = true,
@@ -143,7 +146,7 @@ internal fun CargosContent(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = { onAction(CargosAction.NovoCargo) },
                 icon = { Icon(IconesApp.Adicionar, contentDescription = null) },
-                text = { Text("Novo cargo") }
+                text = { Text(stringResource(R.string.config_novo_cargo)) }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -206,11 +209,10 @@ internal fun CargosContent(
     uiState.cargoParaExcluir?.let { cargo ->
         ThemedAlertDialog(
             onDismissRequest = { onAction(CargosAction.CancelarExclusao) },
-            title = { Text("Excluir cargo") },
+            title = { Text(stringResource(R.string.config_excluir_cargo)) },
             text = {
                 Text(
-                    "Tem certeza que deseja excluir o cargo \"${cargo.funcao}\"?\n\n" +
-                            "Todos os ajustes salariais associados também serão removidos."
+                    stringResource(R.string.config_tem_certeza_que_deseja_excluir_o_cargo, cargo.funcao)
                 )
             },
             confirmButton = {
@@ -221,11 +223,11 @@ internal fun CargosContent(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    BotaoPerigo(texto = "Excluir", onClick = { onAction(CargosAction.ConfirmarExclusao) })
+                    BotaoPerigo(texto = stringResource(R.string.config_excluir), onClick = { onAction(CargosAction.ConfirmarExclusao) })
                 }
             },
             dismissButton = {
-                BotaoTexto(texto = "Cancelar", onClick = { onAction(CargosAction.CancelarExclusao) })
+                BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = { onAction(CargosAction.CancelarExclusao) })
             }
         )
     }
@@ -244,14 +246,14 @@ private fun ResumoCargos(
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(
-            text = pluralizar(totalCargos, "cargo registrado", "cargos registrados"),
+            text = pluralStringResource(R.plurals.config_cargos_registrados, formaPlural(totalCargos), totalCargos),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         if (cargoAtual != null) {
             Text(
-                text = "Cargo atual: $cargoAtual",
+                text = stringResource(R.string.config_cargo_atual_2, cargoAtual),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -289,7 +291,10 @@ private fun CargoCard(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(role = Role.Button, onClickLabel = "Editar ${cargo.funcao}", onClick = onEditar)
+                        .clickable(role = Role.Button, onClickLabel = stringResource(
+                            R.string.config_editar,
+                            cargo.funcao,
+                        ), onClick = onEditar)
                         .padding(top = 14.dp, bottom = 6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +317,7 @@ private fun CargoCard(
                     }
                     if (isAtual) {
                         Spacer(modifier = Modifier.height(6.dp))
-                        EtiquetaAcento("Atual")
+                        EtiquetaAcento(stringResource(R.string.config_atual_2))
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -326,11 +331,12 @@ private fun CargoCard(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.width(6.dp))
+                        val rotuloAtual = stringResource(R.string.config_atual_minusculo)
                         Text(
                             text = buildString {
                                 append(cargo.dataInicio.format(dateFormatter))
                                 append(" → ")
-                                append(cargo.dataFim?.format(dateFormatter) ?: "atual")
+                                append(cargo.dataFim?.format(dateFormatter) ?: rotuloAtual)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -340,7 +346,10 @@ private fun CargoCard(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "Salário inicial: ${currencyFormat.format(cargo.salarioInicial)}",
+                        text = stringResource(
+                            R.string.config_salario_inicial,
+                            currencyFormat.format(cargo.salarioInicial),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface
@@ -352,9 +361,9 @@ private fun CargoCard(
                     onAbrir = { menuAberto = true },
                     onFechar = { menuAberto = false }
                 ) {
-                    ItemMenuAcao("Editar", IconesApp.Editar) { menuAberto = false; onEditar() }
+                    ItemMenuAcao(stringResource(R.string.config_editar_2), IconesApp.Editar) { menuAberto = false; onEditar() }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { menuAberto = false; onExcluir() }
+                    ItemMenuAcao(stringResource(R.string.config_excluir), IconesApp.Lixeira, erro = true) { menuAberto = false; onExcluir() }
                 }
             }
 
@@ -372,11 +381,11 @@ private fun CargoCard(
                         .heightIn(min = 48.dp)
                         .clickable(
                             role = Role.Button,
-                            onClickLabel = if (expandido) "Recolher registros salariais" else "Expandir registros salariais"
+                            onClickLabel = if (expandido) stringResource(R.string.config_recolher_registros_salariais) else stringResource(R.string.config_expandir_registros_salariais)
                         ) { expandido = !expandido }
                 ) {
                     Text(
-                        text = pluralizar(ajustes.size, "registro salarial", "registros salariais"),
+                        text = pluralStringResource(R.plurals.config_registros_salariais, formaPlural(ajustes.size), ajustes.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.Medium,
@@ -385,7 +394,7 @@ private fun CargoCard(
                     if (ajustes.any { divergencias.containsKey(it.id) }) {
                         Icon(
                             imageVector = IconesApp.Alerta,
-                            contentDescription = "Há divergência de cascata",
+                            contentDescription = stringResource(R.string.config_ha_divergencia_de_cascata),
                             tint = MaterialTheme.appColors.warning,
                             modifier = Modifier
                                 .size(18.dp)
@@ -434,7 +443,7 @@ private fun CargoCard(
                                         .padding(horizontal = 12.dp, vertical = 8.dp)
                                 ) {
                                     Text(
-                                        text = "Salário atual:",
+                                        text = stringResource(R.string.config_salario_atual),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -489,10 +498,11 @@ private fun AjusteRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                val rotuloPontual = stringResource(R.string.config_pontual)
                 Text(
                     text = buildString {
                         append(ajuste.tipo.rotulo)
-                        if (!ajuste.alteraSalario) append(" (pontual)")
+                        if (!ajuste.alteraSalario) append(rotuloPontual)
                         ajuste.percentual?.let {
                             append(" · ${MascaraCampo.formatarPercentual((it * 100).roundToInt())}%")
                         }
@@ -510,7 +520,7 @@ private fun AjusteRow(
                 ) {
                     Icon(
                         imageVector = IconesApp.Alerta,
-                        contentDescription = divergencia.texto(),
+                        contentDescription = divergencia.texto(LocalContext.current.resources),
                         tint = MaterialTheme.appColors.warning,
                         modifier = Modifier.size(16.dp)
                     )
@@ -525,54 +535,11 @@ private fun AjusteRow(
         }
         if (divergencia != null && mostrarDetalhe) {
             Text(
-                text = divergencia.texto(),
+                text = divergencia.texto(LocalContext.current.resources),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.appColors.warning,
                 modifier = Modifier.padding(start = 22.dp, top = 2.dp)
             )
-        }
-    }
-}
-
-@Composable
-private fun EmptyStateCargos(modifier: Modifier = Modifier) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.fillMaxSize()
-    ) {
-        Card(
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-            ),
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth()
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(32.dp)
-            ) {
-                Icon(
-                    imageVector = IconesApp.Cargo,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.size(64.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "Nenhum cargo registrado",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Adicione o histórico de cargos e salários para acompanhar sua evolução profissional. " +
-                            "Toque em \"Novo cargo\" para começar.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
     }
 }

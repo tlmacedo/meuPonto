@@ -39,6 +39,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSear
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Tela de configurações de jornada (padrões globais).
@@ -80,7 +82,7 @@ fun JornadaScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Configurações de Jornada",
+                title = stringResource(R.string.config_configuracoes_de_jornada),
                 subtitle = topBarState.subtitle,
                 logo = topBarState.logo,
                 showBackButton = true,
@@ -116,7 +118,7 @@ internal fun JornadaConteudo(
     ) {
         item {
             Text(
-                text = "Defina os valores padrão que serão sugeridos ao criar novos empregos ou versões de jornada.",
+                text = stringResource(R.string.config_defina_os_valores_padrao_que_serao_sugeridos),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -137,8 +139,8 @@ internal fun JornadaConteudo(
                     CampoDuracaoComFaixa(
                         salvoMin = uiState.cargaHorariaMinutos,
                         maximoMin = 1440,
-                        rotulo = "Carga Horária Diária",
-                        faixa = "De 0 a 24h",
+                        rotulo = stringResource(R.string.config_carga_horaria_diaria),
+                        faixa = stringResource(R.string.config_de_0_a_24h),
                         maxHoras = 24,
                         destacado = highlightedTarget == SettingsSearchTargets.JORNADA_CARGA,
                         onSalvar = { onAction(JornadaAction.AlterarCargaHoraria(it)) },
@@ -146,8 +148,8 @@ internal fun JornadaConteudo(
                     CampoDuracaoComFaixa(
                         salvoMin = uiState.intervaloMinimoMinutos,
                         maximoMin = 240,
-                        rotulo = "Intervalo Mínimo",
-                        faixa = "De 0 a 240min (4h)",
+                        rotulo = stringResource(R.string.config_intervalo_minimo),
+                        faixa = stringResource(R.string.config_de_0_a_240min_4h),
                         maxHoras = 4,
                         destacado = highlightedTarget == SettingsSearchTargets.JORNADA_INTERVALO,
                         onSalvar = { onAction(JornadaAction.AlterarIntervaloMinimo(it)) },
@@ -155,8 +157,8 @@ internal fun JornadaConteudo(
                     CampoDuracaoComFaixa(
                         salvoMin = uiState.toleranciaGeralMinutos,
                         maximoMin = 60,
-                        rotulo = "Tolerância Geral",
-                        faixa = "De 0 a 60min",
+                        rotulo = stringResource(R.string.config_tolerancia_geral),
+                        faixa = stringResource(R.string.config_de_0_a_60min),
                         maxHoras = 1,
                         destacado = highlightedTarget == SettingsSearchTargets.JORNADA_TOLERANCIA,
                         onSalvar = { onAction(JornadaAction.AlterarToleranciaGeral(it)) },
@@ -179,13 +181,13 @@ internal fun JornadaConteudo(
                 )
                 Column {
                     Text(
-                        text = "Dica",
+                        text = stringResource(R.string.config_dica),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Estas configurações são salvas automaticamente neste aparelho.",
+                        text = stringResource(R.string.config_estas_configuracoes_sao_salvas_automaticamente_neste_aparelho),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -225,7 +227,7 @@ private fun CampoDuracaoComFaixa(
         },
         rotulo = rotulo,
         ajuda = faixa,
-        erro = recusado?.let { "Valor acima do máximo. $faixa." },
+        erro = recusado?.let { stringResource(R.string.config_valor_acima_do_maximo, faixa) },
         maxHoras = maxHoras,
         modifier = Modifier.searchTargetHighlight(destacado, MaterialTheme.colorScheme.primary),
     )

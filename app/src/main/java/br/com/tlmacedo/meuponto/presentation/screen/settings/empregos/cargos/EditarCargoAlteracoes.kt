@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
 import br.com.tlmacedo.meuponto.presentation.components.campos.FormatoCampos
@@ -7,6 +9,9 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.localeDosCampos
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.util.Locale
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /*
  * Alterações não salvas de "Editar cargo" (padrão de salvar, C-92): quais campos mudaram em relação ao salvo, quantas
@@ -41,13 +46,14 @@ fun EditarCargoUiState.alterado(campo: CampoCargo): Boolean {
 }
 
 /** Como o [ajuste] se compara ao salvo: "novo", "alterado" ou nulo (igual). A base e a divergência são calculadas e não contam. */
-fun EditarCargoUiState.situacaoDoAjuste(ajuste: AjusteFormItem): String? {
+@StringRes
+fun EditarCargoUiState.situacaoDoAjuste(ajuste: AjusteFormItem): Int? {
     val s = salvo ?: return null
-    if (ajuste.id == 0L) return "novo"
-    val original = s.ajustes.firstOrNull { it.id == ajuste.id } ?: return "novo"
+    if (ajuste.id == 0L) return R.string.config_novo
+    val original = s.ajustes.firstOrNull { it.id == ajuste.id } ?: return R.string.config_novo
     val mudou = original.tipo != ajuste.tipo || original.dataAjuste != ajuste.dataAjuste ||
         original.valorCentavos != ajuste.valorCentavos
-    return if (mudou) "alterado" else null
+    return if (mudou) R.string.config_alterado else null
 }
 
 /** Ajustes que existiam no salvo e foram removidos da lista. */
@@ -64,23 +70,23 @@ val EditarCargoUiState.totalAlteracoes: Int
         ajustes.count { situacaoDoAjuste(it) != null } + ajustesRemovidos
 
 /** Valor SALVO do [campo] como o campo o exibe ("antes X"); nulo se não foi alterado. */
-fun EditarCargoUiState.valorAnterior(campo: CampoCargo, locale: Locale = PT_BR): String? {
+fun EditarCargoUiState.valorAnterior(resources: Resources, campo: CampoCargo, locale: Locale = PT_BR): String? {
     if (!alterado(campo)) return null
     val s = salvo ?: return null
     return when (campo) {
-        CampoCargo.FUNCAO -> s.funcao.ifBlank { "vazio" }
+        CampoCargo.FUNCAO -> s.funcao.ifBlank { resources.getString(R.string.config_vazio) }
         CampoCargo.SALARIO -> s.salarioInicialCentavos?.let {
             NumberFormat.getCurrencyInstance(PT_BR).format(CalculosSalariais.paraDouble(it))
-        } ?: "vazio"
-        CampoCargo.DATA_INICIO -> s.dataInicio?.let { FormatoCampos.formatarData(it, locale) } ?: "não definida"
-        CampoCargo.TERMINO -> if (s.isCargoAtual) "cargo atual" else s.dataFim?.let { FormatoCampos.formatarData(it, locale) } ?: "sem término"
+        } ?: resources.getString(R.string.config_vazio)
+        CampoCargo.DATA_INICIO -> s.dataInicio?.let { FormatoCampos.formatarData(it, locale) } ?: resources.getString(R.string.config_nao_definida)
+        CampoCargo.TERMINO -> if (s.isCargoAtual) resources.getString(R.string.config_cargo_atual_3) else s.dataFim?.let { FormatoCampos.formatarData(it, locale) } ?: resources.getString(R.string.config_sem_termino)
     }
 }
 
 /** Valor salvo do interruptor "Cargo atual" ("ligado"/"desligado"), só se ele mudou. */
-fun EditarCargoUiState.anteriorCargoAtual(): String? {
+fun EditarCargoUiState.anteriorCargoAtual(resources: Resources): String? {
     val s = salvo ?: return null
-    return if (isCargoAtual != s.isCargoAtual) (if (s.isCargoAtual) "ligado" else "desligado") else null
+    return if (isCargoAtual != s.isCargoAtual) resources.getString(if (s.isCargoAtual) R.string.config_ligado_minusculo else R.string.config_desligado_minusculo) else null
 }
 
 /** Data de término salva, só se o cargo continua com término e a data mudou (ou passou a ter término). */
@@ -88,12 +94,12 @@ fun EditarCargoUiState.anteriorCargoAtual(): String? {
 internal fun EditarCargoUiState.anteriorDataFim(): String? {
     val s = salvo ?: return null
     if (isCargoAtual || dataFim == s.dataFim) return null
-    return s.dataFim?.let { FormatoCampos.formatarData(it, localeDosCampos()) } ?: "sem término"
+    return s.dataFim?.let { FormatoCampos.formatarData(it, localeDosCampos()) } ?: stringResource(R.string.config_sem_termino)
 }
 
 /** [valorAnterior] no idioma dos campos da tela, para uso dentro da composição. */
 @Composable
-internal fun EditarCargoUiState.anterior(campo: CampoCargo): String? = valorAnterior(campo, localeDosCampos())
+internal fun EditarCargoUiState.anterior(campo: CampoCargo): String? = valorAnterior(LocalContext.current.resources, campo, localeDosCampos())
 
 /** Descartar: volta tudo ao salvo (inclusive ajustes removidos, novos e editados) e limpa os erros dos campos. */
 fun EditarCargoUiState.descartado(): EditarCargoUiState {

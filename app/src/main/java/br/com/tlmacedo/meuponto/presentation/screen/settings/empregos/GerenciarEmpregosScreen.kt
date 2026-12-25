@@ -42,6 +42,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Tela de gerenciamento de empregos.
@@ -95,7 +97,7 @@ fun GerenciarEmpregosContent(
         topBar = {
             val empregoAtivo = uiState.empregos.find { it.id == uiState.empregoAtivoId }
             MeuPontoTopBar(
-                title = "Gerenciar Empregos",
+                title = stringResource(R.string.config_gerenciar_empregos_2),
                 subtitle = (empregoAtivo?.apelido ?: empregoAtivo?.nome)?.uppercase(),
                 logo = empregoAtivo?.logo,
                 showBackButton = true,
@@ -109,7 +111,7 @@ fun GerenciarEmpregosContent(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 icon = { Icon(imageVector = IconesApp.Adicionar, contentDescription = null) },
-                text = { Text("Novo emprego") }
+                text = { Text(stringResource(R.string.config_novo_emprego)) }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -155,7 +157,7 @@ fun GerenciarEmpregosContent(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Empregos ativos",
+                                text = stringResource(R.string.config_empregos_ativos),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = acentoSecundario(),
@@ -195,7 +197,7 @@ fun GerenciarEmpregosContent(
                                     .padding(top = 4.dp)
                             ) {
                                 Text(
-                                    text = "Arquivados (${uiState.empregosArquivados.size})",
+                                    text = stringResource(R.string.config_arquivados, uiState.empregosArquivados.size),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -206,7 +208,7 @@ fun GerenciarEmpregosContent(
                                     onClick = { onAction(GerenciarEmpregosAction.ToggleMostrarArquivados) },
                                     colors = ButtonDefaults.textButtonColors(contentColor = acentoSecundario())
                                 ) {
-                                    Text(if (uiState.mostrarArquivados) "Ocultar" else "Mostrar")
+                                    Text(if (uiState.mostrarArquivados) stringResource(R.string.config_ocultar) else stringResource(R.string.config_mostrar))
                                 }
                             }
                         }
@@ -265,13 +267,13 @@ private fun EmptyState(
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Nenhum emprego cadastrado",
+                text = stringResource(R.string.config_nenhum_emprego_cadastrado),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.outline
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Toque em \"Novo emprego\" para adicionar",
+                text = stringResource(R.string.config_toque_em_novo_emprego_para_adicionar),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -294,11 +296,10 @@ private fun ConfirmacaoExclusaoDialog(
                 tint = MaterialTheme.colorScheme.error
             )
         },
-        title = { Text("Excluir Emprego") },
+        title = { Text(stringResource(R.string.config_excluir_emprego)) },
         text = {
             Text(
-                "Tem certeza que deseja excluir \"$nomeEmprego\"?\n\n" +
-                        "Esta ação é irreversível e todos os registros de ponto associados serão perdidos."
+                stringResource(R.string.config_tem_certeza_que_deseja_excluir_esta_acao, nomeEmprego)
             )
         },
         confirmButton = {
@@ -308,12 +309,12 @@ private fun ConfirmacaoExclusaoDialog(
                     contentColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Text("Excluir")
+                Text(stringResource(R.string.config_excluir))
             }
         },
         dismissButton = {
             TextButton(onClick = onCancelar) {
-                Text("Cancelar")
+                Text(stringResource(R.string.config_cancelar))
             }
         }
     )

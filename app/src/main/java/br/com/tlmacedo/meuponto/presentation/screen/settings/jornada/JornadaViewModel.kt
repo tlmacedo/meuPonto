@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.jornada
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -14,12 +16,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel para a tela de configurações globais de jornada.
  */
 @HiltViewModel
 class JornadaViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val preferenciasRepository: PreferenciasRepository
 ) : ViewModel() {
 
@@ -71,7 +75,7 @@ class JornadaViewModel @Inject constructor(
         viewModelScope.launch {
             preferenciasRepository.definirCargaHorariaPadrao(minutos)
             _uiState.update { it.copy(cargaHorariaMinutos = minutos) }
-            _eventos.emit(JornadaEvent.MostrarMensagem("Carga horária atualizada"))
+            _eventos.emit(JornadaEvent.MostrarMensagem(context.getString(R.string.config_carga_horaria_atualizada)))
         }
     }
 
@@ -79,7 +83,7 @@ class JornadaViewModel @Inject constructor(
         viewModelScope.launch {
             preferenciasRepository.definirIntervaloMinimoPadrao(minutos)
             _uiState.update { it.copy(intervaloMinimoMinutos = minutos) }
-            _eventos.emit(JornadaEvent.MostrarMensagem("Intervalo mínimo atualizado"))
+            _eventos.emit(JornadaEvent.MostrarMensagem(context.getString(R.string.config_intervalo_minimo_atualizado)))
         }
     }
 
@@ -87,7 +91,7 @@ class JornadaViewModel @Inject constructor(
         viewModelScope.launch {
             preferenciasRepository.definirToleranciaGeralPadrao(minutos)
             _uiState.update { it.copy(toleranciaGeralMinutos = minutos) }
-            _eventos.emit(JornadaEvent.MostrarMensagem("Tolerância geral atualizada"))
+            _eventos.emit(JornadaEvent.MostrarMensagem(context.getString(R.string.config_tolerancia_geral_atualizada)))
         }
     }
 }

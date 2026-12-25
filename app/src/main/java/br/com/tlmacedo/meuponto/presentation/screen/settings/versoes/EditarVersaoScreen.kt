@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraCriar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
@@ -74,6 +75,8 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun EditarVersaoScreen(
@@ -154,7 +157,7 @@ fun EditarVersaoContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = if (uiState.isNovaVersao) "Nova Versão" else "Editar Versão",
+                title = if (uiState.isNovaVersao) stringResource(R.string.config_nova_versao) else stringResource(R.string.config_editar_versao),
                 subtitle = uiState.empregoApelido?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -165,7 +168,7 @@ fun EditarVersaoContent(
             if (!uiState.isLoading && uiState.errorMessage == null) {
                 if (uiState.isNovaVersao) {
                     BarraCriar(
-                        texto = "Criar versão",
+                        texto = stringResource(R.string.config_criar_versao),
                         habilitado = uiState.podeSalvar,
                         salvando = uiState.isSaving,
                         onClick = { onAction(EditarVersaoAction.Salvar) },
@@ -204,7 +207,7 @@ fun EditarVersaoContent(
                         .padding(paddingValues)
                 ) {
                     Text(
-                        text = uiState.errorMessage ?: "Erro desconhecido",
+                        text = uiState.errorMessage ?: stringResource(R.string.config_erro_desconhecido),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
@@ -237,9 +240,9 @@ private fun EditarVersaoForm(
     ) {
         // 1. Vigência e Identificação
         SecaoFormulario(
-            titulo = "Vigência e Identificação",
+            titulo = stringResource(R.string.config_vigencia_e_identificacao),
             icone = IconesApp.Calendario,
-            subtitulo = "${uiState.dataInicioFormatada} ~ ${uiState.dataFimFormatada ?: "Indefinido"}",
+            subtitulo = "${uiState.dataInicioFormatada} ~ ${uiState.dataFimFormatada ?: stringResource(R.string.config_indefinido)}",
             expandida = uiState.secaoExpandida == SecaoVersao.VIGENCIA_IDENTIFICACAO,
             onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VIGENCIA_IDENTIFICACAO)) },
             alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.VIGENCIA_IDENTIFICACAO)
@@ -247,8 +250,8 @@ private fun EditarVersaoForm(
             CampoTexto(
                 valor = uiState.descricao,
                 onValorChange = { onAction(EditarVersaoAction.AlterarDescricao(it)) },
-                rotulo = "Descrição da versão",
-                dica = "Ex: Jornada 2024", maxLinhas = 2, // descrição longa quebra em vez de cortar
+                rotulo = stringResource(R.string.config_descricao_da_versao),
+                dica = stringResource(R.string.config_ex_jornada_2024), maxLinhas = 2, // descrição longa quebra em vez de cortar
                 valorAnterior = uiState.anterior(CampoVersao.DESCRICAO),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -259,7 +262,7 @@ private fun EditarVersaoForm(
             CampoData(
                 data = uiState.dataInicio,
                 onDataChange = { onAction(EditarVersaoAction.AlterarDataInicio(it)) },
-                rotulo = "Data início",
+                rotulo = stringResource(R.string.config_data_inicio),
                 valorAnterior = uiState.anterior(CampoVersao.DATA_INICIO),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -269,8 +272,8 @@ private fun EditarVersaoForm(
             CampoData(
                 data = uiState.dataFim,
                 onDataChange = { onAction(EditarVersaoAction.AlterarDataFim(it)) },
-                rotulo = "Data fim",
-                erro = uiState.erroDataFim,
+                rotulo = stringResource(R.string.config_data_fim),
+                erro = uiState.erroDataFim?.let { stringResource(it) },
                 valorAnterior = uiState.anterior(CampoVersao.DATA_FIM),
                 // Sem data fim a versão é "Indefinida" (vigente): "Limpar" volta a esse estado.
                 minimo = uiState.dataInicio,
@@ -287,15 +290,15 @@ private fun EditarVersaoForm(
 
         // 5. Validação e Inconsistências
         SecaoFormulario(
-            titulo = "Validação e Regras",
+            titulo = stringResource(R.string.config_validacao_e_regras),
             icone = IconesApp.Regras,
-            subtitulo = if (uiState.exigeJustificativaInconsistencia) "Rigorosa" else "Flexível",
+            subtitulo = if (uiState.exigeJustificativaInconsistencia) stringResource(R.string.config_rigorosa) else stringResource(R.string.config_flexivel),
             expandida = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
             onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
             alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.VALIDACAO)
         ) {
             LinhaSwitch(
-                titulo = "Exigir justificativa em inconsistências",
+                titulo = stringResource(R.string.config_exigir_justificativa_em_inconsistencias),
                 checked = uiState.exigeJustificativaInconsistencia,
                 valorAnterior = uiState.anterior(CampoVersao.EXIGE_JUSTIFICATIVA),
                 onCheckedChange = {
@@ -338,6 +341,7 @@ private fun EditarVersaoContentPreview() {
 }
 
 internal fun montarResumoJornadaCargaHoraria(
+    resources: Resources,
     cargaHorariaDiariaFormatada: String,
     acrescimoMinutosDiasPontes: Int,
     acrescimoMinutosDiasPontesFormatado: String,
@@ -357,6 +361,6 @@ internal fun montarResumoJornadaCargaHoraria(
         cargaHorariaDiariaFormatada
     }
 
-    return "Carga: $cargaComAcrescimo | Int: $intervaloAlmocoFormatado"
+    return resources.getString(R.string.config_carga_int, cargaComAcrescimo, intervaloAlmocoFormatado)
 }
 

@@ -1,5 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import br.com.tlmacedo.meuponto.R
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSalarial
 import br.com.tlmacedo.meuponto.domain.model.HistoricoCargo
@@ -26,6 +31,8 @@ import org.junit.Test
 import java.time.LocalDate
 
 /** Padrão de salvar (C-92) em Editar cargo: contagem, valor anterior, ajustes, descartar e salvar. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditarCargoViewModelSalvarTest {
 
@@ -48,6 +55,7 @@ class EditarCargoViewModelSalvarTest {
         coEvery { historicoRepository.listarAjustes(7L) } returns flowOf(listOf(reajuste))
         coEvery { historicoRepository.salvar(any()) } returns 7L
         return EditarCargoViewModel(
+            RuntimeEnvironment.getApplication(),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 1L, MeuPontoDestinations.ARG_CARGO_ID to cargoId)),
             empregoRepository,
             historicoRepository,
@@ -66,7 +74,7 @@ class EditarCargoViewModelSalvarTest {
 
         assertFalse(s.isLoading)
         assertEquals(0, s.totalAlteracoes)
-        assertNull(s.valorAnterior(CampoCargo.FUNCAO))
+        assertNull(s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoCargo.FUNCAO))
     }
 
     @Test
@@ -89,9 +97,9 @@ class EditarCargoViewModelSalvarTest {
 
         val s = vm.uiState.value
         assertEquals(3, s.totalAlteracoes)
-        assertEquals("Analista", s.valorAnterior(CampoCargo.FUNCAO))
-        assertTrue(s.valorAnterior(CampoCargo.SALARIO)!!.contains("5.000,00"))
-        assertEquals("01/01/2023", s.valorAnterior(CampoCargo.DATA_INICIO))
+        assertEquals("Analista", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoCargo.FUNCAO))
+        assertTrue(s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoCargo.SALARIO)!!.contains("5.000,00"))
+        assertEquals("01/01/2023", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoCargo.DATA_INICIO))
 
         vm.onAction(EditarCargoAction.AlterarFuncao("Analista"))
         assertEquals(2, vm.uiState.value.totalAlteracoes)
@@ -105,7 +113,7 @@ class EditarCargoViewModelSalvarTest {
         vm.onAction(EditarCargoAction.AlterarDataFim(LocalDate.of(2024, 5, 30)))
 
         assertEquals(1, vm.uiState.value.totalAlteracoes)
-        assertEquals("ligado", vm.uiState.value.anteriorCargoAtual())
+        assertEquals("ligado", vm.uiState.value.anteriorCargoAtual(RuntimeEnvironment.getApplication().resources))
 
         vm.onAction(EditarCargoAction.ToggleCargoAtual(true))
         assertEquals(0, vm.uiState.value.totalAlteracoes)
@@ -117,11 +125,11 @@ class EditarCargoViewModelSalvarTest {
 
         vm.onAction(EditarCargoAction.AdicionarAjuste(TipoAjusteSalarial.AJUSTE))
         assertEquals(1, vm.uiState.value.totalAlteracoes)
-        assertEquals("novo", vm.uiState.value.situacaoDoAjuste(vm.uiState.value.ajustes[1]))
+        assertEquals(R.string.config_novo, vm.uiState.value.situacaoDoAjuste(vm.uiState.value.ajustes[1]))
 
         vm.onAction(EditarCargoAction.AlterarValorAjuste(0, 560000L))
         assertEquals(2, vm.uiState.value.totalAlteracoes)
-        assertEquals("alterado", vm.uiState.value.situacaoDoAjuste(vm.uiState.value.ajustes[0]))
+        assertEquals(R.string.config_alterado, vm.uiState.value.situacaoDoAjuste(vm.uiState.value.ajustes[0]))
 
         vm.onAction(EditarCargoAction.RemoverAjuste(1)) // tira o novo
         vm.onAction(EditarCargoAction.RemoverAjuste(0)) // tira o salvo

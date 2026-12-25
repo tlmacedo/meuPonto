@@ -28,6 +28,8 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Tela de criação/edição de cargo e salário.
@@ -110,7 +112,7 @@ internal fun EditarCargoContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = if (uiState.isNovoCargo) "Novo Cargo" else "Editar Cargo",
+                title = if (uiState.isNovoCargo) stringResource(R.string.config_novo_cargo_2) else stringResource(R.string.config_editar_cargo),
                 subtitle = uiState.nomeEmprego.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -123,7 +125,7 @@ internal fun EditarCargoContent(
             if (!uiState.isLoading) {
                 if (uiState.isNovoCargo) {
                     BarraCriar(
-                        texto = "Criar cargo",
+                        texto = stringResource(R.string.config_criar_cargo),
                         habilitado = uiState.formularioValido,
                         salvando = uiState.isSaving,
                         onClick = { onAction(EditarCargoAction.Salvar) },

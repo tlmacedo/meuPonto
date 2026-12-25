@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
@@ -36,6 +40,8 @@ import java.time.LocalDate
  * Padrão de salvar (C-92) na edição de versão: contagem de alterações (total e por seção), valor anterior,
  * descartar e o salvar único da tela (todas as seções numa chamada).
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditarVersaoViewModelSalvarTudoTest {
 
@@ -62,6 +68,7 @@ class EditarVersaoViewModelSalvarTudoTest {
     )
 
     private fun criarViewModel(versaoId: Long = 7L) = EditarVersaoViewModel(
+        context = RuntimeEnvironment.getApplication(),
         savedStateHandle = SavedStateHandle(
             mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 1L, MeuPontoDestinations.ARG_VERSAO_ID to versaoId)
         ),
@@ -94,7 +101,7 @@ class EditarVersaoViewModelSalvarTudoTest {
 
         assertEquals(0, s.totalAlteracoes)
         assertFalse(s.temAlteracoes)
-        assertNull(s.valorAnterior(CampoVersao.DESCRICAO))
+        assertNull(s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.DESCRICAO))
     }
 
     @Test
@@ -127,9 +134,9 @@ class EditarVersaoViewModelSalvarTudoTest {
 
         val s = vm.uiState.value
         assertEquals(3, s.totalAlteracoes)
-        assertEquals("6 Meses", s.valorAnterior(CampoVersao.CICLO_BANCO))
-        assertEquals("Crédito", s.valorAnterior(CampoVersao.SALDO_INICIAL_TIPO))
-        assertEquals("0min", s.valorAnterior(CampoVersao.SALDO_INICIAL_DURACAO))
+        assertEquals("6 Meses", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.CICLO_BANCO))
+        assertEquals("Crédito", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.SALDO_INICIAL_TIPO))
+        assertEquals("0min", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.SALDO_INICIAL_DURACAO))
     }
 
     @Test
@@ -141,13 +148,13 @@ class EditarVersaoViewModelSalvarTudoTest {
         vm.onAction(EditarVersaoAction.AlterarDataInicio(LocalDate.of(2026, 2, 3)))
 
         val s = vm.uiState.value
-        assertEquals("Jornada 2026", s.valorAnterior(CampoVersao.DESCRICAO))
-        assertEquals("10h", s.valorAnterior(CampoVersao.JORNADA_MAXIMA))
-        assertEquals("01/01/2026", s.valorAnterior(CampoVersao.DATA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
-        assertEquals("01-01-2026", s.valorAnterior(CampoVersao.DATA_INICIO, java.util.Locale.US))
+        assertEquals("Jornada 2026", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.DESCRICAO))
+        assertEquals("10h", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.JORNADA_MAXIMA))
+        assertEquals("01/01/2026", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.DATA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
+        assertEquals("01-01-2026", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.DATA_INICIO, java.util.Locale.US))
 
         vm.onAction(EditarVersaoAction.AlterarDescricao("Jornada 2026"))
-        assertNull(vm.uiState.value.valorAnterior(CampoVersao.DESCRICAO))
+        assertNull(vm.uiState.value.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoVersao.DESCRICAO))
     }
 
     @Test
@@ -158,7 +165,7 @@ class EditarVersaoViewModelSalvarTudoTest {
 
         val s = vm.uiState.value
         assertEquals(1, s.alteracoesDaSecao(SecaoVersao.FECHAMENTO_SALDO))
-        assertEquals("Use um dia de 1 a 28", s.erroDiaInicioFechamento)
+        assertEquals("Use um dia de 1 a 28", RuntimeEnvironment.getApplication().getString(s.erroDiaInicioFechamento!!))
         assertFalse(s.podeSalvar)
         assertEquals(1, s.diaInicioFechamentoRH) // o valor salvo não muda enquanto o texto é inválido
 

@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.data.service.GeofenceManager
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
@@ -28,6 +32,8 @@ import org.junit.Test
 import java.time.LocalDate
 
 /** Padrão de salvar (C-92) em "Dados da empresa": contagem, valor anterior, descartar e salvar. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditarEmpregoViewModelSalvarTest {
 
@@ -50,6 +56,7 @@ class EditarEmpregoViewModelSalvarTest {
             ObterEmpregoComConfiguracaoUseCase.Resultado.Sucesso(emprego, ConfiguracaoEmprego(empregoId = 3L))
         coEvery { atualizarEmprego(any()) } returns AtualizarEmpregoUseCase.Resultado.Sucesso
         return EditarEmpregoViewModel(
+            RuntimeEnvironment.getApplication(),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 3L)),
             obterEmprego, criarEmprego, atualizarEmprego, versaoRepository, geofence
         )
@@ -66,7 +73,7 @@ class EditarEmpregoViewModelSalvarTest {
         val s = viewModelExistente().uiState.value
 
         assertEquals(0, s.totalAlteracoes)
-        assertNull(s.valorAnterior(CampoEmprego.NOME))
+        assertNull(s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoEmprego.NOME))
     }
 
     @Test
@@ -79,9 +86,9 @@ class EditarEmpregoViewModelSalvarTest {
 
         val s = vm.uiState.value
         assertEquals(3, s.totalAlteracoes)
-        assertEquals("Empresa ABC", s.valorAnterior(CampoEmprego.NOME))
-        assertEquals("Rua A, 1", s.valorAnterior(CampoEmprego.ENDERECO))
-        assertEquals("em andamento", s.valorAnterior(CampoEmprego.DATA_TERMINO))
+        assertEquals("Empresa ABC", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoEmprego.NOME))
+        assertEquals("Rua A, 1", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoEmprego.ENDERECO))
+        assertEquals("em andamento", s.valorAnterior(RuntimeEnvironment.getApplication().resources, CampoEmprego.DATA_TERMINO))
 
         vm.onAction(EditarEmpregoAction.AlterarNome("Empresa ABC"))
         assertEquals(2, vm.uiState.value.totalAlteracoes)
@@ -151,6 +158,7 @@ class EditarEmpregoViewModelSalvarTest {
     @Test
     fun `criacao nao tem alteracoes`() {
         val vm = EditarEmpregoViewModel(
+            RuntimeEnvironment.getApplication(),
             SavedStateHandle(), obterEmprego, criarEmprego, atualizarEmprego, versaoRepository, geofence
         )
         vm.onAction(EditarEmpregoAction.AlterarNome("Nova Empresa"))

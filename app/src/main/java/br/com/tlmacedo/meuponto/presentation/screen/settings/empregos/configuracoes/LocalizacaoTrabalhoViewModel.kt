@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,9 +20,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 @HiltViewModel
 class LocalizacaoTrabalhoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val configuracaoRepository: ConfiguracaoEmpregoRepository,
     private val empregoRepository: EmpregoRepository,
@@ -146,13 +150,16 @@ class LocalizacaoTrabalhoViewModel @Inject constructor(
                 if (sair) {
                     _eventos.emit(LocalizacaoTrabalhoEvent.Confirmado(loc.latitude, loc.longitude, raio))
                 } else {
-                    _eventos.emit(LocalizacaoTrabalhoEvent.Salvo("Local de trabalho salvo"))
+                    _eventos.emit(LocalizacaoTrabalhoEvent.Salvo(context.getString(R.string.config_local_de_trabalho_salvo)))
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar o local de trabalho do emprego %d", empregoId)
-                _eventos.emit(LocalizacaoTrabalhoEvent.MostrarErro("Erro ao salvar: ${e.message}"))
+                _eventos.emit(LocalizacaoTrabalhoEvent.MostrarErro(context.getString(
+                    R.string.config_erro_ao_salvar,
+                    e.message,
+                )))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }

@@ -26,6 +26,8 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Diálogo "Novo evento de saldo". Os campos de data, saldo (duração) e justificativa são da família padrão (C-87):
@@ -61,7 +63,7 @@ internal fun NovoEventoSaldoDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Novo evento de saldo",
+                text = stringResource(R.string.config_novo_evento_de_saldo),
                 fontWeight = FontWeight.Bold
             )
         },
@@ -91,7 +93,7 @@ internal fun NovoEventoSaldoDialog(
         // Padrão de botões: criação = "Cancelar" (texto) + "Criar evento" (principal verde).
         confirmButton = {
             BotaoPrincipal(
-                texto = "Criar evento",
+                texto = stringResource(R.string.config_criar_evento),
                 onClick = {
                     onConfirm(
                         tipoSelecionado,
@@ -105,7 +107,7 @@ internal fun NovoEventoSaldoDialog(
             )
         },
         dismissButton = {
-            BotaoTexto(texto = "Cancelar", onClick = onDismiss)
+            BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = onDismiss)
         }
     )
 }
@@ -131,7 +133,7 @@ internal fun NovoEventoSaldoCampos(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            text = "O evento será registrado no banco de horas e entrará na auditoria.",
+            text = stringResource(R.string.config_o_evento_sera_registrado_no_banco_de),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -142,14 +144,14 @@ internal fun NovoEventoSaldoCampos(
             opcoes = TipoAjusteSaldo.disponiveisParaUsuario,
             rotuloDaOpcao = { "${it.emoji} ${it.descricao}" },
             onSelecionar = onTipoChange,
-            rotulo = "Tipo",
+            rotulo = stringResource(R.string.config_tipo),
             modifier = Modifier.fillMaxWidth()
         )
 
         CampoData(
             data = data,
             onDataChange = onDataChange,
-            rotulo = "Data de início",
+            rotulo = stringResource(R.string.config_data_de_inicio_2),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -160,14 +162,14 @@ internal fun NovoEventoSaldoCampos(
                 FilterChip(
                     selected = isCredito,
                     onClick = { onCreditoChange(true) },
-                    label = { Text("Crédito") },
+                    label = { Text(stringResource(R.string.config_credito_2)) },
                     enabled = tipo != TipoAjusteSaldo.DESCONTO
                 )
 
                 FilterChip(
                     selected = !isCredito,
                     onClick = { onCreditoChange(false) },
-                    label = { Text("Débito") },
+                    label = { Text(stringResource(R.string.config_debito_2)) },
                     enabled = tipo != TipoAjusteSaldo.ABONO
                 )
             }
@@ -176,7 +178,7 @@ internal fun NovoEventoSaldoCampos(
             CampoDuracao(
                 minutos = horas * 60L + minutos,
                 onMinutosChange = { onDuracaoChange(it.toInt()) },
-                rotulo = "Saldo inicial",
+                rotulo = stringResource(R.string.config_saldo_inicial),
                 maxHoras = 999,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -187,7 +189,7 @@ internal fun NovoEventoSaldoCampos(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Zerar Banco Manual é um marcador de reinício. Ele não soma nem subtrai minutos.",
+                    text = stringResource(R.string.config_zerar_banco_manual_e_um_marcador_de),
                     modifier = Modifier.padding(12.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -198,7 +200,7 @@ internal fun NovoEventoSaldoCampos(
         CampoTexto(
             valor = justificativa,
             onValorChange = onJustificativaChange,
-            rotulo = "Justificativa (obrigatória)",
+            rotulo = stringResource(R.string.config_justificativa_obrigatoria),
             // Várias linhas, como o campo antigo: justificativas costumam ser frases.
             maxLinhas = 4,
             modifier = Modifier.fillMaxWidth()

@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/editar/EditarEmpregoUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import java.time.LocalDate
 
@@ -56,7 +58,8 @@ data class EditarEmpregoUiState(
     val erro: String? = null,
     val secaoExpandida: SecaoFormulario? = SecaoFormulario.DADOS_BASICOS
 ) {
-    val tituloTela: String = if (isNovoEmprego) "Novo Emprego" else "Dados da empresa"
+    @StringRes
+    val tituloTela: Int = if (isNovoEmprego) R.string.config_novo_emprego_2 else R.string.config_dados_da_empresa
     
     /** Salvar liberado: nome válido (e, na criação, cargo inicial) e sem gravação em andamento. */
     val podeSalvar: Boolean get() = formularioValido && !isSaving

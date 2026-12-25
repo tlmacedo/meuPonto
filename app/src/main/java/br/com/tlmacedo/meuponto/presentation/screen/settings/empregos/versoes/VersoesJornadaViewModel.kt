@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.versoes
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,12 +18,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel da tela de histórico de versões de jornada.
  */
 @HiltViewModel
 class VersoesJornadaViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository
@@ -51,7 +55,7 @@ class VersoesJornadaViewModel @Inject constructor(
                 empregoRepository.observarPorId(empregoId).collect { emprego ->
                     _uiState.update {
                         it.copy(
-                            nomeEmprego = emprego?.nome ?: "Emprego",
+                            nomeEmprego = emprego?.nome ?: context.getString(R.string.config_emprego),
                             apelidoEmprego = emprego?.apelido,
                             logoEmprego = emprego?.logo
                         )

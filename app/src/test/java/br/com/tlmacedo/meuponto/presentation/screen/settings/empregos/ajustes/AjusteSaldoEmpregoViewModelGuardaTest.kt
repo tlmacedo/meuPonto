@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes
 
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
@@ -16,6 +20,8 @@ import org.junit.Test
 import java.time.LocalDate
 
 /** A guarda de ajuste de conciliação que lança exceção vira bloqueio (nunca liberação nem crash). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 class AjusteSaldoEmpregoViewModelGuardaTest {
     @get:Rule val mainRule = MainDispatcherRule()
 
@@ -25,6 +31,7 @@ class AjusteSaldoEmpregoViewModelGuardaTest {
 
     // Sem o argumento de emprego o ViewModel não observa nada (empregoId = -1) e o teste fica isolado.
     private val viewModel = AjusteSaldoEmpregoViewModel(
+        context = RuntimeEnvironment.getApplication(),
         savedStateHandle = SavedStateHandle(),
         empregoRepository = mockk(relaxed = true),
         listarAjustesUseCase = mockk(relaxed = true),

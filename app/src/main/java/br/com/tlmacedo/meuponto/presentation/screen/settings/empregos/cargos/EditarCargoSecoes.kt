@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -41,6 +44,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.ausencias.form.TituloDeSecao
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.pluralizar
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /*
  * Seções de "Editar cargo": três cartões neutros (Dados, Período, Reajustes e premiações), no roteiro dos formulários
@@ -79,12 +84,12 @@ internal fun FaixaDeAviso(texto: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun SecaoDadosDoCargo(uiState: EditarCargoUiState, onAction: (EditarCargoAction) -> Unit) {
     CartaoFormulario {
-        TituloDeSecao(IconesApp.Emprego, "Dados do cargo")
+        TituloDeSecao(IconesApp.Emprego, stringResource(R.string.config_dados_do_cargo))
         CampoTexto(
             valor = uiState.funcao,
             onValorChange = { onAction(EditarCargoAction.AlterarFuncao(it)) },
-            rotulo = "Função / Cargo",
-            dica = "Ex: Analista Pleno, Gerente...",
+            rotulo = stringResource(R.string.config_funcao_cargo),
+            dica = stringResource(R.string.config_ex_analista_pleno_gerente),
             erro = uiState.funcaoErro,
             valorAnterior = uiState.anterior(CampoCargo.FUNCAO),
             keyboardOptions = KeyboardOptions(
@@ -96,7 +101,7 @@ internal fun SecaoDadosDoCargo(uiState: EditarCargoUiState, onAction: (EditarCar
         CampoMoeda(
             centavos = uiState.salarioInicialCentavos,
             onCentavosChange = { onAction(EditarCargoAction.AlterarSalarioInicial(it)) },
-            rotulo = "Salário Inicial",
+            rotulo = stringResource(R.string.config_salario_inicial_2),
             erro = uiState.salarioErro,
             valorAnterior = uiState.anterior(CampoCargo.SALARIO),
             modifier = Modifier.fillMaxWidth(),
@@ -108,22 +113,22 @@ internal fun SecaoDadosDoCargo(uiState: EditarCargoUiState, onAction: (EditarCar
 @Composable
 internal fun SecaoPeriodo(uiState: EditarCargoUiState, onAction: (EditarCargoAction) -> Unit) {
     CartaoFormulario {
-        TituloDeSecao(IconesApp.Calendario, "Período")
+        TituloDeSecao(IconesApp.Calendario, stringResource(R.string.config_periodo))
         CampoData(
             data = uiState.dataInicio,
             onDataChange = { onAction(EditarCargoAction.AlterarDataInicio(it)) },
-            rotulo = "Data de Início",
+            rotulo = stringResource(R.string.config_data_de_inicio),
             erro = uiState.dataInicioErro,
             valorAnterior = uiState.anterior(CampoCargo.DATA_INICIO),
             modifier = Modifier.fillMaxWidth(),
         )
         // "Cargo atual": a marca de alteração do término aparece aqui quando o que mudou foi o interruptor.
         LinhaSwitch(
-            titulo = "Cargo atual",
-            subtitulo = "Sem data de término (cargo em exercício)",
+            titulo = stringResource(R.string.config_cargo_atual),
+            subtitulo = stringResource(R.string.config_sem_data_de_termino_cargo_em_exercicio),
             checked = uiState.isCargoAtual,
             onCheckedChange = { onAction(EditarCargoAction.ToggleCargoAtual(it)) },
-            valorAnterior = uiState.anteriorCargoAtual(),
+            valorAnterior = uiState.anteriorCargoAtual(LocalContext.current.resources),
         )
         AnimatedVisibility(
             visible = !uiState.isCargoAtual,
@@ -137,7 +142,7 @@ internal fun SecaoPeriodo(uiState: EditarCargoUiState, onAction: (EditarCargoAct
                 onLimpar = { onAction(EditarCargoAction.AlterarDataFim(null)) },
                 // O término não pode ser antes do início: o calendário desabilita esses dias.
                 minimo = uiState.dataInicio,
-                rotulo = "Data de Término",
+                rotulo = stringResource(R.string.config_data_de_termino),
                 valorAnterior = uiState.anteriorDataFim(),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -150,18 +155,18 @@ internal fun SecaoPeriodo(uiState: EditarCargoUiState, onAction: (EditarCargoAct
 internal fun SecaoReajustes(uiState: EditarCargoUiState, onAction: (EditarCargoAction) -> Unit) {
     var menuAberto by remember { mutableStateOf(false) }
     CartaoFormulario {
-        TituloDeSecao(IconesApp.Graficos, "Reajustes e premiações")
+        TituloDeSecao(IconesApp.Graficos, stringResource(R.string.config_reajustes_e_premiacoes))
 
         if (uiState.totalDivergencias > 0) {
             FaixaDeAviso(
-                pluralizar(uiState.totalDivergencias, "ajuste com divergência", "ajustes com divergência"),
+                pluralStringResource(R.plurals.config_ajustes_com_divergencia, formaPlural(uiState.totalDivergencias), uiState.totalDivergencias),
             )
         }
 
         if (uiState.ajustes.isEmpty()) {
             AvisoNeutro(
                 icone = IconesApp.Informacao,
-                texto = "Nenhum registro salarial. Adicione aumentos, ajustes, dissídios ou premiações.",
+                texto = stringResource(R.string.config_nenhum_registro_salarial_adicione_aumentos_ajustes_dissidios),
             )
         }
 
@@ -170,7 +175,7 @@ internal fun SecaoReajustes(uiState: EditarCargoUiState, onAction: (EditarCargoA
             AjusteFormCard(
                 index = index,
                 ajuste = ajuste,
-                situacao = uiState.situacaoDoAjuste(ajuste),
+                situacao = uiState.situacaoDoAjuste(ajuste)?.let { stringResource(it) },
                 onAlterarTipo = { onAction(EditarCargoAction.AlterarTipoAjuste(index, it)) },
                 onAlterarData = { onAction(EditarCargoAction.AlterarDataAjuste(index, it)) },
                 onAlterarPercentual = { onAction(EditarCargoAction.AlterarPercentualAjuste(index, it)) },
@@ -182,7 +187,7 @@ internal fun SecaoReajustes(uiState: EditarCargoUiState, onAction: (EditarCargoA
         // Botão secundário no rodapé do cartão; o menu lista os tipos de ajuste.
         Column {
             BotaoSecundario(
-                texto = "Adicionar reajuste ou premiação",
+                texto = stringResource(R.string.config_adicionar_reajuste_ou_premiacao),
                 icone = IconesApp.Adicionar,
                 onClick = { menuAberto = true },
                 modifier = Modifier.fillMaxWidth(),

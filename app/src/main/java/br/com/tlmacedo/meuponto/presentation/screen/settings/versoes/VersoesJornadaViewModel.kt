@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +22,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel da tela de listagem de versões de jornada.
@@ -32,6 +35,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class VersoesJornadaViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val empregoRepository: br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -80,7 +84,7 @@ class VersoesJornadaViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    errorMessage = "Emprego inválido"
+                    errorMessage = context.getString(R.string.config_emprego_invalido)
                 )
             }
             return
@@ -108,7 +112,7 @@ class VersoesJornadaViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = e.message ?: "Erro ao carregar versões"
+                            errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_versoes)
                         )
                     }
                 }
@@ -181,12 +185,12 @@ class VersoesJornadaViewModel @Inject constructor(
                         mostrarDialogNovaVersao = false
                     )
                 }
-                _eventos.emit(VersoesJornadaEvent.MostrarMensagem("Nova versão criada"))
+                _eventos.emit(VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_nova_versao_criada)))
                 _eventos.emit(VersoesJornadaEvent.NavegarParaEditar(novaVersaoId))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao criar nova versão")
                 _uiState.update { it.copy(isCriando = false) }
-                _eventos.emit(VersoesJornadaEvent.MostrarMensagem("Erro: ${e.message}"))
+                _eventos.emit(VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_erro, e.message)))
             }
         }
     }
@@ -202,7 +206,7 @@ class VersoesJornadaViewModel @Inject constructor(
             viewModelScope.launch {
                 _eventos.emit(
                     VersoesJornadaEvent.MostrarMensagem(
-                        "Não é possível excluir a única versão"
+                        context.getString(R.string.config_nao_e_possivel_excluir_a_unica_versao)
                     )
                 )
             }
@@ -213,7 +217,7 @@ class VersoesJornadaViewModel @Inject constructor(
             viewModelScope.launch {
                 _eventos.emit(
                     VersoesJornadaEvent.MostrarMensagem(
-                        "Não é possível excluir a versão vigente"
+                        context.getString(R.string.config_nao_e_possivel_excluir_a_versao_vigente)
                     )
                 )
             }
@@ -245,12 +249,12 @@ class VersoesJornadaViewModel @Inject constructor(
 
             try {
                 versaoJornadaRepository.excluirPorId(versao.id)
-                _eventos.emit(VersoesJornadaEvent.MostrarMensagem("Versão excluída"))
+                _eventos.emit(VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_versao_excluida)))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao excluir versão %d", versao.id)
                 _eventos.emit(
                     VersoesJornadaEvent.MostrarMensagem(
-                        "Erro ao excluir: ${e.message}"
+                        context.getString(R.string.config_erro_ao_excluir, e.message)
                     )
                 )
             } finally {
@@ -268,7 +272,7 @@ class VersoesJornadaViewModel @Inject constructor(
     private fun definirComoVigente(versaoId: Long) {
         if (empregoId <= 0L) {
             viewModelScope.launch {
-                _eventos.emit(VersoesJornadaEvent.MostrarMensagem("Emprego inválido"))
+                _eventos.emit(VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_emprego_invalido)))
             }
             return
         }
@@ -286,17 +290,17 @@ class VersoesJornadaViewModel @Inject constructor(
                 novaVigente?.let {
                     versaoJornadaRepository.atualizar(it.copy(vigente = true))
                     _eventos.emit(
-                        VersoesJornadaEvent.MostrarMensagem("Versão definida como vigente")
+                        VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_versao_definida_como_vigente))
                     )
                 } ?: run {
                     _eventos.emit(
-                        VersoesJornadaEvent.MostrarMensagem("Versão não encontrada")
+                        VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_versao_nao_encontrada))
                     )
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao definir versão como vigente")
                 _eventos.emit(
-                    VersoesJornadaEvent.MostrarMensagem("Erro: ${e.message}")
+                    VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_erro, e.message))
                 )
             }
         }

@@ -82,6 +82,8 @@ import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Tela "Dados da empresa" (edição) e "Novo emprego" (criação).
@@ -143,7 +145,7 @@ fun EditarEmpregoScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = uiState.tituloTela,
+                title = stringResource(uiState.tituloTela),
                 subtitle = uiState.apelido.ifBlank { uiState.nome }.uppercase(),
                 logo = uiState.logo,
                 showBackButton = true,
@@ -205,7 +207,7 @@ internal fun EditarEmpregoContent(
         // 📋 INFORMAÇÕES BÁSICAS
         item {
             SecaoFormulario(
-                titulo = "Informações básicas",
+                titulo = stringResource(R.string.config_informacoes_basicas),
                 icone = IconesApp.Empresa,
                 expandida = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
                 onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
@@ -234,7 +236,7 @@ internal fun EditarEmpregoContent(
                         if (uiState.logo != null) {
                             LocalImage(
                                 imagePath = uiState.logo,
-                                contentDescription = "Logo da empresa",
+                                contentDescription = stringResource(R.string.config_logo_da_empresa),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = androidx.compose.ui.layout.ContentScale.Crop
                             )
@@ -256,7 +258,7 @@ internal fun EditarEmpregoContent(
                         ) {
                             Icon(
                                 imageVector = IconesApp.Adicionar,
-                                contentDescription = "Trocar logo",
+                                contentDescription = stringResource(R.string.config_trocar_logo),
                                 tint = Color.White,
                                 modifier = Modifier.padding(4.dp)
                             )
@@ -267,11 +269,11 @@ internal fun EditarEmpregoContent(
 
                     Column {
                         Text(
-                            text = "Logotipo da Empresa",
+                            text = stringResource(R.string.config_logotipo_da_empresa),
                             style = MaterialTheme.typography.titleSmall
                         )
                         Text(
-                            text = "Toque para selecionar uma imagem da galeria.",
+                            text = stringResource(R.string.config_toque_para_selecionar_uma_imagem_da_galeria),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -280,7 +282,7 @@ internal fun EditarEmpregoContent(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 PontoDeNaoSalvo()
                                 Text(
-                                    text = "antes $anterior",
+                                    text = stringResource(R.string.config_antes, anterior),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -292,7 +294,7 @@ internal fun EditarEmpregoContent(
                                 contentPadding = PaddingValues(0.dp),
                                 modifier = Modifier.height(32.dp)
                             ) {
-                                Text("Remover logo", color = MaterialTheme.colorScheme.error)
+                                Text(stringResource(R.string.config_remover_logo), color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
@@ -302,9 +304,9 @@ internal fun EditarEmpregoContent(
                     CampoTexto(
                         valor = uiState.nome,
                         onValorChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
-                        rotulo = "Nome da Empresa",
+                        rotulo = stringResource(R.string.config_nome_da_empresa),
                         maxLinhas = 3, // razão social longa: quebra em vez de cortar com fonte grande
-                        dica = "Ex: Empresa ABC",
+                        dica = stringResource(R.string.config_ex_empresa_abc),
                         valorAnterior = uiState.anterior(CampoEmprego.NOME),
                         erro = uiState.nomeErro,
                         keyboardOptions = KeyboardOptions(
@@ -317,8 +319,8 @@ internal fun EditarEmpregoContent(
                     CampoTexto(
                         valor = uiState.apelido,
                         onValorChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
-                        rotulo = "Apelido",
-                        dica = "Ex: Meu Trabalho Principal",
+                        rotulo = stringResource(R.string.config_apelido_2),
+                        dica = stringResource(R.string.config_ex_meu_trabalho_principal),
                         valorAnterior = uiState.anterior(CampoEmprego.APELIDO),
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.Words,
@@ -331,7 +333,7 @@ internal fun EditarEmpregoContent(
                     CampoData(
                         data = uiState.dataInicioTrabalho,
                         onDataChange = { onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(it)) },
-                        rotulo = "Data de Início",
+                        rotulo = stringResource(R.string.config_data_de_inicio),
                         valorAnterior = uiState.anterior(CampoEmprego.DATA_INICIO),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -339,7 +341,7 @@ internal fun EditarEmpregoContent(
                     CampoData(
                         data = uiState.dataTerminoTrabalho,
                         onDataChange = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(it)) },
-                        rotulo = "Data de Término",
+                        rotulo = stringResource(R.string.config_data_de_termino),
                         valorAnterior = uiState.anterior(CampoEmprego.DATA_TERMINO),
                         // Opcional (emprego em andamento): "Limpar" volta a vazio; nunca antes do início.
                         minimo = uiState.dataInicioTrabalho,
@@ -350,8 +352,8 @@ internal fun EditarEmpregoContent(
                     CampoTexto(
                         valor = uiState.endereco,
                         onValorChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
-                        rotulo = "Endereço",
-                        dica = "Ex: Av. Paulista, 1000 - São Paulo/SP",
+                        rotulo = stringResource(R.string.config_endereco),
+                        dica = stringResource(R.string.config_ex_av_paulista_1000_sao_paulo_sp),
                         valorAnterior = uiState.anterior(CampoEmprego.ENDERECO),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -364,7 +366,7 @@ internal fun EditarEmpregoContent(
         if (uiState.isNovoEmprego) {
             item {
                 SecaoFormulario(
-                    titulo = "Cargo inicial",
+                    titulo = stringResource(R.string.config_cargo_inicial),
                     icone = IconesApp.Cargo,
                     expandida = uiState.secaoExpandida == SecaoFormulario.CARGO_INICIAL,
                     onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.CARGO_INICIAL)) },
@@ -374,8 +376,8 @@ internal fun EditarEmpregoContent(
                         CampoTexto(
                             valor = uiState.funcaoInicial,
                             onValorChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
-                            rotulo = "Função/Cargo",
-                            dica = "Ex: Desenvolvedor Android",
+                            rotulo = stringResource(R.string.config_funcao_cargo_2),
+                            dica = stringResource(R.string.config_ex_desenvolvedor_android),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -384,12 +386,12 @@ internal fun EditarEmpregoContent(
                         CampoMoeda(
                             centavos = uiState.salarioInicial?.let { (it * 100).roundToLong() },
                             onCentavosChange = { onAction(EditarEmpregoAction.AlterarSalarioInicial(it?.let { c -> c / 100.0 })) },
-                            rotulo = "Salário Inicial",
+                            rotulo = stringResource(R.string.config_salario_inicial_2),
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         Text(
-                            "O histórico completo de cargos e ajustes salariais poderá ser gerenciado após a criação.",
+                            stringResource(R.string.config_o_historico_completo_de_cargos_e_ajustes),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

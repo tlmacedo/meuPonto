@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoNumero
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Campos do divisor da hora mensal e dos adicionais de hora extra e noturno
@@ -29,42 +31,56 @@ internal fun CamposSimulacaoPagamento(
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = "Simulação de pagamento",
+            text = stringResource(R.string.config_simulacao_de_pagamento),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.padding(top = 16.dp)
         )
         Text(
-            text = "Usado apenas na simulação de pagamento (estimativa).",
+            text = stringResource(R.string.config_usado_apenas_na_simulacao_de_pagamento_estimativa),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(bottom = 8.dp)
         )
         CampoNumero(
-            rotulo = "Divisor da hora mensal",
-            ajuda = "De ${LimitesSimulacao.DIVISOR_MIN} a ${LimitesSimulacao.DIVISOR_MAX}",
+            rotulo = stringResource(R.string.config_divisor_da_hora_mensal),
+            ajuda = stringResource(R.string.config_de_a, LimitesSimulacao.DIVISOR_MIN, LimitesSimulacao.DIVISOR_MAX),
             valor = uiState.divisorHoraMensalTexto,
             maxDigitos = 4,
-            erro = uiState.erroDivisorHoraMensal,
+            erro = uiState.erroDivisorHoraMensal?.let {
+                stringResource(it, LimitesSimulacao.DIVISOR_MIN, LimitesSimulacao.DIVISOR_MAX)
+            },
             valorAnterior = uiState.anterior(CampoVersao.DIVISOR_HORA_MENSAL),
             onValorChange = { onAction(EditarVersaoAction.AlterarDivisorHoraMensal(it)) }
         )
         Spacer(modifier = Modifier.height(8.dp))
         CampoNumero(
-            rotulo = "Adicional de hora extra (%)",
-            ajuda = "De ${LimitesSimulacao.PERCENTUAL_MIN} a ${LimitesSimulacao.PERCENTUAL_MAX}",
+            rotulo = stringResource(R.string.config_adicional_de_hora_extra),
+            ajuda = stringResource(
+                R.string.config_de_a,
+                LimitesSimulacao.PERCENTUAL_MIN,
+                LimitesSimulacao.PERCENTUAL_MAX,
+            ),
             valor = uiState.adicionalHoraExtraTexto,
             maxDigitos = 4,
-            erro = uiState.erroAdicionalHoraExtra,
+            erro = uiState.erroAdicionalHoraExtra?.let {
+                stringResource(it, LimitesSimulacao.PERCENTUAL_MIN, LimitesSimulacao.PERCENTUAL_MAX)
+            },
             valorAnterior = uiState.anterior(CampoVersao.ADICIONAL_HORA_EXTRA),
             onValorChange = { onAction(EditarVersaoAction.AlterarAdicionalHoraExtra(it)) }
         )
         Spacer(modifier = Modifier.height(8.dp))
         CampoNumero(
-            rotulo = "Adicional noturno (%)",
-            ajuda = "De ${LimitesSimulacao.PERCENTUAL_MIN} a ${LimitesSimulacao.PERCENTUAL_MAX}",
+            rotulo = stringResource(R.string.config_adicional_noturno),
+            ajuda = stringResource(
+                R.string.config_de_a,
+                LimitesSimulacao.PERCENTUAL_MIN,
+                LimitesSimulacao.PERCENTUAL_MAX,
+            ),
             valor = uiState.adicionalNoturnoTexto,
             maxDigitos = 4,
-            erro = uiState.erroAdicionalNoturno,
+            erro = uiState.erroAdicionalNoturno?.let {
+                stringResource(it, LimitesSimulacao.PERCENTUAL_MIN, LimitesSimulacao.PERCENTUAL_MAX)
+            },
             valorAnterior = uiState.anterior(CampoVersao.ADICIONAL_NOTURNO),
             onValorChange = { onAction(EditarVersaoAction.AlterarAdicionalNoturno(it)) }
         )

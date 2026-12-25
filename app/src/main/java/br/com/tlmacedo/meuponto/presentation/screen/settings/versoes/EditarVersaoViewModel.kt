@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -25,6 +27,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.abs
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel da tela de edição de versão de jornada.
@@ -37,6 +40,7 @@ import kotlin.math.abs
  */
 @HiltViewModel
 class EditarVersaoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
@@ -70,7 +74,7 @@ class EditarVersaoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Emprego inválido"
+                        errorMessage = context.getString(R.string.config_emprego_invalido)
                     )
                 }
             }
@@ -317,7 +321,7 @@ class EditarVersaoViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Versão não pertence a este emprego"
+                                errorMessage = context.getString(R.string.config_versao_nao_pertence_a_este_emprego)
                             )
                         }
                         return@launch
@@ -411,7 +415,7 @@ class EditarVersaoViewModel @Inject constructor(
                     carregarSaldoInicial(empregoId)
                 } else {
                     _uiState.update { it.copy(isLoading = false) }
-                    _eventos.emit(EditarVersaoEvent.MostrarMensagem("Versão não encontrada"))
+                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(context.getString(R.string.config_versao_nao_encontrada)))
                     _eventos.emit(EditarVersaoEvent.Voltar)
                 }
             } catch (e: Exception) {
@@ -419,7 +423,7 @@ class EditarVersaoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message ?: "Erro ao carregar versão"
+                        errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_versao)
                     )
                 }
             }
@@ -476,40 +480,8 @@ class EditarVersaoViewModel @Inject constructor(
     }
 
     private fun alterarProgressoCicloBanco(progresso: Float) {
-        val p = progresso.toInt()
-        _uiState.update { state ->
-            when {
-                p <= 5 -> state.copy(
-                    periodoBancoDias = p + 1,
-                    periodoBancoSemanas = 0,
-                    periodoBancoMeses = 0,
-                    periodoBancoAnos = 0
-                )
-
-                p <= 8 -> state.copy(
-                    periodoBancoDias = 0,
-                    periodoBancoSemanas = p - 5,
-                    periodoBancoMeses = 0,
-                    periodoBancoAnos = 0
-                )
-
-                p <= 19 -> state.copy(
-                    periodoBancoDias = 0,
-                    periodoBancoSemanas = 0,
-                    periodoBancoMeses = p - 8,
-                    periodoBancoAnos = 0
-                )
-
-                else -> state.copy(
-                    periodoBancoDias = 0,
-                    periodoBancoSemanas = 0,
-                    periodoBancoMeses = 0,
-                    periodoBancoAnos = 1
-                )
-            }
-        }
+        _uiState.update { it.comCicloBanco(progresso) }
     }
-
 
     /**
      * Salvar da tela inteira (padrão de salvar, C-92): na CRIAÇÃO cria a versão e navega; na EDIÇÃO grava TODAS as
@@ -524,12 +496,12 @@ class EditarVersaoViewModel @Inject constructor(
         if (state.isSaving) return
 
         if (state.empregoId <= 0L) {
-            viewModelScope.launch { _eventos.emit(EditarVersaoEvent.MostrarMensagem("Emprego inválido")) }
+            viewModelScope.launch { _eventos.emit(EditarVersaoEvent.MostrarMensagem(context.getString(R.string.config_emprego_invalido))) }
             return
         }
         if (!state.podeSalvar) {
             viewModelScope.launch {
-                _eventos.emit(EditarVersaoEvent.MostrarMensagem("Corrija os campos destacados antes de salvar"))
+                _eventos.emit(EditarVersaoEvent.MostrarMensagem(context.getString(R.string.config_corrija_os_campos_destacados_antes_de_salvar)))
             }
             return
         }
@@ -566,7 +538,7 @@ class EditarVersaoViewModel @Inject constructor(
 
                     recalcularToleranciasDoEmpregoAtual("salvar versão")
 
-                    _eventos.emit(EditarVersaoEvent.MostrarMensagem("Versão salva com sucesso"))
+                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(context.getString(R.string.config_versao_salva_com_sucesso)))
                     when {
                         state.isNovaVersao -> _eventos.emit(EditarVersaoEvent.SalvoComSucesso)
                         sair -> _eventos.emit(EditarVersaoEvent.Voltar)
@@ -574,13 +546,16 @@ class EditarVersaoViewModel @Inject constructor(
                         else -> carregarVersao(state.versaoId!!, mostrarCarregando = false)
                     }
                 }.onFailure { e ->
-                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(e.message ?: "Erro ao salvar"))
+                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(e.message ?: context.getString(R.string.config_erro_ao_salvar_2)))
                 }
             } catch (e: Exception) {
                 // Falha no meio (ex.: depois de gravar a versão): as edições da tela ficam como estão e um novo
                 // Salvar regrava tudo (a gravação é idempotente), sem perder nada.
                 Timber.e(e, "Erro ao salvar versão")
-                _eventos.emit(EditarVersaoEvent.MostrarMensagem("Erro ao salvar: ${e.message}"))
+                _eventos.emit(EditarVersaoEvent.MostrarMensagem(context.getString(
+                    R.string.config_erro_ao_salvar,
+                    e.message,
+                )))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }

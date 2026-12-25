@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/GerenciarEmpregosViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Estado da UI da tela de gerenciamento de empregos.
@@ -106,6 +109,7 @@ sealed interface GerenciarEmpregosAction {
  */
 @HiltViewModel
 class GerenciarEmpregosViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val listarEmpregosUseCase: ListarEmpregosUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val trocarEmpregoAtivoUseCase: TrocarEmpregoAtivoUseCase,
@@ -188,15 +192,18 @@ class GerenciarEmpregosViewModel @Inject constructor(
         viewModelScope.launch {
             when (val resultado = trocarEmpregoAtivoUseCase(emprego.id)) {
                 is TrocarEmpregoAtivoUseCase.Resultado.Sucesso -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("${emprego.nome} definido como ativo"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(
+                        R.string.config_definido_como_ativo,
+                        emprego.nome,
+                    )))
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.NaoEncontrado -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("Emprego não encontrado"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(R.string.config_emprego_nao_encontrado)))
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.EmpregoIndisponivel -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("Emprego indisponível"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(R.string.config_emprego_indisponivel)))
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.Erro -> {
@@ -215,15 +222,18 @@ class GerenciarEmpregosViewModel @Inject constructor(
         viewModelScope.launch {
             when (val resultado = arquivarEmpregoUseCase(emprego.id)) {
                 is ArquivarEmpregoUseCase.Resultado.Sucesso -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("${emprego.nome} arquivado"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(
+                        R.string.config_arquivado,
+                        emprego.nome,
+                    )))
                 }
 
                 is ArquivarEmpregoUseCase.Resultado.NaoEncontrado -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("Emprego não encontrado"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(R.string.config_emprego_nao_encontrado)))
                 }
 
                 is ArquivarEmpregoUseCase.Resultado.UltimoEmprego -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("Não é possível arquivar o único emprego"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(R.string.config_nao_e_possivel_arquivar_o_unico_emprego)))
                 }
 
                 is ArquivarEmpregoUseCase.Resultado.Erro -> {
@@ -242,16 +252,19 @@ class GerenciarEmpregosViewModel @Inject constructor(
         viewModelScope.launch {
             when (val resultado = arquivarEmpregoUseCase.desarquivar(emprego.id)) {
                 is ArquivarEmpregoUseCase.Resultado.Sucesso -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("${emprego.nome} restaurado"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(
+                        R.string.config_restaurado,
+                        emprego.nome,
+                    )))
                 }
 
                 is ArquivarEmpregoUseCase.Resultado.NaoEncontrado -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("Emprego não encontrado"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(R.string.config_emprego_nao_encontrado)))
                 }
 
                 is ArquivarEmpregoUseCase.Resultado.UltimoEmprego -> {
                     // Não deve ocorrer no desarquivar
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("Erro inesperado"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(R.string.config_erro_inesperado)))
                 }
 
                 is ArquivarEmpregoUseCase.Resultado.Erro -> {
@@ -288,11 +301,14 @@ class GerenciarEmpregosViewModel @Inject constructor(
 
             when (val resultado = excluirEmpregoUseCase(emprego.id)) {
                 is ExcluirEmpregoUseCase.Resultado.Sucesso -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("${emprego.nome} excluído"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(
+                        R.string.config_excluido,
+                        emprego.nome,
+                    )))
                 }
 
                 is ExcluirEmpregoUseCase.Resultado.NaoEncontrado -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem("Emprego não encontrado"))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(context.getString(R.string.config_emprego_nao_encontrado)))
                 }
 
                 is ExcluirEmpregoUseCase.Resultado.Erro -> {

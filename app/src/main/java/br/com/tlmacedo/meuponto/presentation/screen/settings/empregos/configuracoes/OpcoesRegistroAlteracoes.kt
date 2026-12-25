@@ -1,6 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import android.content.res.Resources
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
+import br.com.tlmacedo.meuponto.R
 
 /*
  * Alterações não salvas das Opções de registro (padrão de salvar, C-92): quais campos mudaram em relação ao valor
@@ -68,26 +70,26 @@ fun OpcoesRegistroUiState.alteracoesDa(secao: SecaoOpcoes): Int =
     CampoOpcao.entries.count { it.secao == secao && alterado(it) }
 
 /** Valor SALVO do [campo] como a tela o exibe ("antes X"); nulo se não foi alterado. */
-fun OpcoesRegistroUiState.valorAnterior(campo: CampoOpcao): String? {
+fun OpcoesRegistroUiState.valorAnterior(resources: Resources, campo: CampoOpcao): String? {
     if (!alterado(campo)) return null
     return when (val anterior = salvo.de(campo)) {
-        is Boolean -> if (anterior) "ligado" else "desligado"
-        is TipoNsr -> rotuloTipoNsr(anterior)
-        is Int -> if (anterior == 0) "0 min" else "$anterior min"
+        is Boolean -> resources.getString(if (anterior) R.string.config_ligado_minusculo else R.string.config_desligado_minusculo)
+        is TipoNsr -> rotuloTipoNsr(resources, anterior)
+        is Int -> if (anterior == 0) resources.getString(R.string.config_0_min) else resources.getString(R.string.config_min, anterior)
         else -> anterior.toString()
     }
 }
 
-fun rotuloTipoNsr(tipo: TipoNsr): String = when (tipo) {
-    TipoNsr.NUMERICO -> "Numérico"
-    TipoNsr.ALFANUMERICO -> "Alfanumérico"
+fun rotuloTipoNsr(resources: Resources, tipo: TipoNsr): String = when (tipo) {
+    TipoNsr.NUMERICO -> resources.getString(R.string.config_numerico)
+    TipoNsr.ALFANUMERICO -> resources.getString(R.string.config_alfanumerico)
 }
 
 /** Descartar: volta os valores ao salvo. Não mexe nos grupos abertos nem no resumo do local. */
 fun OpcoesRegistroUiState.descartado(): OpcoesRegistroUiState = copy(valores = salvo)
 
 /** Resumo do grupo fechado: "N de M ativas" (quantos interruptores do grupo estão ligados). */
-fun OpcoesRegistroValores.resumo(secao: SecaoOpcoes): String {
+fun OpcoesRegistroValores.resumo(resources: Resources, secao: SecaoOpcoes): String {
     val chaves = when (secao) {
         SecaoOpcoes.NSR -> listOf(habilitarNsr, nsrObrigatorio)
         SecaoOpcoes.LOCALIZACAO ->
@@ -96,5 +98,5 @@ fun OpcoesRegistroValores.resumo(secao: SecaoOpcoes): String {
         SecaoOpcoes.COMENTARIOS -> listOf(comentarioHabilitado, comentarioObrigatorioHoraExtra)
         SecaoOpcoes.EXIBICAO -> listOf(exibirDuracaoTurno, exibirDuracaoIntervalo)
     }
-    return "${chaves.count { it }} de ${chaves.size} ativas"
+    return resources.getString(R.string.config_de_ativas, chaves.count { it }, chaves.size)
 }

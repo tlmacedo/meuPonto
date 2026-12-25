@@ -1,9 +1,12 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import br.com.tlmacedo.meuponto.presentation.components.campos.FormatoCampos
 import br.com.tlmacedo.meuponto.presentation.components.campos.localeDosCampos
 import java.util.Locale
+import br.com.tlmacedo.meuponto.R
 
 /*
  * Alterações não salvas de "Dados da empresa" (padrão de salvar, C-92): quais campos mudaram em relação ao salvo
@@ -34,21 +37,21 @@ val EditarEmpregoUiState.totalAlteracoes: Int
     get() = CampoEmprego.entries.count { alterado(it) }
 
 /** Valor SALVO do [campo] como o campo o exibe ("antes X"); nulo se não foi alterado. */
-fun EditarEmpregoUiState.valorAnterior(campo: CampoEmprego, locale: Locale = PT_BR): String? {
+fun EditarEmpregoUiState.valorAnterior(resources: Resources, campo: CampoEmprego, locale: Locale = PT_BR): String? {
     if (!alterado(campo)) return null
     return when (campo) {
-        CampoEmprego.NOME -> originalNome.ifBlank { "vazio" }
-        CampoEmprego.APELIDO -> originalApelido.ifBlank { "vazio" }
-        CampoEmprego.DATA_INICIO -> originalDataInicioTrabalho?.let { FormatoCampos.formatarData(it, locale) } ?: "não definida"
-        CampoEmprego.DATA_TERMINO -> originalDataTerminoTrabalho?.let { FormatoCampos.formatarData(it, locale) } ?: "em andamento"
-        CampoEmprego.ENDERECO -> originalEndereco.ifBlank { "vazio" }
-        CampoEmprego.LOGO -> if (originalLogo == null) "sem logotipo" else "outro logotipo"
+        CampoEmprego.NOME -> originalNome.ifBlank { resources.getString(R.string.config_vazio) }
+        CampoEmprego.APELIDO -> originalApelido.ifBlank { resources.getString(R.string.config_vazio) }
+        CampoEmprego.DATA_INICIO -> originalDataInicioTrabalho?.let { FormatoCampos.formatarData(it, locale) } ?: resources.getString(R.string.config_nao_definida)
+        CampoEmprego.DATA_TERMINO -> originalDataTerminoTrabalho?.let { FormatoCampos.formatarData(it, locale) } ?: resources.getString(R.string.config_em_andamento)
+        CampoEmprego.ENDERECO -> originalEndereco.ifBlank { resources.getString(R.string.config_vazio) }
+        CampoEmprego.LOGO -> if (originalLogo == null) resources.getString(R.string.config_sem_logotipo) else resources.getString(R.string.config_outro_logotipo)
     }
 }
 
 /** [valorAnterior] no idioma dos campos da tela, para uso dentro da composição. */
 @Composable
-internal fun EditarEmpregoUiState.anterior(campo: CampoEmprego): String? = valorAnterior(campo, localeDosCampos())
+internal fun EditarEmpregoUiState.anterior(campo: CampoEmprego): String? = valorAnterior(LocalContext.current.resources, campo, localeDosCampos())
 
 /** Descartar: volta os campos ao valor salvo e limpa o erro do nome. Não mexe nos originais nem na seção aberta. */
 fun EditarEmpregoUiState.descartado(): EditarEmpregoUiState = copy(

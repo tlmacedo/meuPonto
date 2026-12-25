@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar
 
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -13,12 +15,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 /**
  * ViewModel da tela de comparação de versões de jornada.
  */
 @HiltViewModel
 class CompararVersoesViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val empregoRepository: br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -41,7 +45,7 @@ class CompararVersoesViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     isLoading = false,
-                    errorMessage = "Identificadores de versão inválidos"
+                    errorMessage = context.getString(R.string.config_identificadores_de_versao_invalidos)
                 )
             }
             return
@@ -57,7 +61,7 @@ class CompararVersoesViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Uma ou ambas as versões não foram encontradas"
+                            errorMessage = context.getString(R.string.config_uma_ou_ambas_as_versoes_nao_foram)
                         )
                     }
                 } else {
@@ -77,7 +81,7 @@ class CompararVersoesViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message ?: "Erro ao carregar versões"
+                        errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_versoes)
                     )
                 }
             }
