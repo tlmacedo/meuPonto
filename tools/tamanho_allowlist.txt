@@ -12,7 +12,6 @@ screen/chamado/detail/ChamadoDetailViewModel.kt:589
 screen/chamado/list/ChamadoListScreen.kt:1350
 screen/graficos/GraficosComponents.kt:983
 screen/graficos/GraficosViewModel.kt:595
-screen/historicociclos/HistoricoCiclosScreen.kt:701
 screen/home/HomeAvisos.kt:545
 screen/home/HomeScreen.kt:831
 screen/home/HomeUiState.kt:933
@@ -22,7 +21,6 @@ screen/settings/backup/BackupScreen.kt:3235
 screen/settings/backup/BackupViewModel.kt:1278
 screen/settings/backup/importacao/ImportarPontoFacilScreen.kt:2267
 screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:547
-screen/settings/comprovantes/ComprovantesScreen.kt:598
 screen/settings/empregos/cargos/CargosScreen.kt:657
 screen/settings/sobre/SobreScreen.kt:528
 screen/settings/versoes/EditarVersaoViewModel.kt:623

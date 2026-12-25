@@ -49,23 +49,23 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Chamados: lista | `ChamadoListScreen` | Pendente | |
 | Chamados: detalhe | `ChamadoDetailScreen` | Pendente | |
 | Chamados: novo | `ChamadoCreateScreen` | Pendente | |
-| Histórico de ciclos | `HistoricoCiclosScreen` | Pendente | |
+| Histórico de ciclos | `HistoricoCiclosScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
 | Editar ponto | `EditPontoScreen` | Concluída | 2026-12-20: campos padrão (Data, Hora, Observação; emprego não se altera na edição), comprovante em cartão neutro com OCR secundário e avisos em etiquetas; falta ver no aparelho |
 | Ausência: nova/editar | `AusenciaFormScreen` | Concluída | PR 5a, 2026-12-24: um cartão por assunto (tipo, período, declaração, ciclo de férias, motivo e comprovante); período em um campo só no calendário padrão (início e fim marcados juntos); campos padrão de data, hora, duração, quantidade e texto; seletor neutro no lugar dos chips; "antes" da C-92 nos campos; datas empilhadas (meia largura quebrava a data a 360dp); falta ver no aparelho |
 | Ausências do emprego | `AusenciasScreen` | Concluída | PR 5b (2026-12-24): um cartão por ano recolhível, ícone Phosphor por tipo, etiqueta neutra de duração; falta ver no aparelho. Calendário mantém as células do `CalendarView` compartilhado com o Histórico (decisão do dono pendente) |
-| Assinatura | `AssinaturaScreen` | Pendente | |
-| Gerenciador de Comprovantes | `ComprovantesScreen` | Pendente | |
+| Assinatura | `AssinaturaScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
+| Gerenciador de Comprovantes | `ComprovantesScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
 | Detalhes do emprego | `EmpregoSettingsDetailScreen` | Concluída | #208, 2026-12-19: um cartão com Empresa / Ponto e jornada / Afastamentos e saldo; Editar emprego virou "Dados da empresa" |
 | Gerenciar Empregos | `GerenciarEmpregosScreen` | Concluída | #207, 2026-12-19; atenção: Empregos Ativos; redesenho aprovado em 2026-12-19: sem arrastar, toque no cartão abre a edição, menu ⋮ (Usar este emprego / Editar / Arquivar), cartão neutro com borda, chip "Em uso" em Pergaminho, verde só no "Novo emprego" |
 | Editar emprego | `EditarEmpregoScreen` | Concluída | #205, 2026-12-19; barra de salvar C-92 em 2026-12-19 |
 | Opções de registro | `OpcoesRegistroScreen` | Concluída | #210, 2026-12-20: cartões por grupo, switches padrão, barra de salvar |
 | Local de trabalho | `LocalizacaoTrabalhoScreen` | Concluída | #210, 2026-12-20: barra de salvar; o mapa demorou a carregar no teste (rede/chave, fora do PR) |
 | Cargos | `CargosScreen` | Em andamento | #212 aberto (2026-12-20): cartões neutros e menu ⋮; falta teste no aparelho |
-| Cargo: novo/editar | `EditarCargoScreen` | Pendente | campos já trocados pela família padrão (C-87); falta o roteiro completo (título "Reajustes e Premiações" quebra mal a 2.0×) |
+| Cargo: novo/editar | `EditarCargoScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
 | Versões de jornada | `VersoesJornadaScreen` | Em andamento | #212 aberto (2026-12-20); falta teste no aparelho |
 | Editar versão | `EditarVersaoScreen` | Concluída | #205, 2026-12-19: durações em CampoDuracao, subitens recuados, Horas extras e noturno no padrão; barra de salvar C-92 em 2026-12-19 |
 | Horários da versão | `HorariosScreen` | Concluída | #205, 2026-12-19 |
-| Comparar versões | `CompararVersoesScreen` | Pendente | |
+| Comparar versões | `CompararVersoesScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
 | Ajustes de saldo | `AjusteSaldoEmpregoScreen` | Concluída | #205, 2026-12-19 |
 | Eventos de saldo (inícios de ciclo) | `IniciosCicloBancoScreen` | Concluída | #205, 2026-12-19 (o seletor de tipo segue como estava) |
 | Férias | `FeriasHubScreen` | Concluída | PR 5c (2026-12-24); falta ver no aparelho |
