@@ -3,22 +3,14 @@ package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,10 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 
@@ -135,6 +131,15 @@ private fun sincronizacaoContexto(status: StatusChamado): ContextoSincronizacaoU
     )
 }
 
+
+/**
+ * Cartão "Pacote do chamado" (fluxo ZIP).
+ *
+ * Padrão visual (D3): cartão neutro; no chamado só local ([embutido] = false) a ação principal é o
+ * ÚNICO verde. Dentro do cartão do envio automático ([embutido] = true) o cartão não se repete
+ * e a ação principal fica secundária (o verde da fase é outro). "Não resolveu" nunca é verde.
+ * A fonte grande (>1,3×) empilha os dois botões.
+ */
 @Composable
 fun SincronizacaoZipCard(
     chamado: Chamado,
@@ -147,7 +152,8 @@ fun SincronizacaoZipCard(
     onCompartilharUltimaResposta: () -> Unit,
     onMarcarComoEnviadoParaEquipe: () -> Unit,
     onImportacaoMensagemLida: () -> Unit,
-    onExportacaoMensagemLida: () -> Unit
+    onExportacaoMensagemLida: () -> Unit,
+    embutido: Boolean = false
 ) {
     val context = LocalContext.current
     val contexto = remember(chamado.status) { sincronizacaoContexto(chamado.status) }
@@ -189,142 +195,185 @@ fun SincronizacaoZipCard(
         }
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f))
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    val isProcessing = importState.processando || exportState.processando
+
+    // Mesma tabela de ações para a primária e a secundária (regras inalteradas).
+    fun executar(acao: AcaoSincronizacao) {
+        when (acao) {
+            AcaoSincronizacao.GERAR_ZIP -> onGerarPacoteAtual()
+            AcaoSincronizacao.COMPARTILHAR_ZIP -> onCompartilharPacoteAtual()
+            AcaoSincronizacao.COMPARTILHAR_REVISAO -> onCompartilharUltimaResposta()
+            AcaoSincronizacao.REGERAR_ZIP -> onGerarPacoteAtual()
+            AcaoSincronizacao.IMPORTAR_RETORNO -> onImportarResposta()
+            AcaoSincronizacao.RESPONDER,
+            AcaoSincronizacao.ENVIAR_REABERTURA,
+            AcaoSincronizacao.INFORMAR_NAO_RESOLVEU -> onExportarResposta()
+
+            AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
+            AcaoSincronizacao.ABRIR_PLAY_STORE -> abrirPlayStore(context)
+        }
+    }
+
+    val corpo: @Composable () -> Unit = {
+        CorpoPacoteChamado(
+            situacaoAtual = contexto.situacaoAtual,
+            proximoPasso = contexto.proximoPasso,
+            primaria = contexto.acaoPrimaria,
+            secundaria = contexto.acaoSecundaria,
+            processando = isProcessing,
+            // Verde só no chamado local e só em ação de fluxo que não seja "Não resolveu".
+            primariaVerde = !embutido && contexto.acaoPrimaria.ehAcaoDeFluxo() &&
+                contexto.acaoPrimaria != AcaoSincronizacao.INFORMAR_NAO_RESOLVEU,
+            onAcao = ::executar
+        )
+    }
+
+    if (embutido) {
+        corpo()
+    } else {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = IconesApp.BackupNuvem,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "Pacote do chamado",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.secondary
-                )
-            }
+            Column(modifier = Modifier.padding(16.dp)) { corpo() }
+        }
+    }
+}
 
-            Text(
-                text = contexto.situacaoAtual,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+/** Conteúdo do pacote (sem Hilt/Toast): título, situação, próximo passo e as ações. Capturável. */
+@Composable
+private fun CorpoPacoteChamado(
+    situacaoAtual: String,
+    proximoPasso: String,
+    primaria: AcaoSincronizacao,
+    secundaria: AcaoSincronizacao?,
+    processando: Boolean,
+    primariaVerde: Boolean,
+    onAcao: (AcaoSincronizacao) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = IconesApp.BackupNuvem,
+                contentDescription = null,
+                tint = acentoSecundario(),
+                modifier = Modifier.size(24.dp)
             )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = "Pacote do chamado",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
 
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(12.dp)
+        Text(
+            text = situacaoAtual,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+            shape = MaterialTheme.shapes.medium,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "Próximo passo",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = contexto.proximoPasso,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = "Próximo passo",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = proximoPasso,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        }
 
-            val isProcessing = importState.processando || exportState.processando
+        val empilhar = LocalDensity.current.fontScale > 1.3f
+        val rotuloPrimaria = if (processando) "Processando..." else primaria.rotulo
+        val botaoPrimario: @Composable (Modifier) -> Unit = { m ->
+            if (primariaVerde) {
+                BotaoPrincipal(
+                    texto = rotuloPrimaria,
+                    onClick = { onAcao(primaria) },
+                    enabled = !processando,
+                    icone = primaria.icone(),
+                    modifier = m
+                )
+            } else {
+                BotaoSecundario(
+                    texto = rotuloPrimaria,
+                    onClick = { onAcao(primaria) },
+                    enabled = !processando,
+                    icone = primaria.icone(),
+                    modifier = m
+                )
+            }
+        }
+        val botaoSecundario: @Composable (Modifier) -> Unit = { m ->
+            secundaria?.let {
+                BotaoSecundario(
+                    texto = it.rotulo,
+                    onClick = { onAcao(it) },
+                    enabled = !processando,
+                    icone = it.icone(),
+                    modifier = m
+                )
+            }
+        }
+
+        if (empilhar) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                botaoPrimario(Modifier.fillMaxWidth())
+                botaoSecundario(Modifier.fillMaxWidth())
+            }
+        } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(
-                    onClick = {
-                        when (contexto.acaoPrimaria) {
-                            AcaoSincronizacao.GERAR_ZIP -> onGerarPacoteAtual()
-                            AcaoSincronizacao.COMPARTILHAR_ZIP -> onCompartilharPacoteAtual()
-                            AcaoSincronizacao.COMPARTILHAR_REVISAO -> onCompartilharUltimaResposta()
-                            AcaoSincronizacao.REGERAR_ZIP -> onGerarPacoteAtual()
-                            AcaoSincronizacao.IMPORTAR_RETORNO -> onImportarResposta()
-                            AcaoSincronizacao.RESPONDER,
-                            AcaoSincronizacao.ENVIAR_REABERTURA,
-                            AcaoSincronizacao.INFORMAR_NAO_RESOLVEU -> onExportarResposta()
-
-                            AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
-                            AcaoSincronizacao.ABRIR_PLAY_STORE -> {
-                                abrirPlayStore(context)
-                            }
-                        }
-                    },
-                    enabled = !isProcessing,
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(horizontal = 8.dp),
-                    colors = if (contexto.acaoPrimaria.ehAcaoDeFluxo()) {
-                        ButtonDefaults.buttonColors()
-                    } else {
-                        ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    }
-                ) {
-                    if (isProcessing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
-                        )
-                    } else {
-                        Icon(contexto.acaoPrimaria.icone(), null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            contexto.acaoPrimaria.rotulo,
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-
-                contexto.acaoSecundaria?.let { acaoSecundaria ->
-                    OutlinedButton(
-                        onClick = {
-                            when (acaoSecundaria) {
-                                AcaoSincronizacao.GERAR_ZIP -> onGerarPacoteAtual()
-                                AcaoSincronizacao.COMPARTILHAR_ZIP -> onCompartilharPacoteAtual()
-                                AcaoSincronizacao.COMPARTILHAR_REVISAO -> onCompartilharUltimaResposta()
-                                AcaoSincronizacao.REGERAR_ZIP -> onGerarPacoteAtual()
-                                AcaoSincronizacao.IMPORTAR_RETORNO -> onImportarResposta()
-                                AcaoSincronizacao.RESPONDER,
-                                AcaoSincronizacao.ENVIAR_REABERTURA,
-                                AcaoSincronizacao.INFORMAR_NAO_RESOLVEU -> onExportarResposta()
-
-                                AcaoSincronizacao.MARCAR_ENVIADO -> onMarcarComoEnviadoParaEquipe()
-                                AcaoSincronizacao.ABRIR_PLAY_STORE -> {
-                                    abrirPlayStore(context)
-                                }
-                            }
-                        },
-                        enabled = !isProcessing,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 8.dp)
-                    ) {
-                        Icon(acaoSecundaria.icone(), null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(acaoSecundaria.rotulo, style = MaterialTheme.typography.labelMedium)
-                    }
-                }
+                botaoPrimario(Modifier.weight(1f))
+                if (secundaria != null) botaoSecundario(Modifier.weight(1f))
             }
         }
     }
+}
+
+/**
+ * Corpo do pacote para captura de tela (Roborazzi) sem Hilt/Toast: mesmo visual do cartão.
+ */
+@Composable
+internal fun PacoteChamadoCaptura(status: StatusChamado, embutido: Boolean, processando: Boolean = false) {
+    val contexto = sincronizacaoContexto(status)
+    val corpo: @Composable () -> Unit = {
+        CorpoPacoteChamado(
+            situacaoAtual = contexto.situacaoAtual,
+            proximoPasso = contexto.proximoPasso,
+            primaria = contexto.acaoPrimaria,
+            secundaria = contexto.acaoSecundaria,
+            processando = processando,
+            primariaVerde = !embutido && contexto.acaoPrimaria.ehAcaoDeFluxo() &&
+                contexto.acaoPrimaria != AcaoSincronizacao.INFORMAR_NAO_RESOLVEU,
+            onAcao = {}
+        )
+    }
+    if (embutido) corpo() else Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) { Column(modifier = Modifier.padding(16.dp)) { corpo() } }
 }

@@ -15,9 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -219,13 +218,14 @@ fun ChamadoListContent(
         },
         floatingActionButton = {
             if (!searchActive) {
-                FloatingActionButton(
+                // FAB estendido: o único verde da tela (ação principal).
+                ExtendedFloatingActionButton(
                     onClick = onAddClick,
                     containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Icon(imageVector = IconesApp.Adicionar, contentDescription = "Novo chamado")
-                }
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    icon = { Icon(imageVector = IconesApp.Adicionar, contentDescription = null) },
+                    text = { Text("Novo chamado") }
+                )
             }
         }
     ) { paddingValues ->
@@ -266,12 +266,11 @@ fun ChamadoListContent(
                     }
                 }
 
-                ChamadoListUiState.Loading -> Box(
+                ChamadoListUiState.Loading -> CarregandoChamado(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(paddingValues),
-                    contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator() }
+                )
 
                 is ChamadoListUiState.Error -> SupportErrorState(
                     message = uiState.message,
@@ -289,10 +288,9 @@ fun ChamadoListContent(
                     .padding(paddingValues)
             ) {
                 when (uiState) {
-                    ChamadoListUiState.Loading -> Box(
+                    ChamadoListUiState.Loading -> CarregandoChamado(
                         modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) { CircularProgressIndicator() }
+                    )
 
                     ChamadoListUiState.Empty -> EmptySupportState(
                         modifier = Modifier

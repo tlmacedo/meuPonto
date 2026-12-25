@@ -1,7 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,16 +11,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,13 +31,15 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.icone
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
 import kotlinx.coroutines.delay
@@ -66,7 +63,6 @@ internal fun ChamadoSearchTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        shape = RoundedCornerShape(28.dp),
     ) {
         Row(
             modifier = Modifier
@@ -96,7 +92,7 @@ internal fun ChamadoSearchTopBar(
                 textStyle = MaterialTheme.typography.titleMedium.copy(
                     color = MaterialTheme.colorScheme.onSurface,
                 ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                cursorBrush = SolidColor(acentoSecundario()),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
                 decorationBox = { innerTextField ->
@@ -207,13 +203,25 @@ internal fun ChamadoSearchContent(
         } else {
             grupos.forEach { (status, resultados) ->
                 item(key = "status-${status.name}") {
-                    Text(
-                        text = "${status.label} · ${resultados.size}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                    // Grupo por status: ícone do mapa único + texto, sem cor por status.
+                    Row(
                         modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = status.icone(),
+                            contentDescription = null,
+                            tint = acentoSecundario(),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "${status.label} · ${resultados.size}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
                 items(resultados, key = { "search-${it.chamado.id}" }) { resultado ->
                     ChamadoSearchResultCard(resultado, onItemClick)
@@ -225,48 +233,25 @@ internal fun ChamadoSearchContent(
 
 @Composable
 internal fun ChamadoSearchStartState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.padding(horizontal = 24.dp, vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            imageVector = IconesApp.Buscar,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(38.dp),
-        )
-        Text(
-            text = "Digite para buscar em seus chamados",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = "Pesquise por código, título, descrição, resposta, histórico, anexo, versão ou status.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
+    EstadoPadraoChamado(
+        icone = IconesApp.Buscar,
+        titulo = "Digite para buscar em seus chamados",
+        mensagem = "Pesquise por código, título, descrição, resposta, histórico, anexo, versão ou status.",
+        modifier = modifier.fillMaxWidth().padding(vertical = 24.dp),
+    )
 }
 
 @Composable
-private fun ChamadoSearchResultCard(
+internal fun ChamadoSearchResultCard(
     resultado: ChamadoSearchResult,
     onItemClick: (Long) -> Unit,
 ) {
     val chamado = resultado.chamado
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button) { onItemClick(chamado.id) },
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)),
-    ) {
+    CartaoNeutro(onClick = { onItemClick(chamado.id) }) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .weight(1f),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
@@ -279,7 +264,7 @@ private fun ChamadoSearchResultCard(
             Text(
                 text = chamado.codigoPublico ?: chamado.identificador,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
+                color = acentoSecundario(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -297,7 +282,7 @@ private fun ChamadoSearchResultCard(
             Text(
                 text = "Encontrado em: ${resultado.camposEncontrados.joinToString(", ")}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.secondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -311,20 +296,16 @@ internal fun ChamadoSearchEmptyState(
     onClearQuery: () -> Unit,
     onClearFilters: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text("Nenhum chamado encontrado", fontWeight = FontWeight.Bold)
-        Text(
-            text = if (hasFilters) "Não houve resultado nos filtros atuais." else "Tente usar outros termos.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        TextButton(onClick = onClearQuery) { Text("Limpar busca") }
-        if (hasFilters) TextButton(onClick = onClearFilters) { Text("Limpar filtros") }
-    }
+    EstadoPadraoChamado(
+        icone = IconesApp.Buscar,
+        titulo = "Nenhum chamado encontrado",
+        mensagem = if (hasFilters) "Não houve resultado nos filtros atuais." else "Tente usar outros termos.",
+        modifier = Modifier.fillMaxWidth(),
+        acao = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                BotaoTexto(texto = "Limpar busca", onClick = onClearQuery)
+                if (hasFilters) BotaoTexto(texto = "Limpar filtros", onClick = onClearFilters)
+            }
+        },
+    )
 }
