@@ -19,7 +19,6 @@ screen/onboarding/OnboardingScreen.kt:2947
 screen/onboarding/OnboardingViewModel.kt:929
 screen/settings/backup/BackupScreen.kt:3235
 screen/settings/backup/BackupViewModel.kt:1278
-screen/settings/backup/importacao/ImportarPontoFacilScreen.kt:2267
 screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:547
 screen/settings/empregos/cargos/CargosScreen.kt:657
 screen/settings/sobre/SobreScreen.kt:528
