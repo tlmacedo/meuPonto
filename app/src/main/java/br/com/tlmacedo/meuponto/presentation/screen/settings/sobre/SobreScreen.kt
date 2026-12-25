@@ -1,13 +1,13 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.sobre
 
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import android.content.Intent
-import android.net.Uri
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,18 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,68 +27,39 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Tela "Sobre" do aplicativo.
  *
  * Exibe informações sobre o app, versão, desenvolvedor e contato.
+ * A busca manual de atualização vive em Atualização de software (não aqui).
  *
  * @author Thiago
  * @since 1.0.0
- * @updated 12.1.1 - Adicionado suporte ao job metadata na TopBar
  */
 @Composable
 fun SobreScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAssinatura: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SobreViewModel = hiltViewModel(),
-    appUpdateViewModel: AppUpdateViewModel = hiltViewModel()
+    viewModel: SobreViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val manualUpdateCheck by appUpdateViewModel.manualUpdateCheck.collectAsStateWithLifecycle()
-
-    manualUpdateCheck.noUpdateMessage?.let { mensagem ->
-        ThemedAlertDialog(
-            onDismissRequest = appUpdateViewModel::limparResultadoBuscaManual,
-            title = { Text("Aplicativo atualizado") },
-            text = { Text("Você já está na versão mais recente.\n\n$mensagem") },
-            confirmButton = {
-                Button(onClick = appUpdateViewModel::limparResultadoBuscaManual) {
-                    Text("Continuar")
-                }
-            }
-        )
-    }
-
-    manualUpdateCheck.errorMessage?.let { mensagem ->
-        ThemedAlertDialog(
-            onDismissRequest = appUpdateViewModel::limparResultadoBuscaManual,
-            title = { Text("Não foi possível verificar agora") },
-            text = { Text("$mensagem\n\nTente novamente em instantes.") },
-            confirmButton = {
-                Button(onClick = appUpdateViewModel::limparResultadoBuscaManual) {
-                    Text("Ok")
-                }
-            }
-        )
-    }
 
     ThemedScaffold(
         topBar = {
@@ -109,361 +73,155 @@ fun SobreScreen(
         },
         modifier = modifier
     ) { padding ->
+        SobreConteudo(
+            versaoNome = BuildConfig.VERSION_NAME,
+            versaoCodigo = BuildConfig.VERSION_CODE,
+            onEnviarEmail = {
+                val intent = Intent(Intent.ACTION_SENDTO).apply {
+                    data = "mailto:tl.macedo@hotmail.com".toUri()
+                    putExtra(Intent.EXTRA_SUBJECT, "Meu Ponto - Contato")
+                }
+                context.startActivity(intent)
+            },
+            onAssinatura = onNavigateToAssinatura,
+            modifier = Modifier.padding(padding)
+        )
+    }
+}
+
+/** Corpo da tela (sem Hilt), usado também pelas capturas de teste. */
+@Composable
+internal fun SobreConteudo(
+    versaoNome: String,
+    versaoCodigo: Int,
+    onEnviarEmail: () -> Unit,
+    onAssinatura: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        CabecalhoApp()
+
+        // Um cartão com linhas finas (versão e build numa só linha, sem pílula duplicada).
+        CartaoLinhas {
+            LinhaCartao(icone = IconesApp.Codigo) {
+                RotuloLinha("Versão")
+                ValorLinha("$versaoNome · Build $versaoCodigo")
+            }
+            DivisorLinha()
+            DesenvolvidoPorLinha()
+            DivisorLinha()
+            LinhaCartao(icone = IconesApp.Email, onClick = onEnviarEmail, indicador = IconesApp.AbrirExterno) {
+                RotuloLinha("Contato")
+                ValorLinha("tl.macedo@hotmail.com")
+                DetalheLinha("Toque para enviar e-mail")
+            }
+            DivisorLinha()
+            LinhaCartao(icone = IconesApp.Sugestao, onClick = onAssinatura, indicador = IconesApp.Seguir) {
+                RotuloLinha("MeuPonto Premium")
+                DetalheLinha("Comprar, atualizar ou restaurar assinatura")
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // Copyright
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Text(
+            text = "© 2026 Thiago Macedo",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = "Todos os direitos reservados.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+/** Cabeçalho neutro: ícone real do app, nome e frase (sem cartão colorido nem sombra). */
+@Composable
+private fun CabecalhoApp() {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth()
+    ) {
         Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth()
+                .padding(24.dp)
         ) {
-            // Spacer(modifier = Modifier.height(16.dp)) // Removido para alinhar ao topo com 24.dp vertical padding
-
-            // ══════════════════════════════════════════════════════════════
-            // LOGO E NOME DO APP
-            // ══════════════════════════════════════════════════════════════
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    ),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp)
-                    ) {
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 4.dp,
-                            modifier = Modifier.size(92.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(R.drawable.icone_meu_ponto),
-                                contentDescription = "Ícone do Meu Ponto",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(MaterialTheme.shapes.large)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = "Meu Ponto",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-
-                        Text(
-                            text = "Controle e registro de pontos",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-
-                        Spacer(modifier = Modifier.height(10.dp))
-
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f)
-                        ) {
-                            Text(
-                                text = "v${BuildConfig.VERSION_NAME}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // ══════════════════════════════════════════════════════════════
-            // INFORMAÇÕES DA VERSÃO E DESENVOLVEDOR
-            // ══════════════════════════════════════════════════════════════
-            InfoCard(
-                icon = IconesApp.Codigo,
-                title = "Versão",
-                value = BuildConfig.VERSION_NAME,
-                subtitle = "Build ${BuildConfig.VERSION_CODE}",
-                modifier = Modifier.fillMaxWidth()
+            Image(
+                painter = painterResource(R.drawable.icone_meu_ponto),
+                contentDescription = "Ícone do Meu Ponto",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(80.dp)
+                    .clip(MaterialTheme.shapes.large)
             )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            DesenvolvidoPorCard(modifier = Modifier.fillMaxWidth())
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // ══════════════════════════════════════════════════════════════
-            // CONTATO
-            // ══════════════════════════════════════════════════════════════
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                OutlinedCard(
-                    onClick = {
-                        val intent = Intent(Intent.ACTION_SENDTO).apply {
-                            data = Uri.parse("mailto:tl.macedo@hotmail.com")
-                            putExtra(Intent.EXTRA_SUBJECT, "Meu Ponto - Contato")
-                        }
-                        context.startActivity(intent)
-                    },
-                    shape = MaterialTheme.shapes.extraLarge,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = IconesApp.Email,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(32.dp)
-                        )
-                        Spacer(Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Contato",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "tl.macedo@hotmail.com",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Medium
-                            )
-                            Text(
-                                text = "Toque para enviar e-mail",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-            }
-
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // ══════════════════════════════════════════════════════════════
-            // ASSINATURA PREMIUM
-            // ══════════════════════════════════════════════════════════════
-            OutlinedCard(
-                onClick = onNavigateToAssinatura,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = IconesApp.Sugestao,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "MeuPonto Premium",
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text(
-                            text = "Comprar, atualizar ou restaurar assinatura",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            // ══════════════════════════════════════════════════════════════
-            // COPYRIGHT
-            // ══════════════════════════════════════════════════════════════
-            HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
-
+            Spacer(Modifier.height(12.dp))
             Text(
-                text = "© 2026 Thiago Macedo",
-                style = MaterialTheme.typography.bodySmall,
+                text = "Meu Ponto",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "Controle e registro de pontos",
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-
-            Text(
-                text = "Todos os direitos reservados.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }
 
-/**
- * Card de ação com ícone.
- */
+/** Linha "Desenvolvido por": nome do desenvolvedor + créditos das IAs que colaboraram. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActionInfoCard(
-    icon: ImageVector,
-    title: String,
-    value: String,
-    subtitle: String? = null,
-    isLoading: Boolean = false,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedCard(
-        onClick = onClick,
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+private fun DesenvolvidoPorLinha() {
+    LinhaCartao(icone = IconesApp.Pessoa) {
+        RotuloLinha("Desenvolvido por")
+        ValorLinha("Thiago Macedo")
+        Spacer(Modifier.height(8.dp))
+        DetalheLinha("Com apoio de")
+        // FlowRow: com fonte grande os créditos descem para a linha de baixo em vez de estourar.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(32.dp),
-                    strokeWidth = 3.dp
-                )
-            } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-
-            Spacer(Modifier.width(16.dp))
-
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                subtitle?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * Card "Desenvolvido por": nome do desenvolvedor + fileira de créditos das IAs que colaboraram
- * no desenvolvimento (ícone da marca quando disponível, nome sempre).
- */
-@Composable
-private fun DesenvolvidoPorCard(modifier: Modifier = Modifier) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = IconesApp.Pessoa,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(32.dp)
-                )
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(
-                        text = "Desenvolvido por",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "Thiago Macedo",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Com apoio de",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    CreditoIa(icone = R.drawable.ic_credit_claude, nome = "Claude")
-                    CreditoIa(icone = R.drawable.ic_credit_gpt, nome = "GPT")
-                    CreditoIa(icone = R.drawable.ic_credit_cline, nome = "Cline")
-                }
-            }
+            CreditoIa(icone = R.drawable.ic_credit_claude, nome = "Claude")
+            CreditoIa(icone = R.drawable.ic_credit_gpt, nome = "GPT")
+            CreditoIa(icone = R.drawable.ic_credit_cline, nome = "Cline")
         }
     }
 }
 
 @Composable
-private fun CreditoIa(
-    @DrawableRes icone: Int?,
-    nome: String,
-    modifier: Modifier = Modifier
-) {
+private fun CreditoIa(@DrawableRes icone: Int, nome: String) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        icone?.let {
-            Icon(
-                painter = painterResource(it),
-                contentDescription = nome,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp)
-            )
-        }
+        Icon(
+            painter = painterResource(icone),
+            contentDescription = nome,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp)
+        )
         Text(
             text = nome,
             style = MaterialTheme.typography.labelMedium,
@@ -473,56 +231,17 @@ private fun CreditoIa(
     }
 }
 
-/**
- * Card de informação com ícone.
- */
 @Composable
-private fun InfoCard(
-    icon: ImageVector,
-    title: String,
-    value: String,
-    subtitle: String? = null,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(32.dp)
-            )
-            Spacer(Modifier.width(16.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                subtitle?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
+private fun RotuloLinha(texto: String) {
+    Text(text = texto, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+}
+
+@Composable
+private fun ValorLinha(texto: String) {
+    Text(text = texto, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun DetalheLinha(texto: String) {
+    Text(text = texto, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
