@@ -70,6 +70,7 @@ class Leitor:
         self.pilha = [Quadro("{")]
         # profundidade do corpo de uma @Preview em andamento (None = fora de preview)
         self.preview_pendente, self.preview_nivel = False, None
+        self.preview_expr = None  # profundidade de um preview escrito como "fun P() = …"
 
     def ler(self):
         self.codigo(0, False)
@@ -100,6 +101,10 @@ class Leitor:
                 i = self.string(m.start(), t, antes)
                 antes.append("str")
                 continue
+            # Preview de corpo de expressão acaba na próxima declaração do mesmo nível; sem isto, os textos da
+            # função seguinte escapariam da contagem.
+            if self.preview_expr == len(self.pilha) and (t in ("fun", "val", "var", "class", "object") or t.startswith("@")):
+                self.preview_pendente, self.preview_expr = False, None
             if t.startswith("@"):
                 if i - len(t) > 0 and (s[i - len(t) - 1].isalnum()):
                     antes.append(t)  # rótulo (return@TelaPreview), não é anotação
@@ -116,7 +121,7 @@ class Leitor:
                 if t == "(":
                     nome = self.nome_chamada(antes, ultimo_fechado)
                 if t == "{" and self.preview_pendente and self.pilha[-1].abre == "{" and self.preview_nivel is None:
-                    self.preview_nivel, self.preview_pendente = len(self.pilha), False
+                    self.preview_nivel, self.preview_pendente, self.preview_expr = len(self.pilha), False, None
                 self.pilha.append(Quadro(t, nome))
             elif t in ")]}":
                 if em_template and t == "}" and len(self.pilha) == base:
@@ -128,6 +133,8 @@ class Leitor:
             elif t == ",":
                 self.pilha[-1].arg = None
             elif t == "=" and antes:
+                if self.preview_pendente and self.pilha[-1].abre == "{" and self.preview_nivel is None:
+                    self.preview_expr = len(self.pilha)
                 # "nome =", "val nome =" ou "val nome: Tipo ="
                 alvo = antes[-1]
                 for k in range(len(antes) - 1, max(-1, len(antes) - 8), -1):

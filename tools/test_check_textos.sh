@@ -66,6 +66,10 @@ conta() {
 }
 
 # ---------- O que conta ----------
+conta "preview de uma linha não esconde a função seguinte" 1 <<'K'
+@Preview @Composable private fun P() = Tela()
+fun Real() { Text("Texto real") }
+K
 conta "Text com palavra única" 1 <<'K'
 fun f() { Text("ok") }
 K
