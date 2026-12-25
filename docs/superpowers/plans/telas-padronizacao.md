@@ -48,7 +48,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Busca de Configurações | `SettingsSearchUi` | Concluída | PR 7a (2026-12-24): cartões neutros por grupo, campo no padrão, ícones conferidos; falta ver no aparelho |
 | Chamados: lista | `ChamadoListScreen` | Pendente | |
 | Chamados: detalhe | `ChamadoDetailScreen` | Pendente | |
-| Chamados: novo | `ChamadoCreateScreen` | Pendente | |
+| Chamados: novo | `ChamadoCreateScreen` | Concluída | PR G2-visual1 (2026-12-24); falta ver no aparelho |
 | Histórico de ciclos | `HistoricoCiclosScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
 | Editar ponto | `EditPontoScreen` | Concluída | 2026-12-20: campos padrão (Data, Hora, Observação; emprego não se altera na edição), comprovante em cartão neutro com OCR secundário e avisos em etiquetas; falta ver no aparelho |
 | Ausência: nova/editar | `AusenciaFormScreen` | Concluída | PR 5a, 2026-12-24: um cartão por assunto (tipo, período, declaração, ciclo de férias, motivo e comprovante); período em um campo só no calendário padrão (início e fim marcados juntos); campos padrão de data, hora, duração, quantidade e texto; seletor neutro no lugar dos chips; "antes" da C-92 nos campos; datas empilhadas (meia largura quebrava a data a 360dp); falta ver no aparelho |
@@ -89,7 +89,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Como o saldo foi calculado | `ExplicacaoSaldoScreen` | Pendente | |
 | Conciliação | `ConciliacaoScreen` | Concluída | 2026-12-20: lista com mês no padrão, dia em cartão neutro, detalhe em um cartão com seções, campos padrão (moeda, data, texto); só visual; falta ver no aparelho |
 | Calculadora de Salário | `CalculadoraSalarioScreen` | Pendente | |
-| Atualização de software | `AtualizacaoSoftwareScreen` | Pendente | |
+| Atualização de software | `AtualizacaoSoftwareScreen` | Concluída | PR G2-visual1 (2026-12-24); falta ver no aparelho |
 | Informações do App | `SobreScreen` | Pendente | |
 | Ajuda | `AjudaScreen` | Pendente | |
 | Guia de recursos | `GuiaRecursosScreen` | Pendente | |
