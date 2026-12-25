@@ -150,7 +150,7 @@ private fun ResumoVersao(versao: VersaoJornada, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = versao.descricao ?: "",
+            text = versao.descricao ?: versao.titulo,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

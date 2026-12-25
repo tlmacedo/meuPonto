@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -58,7 +60,9 @@ internal fun ComprovantesCorpo(
                 CircularProgressIndicator()
             }
 
-            uiState.items.isEmpty() -> VazioDeComprovantes(onAlterarPeriodoVazio)
+            uiState.items.isEmpty() -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                VazioDeComprovantes(onAlterarPeriodoVazio)
+            }
 
             else -> ComprovantesGrade(
                 items = uiState.items,
