@@ -241,7 +241,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarBackupsEDados(
     listOf(
         Triple(
             SettingsSearchTargets.BACKUP_NUVEM,
-            "Backup em Nuvem",
+            "Nuvem",
             listOf("google", "dropbox", "onedrive", "backup")
         ),
         Triple(
@@ -259,7 +259,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarBackupsEDados(
         ),
         Triple(
             SettingsSearchTargets.BACKUP_LOCAL,
-            "Backups internos",
+            "Neste aparelho",
             listOf("local", "pasta", "download", "backup")
         ),
         Triple(
@@ -269,7 +269,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarBackupsEDados(
         ),
         Triple(
             SettingsSearchTargets.BACKUP_MIGRACAO,
-            "Migração de Dados",
+            "Restaurar ou importar",
             listOf("importar", "ponto fácil", "ponto facil")
         ),
         Triple(

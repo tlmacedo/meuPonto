@@ -1,342 +1,111 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
+import androidx.compose.ui.text.style.TextAlign
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.formatarTamanho
-import br.com.tlmacedo.meuponto.util.pluralizar
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
-// ── ArquivoLocalSection ──────────────────────────────────────────────────────
+/** Quantidade de backups locais exibidos direto na seção; os demais ficam em "Ver todos". */
+private const val BACKUPS_LOCAIS_VISIVEIS = 2
 
+/**
+ * Seção "Neste aparelho": os últimos backups internos ou, sem nenhum, o convite para escolher a pasta pública
+ * (Download/MeuPonto). Sem essa concessão o Android não deixa listar arquivos que o app não criou.
+ */
 @Composable
-internal fun ArquivoLocalSection(
-    isProcessando: Boolean,
-    operacaoAtual: String?,
-    onExportarBanco: () -> Unit,
-    onImportarArquivo: () -> Unit,
-    modifier: Modifier = Modifier
+internal fun BackupsLocaisConteudo(
+    uiState: BackupUiState,
+    dialogos: BackupTelaDialogos,
+    onEscolherPasta: () -> Unit,
 ) {
-    ThemedOutlinedSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        accentColor = MaterialTheme.colorScheme.primary
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
-                ) {
-                    Box(
-                        modifier = Modifier.size(44.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = IconesApp.Informacao,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Pacote restaurável completo",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-
-                    Text(
-                        text = "Exporte um ZIP com banco, imagens, logos e preferências. Depois você poderá validar e restaurar esse pacote pela própria tela.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Text(
-                        text = "Nome esperado: meuponto_back_yyyymmdd_hhmmss.zip",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+    val backups = uiState.backupsLocais
+    if (backups.isEmpty()) {
+        ConvitePastaDeBackups(uiState.pastaPublicaConfigurada, onEscolherPasta)
+        return
+    }
+    Column {
+        backups.take(BACKUPS_LOCAIS_VISIVEIS).forEachIndexed { indice, backup ->
+            // A chave prende o menu ⋮ ao arquivo: se a lista atualizar, ele não passa a agir sobre outro.
+            key(backup) {
+                if (indice > 0) DivisorBackup()
+                val data = formatarInstanteBackup(backup.dataCriacao)
+                val tamanho = backup.tamanho.formatarTamanho()
+                LinhaBackupComMenu(
+                    titulo = data,
+                    detalhes = listOf(if (indice == 0) "$tamanho · mais recente" else tamanho),
+                    nomeDoMenu = "backup de $data",
+                ) { fechar ->
+                    ItensMenuBackupLocal(
+                        backup = backup,
+                        fechar = fechar,
+                        onVerificar = { dialogos.backupLocalParaDetalhes = it },
+                        onRestaurar = { dialogos.backupLocalParaRestaurar = it },
+                        onExcluir = { dialogos.backupLocalParaExcluir = it },
                     )
                 }
             }
-
-            Button(
-                onClick = onExportarBanco,
-                // Só desabilita enquanto a EXPORTAÇÃO em si está rodando — isProcessando
-                // sozinho é uma flag compartilhada por toda a tela (qualquer nuvem, backup
-                // local, restauração...), então usá-la aqui travava este botão mesmo com a
-                // pasta pública já configurada e nada relacionado à exportação em andamento.
-                enabled = !(isProcessando && operacaoAtual == "exportar"),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(28.dp)
-            ) {
-                if (isProcessando && operacaoAtual == "exportar") {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(Modifier.width(8.dp))
-                } else {
-                    Icon(IconesApp.Documento, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(
-                    text = "Exportar Pacote Completo",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            OutlinedButton(
-                onClick = onImportarArquivo,
-                enabled = !(isProcessando && operacaoAtual == "importar"),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(28.dp)
-            ) {
-                if (isProcessando && operacaoAtual == "importar") {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(Modifier.width(8.dp))
-                } else {
-                    Icon(IconesApp.ImportarArquivo, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                }
-                Text(
-                    text = "Importar de um Arquivo",
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Text(
-                text = "Use esta opção para escolher diretamente um arquivo .zip de backup em qualquer pasta do aparelho, sem precisar conceder acesso a uma pasta inteira.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        }
+        DivisorBackup()
+        BlocoBackup {
+            BotaoContornadoBackup(
+                texto = "Ver todos (${backups.size})",
+                onClick = { dialogos.showBackupsLocaisModal = true },
             )
+            BotaoTexto(
+                texto = "Ajuda sobre validação do backup",
+                onClick = { dialogos.showAjudaBackupsTooltip = true },
+                icone = IconesApp.Informacao,
+            )
+            if (!uiState.pastaPublicaConfigurada) {
+                TextButton(
+                    onClick = onEscolherPasta,
+                    colors = ButtonDefaults.textButtonColors(contentColor = acentoSecundario()),
+                ) {
+                    Text("Usar a pasta Download/MeuPonto", textAlign = TextAlign.Center)
+                }
+            }
         }
     }
 }
 
 @Composable
-internal fun BackupsLocaisResumoSection(
-    backups: List<LocalBackupFile>,
-    onAbrirLista: () -> Unit,
-    onAbrirAjuda: () -> Unit,
-    onInfoUltimo: (LocalBackupFile) -> Unit,
-    onRestaurarUltimo: (LocalBackupFile) -> Unit,
-    onExcluirUltimo: (LocalBackupFile) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val ultimoBackup = backups.firstOrNull() ?: return
-    val tamanhoTotal = backups.sumOf { it.tamanho }
-    val dataFormatada = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss").format(
-        Instant.ofEpochMilli(ultimoBackup.dataCriacao)
-            .atZone(ZoneId.systemDefault())
-            .toLocalDateTime()
-    )
-
-    ThemedOutlinedSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        accentColor = MaterialTheme.colorScheme.primary
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.11f)
-                ) {
-                    Box(
-                        modifier = Modifier.size(52.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = IconesApp.Historico,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        text = "Backups Internos",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "${pluralizar(backups.size, "backup", "backups")} • ${tamanhoTotal.formatarTamanho()} no total",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "Último backup em $dataFormatada • ${ultimoBackup.tamanho.formatarTamanho()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = onAbrirLista) {
-                        Text("Ver todos")
-                    }
-                    IconButton(
-                        onClick = onAbrirAjuda,
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Icon(
-                            IconesApp.Informacao,
-                            contentDescription = "Ajuda sobre validação do backup",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-
-            HorizontalDivider(
-                thickness = 0.8.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
-            )
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.20f),
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.24f)
-                )
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(11.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = IconesApp.Dados,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(21.dp)
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = "Pacote mais recente",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = dataFormatada,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = ultimoBackup.tamanho.formatarTamanho(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    BackupLocalActionsRow(
-                        backup = ultimoBackup,
-                        onInfo = onInfoUltimo,
-                        onRestaurar = onRestaurarUltimo,
-                        onExcluir = onExcluirUltimo
-                    )
-                }
-            }
-        }
+private fun ConvitePastaDeBackups(pastaConfigurada: Boolean, onEscolherPasta: () -> Unit) {
+    BlocoBackup {
+        Text(
+            text = if (pastaConfigurada) {
+                "Nenhum backup encontrado na pasta configurada."
+            } else {
+                "Seus backups podem estar na pasta Download/MeuPonto deste aparelho. " +
+                    "No seletor que vai abrir, NÃO selecione a pasta Download " +
+                    "diretamente — o Android bloqueia esse acesso desde a versão 11 " +
+                    "(mensagem \"Para proteger sua privacidade, escolha outra " +
+                    "pasta\"). Se a pasta MeuPonto já existe dentro de Download, " +
+                    "apenas toque para ABRIR/ENTRAR nela e então toque em \"Usar " +
+                    "esta pasta\" (não selecione pelo checkbox/seleção múltipla de " +
+                    "fora — é preciso estar com ela aberta, como se fosse navegar " +
+                    "para dentro). Se ainda não existir, toque em \"Criar nova " +
+                    "pasta\", nomeie como \"MeuPonto\", entre nela e então toque em " +
+                    "\"Usar esta pasta\"."
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        BotaoContornadoBackup(
+            texto = if (pastaConfigurada) "Alterar pasta de backups"
+            else "Escolher pasta de backups (Download/MeuPonto)",
+            onClick = onEscolherPasta,
+            icone = IconesApp.ImportarArquivo,
+        )
     }
 }

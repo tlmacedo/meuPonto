@@ -99,11 +99,11 @@ class SettingsSearchIndexContentTest {
             Configurações Gerais|Intervalo Mínimo|Abrir diretamente este ajuste de jornada
             Configurações Gerais|Tolerância Geral|Abrir diretamente este ajuste de jornada
             Backups e Dados|Gerenciar Dados|Exporte, importe e organize seus dados
-            Backups e Dados|Backup em Nuvem|Abrir diretamente esta seção de dados
+            Backups e Dados|Nuvem|Abrir diretamente esta seção de dados
             Backups e Dados|Agendamento do Backup Automático|Abrir diretamente esta seção de dados
-            Backups e Dados|Backups internos|Abrir diretamente esta seção de dados
+            Backups e Dados|Neste aparelho|Abrir diretamente esta seção de dados
             Backups e Dados|Exportar Pacote Completo|Abrir diretamente esta seção de dados
-            Backups e Dados|Migração de Dados|Abrir diretamente esta seção de dados
+            Backups e Dados|Restaurar ou importar|Abrir diretamente esta seção de dados
             Backups e Dados|Manutenção|Abrir diretamente esta seção de dados
             Backups e Dados|Lixeira|Itens excluídos recentemente
             Backups e Dados|Comprovantes|Fotos, anexos e comprovantes salvos
@@ -165,11 +165,11 @@ class SettingsSearchIndexContentTest {
             Configurações Gerais|Intervalo Mínimo|Abrir diretamente este ajuste de jornada
             Configurações Gerais|Tolerância Geral|Abrir diretamente este ajuste de jornada
             Backups e Dados|Gerenciar Dados|Exporte, importe e organize seus dados
-            Backups e Dados|Backup em Nuvem|Abrir diretamente esta seção de dados
+            Backups e Dados|Nuvem|Abrir diretamente esta seção de dados
             Backups e Dados|Agendamento do Backup Automático|Abrir diretamente esta seção de dados
-            Backups e Dados|Backups internos|Abrir diretamente esta seção de dados
+            Backups e Dados|Neste aparelho|Abrir diretamente esta seção de dados
             Backups e Dados|Exportar Pacote Completo|Abrir diretamente esta seção de dados
-            Backups e Dados|Migração de Dados|Abrir diretamente esta seção de dados
+            Backups e Dados|Restaurar ou importar|Abrir diretamente esta seção de dados
             Backups e Dados|Manutenção|Abrir diretamente esta seção de dados
             Backups e Dados|Lixeira|Itens excluídos recentemente
             Backups e Dados|Comprovantes|Fotos, anexos e comprovantes salvos
@@ -219,11 +219,11 @@ class SettingsSearchIndexContentTest {
             Configurações Gerais|Intervalo Mínimo|Abrir diretamente este ajuste de jornada
             Configurações Gerais|Tolerância Geral|Abrir diretamente este ajuste de jornada
             Backups e Dados|Gerenciar Dados|Exporte, importe e organize seus dados
-            Backups e Dados|Backup em Nuvem|Abrir diretamente esta seção de dados
+            Backups e Dados|Nuvem|Abrir diretamente esta seção de dados
             Backups e Dados|Agendamento do Backup Automático|Abrir diretamente esta seção de dados
-            Backups e Dados|Backups internos|Abrir diretamente esta seção de dados
+            Backups e Dados|Neste aparelho|Abrir diretamente esta seção de dados
             Backups e Dados|Exportar Pacote Completo|Abrir diretamente esta seção de dados
-            Backups e Dados|Migração de Dados|Abrir diretamente esta seção de dados
+            Backups e Dados|Restaurar ou importar|Abrir diretamente esta seção de dados
             Backups e Dados|Manutenção|Abrir diretamente esta seção de dados
             Backups e Dados|Lixeira|Itens excluídos recentemente
             Backups e Dados|Comprovantes|Fotos, anexos e comprovantes salvos

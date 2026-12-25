@@ -60,9 +60,9 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Editar emprego | `EditarEmpregoScreen` | Concluída | #205, 2026-12-19; barra de salvar C-92 em 2026-12-19 |
 | Opções de registro | `OpcoesRegistroScreen` | Concluída | #210, 2026-12-20: cartões por grupo, switches padrão, barra de salvar |
 | Local de trabalho | `LocalizacaoTrabalhoScreen` | Concluída | #210, 2026-12-20: barra de salvar; o mapa demorou a carregar no teste (rede/chave, fora do PR) |
-| Cargos | `CargosScreen` | Em andamento | #212 aberto (2026-12-20): cartões neutros e menu ⋮; falta teste no aparelho |
+| Cargos | `CargosScreen` | Concluída | #212 mesclado (2026-12-20): cartões neutros e menu ⋮; falta teste no aparelho |
 | Cargo: novo/editar | `EditarCargoScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
-| Versões de jornada | `VersoesJornadaScreen` | Em andamento | #212 aberto (2026-12-20); falta teste no aparelho |
+| Versões de jornada | `VersoesJornadaScreen` | Concluída | #212 mesclado (2026-12-20); falta teste no aparelho |
 | Editar versão | `EditarVersaoScreen` | Concluída | #205, 2026-12-19: durações em CampoDuracao, subitens recuados, Horas extras e noturno no padrão; barra de salvar C-92 em 2026-12-19 |
 | Horários da versão | `HorariosScreen` | Concluída | #205, 2026-12-19 |
 | Comparar versões | `CompararVersoesScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
@@ -78,7 +78,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Notificações do dia | `NotificacoesDiaScreen` | Concluída | PR 6a (2026-12-24): cartão neutro, status só por ícone; falta ver no aparelho |
 | Privacidade | `PrivacidadeScreen` | Concluída | PR 6a (2026-12-24): 3 seções recolhíveis, LinhaSwitch, CampoTexto no diálogo; falta ver no aparelho |
 | Configuração de jornada | `JornadaScreen` | Concluída | PR 6a (2026-12-24): CampoDuracao no lugar dos sliders; falta ver no aparelho |
-| Backup e dados | `BackupScreen` | Pendente | arquivo de ~3.250 linhas |
+| Backup e dados | `BackupScreen` | Concluída | PR a abrir (2026-12-25): cartão do último backup, 6 seções recolhíveis, seletor neutro e menu ⋮; falta ver no aparelho |
 | Importar Ponto Fácil | `ImportarPontoFacilScreen` | Concluída | PR 7c (2026-12-24); falta ver no aparelho com arquivo .xlsx real (backup antes, restaurar depois) |
 | Lixeira | `LixeiraScreen` | Concluída | PR 7a (2026-12-24): dividida em 4 arquivos, cartão neutro; falta ver no aparelho |
 | Auditoria | `AuditoriaScreen` | Concluída | PR 7a (2026-12-24): dividida em 5 arquivos, sem cor por tipo; falta ver no aparelho |
@@ -103,7 +103,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | --- | --- | --- | --- |
 | Registrar ponto | modal | Concluída | 2026-12-20: cartão Comprovante, NSR e Observação em campos padrão, cartões neutros; falta ver no aparelho |
 | Adicionar Comprovante (câmera/galeria) | folha | Concluída | 2026-12-20: folha com só Escanear documento e Galeria; falta ver no aparelho |
-| Avisos de registro | `AvisoRegistroDialog` | Revisar | |
+| Avisos de registro | `AvisoRegistroDialog` | Concluída | Conferido em 2026-12-25 contra o padrão atual (28dp, ícone do catálogo, um só botão cheio, fonte 2.0×): sem mudança de código; falta ver no aparelho |
 | Trocar emprego ativo | folha | Concluída | 2026-12-20: lista em cartão neutro, "Ativo" em pílula, Gerenciar empregos secundário; falta ver no aparelho |
 | Lote de pendências | folha | Concluída | 2026-12-20: período em campo padrão, modos em seletor, Resolver dias único verde; falta ver no aparelho |
 | Widget da tela inicial | widget (8 tipos) | Concluída (falta ver no aparelho) | 2026-12-20: paleta Escuro 1 por padrão (claro/AMOLED na mesma lógica); cor personalizável e degradê salvo preservados; APK debug instalado, aparelho travado: conferir contraste dos 8 widgets nos 3 temas |

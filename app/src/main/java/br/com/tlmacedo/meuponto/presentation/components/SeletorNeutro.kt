@@ -56,14 +56,18 @@ fun <T> SeletorNeutro(
     onSelecionar: (T) -> Unit,
     modifier: Modifier = Modifier,
     valorAnterior: String? = null,
+    // Quando informado, o check deixa de indicar o selecionado e passa a indicar as opções marcadas
+    // (ex.: provedores conectados); o selecionado continua destacado pelo fundo.
+    marcada: ((T) -> Boolean)? = null,
+    descricaoDaMarca: String? = null,
 ) {
     // Padrão de salvar (C-92): com alteração não salva, mostra "• antes <valor>" abaixo do seletor.
     if (valorAnterior == null) {
-        SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier)
+        SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier, marcada, descricaoDaMarca)
         return
     }
     Column(modifier = modifier.fillMaxWidth().semantics { stateDescription = "alterado, antes $valorAnterior" }) {
-        SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, Modifier)
+        SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, Modifier, marcada, descricaoDaMarca)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
             PontoDeNaoSalvo()
             Text(
@@ -83,10 +87,12 @@ private fun <T> SeletorNeutroSemMarca(
     rotuloDaOpcao: (T) -> String,
     onSelecionar: (T) -> Unit,
     modifier: Modifier,
+    marcada: ((T) -> Boolean)?,
+    descricaoDaMarca: String?,
 ) {
     // Com fonte grande os rótulos lado a lado quebram no meio da palavra ("catego|ria"): empilha as opções.
     if (LocalDensity.current.fontScale > LIMITE_FONTE_LADO_A_LADO) {
-        SeletorNeutroEmpilhado(opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier)
+        SeletorNeutroEmpilhado(opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier, marcada, descricaoDaMarca)
         return
     }
     SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
@@ -99,11 +105,11 @@ private fun <T> SeletorNeutroSemMarca(
                 colors = coresSeletorNeutro(),
                 icon = {
                     SegmentedButtonDefaults.Icon(
-                        active = ativa,
+                        active = marcada?.invoke(opcao) ?: ativa,
                         activeContent = {
                             Icon(
                                 imageVector = IconesApp.Salvar,
-                                contentDescription = null,
+                                contentDescription = descricaoDaMarca,
                                 modifier = Modifier.size(SegmentedButtonDefaults.IconSize),
                             )
                         },
@@ -128,6 +134,8 @@ private fun <T> SeletorNeutroEmpilhado(
     rotuloDaOpcao: (T) -> String,
     onSelecionar: (T) -> Unit,
     modifier: Modifier,
+    marcada: ((T) -> Boolean)?,
+    descricaoDaMarca: String?,
 ) {
     val cores = MaterialTheme.colorScheme
     Column(
@@ -150,8 +158,8 @@ private fun <T> SeletorNeutroEmpilhado(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    if (ativa) {
-                        Icon(IconesApp.Salvar, contentDescription = null, modifier = Modifier.size(18.dp))
+                    if (marcada?.invoke(opcao) ?: ativa) {
+                        Icon(IconesApp.Salvar, contentDescription = descricaoDaMarca, modifier = Modifier.size(18.dp))
                     }
                     Text(text = rotuloDaOpcao(opcao))
                 }
