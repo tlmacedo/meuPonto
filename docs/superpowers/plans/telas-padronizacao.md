@@ -95,7 +95,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Guia de recursos | `GuiaRecursosScreen` | Concluída | PR G4b (2026-12-24); falta ver no aparelho |
 | Histórico de alterações | `HistoricoAlteracoesScreen` | Concluída | PR G4b (2026-12-24); falta ver no aparelho |
 | Boas-vindas (onboarding) | `OnboardingScreen` | Pendente | |
-| Placeholders (AJUSTES_BANCO_HORAS, HORARIOS_TRABALHO, MARCADORES) | `PlaceholderScreen` | Pendente | decidir: remover ou implementar |
+| Placeholders (AJUSTES_BANCO_HORAS, HORARIOS_TRABALHO, MARCADORES) | `PlaceholderScreen` | Concluída | Removida (2026-12-25): nenhuma tela navegava para as três rotas |
 
 ### Modais e diálogos (mesmo roteiro)
 
