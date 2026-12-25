@@ -14,7 +14,6 @@ screen/home/HomeScreen.kt:831
 screen/home/HomeUiState.kt:933
 screen/onboarding/OnboardingScreen.kt:2947
 screen/onboarding/OnboardingViewModel.kt:929
-screen/settings/backup/BackupScreen.kt:3235
 screen/settings/backup/BackupViewModel.kt:1278
 screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:547
 screen/settings/empregos/cargos/CargosScreen.kt:657
