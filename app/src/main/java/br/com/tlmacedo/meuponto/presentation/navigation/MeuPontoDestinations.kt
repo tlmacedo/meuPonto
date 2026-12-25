@@ -71,7 +71,6 @@ object MeuPontoDestinations {
     const val CONFIGURACAO_JORNADA = "configuracao_jornada"
     const val CONFIGURACAO_JORNADA_ROUTE =
         "$CONFIGURACAO_JORNADA?searchTarget={$ARG_SEARCH_TARGET}"
-    const val HORARIOS_TRABALHO = "horarios_trabalho"
 
     // Jornada (por emprego)
     const val VERSOES_JORNADA_EMPREGO = "emprego/{$ARG_EMPREGO_ID}/versoes"
@@ -110,10 +109,8 @@ object MeuPontoDestinations {
     const val EDITAR_AUSENCIA = "editar_ausencia/{$ARG_AUSENCIA_ID}"
 
     // Banco de horas (legacy)
-    const val AJUSTES_BANCO_HORAS = "ajustes_banco_horas"
 
     // Personalização e Configurações
-    const val MARCADORES = "marcadores"
     const val APARENCIA = "aparencia"
     const val APARENCIA_ROUTE = "$APARENCIA?searchTarget={$ARG_SEARCH_TARGET}"
     const val NOTIFICACOES = "notificacoes"

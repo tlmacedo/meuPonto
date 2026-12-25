@@ -731,12 +731,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
             onNavigateBack = { navController.popBackStack() })
     }
 
-    composable(MeuPontoDestinations.AJUSTES_BANCO_HORAS) {
-        PlaceholderScreen(
-            title = "Ajustes de Saldo",
-            onNavigateBack = { navController.popBackStack() })
-    }
-
     // ===== AUSÊNCIAS POR EMPREGO =====
 
     composable(
@@ -887,18 +881,6 @@ fun NavGraphBuilder.meuPontoNavGraph(
     ) { backStackEntry ->
         JornadaScreen(
             initialSearchTarget = backStackEntry.arguments?.getString(MeuPontoDestinations.ARG_SEARCH_TARGET),
-            onNavigateBack = { navController.popBackStack() })
-    }
-
-    composable(MeuPontoDestinations.HORARIOS_TRABALHO) {
-        PlaceholderScreen(
-            title = "Horários por Dia",
-            onNavigateBack = { navController.popBackStack() })
-    }
-
-    composable(MeuPontoDestinations.MARCADORES) {
-        PlaceholderScreen(
-            title = "Marcadores",
             onNavigateBack = { navController.popBackStack() })
     }
 
