@@ -31,6 +31,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomS
 import br.com.tlmacedo.meuponto.presentation.screen.conciliacao.EtiquetaAviso
 import br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.LogoEmprego
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * BottomSheet para troca rápida de emprego ativo, sem entrar na tela de gerenciamento completo.
@@ -88,12 +90,12 @@ internal fun TrocarEmpregoConteudo(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Trocar emprego ativo",
+                text = stringResource(R.string.config_trocar_emprego_ativo_2),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Toque em um emprego para ativá-lo",
+                text = stringResource(R.string.config_toque_em_um_emprego_para_ativa),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -121,7 +123,7 @@ internal fun TrocarEmpregoConteudo(
         }
 
         BotaoSecundario(
-            texto = "Gerenciar empregos",
+            texto = stringResource(R.string.config_gerenciar_empregos),
             icone = IconesApp.Ajustes,
             onClick = {
                 onDismiss()
@@ -149,7 +151,7 @@ private fun EstadoVazioEmpregos() {
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Nenhum emprego disponível",
+            text = stringResource(R.string.config_nenhum_emprego_disponivel),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -189,6 +191,6 @@ private fun EmpregoSelectionItem(
                 )
             }
         }
-        if (isAtivo) EtiquetaAviso("Ativo")
+        if (isAtivo) EtiquetaAviso(stringResource(R.string.config_ativo))
     }
 }

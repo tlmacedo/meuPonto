@@ -121,6 +121,7 @@ class SettingsMainCapturaTest {
     fun listaMantemOs24ItensEAsChavesSalvas() {
         val nada = {}
         val secoes = configSecoes(
+            RuntimeEnvironment.getApplication().resources,
             possuiMaisDeUmEmprego = true,
             nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada,
             nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada,
@@ -138,6 +139,7 @@ class SettingsMainCapturaTest {
     fun comUmEmprego_semTrocarEmpregoAtivo() {
         val nada = {}
         val secoes = configSecoes(
+            RuntimeEnvironment.getApplication().resources,
             possuiMaisDeUmEmprego = false,
             nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada,
             nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada, nada,

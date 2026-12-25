@@ -2,11 +2,18 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 
 /** Trava o conteúdo e a ordem do índice de busca das Configurações (grupo | título | subtítulo). */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 class SettingsSearchIndexContentTest {
 
     private fun indice(empregoAtualId: Long?, possuiMaisDeUmEmprego: Boolean) = buildSettingsSearchResults(
+        res = RuntimeEnvironment.getApplication().resources,
         empregoAtualId = empregoAtualId,
         possuiMaisDeUmEmprego = possuiMaisDeUmEmprego,
         onNavigateToGerenciarEmpregos = {},

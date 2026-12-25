@@ -2,7 +2,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +27,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.HorizontalDivider
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 @Composable
 private fun SettingsSearchStartState(modifier: Modifier = Modifier) {
@@ -45,14 +48,14 @@ private fun SettingsSearchStartState(modifier: Modifier = Modifier) {
             modifier = Modifier.size(36.dp),
         )
         Text(
-            text = "Digite para buscar uma configuração",
+            text = stringResource(R.string.config_digite_para_buscar_uma_configuracao),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
         Text(
-            text = "Você pode procurar por uma tela, seção ou opção específica.",
+            text = stringResource(R.string.config_voce_pode_procurar_por_uma_tela),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -66,11 +69,11 @@ internal fun SettingsSearchSuggestionsSection(
     modifier: Modifier = Modifier
 ) {
     val sugestoes = listOf(
-        "Gerenciar Dados",
-        "Configuração de Jornada",
-        "Notificações",
-        "Espelho de Ponto",
-        "Chamados e Suporte"
+        stringResource(R.string.config_gerenciar_dados),
+        stringResource(R.string.config_configuracao_de_jornada),
+        stringResource(R.string.config_notificacoes),
+        stringResource(R.string.config_espelho_de_ponto),
+        stringResource(R.string.config_chamados_e_suporte)
     ).mapNotNull { title ->
         results.firstOrNull { it.title == title }
     }
@@ -82,8 +85,8 @@ internal fun SettingsSearchSuggestionsSection(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SettingsSearchHeader(
-            title = "Sugestões rápidas",
-            subtitle = "Toque em uma configuração comum ou digite o que procura."
+            title = stringResource(R.string.config_sugestoes_rapidas),
+            subtitle = stringResource(R.string.config_toque_em_uma_configuracao_comum_ou)
         )
 
         // Um só cartão neutro com as sugestões separadas por linha fina.
@@ -113,11 +116,19 @@ internal fun SettingsSearchResultsSection(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SettingsSearchHeader(
-            title = if (rankedResults.isEmpty()) "Nenhum resultado" else "Resultados",
+            title = if (rankedResults.isEmpty()) stringResource(R.string.config_nenhum_resultado) else stringResource(R.string.config_resultados),
             subtitle = if (rankedResults.isEmpty()) {
-                "Não encontrei configurações para “${query.trim()}”."
+                stringResource(R.string.config_nao_encontrei_configuracoes_para, query.trim())
             } else {
-                "${pluralizar(rankedResults.size, "resultado", "resultados")} para “${query.trim()}”."
+                stringResource(
+                    R.string.config_resultados_para,
+                    pluralStringResource(
+                        R.plurals.config_resultado,
+                        formaPlural(rankedResults.size),
+                        rankedResults.size,
+                    ),
+                    query.trim(),
+                )
             }
         )
 
@@ -274,19 +285,19 @@ private fun SettingsSearchEmptyState(
                 }
             }
             Text(
-                text = "Nada encontrado",
+                text = stringResource(R.string.config_nada_encontrado),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Tente buscar por uma palavra mais simples, como backup, jornada, relatório ou notificação.",
+                text = stringResource(R.string.config_tente_buscar_por_uma_palavra_mais),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            BotaoSecundario(texto = "Limpar busca", onClick = onClear)
+            BotaoSecundario(texto = stringResource(R.string.config_limpar_busca), onClick = onClear)
         }
     }
 }

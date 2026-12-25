@@ -67,6 +67,9 @@ class NotificacoesViewModelTest {
         every { context.getSystemService(NotificationManager::class.java) } returns notificationManager
         every { notificationManager.isNotificationPolicyAccessGranted } returns true
 
+        // Os textos das mensagens vêm de recursos (C-88).
+        every { context.getString(any()) } returns ""
+
         coEvery { versaoJornadaRepository.buscarVigente(1L) } returns VersaoJornada(
             empregoId = 1L,
             dataInicio = LocalDate.of(2026, 1, 1),

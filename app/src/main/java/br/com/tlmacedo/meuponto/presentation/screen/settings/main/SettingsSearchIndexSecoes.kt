@@ -4,8 +4,12 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchDestination
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.lista
 
 internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
+    res: Resources,
     onNavigateToAparencia: () -> Unit,
     onNavigateToNotificacoes: () -> Unit,
     onNavigateToPrivacidade: () -> Unit,
@@ -14,53 +18,53 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
 ) {
     add(
         SettingsSearchResult(
-            title = "Aparência",
-            subtitle = "Tema, cores e densidade visual",
-            group = "Configurações Gerais",
+            title = res.getString(R.string.config_aparencia),
+            subtitle = res.getString(R.string.config_tema_cores_e_densidade_visual),
+            group = res.getString(R.string.config_configuracoes_gerais),
             icon = IconesApp.Aparencia,
-            keywords = listOf("tema", "cor", "modo escuro", "visual"),
+            keywords = res.lista(R.array.config_busca_tema_cores_e_densidade_visual),
             onClick = onNavigateToAparencia
         )
     )
     listOf(
         Triple(
             SettingsSearchTargets.APARENCIA_PERSONALIZACAO,
-            "Personalização",
-            listOf("apelido", "perfil")
+            res.getString(R.string.config_personalizacao),
+            res.lista(R.array.config_busca_personalizacao)
         ),
         Triple(
             SettingsSearchTargets.APARENCIA_SPLASH,
-            "Telas splash",
-            listOf("abertura", "animação", "animacao")
+            res.getString(R.string.config_telas_splash),
+            res.lista(R.array.config_busca_telas_splash)
         ),
         Triple(
             SettingsSearchTargets.APARENCIA_TEMA,
-            "Tema do aplicativo",
-            listOf("tema", "claro", "escuro", "amoled")
+            res.getString(R.string.config_tema_do_aplicativo),
+            res.lista(R.array.config_busca_tema_do_aplicativo)
         ),
         Triple(
             SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO,
-            "Visualização de turnos",
-            listOf("turno", "entrada", "saída", "saida", "visualizacao", "exibicao")
+            res.getString(R.string.config_visualizacao_de_turnos),
+            res.lista(R.array.config_busca_visualizacao_de_turnos)
         ),
         Triple(
             SettingsSearchTargets.APARENCIA_MATERIAL_YOU,
-            "Material You",
-            listOf("cores dinâmicas", "cores dinamicas")
+            res.getString(R.string.config_material_you),
+            res.lista(R.array.config_busca_material_you)
         ),
         Triple(
             SettingsSearchTargets.APARENCIA_ACESSIBILIDADE,
-            "Acessibilidade",
-            listOf("contraste", "fonte", "tamanho")
+            res.getString(R.string.config_acessibilidade),
+            res.lista(R.array.config_busca_acessibilidade)
         ),
     ).forEach { (target, title, keywords) ->
         add(
             SettingsSearchResult(
                 id = target,
                 title = title,
-                subtitle = "Abrir diretamente esta seção de aparência",
-                group = "Configurações Gerais",
-                screen = "Aparência",
+                subtitle = res.getString(R.string.config_abrir_diretamente_esta_secao_de_aparencia),
+                group = res.getString(R.string.config_configuracoes_gerais),
+                screen = res.getString(R.string.config_aparencia),
                 section = title,
                 icon = IconesApp.Aparencia,
                 keywords = keywords,
@@ -70,48 +74,48 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
     }
     add(
         SettingsSearchResult(
-            title = "Notificações",
-            subtitle = "Lembretes e alertas de ponto",
-            group = "Configurações Gerais",
+            title = res.getString(R.string.config_notificacoes),
+            subtitle = res.getString(R.string.config_lembretes_e_alertas_de_ponto),
+            group = res.getString(R.string.config_configuracoes_gerais),
             icon = IconesApp.Notificacoes,
-            keywords = listOf("alerta", "lembrete", "aviso", "notificação", "notificacao"),
+            keywords = res.lista(R.array.config_busca_lembretes_e_alertas_de_ponto),
             onClick = onNavigateToNotificacoes
         )
     )
     listOf(
         Triple(
             SettingsSearchTargets.NOTIFICACOES_GERAL,
-            "Ativação geral",
-            listOf("habilitar", "desativar")
+            res.getString(R.string.config_ativacao_geral),
+            res.lista(R.array.config_busca_ativacao_geral)
         ),
         Triple(
             SettingsSearchTargets.NOTIFICACOES_PERMISSOES,
-            "Permissões e comportamento",
-            listOf("vibração", "vibracao", "alarme", "agendada")
+            res.getString(R.string.config_permissoes_e_comportamento),
+            res.lista(R.array.config_busca_permissoes_e_comportamento)
         ),
         Triple(
             SettingsSearchTargets.NOTIFICACOES_PONTO,
-            "Lembretes de ponto",
-            listOf("entrada", "saída", "saida", "intervalo")
+            res.getString(R.string.config_lembretes_de_ponto),
+            res.lista(R.array.config_busca_lembretes_de_ponto)
         ),
         Triple(
             SettingsSearchTargets.NOTIFICACOES_BANCO,
-            "Alertas de jornada e banco",
-            listOf("saldo", "banco", "jornada")
+            res.getString(R.string.config_alertas_de_jornada_e_banco),
+            res.lista(R.array.config_busca_alertas_de_jornada_e_banco)
         ),
         Triple(
             SettingsSearchTargets.NOTIFICACOES_MENSAGENS,
-            "Estilo das mensagens",
-            listOf("tom", "sério", "serio", "engraçada", "engracada", "humor", "mensagem", "texto")
+            res.getString(R.string.config_estilo_das_mensagens),
+            res.lista(R.array.config_busca_estilo_das_mensagens)
         ),
     ).forEach { (target, title, keywords) ->
         add(
             SettingsSearchResult(
                 id = target,
                 title = title,
-                subtitle = "Abrir diretamente esta seção de notificações",
-                group = "Configurações Gerais",
-                screen = "Notificações",
+                subtitle = res.getString(R.string.config_abrir_diretamente_esta_secao_de_notificacoes),
+                group = res.getString(R.string.config_configuracoes_gerais),
+                screen = res.getString(R.string.config_notificacoes),
                 section = title,
                 icon = IconesApp.Notificacoes,
                 keywords = keywords,
@@ -126,38 +130,38 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
     }
     add(
         SettingsSearchResult(
-            title = "Privacidade",
-            subtitle = "Proteção do app e biometria",
-            group = "Configurações Gerais",
+            title = res.getString(R.string.config_privacidade),
+            subtitle = res.getString(R.string.config_protecao_do_app_e_biometria),
+            group = res.getString(R.string.config_configuracoes_gerais),
             icon = IconesApp.Privacidade,
-            keywords = listOf("biometria", "senha", "segurança", "seguranca", "bloqueio"),
+            keywords = res.lista(R.array.config_busca_protecao_do_app_e_biometria),
             onClick = onNavigateToPrivacidade
         )
     )
     listOf(
         Triple(
             SettingsSearchTargets.PRIVACIDADE_PROTECAO,
-            "Proteção do aplicativo",
-            listOf("biometria", "senha", "bloqueio")
+            res.getString(R.string.config_protecao_do_aplicativo),
+            res.lista(R.array.config_busca_protecao_do_aplicativo)
         ),
         Triple(
             SettingsSearchTargets.PRIVACIDADE_CONTEUDO,
-            "Conteúdo sensível",
-            listOf("prévia", "preview", "ocultar")
+            res.getString(R.string.config_conteudo_sensivel),
+            res.lista(R.array.config_busca_conteudo_sensivel)
         ),
         Triple(
             SettingsSearchTargets.PRIVACIDADE_DADOS,
-            "Meus Dados",
-            listOf("lgpd", "exportar", "excluir dados")
+            res.getString(R.string.config_meus_dados),
+            res.lista(R.array.config_busca_meus_dados)
         ),
     ).forEach { (target, title, keywords) ->
         add(
             SettingsSearchResult(
                 id = target,
                 title = title,
-                subtitle = "Abrir diretamente esta seção de privacidade",
-                group = "Configurações Gerais",
-                screen = "Privacidade",
+                subtitle = res.getString(R.string.config_abrir_diretamente_esta_secao_de_privacidade),
+                group = res.getString(R.string.config_configuracoes_gerais),
+                screen = res.getString(R.string.config_privacidade),
                 section = title,
                 icon = IconesApp.Privacidade,
                 keywords = keywords,
@@ -172,46 +176,38 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
     }
     add(
         SettingsSearchResult(
-            title = "Configuração de Jornada",
-            subtitle = "Padrões de carga horária e tolerâncias",
-            group = "Configurações Gerais",
+            title = res.getString(R.string.config_configuracao_de_jornada),
+            subtitle = res.getString(R.string.config_padroes_de_carga_horaria_e_tolerancias),
+            group = res.getString(R.string.config_configuracoes_gerais),
             icon = IconesApp.Jornada,
-            keywords = listOf(
-                "jornada",
-                "horário",
-                "horario",
-                "tolerância",
-                "tolerancia",
-                "almoço",
-                "almoco"
-            ),
+            keywords = res.lista(R.array.config_busca_padroes_de_carga_horaria_e),
             onClick = onNavigateToJornada
         )
     )
     listOf(
         Triple(
             SettingsSearchTargets.JORNADA_CARGA,
-            "Carga Horária Diária",
-            listOf("horas", "carga")
+            res.getString(R.string.config_carga_horaria_diaria),
+            res.lista(R.array.config_busca_carga_horaria_diaria)
         ),
         Triple(
             SettingsSearchTargets.JORNADA_INTERVALO,
-            "Intervalo Mínimo",
-            listOf("almoço", "almoco", "pausa")
+            res.getString(R.string.config_intervalo_minimo),
+            res.lista(R.array.config_busca_intervalo_minimo)
         ),
         Triple(
             SettingsSearchTargets.JORNADA_TOLERANCIA,
-            "Tolerância Geral",
-            listOf("atraso", "minutos")
+            res.getString(R.string.config_tolerancia_geral),
+            res.lista(R.array.config_busca_tolerancia_geral)
         ),
     ).forEach { (target, title, keywords) ->
         add(
             SettingsSearchResult(
                 id = target,
                 title = title,
-                subtitle = "Abrir diretamente este ajuste de jornada",
-                group = "Configurações Gerais",
-                screen = "Configuração de Jornada",
+                subtitle = res.getString(R.string.config_abrir_diretamente_este_ajuste_de_jornada),
+                group = res.getString(R.string.config_configuracoes_gerais),
+                screen = res.getString(R.string.config_configuracao_de_jornada),
                 section = title,
                 icon = IconesApp.Jornada,
                 keywords = keywords,
@@ -222,6 +218,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
 }
 
 internal fun MutableList<SettingsSearchResult>.adicionarBackupsEDados(
+    res: Resources,
     onNavigateToBackup: () -> Unit,
     onNavigateToLixeira: () -> Unit,
     onNavigateToComprovantes: () -> Unit,
@@ -230,61 +227,53 @@ internal fun MutableList<SettingsSearchResult>.adicionarBackupsEDados(
 ) {
     add(
         SettingsSearchResult(
-            title = "Gerenciar Dados",
-            subtitle = "Exporte, importe e organize seus dados",
-            group = "Backups e Dados",
+            title = res.getString(R.string.config_gerenciar_dados),
+            subtitle = res.getString(R.string.config_exporte_importe_e_organize_seus_dados),
+            group = res.getString(R.string.config_backups_e_dados),
             icon = IconesApp.Dados,
-            keywords = listOf("backup", "dados", "exportar", "importar", "restaurar"),
+            keywords = res.lista(R.array.config_busca_exporte_importe_e_organize_seus),
             onClick = onNavigateToBackup
         )
     )
     listOf(
         Triple(
             SettingsSearchTargets.BACKUP_NUVEM,
-            "Nuvem",
-            listOf("google", "dropbox", "onedrive", "backup")
+            res.getString(R.string.config_nuvem),
+            res.lista(R.array.config_busca_nuvem)
         ),
         Triple(
             SettingsSearchTargets.BACKUP_AGENDAMENTO,
-            "Agendamento do Backup Automático",
-            listOf(
-                "agendamento",
-                "automatico",
-                "automático",
-                "periodo",
-                "período",
-                "horario",
-                "horário"
-            )
+            res.getString(R.string.config_agendamento_do_backup_automatico),
+            res.lista(R.array.config_busca_agendamento_do_backup_automatico)
         ),
         Triple(
             SettingsSearchTargets.BACKUP_LOCAL,
-            "Neste aparelho",
-            listOf("local", "pasta", "download", "backup")
+            res.getString(R.string.config_neste_aparelho),
+            res.lista(R.array.config_busca_neste_aparelho)
         ),
         Triple(
             SettingsSearchTargets.BACKUP_EXPORTAR,
-            "Exportar Pacote Completo",
-            listOf("zip", "exportar", "backup")
+            res.getString(R.string.config_exportar_pacote_completo),
+            res.lista(R.array.config_busca_exportar_pacote_completo)
         ),
         Triple(
             SettingsSearchTargets.BACKUP_MIGRACAO,
-            "Restaurar ou importar",
-            listOf("importar", "ponto fácil", "ponto facil")
+            res.getString(R.string.config_restaurar_ou_importar),
+            res.lista(R.array.config_busca_restaurar_ou_importar)
         ),
         Triple(
             SettingsSearchTargets.BACKUP_MANUTENCAO,
-            "Manutenção",
-            listOf("limpar", "registros antigos")
+            res.getString(R.string.config_manutencao),
+            res.lista(R.array.config_busca_manutencao)
         ),
     ).forEach { (target, title, keywords) ->
         add(
             SettingsSearchResult(
                 id = target,
                 title = title,
-                subtitle = "Abrir diretamente esta seção de dados",
-                group = "Backups e Dados",
-                screen = "Gerenciar Dados",
+                subtitle = res.getString(R.string.config_abrir_diretamente_esta_secao_de_dados),
+                group = res.getString(R.string.config_backups_e_dados),
+                screen = res.getString(R.string.config_gerenciar_dados),
                 section = title,
                 icon = IconesApp.Dados,
                 keywords = keywords,
@@ -294,37 +283,38 @@ internal fun MutableList<SettingsSearchResult>.adicionarBackupsEDados(
     }
     add(
         SettingsSearchResult(
-            title = "Lixeira",
-            subtitle = "Itens excluídos recentemente",
-            group = "Backups e Dados",
+            title = res.getString(R.string.config_lixeira),
+            subtitle = res.getString(R.string.config_itens_excluidos_recentemente),
+            group = res.getString(R.string.config_backups_e_dados),
             icon = IconesApp.Lixeira,
-            keywords = listOf("excluir", "apagados", "removidos", "restaurar"),
+            keywords = res.lista(R.array.config_busca_itens_excluidos_recentemente),
             onClick = onNavigateToLixeira
         )
     )
     add(
         SettingsSearchResult(
-            title = "Comprovantes",
-            subtitle = "Fotos, anexos e comprovantes salvos",
-            group = "Backups e Dados",
+            title = res.getString(R.string.config_comprovantes),
+            subtitle = res.getString(R.string.config_fotos_anexos_e_comprovantes_salvos),
+            group = res.getString(R.string.config_backups_e_dados),
             icon = IconesApp.Comprovante,
-            keywords = listOf("foto", "imagem", "anexo", "arquivo"),
+            keywords = res.lista(R.array.config_busca_fotos_anexos_e_comprovantes_salvos),
             onClick = onNavigateToComprovantes
         )
     )
     add(
         SettingsSearchResult(
-            title = "Auditoria",
-            subtitle = "Logs e rastreio de ações importantes",
-            group = "Backups e Dados",
+            title = res.getString(R.string.config_auditoria),
+            subtitle = res.getString(R.string.config_logs_e_rastreio_de_acoes_importantes),
+            group = res.getString(R.string.config_backups_e_dados),
             icon = IconesApp.Auditoria,
-            keywords = listOf("log", "logs", "histórico", "historico", "rastreio"),
+            keywords = res.lista(R.array.config_busca_logs_e_rastreio_de_acoes),
             onClick = onNavigateToAuditoria
         )
     )
 }
 
 internal fun MutableList<SettingsSearchResult>.adicionarSobre(
+    res: Resources,
     onNavigateToChamados: () -> Unit,
     onNavigateToAtualizacaoSoftware: () -> Unit,
     onNavigateToAjuda: () -> Unit,
@@ -333,57 +323,57 @@ internal fun MutableList<SettingsSearchResult>.adicionarSobre(
 ) {
     add(
         SettingsSearchResult(
-            title = "Chamados e Suporte",
-            subtitle = "Abra chamados e acompanhe solicitações de suporte",
-            group = "Sobre",
+            title = res.getString(R.string.config_chamados_e_suporte),
+            subtitle = res.getString(R.string.config_abra_chamados_e_acompanhe_solicitacoes_de),
+            group = res.getString(R.string.config_sobre),
             icon = IconesApp.Chamados,
-            keywords = listOf("suporte", "chamado", "atendimento", "ajuda", "bug"),
+            keywords = res.lista(R.array.config_busca_abra_chamados_e_acompanhe_solicitacoes),
             onClick = onNavigateToChamados
         )
     )
     add(
         SettingsSearchResult(
-            title = "Atualização de Software",
-            subtitle = "Verifique versão e atualizações disponíveis",
-            group = "Sobre",
+            title = res.getString(R.string.config_atualizacao_de_software),
+            subtitle = res.getString(R.string.config_verifique_versao_e_atualizacoes_disponiveis),
+            group = res.getString(R.string.config_sobre),
             icon = IconesApp.Atualizacao,
-            keywords = listOf("atualização", "atualizacao", "versão", "versao", "update"),
+            keywords = res.lista(R.array.config_busca_verifique_versao_e_atualizacoes_disponiveis),
             onClick = onNavigateToAtualizacaoSoftware
         )
     )
     listOf(
         Triple(
-            "Ajuda",
-            "Orientações de uso do aplicativo",
-            listOf("manual", "dúvida", "duvida", "orientação", "orientacao")
+            res.getString(R.string.config_ajuda),
+            res.getString(R.string.config_orientacoes_de_uso_do_aplicativo),
+            res.lista(R.array.config_busca_ajuda)
         ),
         Triple(
-            "E-mail de Suporte",
-            "Enviar uma mensagem para o suporte por e-mail",
-            listOf("email", "e-mail", "contato", "suporte")
+            res.getString(R.string.config_e_mail_de_suporte),
+            res.getString(R.string.config_enviar_uma_mensagem_para_o_suporte),
+            res.lista(R.array.config_busca_e_mail_de_suporte)
         ),
         Triple(
-            "Perguntas Frequentes",
-            "Respostas para as dúvidas mais comuns",
-            listOf("faq", "duvida", "dúvida", "pergunta", "frequente")
+            res.getString(R.string.config_perguntas_frequentes),
+            res.getString(R.string.config_respostas_para_as_duvidas_mais_comuns),
+            res.lista(R.array.config_busca_perguntas_frequentes)
         ),
         Triple(
-            "Guia de Recursos",
-            "Exemplos visuais de como usar cada funcionalidade",
-            listOf("tutorial", "guia", "como usar", "exemplo", "passo a passo")
+            res.getString(R.string.config_guia_de_recursos),
+            res.getString(R.string.config_exemplos_visuais_de_como_usar_cada),
+            res.lista(R.array.config_busca_guia_de_recursos)
         ),
         Triple(
-            "Manual do Usuário",
-            "Guia completo de uso do aplicativo",
-            listOf("manual", "guia", "documentação", "documentacao")
+            res.getString(R.string.config_manual_do_usuario),
+            res.getString(R.string.config_guia_completo_de_uso_do_aplicativo),
+            res.lista(R.array.config_busca_manual_do_usuario)
         ),
     ).forEach { (title, subtitle, keywords) ->
         add(
             SettingsSearchResult(
                 title = title,
                 subtitle = subtitle,
-                group = "Sobre",
-                screen = "Ajuda",
+                group = res.getString(R.string.config_sobre),
+                screen = res.getString(R.string.config_ajuda),
                 icon = IconesApp.Informacao,
                 keywords = keywords,
                 onClick = onNavigateToAjuda
@@ -392,27 +382,27 @@ internal fun MutableList<SettingsSearchResult>.adicionarSobre(
     }
     listOf(
         Triple(
-            "Sobre",
-            "Informações do app, versão e licenças",
-            listOf("app", "aplicativo", "licença", "licenca", "informações", "informacoes")
+            res.getString(R.string.config_sobre),
+            res.getString(R.string.config_informacoes_do_app_versao_e_licencas),
+            res.lista(R.array.config_busca_sobre)
         ),
         Triple(
-            "Versão do aplicativo",
-            "Número da versão instalada e build",
-            listOf("versao", "versão", "build", "release")
+            res.getString(R.string.config_versao_do_aplicativo),
+            res.getString(R.string.config_numero_da_versao_instalada_e_build),
+            res.lista(R.array.config_busca_versao_do_aplicativo)
         ),
         Triple(
-            "Desenvolvido por",
-            "Informações sobre o desenvolvedor do app",
-            listOf("desenvolvedor", "autor", "criador")
+            res.getString(R.string.config_desenvolvido_por),
+            res.getString(R.string.config_informacoes_sobre_o_desenvolvedor_do_app),
+            res.lista(R.array.config_busca_desenvolvido_por)
         ),
     ).forEach { (title, subtitle, keywords) ->
         add(
             SettingsSearchResult(
                 title = title,
                 subtitle = subtitle,
-                group = "Sobre",
-                screen = "Sobre",
+                group = res.getString(R.string.config_sobre),
+                screen = res.getString(R.string.config_sobre),
                 icon = IconesApp.Informacao,
                 keywords = keywords,
                 onClick = onNavigateToSobre
@@ -421,25 +411,17 @@ internal fun MutableList<SettingsSearchResult>.adicionarSobre(
     }
     listOf(
         Triple(
-            "Histórico de alterações",
-            "Novidades e correções de cada versão do app",
-            listOf(
-                "novidades",
-                "changelog",
-                "versão",
-                "versao",
-                "atualização",
-                "atualizacao",
-                "release"
-            )
+            res.getString(R.string.config_historico_de_alteracoes),
+            res.getString(R.string.config_novidades_e_correcoes_de_cada_versao),
+            res.lista(R.array.config_busca_historico_de_alteracoes)
         ),
     ).forEach { (title, subtitle, keywords) ->
         add(
             SettingsSearchResult(
                 title = title,
                 subtitle = subtitle,
-                group = "Sobre",
-                screen = "Histórico de alterações",
+                group = res.getString(R.string.config_sobre),
+                screen = res.getString(R.string.config_historico_de_alteracoes),
                 icon = IconesApp.Historico,
                 keywords = keywords,
                 onClick = onNavigateToHistoricoAlteracoes

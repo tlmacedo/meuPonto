@@ -32,6 +32,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import kotlinx.coroutines.delay
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Barra de busca das configurações: seta de voltar e campo no padrão da família de campos (borda fina com o raio do
@@ -87,7 +89,7 @@ internal fun CampoBuscaConfiguracoes(
         ) {
             Icon(
                 imageVector = IconesApp.Voltar,
-                contentDescription = "Fechar busca",
+                contentDescription = stringResource(R.string.config_fechar_busca),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -123,7 +125,7 @@ internal fun CampoBuscaConfiguracoes(
                     Box(modifier = Modifier.weight(1f)) {
                         if (query.isBlank()) {
                             Text(
-                                text = "Buscar nas configurações",
+                                text = stringResource(R.string.config_buscar_nas_configuracoes),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -134,7 +136,7 @@ internal fun CampoBuscaConfiguracoes(
                         IconButton(onClick = { onQueryChange("") }) {
                             Icon(
                                 imageVector = IconesApp.Fechar,
-                                contentDescription = "Limpar busca",
+                                contentDescription = stringResource(R.string.config_limpar_busca),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }

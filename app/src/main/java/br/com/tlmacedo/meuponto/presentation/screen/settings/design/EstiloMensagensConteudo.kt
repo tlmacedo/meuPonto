@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Conteúdo do card "Estilo das mensagens" (opções de tom + texto que acompanha a seleção).
@@ -31,42 +33,42 @@ internal fun EstiloMensagensConteudo(
     onSelecionar: (TomMensagensNotificacao) -> Unit
 ) {
     OpcaoTomMensagens(
-        titulo = "Sérias",
-        descricao = "Mensagens diretas, sem brincadeiras",
+        titulo = stringResource(R.string.config_serias),
+        descricao = stringResource(R.string.config_mensagens_diretas_sem_brincadeiras),
         selecionada = tomSelecionado == TomMensagensNotificacao.SERIAS,
         onClick = { onSelecionar(TomMensagensNotificacao.SERIAS) }
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     OpcaoTomMensagens(
-        titulo = "Misturar",
-        descricao = "Um pouco de cada tom",
+        titulo = stringResource(R.string.config_misturar),
+        descricao = stringResource(R.string.config_um_pouco_de_cada_tom),
         selecionada = tomSelecionado == TomMensagensNotificacao.MISTURAR,
         onClick = { onSelecionar(TomMensagensNotificacao.MISTURAR) }
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     OpcaoTomMensagens(
-        titulo = "Engraçadas",
-        descricao = "Mais humor nos lembretes",
+        titulo = stringResource(R.string.config_engracadas),
+        descricao = stringResource(R.string.config_mais_humor_nos_lembretes),
         selecionada = tomSelecionado == TomMensagensNotificacao.ENGRACADAS,
         onClick = { onSelecionar(TomMensagensNotificacao.ENGRACADAS) }
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     OpcaoTomMensagens(
-        titulo = "Sarcásticas",
-        descricao = "Padrão: ironia e crítica na lata, com gíria e sem dó",
+        titulo = stringResource(R.string.config_sarcasticas),
+        descricao = stringResource(R.string.config_padrao_ironia_e_critica_na_lata),
         selecionada = tomSelecionado == TomMensagensNotificacao.SARCASTICAS,
         onClick = { onSelecionar(TomMensagensNotificacao.SARCASTICAS) }
     )
     Text(
         text = when (tomSelecionado) {
             TomMensagensNotificacao.SERIAS ->
-                "Todas as mensagens, inclusive avisos de atraso, limites de jornada e saldo negativo, usam texto sério e direto."
+                stringResource(R.string.config_todas_as_mensagens_inclusive_avisos_de)
             TomMensagensNotificacao.MISTURAR ->
-                "Os tons sério, engraçado e sarcástico se alternam, inclusive nos avisos de atraso, limites de jornada e saldo negativo."
+                stringResource(R.string.config_os_tons_serio_engracado_e_sarcastico)
             TomMensagensNotificacao.ENGRACADAS ->
-                "Humor tem mais chance de aparecer, inclusive nos avisos de atraso, limites de jornada e saldo negativo. Os outros tons ainda podem surgir."
+                stringResource(R.string.config_humor_tem_mais_chance_de_aparecer)
             TomMensagensNotificacao.SARCASTICAS ->
-                "Ironia tem mais chance de aparecer, inclusive nos avisos de atraso, limites de jornada e saldo negativo. Os outros tons ainda podem surgir."
+                stringResource(R.string.config_ironia_tem_mais_chance_de_aparecer)
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

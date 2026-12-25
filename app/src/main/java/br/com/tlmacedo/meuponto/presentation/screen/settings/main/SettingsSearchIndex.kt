@@ -4,6 +4,9 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchDestination
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.lista
 
 /**
  * Índice local da busca da tela Configurações.
@@ -12,6 +15,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSear
  * Cada resultado navega diretamente para a configuração correspondente.
  */
 internal fun buildSettingsSearchResults(
+    res: Resources,
     empregoAtualId: Long?,
     possuiMaisDeUmEmprego: Boolean,
     onNavigateToGerenciarEmpregos: () -> Unit,
@@ -47,6 +51,7 @@ internal fun buildSettingsSearchResults(
     // A ordem das chamadas define a ordem do índice: não reorganizar por grupo.
     empregoAtualId?.let { id ->
         adicionarEmpregoAtual(
+            res = res,
             id = id,
             onNavigateToEmpregoSettings = onNavigateToEmpregoSettings,
             onNavigateToEmpregoSearchTarget = onNavigateToEmpregoSearchTarget,
@@ -57,6 +62,7 @@ internal fun buildSettingsSearchResults(
     }
 
     adicionarAtalhosGerais(
+        res = res,
         possuiMaisDeUmEmprego = possuiMaisDeUmEmprego,
         onNavigateToGerenciarEmpregos = onNavigateToGerenciarEmpregos,
         onNavigateToTrocarEmprego = onNavigateToTrocarEmprego,
@@ -70,6 +76,7 @@ internal fun buildSettingsSearchResults(
         onNavigateToCalculadoraSalario = onNavigateToCalculadoraSalario,
     )
     adicionarConfiguracoesGerais(
+        res = res,
         onNavigateToAparencia = onNavigateToAparencia,
         onNavigateToNotificacoes = onNavigateToNotificacoes,
         onNavigateToPrivacidade = onNavigateToPrivacidade,
@@ -77,6 +84,7 @@ internal fun buildSettingsSearchResults(
         onNavigateToSearchTarget = onNavigateToSearchTarget,
     )
     adicionarBackupsEDados(
+        res = res,
         onNavigateToBackup = onNavigateToBackup,
         onNavigateToLixeira = onNavigateToLixeira,
         onNavigateToComprovantes = onNavigateToComprovantes,
@@ -84,6 +92,7 @@ internal fun buildSettingsSearchResults(
         onNavigateToSearchTarget = onNavigateToSearchTarget,
     )
     adicionarSobre(
+        res = res,
         onNavigateToChamados = onNavigateToChamados,
         onNavigateToAtualizacaoSoftware = onNavigateToAtualizacaoSoftware,
         onNavigateToAjuda = onNavigateToAjuda,
@@ -93,6 +102,7 @@ internal fun buildSettingsSearchResults(
 }
 
 private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
+    res: Resources,
     id: Long,
     onNavigateToEmpregoSettings: () -> Unit,
     onNavigateToEmpregoSearchTarget: (String) -> Unit,
@@ -102,50 +112,50 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
 ) {
     add(
         SettingsSearchResult(
-            title = "Emprego ativo",
-            subtitle = "Editar dados, versão, jornada e opções do emprego atual",
-            group = "Gestão de Empregos",
+            title = res.getString(R.string.config_emprego_ativo),
+            subtitle = res.getString(R.string.config_editar_dados_versao_jornada_e_opcoes),
+            group = res.getString(R.string.config_gestao_de_empregos),
             icon = IconesApp.Emprego,
-            keywords = listOf("empresa", "trabalho", "vínculo", "vinculo", "contrato"),
+            keywords = res.lista(R.array.config_busca_editar_dados_versao_jornada_e),
             onClick = onNavigateToEmpregoSettings
         )
     )
     listOf(
         SettingsSearchResult(
             id = SettingsSearchTargets.EMPREGO_EMPRESA,
-            title = "Empresa e Cargos",
-            subtitle = "Dados da empresa, cargos, salários e histórico profissional",
-            group = "Gestão de Empregos",
-            screen = "Emprego ativo",
-            section = "Empresa e Cargos",
+            title = res.getString(R.string.config_empresa_e_cargos),
+            subtitle = res.getString(R.string.config_dados_da_empresa_cargos_salarios_e),
+            group = res.getString(R.string.config_gestao_de_empregos),
+            screen = res.getString(R.string.config_emprego_ativo),
+            section = res.getString(R.string.config_empresa_e_cargos),
             icon = IconesApp.Empresa,
-            keywords = listOf("empresa", "cargo", "salário", "salario", "endereço", "endereco"),
+            keywords = res.lista(R.array.config_busca_dados_da_empresa_cargos_salarios),
             onClick = {
                 onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_EMPRESA)
             },
         ),
         SettingsSearchResult(
             id = SettingsSearchTargets.EMPREGO_GERAL,
-            title = "Configuração Geral",
-            subtitle = "Opções de registro, NSR, localização e foto",
-            group = "Gestão de Empregos",
-            screen = "Emprego ativo",
-            section = "Configuração Geral",
+            title = res.getString(R.string.config_configuracao_geral),
+            subtitle = res.getString(R.string.config_opcoes_de_registro_nsr_localizacao_e),
+            group = res.getString(R.string.config_gestao_de_empregos),
+            screen = res.getString(R.string.config_emprego_ativo),
+            section = res.getString(R.string.config_configuracao_geral),
             icon = IconesApp.Ponto,
-            keywords = listOf("registro", "nsr", "localização", "localizacao", "foto"),
+            keywords = res.lista(R.array.config_busca_opcoes_de_registro_nsr_localizacao),
             onClick = {
                 onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_GERAL)
             },
         ),
         SettingsSearchResult(
             id = SettingsSearchTargets.EMPREGO_JORNADAS,
-            title = "Jornadas e Registros",
-            subtitle = "Versões de jornada, ausências e ajustes de saldo",
-            group = "Gestão de Empregos",
-            screen = "Emprego ativo",
-            section = "Jornadas e Registros",
+            title = res.getString(R.string.config_jornadas_e_registros),
+            subtitle = res.getString(R.string.config_versoes_de_jornada_ausencias_e_ajustes),
+            group = res.getString(R.string.config_gestao_de_empregos),
+            screen = res.getString(R.string.config_emprego_ativo),
+            section = res.getString(R.string.config_jornadas_e_registros),
             icon = IconesApp.Historico,
-            keywords = listOf("jornada", "versão", "versao", "ausência", "ausencia", "saldo"),
+            keywords = res.lista(R.array.config_busca_versoes_de_jornada_ausencias_e),
             onClick = {
                 onNavigateToEmpregoSearchTarget(SettingsSearchTargets.EMPREGO_JORNADAS)
             },
@@ -153,100 +163,85 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
     ).forEach(::add)
     add(
         SettingsSearchResult(
-            title = "Opções de registro",
-            subtitle = "Ajustar regras e opções usadas no registro de ponto",
-            group = "Gestão de Empregos",
+            title = res.getString(R.string.config_opcoes_de_registro),
+            subtitle = res.getString(R.string.config_ajustar_regras_e_opcoes_usadas_no),
+            group = res.getString(R.string.config_gestao_de_empregos),
             icon = IconesApp.Ponto,
-            keywords = listOf("ponto", "registro", "batida", "entrada", "saída", "saida"),
+            keywords = res.lista(R.array.config_busca_ajustar_regras_e_opcoes_usadas),
             onClick = { onNavigateToOpcoesRegistro(id) }
         )
     )
     listOf(
         SettingsSearchResult(
             id = SettingsSearchTargets.OPCOES_REGISTRO_NSR,
-            title = "Número Sequencial de Registro (NSR)",
-            subtitle = "Exigir e configurar o NSR do comprovante",
-            group = "Gestão de Empregos",
-            screen = "Opções de registro",
-            section = "Número Sequencial de Registro (NSR)",
+            title = res.getString(R.string.config_numero_sequencial_de_registro_nsr),
+            subtitle = res.getString(R.string.config_exigir_e_configurar_o_nsr_do),
+            group = res.getString(R.string.config_gestao_de_empregos),
+            screen = res.getString(R.string.config_opcoes_de_registro),
+            section = res.getString(R.string.config_numero_sequencial_de_registro_nsr),
             icon = IconesApp.Ponto,
-            keywords = listOf("nsr", "numero sequencial", "comprovante", "obrigatorio"),
+            keywords = res.lista(R.array.config_busca_exigir_e_configurar_o_nsr),
             onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_NSR) }
         ),
         SettingsSearchResult(
             id = SettingsSearchTargets.OPCOES_REGISTRO_LOCALIZACAO,
-            title = "Localização no registro",
-            subtitle = "Vincular e exigir coordenadas geográficas ao registro",
-            group = "Gestão de Empregos",
-            screen = "Opções de registro",
-            section = "Localização",
+            title = res.getString(R.string.config_localizacao_no_registro),
+            subtitle = res.getString(R.string.config_vincular_e_exigir_coordenadas_geograficas_ao),
+            group = res.getString(R.string.config_gestao_de_empregos),
+            screen = res.getString(R.string.config_opcoes_de_registro),
+            section = res.getString(R.string.config_localizacao),
             icon = IconesApp.Ponto,
-            keywords = listOf(
-                "localizacao",
-                "localização",
-                "gps",
-                "geolocalizacao",
-                "obrigatoria"
-            ),
+            keywords = res.lista(R.array.config_busca_vincular_e_exigir_coordenadas_geograficas),
             onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_LOCALIZACAO) }
         ),
         SettingsSearchResult(
             id = SettingsSearchTargets.OPCOES_REGISTRO_FOTO,
-            title = "Foto e Comprovante",
-            subtitle = "Exigir foto e validar comprovante no registro",
-            group = "Gestão de Empregos",
-            screen = "Opções de registro",
-            section = "Foto e Comprovante",
+            title = res.getString(R.string.config_foto_e_comprovante),
+            subtitle = res.getString(R.string.config_exigir_foto_e_validar_comprovante_no),
+            group = res.getString(R.string.config_gestao_de_empregos),
+            screen = res.getString(R.string.config_opcoes_de_registro),
+            section = res.getString(R.string.config_foto_e_comprovante),
             icon = IconesApp.Ponto,
-            keywords = listOf("foto", "comprovante", "ocr", "camera", "obrigatoria"),
+            keywords = res.lista(R.array.config_busca_exigir_foto_e_validar_comprovante),
             onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_FOTO) }
         ),
         SettingsSearchResult(
             id = SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS,
-            title = "Comentário em Hora Extra",
-            subtitle = "Exigir justificativa em hora extra e sinalizar débito de saldo significativo",
-            group = "Gestão de Empregos",
-            screen = "Opções de registro",
-            section = "Comentários",
+            title = res.getString(R.string.config_comentario_em_hora_extra),
+            subtitle = res.getString(R.string.config_exigir_justificativa_em_hora_extra_e),
+            group = res.getString(R.string.config_gestao_de_empregos),
+            screen = res.getString(R.string.config_opcoes_de_registro),
+            section = res.getString(R.string.config_comentarios),
             icon = IconesApp.Ponto,
-            keywords = listOf(
-                "extra", "hora extra", "debito", "débito", "justificativa",
-                "comentario", "comentário", "comentarios obrigatorios"
-            ),
+            keywords = res.lista(R.array.config_busca_exigir_justificativa_em_hora_extra),
             onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS) }
         ),
         SettingsSearchResult(
             id = SettingsSearchTargets.OPCOES_REGISTRO_EXIBICAO,
-            title = "Opções de Exibição do registro",
-            subtitle = "Exibir duração do turno e do intervalo",
-            group = "Gestão de Empregos",
-            screen = "Opções de registro",
-            section = "Opções de Exibição",
+            title = res.getString(R.string.config_opcoes_de_exibicao_do_registro),
+            subtitle = res.getString(R.string.config_exibir_duracao_do_turno_e_do),
+            group = res.getString(R.string.config_gestao_de_empregos),
+            screen = res.getString(R.string.config_opcoes_de_registro),
+            section = res.getString(R.string.config_opcoes_de_exibicao),
             icon = IconesApp.Ponto,
-            keywords = listOf(
-                "exibicao",
-                "exibição",
-                "duracao",
-                "duração",
-                "turno",
-                "intervalo"
-            ),
+            keywords = res.lista(R.array.config_busca_exibir_duracao_do_turno_e),
             onClick = { onNavigateToOpcoesRegistroSearchTarget(SettingsSearchTargets.OPCOES_REGISTRO_EXIBICAO) }
         ),
     ).forEach(::add)
     add(
         SettingsSearchResult(
-            title = "Eventos de saldo",
-            subtitle = "Veja saldos iniciais, ajustes e reinícios do banco",
-            group = "Calendário",
+            title = res.getString(R.string.config_eventos_de_saldo),
+            subtitle = res.getString(R.string.config_veja_saldos_iniciais_ajustes_e_reinicios),
+            group = res.getString(R.string.config_calendario),
             icon = IconesApp.EventosSaldo,
-            keywords = listOf("banco de horas", "saldo", "ajuste", "reinício", "reinicio"),
+            keywords = res.lista(R.array.config_busca_veja_saldos_iniciais_ajustes_e),
             onClick = { onNavigateToIniciosCiclo(id) }
         )
     )
 }
 
 private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
+    res: Resources,
     possuiMaisDeUmEmprego: Boolean,
     onNavigateToGerenciarEmpregos: () -> Unit,
     onNavigateToTrocarEmprego: () -> Unit,
@@ -261,11 +256,11 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
 ) {
     add(
         SettingsSearchResult(
-            title = "Meus Empregos",
-            subtitle = "Cadastre, edite e organize seus empregos",
-            group = "Gestão de Empregos",
+            title = res.getString(R.string.config_meus_empregos),
+            subtitle = res.getString(R.string.config_cadastre_edite_e_organize_seus_empregos),
+            group = res.getString(R.string.config_gestao_de_empregos),
             icon = IconesApp.Empresa,
-            keywords = listOf("emprego", "empresa", "trabalho", "cadastro"),
+            keywords = res.lista(R.array.config_busca_cadastre_edite_e_organize_seus),
             onClick = onNavigateToGerenciarEmpregos
         )
     )
@@ -273,11 +268,11 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
     if (possuiMaisDeUmEmprego) {
         add(
             SettingsSearchResult(
-                title = "Trocar Emprego Ativo",
-                subtitle = "Selecione qual emprego estará ativo agora",
-                group = "Gestão de Empregos",
+                title = res.getString(R.string.config_trocar_emprego_ativo),
+                subtitle = res.getString(R.string.config_selecione_qual_emprego_estara_ativo_agora),
+                group = res.getString(R.string.config_gestao_de_empregos),
                 icon = IconesApp.TrocarEmprego,
-                keywords = listOf("alternar", "mudar", "empresa ativa"),
+                keywords = res.lista(R.array.config_busca_selecione_qual_emprego_estara_ativo),
                 onClick = onNavigateToTrocarEmprego
             )
         )
@@ -285,84 +280,81 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
 
     add(
         SettingsSearchResult(
-            title = "Espelho de Ponto",
-            subtitle = "Gerar PDF ou CSV mensal",
-            group = "Relatórios",
+            title = res.getString(R.string.config_espelho_de_ponto),
+            subtitle = res.getString(R.string.config_gerar_pdf_ou_csv_mensal),
+            group = res.getString(R.string.config_relatorios),
             icon = IconesApp.EspelhoPonto,
-            keywords = listOf("relatório", "relatorio", "pdf", "csv", "exportar"),
+            keywords = res.lista(R.array.config_busca_gerar_pdf_ou_csv_mensal),
             onClick = onNavigateToRelatorios
         )
     )
     add(
         SettingsSearchResult(
-            title = "Gráficos do Ponto",
-            subtitle = "Visualizar mês RH, ciclo do banco, saldo e horários",
-            group = "Relatórios",
+            title = res.getString(R.string.config_graficos_do_ponto),
+            subtitle = res.getString(R.string.config_visualizar_mes_rh_ciclo_do_banco),
+            group = res.getString(R.string.config_relatorios),
             icon = IconesApp.Graficos,
-            keywords = listOf("grafico", "gráfico", "saldo", "jornada", "banco"),
+            keywords = res.lista(R.array.config_busca_visualizar_mes_rh_ciclo_do),
             onClick = onNavigateToGraficos
         )
     )
     add(
         SettingsSearchResult(
-            title = "Painel de Pendências",
-            subtitle = "Saúde e inconsistências do ponto",
-            group = "Relatórios",
+            title = res.getString(R.string.config_painel_de_pendencias),
+            subtitle = res.getString(R.string.config_saude_e_inconsistencias_do_ponto),
+            group = res.getString(R.string.config_relatorios),
             icon = IconesApp.Pendencias,
-            keywords = listOf("pendência", "pendencia", "inconsistência", "inconsistencia", "erro"),
+            keywords = res.lista(R.array.config_busca_saude_e_inconsistencias_do_ponto),
             onClick = onNavigateToPendencias
         )
     )
     add(
         SettingsSearchResult(
-            title = "Horas Extras",
-            subtitle = "Dias com hora extra e justificativas por período",
-            group = "Relatórios",
+            title = res.getString(R.string.config_horas_extras),
+            subtitle = res.getString(R.string.config_dias_com_hora_extra_e_justificativas),
+            group = res.getString(R.string.config_relatorios),
             icon = IconesApp.HorasExtras,
-            keywords = listOf("hora extra", "horas extras", "justificativa", "período", "periodo"),
+            keywords = res.lista(R.array.config_busca_dias_com_hora_extra_e),
             onClick = onNavigateToHorasExtras
         )
     )
     add(
         SettingsSearchResult(
-            title = "Histórico",
-            subtitle = "Resumo do período, filtros e dias registrados",
-            group = "Calendário",
+            title = res.getString(R.string.config_historico),
+            subtitle = res.getString(R.string.config_resumo_do_periodo_filtros_e_dias),
+            group = res.getString(R.string.config_calendario),
             icon = IconesApp.Historico,
-            keywords = listOf(
-                "histórico", "historico", "calendário", "calendario", "dias", "registros", "período", "periodo",
-                "feriado", "feriados", "ausência", "ausencia", "falta", "afastamento", "férias", "ferias", "abono"
-            ),
+            keywords = res.lista(R.array.config_busca_resumo_do_periodo_filtros_e),
             onClick = onNavigateToHistorico
         )
     )
     add(
         SettingsSearchResult(
-            title = "Como o saldo foi calculado",
-            subtitle = "Dia a dia de como o saldo do banco de horas foi formado",
-            group = "Relatórios",
+            title = res.getString(R.string.config_como_o_saldo_foi_calculado),
+            subtitle = res.getString(R.string.config_dia_a_dia_de_como_o),
+            group = res.getString(R.string.config_relatorios),
             icon = IconesApp.ExplicacaoSaldo,
-            keywords = listOf("saldo", "banco de horas", "cálculo", "calculo", "explicação", "explicacao", "como foi calculado"),
+            keywords = res.lista(R.array.config_busca_dia_a_dia_de_como),
             onClick = onNavigateToExplicacaoSaldo
         )
     )
     add(
         SettingsSearchResult(
-            title = "Conciliação",
-            subtitle = "Compare o app com o extrato da empresa",
-            group = "Relatórios",
+            title = res.getString(R.string.config_conciliacao),
+            subtitle = res.getString(R.string.config_compare_o_app_com_o_extrato),
+            group = res.getString(R.string.config_relatorios),
             icon = IconesApp.Conciliacao,
-            keywords = listOf("conciliação", "conciliacao", "extrato", "oficial", "retido", "excedente", "banco de horas", "espelho", "empresa"),
+            keywords = res.lista(R.array.config_busca_compare_o_app_com_o),
             onClick = onNavigateToConciliacao
         )
     )
     add(
         SettingsSearchResult(
-            title = "Calculadora de Salário",
-            subtitle = "Valor da hora, da hora extra e do banco de horas em R$",
-            group = "Gestão de Empregos",
+            title = res.getString(R.string.config_calculadora_de_salario),
+            subtitle = res.getString(R.string.config_valor_da_hora_da_hora_extra),
+            group = res.getString(R.string.config_gestao_de_empregos),
             icon = IconesApp.Calculadora,
-            keywords = listOf("salário", "salario", "valor da hora", "hora extra", "calculadora", "reais", "emprego"),
+            keywords = res.lista(R.array.config_busca_valor_da_hora_da_hora),
             onClick = onNavigateToCalculadoraSalario
         )
     )

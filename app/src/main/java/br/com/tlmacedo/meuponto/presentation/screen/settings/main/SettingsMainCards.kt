@@ -38,6 +38,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurf
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Cartão do topo de Configurações (Proposta A): emprego ativo em cima e, abaixo, uma linha com
@@ -104,7 +106,7 @@ private fun EmpregoAtivoLinha(
                 if (logoUri != null) {
                     LocalImage(
                         imagePath = logoUri,
-                        contentDescription = "Logo da empresa",
+                        contentDescription = stringResource(R.string.config_logo_da_empresa),
                         modifier = Modifier.fillMaxSize().clip(CircleShape),
                         contentScale = ContentScale.Crop,
                     )
@@ -121,7 +123,7 @@ private fun EmpregoAtivoLinha(
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "Emprego ativo",
+                text = stringResource(R.string.config_emprego_ativo),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -159,7 +161,7 @@ private fun SaldoCelula(saldoMensal: String, modifier: Modifier) {
         modifier = modifier.heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
-            text = "Saldo no mês",
+            text = stringResource(R.string.config_saldo_no_mes),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -183,7 +185,7 @@ private fun BackupCelula(ultimoBackup: String, onClick: () -> Unit, modifier: Mo
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Último backup",
+                text = stringResource(R.string.config_ultimo_backup),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

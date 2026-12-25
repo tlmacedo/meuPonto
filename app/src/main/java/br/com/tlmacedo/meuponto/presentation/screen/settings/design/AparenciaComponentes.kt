@@ -33,6 +33,8 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Linha fina de seleção única (tema e estilo de turno): miniatura à esquerda, título e subtítulo, e à direita o
@@ -71,7 +73,7 @@ internal fun LinhaSelecaoAparencia(
         if (selecionado) {
             Icon(
                 imageVector = IconesApp.Salvar,
-                contentDescription = "Selecionado",
+                contentDescription = stringResource(R.string.config_selecionado),
                 tint = acentoSecundario(),
                 modifier = Modifier.size(22.dp),
             )
@@ -99,7 +101,7 @@ internal fun SeloPremiumNeutro(modifier: Modifier = Modifier) {
             modifier = Modifier.size(14.dp),
         )
         Text(
-            text = "Premium",
+            text = stringResource(R.string.config_premium),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -182,7 +184,7 @@ internal fun TemaPreviewBar(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Prévia do tema: $tituloTema",
+                text = stringResource(R.string.config_previa_do_tema, tituloTema),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -201,8 +203,8 @@ internal fun TemaPreviewBar(
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                BotaoSecundario(texto = "Cancelar", onClick = onCancelar, modifier = Modifier.weight(1f))
-                BotaoPrincipal(texto = "Aplicar", onClick = onConfirmar, modifier = Modifier.weight(1f))
+                BotaoSecundario(texto = stringResource(R.string.config_cancelar), onClick = onCancelar, modifier = Modifier.weight(1f))
+                BotaoPrincipal(texto = stringResource(R.string.config_aplicar), onClick = onConfirmar, modifier = Modifier.weight(1f))
             }
         }
     }

@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 data class NotificacoesUiState(
     val isLoading: Boolean = true,
@@ -82,7 +83,9 @@ class NotificacoesViewModel @Inject constructor(
             val novoValor = !_uiState.value.notificacoesHabilitadas
             preferenciasRepository.definirNotificacoesHabilitadas(novoValor)
             agendarLembretesUseCase()
-            val mensagem = if (novoValor) "Notificações ativadas" else "Notificações desativadas"
+            val mensagem = context.getString(
+                if (novoValor) R.string.config_notificacoes_ativadas else R.string.config_notificacoes_desativadas
+            )
             _eventos.emit(NotificacoesEvent.MostrarMensagem(mensagem))
         }
     }

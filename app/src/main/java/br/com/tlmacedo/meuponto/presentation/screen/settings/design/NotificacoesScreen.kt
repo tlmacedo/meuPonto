@@ -23,6 +23,8 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun NotificacoesScreen(
@@ -106,7 +108,7 @@ fun NotificacoesScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Notificações",
+                title = stringResource(R.string.config_notificacoes),
                 subtitle = (uiState.empregoApelido ?: uiState.empregoNome)?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
