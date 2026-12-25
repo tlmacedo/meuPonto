@@ -239,7 +239,7 @@ private fun MutableList<SettingsSearchResult>.adicionarEmpregoAtual(
             title = "Eventos de saldo",
             subtitle = "Veja saldos iniciais, ajustes e reinícios do banco",
             group = "Calendário",
-            icon = IconesApp.Reiniciar,
+            icon = IconesApp.EventosSaldo,
             keywords = listOf("banco de horas", "saldo", "ajuste", "reinício", "reinicio"),
             onClick = { onNavigateToIniciosCiclo(id) }
         )
@@ -288,7 +288,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Espelho de Ponto",
             subtitle = "Gerar PDF ou CSV mensal",
             group = "Relatórios",
-            icon = IconesApp.Historico,
+            icon = IconesApp.EspelhoPonto,
             keywords = listOf("relatório", "relatorio", "pdf", "csv", "exportar"),
             onClick = onNavigateToRelatorios
         )
@@ -308,7 +308,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Painel de Pendências",
             subtitle = "Saúde e inconsistências do ponto",
             group = "Relatórios",
-            icon = IconesApp.Notificacoes,
+            icon = IconesApp.Pendencias,
             keywords = listOf("pendência", "pendencia", "inconsistência", "inconsistencia", "erro"),
             onClick = onNavigateToPendencias
         )
@@ -318,7 +318,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Horas Extras",
             subtitle = "Dias com hora extra e justificativas por período",
             group = "Relatórios",
-            icon = IconesApp.Ponto,
+            icon = IconesApp.HorasExtras,
             keywords = listOf("hora extra", "horas extras", "justificativa", "período", "periodo"),
             onClick = onNavigateToHorasExtras
         )
@@ -341,7 +341,7 @@ private fun MutableList<SettingsSearchResult>.adicionarAtalhosGerais(
             title = "Como o saldo foi calculado",
             subtitle = "Dia a dia de como o saldo do banco de horas foi formado",
             group = "Relatórios",
-            icon = IconesApp.Informacao,
+            icon = IconesApp.ExplicacaoSaldo,
             keywords = listOf("saldo", "banco de horas", "cálculo", "calculo", "explicação", "explicacao", "como foi calculado"),
             onClick = onNavigateToExplicacaoSaldo
         )

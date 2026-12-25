@@ -17,7 +17,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
             title = "Aparência",
             subtitle = "Tema, cores e densidade visual",
             group = "Configurações Gerais",
-            icon = IconesApp.Noturno,
+            icon = IconesApp.Aparencia,
             keywords = listOf("tema", "cor", "modo escuro", "visual"),
             onClick = onNavigateToAparencia
         )
@@ -62,7 +62,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
                 group = "Configurações Gerais",
                 screen = "Aparência",
                 section = title,
-                icon = IconesApp.Noturno,
+                icon = IconesApp.Aparencia,
                 keywords = keywords,
                 onClick = { onNavigateToSearchTarget(SettingsSearchDestination.APARENCIA, target) },
             )
@@ -129,7 +129,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
             title = "Privacidade",
             subtitle = "Proteção do app e biometria",
             group = "Configurações Gerais",
-            icon = IconesApp.Seguranca,
+            icon = IconesApp.Privacidade,
             keywords = listOf("biometria", "senha", "segurança", "seguranca", "bloqueio"),
             onClick = onNavigateToPrivacidade
         )
@@ -159,7 +159,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
                 group = "Configurações Gerais",
                 screen = "Privacidade",
                 section = title,
-                icon = IconesApp.Seguranca,
+                icon = IconesApp.Privacidade,
                 keywords = keywords,
                 onClick = {
                     onNavigateToSearchTarget(
@@ -175,7 +175,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
             title = "Configuração de Jornada",
             subtitle = "Padrões de carga horária e tolerâncias",
             group = "Configurações Gerais",
-            icon = IconesApp.Ponto,
+            icon = IconesApp.Jornada,
             keywords = listOf(
                 "jornada",
                 "horário",
@@ -213,7 +213,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
                 group = "Configurações Gerais",
                 screen = "Configuração de Jornada",
                 section = title,
-                icon = IconesApp.Ponto,
+                icon = IconesApp.Jornada,
                 keywords = keywords,
                 onClick = { onNavigateToSearchTarget(SettingsSearchDestination.JORNADA, target) },
             )
@@ -307,7 +307,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarBackupsEDados(
             title = "Comprovantes",
             subtitle = "Fotos, anexos e comprovantes salvos",
             group = "Backups e Dados",
-            icon = IconesApp.Dados,
+            icon = IconesApp.Comprovante,
             keywords = listOf("foto", "imagem", "anexo", "arquivo"),
             onClick = onNavigateToComprovantes
         )
@@ -317,7 +317,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarBackupsEDados(
             title = "Auditoria",
             subtitle = "Logs e rastreio de ações importantes",
             group = "Backups e Dados",
-            icon = IconesApp.Seguranca,
+            icon = IconesApp.Auditoria,
             keywords = listOf("log", "logs", "histórico", "historico", "rastreio"),
             onClick = onNavigateToAuditoria
         )
@@ -336,7 +336,7 @@ internal fun MutableList<SettingsSearchResult>.adicionarSobre(
             title = "Chamados e Suporte",
             subtitle = "Abra chamados e acompanhe solicitações de suporte",
             group = "Sobre",
-            icon = IconesApp.Informacao,
+            icon = IconesApp.Chamados,
             keywords = listOf("suporte", "chamado", "atendimento", "ajuda", "bug"),
             onClick = onNavigateToChamados
         )

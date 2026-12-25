@@ -5,7 +5,6 @@ components/LocationPickerDialog.kt:510
 components/TimePickerDialog.kt:748
 components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:1018
-screen/auditoria/AuditoriaScreen.kt:958
 screen/ausencias/form/AusenciaFormViewModel.kt:847
 screen/camera/CameraCaptureScreen.kt:588
 screen/chamado/detail/ChamadoDetailScreen.kt:2035
@@ -17,7 +16,6 @@ screen/historicociclos/HistoricoCiclosScreen.kt:701
 screen/home/HomeAvisos.kt:545
 screen/home/HomeScreen.kt:831
 screen/home/HomeUiState.kt:933
-screen/lixeira/LixeiraScreen.kt:936
 screen/onboarding/OnboardingScreen.kt:2947
 screen/onboarding/OnboardingViewModel.kt:929
 screen/settings/backup/BackupScreen.kt:3235
