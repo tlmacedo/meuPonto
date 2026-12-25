@@ -153,7 +153,7 @@ internal fun ComprovantesTela(
                 )
             } else {
                 MeuPontoTopBar(
-                    title = "Gerenciador de Comprovantes",
+                    title = "Comprovantes",
                     subtitle = uiState.empregoAtivo?.apelido ?: uiState.empregoAtivo?.nome,
                     logo = uiState.empregoAtivo?.logo,
                     showBackButton = true,
