@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de Configurações: sobre, feriados, comprovantes e atualização (C-88). -->
+<resources>
+
+    <!-- ComprovanteDetalhe.kt -->
+    <string name="config_comprovante_data_hora">Comprovante: %1$s %2$s</string>
+    <string name="config_hora">Hora</string>
+    <string name="config_obs">Obs</string>
+    <string name="config_tamanho">Tamanho</string>
+    <string name="config_local">Local</string>
+    <string name="config_status">Status</string>
+    <string name="config_sincronizado">Sincronizado</string>
+    <string name="config_local_apenas">Local apenas</string>
+    <string name="config_comprovante_de_ponto">Comprovante de Ponto</string>
+    <string name="config_compartilhar_comprovante">Compartilhar Comprovante</string>
+    <string name="config_compartilhar">Compartilhar</string>
+    <string name="config_fechar">Fechar</string>
+
+    <!-- ComprovantesCorpo.kt, ComprovantesGrade.kt e ComprovantesScreen.kt -->
+    <string name="config_todos_os_registros">Todos os registros</string>
+    <string name="config_apenas_vinculados">Apenas vinculados</string>
+    <string name="config_nao_vinculados">Não vinculados</string>
+    <string name="config_filtros">FILTROS</string>
+    <string name="config_associacao">Associação</string>
+    <string name="config_total">Total</string>
+    <string name="config_total_de_fotos">%1$d fotos · %2$s MB</string>
+    <string name="config_nenhum_comprovante_encontrado">Nenhum comprovante encontrado.</string>
+    <string name="config_tente_outro_periodo">Tente outro período ou outra associação.</string>
+    <string name="config_alterar_periodo">Alterar Período</string>
+    <string name="config_comprovante_da_data">Comprovante %1$s</string>
+    <string name="config_comprovantes_de_ponto">Comprovantes de Ponto</string>
+    <string name="config_compartilhar_comprovantes">Compartilhar Comprovantes</string>
+    <string name="config_compartilhar_selecionados">Compartilhar selecionados</string>
+    <string name="config_excluir_selecionados">Excluir selecionados</string>
+    <string name="config_analisar_fotos">Analisar Fotos</string>
+
+    <!-- ComprovantesViewModel.kt -->
+    <string name="config_reconciliacao_concluida">"Reconciliação concluída. "</string>
+    <string name="config_fotos_importadas">"%1$d fotos importadas. "</string>
+    <string name="config_fotos_ja_existentes">"%1$d já estavam no banco. "</string>
+    <string name="config_fotos_falhas">%1$d falhas.</string>
+    <string name="config_erro_ao_analisar_arquivos">Erro ao analisar arquivos: %1$s</string>
+    <string name="config_limpeza_nao_implementada">Limpeza de arquivos órfãos não implementada totalmente</string>
+    <string name="config_erro_na_limpeza">Erro na limpeza: %1$s</string>
+    <string name="config_erro_ao_excluir_selecionados">Erro ao excluir selecionados: %1$s</string>
+    <string name="config_nenhum_comprovante_selecionado">Nenhum comprovante selecionado encontrado</string>
+    <string name="config_erro_ao_excluir_comprovante">Erro ao excluir comprovante: %1$s</string>
+
+    <!-- Feriados: componentes -->
+    <string name="config_selecionar_emprego_titulo">Selecionar Emprego</string>
+    <string name="config_mais_opcoes">Mais opções</string>
+    <string name="config_ativar">Ativar</string>
+    <string name="config_desativar">Desativar</string>
+    <string name="config_data_anual">%1$s/%2$s (%3$s) • anual</string>
+    <string name="config_data_nao_definida">Data não definida</string>
+    <string name="config_selecione_o_dia_e_mes">Selecione o dia e mês</string>
+    <string name="config_selecione_a_data">Selecione a data</string>
+    <string name="config_importando">Importando...</string>
+    <string name="config_importar_feriados">Importar Feriados</string>
+    <string name="config_buscando_feriados">Buscando feriados nacionais...</string>
+    <string name="config_deseja_importar_feriados">Deseja importar os feriados nacionais da Brasil API?</string>
+    <string name="config_serao_importados">Serão importados os feriados de %1$d e %2$d</string>
+    <string name="config_importar">Importar</string>
+
+    <!-- Feriados: edição -->
+    <string name="config_dia_de_mes">%1$d de %2$s</string>
+    <string name="config_nenhum_minusculo">nenhum</string>
+    <string name="config_anual_todo_ano">Anual (todo ano)</string>
+    <string name="config_data_unica">Data única</string>
+    <string name="config_todos_os_empregos">Todos os empregos</string>
+    <string name="config_emprego_especifico">Emprego específico</string>
+    <string name="config_editar_evento_do_calendario">Editar Evento do Calendário</string>
+    <string name="config_novo_evento_do_calendario">Novo Evento do Calendário</string>
+    <string name="config_valido_nacional">Válido em todo o território nacional</string>
+    <string name="config_valido_estado">Válido apenas no estado selecionado</string>
+    <string name="config_valido_municipio">Válido apenas no município selecionado</string>
+    <string name="config_ponto_facultativo_opcional">Ponto facultativo (opcional)</string>
+    <string name="config_feriado">Feriado</string>
+    <string name="config_excluir_feriado">Excluir feriado?</string>
+    <string name="config_excluir_feriado_mensagem">Esta ação não pode ser desfeita. O feriado \"%1$s\" será removido permanentemente.</string>
+    <string name="config_nome_do_feriado">Nome do feriado</string>
+    <string name="config_exemplo_nome_feriado">Ex: Natal, Carnaval...</string>
+    <string name="config_recorrencia">Recorrência</string>
+    <string name="config_estado_uf">Estado (UF)</string>
+    <string name="config_municipio">Município</string>
+    <string name="config_nome_da_cidade">Nome da cidade</string>
+    <string name="config_abrangencia">Abrangência</string>
+    <string name="config_selecionar_emprego">Selecionar emprego</string>
+    <string name="config_observacao">Observação</string>
+    <string name="config_anotacoes_adicionais">Anotações adicionais...</string>
+    <string name="config_feriado_ativo">Feriado ativo</string>
+    <string name="config_considerado_nos_calculos">Será considerado nos cálculos</string>
+    <string name="config_ignorado_nos_calculos">Ignorado nos cálculos</string>
+    <string name="config_mes">Mês</string>
+    <string name="config_dia">Dia</string>
+    <string name="config_feriado_nao_encontrado">Feriado não encontrado</string>
+    <string name="config_erro_ao_carregar_feriado">Erro ao carregar feriado: %1$s</string>
+    <string name="config_nome_obrigatorio">Nome é obrigatório</string>
+    <string name="config_municipio_obrigatorio">Município é obrigatório</string>
+    <string name="config_dia_ponte_data_unica">Dia ponte deve ser cadastrado como data única.</string>
+    <string name="config_preencha_campos_obrigatorios">Preencha todos os campos obrigatórios</string>
+    <string name="config_feriado_atualizado">Feriado atualizado</string>
+    <string name="config_feriado_criado">Feriado criado</string>
+    <string name="config_erro_ao_salvar_feriado">Erro ao salvar: %1$s</string>
+    <string name="config_feriado_excluido">Feriado excluído</string>
+    <string name="config_erro_ao_excluir_feriado">Erro ao excluir: %1$s</string>
+
+    <!-- AjudaScreen.kt -->
+    <string name="config_ajuda_e_suporte">Ajuda e Suporte</string>
+    <string name="config_assunto_suporte">Meu Ponto - Suporte</string>
+    <string name="config_como_podemos_ajudar">Como podemos ajudar?</string>
+    <string name="config_selecione_opcao_suporte">Selecione uma das opções abaixo para obter suporte ou aprender mais sobre o Meu Ponto.</string>
+    <string name="config_canais_de_atendimento">Canais de Atendimento</string>
+    <string name="config_email_de_suporte">E-mail de Suporte</string>
+    <string name="config_envie_duvidas">Envie suas dúvidas ou sugestões</string>
+    <string name="config_respostas_comuns">Respostas para as dúvidas mais comuns</string>
+    <string name="config_recursos_e_aprendizado">Recursos e Aprendizado</string>
+    <string name="config_veja_como_usar">Veja como usar cada funcionalidade, passo a passo</string>
+    <string name="config_documentacao_detalhada">Documentação detalhada das funcionalidades</string>
+
+    <!-- SobreScreen.kt -->
+    <string name="config_assunto_contato">Meu Ponto - Contato</string>
+    <string name="config_versao_rotulo">Versão</string>
+    <string name="config_versao_e_build">%1$s · Build %2$d</string>
+    <string name="config_contato">Contato</string>
+    <string name="config_toque_para_enviar_email">Toque para enviar e-mail</string>
+    <string name="config_meuponto_premium" translatable="false">MeuPonto Premium</string>
+    <string name="config_comprar_assinatura">Comprar, atualizar ou restaurar assinatura</string>
+    <string name="config_direitos_reservados">Todos os direitos reservados.</string>
+    <string name="config_icone_do_meu_ponto">Ícone do Meu Ponto</string>
+    <string name="config_meu_ponto" translatable="false">Meu Ponto</string>
+    <string name="config_controle_e_registro">Controle e registro de pontos</string>
+    <string name="config_com_apoio_de">Com apoio de</string>
+
+    <!-- HistoricoAlteracoesScreen.kt (as notas de lançamento ficam em HistoricoAlteracoesData.kt) -->
+    <string name="config_expandir_versao">Expandir</string>
+    <string name="config_recolher_versao">Recolher</string>
+    <string name="config_ver_guia_de_recursos">Ver guia de recursos</string>
+
+    <!-- GuiaRecursosData.kt -->
+    <string name="config_guia_widget_titulo">Registro rápido pelo widget</string>
+    <string name="config_guia_widget_descricao">Marque o ponto instantaneamente direto da tela inicial do celular, sem precisar abrir o app.</string>
+    <string name="config_guia_widget_passo_1">Toque e segure uma área vazia da tela inicial do celular e escolha \"Widgets\".</string>
+    <string name="config_guia_widget_passo_2">Adicione o widget \"Registro de ponto\" (1x1) do Meu Ponto — ele fica pronto na tela inicial, ao lado dos seus outros apps.</string>
+    <string name="config_guia_widget_passo_3">Um toque no widget já registra o ponto na hora. Se seu emprego exigir foto ou NSR, o app confirma com você na primeira vez antes de continuar.</string>
+    <string name="config_guia_relogio_titulo">Registrar ponto pelo relógio (Wear OS)</string>
+    <string name="config_guia_relogio_descricao">Acompanhe horas trabalhadas, saldo do dia e banco de horas e registre o ponto direto do seu relógio Wear OS.</string>
+    <string name="config_guia_relogio_passo_1">Abra o Meu Ponto no relógio para ver horas trabalhadas, saldo do dia e banco de horas atualizados em tempo real, com o botão de registro logo abaixo.</string>
+    <string name="config_guia_relogio_passo_2">Toque no botão para registrar — o relógio mostra o horário do registro e muda o botão para a próxima ação (Entrada vira Saída, e assim por diante).</string>
+    <string name="config_guia_aparencia_titulo">Aparência dos turnos: linha do tempo ou blocos</string>
+    <string name="config_guia_aparencia_descricao">Escolha como os registros de entrada e saída do dia são exibidos na tela inicial.</string>
+    <string name="config_guia_aparencia_passo_1">Acesse Configurações &gt; Configurações Gerais &gt; Aparência e vá até \"Visualização de turnos\".</string>
+    <string name="config_guia_aparencia_passo_2">Com \"Linha do tempo\" selecionada, os turnos aparecem conectados por uma linha contínua na tela inicial.</string>
+    <string name="config_guia_aparencia_passo_3">Com \"Blocos\" selecionada, cada turno vira um card separado, com entrada acima e saída abaixo.</string>
+
+    <!-- AtualizacaoSoftwareConteudo.kt e AtualizacaoSoftwareScreen.kt -->
+    <string name="config_build">Build %1$d</string>
+    <string name="config_versao_codigo">versão %1$d</string>
+    <string name="config_nome_e_build">%1$s (build %2$d)</string>
+    <string name="config_nao_informada">não informada</string>
+    <string name="config_nao_informado">não informado</string>
+    <string name="config_ultima_verificacao">Última verificação</string>
+    <string name="config_fonte">Fonte</string>
+    <string name="config_versao_detectada">Versão detectada</string>
+    <string name="config_toque_para_abrir_a_loja">Toque no card ou no botão para abrir a loja.</string>
+    <string name="config_atualizar_agora">Atualizar agora</string>
+    <string name="config_procurar_atualizacoes">Procurar atualizações</string>
+    <string name="config_aplicativo_atualizado">Aplicativo atualizado</string>
+    <string name="config_ja_esta_na_versao_recente">Você já está usando a versão mais recente.\n\n%1$s</string>
+    <string name="config_continuar">Continuar</string>
+    <string name="config_nao_foi_possivel_verificar">Não foi possível verificar agora</string>
+    <string name="config_tentar_novamente_ou_play_store">%1$s\n\nVocê pode tentar novamente ou abrir a Play Store para conferir manualmente.</string>
+    <string name="config_abrir_play_store">Abrir Play Store</string>
+    <string name="config_tentar_depois">Tentar depois</string>
+
+    <!-- Plurais -->
+    <plurals name="config_comprovantes_selecionados">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="other">%1$d selecionados</item>
+    </plurals>
+    <plurals name="config_data_e_notas">
+        <item quantity="one">%1$s · %2$d nota</item>
+        <item quantity="other">%1$s · %2$d notas</item>
+    </plurals>
+
+    <!-- Estados, na ordem das siglas de EditarFeriadoAlteracoes.kt -->
+    <string-array name="config_nomes_uf" translatable="false">
+        <item>Acre</item>
+        <item>Alagoas</item>
+        <item>Amapá</item>
+        <item>Amazonas</item>
+        <item>Bahia</item>
+        <item>Ceará</item>
+        <item>Distrito Federal</item>
+        <item>Espírito Santo</item>
+        <item>Goiás</item>
+        <item>Maranhão</item>
+        <item>Mato Grosso</item>
+        <item>Mato Grosso do Sul</item>
+        <item>Minas Gerais</item>
+        <item>Pará</item>
+        <item>Paraíba</item>
+        <item>Paraná</item>
+        <item>Pernambuco</item>
+        <item>Piauí</item>
+        <item>Rio de Janeiro</item>
+        <item>Rio Grande do Norte</item>
+        <item>Rio Grande do Sul</item>
+        <item>Rondônia</item>
+        <item>Roraima</item>
+        <item>Santa Catarina</item>
+        <item>São Paulo</item>
+        <item>Sergipe</item>
+        <item>Tocantins</item>
+    </string-array>
+</resources>

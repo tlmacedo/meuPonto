@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar
 
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
@@ -42,15 +44,18 @@ data class EditarFeriadoUiState(
 ) {
     val isEditing: Boolean get() = feriadoId != null
 
-    val screenTitle: String get() = if (isEditing) "Editar Evento do Calendário" else "Novo Evento do Calendário"
+    @get:StringRes
+    val screenTitle: Int
+        get() = if (isEditing) R.string.config_editar_evento_do_calendario else R.string.config_novo_evento_do_calendario
 
-    val tipoDescricao: String
+    @get:StringRes
+    val tipoDescricao: Int
         get() = when (tipo.name) {
-            "NACIONAL" -> "Válido em todo o território nacional"
-            "ESTADUAL" -> "Válido apenas no estado selecionado"
-            "MUNICIPAL" -> "Válido apenas no município selecionado"
-            "PONTO_FACULTATIVO" -> "Ponto facultativo (opcional)"
-            else -> "Feriado"
+            "NACIONAL" -> R.string.config_valido_nacional
+            "ESTADUAL" -> R.string.config_valido_estado
+            "MUNICIPAL" -> R.string.config_valido_municipio
+            "PONTO_FACULTATIVO" -> R.string.config_ponto_facultativo_opcional
+            else -> R.string.config_feriado
         }
 
     val showUfField: Boolean get() = tipo.name == "ESTADUAL" || tipo.name == "MUNICIPAL"

@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/editar/EditarFeriadoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -173,7 +176,7 @@ fun EditarFeriadoContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = uiState.screenTitle,
+                title = stringResource(uiState.screenTitle),
                 subtitle = uiState.empregoApelido.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -181,7 +184,7 @@ fun EditarFeriadoContent(
                 actions = {
                     if (uiState.isEditing) {
                         IconButton(onClick = acoes.onExcluir, enabled = !uiState.isDeleting) {
-                            Icon(IconesApp.Lixeira, contentDescription = "Excluir", tint = MaterialTheme.colorScheme.error)
+                            Icon(IconesApp.Lixeira, contentDescription = stringResource(R.string.config_excluir), tint = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
@@ -199,7 +202,7 @@ fun EditarFeriadoContent(
                     )
                 } else {
                     BarraCriar(
-                        texto = "Criar evento",
+                        texto = stringResource(R.string.config_criar_evento),
                         habilitado = uiState.isFormValid,
                         salvando = uiState.isSaving,
                         onClick = acoes.onSalvar,
@@ -223,14 +226,14 @@ fun EditarFeriadoContent(
     if (uiState.showDeleteConfirmation) {
         ThemedAlertDialog(
             onDismissRequest = acoes.onHideDeleteConfirmation,
-            title = { Text("Excluir feriado?") },
-            text = { Text("Esta ação não pode ser desfeita. O feriado \"${uiState.nome}\" será removido permanentemente.") },
+            title = { Text(stringResource(R.string.config_excluir_feriado)) },
+            text = { Text(stringResource(R.string.config_excluir_feriado_mensagem, uiState.nome)) },
             confirmButton = {
                 TextButton(onClick = acoes.onConfirmDelete, enabled = !uiState.isDeleting) {
-                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.config_excluir), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = acoes.onHideDeleteConfirmation) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = acoes.onHideDeleteConfirmation) { Text(stringResource(R.string.config_cancelar)) } }
         )
     }
 
@@ -249,6 +252,7 @@ fun EditarFeriadoContent(
 
 @Composable
 private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriadoAcoes, modifier: Modifier = Modifier) {
+    val recursos = LocalContext.current.resources
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -256,8 +260,8 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
         CampoTexto(
             valor = uiState.nome,
             onValorChange = acoes.onNomeChange,
-            rotulo = "Nome do feriado",
-            dica = "Ex: Natal, Carnaval...",
+            rotulo = stringResource(R.string.config_nome_do_feriado),
+            dica = stringResource(R.string.config_exemplo_nome_feriado),
             erro = uiState.nomeError,
             valorAnterior = uiState.anterior(CampoFeriado.NOME),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
@@ -269,19 +273,19 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
             opcoes = TipoFeriado.entries.toList(),
             rotuloDaOpcao = { "${it.emoji} ${it.descricao}" },
             onSelecionar = acoes.onTipoChange,
-            rotulo = "Tipo",
-            ajuda = uiState.tipoDescricao,
+            rotulo = stringResource(R.string.config_tipo),
+            ajuda = stringResource(uiState.tipoDescricao),
             valorAnterior = uiState.anterior(CampoFeriado.TIPO),
             modifier = Modifier.fillMaxWidth()
         )
 
         // Dia ponte é móvel: só aceita data única (a opção "Anual" some da lista).
         CampoSelecao(
-            valorExibido = rotuloRecorrencia(uiState.recorrencia),
+            valorExibido = stringResource(rotuloRecorrencia(uiState.recorrencia)),
             opcoes = RecorrenciaFeriado.entries.filter { !(uiState.tipo == TipoFeriado.PONTE && it == RecorrenciaFeriado.ANUAL) },
-            rotuloDaOpcao = ::rotuloRecorrencia,
+            rotuloDaOpcao = { recursos.getString(rotuloRecorrencia(it)) },
             onSelecionar = acoes.onRecorrenciaChange,
-            rotulo = "Recorrência",
+            rotulo = stringResource(R.string.config_recorrencia),
             valorAnterior = uiState.anterior(CampoFeriado.RECORRENCIA),
             modifier = Modifier.fillMaxWidth()
         )
@@ -291,7 +295,7 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
             RecorrenciaFeriado.UNICO -> CampoData(
                 data = uiState.dataEspecifica,
                 onDataChange = acoes.onDataEspecificaChange,
-                rotulo = "Data",
+                rotulo = stringResource(R.string.config_data),
                 erro = uiState.dataError,
                 valorAnterior = uiState.anterior(CampoFeriado.DATA),
                 modifier = Modifier.fillMaxWidth()
@@ -301,11 +305,11 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
         if (uiState.showUfField) {
             HorizontalDivider()
             CampoSelecao(
-                valorExibido = uiState.uf?.let(::rotuloUf),
+                valorExibido = uiState.uf?.let { rotuloUf(recursos, it) },
                 opcoes = uiState.ufList,
-                rotuloDaOpcao = ::rotuloUf,
+                rotuloDaOpcao = { rotuloUf(recursos, it) },
                 onSelecionar = acoes.onUfChange,
-                rotulo = "Estado (UF)",
+                rotulo = stringResource(R.string.config_estado_uf),
                 erro = uiState.ufError,
                 valorAnterior = uiState.anterior(CampoFeriado.UF),
                 modifier = Modifier.fillMaxWidth()
@@ -314,8 +318,8 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
                 CampoTexto(
                     valor = uiState.municipio.orEmpty(),
                     onValorChange = acoes.onMunicipioChange,
-                    rotulo = "Município",
-                    dica = "Nome da cidade",
+                    rotulo = stringResource(R.string.config_municipio),
+                    dica = stringResource(R.string.config_nome_da_cidade),
                     erro = uiState.municipioError,
                     valorAnterior = uiState.anterior(CampoFeriado.MUNICIPIO),
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
@@ -326,11 +330,11 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
 
         HorizontalDivider()
         CampoSelecao(
-            valorExibido = rotuloAbrangencia(uiState.abrangencia),
+            valorExibido = stringResource(rotuloAbrangencia(uiState.abrangencia)),
             opcoes = AbrangenciaFeriado.entries.toList(),
-            rotuloDaOpcao = ::rotuloAbrangencia,
+            rotuloDaOpcao = { recursos.getString(rotuloAbrangencia(it)) },
             onSelecionar = acoes.onAbrangenciaChange,
-            rotulo = "Abrangência",
+            rotulo = stringResource(R.string.config_abrangencia),
             valorAnterior = uiState.anterior(CampoFeriado.ABRANGENCIA),
             modifier = Modifier.fillMaxWidth()
         )
@@ -338,8 +342,8 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
             CampoSelecao(
                 valorExibido = uiState.empregoSelecionado?.nome,
                 onClick = acoes.onShowEmpregoSelector,
-                rotulo = "Emprego",
-                dica = "Selecionar emprego",
+                rotulo = stringResource(R.string.config_emprego),
+                dica = stringResource(R.string.config_selecionar_emprego),
                 erro = uiState.empregoError,
                 valorAnterior = uiState.anterior(CampoFeriado.EMPREGO),
                 modifier = Modifier.fillMaxWidth()
@@ -350,8 +354,8 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
         CampoTexto(
             valor = uiState.observacao,
             onValorChange = acoes.onObservacaoChange,
-            rotulo = "Observação",
-            dica = "Anotações adicionais...",
+            rotulo = stringResource(R.string.config_observacao),
+            dica = stringResource(R.string.config_anotacoes_adicionais),
             valorAnterior = uiState.anterior(CampoFeriado.OBSERVACAO),
             maxLinhas = 4,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -359,8 +363,8 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
         )
 
         LinhaSwitch(
-            titulo = "Feriado ativo",
-            subtitulo = if (uiState.ativo) "Será considerado nos cálculos" else "Ignorado nos cálculos",
+            titulo = stringResource(R.string.config_feriado_ativo),
+            subtitulo = stringResource(if (uiState.ativo) R.string.config_considerado_nos_calculos else R.string.config_ignorado_nos_calculos),
             checked = uiState.ativo,
             onCheckedChange = acoes.onAtivoChange,
             valorAnterior = uiState.anterior(CampoFeriado.ATIVO),
@@ -382,9 +386,9 @@ private fun MesEDia(uiState: EditarFeriadoUiState, onDiaMesChange: (MonthDay) ->
         opcoes = Month.entries.toList(),
         rotuloDaOpcao = ::nomeMes,
         onSelecionar = { mes -> onDiaMesChange(MonthDay.of(mes, (diaMes?.dayOfMonth ?: 1).coerceAtMost(mes.length(false)))) },
-        rotulo = "Mês",
+        rotulo = stringResource(R.string.config_mes),
         erro = uiState.dataError,
-        valorAnterior = if (mudou && salvo?.month != diaMes?.month) salvo?.month?.let(::nomeMes) ?: "não definido" else null,
+        valorAnterior = if (mudou && salvo?.month != diaMes?.month) salvo?.month?.let(::nomeMes) ?: stringResource(R.string.config_nao_definido) else null,
         modifier = Modifier.fillMaxWidth()
     )
     CampoSelecao(
@@ -392,9 +396,9 @@ private fun MesEDia(uiState: EditarFeriadoUiState, onDiaMesChange: (MonthDay) ->
         opcoes = (1..(diaMes?.month?.length(false) ?: 31)).toList(),
         rotuloDaOpcao = { it.toString() },
         onSelecionar = { dia -> diaMes?.let { onDiaMesChange(MonthDay.of(it.month, dia)) } },
-        rotulo = "Dia",
+        rotulo = stringResource(R.string.config_dia),
         habilitado = diaMes != null,
-        valorAnterior = if (mudou && salvo?.dayOfMonth != diaMes?.dayOfMonth) salvo?.dayOfMonth?.toString() ?: "não definido" else null,
+        valorAnterior = if (mudou && salvo?.dayOfMonth != diaMes?.dayOfMonth) salvo?.dayOfMonth?.toString() ?: stringResource(R.string.config_nao_definido) else null,
         modifier = Modifier.fillMaxWidth()
     )
 }

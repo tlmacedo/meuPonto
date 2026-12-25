@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -61,10 +62,12 @@ fun SobreScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val assuntoEmail = stringResource(R.string.config_assunto_contato)
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Informações do App",
+                title = stringResource(R.string.config_informacoes_do_app),
                 subtitle = (uiState.empregoApelido ?: uiState.empregoNome)?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -79,7 +82,7 @@ fun SobreScreen(
             onEnviarEmail = {
                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                     data = "mailto:tl.macedo@hotmail.com".toUri()
-                    putExtra(Intent.EXTRA_SUBJECT, "Meu Ponto - Contato")
+                    putExtra(Intent.EXTRA_SUBJECT, assuntoEmail)
                 }
                 context.startActivity(intent)
             },
@@ -110,21 +113,21 @@ internal fun SobreConteudo(
         // Um cartão com linhas finas (versão e build numa só linha, sem pílula duplicada).
         CartaoLinhas {
             LinhaCartao(icone = IconesApp.Codigo) {
-                RotuloLinha("Versão")
-                ValorLinha("$versaoNome · Build $versaoCodigo")
+                RotuloLinha(stringResource(R.string.config_versao_rotulo))
+                ValorLinha(stringResource(R.string.config_versao_e_build, versaoNome, versaoCodigo))
             }
             DivisorLinha()
             DesenvolvidoPorLinha()
             DivisorLinha()
             LinhaCartao(icone = IconesApp.Email, onClick = onEnviarEmail, indicador = IconesApp.AbrirExterno) {
-                RotuloLinha("Contato")
+                RotuloLinha(stringResource(R.string.config_contato))
                 ValorLinha("tl.macedo@hotmail.com")
-                DetalheLinha("Toque para enviar e-mail")
+                DetalheLinha(stringResource(R.string.config_toque_para_enviar_email))
             }
             DivisorLinha()
             LinhaCartao(icone = IconesApp.Sugestao, onClick = onAssinatura, indicador = IconesApp.Seguir) {
-                RotuloLinha("MeuPonto Premium")
-                DetalheLinha("Comprar, atualizar ou restaurar assinatura")
+                RotuloLinha(stringResource(R.string.config_meuponto_premium))
+                DetalheLinha(stringResource(R.string.config_comprar_assinatura))
             }
         }
 
@@ -140,7 +143,7 @@ internal fun SobreConteudo(
             modifier = Modifier.fillMaxWidth()
         )
         Text(
-            text = "Todos os direitos reservados.",
+            text = stringResource(R.string.config_direitos_reservados),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -166,7 +169,7 @@ private fun CabecalhoApp() {
         ) {
             Image(
                 painter = painterResource(R.drawable.icone_meu_ponto),
-                contentDescription = "Ícone do Meu Ponto",
+                contentDescription = stringResource(R.string.config_icone_do_meu_ponto),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(80.dp)
@@ -174,13 +177,13 @@ private fun CabecalhoApp() {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "Meu Ponto",
+                text = stringResource(R.string.config_meu_ponto),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Controle e registro de pontos",
+                text = stringResource(R.string.config_controle_e_registro),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -194,10 +197,10 @@ private fun CabecalhoApp() {
 @Composable
 private fun DesenvolvidoPorLinha() {
     LinhaCartao(icone = IconesApp.Pessoa) {
-        RotuloLinha("Desenvolvido por")
+        RotuloLinha(stringResource(R.string.config_desenvolvido_por))
         ValorLinha("Thiago Macedo")
         Spacer(Modifier.height(8.dp))
-        DetalheLinha("Com apoio de")
+        DetalheLinha(stringResource(R.string.config_com_apoio_de))
         // FlowRow: com fonte grande os créditos descem para a linha de baixo em vez de estourar.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(16.dp),

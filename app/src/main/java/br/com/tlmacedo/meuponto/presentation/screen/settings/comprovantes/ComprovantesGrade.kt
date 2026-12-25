@@ -26,9 +26,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.FotoComprovante
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -97,7 +99,7 @@ private fun ComprovanteMiniatura(
             )
             LocalImage(
                 imagePath = File(File(context.filesDir, "comprovantes"), foto.fotoPath).absolutePath,
-                contentDescription = "Comprovante ${foto.dataFormatada}",
+                contentDescription = stringResource(R.string.config_comprovante_da_data, foto.dataFormatada),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -114,7 +116,7 @@ private fun ComprovanteMiniatura(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = IconesApp.Salvar,
-                            contentDescription = "Selecionado",
+                            contentDescription = stringResource(R.string.config_selecionado),
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(14.dp)
                         )

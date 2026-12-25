@@ -23,9 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
@@ -98,16 +100,16 @@ private fun CartaoVersaoInstalada(versao: String, build: Int) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(IconesApp.App, contentDescription = null, tint = acentoSecundario(), modifier = Modifier.size(32.dp))
-            Text("Meu Ponto", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.config_meu_ponto), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                text = "Versão $versao",
+                text = stringResource(R.string.config_versao, versao),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                text = "Build $build",
+                text = stringResource(R.string.config_build, build),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -124,12 +126,13 @@ private fun CartaoUltimaVerificacao(
 ) {
     val codigo = verificacao.checkedVersionCode
     val versaoDetectada = if (codigo != null) {
-        val nome = verificacao.checkedVersionName?.takeIf { it.isNotBlank() } ?: "versão $codigo"
-        "$nome (build $codigo)"
-    } else "não informada"
+        val nome = verificacao.checkedVersionName?.takeIf { it.isNotBlank() }
+            ?: stringResource(R.string.config_versao_codigo, codigo)
+        stringResource(R.string.config_nome_e_build, nome, codigo)
+    } else stringResource(R.string.config_nao_informada)
     val verificadoEm = verificacao.checkedAtMillis?.let {
         SimpleDateFormat("dd/MM/yyyy 'às' HH:mm", Locale.getDefault()).format(Date(it))
-    } ?: "não informado"
+    } ?: stringResource(R.string.config_nao_informado)
 
     CartaoNeutro(onClick = if (atualizacaoDisponivel) onAbrirLoja else null) {
         Column(modifier = Modifier.fillMaxWidth()) {
@@ -140,19 +143,19 @@ private fun CartaoUltimaVerificacao(
             ) {
                 Icon(IconesApp.Historico, contentDescription = null, tint = acentoSecundario(), modifier = Modifier.size(22.dp))
                 Text(
-                    text = "Última verificação",
+                    text = stringResource(R.string.config_ultima_verificacao),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LinhaFina("Data", verificadoEm)
+            LinhaFina(stringResource(R.string.config_data), verificadoEm)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LinhaFina("Fonte", verificacao.sourceLabel ?: "não informada")
+            LinhaFina(stringResource(R.string.config_fonte), verificacao.sourceLabel ?: stringResource(R.string.config_nao_informada))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Status por ícone + texto (sem cor): seta de atualização ao lado da versão detectada.
-            LinhaFina("Versão detectada", versaoDetectada, icone = if (atualizacaoDisponivel) IconesApp.Atualizacao else null)
+            LinhaFina(stringResource(R.string.config_versao_detectada), versaoDetectada, icone = if (atualizacaoDisponivel) IconesApp.Atualizacao else null)
             if (atualizacaoDisponivel) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
@@ -162,13 +165,13 @@ private fun CartaoUltimaVerificacao(
                 ) {
                     Icon(IconesApp.Informacao, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "Toque no card ou no botão para abrir a loja.",
+                        text = stringResource(R.string.config_toque_para_abrir_a_loja),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 BotaoPrincipal(
-                    texto = "Atualizar agora",
+                    texto = stringResource(R.string.config_atualizar_agora),
                     onClick = onAbrirLoja,
                     icone = IconesApp.AbrirExterno,
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -236,11 +239,11 @@ private fun BarraProcurar(atualizacaoDisponivel: Boolean, procurando: Boolean, o
                 )
             }
             atualizacaoDisponivel -> BotaoSecundario(
-                texto = "Procurar atualizações", onClick = onProcurar,
+                texto = stringResource(R.string.config_procurar_atualizacoes), onClick = onProcurar,
                 icone = IconesApp.GirarDireita, modifier = modificador,
             )
             else -> BotaoPrincipal(
-                texto = "Procurar atualizações", onClick = onProcurar,
+                texto = stringResource(R.string.config_procurar_atualizacoes), onClick = onProcurar,
                 icone = IconesApp.GirarDireita, modifier = modificador,
             )
         }

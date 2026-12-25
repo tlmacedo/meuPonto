@@ -33,11 +33,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
@@ -77,7 +79,7 @@ fun GuiaRecursosScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Guia de Recursos",
+                title = stringResource(R.string.config_guia_de_recursos),
                 subtitle = (uiState.empregoApelido ?: uiState.empregoNome)?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -130,7 +132,7 @@ private fun GuiaImagemPasso(passo: GuiaPasso, modifier: Modifier = Modifier) {
     // As capturas reais ficam como estão (decisão 9): só moldura e proporção são do tema.
     Image(
         painter = painterResource(passo.imagem),
-        contentDescription = passo.legenda,
+        contentDescription = stringResource(passo.legenda),
         contentScale = ContentScale.FillWidth,
         modifier = modifier
     )
@@ -159,13 +161,13 @@ private fun GuiaRecursoCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = recurso.titulo,
+                text = stringResource(recurso.titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = recurso.descricao,
+                text = stringResource(recurso.descricao),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -206,7 +208,7 @@ private fun GuiaPassosPager(
                         .clip(MaterialTheme.shapes.large)
                 )
                 Text(
-                    text = passo.legenda,
+                    text = stringResource(passo.legenda),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,

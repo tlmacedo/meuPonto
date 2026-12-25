@@ -1,6 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/components/FeriadoCard.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -67,6 +71,7 @@ fun FeriadoCard(
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val recursos = LocalContext.current.resources
 
     val cardAlpha = if (feriado.ativo) 1f else 0.6f
     Card(
@@ -119,7 +124,7 @@ fun FeriadoCard(
                 ) {
                     // Data com dia da semana
                     Text(
-                        text = formatarData(feriado),
+                        text = formatarData(recursos, feriado),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -145,7 +150,7 @@ fun FeriadoCard(
                 IconButton(onClick = { showMenu = true }) {
                     Icon(
                         imageVector = IconesApp.MaisAcoes,
-                        contentDescription = "Mais opções"
+                        contentDescription = stringResource(R.string.config_mais_opcoes)
                     )
                 }
 
@@ -154,7 +159,7 @@ fun FeriadoCard(
                     onDismissRequest = { showMenu = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Editar") },
+                        text = { Text(stringResource(R.string.config_editar_2)) },
                         onClick = {
                             showMenu = false
                             onEditar()
@@ -165,7 +170,7 @@ fun FeriadoCard(
                     )
                     DropdownMenuItem(
                         text = {
-                            Text(if (feriado.ativo) "Desativar" else "Ativar")
+                            Text(stringResource(if (feriado.ativo) R.string.config_desativar else R.string.config_ativar))
                         },
                         onClick = {
                             showMenu = false
@@ -183,7 +188,7 @@ fun FeriadoCard(
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    "Excluir",
+                                    stringResource(R.string.config_excluir),
                                     color = MaterialTheme.colorScheme.error
                                 )
                             },
@@ -227,7 +232,7 @@ private fun TipoBadge(tipo: TipoFeriado) {
  * - Feriados anuais: "25/12 (Quinta)" ou com ano atual para referência
  * - Feriados únicos: "15/11/2026 (Domingo)"
  */
-private fun formatarData(feriado: Feriado): String {
+private fun formatarData(resources: Resources, feriado: Feriado): String {
     val locale = Locale.forLanguageTag("pt-BR")
 
     return when (feriado.recorrencia) {
@@ -244,8 +249,8 @@ private fun formatarData(feriado: Feriado): String {
                 val dia = diaMes.dayOfMonth.toString().padStart(2, '0')
                 val mes = diaMes.monthValue.toString().padStart(2, '0')
 
-                "$dia/$mes ($diaSemana) • anual"
-            } ?: "Data não definida"
+                resources.getString(R.string.config_data_anual, dia, mes, diaSemana)
+            } ?: resources.getString(R.string.config_data_nao_definida)
         }
 
         RecorrenciaFeriado.UNICO -> {
@@ -260,7 +265,7 @@ private fun formatarData(feriado: Feriado): String {
                 val ano = data.year
 
                 "$dia/$mes/$ano ($diaSemana)"
-            } ?: "Data não definida"
+            } ?: resources.getString(R.string.config_data_nao_definida)
         }
     }
 }
