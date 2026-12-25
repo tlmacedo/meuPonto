@@ -1,29 +1,17 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/graficos/GraficosScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
@@ -88,108 +76,58 @@ fun GraficosScreen(
         },
         modifier = modifier
     ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(onClick = onPeriodoAnterior) {
-                            Icon(
-                                imageVector = IconesApp.Anterior,
-                                contentDescription = "Período anterior"
-                            )
-                        }
+        GraficosConteudo(
+            state = state,
+            onSelecionarTipo = onSelecionarTipo,
+            onSelecionarModo = onSelecionarModo,
+            onSelecionarPonto = onSelecionarPonto,
+            onPontoAnterior = onPontoAnterior,
+            onPontoProximo = onPontoProximo,
+            onPeriodoAnterior = onPeriodoAnterior,
+            onProximoPeriodo = onProximoPeriodo,
+            modifier = Modifier.padding(paddingValues)
+        )
+    }
+}
 
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = state.modoPeriodo.titulo,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Black
-                            )
-                            state.periodo?.let {
-                                Text(
-                                    text = "${it.inicio.formatarDataCurta()} até ${it.fim.formatarDataCurta()}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+/**
+ * Corpo da tela (sem Hilt, sem scaffold): cartão de controles e cartão do gráfico. Extraído para as capturas
+ * Roborazzi; rolagem, toque e arrasto do gráfico seguem como antes.
+ */
+@Composable
+internal fun GraficosConteudo(
+    state: GraficosUiState,
+    onSelecionarTipo: (TipoGraficoUi) -> Unit,
+    onSelecionarModo: (ModoPeriodoGraficoUi) -> Unit,
+    onSelecionarPonto: (PontoGraficoUi?) -> Unit,
+    onPontoAnterior: () -> Unit,
+    onPontoProximo: () -> Unit,
+    onPeriodoAnterior: () -> Unit,
+    onProximoPeriodo: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            GraficosControlesCartao(
+                state = state,
+                onSelecionarModo = onSelecionarModo,
+                onSelecionarTipo = onSelecionarTipo,
+                onPeriodoAnterior = onPeriodoAnterior,
+                onProximoPeriodo = onProximoPeriodo
+            )
+        }
 
-                        IconButton(onClick = onProximoPeriodo) {
-                            Icon(
-                                imageVector = IconesApp.Avancar,
-                                contentDescription = "Próximo período"
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        GraficosModeToggle(
-                            state = state,
-                            onSelecionarModo = onSelecionarModo
-                        )
-                    }
-
-                    GraficosTipoDropdown(
-                        selecionado = state.tipoGrafico,
-                        onSelecionar = onSelecionarTipo
-                    )
-                }
-            }
-
-            item {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    GraficoPrincipalCard(
-                        state = state,
-                        onSelecionarPonto = onSelecionarPonto,
-                        onPontoAnterior = onPontoAnterior,
-                        onProximoPonto = onPontoProximo
-                    )
-
-                    // Loading overlay when switching chart type
-                    AnimatedVisibility(
-                        visible = state.carregandoTipo,
-                        enter = fadeIn(),
-                        exit = fadeOut(),
-                        modifier = Modifier.matchParentSize()
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                CircularProgressIndicator(
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = "Carregando ${state.tipoGrafico.titulo.lowercase()}…",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+        item {
+            GraficoPrincipalCard(
+                state = state,
+                onSelecionarPonto = onSelecionarPonto,
+                onPontoAnterior = onPontoAnterior,
+                onProximoPonto = onPontoProximo
+            )
         }
     }
 }

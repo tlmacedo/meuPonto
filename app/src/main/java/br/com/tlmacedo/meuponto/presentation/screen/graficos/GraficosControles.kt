@@ -1,20 +1,17 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/graficos/GraficosControles.kt
 package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,99 +21,112 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
+import br.com.tlmacedo.meuponto.presentation.screen.history.SetaDePeriodo
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
+/**
+ * Cartão único de controles: período com setas (padrão do Histórico), seletor neutro Mês RH | Ciclo banco
+ * (só se houver banco de horas) e campo do tipo de informação. Só visual; os callbacks são os de antes.
+ */
 @Composable
-fun GraficosModeToggle(
+internal fun GraficosControlesCartao(
     state: GraficosUiState,
     onSelecionarModo: (ModoPeriodoGraficoUi) -> Unit,
+    onSelecionarTipo: (TipoGraficoUi) -> Unit,
+    onPeriodoAnterior: () -> Unit,
+    onProximoPeriodo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (!state.bancoHorasHabilitado) return
-
-    val isBanco = state.modoPeriodo == ModoPeriodoGraficoUi.CICLO_BANCO
-
     Surface(
-        onClick = {
-            onSelecionarModo(
-                if (isBanco) ModoPeriodoGraficoUi.MES_RH
-                else ModoPeriodoGraficoUi.CICLO_BANCO
-            )
-        },
-        shape = RoundedCornerShape(20.dp),
-        color = if (isBanco) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = if (isBanco) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-        tonalElevation = if (isBanco) 4.dp else 0.dp,
-        modifier = modifier
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Column(
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Icon(
-                imageVector = if (isBanco) IconesApp.Dinheiro else IconesApp.Ponto,
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                text = if (isBanco) "Ciclo Banco" else "Mês RH",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = state.modoPeriodo.titulo,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    state.periodo?.let {
+                        Text(
+                            text = "${it.inicio.formatarDataCurta()} até ${it.fim.formatarDataCurta()}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                SetaDePeriodo(IconesApp.Anterior, "Período anterior", onPeriodoAnterior)
+                SetaDePeriodo(IconesApp.Avancar, "Próximo período", onProximoPeriodo)
+            }
+
+            Column(
+                modifier = Modifier.padding(end = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (state.bancoHorasHabilitado) {
+                    SeletorNeutro(
+                        opcoes = ModoPeriodoGraficoUi.entries,
+                        selecionada = state.modoPeriodo,
+                        rotuloDaOpcao = { it.titulo },
+                        onSelecionar = onSelecionarModo
+                    )
+                }
+                GraficosTipoCampo(
+                    selecionado = state.tipoGrafico,
+                    onSelecionar = onSelecionarTipo
+                )
+            }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Campo do tipo de informação; a lista abre como menu logo abaixo do campo, com um ícone por tipo. */
 @Composable
-fun GraficosTipoDropdown(
+internal fun GraficosTipoCampo(
     selecionado: TipoGraficoUi,
     onSelecionar: (TipoGraficoUi) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var aberto by remember { mutableStateOf(false) }
 
-    ExposedDropdownMenuBox(
-        expanded = expanded,
-        onExpandedChange = { expanded = !expanded },
-        modifier = modifier.fillMaxWidth()
-    ) {
-        OutlinedTextField(
-            value = selecionado.titulo,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("Tipo de informação") },
-            leadingIcon = {
-                Icon(imageVector = selecionado.icon(), contentDescription = null)
-            },
-            trailingIcon = {
-                ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
-            },
-            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-            modifier = Modifier
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp)
+    Box(modifier = modifier.fillMaxWidth()) {
+        CampoSelecao(
+            valorExibido = selecionado.titulo,
+            onClick = { aberto = true },
+            rotulo = "Tipo de informação"
         )
-
-        ExposedDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             TipoGraficoUi.entries.forEach { tipo ->
                 DropdownMenuItem(
                     text = { Text(tipo.titulo) },
                     onClick = {
                         onSelecionar(tipo)
-                        expanded = false
+                        aberto = false
                     },
                     leadingIcon = {
-                        Icon(imageVector = tipo.icon(), contentDescription = null)
-                    },
-                    contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                        Icon(
+                            imageVector = tipo.icon(),
+                            contentDescription = null,
+                            tint = if (tipo == selecionado) acentoSecundario()
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 )
             }
         }
