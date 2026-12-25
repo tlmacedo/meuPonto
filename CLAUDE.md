@@ -58,6 +58,8 @@ tools/check_tamanho_arquivos.sh          # catraca: barra .kt de presentation/ a
 tools/test_check_tamanho_arquivos.sh     # testa a catraca de tamanho em árvore sintética (LIMITE_LINHAS=5); sai 0 se tudo passar
 tools/check_icones.sh                    # catraca: barra novos Icons.* do Material em presentation/ (allowlist por arquivo, só desce); --gerar regrava
 tools/test_check_icones.sh               # testa a catraca de ícones em árvore sintética; sai 0 se tudo passar
+tools/check_textos.sh                    # catraca: barra novos textos fixos visíveis em app/src/main/java (use strings*.xml); --gerar regrava, --listar <arquivo> mostra
+tools/test_check_textos.sh               # testa a catraca de textos em árvore sintética; sai 0 se tudo passar
 tools/ui_tests.sh [serial]               # UI Automator no aparelho; capturas em build/ui-tests-telas/
 tools/ui_tests_validacoes.sh [serial]   # validações pendentes no aparelho (fonte 2.0×, 360dp, teto 840dp, toque 48dp, jank de chamados); faz backup antes e restaura o aparelho depois
 tools/db_manage.sh                       # backup/restauração do banco (debug e release) via adb

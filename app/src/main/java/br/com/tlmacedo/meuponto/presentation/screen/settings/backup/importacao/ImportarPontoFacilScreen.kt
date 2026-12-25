@@ -16,8 +16,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -38,11 +40,12 @@ fun ImportarPontoFacilScreen(
         uri?.let { viewModel.onAction(ImportarPontoFacilAction.SelecionarArquivo(it)) }
     }
 
+    val mensagemConcluida = stringResource(R.string.importar_importacao_concluida_2)
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
                 is ImportarPontoFacilEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
-                ImportarPontoFacilEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Importação concluída.")
+                ImportarPontoFacilEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar(mensagemConcluida)
             }
         }
     }
@@ -50,7 +53,7 @@ fun ImportarPontoFacilScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Importar do Ponto Fácil", logo = br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra().logo,
+                title = stringResource(R.string.backup_importar_do_ponto_facil), logo = br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra().logo,
                 showBackButton = true,
                 onBackClick = onNavigateBack,
             )
@@ -70,7 +73,7 @@ fun ImportarPontoFacilScreen(
                 FaseImportacao.IDLE -> TelaIdle { fileLauncher.launch("application/*") }
                 FaseImportacao.PARSEANDO -> TelaCarregando(
                     uiState.mensagemProcessamento
-                        ?: "Processando arquivo…"
+                        ?: stringResource(R.string.importar_processando_arquivo)
                 )
                 FaseImportacao.PREVIEW -> TelaPreview(
                     uiState = uiState,
@@ -110,7 +113,7 @@ fun ImportarPontoFacilScreen(
                     onCancelar = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
                 )
 
-                FaseImportacao.IMPORTANDO -> TelaCarregando("Aplicando importação...")
+                FaseImportacao.IMPORTANDO -> TelaCarregando(stringResource(R.string.importar_aplicando_importacao))
                 FaseImportacao.CONCLUIDO -> uiState.resultado?.let { resultado ->
                     TelaRelatorio(
                         resultado = resultado,
@@ -119,7 +122,7 @@ fun ImportarPontoFacilScreen(
                         onNovaImportacao = { viewModel.onAction(ImportarPontoFacilAction.Reiniciar) },
                         onCompartilhar = { viewModel.formatarRelatorioTexto(resultado) },
                     )
-                } ?: TelaCarregando("Finalizando...")
+                } ?: TelaCarregando(stringResource(R.string.importar_finalizando))
 
                 FaseImportacao.ERRO -> TelaErro(
                     mensagemErro = uiState.mensagemErro,

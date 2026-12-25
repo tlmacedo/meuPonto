@@ -12,8 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -39,7 +41,7 @@ internal fun ProvedorNuvemConteudo(
 ) {
     // Com token salvo mostra "conectado" já, sem esperar a rede; a revalidação vira só um aviso discreto.
     when {
-        verificando && !isAutenticado -> AvisoVerificando("Verificando conexão…")
+        verificando && !isAutenticado -> AvisoVerificando(stringResource(R.string.backup_verificando_conexao))
         !isAutenticado -> BlocoBackup {
             Text(
                 text = descricaoServico,
@@ -56,11 +58,11 @@ internal fun ProvedorNuvemConteudo(
         }
 
         else -> Column {
-            if (verificando) AvisoVerificando("Confirmando sessão em segundo plano…")
+            if (verificando) AvisoVerificando(stringResource(R.string.backup_confirmando_sessao_em_segundo_plano))
             ContaConectada(conta, onDeslogar)
             DivisorBackup()
             LinhaSwitch(
-                titulo = "Backup automático",
+                titulo = stringResource(R.string.backup_backup_automatico),
                 subtitulo = agendamentoResumo,
                 checked = backupAtivo,
                 onCheckedChange = onToggleAutomatico,
@@ -69,14 +71,14 @@ internal fun ProvedorNuvemConteudo(
             DivisorBackup()
             BlocoBackup {
                 BotaoContornadoBackup(
-                    texto = "Fazer backup agora",
+                    texto = stringResource(R.string.backup_fazer_backup_agora),
                     onClick = onBackupAgora,
                     icone = IconesApp.Reiniciar,
                     ocupado = fazendoBackup,
                 )
                 ultimoBackup?.let {
                     Text(
-                        text = "Último: ${formatarInstanteBackup(it)}",
+                        text = stringResource(R.string.backup_ultimo_em, formatarInstanteBackup(it)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -111,23 +113,23 @@ private fun ContaConectada(conta: String?, onDeslogar: () -> Unit) {
     val texto: @Composable (Modifier) -> Unit = { modificador ->
         Column(modifier = modificador) {
             Text(
-                text = "Conectado como",
+                text = stringResource(R.string.backup_conectado_como),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(text = conta ?: "Usuário conectado", style = MaterialTheme.typography.bodyLarge)
+            Text(text = conta ?: stringResource(R.string.backup_usuario_conectado), style = MaterialTheme.typography.bodyLarge)
         }
     }
     val margem = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp)
     if (empilhar) {
         Column(modifier = margem) {
             texto(Modifier)
-            BotaoPerigo(texto = "Sair", onClick = onDeslogar)
+            BotaoPerigo(texto = stringResource(R.string.backup_sair), onClick = onDeslogar)
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = margem) {
             texto(Modifier.weight(1f))
-            BotaoPerigo(texto = "Sair", onClick = onDeslogar)
+            BotaoPerigo(texto = stringResource(R.string.backup_sair), onClick = onDeslogar)
         }
     }
 }

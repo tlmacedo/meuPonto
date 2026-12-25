@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -26,17 +28,17 @@ internal fun ConfirmRestaurarDialog(
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(IconesApp.Restaurar, null, tint = MaterialTheme.colorScheme.primary) },
-        title = { Text("Restaurar backup — $provedor") },
+        title = { Text(stringResource(R.string.backup_restaurar_backup, provedor)) },
         text = {
             val data = LocalDateTime.ofInstant(
                 Instant.ofEpochMilli(backup.modifiedTime),
                 ZoneId.systemDefault()
             )
                 .format(DateFormatters.DATA_HORA)
-            Text("Você vai restaurar o backup de $data.\n\nTodos os dados atuais do app serão substituídos.\n\nEssa ação não pode ser desfeita.")
+            Text(stringResource(R.string.backup_voce_vai_restaurar_o_backup, data))
         },
-        confirmButton = { Button(onClick = { onConfirm(backup.id) }) { Text("Restaurar agora") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        confirmButton = { Button(onClick = { onConfirm(backup.id) }) { Text(stringResource(R.string.backup_restaurar_agora)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_cancelar)) } }
     )
 }
 
@@ -51,22 +53,22 @@ internal fun ConfirmExcluirCloudDialog(
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(IconesApp.LimparTudo, null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("Excluir backup — $provedor") },
+        title = { Text(stringResource(R.string.backup_excluir_backup_2, provedor)) },
         text = {
             val data = LocalDateTime.ofInstant(
                 Instant.ofEpochMilli(backup.modifiedTime),
                 ZoneId.systemDefault()
             )
                 .format(DateFormatters.DATA_HORA)
-            Text("Você vai excluir permanentemente o backup de $data em $provedor.")
+            Text(stringResource(R.string.backup_voce_vai_excluir_permanentemente_o, data, provedor))
         },
         confirmButton = {
             TextButton(
                 onClick = { onConfirm(backup.id) },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) { Text("Excluir backup") }
+            ) { Text(stringResource(R.string.backup_excluir_backup)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_cancelar)) } }
     )
 }
 
@@ -79,14 +81,14 @@ internal fun ConfirmExcluirTudoDialog(
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(IconesApp.LimparTudo, null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text("Excluir todos os backups — $provedor") },
-        text = { Text("Você vai excluir permanentemente todos os backups armazenados em $provedor.") },
+        title = { Text(stringResource(R.string.backup_excluir_todos_os_backups, provedor)) },
+        text = { Text(stringResource(R.string.backup_voce_vai_excluir_permanentemente_todos, provedor)) },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-            ) { Text("Excluir todos") }
+            ) { Text(stringResource(R.string.backup_excluir_todos)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_cancelar)) } }
     )
 }

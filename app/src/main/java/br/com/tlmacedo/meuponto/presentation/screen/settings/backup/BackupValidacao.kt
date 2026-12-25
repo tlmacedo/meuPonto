@@ -16,7 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
@@ -33,39 +35,39 @@ internal fun BackupsValidacaoTooltipDialog(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Validação guiada do backup") },
+        title = { Text(stringResource(R.string.backup_validacao_guiada_do_backup)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Antes de confiar no backup para troca de aparelho, valide este fluxo:",
+                    text = stringResource(R.string.backup_antes_de_confiar_no_backup),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 BackupCheckItem(
                     icon = IconesApp.Documento,
-                    text = "1. Exporte o pacote e confirme que o arquivo foi criado como ZIP."
+                    text = stringResource(R.string.backup_1_exporte_o_pacote_e)
                 )
 
                 BackupCheckItem(
                     icon = IconesApp.Informacao,
-                    text = "2. Use \"Verificar\" no menu ⋮ do backup para validar se ele está íntegro."
+                    text = stringResource(R.string.backup_2_use_verificar_no_menu)
                 )
 
                 BackupCheckItem(
                     icon = IconesApp.Restaurar,
-                    text = "3. Restaure somente após confirmar que os dados atuais podem ser substituídos."
+                    text = stringResource(R.string.backup_3_restaure_somente_apos_confirmar)
                 )
 
                 BackupCheckItem(
                     icon = IconesApp.UsarItem,
-                    text = "4. Em outro aparelho, reconecte serviços externos que exigirem novo login."
+                    text = stringResource(R.string.backup_4_em_outro_aparelho_reconecte)
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Entendi")
+                Text(stringResource(R.string.backup_entendi))
             }
         }
     )

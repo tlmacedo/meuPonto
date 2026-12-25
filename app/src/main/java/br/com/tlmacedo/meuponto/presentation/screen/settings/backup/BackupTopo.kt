@@ -16,9 +16,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.CloudFile
 import br.com.tlmacedo.meuponto.presentation.screen.settings.design.CartaoNeutroPrivacidade
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -33,14 +35,14 @@ internal data class UltimoBackup(val quando: Long, val origem: String, val taman
  * própria lista (um arquivo já excluído não pode continuar aparecendo); o registro salvo só vale enquanto a
  * lista está vazia ou ainda não carregou.
  */
-internal fun ultimoBackupMaisRecente(uiState: BackupUiState): UltimoBackup? {
+internal fun ultimoBackupMaisRecente(uiState: BackupUiState, rotuloLocal: String): UltimoBackup? {
     fun naNuvem(registro: Long?, origem: String, arquivos: List<CloudFile>) =
         arquivos.maxByOrNull { it.modifiedTime }?.let { UltimoBackup(it.modifiedTime, origem, it.size) }
             ?: registro?.let { UltimoBackup(it, origem, null) }
 
     val local = uiState.backupsLocais.maxByOrNull { it.dataCriacao }
-        ?.let { UltimoBackup(it.dataCriacao, "Neste aparelho", it.tamanho) }
-        ?: uiState.ultimoBackupLocal?.let { UltimoBackup(it, "Neste aparelho", null) }
+        ?.let { UltimoBackup(it.dataCriacao, rotuloLocal, it.tamanho) }
+        ?: uiState.ultimoBackupLocal?.let { UltimoBackup(it, rotuloLocal, null) }
 
     return listOfNotNull(
         naNuvem(uiState.ultimoBackupNuvem, "Google Drive", uiState.backupsNuvem),
@@ -59,20 +61,20 @@ internal fun CartaoUltimoBackup(
     onExportar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val ultimo = ultimoBackupMaisRecente(uiState)
+    val ultimo = ultimoBackupMaisRecente(uiState, stringResource(R.string.backup_neste_aparelho))
     // Só desabilita durante a própria exportação: isProcessando é compartilhado pela tela toda.
     val exportando = uiState.isProcessando && uiState.operacaoAtual == "exportar"
     CartaoNeutroPrivacidade(modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
             if (ultimo == null) {
                 Text(
-                    text = "Nenhum backup automático ou na nuvem",
+                    text = stringResource(R.string.backup_nenhum_backup_automatico_ou_na),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
             } else {
                 Text(
-                    text = "Último backup automático ou na nuvem",
+                    text = stringResource(R.string.backup_ultimo_backup_automatico_ou_na),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -99,10 +101,10 @@ internal fun CartaoUltimoBackup(
                     Icon(IconesApp.Documento, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(text = "Exportar pacote completo", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                Text(text = stringResource(R.string.backup_exportar_pacote_completo), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
             Text(
-                text = "Arquivo .zip com banco, comprovantes, logos e preferências",
+                text = stringResource(R.string.backup_arquivo_zip_com_banco_comprovantes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

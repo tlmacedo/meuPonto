@@ -19,15 +19,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.screen.settings.design.CartaoNeutroPrivacidade
 import br.com.tlmacedo.meuponto.presentation.screen.settings.design.SecaoRecolhivelPrivacidade
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.util.formatarTamanho
-import br.com.tlmacedo.meuponto.util.pluralizar
 import kotlinx.coroutines.delay
 
 /** Seções recolhíveis do cartão, na ordem em que aparecem. */
@@ -111,7 +114,7 @@ internal fun BackupCorpo(
         CartaoNeutroPrivacidade(modifier = Modifier.padding(bottom = 16.dp)) {
             Column {
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Nuvem",
+                    titulo = stringResource(R.string.backup_secao_nuvem),
                     icone = IconesApp.BackupNuvem,
                     resumo = resumoNuvem(uiState),
                     expandido = nuvemAberta,
@@ -122,9 +125,9 @@ internal fun BackupCorpo(
                 }
                 DivisorBackup()
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Agendamento",
+                    titulo = stringResource(R.string.backup_agendamento),
                     icone = IconesApp.Historico,
-                    resumo = "%s às %02d:%02d".format(
+                    resumo = stringResource(R.string.backup_s_as_02d_02d).format(
                         uiState.backupPeriodo.descricao, uiState.backupHora, uiState.backupMinuto
                     ),
                     expandido = agendamentoAberto,
@@ -135,7 +138,7 @@ internal fun BackupCorpo(
                 }
                 DivisorBackup()
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Neste aparelho",
+                    titulo = stringResource(R.string.backup_neste_aparelho),
                     icone = IconesApp.Dados,
                     resumo = resumoLocais(uiState),
                     expandido = locaisAberta,
@@ -146,9 +149,9 @@ internal fun BackupCorpo(
                 }
                 DivisorBackup()
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Restaurar ou importar",
+                    titulo = stringResource(R.string.backup_restaurar_ou_importar),
                     icone = IconesApp.ImportarArquivo,
-                    resumo = "Arquivo .zip ou Ponto Fácil",
+                    resumo = stringResource(R.string.backup_arquivo_zip_ou_ponto_facil),
                     expandido = restaurarAberta,
                     onAlternar = { restaurarAberta = !restaurarAberta },
                     modifier = alvo(SettingsSearchTargets.BACKUP_MIGRACAO),
@@ -161,13 +164,13 @@ internal fun BackupCorpo(
                 }
                 DivisorBackup()
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Dados no aparelho",
+                    titulo = stringResource(R.string.backup_dados_no_aparelho),
                     icone = IconesApp.Informacao,
                     resumo = if (uiState.isLoading) {
-                        "Carregando…"
+                        stringResource(R.string.backup_carregando)
                     } else {
-                        pluralizar(uiState.totalEmpregos, "emprego", "empregos") + " · " +
-                            pluralizar(uiState.totalPontos, "registro", "registros")
+                        pluralStringResource(R.plurals.backup_empregos, formaPlural(uiState.totalEmpregos), uiState.totalEmpregos) + " · " +
+                            pluralStringResource(R.plurals.backup_registros, formaPlural(uiState.totalPontos), uiState.totalPontos)
                     },
                     expandido = dadosAberta,
                     onAlternar = { dadosAberta = !dadosAberta },
@@ -176,9 +179,9 @@ internal fun BackupCorpo(
                 }
                 DivisorBackup()
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Manutenção",
+                    titulo = stringResource(R.string.backup_manutencao),
                     icone = IconesApp.LimparTudo,
-                    resumo = "Limpar registros antigos",
+                    resumo = stringResource(R.string.backup_limpar_registros_antigos),
                     expandido = manutencaoAberta,
                     onAlternar = { manutencaoAberta = !manutencaoAberta },
                     modifier = alvo(SettingsSearchTargets.BACKUP_MANUTENCAO),
@@ -194,24 +197,26 @@ internal fun BackupCorpo(
     }
 }
 
+@Composable
 private fun resumoNuvem(uiState: BackupUiState): String {
     val conectados = listOfNotNull(
-        "Google Drive".takeIf { uiState.isGoogleAutenticado },
-        "Dropbox".takeIf { uiState.isDropboxAutenticado },
-        "OneDrive".takeIf { uiState.isOneDriveAutenticado },
+        stringResource(R.string.backup_google_drive).takeIf { uiState.isGoogleAutenticado },
+        stringResource(R.string.backup_dropbox).takeIf { uiState.isDropboxAutenticado },
+        stringResource(R.string.backup_onedrive).takeIf { uiState.isOneDriveAutenticado },
     )
     return when {
-        conectados.size == 1 -> "${conectados.first()} conectado"
-        conectados.size > 1 -> "${conectados.joinToString()} conectados"
+        conectados.size == 1 -> stringResource(R.string.backup_conectado, conectados.first())
+        conectados.size > 1 -> stringResource(R.string.backup_conectados, conectados.joinToString())
         uiState.verificandoGoogle || uiState.verificandoDropbox || uiState.verificandoOneDrive ->
-            "Verificando conexão…"
+            stringResource(R.string.backup_verificando_conexao)
 
-        else -> "Nenhum serviço conectado"
+        else -> stringResource(R.string.backup_nenhum_servico_conectado)
     }
 }
 
+@Composable
 private fun resumoLocais(uiState: BackupUiState): String {
     val backups = uiState.backupsLocais
-    if (backups.isEmpty()) return "Nenhum backup encontrado"
-    return pluralizar(backups.size, "backup", "backups") + " · " + backups.sumOf { it.tamanho }.formatarTamanho()
+    if (backups.isEmpty()) return stringResource(R.string.backup_nenhum_backup_encontrado)
+    return pluralStringResource(R.plurals.backup_backups, formaPlural(backups.size), backups.size) + " · " + backups.sumOf { it.tamanho }.formatarTamanho()
 }

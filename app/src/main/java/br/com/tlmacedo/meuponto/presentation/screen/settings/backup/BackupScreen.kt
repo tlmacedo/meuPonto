@@ -14,9 +14,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -112,7 +114,7 @@ fun BackupScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Backup e Dados",
+                title = stringResource(R.string.backup_backup_e_dados),
                 subtitle = (uiState.empregoApelido ?: uiState.empregoNome)?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,

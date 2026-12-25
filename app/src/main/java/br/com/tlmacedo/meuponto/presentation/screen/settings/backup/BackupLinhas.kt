@@ -25,8 +25,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.presentation.components.BotaoMaisAcoes
 import br.com.tlmacedo.meuponto.presentation.components.ItemMenuAcao
@@ -95,9 +97,9 @@ internal fun ItensMenuBackupLocal(
     onRestaurar: (LocalBackupFile) -> Unit,
     onExcluir: (LocalBackupFile) -> Unit,
 ) {
-    ItemMenuAcao("Verificar", IconesApp.Informacao) { fechar(); onVerificar(backup) }
-    ItemMenuAcao("Restaurar", IconesApp.Restaurar) { fechar(); onRestaurar(backup) }
-    ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { fechar(); onExcluir(backup) }
+    ItemMenuAcao(stringResource(R.string.backup_verificar), IconesApp.Informacao) { fechar(); onVerificar(backup) }
+    ItemMenuAcao(stringResource(R.string.backup_restaurar), IconesApp.Restaurar) { fechar(); onRestaurar(backup) }
+    ItemMenuAcao(stringResource(R.string.backup_excluir), IconesApp.Lixeira, erro = true) { fechar(); onExcluir(backup) }
 }
 
 /** Botão contornado de largura total (o único botão preenchido da tela é o de exportar). */

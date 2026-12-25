@@ -22,7 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
@@ -78,7 +80,7 @@ internal fun CampoObservacao(valor: String, onValorChange: (String) -> Unit) {
     CampoTexto(
         valor = valor,
         onValorChange = onValorChange,
-        rotulo = "Observação",
+        rotulo = stringResource(R.string.importar_observacao_3),
         modifier = Modifier.fillMaxWidth(),
         maxLinhas = 3,
     )
@@ -102,7 +104,7 @@ internal fun SeletorTipoAusencia(
         opcoes = tipos,
         rotuloDaOpcao = { it.descricao },
         onSelecionar = onSelecionar,
-        rotulo = "Tipo de ausência",
+        rotulo = stringResource(R.string.importar_tipo_de_ausencia),
         modifier = Modifier.fillMaxWidth(),
     )
 }

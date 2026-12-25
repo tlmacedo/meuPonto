@@ -7,7 +7,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.BackupPeriodo
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
@@ -28,8 +30,8 @@ internal fun AgendamentoConteudo(
 
     Column {
         LinhaSwitch(
-            titulo = "Backup local automático",
-            subtitulo = "Salva um pacote no aparelho, sem nuvem",
+            titulo = stringResource(R.string.backup_backup_local_automatico),
+            subtitulo = stringResource(R.string.backup_salva_um_pacote_no_aparelho),
             checked = uiState.backupAutomaticoLocalAtivo,
             onCheckedChange = { onAction(BackupAction.ToggleBackupAutomaticoLocal(it)) },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -40,7 +42,7 @@ internal fun AgendamentoConteudo(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "Repetir",
+                text = stringResource(R.string.backup_repetir),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -53,11 +55,11 @@ internal fun AgendamentoConteudo(
             CampoHora(
                 hora = LocalTime.of(uiState.backupHora, uiState.backupMinuto),
                 onHoraChange = { alterar(uiState.backupPeriodo, it.hour, it.minute) },
-                rotulo = "Horário",
-                tituloDoSeletor = "Horário do backup automático",
+                rotulo = stringResource(R.string.backup_horario),
+                tituloDoSeletor = stringResource(R.string.backup_horario_do_backup_automatico),
             )
             Text(
-                text = "Vale para o backup local e para a nuvem com backup automático ligado.",
+                text = stringResource(R.string.backup_vale_para_o_backup_local),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

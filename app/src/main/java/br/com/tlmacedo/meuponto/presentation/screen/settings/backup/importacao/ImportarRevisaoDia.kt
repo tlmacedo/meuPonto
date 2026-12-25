@@ -15,9 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.DiaImportacaoAssistidaPontoFacil
@@ -28,6 +32,7 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -36,6 +41,7 @@ internal fun DiaRevisaoCard(
     onAbrirPendencia: (java.time.LocalDate, String) -> Unit,
     destaquePendencia: Boolean,
 ) {
+    val recursos = LocalContext.current.resources
     val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
     val abertas = dia.pendencias.count { it.status == StatusPendenciaImportacaoAssistida.ABERTA }
     CartaoNeutroColuna(faixaAviso = destaquePendencia) {
@@ -61,7 +67,7 @@ internal fun DiaRevisaoCard(
                 if (abertas > 0) {
                     // Contador neutro (sem cor de erro): só texto.
                     Text(
-                        if (abertas == 1) "1 aberta" else "$abertas abertas",
+                        pluralStringResource(R.plurals.importar_abertas, formaPlural(abertas), abertas),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -69,7 +75,7 @@ internal fun DiaRevisaoCard(
             }
             if (dia.batidasArquivo.isNotEmpty()) {
                 Text(
-                    "Batidas do arquivo: ${dia.batidasArquivo.joinToString(" • ")}",
+                    stringResource(R.string.importar_batidas_do_arquivo, dia.batidasArquivo.joinToString(" • ")),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -101,42 +107,46 @@ internal fun DiaRevisaoCard(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Text(
-                            "Prévia do que será aplicado",
+                            stringResource(R.string.importar_previa_do_que_sera_aplicado),
                             style = MaterialTheme.typography.labelLarge
                         )
                         if (dia.previa.batidasParaImportar.isNotEmpty()) {
                             Text(
-                                "Batidas: ${dia.previa.batidasParaImportar.joinToString(" • ")}",
+                                stringResource(
+                                    R.string.importar_batidas,
+                                    dia.previa.batidasParaImportar.joinToString(" • "),
+                                ),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
                         if (dia.previa.ausenciasParaCriar.isNotEmpty()) {
                             Text(
-                                "Ausências: ${
+                                stringResource(
+                                    R.string.importar_ausencias,
                                     dia.previa.ausenciasParaCriar.joinToString(" | ") {
-                                        formatarPreviaAusencia(
-                                            it
-                                        )
-                                    }
-                                }",
+                                        formatarPreviaAusencia(it, recursos)
+                                    },
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
                         if (dia.previa.eventosBancoParaCriar.isNotEmpty()) {
                             Text(
-                                "Eventos de banco: ${
+                                stringResource(
+                                    R.string.importar_eventos_de_banco_2,
                                     dia.previa.eventosBancoParaCriar.joinToString(" | ") {
-                                        formatarPreviaEventoBanco(
-                                            it
-                                        )
-                                    }
-                                }",
+                                        formatarPreviaEventoBanco(it)
+                                    },
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
                         if (dia.previa.anotacoesParaCriar.isNotEmpty()) {
                             Text(
-                                "Anotações: ${dia.previa.anotacoesParaCriar.joinToString(" | ") { it.titulo.ifBlank { it.descricao } }}",
+                                stringResource(
+                                    R.string.importar_anotacoes_2,
+                                    dia.previa.anotacoesParaCriar.joinToString(" | ") { it.titulo.ifBlank { it.descricao } },
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -158,6 +168,7 @@ internal fun DadosAtuaisAppCard(
     pontos: List<Ponto>,
     ausencias: List<Ausencia>,
 ) {
+    val recursos = LocalContext.current.resources
     Surface(
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -167,7 +178,7 @@ internal fun DadosAtuaisAppCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                text = "Dados atuais no app",
+                text = stringResource(R.string.importar_dados_atuais_no_app),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
             )
@@ -177,11 +188,7 @@ internal fun DadosAtuaisAppCard(
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Text(
-                        text = if (pontos.size == 1) {
-                            "1 registro de ponto"
-                        } else {
-                            "${pontos.size} registros de ponto"
-                        },
+                        text = pluralStringResource(R.plurals.importar_registros_de_ponto, formaPlural(pontos.size), pontos.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -190,7 +197,7 @@ internal fun DadosAtuaisAppCard(
                         .sortedBy { it.dataHora }
                         .forEach { ponto ->
                             Text(
-                                text = formatarPontoExistente(ponto),
+                                text = formatarPontoExistente(ponto, recursos),
                                 style = MaterialTheme.typography.bodySmall,
                                 color =
                                     MaterialTheme.colorScheme.onSurfaceVariant,
@@ -208,11 +215,7 @@ internal fun DadosAtuaisAppCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = if (ausencias.size == 1) {
-                            "1 ausência cadastrada"
-                        } else {
-                            "${ausencias.size} ausências cadastradas"
-                        },
+                        text = pluralStringResource(R.plurals.importar_ausencias_cadastradas, formaPlural(ausencias.size), ausencias.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -240,7 +243,7 @@ internal fun DadosAtuaisAppCard(
                                     )
 
                                     formatarPeriodoAusencia(
-                                        ausencia
+                                        ausencia, recursos
                                     ).forEach { linha ->
                                         Text(
                                             text = linha,
@@ -260,32 +263,35 @@ internal fun DadosAtuaisAppCard(
     }
 }
 
+@Composable
 internal fun descreverStatusDia(dia: DiaImportacaoAssistidaPontoFacil): String =
     when {
-        dia.temPendenciaAberta -> "Aguardando decisão"
-        dia.decisoes.isNotEmpty() -> "Revisado e pronto"
-        else -> "Pronto automaticamente"
+        dia.temPendenciaAberta -> stringResource(R.string.importar_aguardando_decisao)
+        dia.decisoes.isNotEmpty() -> stringResource(R.string.importar_revisado_e_pronto)
+        else -> stringResource(R.string.importar_pronto_automaticamente)
     }
 
+@Composable
 internal fun descreverStatusPendencia(status: StatusPendenciaImportacaoAssistida): String =
     when (status) {
-        StatusPendenciaImportacaoAssistida.ABERTA -> "Aguardando decisão"
-        StatusPendenciaImportacaoAssistida.RESOLVIDA -> "Resolvida"
-        StatusPendenciaImportacaoAssistida.IGNORADA -> "Ignorada"
-        StatusPendenciaImportacaoAssistida.APROVADA_COM_ANOTACAO -> "Aprovada com anotação"
-        StatusPendenciaImportacaoAssistida.CONVERTIDA_EM_AUSENCIA -> "Convertida em ausência"
-        StatusPendenciaImportacaoAssistida.AJUSTADA_COM_BATIDA_MANUAL -> "Corrigida manualmente"
-        StatusPendenciaImportacaoAssistida.DESCARTADA -> "Descartada"
+        StatusPendenciaImportacaoAssistida.ABERTA -> stringResource(R.string.importar_aguardando_decisao)
+        StatusPendenciaImportacaoAssistida.RESOLVIDA -> stringResource(R.string.importar_resolvida)
+        StatusPendenciaImportacaoAssistida.IGNORADA -> stringResource(R.string.importar_ignorada)
+        StatusPendenciaImportacaoAssistida.APROVADA_COM_ANOTACAO -> stringResource(R.string.importar_aprovada_com_anotacao)
+        StatusPendenciaImportacaoAssistida.CONVERTIDA_EM_AUSENCIA -> stringResource(R.string.importar_convertida_em_ausencia)
+        StatusPendenciaImportacaoAssistida.AJUSTADA_COM_BATIDA_MANUAL -> stringResource(R.string.importar_corrigida_manualmente)
+        StatusPendenciaImportacaoAssistida.DESCARTADA -> stringResource(R.string.importar_descartada)
     }
 
+@Composable
 internal fun descreverTipoPendencia(tipo: TipoPendenciaImportacaoAssistida): String =
     when (tipo) {
-        TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> "Banco zerado"
-        TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> "Ajuste manual"
-        TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> "Batida ímpar"
-        TipoPendenciaImportacaoAssistida.DUPLICATA_PROVAVEL -> "Duplicata provável"
-        TipoPendenciaImportacaoAssistida.CONFLITO_AUSENCIA_EXISTENTE -> "Conflito com ausência"
-        TipoPendenciaImportacaoAssistida.EVENTO_DESCONHECIDO -> "Evento desconhecido"
+        TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> stringResource(R.string.importar_banco_zerado)
+        TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> stringResource(R.string.importar_ajuste_manual)
+        TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> stringResource(R.string.importar_batida_impar)
+        TipoPendenciaImportacaoAssistida.DUPLICATA_PROVAVEL -> stringResource(R.string.importar_duplicata_provavel)
+        TipoPendenciaImportacaoAssistida.CONFLITO_AUSENCIA_EXISTENTE -> stringResource(R.string.importar_conflito_com_ausencia)
+        TipoPendenciaImportacaoAssistida.EVENTO_DESCONHECIDO -> stringResource(R.string.importar_evento_desconhecido)
     }
 
 /** Status por ícone + texto, sem cor por status: pendente usa o âmbar de aviso, o resto o neutro. */
@@ -323,7 +329,7 @@ private fun LinhaPendencia(
         else -> IconesApp.Alerta
     }
     val temBotao = pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA || pendencia.status.isFinalizada
-    val textoBotao = if (pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA) "Resolver" else "Revisar"
+    val textoBotao = if (pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA) stringResource(R.string.importar_resolver) else stringResource(R.string.importar_revisar)
     val textos: @Composable ColumnScope.() -> Unit = {
         Text(pendencia.descricao, style = MaterialTheme.typography.bodyMedium)
         Text(

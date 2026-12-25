@@ -22,10 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.DecisaoPendenciaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.PendenciaImportacaoAssistidaPontoFacil
@@ -93,6 +96,7 @@ internal fun ResolucaoPendenciaConteudo(
     onDismiss: () -> Unit,
     onAplicarDecisao: (DecisaoPendenciaPontoFacil) -> Unit,
 ) {
+    val recursos = LocalContext.current.resources
     val dia = remember(sessao.id, pendencia.id) {
         sessao.dias.firstOrNull { it.data == pendencia.data }
     }
@@ -181,7 +185,7 @@ internal fun ResolucaoPendenciaConteudo(
                 )
             },
             dismissButton = {
-                BotaoTexto(texto = "Voltar", onClick = { confirmacaoPendente = null })
+                BotaoTexto(texto = stringResource(R.string.importar_voltar), onClick = { confirmacaoPendente = null })
             },
         )
     }
@@ -208,7 +212,7 @@ internal fun ResolucaoPendenciaConteudo(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Escolha como o app deve tratar essa pendência. A decisão só entra no banco quando você concluir a importação.",
+                stringResource(R.string.importar_escolha_como_o_app_deve),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -216,22 +220,22 @@ internal fun ResolucaoPendenciaConteudo(
 
         // Seletor neutro no lugar das 12 abas roláveis: mostra só as abas disponíveis para o tipo da pendência.
         CampoSelecao(
-            valorExibido = abaSelecionada.rotulo,
+            valorExibido = stringResource(abaSelecionada.rotulo),
             opcoes = abasDisponiveis,
-            rotuloDaOpcao = { it.rotulo },
+            rotuloDaOpcao = { recursos.getString(it.rotulo) },
             onSelecionar = { abaSelecionada = it },
-            rotulo = "Como tratar",
+            rotulo = stringResource(R.string.importar_como_tratar),
             modifier = Modifier.fillMaxWidth(),
         )
 
         CartaoFolha {
             Text(
-                abaSelecionada.titulo,
+                stringResource(abaSelecionada.titulo),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                abaSelecionada.descricao,
+                stringResource(abaSelecionada.descricao),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -252,16 +256,16 @@ internal fun ResolucaoPendenciaConteudo(
                 CampoHora(
                     hora = horaInicio,
                     onHoraChange = { horaInicio = it },
-                    rotulo = "Hora inicial (vazio = última saída)",
+                    rotulo = stringResource(R.string.importar_hora_inicial_vazio_ultima_saida),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (horaInicio != null) {
-                    BotaoTexto(texto = "Limpar hora inicial", onClick = { horaInicio = null })
+                    BotaoTexto(texto = stringResource(R.string.importar_limpar_hora_inicial), onClick = { horaInicio = null })
                 }
                 CampoDuracao(
                     minutos = duracaoSelecionadaMinutos,
                     onMinutosChange = { duracaoSelecionadaMinutos = it },
-                    rotulo = "Duração",
+                    rotulo = stringResource(R.string.importar_duracao),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 CampoObservacao(observacao) { observacao = it }
@@ -271,10 +275,10 @@ internal fun ResolucaoPendenciaConteudo(
                 CampoTexto(
                     valor = saldoMinutos,
                     onValorChange = { saldoMinutos = it },
-                    rotulo = "Minutos (+/-)",
+                    rotulo = stringResource(R.string.importar_minutos),
                     modifier = Modifier.fillMaxWidth(),
                     erro = if (saldoMinutos.isNotBlank() && saldoMinutos.toIntOrNull() == null) {
-                        "Informe um número inteiro."
+                        stringResource(R.string.importar_informe_um_numero_inteiro)
                     } else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 )
@@ -285,14 +289,14 @@ internal fun ResolucaoPendenciaConteudo(
                 CampoHora(
                     hora = horaInicio ?: LocalTime.of(0, 0),
                     onHoraChange = { horaInicio = it },
-                    rotulo = "Nova batida",
+                    rotulo = stringResource(R.string.importar_nova_batida),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
 
             ResolucaoAba.REMOVER_ULTIMA -> {
                 // Somente leitura: moldura padrão sem edição.
-                MolduraCampo(rotulo = "Batida a remover", modifier = Modifier.fillMaxWidth()) {
+                MolduraCampo(rotulo = stringResource(R.string.importar_batida_a_remover), modifier = Modifier.fillMaxWidth()) {
                     Text(
                         ultimaBatida?.toString().orEmpty(),
                         style = MaterialTheme.typography.bodyLarge,
@@ -321,7 +325,7 @@ internal fun ResolucaoPendenciaConteudo(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    "O que acontece agora",
+                    stringResource(R.string.importar_o_que_acontece_agora),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -334,12 +338,13 @@ internal fun ResolucaoPendenciaConteudo(
                     duracaoSelecionadaMinutos = duracaoSelecionadaMinutos,
                     saldoMinutos = saldoMinutos,
                     ultimaBatida = ultimaBatida,
+                    resources = recursos,
                 ),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
 
-        if (validacao != null) AvisoFolha(validacao)
+        if (validacao != null) AvisoFolha(stringResource(validacao))
 
         val aplicar: () -> Unit = aplicar@{
             val decisao = decisaoSelecionada ?: return@aplicar
@@ -348,6 +353,7 @@ internal fun ResolucaoPendenciaConteudo(
                     aba = abaSelecionada,
                     pendencia = pendencia,
                     decisao = decisao,
+                    resources = recursos,
                 )
             } else {
                 onAplicarDecisao(decisao)
@@ -358,12 +364,12 @@ internal fun ResolucaoPendenciaConteudo(
         if (fonteGrande) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 BotaoPrincipal(
-                    texto = abaSelecionada.acaoPrimaria,
+                    texto = stringResource(abaSelecionada.acaoPrimaria),
                     onClick = aplicar,
                     enabled = podeAplicar,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                BotaoTexto(texto = "Cancelar", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
+                BotaoTexto(texto = stringResource(R.string.backup_cancelar), onClick = onDismiss, modifier = Modifier.fillMaxWidth())
             }
         } else {
             Row(
@@ -371,9 +377,9 @@ internal fun ResolucaoPendenciaConteudo(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BotaoTexto(texto = "Cancelar", onClick = onDismiss, modifier = Modifier.weight(1f))
+                BotaoTexto(texto = stringResource(R.string.backup_cancelar), onClick = onDismiss, modifier = Modifier.weight(1f))
                 BotaoPrincipal(
-                    texto = abaSelecionada.acaoPrimaria,
+                    texto = stringResource(abaSelecionada.acaoPrimaria),
                     onClick = aplicar,
                     enabled = podeAplicar,
                     modifier = Modifier.weight(1f),

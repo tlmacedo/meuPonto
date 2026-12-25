@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
@@ -243,7 +244,7 @@ class BackupViewModel @Inject constructor(
                         if (resultado?.exceptionOrNull() is GoogleDriveInvalidGrantException) {
                             _eventos.emit(
                                 BackupEvent.MostrarMensagem(
-                                    "Sessão do Google Drive expirou. Reconecte sua conta."
+                                    context.getString(R.string.backup_sessao_do_google_drive_expirou)
                                 )
                             )
                         }
@@ -263,7 +264,7 @@ class BackupViewModel @Inject constructor(
                         if (resultado?.exceptionOrNull() is DropboxInvalidGrantException) {
                             _eventos.emit(
                                 BackupEvent.MostrarMensagem(
-                                    "Sessão do Dropbox expirou. Reconecte sua conta."
+                                    context.getString(R.string.backup_sessao_do_dropbox_expirou_reconecte)
                                 )
                             )
                         }
@@ -508,7 +509,7 @@ class BackupViewModel @Inject constructor(
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .i("evento=backup_nuvem_login_cancelado provider=GOOGLE_DRIVE")
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem("Autenticação Google Drive cancelada"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_autenticacao_google_drive_cancelada)))
                 return@launch
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_google") }
@@ -521,7 +522,7 @@ class BackupViewModel @Inject constructor(
             // continua em segundo plano e conclui o login de qualquer forma.
             val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
                 trocarCodigoPorTokenViaWorker("GOOGLE_DRIVE", code, codeVerifier)
-            } ?: Result.failure(Exception("Tempo esgotado ao conectar com o Google Drive"))
+            } ?: Result.failure(Exception(context.getString(R.string.backup_tempo_esgotado_ao_conectar_com)))
             resultado
                 .onSuccess {
                     val conta = googleDriveBackupRepository.getContaConectada()
@@ -534,7 +535,7 @@ class BackupViewModel @Inject constructor(
                         )
                     }
                     carregarBackupsNuvem()
-                    _eventos.emit(BackupEvent.MostrarMensagem("Google Drive conectado com sucesso!"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_google_drive_conectado_com_sucesso)))
                 }
                 .onFailure { e ->
                     Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -544,7 +545,7 @@ class BackupViewModel @Inject constructor(
                             e.message
                         )
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao conectar Google Drive: ${e.message}"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_google_drive, e.message)))
                 }
         }
     }
@@ -559,13 +560,13 @@ class BackupViewModel @Inject constructor(
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .i("evento=backup_nuvem_login_cancelado provider=DROPBOX")
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem("Autenticação Dropbox cancelada"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_autenticacao_dropbox_cancelada)))
                 return@launch
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_dropbox") }
             val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
                 trocarCodigoPorTokenViaWorker("DROPBOX", code, codeVerifier)
-            } ?: Result.failure(Exception("Tempo esgotado ao conectar com o Dropbox"))
+            } ?: Result.failure(Exception(context.getString(R.string.backup_tempo_esgotado_ao_conectar_com_2)))
             resultado
                 .onSuccess {
                     val conta = dropboxBackupRepository.getContaConectada()
@@ -578,7 +579,7 @@ class BackupViewModel @Inject constructor(
                         )
                     }
                     carregarBackupsDropbox()
-                    _eventos.emit(BackupEvent.MostrarMensagem("Dropbox conectado com sucesso!"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_dropbox_conectado_com_sucesso)))
                 }
                 .onFailure { e ->
                     Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -588,7 +589,7 @@ class BackupViewModel @Inject constructor(
                             e.message
                         )
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao conectar Dropbox: ${e.message}"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_dropbox, e.message)))
                 }
         }
     }
@@ -603,13 +604,13 @@ class BackupViewModel @Inject constructor(
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .i("evento=backup_nuvem_login_cancelado provider=ONEDRIVE")
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem("Autenticação OneDrive cancelada"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_autenticacao_onedrive_cancelada)))
                 return@launch
             }
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "validando_onedrive") }
             val resultado = withTimeoutOrNull(LOGIN_NUVEM_TIMEOUT_MS) {
                 trocarCodigoPorTokenViaWorker("ONEDRIVE", code, codeVerifier)
-            } ?: Result.failure(Exception("Tempo esgotado ao conectar com o OneDrive"))
+            } ?: Result.failure(Exception(context.getString(R.string.backup_tempo_esgotado_ao_conectar_com_3)))
             resultado
                 .onSuccess {
                     val conta = oneDriveBackupRepository.getContaConectada()
@@ -622,7 +623,7 @@ class BackupViewModel @Inject constructor(
                         )
                     }
                     carregarBackupsOneDrive()
-                    _eventos.emit(BackupEvent.MostrarMensagem("OneDrive conectado com sucesso!"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_onedrive_conectado_com_sucesso)))
                 }
                 .onFailure { e ->
                     Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -632,7 +633,7 @@ class BackupViewModel @Inject constructor(
                             e.message
                         )
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao conectar OneDrive: ${e.message}"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_onedrive, e.message)))
                 }
         }
     }
@@ -668,11 +669,11 @@ class BackupViewModel @Inject constructor(
             WorkInfo.State.SUCCEEDED -> Result.success(Unit)
             WorkInfo.State.FAILED -> {
                 val erro = info.outputData.getString(OAuthTokenExchangeWorker.KEY_ERRO)
-                    ?: "Falha ao conectar"
+                    ?: context.getString(R.string.backup_falha_ao_conectar)
                 Result.failure(Exception(erro))
             }
 
-            else -> Result.failure(Exception("Login cancelado"))
+            else -> Result.failure(Exception(context.getString(R.string.backup_login_cancelado)))
         }
     }
 
@@ -696,7 +697,7 @@ class BackupViewModel @Inject constructor(
                 _eventos.emit(BackupEvent.SolicitarAutenticacaoGoogleDrive(url, verifier))
             } catch (e: Exception) {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem("Erro ao iniciar Google Drive: ${e.message}"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_google_drive, e.message)))
             }
         }
     }
@@ -718,7 +719,7 @@ class BackupViewModel @Inject constructor(
                 _eventos.emit(BackupEvent.SolicitarAutenticacaoDropbox(url, verifier))
             } catch (e: Exception) {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem("Erro ao iniciar Dropbox: ${e.message}"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_dropbox, e.message)))
             }
         }
     }
@@ -740,14 +741,14 @@ class BackupViewModel @Inject constructor(
                 _eventos.emit(BackupEvent.SolicitarAutenticacaoOneDrive(url, verifier))
             } catch (e: Exception) {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem("Erro ao iniciar OneDrive: ${e.message}"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_onedrive, e.message)))
             }
         }
     }
 
 
     private fun solicitarReinicioAposRestauracao(
-        mensagem: String = "Backup restaurado com sucesso. Reabrindo o app..."
+        mensagem: String = context.getString(R.string.backup_backup_restaurado_com_sucesso_reabrindo)
     ) {
         if (reinicioPosRestauracaoSolicitado) return
         reinicioPosRestauracaoSolicitado = true
@@ -810,7 +811,7 @@ class BackupViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar estatísticas")
                 _uiState.update { it.copy(isLoading = false) }
-                _eventos.emit(BackupEvent.MostrarMensagem("Erro ao carregar estatísticas"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_carregar_estatisticas)))
             }
         }
     }
@@ -833,7 +834,7 @@ class BackupViewModel @Inject constructor(
                 .onFailure { e ->
                     Timber.tag("MeuPontoBackup")
                         .e(e, "ui_exportar_backup_falha motivo=%s", e.message)
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao exportar pacote completo: ${e.message}"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_exportar_pacote_completo, e.message)))
                 }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -847,7 +848,7 @@ class BackupViewModel @Inject constructor(
                 .onFailure { e ->
                     Timber.tag("MeuPontoBackup")
                         .e(e, "ui_importar_backup_falha motivo=%s", e.message)
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro ao importar pacote completo: ${e.message}"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_importar_pacote_completo, e.message)))
                 }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -863,7 +864,7 @@ class BackupViewModel @Inject constructor(
                 _eventos.emit(BackupEvent.LimpezaConcluida(registrosRemovidos))
                 carregarEstatisticas()
             } catch (e: Exception) {
-                _eventos.emit(BackupEvent.MostrarMensagem("Erro ao limpar: ${e.message}"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_limpar, e.message)))
             } finally {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
             }
@@ -896,11 +897,11 @@ class BackupViewModel @Inject constructor(
                     .map { it.firstOrNull() }
                     .first { it == null || it.state.isFinished }
             if (resultado?.state == WorkInfo.State.SUCCEEDED) {
-                _eventos.emit(BackupEvent.MostrarMensagem("Backup no Google Drive concluído!"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_no_google_drive_concluido)))
                 carregarBackupsNuvem()
                 atualizarResumoGlobal()
             } else {
-                _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup Google Drive: verifique o log."))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_no_backup_google_drive)))
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -958,9 +959,9 @@ class BackupViewModel @Inject constructor(
                 .onSuccess {
                     backupScheduler.cancelarBackupNuvem()
                     _uiState.update { it.copy(isGoogleAutenticado = false, contaGoogle = null, backupNuvemAtivo = false, backupsNuvem = emptyList()) }
-                    _eventos.emit(BackupEvent.MostrarMensagem("Conta Google desconectada"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_conta_google_desconectada)))
                 }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao desconectar: ${e.message}")) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -972,7 +973,7 @@ class BackupViewModel @Inject constructor(
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso ->
                     solicitarReinicioAposRestauracao()
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro ->
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao, res.mensagem)))
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -982,8 +983,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_nuvem") }
             googleDriveBackupRepository.excluirBackupNuvem(fileId)
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Backup removido do Google Drive")); carregarBackupsNuvem() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir: ${e.message}")) }
+                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_removido_do_google_drive))); carregarBackupsNuvem() }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_excluir, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -992,8 +993,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_nuvem") }
             googleDriveBackupRepository.excluirTodosBackupsNuvem()
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Todos os backups do Google Drive foram excluídos")); carregarBackupsNuvem() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro: ${e.message}")) }
+                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_todos_os_backups_do_google))); carregarBackupsNuvem() }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1016,10 +1017,10 @@ class BackupViewModel @Inject constructor(
                     .map { it.firstOrNull() }
                 .first { it == null || it.state.isFinished }
             if (resultado?.state == WorkInfo.State.SUCCEEDED) {
-                _eventos.emit(BackupEvent.MostrarMensagem("Backup no Dropbox concluído!"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_no_dropbox_concluido)))
                 carregarBackupsDropbox()
             } else {
-                _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup Dropbox: verifique o log."))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_no_backup_dropbox_verifique)))
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -1042,9 +1043,9 @@ class BackupViewModel @Inject constructor(
                         it.copy(isDropboxAutenticado = false, contaDropbox = null, backupDropboxAtivo = false, backupsDropbox = emptyList(), ultimoBackupDropbox = null)
                     }
                     atualizarResumoGlobal()
-                    _eventos.emit(BackupEvent.MostrarMensagem("Dropbox desconectado"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_dropbox_desconectado)))
                 }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao desconectar: ${e.message}")) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1054,7 +1055,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_dropbox") }
             dropboxBackupRepository.downloadERestaurarBackup(fileId)
                 .onSuccess { solicitarReinicioAposRestauracao() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração Dropbox: ${e.message}")) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao_dropbox, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1063,8 +1064,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_dropbox") }
             dropboxBackupRepository.excluirBackupNuvem(fileId)
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Backup removido do Dropbox")); carregarBackupsDropbox() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro: ${e.message}")) }
+                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_removido_do_dropbox))); carregarBackupsDropbox() }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1073,8 +1074,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_dropbox") }
             dropboxBackupRepository.excluirTodosBackupsNuvem()
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Todos os backups Dropbox foram excluídos")); carregarBackupsDropbox() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro: ${e.message}")) }
+                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_todos_os_backups_dropbox_foram))); carregarBackupsDropbox() }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1097,10 +1098,10 @@ class BackupViewModel @Inject constructor(
                     .map { it.firstOrNull() }
                     .first { it == null || it.state.isFinished }
             if (resultado?.state == WorkInfo.State.SUCCEEDED) {
-                _eventos.emit(BackupEvent.MostrarMensagem("Backup no OneDrive concluído!"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_no_onedrive_concluido)))
                 carregarBackupsOneDrive()
             } else {
-                _eventos.emit(BackupEvent.MostrarMensagem("Erro no backup OneDrive: verifique o log."))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_no_backup_onedrive_verifique)))
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -1123,9 +1124,9 @@ class BackupViewModel @Inject constructor(
                         it.copy(isOneDriveAutenticado = false, contaOneDrive = null, backupOneDriveAtivo = false, backupsOneDrive = emptyList(), ultimoBackupOneDrive = null)
                     }
                     atualizarResumoGlobal()
-                    _eventos.emit(BackupEvent.MostrarMensagem("OneDrive desconectado"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_onedrive_desconectado)))
                 }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao desconectar: ${e.message}")) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1135,7 +1136,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_onedrive") }
             oneDriveBackupRepository.downloadERestaurarBackup(fileId)
                 .onSuccess { solicitarReinicioAposRestauracao() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração OneDrive: ${e.message}")) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao_onedrive, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1144,8 +1145,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_onedrive") }
             oneDriveBackupRepository.excluirBackupNuvem(fileId)
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Backup removido do OneDrive")); carregarBackupsOneDrive() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro: ${e.message}")) }
+                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_removido_do_onedrive))); carregarBackupsOneDrive() }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1154,8 +1155,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_onedrive") }
             oneDriveBackupRepository.excluirTodosBackupsNuvem()
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Todos os backups OneDrive foram excluídos")); carregarBackupsOneDrive() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro: ${e.message}")) }
+                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_todos_os_backups_onedrive_foram))); carregarBackupsOneDrive() }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1169,7 +1170,7 @@ class BackupViewModel @Inject constructor(
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso ->
                     solicitarReinicioAposRestauracao()
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro ->
-                    _eventos.emit(BackupEvent.MostrarMensagem("Erro na restauração: ${res.mensagem}"))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao, res.mensagem)))
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -1213,10 +1214,10 @@ class BackupViewModel @Inject constructor(
                     backupsLocais.size,
                     ultimoLocal
                 )
-                _eventos.emit(BackupEvent.MostrarMensagem("Pasta de backups configurada."))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_pasta_de_backups_configurada)))
             } catch (e: Exception) {
                 Timber.tag("MeuPontoBackup").e(e, "pasta_publica_falha uri=%s", uri)
-                _eventos.emit(BackupEvent.MostrarMensagem("Não foi possível acessar a pasta escolhida."))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_nao_foi_possivel_acessar_a)))
             }
         }
     }
@@ -1231,7 +1232,7 @@ class BackupViewModel @Inject constructor(
                     nomeArquivo,
                     _uiState.value.backupsLocais.size
                 )
-                _eventos.emit(BackupEvent.MostrarMensagem("Arquivo não encontrado"))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_arquivo_nao_encontrado)))
                 return@launch
             }
 
@@ -1246,10 +1247,9 @@ class BackupViewModel @Inject constructor(
             val result = testarIntegridadeBackupUseCase(backup.caminho)
 
             val mensagem = result.fold(
-                onSuccess = { "Backup íntegro! Pronto para uso." },
+                onSuccess = { context.getString(R.string.backup_backup_integro_pronto_para_uso) },
                 onFailure = { error ->
-                    val motivo = error.message ?: "falha não identificada"
-                    "Atenção: backup inválido. Motivo: $motivo"
+                    context.getString(R.string.backup_atencao_backup_invalido_motivo, error.message ?: context.getString(R.string.backup_falha_nao_identificada))
                 }
             )
 
@@ -1260,8 +1260,8 @@ class BackupViewModel @Inject constructor(
     private fun excluirBackupLocal(nomeArquivo: String) {
         viewModelScope.launch {
             backupRepository.excluirBackupLocal(nomeArquivo)
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Backup excluído")); carregarEstatisticas() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro ao excluir: ${e.message}")) }
+                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_excluido))); carregarEstatisticas() }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_excluir, e.message))) }
         }
     }
 
@@ -1269,8 +1269,8 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_locais") }
             backupRepository.excluirTodosBackupsLocais()
-                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem("Todos os backups locais foram excluídos")); carregarEstatisticas() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem("Erro: ${e.message}")) }
+                .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_todos_os_backups_locais_foram))); carregarEstatisticas() }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

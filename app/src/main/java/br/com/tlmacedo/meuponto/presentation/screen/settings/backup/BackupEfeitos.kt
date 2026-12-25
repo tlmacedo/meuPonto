@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
@@ -47,15 +48,18 @@ internal fun BackupEventosEffect(
                         motivo = "backup_concluido",
                         podeExibirAnuncios = podeExibirAtual
                     )
-                    snackbarHostState.showSnackbar("Pacote completo exportado com sucesso. Guarde o arquivo ZIP em local seguro.")
+                    snackbarHostState.showSnackbar(context.getString(R.string.backup_pacote_completo_exportado_com_sucesso))
                 }
 
-                is BackupEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar("Pacote completo importado com sucesso. O app será reiniciado para aplicar os dados.")
+                is BackupEvent.ImportacaoConcluida -> snackbarHostState.showSnackbar(context.getString(R.string.backup_pacote_completo_importado_com_sucesso))
                 is BackupEvent.ReiniciarApp -> {
                     context.reiniciarAplicativoAposRestauracao()
                 }
 
-                is BackupEvent.LimpezaConcluida -> snackbarHostState.showSnackbar("${evento.registrosRemovidos} registros removidos com sucesso.")
+                is BackupEvent.LimpezaConcluida -> snackbarHostState.showSnackbar(context.getString(
+                    R.string.backup_registros_removidos_com_sucesso,
+                    evento.registrosRemovidos,
+                ))
                 is BackupEvent.SolicitarDestinoExportacao -> {
                     val fileName =
                         "meuponto_back_${LocalDateTime.now().format(DateFormatters.ARQUIVO)}.zip"
