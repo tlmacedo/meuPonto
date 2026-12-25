@@ -1,7 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
 import android.media.MediaMetadataRetriever
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,11 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.FotoFormato
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.io.File
 import java.net.URLConnection
@@ -38,7 +35,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun AttachmentItem(fileName: String, onClick: () -> Unit = {}) {
     val file = File(fileName)
-    ChamadoAttachmentCard(
+    LinhaAnexo(
         info = buildChamadoAttachmentInfo(fileName),
         onClick = {
             if (file.exists()) {
@@ -48,6 +45,7 @@ fun AttachmentItem(fileName: String, onClick: () -> Unit = {}) {
     )
 }
 
+/** Cartão neutro "Anexos": uma linha por arquivo, com miniatura de 44dp e ícone de abrir. */
 @Composable
 internal fun ChamadoAttachmentsSection(
     anexos: List<String>,
@@ -56,145 +54,102 @@ internal fun ChamadoAttachmentsSection(
     val infos = anexos.map { buildChamadoAttachmentInfo(it) }
     val tamanhoTotal = infos.sumOf { it.tamanhoBytes.coerceAtLeast(0L) }
 
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
+    CartaoLeitura {
+        TituloCartao(IconesApp.Anexo, "Anexos")
         Text(
-            text = "Anexos",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            text = "${infos.size} ${pluralAnexo(infos.size)} • ${
-                formatarTamanhoArquivoChamado(
-                    tamanhoTotal
-                )
-            } no total",
+            text = "${infos.size} ${pluralAnexo(infos.size)} • ${formatarTamanhoArquivoChamado(tamanhoTotal)} no total",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            infos.forEach { info ->
-                ChamadoAttachmentCard(
-                    info = info,
-                    onClick = {
-                        if (info.exists) {
-                            onAbrirAnexo(info.file)
-                        }
+        infos.forEachIndexed { indice, info ->
+            if (indice > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            LinhaAnexo(
+                info = info,
+                onClick = {
+                    if (info.exists) {
+                        onAbrirAnexo(info.file)
                     }
-                )
-            }
+                }
+            )
         }
     }
 }
 
+/** Linha de anexo; anexo ausente neste aparelho NÃO é clicável e fica atenuado. */
 @Composable
-private fun ChamadoAttachmentCard(
+private fun LinhaAnexo(
     info: ChamadoAttachmentInfo,
     onClick: () -> Unit
 ) {
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = info.exists, onClick = onClick, role = Role.Button),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.74f)
-        )
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Surface(
+            modifier = Modifier.size(44.dp),
+            shape = MaterialTheme.shapes.small,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest
         ) {
             if (info.isImage && info.exists) {
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(170.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f)
-                ) {
-                    LocalImage(
-                        imagePath = info.path,
-                        contentDescription = "Preview do anexo ${info.nome}",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (info.isImage) IconesApp.Anexo else IconesApp.Documento,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        text = info.nome,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Text(
-                        text = info.resumo,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Text(
-                        text = info.statusLocal,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (info.exists) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.error,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Text(
-                    text = "ABRIR",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (info.exists) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 8.dp)
+                LocalImage(
+                    imagePath = info.path,
+                    contentDescription = "Preview do anexo ${info.nome}",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
                 )
+            } else {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (info.isImage) IconesApp.Imagem else IconesApp.Documento,
+                        contentDescription = null,
+                        tint = acentoSecundario().copy(alpha = if (info.exists) 1f else 0.5f),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
             }
+        }
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = info.nome,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = info.resumo,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = info.statusLocal,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        if (info.exists) {
+            Icon(
+                imageVector = IconesApp.AbrirExterno,
+                contentDescription = "Abrir ${info.nome}",
+                tint = acentoSecundario(),
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 }
 
-private data class ChamadoAttachmentInfo(
+internal data class ChamadoAttachmentInfo(
     val path: String,
     val file: File,
     val nome: String,
@@ -209,7 +164,7 @@ private data class ChamadoAttachmentInfo(
     val statusLocal: String
 )
 
-private fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
+internal fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
     val file = File(path)
     val exists = file.exists()
     val nome = file.name.ifBlank { path.substringAfterLast('/').ifBlank { "arquivo" } }

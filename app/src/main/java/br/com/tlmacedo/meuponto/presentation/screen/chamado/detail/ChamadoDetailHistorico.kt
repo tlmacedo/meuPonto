@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,12 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.formatarDuracaoMetricaChamado
-import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.getStatusColor
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.icone
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.metricasPrincipais
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.ZoneId
@@ -117,12 +120,49 @@ internal fun ChamadoMetricasIndicator(chamado: Chamado, modifier: Modifier = Mod
     }
 }
 
+/** Cartão neutro "Histórico de atualizações": linha do tempo com ponto cheio só no mais recente. */
+@Composable
+internal fun ChamadoHistoricoSecao(
+    historico: List<HistoricoChamado>,
+    dateFormatter: DateTimeFormatter
+) {
+    val maisRecente = historico.maxByOrNull { it.criadoEm }
+    CartaoLeitura {
+        TituloCartao(IconesApp.Historico, "Histórico de atualizações")
+        Text(
+            text = "${historico.size} ${if (historico.size == 1) "atualização" else "atualizações"}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Column {
+            historico.forEachIndexed { index, item ->
+                TimelineItem(
+                    item = item,
+                    isLast = index == historico.size - 1,
+                    dateFormatter = dateFormatter,
+                    maisRecente = item === maisRecente
+                )
+            }
+        }
+    }
+}
+
+/** Item da linha do tempo; status por ícone + texto (sem cor), ponto cheio só no [maisRecente]. */
 @Composable
 fun TimelineItem(
     item: HistoricoChamado,
     isLast: Boolean,
-    dateFormatter: DateTimeFormatter
+    dateFormatter: DateTimeFormatter,
+    maisRecente: Boolean = false
 ) {
+    val acento = acentoSecundario()
+    val data: @Composable () -> Unit = {
+        Text(
+            text = item.criadoEm.format(dateFormatter),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -134,9 +174,13 @@ fun TimelineItem(
         ) {
             Box(
                 modifier = Modifier
+                    .padding(top = 4.dp)
                     .size(12.dp)
                     .clip(CircleShape)
-                    .background(getStatusColor(item.statusNovo))
+                    .then(
+                        if (maisRecente) Modifier.background(acento)
+                        else Modifier.border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    )
             )
             if (!isLast) {
                 Box(
@@ -150,24 +194,32 @@ fun TimelineItem(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Column(modifier = Modifier.padding(bottom = 24.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = if (isLast) 0.dp else 20.dp)
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Icon(
+                    imageVector = item.statusNovo.icone(),
+                    contentDescription = null,
+                    tint = if (maisRecente) acento else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp)
+                )
                 Text(
                     text = item.statusNovo.label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
-                    color = getStatusColor(item.statusNovo)
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
-                Text(
-                    text = item.criadoEm.format(dateFormatter),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                )
+                // Fonte grande: a data desce para a linha de baixo, para não espremer o status.
+                if (LocalDensity.current.fontScale <= 1.3f) data()
             }
+            if (LocalDensity.current.fontScale > 1.3f) data()
 
             if (item.mensagem.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -182,7 +234,7 @@ fun TimelineItem(
             Text(
                 text = "Atualizado por: ${item.autor}",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }

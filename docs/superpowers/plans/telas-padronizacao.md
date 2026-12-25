@@ -46,8 +46,8 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Configurações (SETTINGS) | `SettingsMainScreen` | Concluída | #199 (2026-12-19) |
 | Histórico (HISTORY) | `HistoryScreen` | Concluída | 2026-12-20: cartões neutros e etiquetas de aviso na lista, calendário sem contornos do ciclo, resumo com setas de período, detalhe do dia no padrão; testado no aparelho |
 | Busca de Configurações | `SettingsSearchUi` | Concluída | PR 7a (2026-12-24): cartões neutros por grupo, campo no padrão, ícones conferidos; falta ver no aparelho |
-| Chamados: lista | `ChamadoListScreen` | Pendente | |
-| Chamados: detalhe | `ChamadoDetailScreen` | Pendente | |
+| Chamados: lista | `ChamadoListScreen` | Concluída | PR G2c (2026-12-25); falta ver no aparelho |
+| Chamados: detalhe | `ChamadoDetailScreen` | Concluída | PR G2c (2026-12-25); falta ver no aparelho |
 | Chamados: novo | `ChamadoCreateScreen` | Concluída | PR G2-visual1 (2026-12-24); falta ver no aparelho |
 | Histórico de ciclos | `HistoricoCiclosScreen` | Concluída | PR 7b (2026-12-24); falta ver no aparelho |
 | Editar ponto | `EditPontoScreen` | Concluída | 2026-12-20: campos padrão (Data, Hora, Observação; emprego não se altera na edição), comprovante em cartão neutro com OCR secundário e avisos em etiquetas; falta ver no aparelho |
