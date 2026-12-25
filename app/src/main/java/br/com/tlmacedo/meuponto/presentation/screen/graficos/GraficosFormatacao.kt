@@ -10,11 +10,12 @@ import kotlin.math.abs
 
 fun TipoGraficoUi.icon(): ImageVector {
     return when (this) {
-        TipoGraficoUi.PRIMEIRO_PONTO -> IconesApp.Ponto
-        TipoGraficoUi.ULTIMO_PONTO -> IconesApp.Ponto
+        // Um ícone por tipo, sem repetidos (C-80): entrada/saída para o primeiro/último ponto.
+        TipoGraficoUi.PRIMEIRO_PONTO -> IconesApp.Entrada
+        TipoGraficoUi.ULTIMO_PONTO -> IconesApp.Saida
         TipoGraficoUi.TRABALHADO_NO_DIA -> IconesApp.Graficos
         TipoGraficoUi.SALDO_DO_DIA -> IconesApp.GraficoLinha
-        TipoGraficoUi.BANCO_DE_HORAS -> IconesApp.Dinheiro
+        TipoGraficoUi.BANCO_DE_HORAS -> IconesApp.BancoHoras
     }
 }
 

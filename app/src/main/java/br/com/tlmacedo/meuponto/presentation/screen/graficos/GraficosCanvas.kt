@@ -27,7 +27,8 @@ internal fun MeuPontoLineChart(
     modifier: Modifier = Modifier
 ) {
     val colors = chartColors()
-    val fundoCartao = MaterialTheme.colorScheme.surfaceContainer
+    // Mesmo fundo do cartão do gráfico (surfaceContainerHigh), para o rótulo de referência não ser riscado.
+    val fundoCartao = MaterialTheme.colorScheme.surfaceContainerHigh
 
     Box(modifier = modifier) {
         Canvas(
@@ -201,13 +202,13 @@ internal fun MeuPontoLineChart(
                     start = Offset(leftPad, y),
                     end = Offset(lineEnd, y),
                     strokeWidth = 1.5.dp.toPx(),
-                    cap = StrokeCap.Round
+                    cap = StrokeCap.Round,
+                    // Referência/zero em tracejado neutro: não depende de cor para ser lida.
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))
                 )
                 referenceLabelInfo =
                     Triple(refLabel, size.width - rightPad, y + 9.sp.toPx() * 0.38f)
             }
-
-            // Render Y-axis labels after all grid/reference lines to fix z-order
 
             val linePath = Path()
             val fillPathPos = Path()
@@ -236,25 +237,20 @@ internal fun MeuPontoLineChart(
             fillPathNeg.lineTo(xOf(pontos.lastIndex), yZero)
             fillPathNeg.close()
 
-            // Preenchimento esfumaçado Positivo (acima do zero)
+            val porSinal = serie.tipo.pintaPorSinal()
+
+            // Acima do zero: verde-água só nos tipos por sinal; nos demais, a cor da linha a 10%.
             drawContext.canvas.save()
             drawContext.canvas.clipRect(
                 androidx.compose.ui.geometry.Rect(leftPad, topPad, size.width - rightPad, yZero)
             )
             drawPath(
                 path = fillPathPos,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        colors.line.copy(alpha = 0.45f),
-                        colors.line.copy(alpha = 0.10f)
-                    ),
-                    startY = topPad,
-                    endY = yZero
-                )
+                color = if (porSinal) colors.areaPositiva else colors.areaNeutra
             )
             drawContext.canvas.restore()
 
-            // Preenchimento esfumaçado Negativo (abaixo do zero) - Cor Diferente
+            // Abaixo do zero: vermelho só nos tipos por sinal.
             drawContext.canvas.save()
             drawContext.canvas.clipRect(
                 androidx.compose.ui.geometry.Rect(
@@ -266,14 +262,7 @@ internal fun MeuPontoLineChart(
             )
             drawPath(
                 path = fillPathNeg,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        colors.reference.copy(alpha = 0.05f),
-                        colors.reference.copy(alpha = 0.40f)
-                    ),
-                    startY = yZero,
-                    endY = topPad + chartHeight
-                )
+                color = if (porSinal) colors.areaNegativa else colors.areaNeutra
             )
             drawContext.canvas.restore()
 
@@ -303,7 +292,7 @@ internal fun MeuPontoLineChart(
                     strokeWidth = 1.dp.toPx()
                 )
 
-                // Tooltip: data + value (white bubble with blue text)
+                // Tooltip: data + value (balão neutro com valor na cor da linha)
                 val valueLabel = formatarValorGrafico(serie.tipo, selecionado.valorMinutos)
                 val dateLabel = selecionado.data.format(
                     DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
@@ -318,14 +307,20 @@ internal fun MeuPontoLineChart(
                 }
                 val tooltipDatePaint = Paint().apply {
                     isAntiAlias = true
-                    color = colors.line.copy(alpha = 0.7f).toArgb()
+                    color = colors.tooltipData.toArgb()
                     textSize = 10.sp.toPx()
                     textAlign = Paint.Align.CENTER
                 }
+                // Balão neutro do tema (sem cor fixa e sem sombra), com borda fina.
                 val tooltipBgPaint = Paint().apply {
                     isAntiAlias = true
-                    color = android.graphics.Color.WHITE
-                    setShadowLayer(8f, 0f, 4f, android.graphics.Color.BLACK and 0x33FFFFFF)
+                    color = colors.tooltip.toArgb()
+                }
+                val tooltipBordaPaint = Paint().apply {
+                    isAntiAlias = true
+                    style = Paint.Style.STROKE
+                    strokeWidth = 1.dp.toPx()
+                    color = colors.tooltipBorda.toArgb()
                 }
 
                 val padH = 12.dp.toPx()
@@ -354,6 +349,12 @@ internal fun MeuPontoLineChart(
                         tooltipX + tooltipW, tooltipY + tooltipH,
                         tooltipRadius, tooltipRadius,
                         tooltipBgPaint
+                    )
+                    canvas.nativeCanvas.drawRoundRect(
+                        tooltipX, tooltipY,
+                        tooltipX + tooltipW, tooltipY + tooltipH,
+                        tooltipRadius, tooltipRadius,
+                        tooltipBordaPaint
                     )
                     // Triangle pointer
                     val trianglePath = android.graphics.Path().apply {
@@ -389,7 +390,7 @@ internal fun MeuPontoLineChart(
                 // Inner dot on line
                 drawCircle(color = colors.line, radius = 4.dp.toPx(), center = Offset(x, y))
                 drawCircle(
-                    color = androidx.compose.ui.graphics.Color.White,
+                    color = colors.tooltip,
                     radius = 2.dp.toPx(),
                     center = Offset(x, y)
                 )

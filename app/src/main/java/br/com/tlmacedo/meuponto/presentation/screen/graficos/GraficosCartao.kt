@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/graficos/GraficosCartao.kt
 package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,26 +14,30 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
+import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
+import br.com.tlmacedo.meuponto.presentation.screen.history.SetaDePeriodo
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+/** Cartão neutro do gráfico (sem sombra de 28dp): resumo do dia, título do tipo, aviso, gráfico e rodapé. */
 @Composable
-fun GraficoPrincipalCard(
+internal fun GraficoPrincipalCard(
     state: GraficosUiState,
     onSelecionarPonto: (PontoGraficoUi?) -> Unit,
     onPontoAnterior: () -> Unit = {},
@@ -41,30 +46,26 @@ fun GraficoPrincipalCard(
 ) {
     val serie = state.serie
     val ponto = state.pontoSelecionado ?: serie?.pontos?.lastOrNull()
+    // A 2.0× o resumo de 3 colunas empilha em linhas rótulo/valor, para nenhum texto quebrar letra a letra.
+    val empilhar = LocalDensity.current.fontScale > 1.3f
 
-    ElevatedCard(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        )
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // ── Header com Navegação de Data ─────────────────────────────────
+            // ── Header com navegação de data ─────────────────────────────────
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onPontoAnterior) {
-                    Icon(
-                        imageVector = IconesApp.Anterior,
-                        contentDescription = "Ponto anterior"
-                    )
-                }
+                SetaDePeriodo(IconesApp.Anterior, "Ponto anterior", onPontoAnterior)
 
                 Text(
                     text = ponto?.data?.format(
@@ -74,70 +75,87 @@ fun GraficoPrincipalCard(
                         )
                     ) ?: "--",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Black
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
 
-                IconButton(onClick = onProximoPonto) {
-                    Icon(
-                        imageVector = IconesApp.Avancar,
-                        contentDescription = "Próximo ponto"
-                    )
+                SetaDePeriodo(IconesApp.Avancar, "Próximo ponto", onProximoPonto)
+            }
+
+            // ── Resumo do dia (Trab., Saldo, Banco) ──────────────────────────
+            val itensResumo = listOf(
+                Triple(
+                    "Trab. no dia",
+                    ponto?.trabalhadoMinutos?.let { minutosParaDuracao(it) } ?: "--",
+                    MaterialTheme.colorScheme.onSurface
+                ),
+                Triple(
+                    "Saldo do dia",
+                    ponto?.saldoMinutos?.let { minutosParaSaldo(it) } ?: "--",
+                    saldoColor(ponto?.saldoMinutos ?: 0)
+                ),
+                Triple(
+                    "Banco de horas",
+                    ponto?.bancoMinutos?.let { minutosParaSaldo(it) } ?: "--",
+                    saldoColor(ponto?.bancoMinutos ?: 0)
+                )
+            )
+            if (empilhar) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    itensResumo.forEach { (rotulo, valor, cor) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = rotulo,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = valor,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = cor
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    itensResumo.forEachIndexed { indice, (rotulo, valor, cor) ->
+                        if (indice > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(24.dp)
+                                    .background(MaterialTheme.colorScheme.outlineVariant)
+                            )
+                        }
+                        ResumoDiaItem(label = rotulo, valor = valor, color = cor)
+                    }
                 }
             }
 
-            // ── Resumo do Dia (Trab, Saldo, Banco) ───────────────────────────
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ResumoDiaItem(
-                    label = "Trab. no dia",
-                    valor = ponto?.trabalhadoMinutos?.let { minutosParaDuracao(it) } ?: "--",
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(24.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
-                ResumoDiaItem(
-                    label = "Saldo do dia",
-                    valor = ponto?.saldoMinutos?.let { minutosParaSaldo(it) } ?: "--",
-                    color = if ((ponto?.saldoMinutos ?: 0) >= 0) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    }
-                )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(24.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant)
-                )
-                ResumoDiaItem(
-                    label = "Banco de horas",
-                    valor = ponto?.bancoMinutos?.let { minutosParaSaldo(it) } ?: "--",
-                    color = if ((ponto?.bancoMinutos ?: 0) >= 0) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.error
-                    }
-                )
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                // Título em texto principal: o acento fica nos ícones e destaques, não no título.
                 Text(
                     text = state.tipoGrafico.titulo,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Black,
-                    color = MaterialTheme.colorScheme.primary
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = state.tipoGrafico.descricao,
@@ -147,20 +165,16 @@ fun GraficoPrincipalCard(
             }
 
             if (!state.dadosReais) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
-                ) {
-                    Text(
-                        text = "Não foi possível carregar dados reais. Verifique os registros e tente novamente.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
+                AlertaInlineCard(
+                    tipo = TipoAlertaInline.ATENCAO,
+                    titulo = "Dados indisponíveis",
+                    mensagem = "Não foi possível carregar dados reais. Verifique os registros e tente novamente."
+                )
             }
 
-            if (serie == null || serie.pontos.isEmpty()) {
+            if (state.carregando || state.carregandoTipo) {
+                CarregandoGrafico(tipo = state.tipoGrafico)
+            } else if (serie == null || serie.pontos.isEmpty()) {
                 EmptyGrafico()
             } else {
                 ChartAxisLegend(serie = serie)
@@ -174,9 +188,7 @@ fun GraficoPrincipalCard(
                         .height(320.dp)
                 )
 
-                HorizontalDivider(
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
-                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                 GraficoRodape(
                     serie = serie,
@@ -187,11 +199,34 @@ fun GraficoPrincipalCard(
     }
 }
 
+/** Spinner neutro no lugar do gráfico enquanto o tipo (ou o período) carrega. */
+@Composable
+private fun CarregandoGrafico(tipo: TipoGraficoUi) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(260.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = "Carregando ${tipo.titulo.lowercase()}…",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
 @Composable
 private fun ResumoDiaItem(
     label: String,
     valor: String,
-    color: androidx.compose.ui.graphics.Color
+    color: Color
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -205,7 +240,7 @@ private fun ResumoDiaItem(
         Text(
             text = valor,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Black,
+            fontWeight = FontWeight.Bold,
             color = color
         )
     }
@@ -219,7 +254,7 @@ private fun EmptyGrafico() {
             .height(260.dp)
             .background(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(20.dp)
+                shape = MaterialTheme.shapes.medium
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -252,7 +287,7 @@ private fun ChartAxisLegend(
             Text(
                 text = "Linha de referência: ${formatarValorGrafico(serie.tipo, it)}",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -270,9 +305,11 @@ private fun GraficoRodape(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         pontoSelecionado?.let {
+            // Pílula neutra do ponto selecionado: contorno fino, marcador no acento secundário.
             Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primaryContainer
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -281,7 +318,7 @@ private fun GraficoRodape(
                     Box(
                         modifier = Modifier
                             .size(10.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            .background(acentoSecundario(), CircleShape)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -293,7 +330,7 @@ private fun GraficoRodape(
                         }",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }
@@ -334,7 +371,7 @@ private fun InfoMinMax(
         Text(
             text = ponto?.data?.formatarDataCurta() ?: "--",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary
+            color = acentoSecundario()
         )
         Text(
             text = ponto?.let { formatarValorGrafico(tipo, it.valorMinutos) } ?: "--",
