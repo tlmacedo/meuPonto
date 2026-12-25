@@ -172,7 +172,9 @@ internal fun GraficoPrincipalCard(
                 )
             }
 
-            if (state.carregando || state.carregandoTipo) {
+            // Carga inicial (sem série) ou troca de tipo mostram o spinner; ao navegar o período
+            // com uma série já na tela, o gráfico anterior é mantido para não piscar.
+            if (state.carregandoTipo || (state.carregando && (serie == null || serie.pontos.isEmpty()))) {
                 CarregandoGrafico(tipo = state.tipoGrafico)
             } else if (serie == null || serie.pontos.isEmpty()) {
                 EmptyGrafico()
