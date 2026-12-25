@@ -1,7 +1,7 @@
 components/AusenciaBanner.kt:1151
 components/EdicaoPontoModal.kt:590
 components/FotoPontoModal.kt:523
-components/LocationPickerDialog.kt:510
+components/LocationPickerDialog.kt:509
 components/TimePickerDialog.kt:748
 components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:1000
@@ -9,9 +9,8 @@ screen/ausencias/form/AusenciaFormViewModel.kt:847
 screen/camera/CameraCaptureScreen.kt:588
 screen/chamado/detail/ChamadoDetailViewModel.kt:589
 screen/graficos/GraficosViewModel.kt:595
-screen/home/HomeAvisos.kt:545
 screen/home/HomeScreen.kt:831
-screen/home/HomeUiState.kt:933
+screen/home/HomeUiState.kt:925
 screen/onboarding/OnboardingScreen.kt:2947
 screen/onboarding/OnboardingViewModel.kt:929
 screen/settings/backup/BackupViewModel.kt:1278

@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.screen.home.EstadoCiclo
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Dialog de confirmação para fechamento de ciclo do banco de horas.
@@ -34,7 +36,7 @@ fun FechamentoCicloDialog(
         onDismissRequest = onCancelar,
         title = {
             Text(
-                text = "Fechar Ciclo do Banco",
+                text = stringResource(R.string.home_fechar_ciclo_do_banco),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -44,12 +46,12 @@ fun FechamentoCicloDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "O ciclo do banco de horas encerrou e precisa ser fechado.",
+                    text = stringResource(R.string.home_o_ciclo_do_banco_de_horas),
                     style = MaterialTheme.typography.bodyMedium
                 )
 
                 Text(
-                    text = "Período: ${estadoCiclo.ciclo.periodoDescricao}",
+                    text = stringResource(R.string.home_periodo, estadoCiclo.ciclo.periodoDescricao),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -59,7 +61,7 @@ fun FechamentoCicloDialog(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        text = "Saldo a zerar:",
+                        text = stringResource(R.string.home_saldo_a_zerar),
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
@@ -77,14 +79,14 @@ fun FechamentoCicloDialog(
                 Text(
                     text = buildString {
                         if (estadoCiclo.ciclo.saldoAtualMinutos > 0) {
-                            append("✅ Você tem horas positivas! ")
-                            append("Elas serão registradas no histórico.")
+                            append(stringResource(R.string.home_voce_tem_horas_positivas))
+                            append(stringResource(R.string.home_elas_serao_registradas_no_historico))
                         } else if (estadoCiclo.ciclo.saldoAtualMinutos < 0) {
-                            append("⚠️ Você tem horas negativas. ")
-                            append("O débito será registrado no histórico.")
+                            append(stringResource(R.string.home_voce_tem_horas_negativas))
+                            append(stringResource(R.string.home_o_debito_sera_registrado_no_historico))
                         } else {
-                            append("✅ Seu saldo está zerado. ")
-                            append("Nenhum ajuste necessário.")
+                            append(stringResource(R.string.home_seu_saldo_esta_zerado))
+                            append(stringResource(R.string.home_nenhum_ajuste_necessario))
                         }
                     },
                     style = MaterialTheme.typography.bodySmall,
@@ -101,12 +103,12 @@ fun FechamentoCicloDialog(
                     containerColor = MaterialTheme.colorScheme.secondary
                 )
             ) {
-                Text("Fechar Ciclo")
+                Text(stringResource(R.string.home_fechar_ciclo))
             }
         },
         dismissButton = {
             OutlinedButton(onClick = onCancelar) {
-                Text("Depois")
+                Text(stringResource(R.string.home_depois))
             }
         }
     )

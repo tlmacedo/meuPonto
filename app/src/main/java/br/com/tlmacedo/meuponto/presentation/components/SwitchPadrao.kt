@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Cores únicas dos switches do app: ligado com trilho escuro ([primaryContainer][androidx.compose.material3.ColorScheme.primaryContainer],
@@ -66,6 +68,10 @@ fun LinhaSwitch(
     valorAnterior: String? = null,
 ) {
     // Padrão de salvar (C-92): com alteração não salva, ponto antes do título, título em onSurface e "antes ..." abaixo.
+    val descricaoDaAlteracao = valorAnterior?.let {
+        stringResource(if (checked) R.string.comp_ligado else R.string.comp_desligado) +
+            stringResource(R.string.comp_alterado_antes_2, it)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -73,7 +79,7 @@ fun LinhaSwitch(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
-            .semantics { valorAnterior?.let { stateDescription = (if (checked) "ligado" else "desligado") + ", alterado, antes $it" } },
+            .semantics { descricaoDaAlteracao?.let { stateDescription = it } },
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -89,7 +95,7 @@ fun LinhaSwitch(
             }
             if (valorAnterior != null) {
                 Text(
-                    text = "antes $valorAnterior",
+                    text = stringResource(R.string.comp_antes, valorAnterior),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

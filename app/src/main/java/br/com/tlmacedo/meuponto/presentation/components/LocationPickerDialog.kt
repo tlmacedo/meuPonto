@@ -63,6 +63,8 @@ import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.launch
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Dialog para seleção de localização no mapa.
@@ -139,16 +141,13 @@ fun LocationPickerDialog(
                 if (localizacao != null) {
                     localizacaoSelecionada = localizacao
                     val novaPos = LatLng(localizacao.latitude, localizacao.longitude)
-                    cameraPositionState.animate(
-                        CameraUpdateFactory.newLatLngZoom(novaPos, 17f),
-                        durationMs = 500
-                    )
+                    cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(novaPos, 17f), durationMs = 500)
                     buscarEndereco(localizacao.latitude, localizacao.longitude)
                 } else {
-                    erro = "Não foi possível obter a localização. Verifique se o GPS está ativado."
+                    erro = context.getString(R.string.comp_nao_foi_possivel_obter_a_localizacao)
                 }
             } catch (e: Exception) {
-                erro = "Erro ao obter localização: ${e.message}"
+                erro = context.getString(R.string.comp_erro_ao_obter_localizacao, e.message)
             }
             isLoadingGps = false
         }
@@ -172,10 +171,10 @@ fun LocationPickerDialog(
             Column(modifier = Modifier.fillMaxSize()) {
                 // Header
                 TopAppBar(
-                    title = { Text("Selecionar Localização") },
+                    title = { Text(stringResource(R.string.comp_selecionar_localizacao)) },
                     navigationIcon = {
                         IconButton(onClick = onDismiss) {
-                            Icon(IconesApp.Fechar, contentDescription = "Fechar")
+                            Icon(IconesApp.Fechar, contentDescription = stringResource(R.string.comp_fechar))
                         }
                     },
                     actions = {
@@ -187,7 +186,7 @@ fun LocationPickerDialog(
                             },
                             enabled = localizacaoSelecionada != null
                         ) {
-                            Text("Confirmar")
+                            Text(stringResource(R.string.comp_confirmar))
                         }
                     }
                 )
@@ -220,7 +219,7 @@ fun LocationPickerDialog(
                             localizacaoSelecionada?.let { loc ->
                                 Marker(
                                     state = remember(loc) { MarkerState(position = LatLng(loc.latitude, loc.longitude)) },
-                                    title = "Local selecionado",
+                                    title = stringResource(R.string.comp_local_selecionado),
                                     snippet = loc.enderecoOuCoordenadas
                                 )
                             }
@@ -241,11 +240,11 @@ fun LocationPickerDialog(
                             )
                             Spacer(Modifier.size(8.dp))
                             Text(
-                                "Mapa indisponível",
+                                stringResource(R.string.comp_mapa_indisponivel),
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Text(
-                                "Use o GPS para capturar sua localização atual.",
+                                stringResource(R.string.comp_use_o_gps_para_capturar_sua),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -282,7 +281,7 @@ fun LocationPickerDialog(
                         } else {
                             Icon(
                                 imageVector = IconesApp.MinhaPosicao,
-                                contentDescription = "Usar localização atual"
+                                contentDescription = stringResource(R.string.comp_usar_localizacao_atual)
                             )
                         }
                     }
@@ -301,7 +300,7 @@ fun LocationPickerDialog(
                                 }
                             }
                         ) {
-                            Icon(IconesApp.Adicionar, contentDescription = "Zoom in")
+                            Icon(IconesApp.Adicionar, contentDescription = stringResource(R.string.comp_zoom_in))
                         }
                         SmallFloatingActionButton(
                             onClick = {
@@ -310,7 +309,7 @@ fun LocationPickerDialog(
                                 }
                             }
                         ) {
-                            Icon(IconesApp.Remover, contentDescription = "Zoom out")
+                            Icon(IconesApp.Remover, contentDescription = stringResource(R.string.comp_zoom_out))
                         }
                     }
 
@@ -343,7 +342,7 @@ fun LocationPickerDialog(
                                 IconButton(onClick = { erro = null }) {
                                     Icon(
                                         imageVector = IconesApp.Fechar,
-                                        contentDescription = "Fechar"
+                                        contentDescription = stringResource(R.string.comp_fechar)
                                     )
                                 }
                             }
@@ -371,7 +370,7 @@ fun LocationPickerDialog(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = localizacaoSelecionada?.coordenadasFormatadas
-                                    ?: "Toque no mapa para selecionar",
+                                    ?: stringResource(R.string.comp_toque_no_mapa_para_selecionar),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
@@ -394,13 +393,13 @@ fun LocationPickerDialog(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Buscando endereço...",
+                                        text = stringResource(R.string.comp_buscando_endereco),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
                                     Text(
-                                        text = endereco.ifBlank { "Endereço não disponível" },
+                                        text = endereco.ifBlank { stringResource(R.string.comp_endereco_nao_disponivel) },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = if (endereco.isBlank())
                                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -430,7 +429,7 @@ fun LocationPickerDialog(
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "Precisão: ${precisao.toInt()}m",
+                                    text = stringResource(R.string.comp_precisao_m, precisao.toInt()),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -457,7 +456,7 @@ fun LocationPickerDialog(
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
-                                        text = "Toque no mapa para selecionar um local ou use o botão de GPS",
+                                        text = stringResource(R.string.comp_toque_no_mapa_para_selecionar_um),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
                                     )
@@ -485,13 +484,13 @@ fun LocationPickerDialog(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Permissão de localização",
+                                    text = stringResource(R.string.comp_permissao_de_localizacao),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer
                                 )
                                 Text(
-                                    text = "Conceda permissão para usar o GPS",
+                                    text = stringResource(R.string.comp_conceda_permissao_para_usar_o_gps),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
                                 )
@@ -499,7 +498,7 @@ fun LocationPickerDialog(
                             TextButton(
                                 onClick = { locationPermissions.launchMultiplePermissionRequest() }
                             ) {
-                                Text("Permitir localização")
+                                Text(stringResource(R.string.comp_permitir_localizacao))
                             }
                         }
                     }

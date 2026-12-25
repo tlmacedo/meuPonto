@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 enum class TipoAlertaInline {
     INFO,
@@ -88,7 +90,7 @@ fun AlertaInlineCard(
                 ) {
                     Icon(
                         imageVector = IconesApp.Fechar,
-                        contentDescription = "Dispensar alerta",
+                        contentDescription = stringResource(R.string.comp_dispensar_alerta),
                         tint = contentColor.copy(alpha = 0.7f),
                         modifier = Modifier.size(16.dp)
                     )

@@ -12,6 +12,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import br.com.tlmacedo.meuponto.util.findActivity
 import timber.log.Timber
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Composable que gerencia seleção de imagem via câmera ou galeria.
@@ -48,6 +50,7 @@ fun ComprovanteImagePicker(
     scannerLauncher: androidx.activity.result.ActivityResultLauncher<androidx.activity.result.IntentSenderRequest>? = null
 ) {
     val context = LocalContext.current
+    val avisoScannerIndisponivel = stringResource(R.string.comp_scanner_indisponivel_verifique_o_google_play)
     // Flag para rastrear se uma ação está em andamento
     var actionInProgress by remember { mutableStateOf(false) }
 
@@ -76,7 +79,7 @@ fun ComprovanteImagePicker(
                             scannerLauncher = scannerLauncher,
                             onFailure = { e ->
                                 Timber.e(e, "Erro ao iniciar Google Document Scanner")
-                                onPermissionDenied("Scanner indisponível. Verifique o Google Play Services.")
+                                onPermissionDenied(avisoScannerIndisponivel)
                             }
                         )
                     }

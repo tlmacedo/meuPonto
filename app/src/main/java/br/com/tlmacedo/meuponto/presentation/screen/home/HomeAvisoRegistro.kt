@@ -12,9 +12,12 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 
 /** C-60: respostas do usuário aos avisos sobre a data do comprovante. */
 internal class HomeAvisoRegistro(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -63,7 +66,9 @@ internal class HomeAvisoRegistro(
                 Timber.i("evento=home_comprovante_data_sem_registro data=%s", alvo)
                 _uiState.update { it.copy(registrarPontoModal = null) }
                 _uiEvent.emit(
-                    HomeUiEvent.MostrarErro("Não é possível registrar ponto em ${diaMes(alvo, LocalDate.now())}.")
+                    HomeUiEvent.MostrarErro(context.getString(
+                        R.string.home_nao_e_possivel_registrar_ponto_em, diaMes(alvo, LocalDate.now())
+                    ))
                 )
                 return@launch
             }

@@ -31,6 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Início do título da seção: ícone de 22dp mais 12dp de espaço. */
 private val RECUO_DOS_SUBITENS = 34.dp
@@ -88,7 +92,9 @@ fun SecaoFormulario(
                         // Padrão de salvar (C-92): visível com a seção aberta ou fechada; o salvar é um só, na barra.
                         // Fica sob o título (não ao lado) para não espremer o nome da seção com fonte grande.
                         Text(
-                            text = if (alteracoesPendentes == 1) "• 1 alteração" else "• $alteracoesPendentes alterações",
+                            text = pluralStringResource(
+                        R.plurals.comp_secao_alteracoes, formaPlural(alteracoesPendentes), alteracoesPendentes
+                    ),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -96,7 +102,7 @@ fun SecaoFormulario(
                 }
                 Icon(
                     imageVector = if (expandida) IconesApp.Recolher else IconesApp.Expandir,
-                    contentDescription = if (expandida) "Recolher" else "Expandir",
+                    contentDescription = if (expandida) stringResource(R.string.comp_recolher) else stringResource(R.string.comp_expandir),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )

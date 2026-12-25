@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Estrutura reutilizável para filtros em bottom sheet.
@@ -46,8 +48,8 @@ fun AppFilterBottomSheet(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    clearText: String = "Limpar",
-    applyText: String = "Aplicar",
+    clearText: String = stringResource(R.string.comp_limpar),
+    applyText: String = stringResource(R.string.comp_aplicar),
     clearEnabled: Boolean = true,
     applyEnabled: Boolean = true,
     sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -95,7 +97,7 @@ fun AppFilterBottomSheet(
                 IconButton(onClick = onDismissRequest) {
                     Icon(
                         imageVector = IconesApp.Fechar,
-                        contentDescription = "Fechar filtros",
+                        contentDescription = stringResource(R.string.comp_fechar_filtros),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }

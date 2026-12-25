@@ -24,6 +24,9 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 /** Tamanho da linha do banco na célula (menor que o labelSmall para caber "(-12h05)"). */
 private val TAMANHO_BANCO_CELULA = 8.sp
@@ -167,11 +170,11 @@ internal fun ConteudoDoDiaHistorico(
         }
 
         infoDia.ausenciaPrincipal != null -> RotuloDoDia(
-            texto = rotuloCurtoAusencia(infoDia.ausenciaPrincipal!!),
+            texto = rotuloCurtoAusencia(LocalContext.current.resources, infoDia.ausenciaPrincipal!!),
             cor = corDaAusencia(infoDia.ausenciaPrincipal!!)
         )
 
-        infoDia.isDescanso -> RotuloDoDia(texto = "Folga", cor = cores.onSurfaceVariant)
+        infoDia.isDescanso -> RotuloDoDia(texto = stringResource(R.string.comp_folga), cor = cores.onSurfaceVariant)
     }
 }
 

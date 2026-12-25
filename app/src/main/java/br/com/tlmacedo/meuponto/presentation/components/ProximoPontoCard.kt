@@ -40,6 +40,8 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Card que exibe o próximo ponto a ser registrado e a hora atual, e funciona
@@ -145,7 +147,7 @@ fun ProximoPontoCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     RotuloProximoPonto(proximo.descricao, desligado) { descricao ->
                         Text(
-                            text = "Registrar $descricao",
+                            text = stringResource(R.string.comp_registrar, descricao),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = conteudoBotaoRegistro(habilitado, isEntrada),
@@ -170,7 +172,7 @@ fun ProximoPontoCard(
 
                 if (!habilitado) {
                     Text(
-                        text = "Indisponível",
+                        text = stringResource(R.string.comp_indisponivel),
                         style = MaterialTheme.typography.labelSmall,
                         color = conteudoBotaoRegistro(habilitado, isEntrada).copy(alpha = 0.7f),
                         modifier = Modifier.padding(top = 4.dp)

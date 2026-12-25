@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.home.EstadoCiclo
 import br.com.tlmacedo.meuponto.presentation.theme.SidiaGreen
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Banner exibido na Home quando há ciclo pendente ou próximo do fim.
@@ -100,7 +103,7 @@ private fun BannerPendente(
                     tint = MaterialTheme.colorScheme.onErrorContainer
                 )
                 Text(
-                    text = "Ciclo do Banco Encerrado",
+                    text = stringResource(R.string.comp_ciclo_do_banco_encerrado),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onErrorContainer
@@ -108,21 +111,21 @@ private fun BannerPendente(
             }
 
             Text(
-                text = estado.mensagem,
+                text = estado.mensagem(LocalContext.current.resources),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.padding(top = 4.dp)
             )
 
             Text(
-                text = "Período: ${estado.ciclo.periodoDescricao}",
+                text = stringResource(R.string.comp_periodo_2, estado.ciclo.periodoDescricao),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
                 modifier = Modifier.padding(top = 2.dp)
             )
 
             Text(
-                text = "Saldo a zerar: ${estado.ciclo.saldoAtualFormatado}",
+                text = stringResource(R.string.comp_saldo_a_zerar, estado.ciclo.saldoAtualFormatado),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = if (estado.ciclo.saldoAtualMinutos >= 0) {
@@ -140,10 +143,10 @@ private fun BannerPendente(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
             ) {
                 TextButton(onClick = onVerGraficos) {
-                    Text("Ver Gráficos")
+                    Text(stringResource(R.string.comp_ver_graficos))
                 }
                 TextButton(onClick = onVerHistorico) {
-                    Text("Ver Histórico")
+                    Text(stringResource(R.string.comp_ver_historico))
                 }
                 Button(
                     onClick = onFecharCiclo,
@@ -151,7 +154,7 @@ private fun BannerPendente(
                         containerColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text("Fechar Ciclo")
+                    Text(stringResource(R.string.comp_fechar_ciclo))
                 }
             }
         }
@@ -186,13 +189,13 @@ private fun BannerAlerta(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = estado.mensagem,
+                    text = estado.mensagem(LocalContext.current.resources),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Text(
-                    text = "Saldo atual: ${estado.ciclo.saldoAtualFormatado}",
+                    text = stringResource(R.string.comp_saldo_atual, estado.ciclo.saldoAtualFormatado),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
                 )

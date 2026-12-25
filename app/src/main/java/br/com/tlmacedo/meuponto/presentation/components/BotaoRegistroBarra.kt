@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.theme.*
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Botão de ponto da barra fixa: "Registrar entrada/saída" e, ao lado, [valor] (relógio, dia do registro
@@ -79,7 +81,7 @@ fun BotaoRegistroBarra(
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(
-                    text = "Registrar ${proximo.descricao.lowercase()}",
+                    text = stringResource(R.string.comp_registrar, proximo.descricao.lowercase()),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )

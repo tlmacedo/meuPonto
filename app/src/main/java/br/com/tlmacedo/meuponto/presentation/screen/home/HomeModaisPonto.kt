@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Modais de ponto da Home: edição, exclusão, localização e visualização/edição de foto.
@@ -23,6 +25,7 @@ import timber.log.Timber
  * Extraído do [HomeViewModel] sem alterar a lógica: o corpo das funções é o original.
  */
 internal class HomeModaisPonto(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -165,7 +168,7 @@ internal class HomeModaisPonto(
                 }
 
                 _uiState.update { it.copy(edicaoModal = null) }
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto atualizado com sucesso"))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_ponto_atualizado_com_sucesso)))
                 carregarPontosDoDia()
                 carregarBancoHoras()
                 atualizarWidget()
@@ -177,7 +180,7 @@ internal class HomeModaisPonto(
                         edicaoModal = state.edicaoModal?.copy(isSaving = false)
                     )
                 }
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao atualizar: ${e.message}"))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_erro_ao_atualizar, e.message)))
             }
         }
     }
@@ -215,7 +218,7 @@ internal class HomeModaisPonto(
                 when (val resultado = excluirPontoUseCase(parametros)) {
                     is ExcluirPontoUseCase.Resultado.Sucesso -> {
                         _uiState.update { it.copy(exclusaoModal = null) }
-                        _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ponto movido para a Lixeira"))
+                        _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_ponto_movido_para_a_lixeira)))
                         carregarPontosDoDia()
                         carregarBancoHoras()
                         atualizarWidget()
@@ -232,7 +235,7 @@ internal class HomeModaisPonto(
 
                     is ExcluirPontoUseCase.Resultado.NaoEncontrado -> {
                         _uiState.update { it.copy(exclusaoModal = null) }
-                        _uiEvent.emit(HomeUiEvent.MostrarErro("Ponto não encontrado"))
+                        _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_ponto_nao_encontrado)))
                     }
 
                     is ExcluirPontoUseCase.Resultado.Validacao -> {
@@ -250,7 +253,7 @@ internal class HomeModaisPonto(
                         exclusaoModal = state.exclusaoModal?.copy(isDeleting = false)
                     )
                 }
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao excluir: ${e.message}"))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_erro_ao_excluir, e.message)))
             }
         }
     }
@@ -332,11 +335,11 @@ internal class HomeModaisPonto(
                     br.com.tlmacedo.meuponto.domain.model.FotoOrigem.EDITADA
                 )
 
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Foto editada e salva com sucesso"))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_foto_editada_e_salva_com_sucesso)))
                 carregarPontosDoDia()
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao atualizar foto editada")
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao salvar edição da foto"))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_erro_ao_salvar_edicao_da_foto)))
             }
         }
     }

@@ -13,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Indicador compacto de que um registro de ponto possui foto de comprovante.
@@ -44,7 +46,7 @@ fun ComprovanteIndicator(
     ) {
         Icon(
             imageVector = IconesApp.Camera,
-            contentDescription = "Possui comprovante",
+            contentDescription = stringResource(R.string.comp_possui_comprovante),
             modifier = Modifier.size(14.dp),
             tint = MaterialTheme.colorScheme.onTertiaryContainer
         )

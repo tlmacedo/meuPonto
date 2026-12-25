@@ -1,0 +1,545 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos dos componentes compartilhados (C-88). -->
+<resources>
+
+    <!-- AlertaInlineCard.kt -->
+    <string name="comp_dispensar_alerta">Dispensar alerta</string>
+
+    <!-- AusenciaBanner.kt -->
+    <string name="comp_declaracao">Declaração</string>
+    <string name="comp_abono">Abono</string>
+    <string name="comp_periodo">Período</string>
+    <string name="comp_declarado">Declarado</string>
+    <string name="comp_abonado">%1$s %2$s • Abonado %3$s</string>
+    <string name="comp_comprovante_anexado">Comprovante anexado</string>
+    <string name="comp_comprovante_obrigatorio_pendente">Comprovante obrigatório pendente</string>
+    <string name="comp_sem_comprovante">Sem comprovante</string>
+    <string name="comp_retorno">" • retorno "</string>
+    <string name="comp_ausencia_parcial_com_abono_de_jornada">Ausência parcial com abono de jornada</string>
+    <string name="comp_recolher">Recolher</string>
+    <string name="comp_expandir">Expandir</string>
+    <string name="comp_excluir">Excluir %1$s?</string>
+    <string name="comp_este_registro_de_sera_removido_e">Este registro de %1$s será removido e os valores do dia serão recalculados.</string>
+    <string name="comp_excluir_2">Excluir</string>
+    <string name="comp_cancelar">Cancelar</string>
+    <string name="comp_opcoes_de">Opções de %1$s</string>
+    <string name="comp_ver_imagem">Ver imagem</string>
+    <string name="comp_remover_imagem">Remover imagem</string>
+    <string name="comp_adicionar_imagem">Adicionar imagem</string>
+    <string name="comp_editar">Editar %1$s</string>
+    <string name="comp_excluir_3">Excluir %1$s</string>
+    <string name="comp_d">%1$s/%2$s d</string>
+    <string name="comp_d_2">%1$s d</string>
+    <string name="comp_abonado_2">Abonado %1$s</string>
+    <string name="comp_alem_da_jornada">+%1$s Além da jornada</string>
+    <string name="comp_ver_comprovante">Ver comprovante</string>
+    <string name="comp_editar_comprovante">Editar comprovante</string>
+    <string name="comp_remover_comprovante">Remover comprovante</string>
+    <string name="comp_adicionar_pela_camera">Adicionar pela câmera</string>
+    <string name="comp_adicionar_da_galeria">Adicionar da galeria</string>
+    <string name="comp_editar_ausencia">Editar ausência</string>
+    <string name="comp_excluir_ausencia">Excluir ausência</string>
+    <string name="comp_dias">%1$s dias</string>
+    <string name="comp_justificada">Justificada</string>
+    <string name="comp_injustificada">Injustificada</string>
+
+    <!-- AvisoRegistroDialog.kt -->
+    <string name="comp_no_mesmo_minuto_dele">no mesmo minuto dele</string>
+    <string name="comp_a_min_dele">a %1$s min dele</string>
+    <string name="comp_ponto_nao_registrado">Ponto não registrado</string>
+    <string name="comp_ja_existe_as_em_o_novo">Já existe %1$s às %2$s em %3$s. O novo horário, %4$s, fica %5$s.</string>
+    <string name="comp_sao_necessarios_pelo_menos_5_minutos">São necessários pelo menos 5 minutos entre dois pontos.</string>
+    <string name="comp_mudar_o_horario">Mudar o horário</string>
+    <string name="comp_data_diferente_no_comprovante">Data diferente no comprovante</string>
+    <string name="comp_tela">Tela</string>
+    <string name="comp_comprovante">Comprovante</string>
+    <string name="comp_hora_lida">"Hora lida: %1$s. "</string>
+    <string name="comp_confira_a_foto_antes_de_confirmar">Confira a foto antes de confirmar.</string>
+    <string name="comp_registrar_em">Registrar em %1$s</string>
+    <string name="comp_comprovante_do_dia_seguinte">Comprovante do dia seguinte</string>
+    <string name="comp_o_comprovante_e_de_e_a">O comprovante é de %1$s%2$s e a tela está em %3$s.</string>
+    <string name="comp_saida_da_jornada_de">Saída da jornada de %1$s</string>
+    <string name="comp_ponto_do_dia">Ponto do dia %1$s</string>
+    <string name="comp_datas_diferentes_nos_comprovantes">Datas diferentes nos comprovantes</string>
+    <string name="comp_estas_datas_nao_sao_a_do">Estas datas não são a do dia aberto na tela:</string>
+    <string name="comp_cada_ponto_entra_na_data_lida">Cada ponto entra na data lida no seu comprovante.</string>
+    <string name="comp_registrar_nas_datas_lidas">Registrar nas datas lidas</string>
+    <string name="comp_data_no_futuro">Data no futuro</string>
+    <string name="comp_o_comprovante_informa_que_ainda_nao">O comprovante informa %1$s, que ainda não chegou. A leitura da data parece errada.</string>
+    <string name="comp_entendi">Entendi</string>
+
+    <!-- BotaoRegistroBarra.kt -->
+    <string name="comp_registrar">Registrar %1$s</string>
+
+    <!-- CalendarDia.kt -->
+    <string name="comp_abrir_dia">Abrir dia</string>
+    <string name="comp_feriado">Feriado</string>
+    <string name="comp_folga">Folga</string>
+
+    <!-- CalendarView.kt -->
+    <string name="comp_hoje">Hoje</string>
+    <string name="comp_pendencia">Pendência</string>
+    <string name="comp_ausencia">Ausência</string>
+    <string name="comp_falta_feriado">Falta / feriado</string>
+    <string name="comp_ferias">Férias</string>
+    <string name="comp_atestado_falta_just_day_off">Atestado / falta just. / day-off</string>
+    <string name="comp_falta">Falta</string>
+    <string name="comp_outras">Outras</string>
+
+    <!-- CamposCargo.kt -->
+    <string name="comp_selecionar_data">Selecionar data</string>
+
+    <!-- CartaoComMenu.kt -->
+    <string name="comp_mais_acoes_de">Mais ações de %1$s</string>
+
+    <!-- CicloBancoSlider.kt -->
+    <string name="comp_ciclo_do_banco">Ciclo do Banco</string>
+    <string name="comp_1_dia">1 dia</string>
+    <string name="comp_1_ano">1 ano</string>
+
+    <!-- CicloBanner.kt -->
+    <string name="comp_ciclo_do_banco_encerrado">Ciclo do Banco Encerrado</string>
+    <string name="comp_periodo_2">Período: %1$s</string>
+    <string name="comp_saldo_a_zerar">Saldo a zerar: %1$s</string>
+    <string name="comp_ver_graficos">Ver Gráficos</string>
+    <string name="comp_ver_historico">Ver Histórico</string>
+    <string name="comp_fechar_ciclo">Fechar Ciclo</string>
+    <string name="comp_saldo_atual">Saldo atual: %1$s</string>
+
+    <!-- DateNavigator.kt -->
+    <string name="comp_dia_anterior">Dia anterior</string>
+    <string name="comp_proximo_dia">Próximo dia</string>
+
+    <!-- EdicaoPontoModal.kt -->
+    <string name="comp_alterar_horario">Alterar Horário</string>
+    <string name="comp_extraido_do_comprovante">Extraído do comprovante</string>
+    <string name="comp_fechar">Fechar</string>
+    <string name="comp_editar_horario">Editar horário</string>
+    <string name="comp_toque_para_ajustar_o_horario">Toque para ajustar o horário</string>
+    <string name="comp_foto_do_comprovante">Foto do Comprovante</string>
+    <string name="comp_remover_foto">Remover foto</string>
+    <string name="comp_substituir_foto">Substituir foto</string>
+    <string name="comp_reprocessar_ocr">Reprocessar OCR</string>
+    <string name="comp_tirar_ou_selecionar_foto">Tirar ou selecionar foto</string>
+    <string name="comp_nsr">NSR</string>
+    <string name="comp_numero_sequencial_de_registro">Número Sequencial de Registro</string>
+    <string name="comp_observacao">Observação</string>
+    <string name="comp_adicione_um_comentario_opcional">Adicione um comentário opcional</string>
+    <string name="comp_campo_observacao">Campo Observação</string>
+    <string name="comp_motivo_da_alteracao">Motivo da Alteração *</string>
+    <string name="comp_motivo">Motivo *</string>
+    <string name="comp_requer_detalhamento">Requer detalhamento</string>
+    <string name="comp_detalhes">Detalhes</string>
+    <string name="comp_descreva_o_motivo_min_5_caracteres">Descreva o motivo (mín. 5 caracteres)</string>
+    <string name="comp_minimo_de_5_caracteres_5">Mínimo de 5 caracteres (%1$s/5)</string>
+    <string name="comp_salvando">Salvando…</string>
+    <string name="comp_salvar">Salvar</string>
+
+    <!-- EmpregoSelector.kt -->
+    <string name="comp_sem_emprego">Sem emprego</string>
+    <string name="comp_trocar_emprego">Trocar emprego</string>
+    <string name="comp_novo_emprego">Novo emprego</string>
+    <string name="comp_editar_emprego">Editar emprego</string>
+    <string name="comp_selecionar_emprego">Selecionar Emprego</string>
+    <string name="comp_escolha_o_emprego_para_visualizar_e">Escolha o emprego para visualizar e registrar pontos</string>
+    <string name="comp_selecionado">Selecionado</string>
+
+    <!-- ExcluirPontoDialog.kt -->
+    <string name="comp_mover_para_a_lixeira">Mover para a Lixeira</string>
+    <string name="comp_voce_pode_restaurar_este_registro_pela">Você pode restaurar este registro pela Lixeira, em Configurações, por 30 dias.</string>
+    <string name="comp_motivo_da_exclusao">Motivo da exclusão</string>
+    <string name="comp_mover">Mover</string>
+
+    <!-- FechamentoCicloBanner.kt -->
+    <string name="comp_inicio_de_novo_ciclo">Início de Novo Ciclo</string>
+    <string name="comp_ciclo_anterior_encerrado">Ciclo anterior encerrado</string>
+    <string name="comp_saldo_zerado">Saldo zerado</string>
+    <string name="comp_a">%1$s a %2$s</string>
+    <string name="comp_ajuste">Ajuste</string>
+
+    <!-- FeriadoBanner.kt -->
+    <string name="comp_excluir_feriado">Excluir feriado?</string>
+    <string name="comp_o_feriado_sera_removido_e_o">O feriado %1$s será removido e o resumo do dia será recalculado.</string>
+    <string name="comp_opcoes_do_feriado">Opções do feriado</string>
+    <string name="comp_editar_2">Editar</string>
+
+    <!-- FotoPontoModal.kt -->
+    <string name="comp_compartilhar_comprovante">Compartilhar Comprovante</string>
+    <string name="comp_erro_ao_compartilhar">Erro ao compartilhar: %1$s</string>
+    <string name="comp_imagem">Imagem</string>
+    <string name="comp_compartilhar">Compartilhar</string>
+    <string name="comp_diminuir_zoom">Diminuir zoom</string>
+    <string name="comp_aumentar_zoom">Aumentar zoom</string>
+    <string name="comp_girar_imagem">Girar imagem</string>
+    <string name="comp_resetar_visualizacao">Resetar visualização</string>
+    <string name="comp_imagem_nao_disponivel">Imagem não disponível</string>
+    <string name="comp_o_arquivo_nao_foi_encontrado_ou">O arquivo não foi encontrado ou foi removido.</string>
+    <string name="comp_salvando_2">Salvando...</string>
+
+    <!-- IntervaloCardBlocos.kt -->
+    <string name="comp_saida_prevista">Saída prevista</string>
+    <string name="comp_turno">Turno %1$s</string>
+    <string name="comp_opcoes_do_ponto">Opções do ponto</string>
+
+    <!-- IntervaloCardComum.kt -->
+    <string name="comp_hora_preenchida_por_ocr">Hora preenchida por OCR</string>
+    <string name="comp_nsr_preenchido_por_ocr">NSR preenchido por OCR</string>
+    <string name="comp_entrada">Entrada</string>
+    <string name="comp_saida">Saída</string>
+
+    <!-- LinhaDoTempo.kt -->
+    <string name="comp_ver_comprovante_do_ponto">Ver comprovante do ponto</string>
+    <string name="comp_ver_localizacao_do_ponto">Ver localização do ponto</string>
+    <string name="comp_ver_observacao_do_ponto">Ver observação do ponto</string>
+    <string name="comp_registro_editado_manualmente">Registro editado manualmente</string>
+    <string name="comp_ver_localizacao">Ver localização</string>
+    <string name="comp_ver_observacao">Ver observação</string>
+
+    <!-- LiveCounter.kt -->
+    <string name="comp_contador_ativo">Contador ativo</string>
+
+    <!-- LocalizacaoModal.kt -->
+    <string name="comp_localizacao">Localização - %1$s</string>
+    <string name="comp_coordenadas">Coordenadas</string>
+    <string name="comp_abrir_no_google_maps">Abrir no Google Maps</string>
+    <string name="comp_localizacao_nao_disponivel">Localização não disponível</string>
+    <string name="comp_este_registro_nao_possui_dados_de">Este registro não possui dados de localização.</string>
+
+    <!-- LocationChip.kt -->
+    <string name="comp_adicionar_localizacao">Adicionar localização</string>
+    <string name="comp_limpar">Limpar</string>
+    <string name="comp_localizacao_2">Localização</string>
+    <string name="comp_precisao_m">Precisão: %1$sm</string>
+    <string name="comp_toque_para_adicionar">Toque para adicionar</string>
+    <string name="comp_limpar_localizacao">Limpar localização</string>
+
+    <!-- LocationPickerDialog.kt -->
+    <string name="comp_nao_foi_possivel_obter_a_localizacao">Não foi possível obter a localização. Verifique se o GPS está ativado.</string>
+    <string name="comp_erro_ao_obter_localizacao">Erro ao obter localização: %1$s</string>
+    <string name="comp_selecionar_localizacao">Selecionar Localização</string>
+    <string name="comp_confirmar">Confirmar</string>
+    <string name="comp_local_selecionado">Local selecionado</string>
+    <string name="comp_mapa_indisponivel">Mapa indisponível</string>
+    <string name="comp_use_o_gps_para_capturar_sua">Use o GPS para capturar sua localização atual.</string>
+    <string name="comp_usar_localizacao_atual">Usar localização atual</string>
+    <string name="comp_zoom_in">Zoom in</string>
+    <string name="comp_zoom_out">Zoom out</string>
+    <string name="comp_toque_no_mapa_para_selecionar">Toque no mapa para selecionar</string>
+    <string name="comp_buscando_endereco">Buscando endereço...</string>
+    <string name="comp_endereco_nao_disponivel">Endereço não disponível</string>
+    <string name="comp_toque_no_mapa_para_selecionar_um">Toque no mapa para selecionar um local ou use o botão de GPS</string>
+    <string name="comp_permissao_de_localizacao">Permissão de localização</string>
+    <string name="comp_conceda_permissao_para_usar_o_gps">Conceda permissão para usar o GPS</string>
+    <string name="comp_permitir_localizacao">Permitir localização</string>
+
+    <!-- NsrInputDialog.kt -->
+    <string name="comp_nsr_apenas_numeros">NSR (apenas números)</string>
+    <string name="comp_nsr_letras_e_numeros">NSR (letras e números)</string>
+    <string name="comp_informe_o_nsr_do_ponto_eletronico">Informe o NSR do ponto eletrônico:</string>
+    <string name="comp_ex_123456">Ex: 123456</string>
+    <string name="comp_registrar_2">Registrar</string>
+
+    <!-- PremiumLockComposable.kt -->
+    <string name="comp_premium">Premium</string>
+
+    <!-- PrevisaoIntervaloCard.kt -->
+    <string name="comp_entrada_prevista">Entrada prevista</string>
+    <string name="comp_previstos">%1$s previstos</string>
+
+    <!-- ProximoPontoCard.kt -->
+    <string name="comp_indisponivel">Indisponível</string>
+
+    <!-- RegistrarCartoesApoio.kt -->
+    <string name="comp_do_dia_seguinte">Do dia seguinte</string>
+    <string name="comp_mantem_o_ponto_no_ciclo_selecionado">Mantém o ponto no ciclo selecionado, mas registra a data real no próximo dia.</string>
+    <string name="comp_obtendo_localizacao">Obtendo localização...</string>
+    <string name="comp_localizacao_nao_capturada">Localização não capturada</string>
+    <string name="comp_atualizar_localizacao">Atualizar localização</string>
+
+    <!-- RegistrarComprovanteCard.kt -->
+    <string name="comp_lemos_o_horario_da_foto_para">Lemos o horário%1$s da foto para você</string>
+    <string name="comp_adicionar_comprovante">Adicionar comprovante</string>
+    <string name="comp_trocar_foto">Trocar foto</string>
+    <string name="comp_ler_de_novo">Ler de novo</string>
+    <string name="comp_remover">Remover</string>
+    <string name="comp_nao_deu_para_ler_a_foto">Não deu para ler a foto. Confira os campos e digite se precisar, ou tente outra foto mais nítida.</string>
+
+    <!-- RegistrarPontoModal.kt -->
+    <string name="comp_ajustar_horario">Ajustar horário</string>
+    <string name="comp_extraido_do_comprovante_confira_antes_de">Extraído do comprovante. Confira antes de confirmar.</string>
+    <string name="comp_obrigatorio_so_numeros">Obrigatório, só números</string>
+    <string name="comp_obrigatorio">Obrigatório</string>
+    <string name="comp_obrigatoria">Obrigatória</string>
+    <string name="comp_opcional">Opcional</string>
+
+    <!-- ResumoCard.kt -->
+    <string name="comp_saldo_do_dia">Saldo do dia</string>
+    <string name="comp_saldo">Saldo</string>
+    <string name="comp_banco">Banco</string>
+    <string name="comp_trabalhado_de">Trabalhado de\u00A0%1$s</string>
+    <string name="comp_trabalhado">Trabalhado</string>
+    <string name="comp_total_computado">" · total computado %1$s"</string>
+    <string name="comp_abono_de">Abono de %1$s%2$s</string>
+
+    <!-- ResumoCardCabecalho.kt -->
+    <string name="comp_resumo_fixado_toque_para_soltar">Resumo fixado. Toque para soltar.</string>
+    <string name="comp_fixar_o_resumo_no_topo">Fixar o resumo no topo.</string>
+    <string name="comp_compartilhar_o_dia">Compartilhar o dia</string>
+    <string name="comp_recolher_para_compacto">Recolher para compacto</string>
+    <string name="comp_minimizar">Minimizar</string>
+
+    <!-- ResumoCardComum.kt -->
+    <string name="comp_0h">0h</string>
+    <string name="comp_h">%1$sh</string>
+
+    <!-- SeletorNeutro.kt -->
+    <string name="comp_alterado_antes">alterado, antes %1$s</string>
+    <string name="comp_antes">antes %1$s</string>
+
+    <!-- SummaryCard.kt -->
+    <string name="comp_resumo_do_dia">Resumo do Dia</string>
+    <string name="comp_trabalhado_no_dia">Trabalhado no dia</string>
+    <string name="comp_status">Status</string>
+
+    <!-- SwitchPadrao.kt -->
+    <string name="comp_ligado">ligado</string>
+    <string name="comp_desligado">desligado</string>
+    <string name="comp_alterado_antes_2">, alterado, antes %1$s</string>
+
+    <!-- TimePickerDialog.kt -->
+    <string name="comp_formato_hh_mm">Formato HH:mm</string>
+    <string name="comp_use_valores_de_00_00_ate">Use valores de 00:00 até 23:59</string>
+    <string name="comp_formato_minutos_segundos">Formato minutos:segundos</string>
+    <string name="comp_formato_horas_minutos">Formato horas:minutos</string>
+    <string name="comp_use_minutos_de_0_ate_e">Use minutos de 0 até %1$s e segundos de 00 até 59</string>
+    <string name="comp_use_horas_de_0_ate_e">Use horas de 0 até %1$s e minutos de 00 até 59</string>
+    <string name="comp_diminuir_minutos">Diminuir minutos</string>
+    <string name="comp_diminuir_horas">Diminuir horas</string>
+    <string name="comp_diminuir_segundos">Diminuir segundos</string>
+    <string name="comp_diminuir_1_segundo">Diminuir 1 segundo</string>
+    <string name="comp_diminuir_1_minuto">Diminuir 1 minuto</string>
+    <string name="comp_aumentar_minutos">Aumentar minutos</string>
+    <string name="comp_aumentar_horas">Aumentar horas</string>
+    <string name="comp_aumentar_segundos">Aumentar segundos</string>
+    <string name="comp_aumentar_1_segundo">Aumentar 1 segundo</string>
+    <string name="comp_aumentar_1_minuto">Aumentar 1 minuto</string>
+    <string name="comp_agora">Agora</string>
+    <string name="comp_zerar">Zerar</string>
+    <string name="comp_usar_hora_atual">Usar hora atual</string>
+
+    <!-- UnitStepperSlider.kt -->
+    <string name="comp_diminuir">Diminuir</string>
+    <string name="comp_aumentar">Aumentar</string>
+
+    <!-- AdBannerComposable.kt -->
+    <string name="comp_publicidade">Publicidade</string>
+
+    <!-- BarraSalvar.kt -->
+    <string name="comp_descartar">Descartar</string>
+
+    <!-- DialogoSairSemSalvar.kt -->
+    <string name="comp_sair_sem_salvar">Sair sem salvar?</string>
+    <string name="comp_salvar_e_sair">Salvar e sair</string>
+    <string name="comp_continuar_editando">Continuar editando</string>
+    <string name="comp_descartar_alteracoes">Descartar alterações</string>
+
+    <!-- AppFilterBottomSheet.kt -->
+    <string name="comp_aplicar">Aplicar</string>
+    <string name="comp_fechar_filtros">Fechar filtros</string>
+
+    <!-- ComprovanteCard.kt -->
+    <string name="comp_visualizar">Visualizar</string>
+    <string name="comp_substituir">Substituir</string>
+    <string name="comp_adicionar_comprovante_2">Adicionar Comprovante</string>
+    <string name="comp_toque_para_tirar_foto_ou_escolher">Toque para tirar foto ou escolher da galeria</string>
+    <string name="comp_adicionar">Adicionar</string>
+
+    <!-- ComprovanteImagePicker.kt -->
+    <string name="comp_scanner_indisponivel_verifique_o_google_play">Scanner indisponível. Verifique o Google Play Services.</string>
+
+    <!-- ComprovanteIndicator.kt -->
+    <string name="comp_possui_comprovante">Possui comprovante</string>
+
+    <!-- ComprovanteThumbnail.kt -->
+    <string name="comp_erro_ao_carregar">Erro ao carregar</string>
+
+    <!-- DeleteConfirmationDialog.kt -->
+    <string name="comp_excluir_comprovante">Excluir Comprovante?</string>
+    <string name="comp_esta_acao_nao_pode_ser_desfeita">Esta ação não pode ser desfeita. A foto do comprovante será permanentemente excluída.</string>
+
+    <!-- FotoComprovantePreview.kt -->
+    <string name="comp_foto_do_comprovante_2">Foto do comprovante</string>
+    <string name="comp_adicionar_foto_obrigatorio">Adicionar foto (obrigatório)</string>
+    <string name="comp_adicionar_foto">Adicionar foto</string>
+
+    <!-- FotoPreviewDialog.kt -->
+    <string name="comp_preview_do_comprovante">Preview do Comprovante</string>
+    <string name="comp_preview_do_comprovante_2">Preview do comprovante</string>
+    <string name="comp_processando">Processando...</string>
+
+    <!-- FotoSourceDialog.kt -->
+    <string name="comp_escolha_de_onde_vem_a_foto">Escolha de onde vem a foto</string>
+    <string name="comp_escanear_documento">Escanear documento</string>
+    <string name="comp_recorta_e_endireita_o_comprovante">Recorta e endireita o comprovante</string>
+    <string name="comp_le_horario_e_nsr">lê horário e NSR</string>
+    <string name="comp_galeria">Galeria</string>
+    <string name="comp_escolher_uma_foto_ja_salva">Escolher uma foto já salva</string>
+
+    <!-- ProfessionalImageEditor.kt -->
+    <string name="comp_editor_de_imagem">Editor de imagem</string>
+    <string name="comp_girar">Girar</string>
+    <string name="comp_desenhar">Desenhar</string>
+    <string name="comp_recortar">Recortar</string>
+    <string name="comp_resetar">Resetar</string>
+
+    <!-- OcrSparkleIcon.kt -->
+    <string name="comp_preenchido_por_ocr">Preenchido por OCR</string>
+
+    <!-- VarreduraOcr.kt -->
+    <string name="comp_lendo_o_comprovante">Lendo o comprovante</string>
+    <string name="comp_lendo_o_comprovante_2">Lendo o comprovante…</string>
+
+    <!-- PremiumGateCard.kt -->
+    <string name="comp_recurso_premium">Recurso Premium</string>
+    <string name="comp_ver_planos">" Ver planos"</string>
+
+    <!-- CartaoHorarioPonto.kt -->
+    <string name="comp_horario_do_ponto">Horário do ponto</string>
+    <string name="comp_agora_e_de_outro_dia_depois">“Agora” é de outro dia. Depois da meia-noite, marque “Do dia seguinte”.</string>
+    <string name="comp_para_passar_da_meia_noite_use">Para passar da meia-noite, use “Do dia seguinte”.</string>
+    <string name="comp_toque_no_horario_para_digitar">Toque no horário para digitar</string>
+    <string name="comp_5_min">−5 min</string>
+    <string name="comp_5_min_2">+5 min</string>
+    <string name="comp_lido_do_comprovante">Lido do comprovante</string>
+
+    <!-- RelogioDigitos.kt -->
+    <string name="comp_separador_hora_falada">" e "</string>
+    <string name="comp_toque_para_digitar">%1$s, toque para digitar</string>
+
+    <!-- SwipeAction.kt -->
+    <string name="comp_local">Local</string>
+    <string name="comp_foto">Foto</string>
+
+    <!-- SwipeablePontoRow.kt -->
+    <string name="comp_ver_foto">Ver Foto</string>
+    <string name="comp_ver_localizacao_2">Ver Localização</string>
+
+    <!-- CalendarDia.kt -->
+    <string name="comp_atestado">Atestado</string>
+    <string name="comp_falta_just">Falta just.</string>
+    <string name="comp_day_off">Day-off</string>
+    <string name="comp_declar">Declar.</string>
+    <string name="comp_comp">Comp.</string>
+    <string name="comp_treino">Treino</string>
+    <string name="comp_trabalhadas">%1$s trabalhadas</string>
+    <string name="comp_saldo_2">saldo %1$s</string>
+    <string name="comp_banco_acumulado">banco acumulado %1$s</string>
+    <string name="comp_banco_indisponivel">banco indisponível</string>
+    <string name="comp_feriado_2">feriado %1$s, %2$s</string>
+    <string name="comp_feriado_3">feriado %1$s</string>
+    <string name="comp_dentro_do_periodo_do_resumo">dentro do período do resumo</string>
+    <string name="comp_com_pendencia">com pendência</string>
+
+    <!-- CalendarFronteiraPeriodo.kt -->
+    <string name="comp_ciclo_do_banco_2">ciclo do banco</string>
+    <string name="comp_mes_de_rh">mês de RH</string>
+    <string name="comp_inicio_do">início do %1$s</string>
+    <string name="comp_fim_do">fim do %1$s</string>
+    <string name="comp_ciclo_do_banco_3">Ciclo do banco</string>
+    <string name="comp_mes_de_rh_2">Mês de RH</string>
+
+    <!-- LinhaDoTempoTextos.kt -->
+    <string name="comp_almoco">Almoço</string>
+    <string name="comp_cafe">Café</string>
+    <string name="comp_saida_rapida">Saída rápida</string>
+    <string name="comp_saida_com_retorno">Saída com retorno</string>
+    <string name="comp_lanche">Lanche</string>
+    <string name="comp_jantar">Jantar</string>
+    <string name="comp_trabalhados">%1$s trabalhados</string>
+    <string name="comp_em_andamento">%1$s em andamento</string>
+    <string name="comp_em_intervalo">%1$s em intervalo</string>
+    <string name="comp_tolerancia">" · tolerância"</string>
+
+    <!-- OutroDia.kt -->
+    <string name="comp_de">" de %1$s"</string>
+    <string name="comp_data_real">Data real: %1$s, %2$s, %3$s</string>
+    <string name="comp_registro_do_dia_anterior">Registro do dia anterior</string>
+    <string name="comp_registro_de_outro_dia">Registro de outro dia</string>
+    <string name="comp_jornada_de_nao_e_de_hoje">Jornada de %1$s, %2$s · não é de hoje</string>
+    <string name="comp_confirmar_2">Confirmar %1$s</string>
+    <string name="comp_de_2">%1$s de %2$s</string>
+
+    <!-- ResumoDestaque.kt -->
+    <string name="comp_trabalhado_hoje">Trabalhado hoje</string>
+    <string name="comp_em_intervalo_ha">Em intervalo há</string>
+    <string name="comp_saiu_as">saiu às %1$s</string>
+    <string name="comp_sem_jornada_obrigatoria">%1$s · sem jornada obrigatória</string>
+    <string name="comp_jornada_de_hoje">Jornada de hoje</string>
+    <string name="comp_jornada_do_dia">Jornada do dia</string>
+    <string name="comp_total_computado_2">Total computado</string>
+    <string name="comp_faltam">faltam %1$s</string>
+    <string name="comp_jornada_completa">jornada completa</string>
+
+    <!-- RetidoAguardandoConciliacao.kt -->
+    <string name="comp_retido_aguardando_conciliacao">Retido %1$s · aguardando conciliação</string>
+
+    <!-- RegistrarComprovanteCard.kt -->
+    <string name="comp_e_o_nsr">" e o NSR"</string>
+    <plurals name="comp_alteracoes_nao_salvas">
+        <item quantity="one">1 alteração não salva</item>
+        <item quantity="other">%1$s alterações não salvas</item>
+    </plurals>
+    <plurals name="comp_alteracoes_nao_salvas_nesta_tela">
+        <item quantity="one">Há 1 alteração não salva nesta tela.</item>
+        <item quantity="other">Há %1$s alterações não salvas nesta tela.</item>
+    </plurals>
+    <plurals name="comp_secao_alteracoes">
+        <item quantity="one">• 1 alteração</item>
+        <item quantity="other">• %1$s alterações</item>
+    </plurals>
+    <plurals name="comp_documentos_das_ferias">
+        <item quantity="one">Documentos das férias, 1 documento</item>
+        <item quantity="other">Documentos das férias, %1$s documentos</item>
+    </plurals>
+
+    <!-- AusenciaBanner.kt (documentos) -->
+    <string name="comp_documentos_das_ferias_nenhum_documento">Documentos das férias, nenhum documento</string>
+    <plurals name="comp_ciclo_dias">
+        <item quantity="one">1 Dia</item>
+        <item quantity="other">%1$s Dias</item>
+    </plurals>
+    <plurals name="comp_ciclo_semanas">
+        <item quantity="one">1 Semana</item>
+        <item quantity="other">%1$s Semanas</item>
+    </plurals>
+    <plurals name="comp_ciclo_meses">
+        <item quantity="one">1 Mês</item>
+        <item quantity="other">%1$s Meses</item>
+    </plurals>
+
+    <!-- CicloBancoSlider.kt (rótulo) -->
+    <string name="comp_ciclo_1_ano">1 Ano</string>
+
+    <!-- EstiloVisualizacaoTurno.kt -->
+    <string name="comp_linha_do_tempo">Linha do tempo</string>
+    <string name="comp_turnos_conectados_por_uma_linha_continua">Turnos conectados por uma linha contínua</string>
+    <string name="comp_blocos">Blocos</string>
+    <string name="comp_cada_turno_em_um_card_separado">Cada turno em um card separado, entrada acima e saída abaixo</string>
+
+    <!-- MeuPontoTopBar.kt -->
+    <string name="comp_ir_para_hoje">Ir para hoje</string>
+    <string name="comp_historico">Histórico</string>
+    <string name="comp_configuracoes">Configurações</string>
+    <string name="comp_voltar">Voltar</string>
+    <string name="comp_logo">Logo</string>
+    <string name="comp_mais_opcoes">Mais opções</string>
+
+    <!-- CalendarDia.kt (falado) -->
+    <string name="comp_hoje_falado">hoje</string>
+
+    <!-- CalendarDiaDescricao.kt (falta) -->
+    <string name="comp_just">just.</string>
+
+    <!-- ResumoDestaque.kt (dia comum) -->
+    <string name="comp_dia_util">Dia Útil</string>
+</resources>

@@ -4,7 +4,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDateTime
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class DestaqueResumoTest {
     private val agora = LocalDateTime.of(2026, 10, 12, 11, 26, 11)
 
@@ -21,7 +31,7 @@ class DestaqueResumoTest {
         temAbono: Boolean = false,
         calculando: Boolean = false,
         fechados: Int = 0,
-    ) = destaqueResumo(
+    ) = destaqueResumo(recursos, 
         EntradaDestaque(
             turnoDesde, intervaloDesde, ausencia, classificacao, temPontos, isHoje,
             computados, jornada, saldo, temAbono, calculando, fechados

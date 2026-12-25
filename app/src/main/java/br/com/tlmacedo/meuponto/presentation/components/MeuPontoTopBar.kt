@@ -39,6 +39,9 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedTopBarSurface
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Ação que pode ir para o menu overflow (MoreVert) ou ser exibida diretamente,
@@ -61,10 +64,10 @@ data class TopBarOverflowAction(
 
 // ── Botões built-in com prioridade decrescente de overflow ────────────────
 // TODAY (mais prioritário) → HISTORY → SETTINGS (vai para overflow primeiro)
-private enum class BuiltInBtn(val label: String, val icon: ImageVector) {
-    TODAY("Ir para hoje", IconesApp.Calendario),
-    HISTORY("Histórico", IconesApp.Historico),
-    SETTINGS("Configurações", IconesApp.Ajustes),
+private enum class BuiltInBtn(@StringRes val label: Int, val icon: ImageVector) {
+    TODAY(R.string.comp_ir_para_hoje, IconesApp.Calendario),
+    HISTORY(R.string.comp_historico, IconesApp.Historico),
+    SETTINGS(R.string.comp_configuracoes, IconesApp.Ajustes),
 }
 
 /**
@@ -113,6 +116,7 @@ fun MeuPontoTopBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     modifier: Modifier = Modifier,
 ) {
+    val rotulosDosBotoes = BuiltInBtn.entries.associateWith { stringResource(it.label) }
     // ── Ler locals ANTES do SubcomposeLayout (só funciona em @Composable) ──
     val fontScale = LocalConfiguration.current.fontScale
     val density = LocalDensity.current
@@ -199,7 +203,7 @@ fun MeuPontoTopBar(
             overflowBuiltIn.forEach { btn ->
                 add(
                     TopBarOverflowAction(
-                        label = btn.label,
+                        label = rotulosDosBotoes.getValue(btn),
                         icon = btn.icon,
                         onClick = when (btn) {
                             BuiltInBtn.TODAY -> onTodayClick
@@ -256,7 +260,7 @@ fun MeuPontoTopBar(
                                 IconButton(onClick = onBackClick) {
                                     Icon(
                                         imageVector = IconesApp.Voltar,
-                                        contentDescription = "Voltar",
+                                        contentDescription = stringResource(R.string.comp_voltar),
                                     )
                                 }
                             }
@@ -268,7 +272,7 @@ fun MeuPontoTopBar(
                                 ) {
                                     LocalImage(
                                         imagePath = it,
-                                        contentDescription = "Logo",
+                                        contentDescription = stringResource(R.string.comp_logo),
                                         modifier = Modifier
                                             .size(if (adaptive.isLargeFont) 28.dp else 32.dp)
                                             .clip(MaterialTheme.shapes.small),
@@ -308,7 +312,7 @@ fun MeuPontoTopBar(
                             ) {
                                 Icon(
                                     imageVector = btn.icon,
-                                    contentDescription = btn.label,
+                                    contentDescription = stringResource(btn.label),
                                 )
                             }
                         }
@@ -320,7 +324,7 @@ fun MeuPontoTopBar(
                                 IconButton(onClick = { overflowExpanded = true }) {
                                     Icon(
                                         imageVector = IconesApp.MaisAcoes,
-                                        contentDescription = "Mais opções",
+                                        contentDescription = stringResource(R.string.comp_mais_opcoes),
                                     )
                                 }
                                 DropdownMenu(

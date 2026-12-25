@@ -29,6 +29,8 @@ import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Componente interno para gerenciar todos os diálogos e modais da Home.
@@ -185,7 +187,7 @@ internal fun HomeDialogs(
         val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
         val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
         FotoPontoModal(
-            tipoDescricao = "Comprovante - ${modal.tipoDescricao}",
+            tipoDescricao = stringResource(R.string.home_comprovante, modal.tipoDescricao),
             subtitulo = "${modal.ponto.hora.format(timeFormatter)} • ${modal.ponto.dataHora.format(dateFormatter)}",
             fotoPath = modal.fotoPath,
             onDismiss = { onAction(HomeAction.FecharFotoModal) },

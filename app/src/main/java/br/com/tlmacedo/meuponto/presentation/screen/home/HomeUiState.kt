@@ -48,6 +48,8 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.R
+import android.content.res.Resources
 
 /**
  * Estados possíveis do ciclo de banco de horas.
@@ -70,11 +72,10 @@ sealed class EstadoCiclo {
         val ciclo: CicloBancoHoras,
         val diasRestantes: Int
     ) : EstadoCiclo() {
-        val mensagem: String
-            get() = when (diasRestantes) {
-                0 -> "Ciclo encerra hoje"
-                1 -> "Ciclo encerra amanhã"
-                else -> "Ciclo encerra em $diasRestantes dias"
+        fun mensagem(res: Resources): String = when (diasRestantes) {
+                0 -> res.getString(R.string.home_ciclo_encerra_hoje)
+                1 -> res.getString(R.string.home_ciclo_encerra_amanha)
+                else -> res.getString(R.string.home_ciclo_encerra_em_dias, diasRestantes)
             }
     }
 
@@ -83,10 +84,9 @@ sealed class EstadoCiclo {
         val ciclo: CicloBancoHoras,
         val diasAposVencimento: Int
     ) : EstadoCiclo() {
-        val mensagem: String
-            get() = when (diasAposVencimento) {
-                1 -> "Ciclo encerrou ontem"
-                else -> "Ciclo encerrou há $diasAposVencimento dias"
+        fun mensagem(res: Resources): String = when (diasAposVencimento) {
+                1 -> res.getString(R.string.home_ciclo_encerrou_ontem)
+                else -> res.getString(R.string.home_ciclo_encerrou_ha_dias, diasAposVencimento)
             }
     }
 }
@@ -456,13 +456,6 @@ data class HomeUiState(
 
     val deveExibirBannerCiclo: Boolean
         get() = temCicloPendente || cicloProximoDoFim
-
-    val mensagemBannerCiclo: String?
-        get() = when (val estado = estadoCiclo) {
-            is EstadoCiclo.Pendente -> estado.mensagem
-            is EstadoCiclo.ProximoDoFim -> estado.mensagem
-            else -> null
-        }
 
     val saldoCicloFormatado: String?
         get() = when (val estado = estadoCiclo) {
@@ -897,23 +890,22 @@ data class HomeUiState(
     /**
      * Texto de classificação do dia exibido no topo do Resumo do Dia.
      */
-    val classificacaoResumoDia: String
-        get() {
+    fun classificacaoResumoDia(res: Resources): String {
             feriadosDoDia.firstOrNull()?.let { feriado ->
-                return "Feriado (${feriado.nome})"
+                return res.getString(R.string.home_feriado_nomeado, feriado.nome)
             }
 
             ausenciaDoDia?.let { ausencia ->
-                return ausencia.tipoDescricao.ifBlank { "Ausência" }
+                return ausencia.tipoDescricao.ifBlank { res.getString(R.string.home_busca_ausencia) }
             }
 
             return when {
-                isFerias -> "Férias"
-                isAtestado -> "Atestado"
-                isLicenca -> "Licença"
-                isFolga -> "Folga"
-                resumoDia.jornadaPrevistaMinutos <= 0 -> "Folga Semanal"
-                else -> "Dia Útil"
+                isFerias -> res.getString(R.string.home_ferias)
+                isAtestado -> res.getString(R.string.home_atestado)
+                isLicenca -> res.getString(R.string.home_licenca)
+                isFolga -> res.getString(R.string.home_folga)
+                resumoDia.jornadaPrevistaMinutos <= 0 -> res.getString(R.string.home_folga_semanal)
+                else -> res.getString(R.string.comp_dia_util)
             }
         }
 

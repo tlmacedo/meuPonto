@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela inicial (C-88). -->
+<resources>
+
+    <!-- Base -->
+    <string name="home_hoje">Hoje</string>
+    <plurals name="home_dias_uteis_sem_registro">
+        <item quantity="one">1 dia útil sem registro</item>
+        <item quantity="other">%1$s dias úteis sem registro</item>
+    </plurals>
+
+    <!-- HomeAvisoDiasSemRegistro.kt -->
+    <string name="home_resolver">Resolver</string>
+    <plurals name="home_dias_para_ferias">
+        <item quantity="one">1 dia</item>
+        <item quantity="other">%1$s dias</item>
+    </plurals>
+    <plurals name="home_inconsistencias_detectadas_hoje">
+        <item quantity="one">%1$s inconsistência detectada hoje</item>
+        <item quantity="other">%1$s inconsistências detectadas hoje</item>
+    </plurals>
+
+    <!-- HomeAvisos.kt -->
+    <string name="home_opcoes_das_ferias">Opções das férias</string>
+    <string name="home_editar_ferias">Editar férias</string>
+    <string name="home_excluir_ferias">Excluir férias</string>
+    <string name="home_ponto_bloqueado_hoje">Ponto bloqueado hoje</string>
+    <string name="home_atencao_no_ponto_de_hoje">Atenção no ponto de hoje</string>
+    <string name="home_informacoes_do_ponto">Informações do ponto</string>
+    <string name="home_fechar">Fechar</string>
+    <string name="home_ver_pendencias">Ver Pendências</string>
+    <string name="home_pendencia_justificada_neste_dia">Pendência justificada neste dia.</string>
+    <string name="home_pendencia_justificada">Pendência justificada</string>
+    <string name="home_toque_para_recolher">Toque para recolher</string>
+    <string name="home_recolher_detalhes">Recolher detalhes</string>
+    <string name="home_expandir_detalhes">Expandir detalhes</string>
+    <string name="home_justificada">Justificada</string>
+    <string name="home_pendencia">Pendência</string>
+    <string name="home_motivo">Motivo</string>
+    <string name="home_justificativa">Justificativa</string>
+    <string name="home_abrir_pendencias">Abrir Pendências</string>
+    <plurals name="home_resultados_para">
+        <item quantity="one">%1$s resultado para “%2$s”</item>
+        <item quantity="other">%1$s resultados para “%2$s”</item>
+    </plurals>
+
+    <!-- HomeBuscaDia.kt -->
+    <string name="home_feriado">Feriado</string>
+    <string name="home_sem_pontos_registrados">Sem pontos registrados</string>
+    <string name="home_trabalhado">Trabalhado: %1$s</string>
+    <string name="home_saldo">Saldo: %1$s</string>
+    <string name="home_fechar_pesquisa">Fechar pesquisa</string>
+    <string name="home_pesquisar_pontos_comentarios_e_dias">Pesquisar pontos, comentários e dias</string>
+    <string name="home_limpar_pesquisa">Limpar pesquisa</string>
+    <string name="home_preparando_pesquisa">Preparando pesquisa</string>
+    <string name="home_lendo_o_historico_do_emprego_e">Lendo o histórico do emprego e verificando inconsistências.</string>
+    <string name="home_nao_foi_possivel_pesquisar">Não foi possível pesquisar</string>
+    <string name="home_tentar_novamente">Tentar novamente</string>
+    <string name="home_pesquise_nos_registros_por_dia">Pesquise nos registros por dia</string>
+    <string name="home_busque_por_data_horario_comentario_inconsistencia">Busque por data, horário, comentário, inconsistência, feriado ou ausência.</string>
+    <string name="home_nenhum_resultado">Nenhum resultado</string>
+    <string name="home_nao_encontrei_registros_para_tente_uma">Não encontrei registros para “%1$s”. Tente uma palavra mais simples.</string>
+    <string name="home_resultados">Resultados</string>
+    <plurals name="home_ciclos_fechados">
+        <item quantity="one">Ciclo fechado. Saldo zerado: %2$s</item>
+        <item quantity="other">%1$s ciclos fechados. Saldo total zerado: %2$s</item>
+    </plurals>
+
+    <!-- HomeCicloBancoHoras.kt -->
+    <string name="home_ciclo_fechado_saldo_zerado">Ciclo fechado. Saldo zerado: %1$s</string>
+    <string name="home_nenhum_ciclo_pendente">Nenhum ciclo pendente</string>
+    <plurals name="home_registrados_pontos">
+        <item quantity="one">Registrado 1 ponto</item>
+        <item quantity="other">Registrados %1$s pontos</item>
+    </plurals>
+
+    <!-- HomeMultiplosComprovantes.kt (prefixo) -->
+    <string name="home_prefixo_em">" em "</string>
+
+    <!-- HomeMultiplosComprovantes.kt (recusas) -->
+    <string name="home_ignorados_por_divergencia_de_dados">ignorados por divergência de dados</string>
+    <string name="home_a_menos_de_5_min_de_outro">a menos de 5 min de outro</string>
+    <string name="home_com_data_no_futuro">com data no futuro</string>
+    <string name="home_em_dia_sem_registro">em dia sem registro (férias ou falta)</string>
+    <string name="home_sem_hora_legivel">sem hora legível</string>
+    <string name="home_com_erro_ao_registrar">com erro ao registrar</string>
+    <string name="home_recusados_por_outra_regra_do_ponto">recusados por outra regra do ponto</string>
+
+    <!-- HomeMultiplosComprovantes.kt -->
+    <string name="home_nenhum_comprovante_valido_encontrado_na_imagem">Nenhum comprovante válido encontrado na imagem.</string>
+    <string name="home_nenhum_ponto_registrado">Nenhum ponto registrado.</string>
+
+    <!-- HomeAjustesSaldo.kt -->
+    <string name="home_ajuste_de_saldo_registrado">Ajuste de saldo registrado</string>
+
+    <!-- HomeAusencias.kt -->
+    <string name="home_feriado_excluido">Feriado excluído</string>
+    <string name="home_erro_ao_excluir_feriado">Erro ao excluir feriado</string>
+    <string name="home_imagem_atualizada">Imagem atualizada</string>
+    <string name="home_erro_ao_salvar_imagem_editada">Erro ao salvar imagem editada</string>
+    <string name="home_comprovante_salvo_com_sucesso">Comprovante salvo com sucesso.</string>
+    <string name="home_erro_ao_salvar_comprovante">Erro ao salvar comprovante.</string>
+    <string name="home_esta_ausencia_nao_possui_comprovante">Esta ausência não possui comprovante.</string>
+    <string name="home_comprovante_removido_com_sucesso">Comprovante removido com sucesso.</string>
+    <string name="home_erro_ao_remover_comprovante">Erro ao remover comprovante.</string>
+    <string name="home_ausencia_excluida_com_sucesso">Ausência excluída com sucesso.</string>
+    <string name="home_erro_ao_excluir_ausencia">Erro ao excluir ausência.</string>
+
+    <!-- HomeAvisoRegistro.kt -->
+    <string name="home_nao_e_possivel_registrar_ponto_em">Não é possível registrar ponto em %1$s.</string>
+
+    <!-- HomeCompartilharDia.kt -->
+    <string name="home_nao_foi_possivel_preparar_o_compartilhamento">Não foi possível preparar o compartilhamento do dia.</string>
+
+    <!-- HomeEmpregosENavegacao.kt -->
+    <string name="home_emprego_nao_encontrado">Emprego não encontrado</string>
+    <string name="home_emprego_indisponivel">Emprego indisponível</string>
+
+    <!-- HomeFotoOcrModais.kt -->
+    <string name="home_dados_extraidos_com_sucesso">Dados extraídos com sucesso!</string>
+    <string name="home_nao_foi_possivel_extrair_dados_automaticamente">Não foi possível extrair dados automaticamente.</string>
+    <string name="home_comprovante_duplicado_este_comprovante_ja_foi">COMPROVANTE DUPLICADO\n\nEste comprovante já foi registrado no dia %1$s e não pode ser reutilizado.</string>
+    <string name="home_comprovante_invalido_este_comprovante_pertence_a">COMPROVANTE INVÁLIDO\n\nEste comprovante pertence a outro trabalhador (%1$s).</string>
+    <string name="home_outra_empresa">outra empresa</string>
+    <string name="home_comprovante_invalido_este_comprovante_pertence_a_2">COMPROVANTE INVÁLIDO\n\nEste comprovante pertence a %1$s (CNPJ: %2$s).</string>
+    <string name="home_comprovante_invalido_este_comprovante_e_da">COMPROVANTE INVÁLIDO\n\nEste comprovante é da empresa \"%1$s\", mas o emprego atual é \"%2$s\".</string>
+    <string name="home_hora">Hora: %1$s</string>
+    <string name="home_data">Data: %1$s</string>
+    <string name="home_nsr">NSR: %1$s</string>
+    <string name="home_trabalhador">Trabalhador: %1$s</string>
+    <string name="home_empresa">Empresa: %1$s</string>
+
+    <!-- HomeModaisPonto.kt -->
+    <string name="home_ponto_atualizado_com_sucesso">Ponto atualizado com sucesso</string>
+    <string name="home_erro_ao_atualizar">Erro ao atualizar: %1$s</string>
+    <string name="home_ponto_movido_para_a_lixeira">Ponto movido para a Lixeira</string>
+    <string name="home_ponto_nao_encontrado">Ponto não encontrado</string>
+    <string name="home_erro_ao_excluir">Erro ao excluir: %1$s</string>
+    <string name="home_foto_editada_e_salva_com_sucesso">Foto editada e salva com sucesso</string>
+    <string name="home_erro_ao_salvar_edicao_da_foto">Erro ao salvar edição da foto</string>
+
+    <!-- HomeRegistroPontoModal.kt -->
+    <string name="home_agora_ja_e_outro_dia_marque">Agora já é outro dia. Marque \"Do dia seguinte\" ou digite a hora.</string>
+    <string name="home_nao_foi_possivel_obter_a_localizacao">Não foi possível obter a localização. Verifique se o GPS está ligado.</string>
+    <string name="home_erro_ao_capturar_localizacao">Erro ao capturar localização: %1$s</string>
+    <string name="home_permissao_de_localizacao_negada">Permissão de localização negada</string>
+    <string name="home_a_foto_do_comprovante_e_obrigatoria">A foto do comprovante é obrigatória.</string>
+    <string name="home_o_nsr_e_obrigatorio">O NSR é obrigatório.</string>
+    <string name="home_a_observacao_e_obrigatoria_quando_ha">A observação é obrigatória quando há horas extras acima de %1$s min.</string>
+    <string name="home_justificativa_obrigatoria_este_dia_apresenta_as">JUSTIFICATIVA OBRIGATÓRIA\n\nEste dia apresenta as seguintes inconsistências:\n\n%1$s\n\nPor favor, preencha a observação com o motivo.</string>
+    <string name="home_do_dia_seguinte">" do dia seguinte"</string>
+    <string name="home_registrada_as">%1$s registrada às %2$s%3$s%4$s</string>
+    <string name="home_a_localizacao_e_obrigatoria_para_este">A localização é obrigatória para este registro. Verifique as permissões de GPS.</string>
+    <string name="home_o_nsr_e_obrigatorio_para_este">O NSR é obrigatório para este registro.</string>
+    <string name="home_limite_de_registros_diarios_atingido">Limite de registros diários atingido.</string>
+    <string name="home_configuracao_de_jornada_nao_encontrada">Configuração de jornada não encontrada.</string>
+    <string name="home_erro_ao_registrar_ponto">Erro ao registrar ponto.</string>
+    <string name="home_nenhum_emprego_ativo_selecionado">Nenhum emprego ativo selecionado</string>
+
+    <!-- HomeCompartilharDiaEntrega.kt -->
+    <string name="home_ponto_do_dia">Ponto do dia</string>
+    <string name="home_compartilhar_o_dia">Compartilhar o dia</string>
+    <string name="home_texto_copiado_se_o_app_nao">Texto copiado. Se o app não trouxer o texto, cole na conversa.</string>
+    <string name="home_nenhum_aplicativo_disponivel_para_compartilhar">Nenhum aplicativo disponível para compartilhar.</string>
+    <string name="home_nao_foi_possivel_abrir_o_compartilhamento">Não foi possível abrir o compartilhamento.</string>
+
+    <!-- HomeCabecalhoData.kt -->
+    <string name="home_anterior">Anterior</string>
+    <string name="home_extraido_do_comprovante">Extraído do comprovante</string>
+    <string name="home_proximo">Próximo</string>
+
+    <!-- HomeEventosSaldo.kt -->
+    <string name="home_ajuste_de_saldo">Ajuste de Saldo</string>
+    <string name="home_credito">+ Crédito</string>
+    <string name="home_debito">− Débito</string>
+    <string name="home_quantidade_de_horas">Quantidade de horas</string>
+    <string name="home_minimo_10_caracteres">Mínimo 10 caracteres</string>
+    <string name="home_salvando">Salvando…</string>
+    <string name="home_criar_ajuste">Criar ajuste</string>
+    <string name="home_cancelar">Cancelar</string>
+    <string name="home_editar">Editar %1$s</string>
+    <string name="home_excluir">Excluir %1$s?</string>
+    <string name="home_esse_evento_sera_removido_do_banco">Esse evento será removido do banco de horas e o saldo será recalculado.</string>
+    <string name="home_excluir_2">Excluir</string>
+    <string name="home_efeito_reinicia_o_calculo_do_banco">Efeito: reinicia o cálculo do banco de horas a partir desta data.</string>
+    <string name="home_valor">Valor: %1$s</string>
+    <string name="home_justificativa_2">Justificativa: %1$s</string>
+    <string name="home_entendi">Entendi</string>
+    <string name="home_eventos_de_saldo">Eventos de saldo</string>
+    <string name="home_ajustes_que_alteraram_o_banco_de">Ajustes que alteraram o banco de horas nesta data.</string>
+    <string name="home_reinicio">Reinício</string>
+    <string name="home_mais_opcoes">Mais opções</string>
+    <string name="home_ver_detalhes">Ver detalhes</string>
+    <string name="home_editar_2">Editar</string>
+
+    <!-- HomeScreen.kt -->
+    <string name="home_toque_em_voltar_novamente_para_fechar">Toque em voltar novamente para fechar o app</string>
+    <string name="home_emprego_ativo_atualizado_para">Emprego ativo atualizado para: %1$s</string>
+    <string name="home_sincronizado">Sincronizado</string>
+    <string name="home_sincronizacao_pendente">Sincronização pendente</string>
+    <string name="home_erro_de_sincronizacao">Erro de sincronização</string>
+    <string name="home_status_desconhecido">Status desconhecido</string>
+    <string name="home_meu_ponto">Meu Ponto</string>
+    <string name="home_ponto">Ponto</string>
+    <string name="home_pesquisar_registros">Pesquisar registros</string>
+    <string name="home_ir_para_hoje">Ir para hoje</string>
+    <string name="home_remover_imagem_do_comprovante">Remover imagem do comprovante</string>
+    <string name="home_a_imagem_sera_removida_desta_ausencia">A imagem será removida desta ausência. Você pode anexar outra depois.</string>
+    <string name="home_remover_imagem">Remover imagem</string>
+    <string name="home_excluir_3">Excluir %1$s</string>
+    <string name="home_este_registro_de_sera_excluido_permanentemente">Este registro de %1$s será excluído permanentemente e não poderá ser recuperado.</string>
+
+    <!-- HomeDialogs.kt -->
+    <string name="home_comprovante">Comprovante - %1$s</string>
+
+    <!-- FechamentoCicloDialog.kt -->
+    <string name="home_fechar_ciclo_do_banco">Fechar Ciclo do Banco</string>
+    <string name="home_o_ciclo_do_banco_de_horas">O ciclo do banco de horas encerrou e precisa ser fechado.</string>
+    <string name="home_periodo">Período: %1$s</string>
+    <string name="home_saldo_a_zerar">Saldo a zerar:</string>
+    <string name="home_voce_tem_horas_positivas">"✅ Você tem horas positivas! "</string>
+    <string name="home_elas_serao_registradas_no_historico">Elas serão registradas no histórico.</string>
+    <string name="home_voce_tem_horas_negativas">"⚠️ Você tem horas negativas. "</string>
+    <string name="home_o_debito_sera_registrado_no_historico">O débito será registrado no histórico.</string>
+    <string name="home_seu_saldo_esta_zerado">"✅ Seu saldo está zerado. "</string>
+    <string name="home_nenhum_ajuste_necessario">Nenhum ajuste necessário.</string>
+    <string name="home_fechar_ciclo">Fechar Ciclo</string>
+    <string name="home_depois">Depois</string>
+    <plurals name="home_fotos">
+        <item quantity="one">1 foto</item>
+        <item quantity="other">%1$s fotos</item>
+    </plurals>
+
+    <!-- CompartilharDiaSheet.kt (fotos) -->
+    <string name="home_sem_fotos">sem fotos</string>
+
+    <!-- CompartilharDiaSheet.kt -->
+    <string name="home_horarios_batidos">Horários batidos</string>
+    <string name="home_trabalhado_2">Trabalhado</string>
+    <string name="home_saldo_do_dia">Saldo do dia</string>
+    <string name="home_banco_de_horas">Banco de horas</string>
+    <string name="home_comprovantes">Comprovantes (%1$s)</string>
+    <string name="home_previa">Prévia</string>
+    <string name="home_compartilhar">Compartilhar</string>
+
+    <!-- HomeMenuAdicionar.kt (opções) -->
+    <string name="home_registrar_ausencia">Registrar ausência</string>
+    <string name="home_registrar_feriado">Registrar feriado</string>
+    <string name="home_menu_ajuste_de_saldo">Ajuste de saldo</string>
+
+    <!-- HomeMenuAdicionar.kt -->
+    <string name="home_registrar_ponto">Registrar ponto</string>
+    <string name="home_fechar_menu">Fechar menu</string>
+    <string name="home_adicionar">Adicionar</string>
+
+    <!-- HomeBarraAcoes.kt -->
+    <string name="home_no_dia">no dia %1$s</string>
+    <string name="home_indisponivel">Indisponível</string>
+
+    <!-- HomeDiaSemRegistro.kt -->
+    <string name="home_nenhum_registro_hoje">Nenhum registro hoje.</string>
+    <string name="home_toque_em_registrar_entrada_para_comecar">Toque em Registrar entrada para começar.</string>
+    <string name="home_nenhum_registro_neste_dia">Nenhum registro neste dia.</string>
+
+    <!-- RegistroDataHora.kt -->
+    <string name="home_em">" em %1$s"</string>
+
+    <!-- RotuloData.kt -->
+    <string name="home_ontem">Ontem</string>
+    <string name="home_amanha">Amanhã</string>
+    <string-array name="home_dias_abreviados">
+        <item>seg</item>
+        <item>ter</item>
+        <item>qua</item>
+        <item>qui</item>
+        <item>sex</item>
+        <item>sáb</item>
+        <item>dom</item>
+    </string-array>
+    <string-array name="home_meses_abreviados">
+        <item>jan</item>
+        <item>fev</item>
+        <item>mar</item>
+        <item>abr</item>
+        <item>mai</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>ago</item>
+        <item>set</item>
+        <item>out</item>
+        <item>nov</item>
+        <item>dez</item>
+    </string-array>
+
+    <!-- HomeUiState.kt -->
+    <string name="home_ciclo_encerra_hoje">Ciclo encerra hoje</string>
+    <string name="home_ciclo_encerra_amanha">Ciclo encerra amanhã</string>
+    <string name="home_ciclo_encerra_em_dias">Ciclo encerra em %1$s dias</string>
+    <string name="home_ciclo_encerrou_ontem">Ciclo encerrou ontem</string>
+    <string name="home_ciclo_encerrou_ha_dias">Ciclo encerrou há %1$s dias</string>
+
+    <!-- DiaSearchIndex.kt (categorias) -->
+    <string name="home_busca_dia">Dia</string>
+    <string name="home_busca_ponto">Ponto</string>
+    <string name="home_busca_comentario">Comentário</string>
+    <string name="home_busca_inconsistencia">Inconsistência</string>
+    <string name="home_busca_feriado">Feriado</string>
+    <string name="home_busca_ausencia">Ausência</string>
+    <string name="home_busca_ajuste_de_saldo">Ajuste de saldo</string>
+
+    <!-- DiaSearchIndex.kt -->
+    <string name="home_entrada">Entrada</string>
+    <string name="home_saida">Saída</string>
+    <string name="home_considerado">" • considerado %1$s"</string>
+    <string name="home_nsr_2">" • NSR %1$s"</string>
+    <string name="home_ponto_registro_horario_hora_nsr">ponto registro horário hora NSR</string>
+    <string name="home_comentario_observacao">comentário observação %1$s</string>
+    <string name="home_comentario_justificativa">comentário justificativa %1$s</string>
+    <string name="home_inconsistencia_pendencia">inconsistência pendência</string>
+    <string name="home_ausencia">ausência</string>
+    <string name="home_ajuste_saldo_banco_horas">ajuste saldo banco horas</string>
+
+    <!-- HomeDaySearchViewModel.kt -->
+    <string name="home_nenhum_emprego_ativo_para_pesquisar">Nenhum emprego ativo para pesquisar</string>
+    <string name="home_nao_foi_possivel_carregar_a_pesquisa">Não foi possível carregar a pesquisa</string>
+
+    <!-- DiaSearchIndex.kt (palavra-chave) -->
+    <string name="home_busca_palavra_feriado">feriado</string>
+
+    <!-- HomeUiState.kt (tipo do dia) -->
+    <string name="home_feriado_nomeado">Feriado (%1$s)</string>
+    <string name="home_ferias">Férias</string>
+    <string name="home_atestado">Atestado</string>
+    <string name="home_licenca">Licença</string>
+    <string name="home_folga_semanal">Folga Semanal</string>
+    <string name="home_folga">Folga</string>
+</resources>

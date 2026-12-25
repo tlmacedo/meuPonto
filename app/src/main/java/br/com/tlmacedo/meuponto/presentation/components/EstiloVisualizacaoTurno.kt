@@ -1,5 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/EstiloVisualizacaoTurno.kt
 package br.com.tlmacedo.meuponto.presentation.components
+import br.com.tlmacedo.meuponto.R
+import androidx.annotation.StringRes
 
 /**
  * Estilo visual usado para renderizar os turnos (Entrada/Saída) na Home.
@@ -9,19 +11,19 @@ package br.com.tlmacedo.meuponto.presentation.components
  */
 enum class EstiloVisualizacaoTurno(
     val key: String,
-    val titulo: String,
-    val subtitulo: String
+    @StringRes val titulo: Int,
+    @StringRes val subtitulo: Int
 ) {
     TIMELINE(
         key = "timeline",
-        titulo = "Linha do tempo",
-        subtitulo = "Turnos conectados por uma linha contínua"
+        titulo = R.string.comp_linha_do_tempo,
+        subtitulo = R.string.comp_turnos_conectados_por_uma_linha_continua
     ),
 
     BLOCOS(
         key = "blocos",
-        titulo = "Blocos",
-        subtitulo = "Cada turno em um card separado, entrada acima e saída abaixo"
+        titulo = R.string.comp_blocos,
+        subtitulo = R.string.comp_cada_turno_em_um_card_separado
     );
 
     companion object {

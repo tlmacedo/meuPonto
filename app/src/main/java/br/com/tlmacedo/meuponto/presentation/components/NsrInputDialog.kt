@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Dialog para entrada do NSR (Número Sequencial de Registro).
@@ -48,8 +50,8 @@ fun NsrInputDialog(
     }
 
     val labelText = when (tipoNsr) {
-        TipoNsr.NUMERICO -> "NSR (apenas números)"
-        TipoNsr.ALFANUMERICO -> "NSR (letras e números)"
+        TipoNsr.NUMERICO -> stringResource(R.string.comp_nsr_apenas_numeros)
+        TipoNsr.ALFANUMERICO -> stringResource(R.string.comp_nsr_letras_e_numeros)
     }
 
     ThemedAlertDialog(
@@ -62,12 +64,12 @@ fun NsrInputDialog(
             )
         },
         title = {
-            Text(text = "Registrar $tipoPonto")
+            Text(text = stringResource(R.string.comp_registrar, tipoPonto))
         },
         text = {
             Column {
                 Text(
-                    text = "Informe o NSR do ponto eletrônico:",
+                    text = stringResource(R.string.comp_informe_o_nsr_do_ponto_eletronico),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -85,7 +87,7 @@ fun NsrInputDialog(
                         onValorChange(filtered)
                     },
                     label = { Text(labelText) },
-                    placeholder = { Text("Ex: 123456") },
+                    placeholder = { Text(stringResource(R.string.comp_ex_123456)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = keyboardType,
@@ -104,12 +106,12 @@ fun NsrInputDialog(
                 onClick = onConfirm,
                 enabled = valor.isNotBlank()
             ) {
-                Text("Registrar")
+                Text(stringResource(R.string.comp_registrar_2))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.comp_cancelar))
             }
         }
     )

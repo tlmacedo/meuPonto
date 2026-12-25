@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.screen.home.RegistrarPontoModalState
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Cartão "Do dia seguinte": caixa de marcação neutra; o cartão inteiro alterna o valor. */
 @Composable
@@ -56,7 +58,7 @@ internal fun DiaSeguinteRegistroCard(
 
             Column {
                 Text(
-                    text = "Do dia seguinte",
+                    text = stringResource(R.string.comp_do_dia_seguinte),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold
@@ -65,7 +67,7 @@ internal fun DiaSeguinteRegistroCard(
                     text = if (checked) {
                         detalheMarcado
                     } else {
-                        "Mantém o ponto no ciclo selecionado, mas registra a data real no próximo dia."
+                        stringResource(R.string.comp_mantem_o_ponto_no_ciclo_selecionado)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -103,7 +105,7 @@ internal fun RegistrarLocationCard(
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Obtendo localização...",
+                        text = stringResource(R.string.comp_obtendo_localizacao),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -127,7 +129,7 @@ internal fun RegistrarLocationCard(
                     )
                 } else {
                     Text(
-                        text = "Localização não capturada",
+                        text = stringResource(R.string.comp_localizacao_nao_capturada),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -138,7 +140,7 @@ internal fun RegistrarLocationCard(
                 IconButton(onClick = onCapturarLocalizacao) {
                     Icon(
                         IconesApp.Reiniciar,
-                        contentDescription = "Atualizar localização",
+                        contentDescription = stringResource(R.string.comp_atualizar_localizacao),
                         modifier = Modifier.size(22.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.foundation.shape.CircleShape
-import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -32,8 +31,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,133 +52,14 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
-import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
-import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.FeriasCountdown
 import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-
-@Composable
-internal fun FeriasCountdownHomeCard(
-    countdown: FeriasCountdown,
-    onClick: () -> Unit,
-    onEditar: () -> Unit,
-    onExcluir: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var menuExpanded by remember { mutableStateOf(false) }
-
-    ThemedOutlinedSurface(
-        modifier = modifier
-            .clickable(onClick = onClick, role = Role.Button)
-            .animateContentSize(),
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Folha),
-        accentColor = acentoSecundario()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ThemedIconTile(
-                icon = IconesApp.Calendario,
-                tint = acentoSecundario(),
-                size = 54.dp,
-                iconSize = 28.dp
-            )
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = countdown.titulo,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Text(
-                    text = countdown.periodo,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                countdown.detalhe?.let { detalhe ->
-                    Text(
-                        text = detalhe,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = acentoSecundario(),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Text(
-                text = if (countdown.diasRestantes == 1L) "1 dia" else "${countdown.diasRestantes} dias",
-                style = MaterialTheme.typography.titleSmall,
-                color = acentoSecundario(),
-                fontWeight = FontWeight.Bold
-            )
-
-            Box {
-                IconButton(
-                    onClick = { menuExpanded = true },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = IconesApp.MaisAcoes,
-                        contentDescription = "Opções das férias",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                DropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false }
-                ) {
-                    DropdownMenuItem(
-                        text = { Text("Editar férias") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = IconesApp.Editar,
-                                contentDescription = null
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onEditar()
-                        }
-                    )
-
-                    DropdownMenuItem(
-                        text = { Text("Excluir férias") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = IconesApp.Lixeira,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onExcluir()
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-internal fun rotuloAcaoAusenciaHome(tipo: TipoAusencia): String =
-    tipo.descricao.lowercase()
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -192,9 +70,9 @@ internal fun InconsistenciaBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val titulo = when (pendencia.status) {
-        StatusDiaPonto.BLOQUEADO -> "Ponto bloqueado hoje"
-        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> "Atenção no ponto de hoje"
-        else -> "Informações do ponto"
+        StatusDiaPonto.BLOQUEADO -> stringResource(R.string.home_ponto_bloqueado_hoje)
+        StatusDiaPonto.PENDENTE_JUSTIFICATIVA -> stringResource(R.string.home_atencao_no_ponto_de_hoje)
+        else -> stringResource(R.string.home_informacoes_do_ponto)
     }
     val icone = when (pendencia.status) {
         StatusDiaPonto.BLOQUEADO -> IconesApp.Erro
@@ -231,7 +109,11 @@ internal fun InconsistenciaBottomSheet(
             }
 
             Text(
-                text = "${pluralizar(pendencia.inconsistencias.size, "inconsistência detectada", "inconsistências detectadas")} hoje",
+                text = pluralStringResource(
+                        R.plurals.home_inconsistencias_detectadas_hoje,
+                        formaPlural(pendencia.inconsistencias.size),
+                        pendencia.inconsistencias.size
+                    ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -260,13 +142,13 @@ internal fun InconsistenciaBottomSheet(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Fechar")
+                    Text(stringResource(R.string.home_fechar))
                 }
                 Button(
                     onClick = onVerPendencias,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Ver Pendências")
+                    Text(stringResource(R.string.home_ver_pendencias))
                 }
             }
         }
@@ -320,7 +202,7 @@ internal fun JustificativaInfoCard(
     val corTextoSuave = avisoCores.onWarningContainerVariant
     val motivoCompacto = informacoesPendencia
         ?.takeIf { it.isNotBlank() }
-        ?: "Pendência justificada neste dia."
+        ?: stringResource(R.string.home_pendencia_justificada_neste_dia)
 
     Card(
         modifier = modifier,
@@ -362,7 +244,7 @@ internal fun JustificativaInfoCard(
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
                     Text(
-                        text = "Pendência justificada",
+                        text = stringResource(R.string.home_pendencia_justificada),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = corTextoClaro,
@@ -380,7 +262,7 @@ internal fun JustificativaInfoCard(
                         )
                     } else {
                         Text(
-                            text = "Toque para recolher",
+                            text = stringResource(R.string.home_toque_para_recolher),
                             style = MaterialTheme.typography.bodySmall,
                             color = corTextoSuave,
                             maxLines = 1,
@@ -395,9 +277,9 @@ internal fun JustificativaInfoCard(
                     Icon(
                         imageVector = IconesApp.Expandir,
                         contentDescription = if (expandido) {
-                            "Recolher detalhes"
+                            stringResource(R.string.home_recolher_detalhes)
                         } else {
-                            "Expandir detalhes"
+                            stringResource(R.string.home_expandir_detalhes)
                         },
                         tint = corAmarelaBorda,
                         modifier = Modifier.rotate(rotacaoSeta.value)
@@ -435,7 +317,7 @@ internal fun JustificativaInfoCard(
                                 .padding(horizontal = 9.dp, vertical = 4.dp)
                         ) {
                             Text(
-                                text = "Justificada",
+                                text = stringResource(R.string.home_justificada),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = corTextoEscuro,
                                 fontWeight = FontWeight.SemiBold,
@@ -467,7 +349,7 @@ internal fun JustificativaInfoCard(
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Text(
-                            text = "Pendência",
+                            text = stringResource(R.string.home_pendencia),
                             style = MaterialTheme.typography.labelLarge,
                             color = corAmarelaBorda,
                             fontWeight = FontWeight.SemiBold
@@ -483,7 +365,7 @@ internal fun JustificativaInfoCard(
                         verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Text(
-                            text = "Motivo",
+                            text = stringResource(R.string.home_motivo),
                             style = MaterialTheme.typography.labelLarge,
                             color = corAmarelaBorda,
                             fontWeight = FontWeight.SemiBold
@@ -502,7 +384,7 @@ internal fun JustificativaInfoCard(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "Justificativa",
+                                    text = stringResource(R.string.home_justificativa),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = corAmarelaBorda,
                                     fontWeight = FontWeight.SemiBold
@@ -532,7 +414,7 @@ internal fun JustificativaInfoCard(
                         }
 
                     Text(
-                        text = "Abrir Pendências",
+                        text = stringResource(R.string.home_abrir_pendencias),
                         style = MaterialTheme.typography.labelLarge,
                         color = corAmarelaBorda,
                         fontWeight = FontWeight.Bold,

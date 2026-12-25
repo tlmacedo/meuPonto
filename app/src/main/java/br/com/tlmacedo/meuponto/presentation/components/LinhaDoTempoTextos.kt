@@ -9,6 +9,8 @@ import androidx.compose.ui.text.withStyle
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
 import java.time.Duration
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Textos das linhas de ligação da linha do tempo (entre uma batida e outra). Ficam fora do Compose
@@ -31,13 +33,13 @@ internal data class TextoIntervalo(
 )
 
 /** Título do tipo de pausa, igual ao usado no resto do app. */
-internal fun tituloDaPausa(tipo: TipoPausa): String = when (tipo) {
-    TipoPausa.ALMOCO -> "Almoço"
-    TipoPausa.CAFE -> "Café"
-    TipoPausa.SAIDA_RAPIDA -> "Saída rápida"
-    TipoPausa.SAIDA_COM_RETORNO -> "Saída com retorno"
-    TipoPausa.LANCHE -> "Lanche"
-    TipoPausa.JANTAR -> "Jantar"
+internal fun tituloDaPausa(res: Resources, tipo: TipoPausa): String = when (tipo) {
+    TipoPausa.ALMOCO -> res.getString(R.string.comp_almoco)
+    TipoPausa.CAFE -> res.getString(R.string.comp_cafe)
+    TipoPausa.SAIDA_RAPIDA -> res.getString(R.string.comp_saida_rapida)
+    TipoPausa.SAIDA_COM_RETORNO -> res.getString(R.string.comp_saida_com_retorno)
+    TipoPausa.LANCHE -> res.getString(R.string.comp_lanche)
+    TipoPausa.JANTAR -> res.getString(R.string.comp_jantar)
 }
 
 /**
@@ -45,13 +47,13 @@ internal fun tituloDaPausa(tipo: TipoPausa): String = when (tipo) {
  * Regra: a tela não recalcula tolerância; usa o que o domínio já classificou
  * ([IntervaloPonto.temPausaConsideradaDiferenteDaReal]).
  */
-internal fun textoDoIntervalo(intervalo: IntervaloPonto): TextoIntervalo? {
+internal fun textoDoIntervalo(res: Resources, intervalo: IntervaloPonto): TextoIntervalo? {
     if (!intervalo.temPausaAntes) return null
     val real = intervalo.formatarPausaAntesCompacta() ?: return null
     val considerado = intervalo.formatarPausaConsideradaCompacta() ?: real
     val ajustado = intervalo.temPausaConsideradaDiferenteDaReal && considerado != real
     return TextoIntervalo(
-        titulo = tituloDaPausa(intervalo.tipoPausa ?: TipoPausa.ALMOCO),
+        titulo = tituloDaPausa(res, intervalo.tipoPausa ?: TipoPausa.ALMOCO),
         real = if (ajustado) real else null,
         considerado = considerado,
         comTolerancia = ajustado
@@ -59,21 +61,21 @@ internal fun textoDoIntervalo(intervalo: IntervaloPonto): TextoIntervalo? {
 }
 
 /** Turno fechado: "04h 03min trabalhados". */
-internal fun textoTurnoFechado(duracaoCompacta: String): String = "$duracaoCompacta trabalhados"
+internal fun textoTurnoFechado(res: Resources, duracaoCompacta: String): String = res.getString(R.string.comp_trabalhados, duracaoCompacta)
 
 /** Turno aberto: "03:24:11 em andamento" (cronômetro com segundos). */
-internal fun textoTurnoEmAndamento(duracao: Duration): String =
-    "${formatarDuracaoTimelineHHMMSS(duracao)} em andamento"
+internal fun textoTurnoEmAndamento(res: Resources, duracao: Duration): String =
+    res.getString(R.string.comp_em_andamento, formatarDuracaoTimelineHHMMSS(duracao))
 
 /** Intervalo aberto: "00:12:05 em intervalo". */
-internal fun textoIntervaloEmAndamento(duracao: Duration): String =
-    "${formatarDuracaoTimelineHHMMSS(duracao)} em intervalo"
+internal fun textoIntervaloEmAndamento(res: Resources, duracao: Duration): String =
+    res.getString(R.string.comp_em_intervalo, formatarDuracaoTimelineHHMMSS(duracao))
 
 /**
  * "Almoço · 01h 12min → 01h 00min · tolerância": o valor real riscado só aparece quando a tolerância o
  * mudou. Usado igual na linha do tempo e nos blocos.
  */
-internal fun textoAnotadoDoIntervalo(texto: TextoIntervalo): AnnotatedString = buildAnnotatedString {
+internal fun textoAnotadoDoIntervalo(res: Resources, texto: TextoIntervalo): AnnotatedString = buildAnnotatedString {
     append(texto.titulo)
     append(" · ")
     if (texto.real != null) {
@@ -81,5 +83,5 @@ internal fun textoAnotadoDoIntervalo(texto: TextoIntervalo): AnnotatedString = b
         append(" → ")
     }
     append(texto.considerado)
-    if (texto.comTolerancia) append(" · tolerância")
+    if (texto.comTolerancia) append(res.getString(R.string.comp_tolerancia))
 }

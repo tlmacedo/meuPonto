@@ -49,6 +49,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.YearMonth
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
 /** Célula rica do calendário (Task 11b): alvo de toque de 48dp a 360dp e a frase do leitor de tela. */
 @RunWith(RobolectricTestRunner::class)
@@ -87,9 +92,9 @@ class HistoryCelulaDiaTest {
 
         assertEquals(
             "segunda-feira, 5 de outubro, hoje, com pendência",
-            descreverDia(data, info, hoje = true, pendente = true, mostrarConteudo = true)
+            descreverDia(recursos, data, info, hoje = true, pendente = true, mostrarConteudo = true)
         )
-        assertEquals("segunda-feira, 5 de outubro", descreverDia(data, null, hoje = false, pendente = false, mostrarConteudo = false))
+        assertEquals("segunda-feira, 5 de outubro", descreverDia(recursos, data, null, hoje = false, pendente = false, mostrarConteudo = false))
     }
 
     // --- Task 11b, fix round 1 ---
@@ -169,30 +174,30 @@ class HistoryCelulaDiaTest {
 
     @Test
     fun `descreverDia com marca DENTRO informa que esta no periodo do resumo`() {
-        val texto = descreverDia(dia, null, false, false, false, MarcaPeriodo.DENTRO)
+        val texto = descreverDia(recursos, dia, null, false, false, false, MarcaPeriodo.DENTRO)
         assertEquals("segunda-feira, 5 de outubro, dentro do período do resumo", texto)
     }
 
     @Test
     fun `descreverDia na fronteira de outro periodo nao diz que esta no periodo do resumo`() {
-        val frase = descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO, periodoDestacadoNoDia = false)
+        val frase = descreverDia(recursos, dia, null, false, false, false, MarcaPeriodo.ULTIMO, periodoDestacadoNoDia = false)
         assertTrue("fim do mês de RH" in frase)
         assertTrue("dentro do período do resumo" !in frase)
-        val destacado = descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO)
+        val destacado = descreverDia(recursos, dia, null, false, false, false, MarcaPeriodo.ULTIMO)
         assertTrue("dentro do período do resumo" in destacado)
     }
 
     @Test
     fun `descreverDia no ciclo do banco diz inicio e fim do ciclo`() {
-        assertTrue("início do ciclo do banco" in descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO, periodoEhCiclo = true))
-        assertTrue("fim do ciclo do banco" in descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO, periodoEhCiclo = true))
+        assertTrue("início do ciclo do banco" in descreverDia(recursos, dia, null, false, false, false, MarcaPeriodo.PRIMEIRO, periodoEhCiclo = true))
+        assertTrue("fim do ciclo do banco" in descreverDia(recursos, dia, null, false, false, false, MarcaPeriodo.ULTIMO, periodoEhCiclo = true))
     }
 
     @Test
     fun `descreverDia nas pontas diz inicio e fim do periodo`() {
-        assertTrue("início do mês de RH" in descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO))
-        assertTrue("fim do mês de RH" in descreverDia(dia, null, false, false, false, MarcaPeriodo.ULTIMO))
-        val unico = descreverDia(dia, null, false, false, false, MarcaPeriodo.PRIMEIRO_E_ULTIMO)
+        assertTrue("início do mês de RH" in descreverDia(recursos, dia, null, false, false, false, MarcaPeriodo.PRIMEIRO))
+        assertTrue("fim do mês de RH" in descreverDia(recursos, dia, null, false, false, false, MarcaPeriodo.ULTIMO))
+        val unico = descreverDia(recursos, dia, null, false, false, false, MarcaPeriodo.PRIMEIRO_E_ULTIMO)
         assertTrue("início do mês de RH" in unico && "fim do mês de RH" in unico)
     }
 
@@ -200,7 +205,7 @@ class HistoryCelulaDiaTest {
     fun `descreverDia com NENHUMA fica igual a frase atual`() {
         assertEquals(
             "segunda-feira, 5 de outubro, hoje, com pendência",
-            descreverDia(dia, InfoDiaHistorico(resumoDia = ResumoDia(data = dia)), true, true, true, MarcaPeriodo.NENHUMA)
+            descreverDia(recursos, dia, InfoDiaHistorico(resumoDia = ResumoDia(data = dia)), true, true, true, MarcaPeriodo.NENHUMA)
         )
     }
 
@@ -329,7 +334,7 @@ class HistoryCelulaDiaTest {
     @Test
     fun `descreverDia sem os parametros novos mantem a frase anterior`() {
         val info = infoCelula(comPontos = true, feriado = Feriado(nome = "X", tipo = TipoFeriado.ESTADUAL))
-        val antes = descreverDia(diaCelula, info, hoje = false, pendente = false, mostrarConteudo = true)
+        val antes = descreverDia(recursos, diaCelula, info, hoje = false, pendente = false, mostrarConteudo = true)
         assertTrue("feriado X" in antes)
         assertTrue("banco" !in antes)
     }
@@ -344,12 +349,12 @@ class HistoryCelulaDiaTest {
             dataFim = LocalDate.of(2026, 11, 6)
         )
         val info = InfoDiaHistorico(ResumoDia(data = data), ausencias = listOf(ferias))
-        val frase = descreverDia(data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
+        val frase = descreverDia(recursos, data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
         assertTrue(frase, frase.contains("dia 3 de 20 de férias"))
     }
 
     private fun frase(info: InfoDiaHistorico, data: LocalDate) =
-        descreverDia(data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
+        descreverDia(recursos, data, info, hoje = false, pendente = false, mostrarConteudo = true, descreverTipoFeriado = true)
 
     private fun ausenciaFerias() = br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia(
         empregoId = 1L, tipo = br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia.Ferias,

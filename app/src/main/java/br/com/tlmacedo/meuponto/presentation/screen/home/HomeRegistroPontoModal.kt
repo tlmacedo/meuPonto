@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Modal de registro de ponto da Home: abertura, campos (NSR, observação, hora, dia seguinte),
@@ -33,6 +35,7 @@ import timber.log.Timber
  * Extraído do [HomeViewModel] sem alterar a lógica: o corpo das funções é o original.
  */
 internal class HomeRegistroPontoModal(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -136,7 +139,7 @@ internal class HomeRegistroPontoModal(
         } else {
             // O modal pode ter ficado aberto na virada do dia, com o botão ainda habilitado.
             viewModelScope.launch {
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Agora já é outro dia. Marque \"Do dia seguinte\" ou digite a hora."))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_agora_ja_e_outro_dia_marque)))
             }
         }
     }
@@ -240,7 +243,7 @@ internal class HomeRegistroPontoModal(
                             state.copy(
                                 registrarPontoModal = state.registrarPontoModal?.copy(
                                     isCapturingLocation = false,
-                                    erroLocalizacao = "Não foi possível obter a localização. Verifique se o GPS está ligado."
+                                    erroLocalizacao = context.getString(R.string.home_nao_foi_possivel_obter_a_localizacao)
                                 )
                             )
                         }
@@ -250,7 +253,7 @@ internal class HomeRegistroPontoModal(
                         state.copy(
                             registrarPontoModal = state.registrarPontoModal?.copy(
                                 isCapturingLocation = false,
-                                erroLocalizacao = "Erro ao capturar localização: ${e.message}"
+                                erroLocalizacao = context.getString(R.string.home_erro_ao_capturar_localizacao, e.message)
                             )
                         )
                     }
@@ -260,7 +263,7 @@ internal class HomeRegistroPontoModal(
                     state.copy(
                         registrarPontoModal = state.registrarPontoModal?.copy(
                             isCapturingLocation = false,
-                            erroLocalizacao = "Permissão de localização negada"
+                            erroLocalizacao = context.getString(R.string.home_permissao_de_localizacao_negada)
                         )
                     )
                 }
@@ -282,7 +285,7 @@ internal class HomeRegistroPontoModal(
 
             // Validar foto obrigatória
             if (_uiState.value.fotoObrigatoria && modalState.fotoUri == null) {
-                _uiEvent.emit(HomeUiEvent.MostrarErro("A foto do comprovante é obrigatória."))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_a_foto_do_comprovante_e_obrigatoria)))
                 pararSalvamento()
                 return@launch
             }
@@ -290,7 +293,7 @@ internal class HomeRegistroPontoModal(
             // Validar NSR obrigatório.
             // NSR habilitado apenas exibe o campo; a obrigatoriedade é uma regra separada.
             if (_uiState.value.nsrObrigatorio && modalState.nsr.isBlank()) {
-                _uiEvent.emit(HomeUiEvent.MostrarErro("O NSR é obrigatório."))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_o_nsr_e_obrigatorio)))
                 pararSalvamento()
                 return@launch
             }
@@ -315,7 +318,7 @@ internal class HomeRegistroPontoModal(
 
             val comentarioObrigatorio = exigeComentarioHoraExtra(empregoId, modalState.dataCompetencia, modalState.dataHora)
             if (comentarioObrigatorio && modalState.observacao.isBlank()) {
-                _uiEvent.emit(HomeUiEvent.MostrarErro("A observação é obrigatória quando há horas extras acima de ${config?.limiteHoraExtraSemComentario} min."))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_a_observacao_e_obrigatoria_quando_ha, config?.limiteHoraExtraSemComentario)))
                 pararSalvamento()
                 return@launch
             }
@@ -328,7 +331,7 @@ internal class HomeRegistroPontoModal(
             ) {
                 val problemas =
                     resumoComNovoPonto.listaInconsistencias.joinToString("\n• ", prefix = "• ")
-                _uiEvent.emit(HomeUiEvent.MostrarErro("JUSTIFICATIVA OBRIGATÓRIA\n\nEste dia apresenta as seguintes inconsistências:\n\n$problemas\n\nPor favor, preencha a observação com o motivo."))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_justificativa_obrigatoria_este_dia_apresenta_as, problemas)))
                 pararSalvamento()
                 return@launch
             }
@@ -362,7 +365,7 @@ internal class HomeRegistroPontoModal(
                         }
                         val dataFormatada =
                             fotoExistente.data.format(DateFormatters.DATA)
-                        _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE DUPLICADO\n\nEste comprovante já foi registrado no dia $dataFormatada e não pode ser reutilizado."))
+                        _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_comprovante_duplicado_este_comprovante_ja_foi, dataFormatada)))
                         return@launch
                     }
                 }
@@ -386,13 +389,15 @@ internal class HomeRegistroPontoModal(
                     val horaFormatada =
                         modalState.dataHora.format(DateFormatters.HORA)
                     val sufixoDia = if (modalState.isDiaSeguinte) {
-                        " do dia seguinte"
+                        context.getString(R.string.home_do_dia_seguinte)
                     } else {
                         ""
                     }
                     // Não usar proximoTipo da tela: após gravar ele já aponta para o ponto seguinte.
                     _uiEvent.emit(
-                        HomeUiEvent.MostrarMensagem("${resultado.tipoDescricao} registrada às $horaFormatada$sufixoDia${emQualDia(modalState.dataCompetencia, LocalDate.now())}")
+                        HomeUiEvent.MostrarMensagem(context.getString(
+                            R.string.home_registrada_as, resultado.tipoDescricao, horaFormatada, sufixoDia, emQualDia(context.resources, modalState.dataCompetencia, LocalDate.now())
+                        ))
                     )
 
                     AnalyticsHelper.logPontoRegistrado(_uiState.value.pontosHoje.size + 1)
@@ -416,12 +421,12 @@ internal class HomeRegistroPontoModal(
 
                 is RegistrarPontoUseCase.Resultado.LocalizacaoObrigatoria -> {
                     pararSalvamento()
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("A localização é obrigatória para este registro. Verifique as permissões de GPS."))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_a_localizacao_e_obrigatoria_para_este)))
                 }
 
                 is RegistrarPontoUseCase.Resultado.NsrObrigatorio -> {
                     pararSalvamento()
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("O NSR é obrigatório para este registro."))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_o_nsr_e_obrigatorio_para_este)))
                 }
 
                 is RegistrarPontoUseCase.Resultado.HorarioInvalido -> {
@@ -431,7 +436,7 @@ internal class HomeRegistroPontoModal(
 
                 is RegistrarPontoUseCase.Resultado.LimiteAtingido -> {
                     pararSalvamento()
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("Limite de registros diários atingido."))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_limite_de_registros_diarios_atingido)))
                 }
 
                 is RegistrarPontoUseCase.Resultado.IntervaloMinimo -> {
@@ -442,7 +447,7 @@ internal class HomeRegistroPontoModal(
 
                 is RegistrarPontoUseCase.Resultado.VersaoNaoEncontrada -> {
                     pararSalvamento()
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("Configuração de jornada não encontrada."))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_configuracao_de_jornada_nao_encontrada)))
                 }
 
                 is RegistrarPontoUseCase.Resultado.Validacao -> {
@@ -457,7 +462,7 @@ internal class HomeRegistroPontoModal(
 
                 else -> {
                     pararSalvamento()
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("Erro ao registrar ponto."))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_erro_ao_registrar_ponto)))
                 }
             }
         }
@@ -475,7 +480,7 @@ internal class HomeRegistroPontoModal(
         val empregoId = _uiState.value.empregoAtivo?.id
         if (empregoId == null) {
             viewModelScope.launch {
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Nenhum emprego ativo selecionado"))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_nenhum_emprego_ativo_selecionado)))
             }
             return
         }

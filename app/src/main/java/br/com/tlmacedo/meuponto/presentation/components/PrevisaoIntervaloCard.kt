@@ -12,6 +12,8 @@ import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.PrevisaoShift
 import java.time.Duration
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 
 private val formatadorHoraPrevisao = DateTimeFormatter.ofPattern("HH:mm")
@@ -68,20 +70,20 @@ private fun PrevisaoIntervaloCardTimeline(
 
     Column(modifier = modifier.fillMaxWidth()) {
         LinhaDaBatidaPrevista(
-            titulo = "Entrada prevista",
+            titulo = stringResource(R.string.comp_entrada_prevista),
             hora = previsaoShift.horaEntrada.format(formatadorHoraPrevisao),
             temAnterior = !isPrimeiroDaTimeline,
             temProximo = true
         )
         LinhaDeLigacao {
             Text(
-                text = "${IntervaloPonto.formatarMinutosPadrao(minutos)} previstos",
+                text = stringResource(R.string.comp_previstos, IntervaloPonto.formatarMinutosPadrao(minutos)),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         LinhaDaBatidaPrevista(
-            titulo = "Saída prevista",
+            titulo = stringResource(R.string.comp_saida_prevista),
             hora = previsaoShift.horaSaida.format(formatadorHoraPrevisao),
             temAnterior = true,
             temProximo = !isUltimoDaTimeline
@@ -109,7 +111,7 @@ private fun PrevisaoIntervaloCardBloco(
             emAndamento = false,
             duracao = {
                 Text(
-                    text = "${IntervaloPonto.formatarMinutosPadrao(minutos)} previstos",
+                    text = stringResource(R.string.comp_previstos, IntervaloPonto.formatarMinutosPadrao(minutos)),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.End
@@ -119,10 +121,10 @@ private fun PrevisaoIntervaloCardBloco(
             ParesDoBloco(
                 empilhar = empilhar,
                 entrada = { m ->
-                    ParPrevistoDoBloco("Entrada prevista", previsaoShift.horaEntrada.format(formatadorHoraPrevisao), m)
+                    ParPrevistoDoBloco(stringResource(R.string.comp_entrada_prevista), previsaoShift.horaEntrada.format(formatadorHoraPrevisao), m)
                 },
                 saida = { m ->
-                    ParPrevistoDoBloco("Saída prevista", previsaoShift.horaSaida.format(formatadorHoraPrevisao), m)
+                    ParPrevistoDoBloco(stringResource(R.string.comp_saida_prevista), previsaoShift.horaSaida.format(formatadorHoraPrevisao), m)
                 }
             )
         }

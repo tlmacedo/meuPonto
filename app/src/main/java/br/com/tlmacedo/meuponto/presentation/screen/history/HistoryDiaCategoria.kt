@@ -5,14 +5,15 @@ import androidx.compose.material3.Text
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.ausenciaDaCategoria
 import br.com.tlmacedo.meuponto.presentation.components.rotuloDoTipoDaCategoria
+import android.content.res.Resources
 
 /**
  * Texto da categoria no cartão da Lista, com mais espaço que a célula do calendário: "Feriado · Tiradentes (Nac.)"
  * (nome completo e sigla do tipo), "Férias · 3/20 dias", "Falta" ou "Falta justificada". Feriado sem o objeto
  * [InfoDiaHistorico.feriado] (só a ausência do tipo feriado) fica apenas "Feriado".
  */
-internal fun textoDaCategoriaNaLista(info: InfoDiaHistorico, categoria: CategoriaDia): String {
-    val rotulo = rotuloDoTipoDaCategoria(categoria)
+internal fun textoDaCategoriaNaLista(res: Resources, info: InfoDiaHistorico, categoria: CategoriaDia): String {
+    val rotulo = rotuloDoTipoDaCategoria(res, categoria)
     return when (categoria) {
         CategoriaDia.FERIADO -> info.feriado?.takeIf { it.nome.isNotBlank() }
             ?.let { "$rotulo · ${it.nome.trim()} (${siglaDoFeriado(it.tipo)})" } ?: rotulo
@@ -29,19 +30,19 @@ internal fun textoDaCategoriaNaLista(info: InfoDiaHistorico, categoria: Categori
  * "dentro do período do resumo". Vazia quando o dia não tem categoria nem período. Em férias a frase
  * "dia 3 de 20 de férias" já traz a palavra, então "Férias" não é repetido.
  */
-internal fun descreverDiaDaLista(info: InfoDiaHistorico, categoria: CategoriaDia?, marcaPeriodo: MarcaPeriodo): String {
+internal fun descreverDiaDaLista(res: Resources, info: InfoDiaHistorico, categoria: CategoriaDia?, marcaPeriodo: MarcaPeriodo): String {
     val partes = buildList {
         when (categoria) {
             CategoriaDia.FERIADO -> {
-                add(rotuloDoTipoDaCategoria(categoria))
+                add(rotuloDoTipoDaCategoria(res, categoria))
                 info.feriado?.nome?.takeIf { it.isNotBlank() }?.let { add(it.trim()) }
             }
             CategoriaDia.FERIAS -> add(
                 ausenciaDaCategoria(info, categoria)
                     ?.let { falaDiasDeFerias(info.resumoDia.data, it.dataInicio, it.dataFim) }
-                    ?: rotuloDoTipoDaCategoria(categoria)
+                    ?: rotuloDoTipoDaCategoria(res, categoria)
             )
-            CategoriaDia.FALTA -> add(textoDaCategoriaNaLista(info, categoria))
+            CategoriaDia.FALTA -> add(textoDaCategoriaNaLista(res, info, categoria))
             null -> Unit
         }
         if (marcaPeriodo != MarcaPeriodo.NENHUMA) add("dentro do período do resumo")

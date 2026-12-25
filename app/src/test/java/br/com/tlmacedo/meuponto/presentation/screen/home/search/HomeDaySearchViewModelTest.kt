@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.search
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -9,7 +10,9 @@ import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -133,6 +136,7 @@ class HomeDaySearchViewModelTest {
 
     private fun createViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
         HomeDaySearchViewModel(
+            context = mockk<Context> { every { resources } returns recursosDeArquivo() },
             savedStateHandle = savedStateHandle,
             obterEmpregoAtivoUseCase = obterEmpregoAtivoUseCase,
             pontoRepository = pontoRepository,

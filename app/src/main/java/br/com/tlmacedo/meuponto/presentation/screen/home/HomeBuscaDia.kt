@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
-import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
@@ -58,6 +57,10 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 
 /**
  * CHM-20260808-DEC2531B: preview leve de um dia vizinho, exibido nas páginas adjacentes do
@@ -101,7 +104,7 @@ internal fun HomeDiaPreviewContent(
             ) {
                 when {
                     preview.carregando -> CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                    preview.isFeriado -> Text("Feriado", style = MaterialTheme.typography.bodyLarge)
+                    preview.isFeriado -> Text(stringResource(R.string.home_feriado), style = MaterialTheme.typography.bodyLarge)
                     preview.tipoAusencia != null -> Text(
                         preview.tipoAusencia!!.descricao,
                         style = MaterialTheme.typography.bodyLarge,
@@ -109,19 +112,21 @@ internal fun HomeDiaPreviewContent(
                     )
 
                     !preview.temPontos -> Text(
-                        "Sem pontos registrados",
+                        stringResource(R.string.home_sem_pontos_registrados),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     else -> {
                         Text(
-                            "Trabalhado: ${preview.horasTrabalhadasMinutos.minutosParaHoraMinuto()}",
+                            stringResource(
+                                R.string.home_trabalhado, preview.horasTrabalhadasMinutos.minutosParaHoraMinuto()
+                            ),
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Saldo: ${preview.saldoDiaMinutos.minutosParaSaldoFormatado()}",
+                            stringResource(R.string.home_saldo, preview.saldoDiaMinutos.minutosParaSaldoFormatado()),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -162,7 +167,7 @@ internal fun HomeDaySearchTopBar(
             IconButton(onClick = onClose) {
                 Icon(
                     imageVector = IconesApp.Anterior,
-                    contentDescription = "Fechar pesquisa",
+                    contentDescription = stringResource(R.string.home_fechar_pesquisa),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -194,7 +199,7 @@ internal fun HomeDaySearchTopBar(
                         Box(modifier = Modifier.weight(1f)) {
                             if (query.isBlank()) {
                                 Text(
-                                    text = "Pesquisar pontos, comentários e dias",
+                                    text = stringResource(R.string.home_pesquisar_pontos_comentarios_e_dias),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -209,7 +214,7 @@ internal fun HomeDaySearchTopBar(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = IconesApp.Fechar,
-                        contentDescription = "Limpar pesquisa",
+                        contentDescription = stringResource(R.string.home_limpar_pesquisa),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -239,32 +244,32 @@ internal fun HomeDaySearchContent(
         when {
             state.isLoading -> item(key = "search-loading") {
                 HomeDaySearchMessage(
-                    title = "Preparando pesquisa",
-                    description = "Lendo o histórico do emprego e verificando inconsistências.",
+                    title = stringResource(R.string.home_preparando_pesquisa),
+                    description = stringResource(R.string.home_lendo_o_historico_do_emprego_e),
                     showProgress = true
                 )
             }
 
             state.error != null -> item(key = "search-error") {
                 HomeDaySearchMessage(
-                    title = "Não foi possível pesquisar",
+                    title = stringResource(R.string.home_nao_foi_possivel_pesquisar),
                     description = state.error,
-                    actionLabel = "Tentar novamente",
+                    actionLabel = stringResource(R.string.home_tentar_novamente),
                     onAction = onRetry
                 )
             }
 
             query.isBlank() -> item(key = "search-start") {
                 HomeDaySearchMessage(
-                    title = "Pesquise nos registros por dia",
-                    description = "Busque por data, horário, comentário, inconsistência, feriado ou ausência."
+                    title = stringResource(R.string.home_pesquise_nos_registros_por_dia),
+                    description = stringResource(R.string.home_busque_por_data_horario_comentario_inconsistencia)
                 )
             }
 
             state.results.isEmpty() -> item(key = "search-empty") {
                 HomeDaySearchMessage(
-                    title = "Nenhum resultado",
-                    description = "Não encontrei registros para “${query.trim()}”. Tente uma palavra mais simples."
+                    title = stringResource(R.string.home_nenhum_resultado),
+                    description = stringResource(R.string.home_nao_encontrei_registros_para_tente_uma, query.trim())
                 )
             }
 
@@ -272,12 +277,17 @@ internal fun HomeDaySearchContent(
                 item(key = "search-summary") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "Resultados",
+                            text = stringResource(R.string.home_resultados),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${pluralizar(state.results.size, "resultado", "resultados")} para “${query.trim()}”",
+                            text = pluralStringResource(
+                        R.plurals.home_resultados_para,
+                        formaPlural(state.results.size),
+                        state.results.size,
+                        query.trim()
+                    ),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -368,8 +378,8 @@ private fun HomeDaySearchResultRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = result.origem?.let { "${result.category.label} • $it" }
-                        ?: result.category.label,
+                    text = result.origem?.let { "${stringResource(result.category.label)} • $it" }
+                        ?: stringResource(result.category.label),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = acentoSecundario()

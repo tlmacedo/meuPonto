@@ -13,6 +13,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
 /** C-22: moldura de fronteira do período (mês de RH ou ciclo do banco) no calendário. */
 @RunWith(RobolectricTestRunner::class)
@@ -67,22 +72,22 @@ class CalendarFronteiraPeriodoTest {
 
     @Test
     fun `frases das fronteiras dizem o tipo do periodo`() {
-        assertEquals(listOf("início do mês de RH"), frasesDasFronteiras(MarcaPeriodo.PRIMEIRO, periodoEhCiclo = false))
-        assertEquals(listOf("fim do mês de RH"), frasesDasFronteiras(MarcaPeriodo.ULTIMO, periodoEhCiclo = false))
-        assertEquals(listOf("início do ciclo do banco"), frasesDasFronteiras(MarcaPeriodo.PRIMEIRO, periodoEhCiclo = true))
-        assertEquals(listOf("fim do ciclo do banco"), frasesDasFronteiras(MarcaPeriodo.ULTIMO, periodoEhCiclo = true))
+        assertEquals(listOf("início do mês de RH"), frasesDasFronteiras(recursos, MarcaPeriodo.PRIMEIRO, periodoEhCiclo = false))
+        assertEquals(listOf("fim do mês de RH"), frasesDasFronteiras(recursos, MarcaPeriodo.ULTIMO, periodoEhCiclo = false))
+        assertEquals(listOf("início do ciclo do banco"), frasesDasFronteiras(recursos, MarcaPeriodo.PRIMEIRO, periodoEhCiclo = true))
+        assertEquals(listOf("fim do ciclo do banco"), frasesDasFronteiras(recursos, MarcaPeriodo.ULTIMO, periodoEhCiclo = true))
         assertEquals(
             listOf("início do ciclo do banco", "fim do ciclo do banco"),
-            frasesDasFronteiras(MarcaPeriodo.PRIMEIRO_E_ULTIMO, periodoEhCiclo = true)
+            frasesDasFronteiras(recursos, MarcaPeriodo.PRIMEIRO_E_ULTIMO, periodoEhCiclo = true)
         )
-        assertTrue(frasesDasFronteiras(MarcaPeriodo.DENTRO, periodoEhCiclo = false).isEmpty())
-        assertTrue(frasesDasFronteiras(MarcaPeriodo.NENHUMA, periodoEhCiclo = true).isEmpty())
+        assertTrue(frasesDasFronteiras(recursos, MarcaPeriodo.DENTRO, periodoEhCiclo = false).isEmpty())
+        assertTrue(frasesDasFronteiras(recursos, MarcaPeriodo.NENHUMA, periodoEhCiclo = true).isEmpty())
     }
 
     @Test
     fun `nome do periodo para legenda`() {
-        assertEquals("Mês de RH", nomeDoPeriodo(periodoEhCiclo = false))
-        assertEquals("Ciclo do banco", nomeDoPeriodo(periodoEhCiclo = true))
+        assertEquals("Mês de RH", nomeDoPeriodo(recursos, periodoEhCiclo = false))
+        assertEquals("Ciclo do banco", nomeDoPeriodo(recursos, periodoEhCiclo = true))
     }
 
     private fun corDistinta(tema: String) {

@@ -31,6 +31,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
 /**
  * Capturas do padrão de salvar (C-92): barra de salvar (1 e N alterações, fonte 1× e 2×), barra de criar, aviso ao
@@ -64,10 +69,10 @@ class BarraSalvarCapturaTest {
 
     @Test
     fun textos_no_singular_e_no_plural() {
-        assertEquals("1 alteração não salva", textoAlteracoesNaoSalvas(1))
-        assertEquals("3 alterações não salvas", textoAlteracoesNaoSalvas(3))
-        assertEquals("Há 1 alteração não salva nesta tela.", textoAvisoSairSemSalvar(1))
-        assertEquals("Há 3 alterações não salvas nesta tela.", textoAvisoSairSemSalvar(3))
+        assertEquals("1 alteração não salva", textoAlteracoesNaoSalvas(recursos, 1))
+        assertEquals("3 alterações não salvas", textoAlteracoesNaoSalvas(recursos, 3))
+        assertEquals("Há 1 alteração não salva nesta tela.", textoAvisoSairSemSalvar(recursos, 1))
+        assertEquals("Há 3 alterações não salvas nesta tela.", textoAvisoSairSemSalvar(recursos, 3))
     }
 
     @Test fun barra_1_alteracao() = gravarBarra("barra_1_alteracao") {

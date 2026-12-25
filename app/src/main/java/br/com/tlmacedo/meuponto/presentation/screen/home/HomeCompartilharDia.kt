@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 
 /** Pontos do dia na mesma base e ordem usadas pelos cartões da Home. */
 private fun HomeUiState.pontosOrdenadosDoDia(): List<Ponto> =
@@ -86,6 +88,7 @@ internal fun selecionarArquivosDeFotos(caminhos: List<String?>, resolver: (Strin
  * [HomeUiEvent.CompartilharDia]; quem abre o seletor do Android é a tela (precisa de Context).
  */
 internal class HomeCompartilharDia(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -110,7 +113,7 @@ internal class HomeCompartilharDia(
                 _uiEvent.emit(HomeUiEvent.CompartilharDia(texto = texto, fotos = fotos))
             } catch (e: Exception) {
                 Timber.e(e, "evento=home_compartilhar_dia_falha")
-                _uiEvent.emit(HomeUiEvent.MostrarErro("Não foi possível preparar o compartilhamento do dia."))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_nao_foi_possivel_preparar_o_compartilhamento)))
             }
         }
     }

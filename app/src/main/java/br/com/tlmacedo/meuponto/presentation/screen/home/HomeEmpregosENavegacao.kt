@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Menu e seletor de emprego, troca do emprego ativo e navegações simples da Home
@@ -16,6 +18,7 @@ import kotlinx.coroutines.launch
  * Extraído do [HomeViewModel] sem alterar a lógica: o corpo das funções é o original.
  */
 internal class HomeEmpregosENavegacao(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -77,11 +80,11 @@ internal class HomeEmpregosENavegacao(
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.NaoEncontrado -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("Emprego não encontrado"))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_emprego_nao_encontrado)))
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.EmpregoIndisponivel -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarErro("Emprego indisponível"))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_emprego_indisponivel)))
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.Erro -> {

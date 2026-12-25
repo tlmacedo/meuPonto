@@ -38,6 +38,9 @@ import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesliga
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 import java.time.LocalDate
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Cabeçalho da Home: banner de ciclo, card de data com navegação entre dias e
@@ -90,7 +93,7 @@ Column(
             ) {
                 Icon(
                     IconesApp.Anterior,
-                    contentDescription = "Anterior",
+                    contentDescription = stringResource(R.string.home_anterior),
                     modifier = Modifier.size(18.dp),
                     tint = if (uiState.podeNavegarAnterior) {
                         acentoSecundario()
@@ -117,7 +120,7 @@ Column(
 
                 // Crossfade rápido quando o rótulo muda dentro da mesma página (ex.: "Hoje" na
                 // virada do dia); a troca de dia em si é o deslize do pager.
-                val rotuloDaData = rotuloData(uiState.dataSelecionada, LocalDate.now())
+                val rotuloDaData = rotuloData(LocalContext.current.resources, uiState.dataSelecionada, LocalDate.now())
                 AnimatedContent(
                     targetState = rotuloDaData,
                     transitionSpec = { crossfadeRapido(animacoesDesligadas) },
@@ -147,7 +150,7 @@ Column(
                     Spacer(modifier = Modifier.width(2.dp))
                     Icon(
                         imageVector = IconesApp.Sugestao,
-                        contentDescription = "Extraído do comprovante",
+                        contentDescription = stringResource(R.string.home_extraido_do_comprovante),
                         tint = acentoSecundario(),
                         modifier = Modifier.size(16.dp)
                     )
@@ -161,7 +164,7 @@ Column(
             ) {
                 Icon(
                     IconesApp.Avancar,
-                    contentDescription = "Próximo",
+                    contentDescription = stringResource(R.string.home_proximo),
                     modifier = Modifier.size(18.dp),
                     tint = if (uiState.podeNavegarProximo) {
                         acentoSecundario()

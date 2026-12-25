@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Chip compacto para exibição de localização.
@@ -46,7 +48,7 @@ fun LocationChip(
                 text = when {
                     endereco?.isNotBlank() == true -> endereco
                     temLocalizacao -> "%.4f, %.4f".format(latitude, longitude)
-                    else -> "Adicionar localização"
+                    else -> stringResource(R.string.comp_adicionar_localizacao)
                 },
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -70,7 +72,7 @@ fun LocationChip(
                 ) {
                     Icon(
                         imageVector = IconesApp.Fechar,
-                        contentDescription = "Limpar",
+                        contentDescription = stringResource(R.string.comp_limpar),
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -129,7 +131,7 @@ fun LocationCard(
             // Informações
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Localização",
+                    text = stringResource(R.string.comp_localizacao_2),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -166,7 +168,7 @@ fun LocationCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "Precisão: ${it.toInt()}m",
+                                text = stringResource(R.string.comp_precisao_m, it.toInt()),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -174,7 +176,7 @@ fun LocationCard(
                     }
                 } else {
                     Text(
-                        text = "Toque para adicionar",
+                        text = stringResource(R.string.comp_toque_para_adicionar),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -186,7 +188,7 @@ fun LocationCard(
                 IconButton(onClick = onClear) {
                     Icon(
                         imageVector = IconesApp.Limpar,
-                        contentDescription = "Limpar localização"
+                        contentDescription = stringResource(R.string.comp_limpar_localizacao)
                     )
                 }
             }

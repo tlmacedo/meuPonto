@@ -28,6 +28,8 @@ import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun CleanOutlinedTextField(
@@ -158,7 +160,7 @@ fun OutlinedDatePicker(
         label = { Text(label, maxLines = 1) },
         trailingIcon = {
             IconButton(onClick = { showPicker = true }, enabled = enabled) {
-                Icon(IconesApp.Calendario, contentDescription = "Selecionar data")
+                Icon(IconesApp.Calendario, contentDescription = stringResource(R.string.comp_selecionar_data))
             }
         },
         modifier = modifier.clickable(enabled = enabled, role = Role.Button) { showPicker = true },

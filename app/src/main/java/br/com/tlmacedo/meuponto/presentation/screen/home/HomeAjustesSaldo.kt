@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Ajustes de saldo do dia na Home: observação dos ajustes do dia selecionado, formulário de
@@ -23,6 +25,7 @@ import timber.log.Timber
  * Extraído do [HomeViewModel] sem alterar a lógica: o corpo das funções é o original.
  */
 internal class HomeAjustesSaldo(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -169,7 +172,7 @@ internal class HomeAjustesSaldo(
                     }
                     recarregarAjustesSaldoDoDiaAtual()
                     carregarBancoHoras()
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ajuste de saldo registrado"))
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_ajuste_de_saldo_registrado)))
                 }
 
                 is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro -> {

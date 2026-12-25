@@ -11,19 +11,22 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import br.com.tlmacedo.meuponto.R
+import android.content.res.Resources
+import androidx.annotation.StringRes
 
 /** Categorias visíveis da pesquisa de registros por dia. */
 internal enum class DiaSearchCategory(
-    val label: String,
+    @StringRes val label: Int,
     val order: Int
 ) {
-    DIA("Dia", 0),
-    PONTO("Ponto", 1),
-    COMENTARIO("Comentário", 2),
-    INCONSISTENCIA("Inconsistência", 3),
-    FERIADO("Feriado", 4),
-    AUSENCIA("Ausência", 5),
-    AJUSTE_SALDO("Ajuste de saldo", 6)
+    DIA(R.string.home_busca_dia, 0),
+    PONTO(R.string.home_busca_ponto, 1),
+    COMENTARIO(R.string.home_busca_comentario, 2),
+    INCONSISTENCIA(R.string.home_busca_inconsistencia, 3),
+    FERIADO(R.string.home_busca_feriado, 4),
+    AUSENCIA(R.string.home_busca_ausencia, 5),
+    AJUSTE_SALDO(R.string.home_busca_ajuste_de_saldo, 6)
 }
 
 /** Documento completo mantido somente em memória para a pesquisa local. */
@@ -109,6 +112,7 @@ internal fun determineDiaSearchPeriod(
  * manter ordenação, recorrência e deduplicação cobertas por testes unitários.
  */
 internal fun buildDiaSearchDocuments(
+    res: Resources,
     emprego: Emprego,
     pontos: List<Ponto>,
     ausencias: List<Ausencia>,
@@ -141,15 +145,15 @@ internal fun buildDiaSearchDocuments(
         .toSortedMap()
         .forEach { (pointDate, dayPoints) ->
             dayPoints.sortedBy { it.dataHora }.forEachIndexed { index, ponto ->
-                val type = if (index % 2 == 0) "Entrada" else "Saída"
+                val type = if (index % 2 == 0) res.getString(R.string.home_entrada) else res.getString(R.string.home_saida)
                 val actualTime = ponto.hora.format(timeFormatter)
                 val consideredTime = ponto.horaConsiderada.format(timeFormatter)
                 val value = buildString {
                     append("$type • $actualTime")
                     if (ponto.hora != ponto.horaConsiderada) {
-                        append(" • considerado $consideredTime")
+                        append(res.getString(R.string.home_considerado, consideredTime))
                     }
-                    ponto.nsr?.takeIf { it.isNotBlank() }?.let { append(" • NSR $it") }
+                    ponto.nsr?.takeIf { it.isNotBlank() }?.let { append(res.getString(R.string.home_nsr_2, it)) }
                 }
                 documents += DiaSearchDocument(
                     id = "point-${ponto.id}",
@@ -161,7 +165,7 @@ internal fun buildDiaSearchDocuments(
                         actualTime,
                         consideredTime,
                         ponto.nsr,
-                        "ponto registro horário hora NSR"
+                        res.getString(R.string.home_ponto_registro_horario_hora_nsr)
                     ).joinToString(" "),
                     pontoId = ponto.id
                 )
@@ -172,9 +176,9 @@ internal fun buildDiaSearchDocuments(
                         data = pointDate,
                         category = DiaSearchCategory.COMENTARIO,
                         value = comment,
-                        searchableText = "comentário observação $comment",
+                        searchableText = res.getString(R.string.home_comentario_observacao, comment),
                         pontoId = ponto.id,
-                        origem = "Ponto"
+                        origem = res.getString(R.string.home_ponto)
                     )
                 }
                 ponto.justificativaInconsistencia?.takeIf { it.isNotBlank() }?.let { reason ->
@@ -182,10 +186,10 @@ internal fun buildDiaSearchDocuments(
                         id = "point-reason-${ponto.id}",
                         data = pointDate,
                         category = DiaSearchCategory.COMENTARIO,
-                        value = "Justificativa: $reason",
-                        searchableText = "comentário justificativa $reason",
+                        value = res.getString(R.string.home_justificativa_2, reason),
+                        searchableText = res.getString(R.string.home_comentario_justificativa, reason),
                         pontoId = ponto.id,
-                        origem = "Ponto"
+                        origem = res.getString(R.string.home_ponto)
                     )
                 }
             }
@@ -203,10 +207,10 @@ internal fun buildDiaSearchDocuments(
                 value = listOfNotNull(
                     description,
                     detail,
-                    justification?.let { "Justificativa: $it" })
+                    justification?.let { res.getString(R.string.home_justificativa_2, it) })
                     .joinToString(" • "),
                 searchableText = listOfNotNull(
-                    "inconsistência pendência",
+                    res.getString(R.string.home_inconsistencia_pendencia),
                     description,
                     detected.inconsistencia.name,
                     detail,
@@ -234,7 +238,7 @@ internal fun buildDiaSearchDocuments(
                             note
                         ).joinToString(" • "),
                         searchableText = listOfNotNull(
-                            "feriado",
+                            res.getString(R.string.home_busca_palavra_feriado),
                             holiday.nome,
                             holiday.tipo.descricao,
                             holiday.recorrencia.descricao,
@@ -265,7 +269,7 @@ internal fun buildDiaSearchDocuments(
                     note
                 ).joinToString(" • "),
                 searchableText = listOfNotNull(
-                    "ausência",
+                    res.getString(R.string.home_ausencia),
                     absence.tipoDescricaoCompleta,
                     description,
                     note,
@@ -286,7 +290,7 @@ internal fun buildDiaSearchDocuments(
             category = DiaSearchCategory.AJUSTE_SALDO,
             value = "${ajuste.tipoDescricao} • ${ajuste.minutosFormatadosExtenso} • ${ajuste.justificativa}",
             searchableText = listOfNotNull(
-                "ajuste saldo banco horas",
+                res.getString(R.string.home_ajuste_saldo_banco_horas),
                 ajuste.tipo.descricao,
                 ajuste.minutosFormatadosExtenso,
                 ajuste.minutosFormatados,

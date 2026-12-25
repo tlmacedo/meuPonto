@@ -18,6 +18,9 @@ import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDateTime
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Resumo do dia da Home em três tamanhos (spec do redesenho, 2026-12-13). Os valores chegam
@@ -86,12 +89,12 @@ fun ResumoCard(
     )
 
     val saldo = ValorResumo(
-        if (expandido) "Saldo do dia" else "Saldo",
+        if (expandido) stringResource(R.string.comp_saldo_do_dia) else stringResource(R.string.comp_saldo),
         if (isResumoDiaCalculando) VALOR_CALCULANDO else formatarSaldo(saldoDiaMinutos),
         corDoSaldo(saldoDiaMinutos)
     )
     val banco = ValorResumo(
-        "Banco",
+        stringResource(R.string.comp_banco),
         if (isBancoHorasCalculando) VALOR_CALCULANDO else formatarSaldo(bancoTotalMinutos),
         corDoSaldo(bancoTotalMinutos)
     )
@@ -104,7 +107,9 @@ fun ResumoCard(
             (resumoDia.isNormal && intervaloDesde == null && !temAbono)) -> null
         else -> ValorResumo(
             // Espaço rígido: se quebrar, a jornada desce junto com o "de".
-            if (jornadaNormal) "Trabalhado de\u00A0${jornadaCurta(jornadaMinutos).replace(' ', '\u00A0')}" else "Trabalhado",
+            if (jornadaNormal) stringResource(
+                R.string.comp_trabalhado_de, jornadaCurta(jornadaMinutos).replace(' ', '\u00A0')
+            ) else stringResource(R.string.comp_trabalhado),
             if (isResumoDiaCalculando) VALOR_CALCULANDO else formatarMinutos(minutosTrabalhados),
             MaterialTheme.colorScheme.onSurface
         )
@@ -126,7 +131,7 @@ fun ResumoCard(
             if (minimizado) {
                 ResumoCabecalho(rotulo = null, acoes = acoes)
             } else {
-                val destaque = destaqueResumo(entrada, agora())
+                val destaque = destaqueResumo(LocalContext.current.resources, entrada, agora())
                 Column {
                     // No resumido o texto ao lado sobe para o rótulo, e o número fica sozinho.
                     ResumoCabecalho(
@@ -156,9 +161,9 @@ fun ResumoCard(
                 ValoresExpandidos(listOfNotNull(trabalhado, saldo, banco))
                 if (temAbono) {
                     // Com o contador no alto, o total computado não aparece em outro lugar.
-                    val total = if (contando) " · total computado ${formatarMinutos(minutosComputados)}" else ""
+                    val total = if (contando) stringResource(R.string.comp_total_computado, formatarMinutos(minutosComputados)) else ""
                     Text(
-                        text = "Abono de ${formatarMinutos(tempoAbonadoMinutos)}$total",
+                        text = stringResource(R.string.comp_abono_de, formatarMinutos(tempoAbonadoMinutos), total),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

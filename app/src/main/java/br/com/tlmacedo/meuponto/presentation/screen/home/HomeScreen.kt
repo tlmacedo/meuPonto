@@ -74,6 +74,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 // CHM-20260808-DEC2531B: carrossel de dias da Home (HorizontalPager). Epoch fixo bem no passado
 // e uma janela grande de páginas cobrem qualquer data plausível (~370 anos), evitando índices
@@ -167,7 +169,7 @@ fun HomeScreen(
         } else {
             backPressedOnce = true
             coroutineScope.launch {
-                snackbarHostState.showSnackbar("Toque em voltar novamente para fechar o app")
+                snackbarHostState.showSnackbar(context.getString(R.string.home_toque_em_voltar_novamente_para_fechar))
             }
         }
     }
@@ -208,9 +210,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
             when (event) {
-                is HomeUiEvent.MostrarMensagem -> {
-                    snackbarHostState.showSnackbar(event.mensagem)
-                }
+                is HomeUiEvent.MostrarMensagem -> snackbarHostState.showSnackbar(event.mensagem)
                 is HomeUiEvent.CompartilharDia -> entregarCompartilhamentoDia(context, event)?.let { snackbarHostState.showSnackbar(it) }
                 is HomeUiEvent.MostrarErro -> {
                     viewModel.onAction(HomeAction.SetErroInline(event.mensagem))
@@ -220,7 +220,7 @@ fun HomeScreen(
                 is HomeUiEvent.NavegarParaConfiguracoes -> onNavigateToConfiguracoes()
                 is HomeUiEvent.NavegarParaBackup -> onNavigateToBackup()
                 is HomeUiEvent.NavegarParaEditarPonto -> onNavigateToEditarPonto(event.pontoId)
-                is HomeUiEvent.EmpregoTrocado -> snackbarHostState.showSnackbar("Emprego ativo atualizado para: ${event.nomeEmprego}")
+                is HomeUiEvent.EmpregoTrocado -> snackbarHostState.showSnackbar(context.getString(R.string.home_emprego_ativo_atualizado_para, event.nomeEmprego))
                 is HomeUiEvent.NavegarParaNovoEmprego -> onNavigateToNovoEmprego()
                 is HomeUiEvent.NavegarParaEditarEmprego -> onNavigateToEditarEmprego(event.empregoId)
                 is HomeUiEvent.NavegarParaHistoricoCiclos -> onNavigateToHistoricoCiclos()
@@ -351,29 +351,29 @@ fun HomeScreen(
                         is SincronizacaoStatus.Sincronizado -> Triple(
                             IconesApp.NuvemSincronizada,
                             syncPrimary,
-                            "Sincronizado"
+                            stringResource(R.string.home_sincronizado)
                         )
 
                         is SincronizacaoStatus.Pendente -> Triple(
                             IconesApp.BackupNuvem,
                             syncWarning,
-                            "Sincronização pendente"
+                            stringResource(R.string.home_sincronizacao_pendente)
                         )
 
                         is SincronizacaoStatus.Erro -> Triple(
                             IconesApp.NuvemDesligada,
                             syncError,
-                            "Erro de sincronização"
+                            stringResource(R.string.home_erro_de_sincronizacao)
                         )
 
                         is SincronizacaoStatus.Desconhecido -> Triple(
                             IconesApp.BackupNuvem,
                             syncVariant,
-                            "Status desconhecido"
+                            stringResource(R.string.home_status_desconhecido)
                         )
                     }
                     MeuPontoTopBar(
-                        title = "Meu Ponto", shortTitle = if (LocalAdaptiveInfo.current.isLargeFont) "Ponto" else null, // só em fonte grande
+                        title = stringResource(R.string.home_meu_ponto), shortTitle = if (LocalAdaptiveInfo.current.isLargeFont) stringResource(R.string.home_ponto) else null, // só em fonte grande
                         subtitle = uiState.empregoAtivo?.apelido?.uppercase(),
                         logo = uiState.empregoAtivo?.logo,
                         showBackButton = onBack != null,
@@ -386,12 +386,12 @@ fun HomeScreen(
                             }) {
                                 Icon(
                                     IconesApp.Buscar,
-                                    contentDescription = "Pesquisar registros"
+                                    contentDescription = stringResource(R.string.home_pesquisar_registros)
                                 )
                             }
                             if (!uiState.isHoje) {
                                 IconButton(onClick = { viewModel.onAction(HomeAction.IrParaHoje) }) {
-                                    Icon(IconesApp.Calendario, contentDescription = "Ir para hoje")
+                                    Icon(IconesApp.Calendario, contentDescription = stringResource(R.string.home_ir_para_hoje))
                                 }
                             }
                             // Status de sincronização: indicador do topo, não item de menu (o Histórico e as
@@ -643,10 +643,10 @@ internal fun HomeContent(
                 onAction(HomeAction.CancelarRemocaoImagemAusencia)
             },
             title = {
-                Text("Remover imagem do comprovante")
+                Text(stringResource(R.string.home_remover_imagem_do_comprovante))
             },
             text = {
-                Text("A imagem será removida desta ausência. Você pode anexar outra depois.")
+                Text(stringResource(R.string.home_a_imagem_sera_removida_desta_ausencia))
             },
             confirmButton = {
                 TextButton(
@@ -654,7 +654,7 @@ internal fun HomeContent(
                         onAction(HomeAction.ConfirmarRemocaoImagemAusencia(ausencia))
                     }
                 ) {
-                    Text("Remover imagem")
+                    Text(stringResource(R.string.home_remover_imagem))
                 }
             },
             dismissButton = {
@@ -663,7 +663,7 @@ internal fun HomeContent(
                         onAction(HomeAction.CancelarRemocaoImagemAusencia)
                     }
                 ) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.home_cancelar))
                 }
             }
         )
@@ -707,14 +707,14 @@ internal fun HomeContent(
                 onAction(HomeAction.CancelarExcluirAusencia)
             },
             title = {
-                Text("Excluir $rotuloExclusao")
+                Text(stringResource(R.string.home_excluir_3, rotuloExclusao))
             },
             text = {
                 if (ausencia.tipo == TipoAusencia.Ferias) {
                     // Férias: avisa quantos documentos anexados vão junto.
                     Text(TextosDocumentosFerias.confirmacaoExcluirFerias(uiState.documentosDaAusenciaParaExcluir))
                 } else {
-                    Text("Este registro de $rotuloExclusao será excluído permanentemente e não poderá ser recuperado.")
+                    Text(stringResource(R.string.home_este_registro_de_sera_excluido_permanentemente, rotuloExclusao))
                 }
             },
             confirmButton = {
@@ -723,7 +723,7 @@ internal fun HomeContent(
                         onAction(HomeAction.ConfirmarExcluirAusencia(ausencia))
                     }
                 ) {
-                    Text("Excluir")
+                    Text(stringResource(R.string.home_excluir_2))
                 }
             },
             dismissButton = {
@@ -732,7 +732,7 @@ internal fun HomeContent(
                         onAction(HomeAction.CancelarExcluirAusencia)
                     }
                 ) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.home_cancelar))
                 }
             }
         )

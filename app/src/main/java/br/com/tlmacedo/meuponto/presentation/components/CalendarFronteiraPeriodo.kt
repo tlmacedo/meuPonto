@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import br.com.tlmacedo.meuponto.presentation.screen.history.MarcaPeriodo
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Quais linhas da moldura do período (mês de RH ou ciclo do banco) uma célula desenha (C-22): linha de topo
@@ -27,17 +29,18 @@ internal fun geometriaDaFaixa(marca: MarcaPeriodo, destacado: Boolean = true): G
 }
 
 /** Frases das fronteiras para o leitor de tela: "início do mês de RH", "fim do ciclo do banco" etc. */
-internal fun frasesDasFronteiras(marca: MarcaPeriodo, periodoEhCiclo: Boolean): List<String> {
+internal fun frasesDasFronteiras(res: Resources, marca: MarcaPeriodo, periodoEhCiclo: Boolean): List<String> {
     val geometria = geometriaDaFaixa(marca, destacado = false)
-    val nome = if (periodoEhCiclo) "ciclo do banco" else "mês de RH"
+    val nome = if (periodoEhCiclo) res.getString(R.string.comp_ciclo_do_banco_2) else res.getString(R.string.comp_mes_de_rh)
     return buildList {
-        if (geometria.esquerda) add("início do $nome")
-        if (geometria.direita) add("fim do $nome")
+        if (geometria.esquerda) add(res.getString(R.string.comp_inicio_do, nome))
+        if (geometria.direita) add(res.getString(R.string.comp_fim_do, nome))
     }
 }
 
 /** Nome do período destacado, usado na legenda: "Mês de RH" ou "Ciclo do banco". */
-internal fun nomeDoPeriodo(periodoEhCiclo: Boolean): String = if (periodoEhCiclo) "Ciclo do banco" else "Mês de RH"
+internal fun nomeDoPeriodo(res: Resources, periodoEhCiclo: Boolean): String =
+    if (periodoEhCiclo) res.getString(R.string.comp_ciclo_do_banco_3) else res.getString(R.string.comp_mes_de_rh_2)
 
 /**
  * Cor da moldura do período: mês de RH = `info` (azul, distinto do `primary` do contorno de hoje); ciclo do

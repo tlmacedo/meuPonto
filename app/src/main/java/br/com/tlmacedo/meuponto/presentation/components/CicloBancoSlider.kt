@@ -12,6 +12,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 @Composable
 fun CicloBancoSlider(
@@ -27,7 +31,7 @@ fun CicloBancoSlider(
             verticalAlignment = Alignment.Bottom
         ) {
             Text(
-                "Ciclo do Banco",
+                stringResource(R.string.comp_ciclo_do_banco),
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f)
@@ -54,8 +58,8 @@ fun CicloBancoSlider(
                 .padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("1 dia", style = MaterialTheme.typography.labelSmall)
-            Text("1 ano", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.comp_1_dia), style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.comp_1_ano), style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -64,9 +68,12 @@ fun CicloBancoSlider(
 val OPCOES_CICLO_BANCO: List<Int> = (0..20).toList()
 
 /** Rótulo de uma posição do ciclo do banco; igual ao `labelCicloBanco` do estado da edição de versão. */
-fun rotuloDoCicloBanco(posicao: Int): String = when {
-    posicao <= 5 -> (posicao + 1).let { if (it == 1) "1 Dia" else "$it Dias" }
-    posicao <= 8 -> (posicao - 5).let { if (it == 1) "1 Semana" else "$it Semanas" }
-    posicao <= 19 -> (posicao - 8).let { if (it == 1) "1 Mês" else "$it Meses" }
-    else -> "1 Ano"
+fun rotuloDoCicloBanco(res: Resources, posicao: Int): String {
+    fun rotulo(plural: Int, n: Int) = res.getQuantityString(plural, formaPlural(n), n)
+    return when {
+        posicao <= 5 -> rotulo(R.plurals.comp_ciclo_dias, posicao + 1)
+        posicao <= 8 -> rotulo(R.plurals.comp_ciclo_semanas, posicao - 5)
+        posicao <= 19 -> rotulo(R.plurals.comp_ciclo_meses, posicao - 8)
+        else -> res.getString(R.string.comp_ciclo_1_ano)
+    }
 }

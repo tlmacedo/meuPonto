@@ -53,6 +53,8 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Dialog de criação de um novo ajuste de saldo para a data selecionada na Home.
@@ -69,20 +71,20 @@ internal fun NovoAjusteSaldoDialog(
 ) {
     ThemedAlertDialog(
         onDismissRequest = { onAction(HomeAction.FecharNovoAjusteSaldo) },
-        title = { Text("Ajuste de Saldo") },
+        title = { Text(stringResource(R.string.home_ajuste_de_saldo)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = uiState.novoAjusteIsCredito,
                         onClick = { onAction(HomeAction.AlterarNovoAjusteIsCredito(true)) },
-                        label = { Text("+ Crédito") },
+                        label = { Text(stringResource(R.string.home_credito)) },
                         modifier = Modifier.weight(1f)
                     )
                     FilterChip(
                         selected = !uiState.novoAjusteIsCredito,
                         onClick = { onAction(HomeAction.AlterarNovoAjusteIsCredito(false)) },
-                        label = { Text("− Débito") },
+                        label = { Text(stringResource(R.string.home_debito)) },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -94,7 +96,7 @@ internal fun NovoAjusteSaldoDialog(
                         onAction(HomeAction.AlterarNovoAjusteHoras((total / 60).toInt()))
                         onAction(HomeAction.AlterarNovoAjusteMinutos((total % 60).toInt()))
                     },
-                    rotulo = "Quantidade de horas",
+                    rotulo = stringResource(R.string.home_quantidade_de_horas),
                     maxHoras = 4,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -102,8 +104,8 @@ internal fun NovoAjusteSaldoDialog(
                 CampoTexto(
                     valor = uiState.novoAjusteJustificativa,
                     onValorChange = { onAction(HomeAction.AlterarNovoAjusteJustificativa(it)) },
-                    rotulo = "Justificativa",
-                    dica = "Mínimo 10 caracteres",
+                    rotulo = stringResource(R.string.home_justificativa),
+                    dica = stringResource(R.string.home_minimo_10_caracteres),
                     ajuda = "${uiState.novoAjusteJustificativa.length}/500",
                     erro = uiState.novoAjusteErro,
                     maxLinhas = 4,
@@ -114,14 +116,14 @@ internal fun NovoAjusteSaldoDialog(
         confirmButton = {
             // Criação: "Cancelar" (texto) + "Criar ajuste" (principal verde).
             BotaoPrincipal(
-                texto = if (uiState.novoAjusteSalvando) "Salvando…" else "Criar ajuste",
+                texto = if (uiState.novoAjusteSalvando) stringResource(R.string.home_salvando) else stringResource(R.string.home_criar_ajuste),
                 onClick = { onAction(HomeAction.SalvarNovoAjusteSaldo) },
                 enabled = uiState.podeSalvarNovoAjusteSaldo && !uiState.novoAjusteSalvando
             )
         },
         dismissButton = {
             BotaoTexto(
-                texto = "Cancelar",
+                texto = stringResource(R.string.home_cancelar),
                 onClick = { onAction(HomeAction.FecharNovoAjusteSaldo) },
                 enabled = !uiState.novoAjusteSalvando
             )
@@ -144,7 +146,7 @@ internal fun EventosSaldoDiaCard(
         val minutosAbsolutos = if (evento.minutos < 0) -evento.minutos else evento.minutos
 
         TimePickerDialog(
-            titulo = "Editar ${evento.tipo.descricao}",
+            titulo = stringResource(R.string.home_editar, evento.tipo.descricao),
             horasIniciais = minutosAbsolutos / 60,
             minutosIniciais = minutosAbsolutos % 60,
             maxHoras = 999,
@@ -161,18 +163,18 @@ internal fun EventosSaldoDiaCard(
             onDismissRequest = { eventoParaExcluir = null },
             title = {
                 Text(
-                    text = "Excluir ${evento.tipo.descricao}?",
+                    text = stringResource(R.string.home_excluir, evento.tipo.descricao),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
-                    text = "Esse evento será removido do banco de horas e o saldo será recalculado."
+                    text = stringResource(R.string.home_esse_evento_sera_removido_do_banco)
                 )
             },
             confirmButton = {
                 BotaoPerigo(
-                    texto = "Excluir",
+                    texto = stringResource(R.string.home_excluir_2),
                     onClick = {
                         onExcluirConfirm(evento)
                         eventoParaExcluir = null
@@ -180,7 +182,7 @@ internal fun EventosSaldoDiaCard(
                 )
             },
             dismissButton = {
-                BotaoTexto(texto = "Cancelar", onClick = { eventoParaExcluir = null })
+                BotaoTexto(texto = stringResource(R.string.home_cancelar), onClick = { eventoParaExcluir = null })
             }
         )
     }
@@ -198,23 +200,23 @@ internal fun EventosSaldoDiaCard(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("Data: ${evento.dataFormatada}")
+                    Text(stringResource(R.string.home_data, evento.dataFormatada))
 
                     Text(
                         text = if (evento.tipo.name == "ZERAR_BANCO_AUTOMATICO") {
-                            "Efeito: reinicia o cálculo do banco de horas a partir desta data."
+                            stringResource(R.string.home_efeito_reinicia_o_calculo_do_banco)
                         } else {
-                            "Valor: ${evento.minutosFormatadosExtenso}"
+                            stringResource(R.string.home_valor, evento.minutosFormatadosExtenso)
                         }
                     )
 
                     if (evento.justificativa.isNotBlank()) {
-                        Text("Justificativa: ${evento.justificativa}")
+                        Text(stringResource(R.string.home_justificativa_2, evento.justificativa))
                     }
                 }
             },
             confirmButton = {
-                BotaoTexto(texto = "Entendi", onClick = { eventoParaDetalhes = null })
+                BotaoTexto(texto = stringResource(R.string.home_entendi), onClick = { eventoParaDetalhes = null })
             }
         )
     }
@@ -255,14 +257,14 @@ internal fun EventosSaldoDiaCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Eventos de saldo",
+                        text = stringResource(R.string.home_eventos_de_saldo),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
-                        text = "Ajustes que alteraram o banco de horas nesta data.",
+                        text = stringResource(R.string.home_ajustes_que_alteraram_o_banco_de),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -304,7 +306,7 @@ private fun EventoSaldoDiaLinha(
         evento.minutos < 0 -> MaterialTheme.colorScheme.error
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val valorTexto = if (isMarcadorZeramento) "Reinício" else evento.minutosFormatadosExtenso
+    val valorTexto = if (isMarcadorZeramento) stringResource(R.string.home_reinicio) else evento.minutosFormatadosExtenso
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -345,7 +347,7 @@ private fun EventoSaldoDiaLinha(
                     ) {
                         Icon(
                             imageVector = IconesApp.MaisAcoes,
-                            contentDescription = "Mais opções",
+                            contentDescription = stringResource(R.string.home_mais_opcoes),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -356,7 +358,7 @@ private fun EventoSaldoDiaLinha(
                     ) {
                         if (isZeramentoAutomatico) {
                             DropdownMenuItem(
-                                text = { Text("Ver detalhes") },
+                                text = { Text(stringResource(R.string.home_ver_detalhes)) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = IconesApp.Informacao,
@@ -372,7 +374,7 @@ private fun EventoSaldoDiaLinha(
 
                         if (permiteEditarExcluir) {
                             DropdownMenuItem(
-                                text = { Text("Editar") },
+                                text = { Text(stringResource(R.string.home_editar_2)) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = IconesApp.Editar,
@@ -388,7 +390,7 @@ private fun EventoSaldoDiaLinha(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "Excluir",
+                                        text = stringResource(R.string.home_excluir_2),
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 },

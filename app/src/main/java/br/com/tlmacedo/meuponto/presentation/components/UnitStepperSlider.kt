@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlin.math.roundToInt
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Cores neutras do slider (regra 60/30/10): trilho ativo `onSurfaceVariant`, inativo `surfaceContainerHighest`,
@@ -67,7 +69,7 @@ fun UnitStepperSlider(
             colors = coresDasSetas,
             modifier = Modifier.size(40.dp)
         ) {
-            Icon(IconesApp.Anterior, contentDescription = "Diminuir", modifier = Modifier.size(20.dp))
+            Icon(IconesApp.Anterior, contentDescription = stringResource(R.string.comp_diminuir), modifier = Modifier.size(20.dp))
         }
         Slider(
             value = value.coerceIn(valueRange.start, valueRange.endInclusive),
@@ -83,7 +85,7 @@ fun UnitStepperSlider(
             colors = coresDasSetas,
             modifier = Modifier.size(40.dp)
         ) {
-            Icon(IconesApp.Avancar, contentDescription = "Aumentar", modifier = Modifier.size(20.dp))
+            Icon(IconesApp.Avancar, contentDescription = stringResource(R.string.comp_aumentar), modifier = Modifier.size(20.dp))
         }
     }
 }

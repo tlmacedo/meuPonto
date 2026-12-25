@@ -82,6 +82,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 @Composable
 fun AusenciaBanner(
@@ -117,8 +119,8 @@ fun AusenciaBanner(
     val possuiImagem = !ausencia.imagemUri.isNullOrBlank()
 
     val titulo = when {
-        isDeclaracao -> "Declaração"
-        isAbono -> "Abono"
+        isDeclaracao -> stringResource(R.string.comp_declaracao)
+        isAbono -> stringResource(R.string.comp_abono)
         else -> ausencia.tipo.descricao
     }
 
@@ -126,8 +128,8 @@ fun AusenciaBanner(
         isParcialComAbono -> {
             val periodo = (ausencia.duracaoDeclaracaoMinutos ?: 0).formatarComoDuracaoCurta()
             val abonado = (ausencia.duracaoAbonoMinutos ?: 0).formatarComoDuracaoCurta()
-            val prefixo = if (isAbono) "Período" else "Declarado"
-            "$prefixo $periodo • Abonado $abonado"
+            val prefixo = if (isAbono) stringResource(R.string.comp_periodo) else stringResource(R.string.comp_declarado)
+            stringResource(R.string.comp_abonado, prefixo, periodo, abonado)
         }
 
         else -> null
@@ -138,9 +140,9 @@ fun AusenciaBanner(
         ?.takeIf { it.isNotBlank() }
 
     when {
-        possuiImagem -> "Comprovante anexado"
-        isDeclaracao -> "Comprovante obrigatório pendente"
-        else -> "Sem comprovante"
+        possuiImagem -> stringResource(R.string.comp_comprovante_anexado)
+        isDeclaracao -> stringResource(R.string.comp_comprovante_obrigatorio_pendente)
+        else -> stringResource(R.string.comp_sem_comprovante)
     }
 
     // Cálculo assíncrono do dia de retorno
@@ -188,7 +190,7 @@ fun AusenciaBanner(
 
         if (deveMostrarRetorno) {
             dataRetornoState?.value?.let { retorno ->
-                append(" • retorno ")
+                append(stringResource(R.string.comp_retorno))
                 append(retorno.format(dateFormatterCompleto))
             }
         }
@@ -245,12 +247,9 @@ fun AusenciaBanner(
 
                     val subtituloText = when {
                         isParcialComAbono -> subtituloPrincipal
-                            ?: "Ausência parcial com abono de jornada"
+                            ?: stringResource(R.string.comp_ausencia_parcial_com_abono_de_jornada)
 
-                        else -> stringResource(
-                            R.string.banner_ausencia_hoje,
-                            ausencia.tipo.descricao
-                        )
+                        else -> stringResource(R.string.banner_ausencia_hoje, ausencia.tipo.descricao)
                     }
                     Text(
                         text = subtituloText,
@@ -286,7 +285,7 @@ fun AusenciaBanner(
                 ) {
                     Icon(
                         imageVector = if (isExpanded) IconesApp.Recolher else IconesApp.Expandir,
-                        contentDescription = if (isExpanded) "Recolher" else "Expandir",
+                        contentDescription = if (isExpanded) stringResource(R.string.comp_recolher) else stringResource(R.string.comp_expandir),
                         tint = contentColor.copy(alpha = 0.7f),
                         modifier = Modifier.size(18.dp)
                     )
@@ -356,9 +355,8 @@ private fun BotaoDocumentosFerias(
     onClick: () -> Unit
 ) {
     val descricao = when (quantidade) {
-        0 -> "Documentos das férias, nenhum documento"
-        1 -> "Documentos das férias, 1 documento"
-        else -> "Documentos das férias, $quantidade documentos"
+        0 -> stringResource(R.string.comp_documentos_das_ferias_nenhum_documento)
+                else -> pluralStringResource(R.plurals.comp_documentos_das_ferias, formaPlural(quantidade), quantidade)
     }
     IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         BadgedBox(
@@ -403,14 +401,14 @@ private fun AusenciaBannerMenuActions(
             onDismissRequest = { confirmarExclusao = false },
             title = {
                 Text(
-                    text = "Excluir $rotuloAcao?",
+                    text = stringResource(R.string.comp_excluir, rotuloAcao),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     textoConfirmacaoExclusao
-                        ?: "Este registro de $rotuloAcao será removido e os valores do dia serão recalculados."
+                        ?: stringResource(R.string.comp_este_registro_de_sera_removido_e, rotuloAcao)
                 )
             },
             confirmButton = {
@@ -421,7 +419,7 @@ private fun AusenciaBannerMenuActions(
                     }
                 ) {
                     Text(
-                        text = "Excluir",
+                        text = stringResource(R.string.comp_excluir_2),
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold
                     )
@@ -429,7 +427,7 @@ private fun AusenciaBannerMenuActions(
             },
             dismissButton = {
                 TextButton(onClick = { confirmarExclusao = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.comp_cancelar))
                 }
             }
         )
@@ -441,7 +439,7 @@ private fun AusenciaBannerMenuActions(
     ) {
         Icon(
             imageVector = IconesApp.MaisAcoes,
-            contentDescription = "Opções de $rotuloAcao",
+            contentDescription = stringResource(R.string.comp_opcoes_de, rotuloAcao),
             tint = contentColor.copy(alpha = 0.78f),
             modifier = Modifier.size(20.dp)
         )
@@ -454,7 +452,7 @@ private fun AusenciaBannerMenuActions(
         if (possuiImagem) {
             onVerAnexo?.let { action ->
                 DropdownMenuItem(
-                    text = { Text("Ver imagem") },
+                    text = { Text(stringResource(R.string.comp_ver_imagem)) },
                     leadingIcon = {
                         Icon(
                             imageVector = IconesApp.VerImagem,
@@ -472,7 +470,7 @@ private fun AusenciaBannerMenuActions(
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = "Remover imagem",
+                            text = stringResource(R.string.comp_remover_imagem),
                             color = MaterialTheme.colorScheme.error
                         )
                     },
@@ -494,7 +492,7 @@ private fun AusenciaBannerMenuActions(
 
             adicionarImagem?.let { action ->
                 DropdownMenuItem(
-                    text = { Text("Adicionar imagem") },
+                    text = { Text(stringResource(R.string.comp_adicionar_imagem)) },
                     leadingIcon = {
                         Icon(
                             imageVector = IconesApp.Galeria,
@@ -511,7 +509,7 @@ private fun AusenciaBannerMenuActions(
 
         onEditar?.let { action ->
             DropdownMenuItem(
-                text = { Text("Editar $rotuloAcao") },
+                text = { Text(stringResource(R.string.comp_editar, rotuloAcao)) },
                 leadingIcon = {
                     Icon(
                         imageVector = IconesApp.Editar,
@@ -529,7 +527,7 @@ private fun AusenciaBannerMenuActions(
             DropdownMenuItem(
                 text = {
                     Text(
-                        text = "Excluir $rotuloAcao",
+                        text = stringResource(R.string.comp_excluir_3, rotuloAcao),
                         color = MaterialTheme.colorScheme.error
                     )
                 },
@@ -619,13 +617,13 @@ private fun FeriasContent(
                 ) {
                     SaldoItem(
                         label = stringResource(R.string.ausencia_ferias_saldo_marcados),
-                        valor = "${m.diasMarcados}/${m.diasGanhos} d",
+                        valor = stringResource(R.string.comp_d, m.diasMarcados, m.diasGanhos),
                         contentColor = contentColor,
                         modifier = Modifier.weight(1f)
                     )
                     SaldoItem(
                         label = stringResource(R.string.ausencia_ferias_saldo_aproveitados),
-                        valor = "${m.diasAproveitados} d",
+                        valor = stringResource(R.string.comp_d_2, m.diasAproveitados),
                         contentColor = contentColor,
                         modifier = Modifier.weight(1f)
                     )
@@ -638,13 +636,13 @@ private fun FeriasContent(
                 ) {
                     SaldoItem(
                         label = stringResource(R.string.ausencia_ferias_saldo_restante_marcar),
-                        valor = "${m.diasRestantesParaMarcar} d",
+                        valor = stringResource(R.string.comp_d_2, m.diasRestantesParaMarcar),
                         contentColor = contentColor,
                         modifier = Modifier.weight(1f)
                     )
                     SaldoItem(
                         label = stringResource(R.string.ausencia_ferias_saldo_restante_aproveitar),
-                        valor = "${m.diasRestantesParaAproveitar} d",
+                        valor = stringResource(R.string.comp_d_2, m.diasRestantesParaAproveitar),
                         contentColor = contentColor,
                         modifier = Modifier.weight(1f)
                     )
@@ -725,7 +723,7 @@ private fun DeclaracaoContent(
 
             if (tempoDeclarado > 0) {
                 val labelPeriodo =
-                    if (ausencia.tipo == TipoAusencia.Abono) "Período" else "Declarado"
+                    if (ausencia.tipo == TipoAusencia.Abono) stringResource(R.string.comp_periodo) else stringResource(R.string.comp_declarado)
                 InfoChip(
                     icon = IconesApp.HorasExtras,
                     text = "$labelPeriodo ${tempoDeclarado.formatarComoDuracaoCurta()}",
@@ -736,7 +734,7 @@ private fun DeclaracaoContent(
             if (tempoAbonado > 0) {
                 DestaqueChip(
                     icon = IconesApp.Ponto,
-                    text = "Abonado ${tempoAbonado.formatarComoDuracaoCurta()}",
+                    text = stringResource(R.string.comp_abonado_2, tempoAbonado.formatarComoDuracaoCurta()),
                     contentColor = contentColor
                 )
             }
@@ -744,7 +742,9 @@ private fun DeclaracaoContent(
             if (minutosAlemJornada > 0) {
                 DestaqueChip(
                     icon = IconesApp.TendenciaAlta,
-                    text = "+${minutosAlemJornada.formatarComoDuracaoCurta()} Além da jornada",
+                    text = stringResource(
+                        R.string.comp_alem_da_jornada, minutosAlemJornada.formatarComoDuracaoCurta()
+                    ),
                     contentColor = contentColor
                 )
             }
@@ -789,9 +789,9 @@ private fun DeclaracaoContent(
 
                 Text(
                     text = if (possuiImagem) {
-                        "Comprovante anexado"
+                        stringResource(R.string.comp_comprovante_anexado)
                     } else {
-                        "Comprovante obrigatório pendente"
+                        stringResource(R.string.comp_comprovante_obrigatorio_pendente)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
@@ -864,7 +864,7 @@ private fun AusenciaBannerActions(
             ) {
                 Icon(
                     imageVector = IconesApp.VerImagem,
-                    contentDescription = "Ver comprovante",
+                    contentDescription = stringResource(R.string.comp_ver_comprovante),
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
                 )
@@ -877,7 +877,7 @@ private fun AusenciaBannerActions(
                 ) {
                     Icon(
                         imageVector = IconesApp.Editar,
-                        contentDescription = "Editar comprovante",
+                        contentDescription = stringResource(R.string.comp_editar_comprovante),
                         tint = contentColor,
                         modifier = Modifier.size(18.dp)
                     )
@@ -891,7 +891,7 @@ private fun AusenciaBannerActions(
             ) {
                 Icon(
                     imageVector = IconesApp.RemoverItem,
-                    contentDescription = "Remover comprovante",
+                    contentDescription = stringResource(R.string.comp_remover_comprovante),
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(18.dp)
                 )
@@ -904,7 +904,7 @@ private fun AusenciaBannerActions(
             ) {
                 Icon(
                     imageVector = IconesApp.Camera,
-                    contentDescription = "Adicionar pela câmera",
+                    contentDescription = stringResource(R.string.comp_adicionar_pela_camera),
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
                 )
@@ -917,7 +917,7 @@ private fun AusenciaBannerActions(
             ) {
                 Icon(
                     imageVector = IconesApp.Galeria,
-                    contentDescription = "Adicionar da galeria",
+                    contentDescription = stringResource(R.string.comp_adicionar_da_galeria),
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
                 )
@@ -931,7 +931,7 @@ private fun AusenciaBannerActions(
         ) {
             Icon(
                 imageVector = IconesApp.Editar,
-                contentDescription = "Editar ausência",
+                contentDescription = stringResource(R.string.comp_editar_ausencia),
                 tint = contentColor,
                 modifier = Modifier.size(18.dp)
             )
@@ -944,7 +944,7 @@ private fun AusenciaBannerActions(
         ) {
             Icon(
                 imageVector = IconesApp.Lixeira,
-                contentDescription = "Excluir ausência",
+                contentDescription = stringResource(R.string.comp_excluir_ausencia),
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(18.dp)
             )
@@ -996,7 +996,7 @@ private fun DefaultAusenciaContent(
                 color = contentColor.copy(alpha = 0.12f)
             ) {
                 Text(
-                    text = "${ausencia.quantidadeDias} dias",
+                    text = stringResource(R.string.comp_dias, ausencia.quantidadeDias),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = contentColor,
@@ -1077,7 +1077,7 @@ private fun AusenciaStatusBadge(
     modifier: Modifier = Modifier
 ) {
     val icon = if (isJustificada) IconesApp.UsarItem else IconesApp.Limpar
-    val texto = if (isJustificada) "Justificada" else "Injustificada"
+    val texto = if (isJustificada) stringResource(R.string.comp_justificada) else stringResource(R.string.comp_injustificada)
 
     Surface(
         shape = RoundedCornerShape(8.dp),

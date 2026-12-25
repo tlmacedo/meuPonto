@@ -19,6 +19,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Ações do resumo: fixar, compartilhar e a seta de tamanho. */
 internal data class AcoesResumo(
@@ -71,22 +73,22 @@ private fun Icones(acoes: AcoesResumo) {
             Icon(
                 imageVector = if (acoes.fixado) IconesApp.Fixar else IconesApp.Fixar,
                 contentDescription = if (acoes.fixado) {
-                    "Resumo fixado. Toque para soltar."
+                    stringResource(R.string.comp_resumo_fixado_toque_para_soltar)
                 } else {
-                    "Fixar o resumo no topo."
+                    stringResource(R.string.comp_fixar_o_resumo_no_topo)
                 },
                 tint = if (acoes.fixado) acentoSecundario() else cor,
                 modifier = Modifier.size(18.dp)
             )
         }
         if (acoes.onCompartilhar != null) IconButton(onClick = acoes.onCompartilhar, modifier = Modifier.size(48.dp)) {
-            Icon(IconesApp.Compartilhar, "Compartilhar o dia", Modifier.size(18.dp), cor)
+            Icon(IconesApp.Compartilhar, stringResource(R.string.comp_compartilhar_o_dia), Modifier.size(18.dp), cor)
         }
         // A descrição é a ação do próximo toque no ciclo Expandido → Compacto → Minimizado.
         val (seta, descricao) = when (acoes.estilo) {
-            EstiloResumoDia.EXPANDIDO -> IconesApp.Recolher to "Recolher para compacto"
-            EstiloResumoDia.COMPACTO -> IconesApp.Recolher to "Minimizar"
-            EstiloResumoDia.MINIMIZADO -> IconesApp.Expandir to "Expandir"
+            EstiloResumoDia.EXPANDIDO -> IconesApp.Recolher to stringResource(R.string.comp_recolher_para_compacto)
+            EstiloResumoDia.COMPACTO -> IconesApp.Recolher to stringResource(R.string.comp_minimizar)
+            EstiloResumoDia.MINIMIZADO -> IconesApp.Expandir to stringResource(R.string.comp_expandir)
         }
         IconButton(onClick = acoes.onAlternar, modifier = Modifier.size(48.dp)) {
             Icon(seta, descricao, Modifier.size(22.dp), cor)

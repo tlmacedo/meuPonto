@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Representa uma ação revelada pelo gesto de swipe.
@@ -50,7 +52,7 @@ object SwipeActions {
         onClick: () -> Unit
     ) = SwipeAction(
         icon = IconesApp.Editar,
-        label = "Editar",
+        label = stringResource(R.string.comp_editar_2),
         backgroundColor = MaterialTheme.colorScheme.primary,
         enabled = enabled,
         onClick = onClick
@@ -62,7 +64,7 @@ object SwipeActions {
         onClick: () -> Unit
     ) = SwipeAction(
         icon = IconesApp.Lixeira,
-        label = "Excluir",
+        label = stringResource(R.string.comp_excluir_2),
         backgroundColor = MaterialTheme.colorScheme.error,
         enabled = enabled,
         onClick = onClick
@@ -74,7 +76,7 @@ object SwipeActions {
         onClick: () -> Unit
     ) = SwipeAction(
         icon = IconesApp.Local,
-        label = "Local",
+        label = stringResource(R.string.comp_local),
         backgroundColor = MaterialTheme.colorScheme.tertiary,
         enabled = enabled,
         onClick = onClick
@@ -86,7 +88,7 @@ object SwipeActions {
         onClick: () -> Unit
     ) = SwipeAction(
         icon = IconesApp.Imagem,
-        label = "Foto",
+        label = stringResource(R.string.comp_foto),
         backgroundColor = MaterialTheme.colorScheme.secondary,
         enabled = enabled,
         onClick = onClick
@@ -98,7 +100,7 @@ object SwipeActions {
         onClick: () -> Unit
     ) = SwipeAction(
         icon = IconesApp.Informacao,
-        label = "Detalhes",
+        label = stringResource(R.string.comp_detalhes),
         backgroundColor = MaterialTheme.colorScheme.secondary,
         enabled = enabled,
         onClick = onClick

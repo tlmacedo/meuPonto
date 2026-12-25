@@ -45,6 +45,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Grade de um mês (semanas de domingo a sábado) usada pelo Histórico e pela tela de Ausências.
@@ -66,7 +68,7 @@ fun CalendarView(
     showLegend: Boolean = false,
     highlightOnlySpecials: Boolean = false,
     /** O que o toque no dia faz, lido pelo leitor de tela ("Abrir dia" no Histórico, "Nova ausência" em Ausências). */
-    rotuloAcao: String = "Abrir dia",
+    rotuloAcao: String = stringResource(R.string.comp_abrir_dia),
     /** Dias indexados por data; quem desenha vários meses passa o mesmo mapa para não refazê-lo por mês. */
     diasPorData: Map<LocalDate, InfoDiaHistorico>? = null,
     /** Largura/altura de cada célula: 0.8 por padrão (Ausências); o Histórico no telefone usa 0.68 (3 linhas) e telas grandes, mais larga. */
@@ -307,7 +309,7 @@ fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, modifier: Modifier
     ) {
         when (modo) {
             ModoLegenda.Historico -> {
-                ItemLegenda("Hoje") {
+                ItemLegenda(stringResource(R.string.comp_hoje)) {
                     Box(
                         Modifier
                             .size(14.dp)
@@ -315,7 +317,7 @@ fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, modifier: Modifier
                     )
                 }
                 // A marca acende também para divergência de integridade; o número do cabeçalho não.
-                ItemLegenda("Pendência") {
+                ItemLegenda(stringResource(R.string.comp_pendencia)) {
                     Box(
                         Modifier
                             .size(8.dp)
@@ -323,16 +325,16 @@ fun CalendarLegend(modo: ModoLegenda = ModoLegenda.Historico, modifier: Modifier
                             .background(corDePendencia())
                     )
                 }
-                ItemLegenda("Ausência") { AmostraCategoria(CategoriaDia.FERIAS) }
-                ItemLegenda("Falta / feriado") { AmostraCategoria(CategoriaDia.FALTA) }
+                ItemLegenda(stringResource(R.string.comp_ausencia)) { AmostraCategoria(CategoriaDia.FERIAS) }
+                ItemLegenda(stringResource(R.string.comp_falta_feriado)) { AmostraCategoria(CategoriaDia.FALTA) }
             }
 
             ModoLegenda.SoEspeciais -> {
-                AmostraTipo("Feriado", MaterialTheme.appColors.purple)
-                AmostraTipo("Férias", corDoTipoDeAusencia(TipoAusencia.Ferias))
-                AmostraTipo("Atestado / falta just. / day-off", corDoTipoDeAusencia(TipoAusencia.Atestado))
-                AmostraTipo("Falta", corDoTipoDeAusencia(TipoAusencia.Falta.Injustificada))
-                AmostraTipo("Outras", corDoTipoDeAusencia(TipoAusencia.Folga))
+                AmostraTipo(stringResource(R.string.comp_feriado), MaterialTheme.appColors.purple)
+                AmostraTipo(stringResource(R.string.comp_ferias), corDoTipoDeAusencia(TipoAusencia.Ferias))
+                AmostraTipo(stringResource(R.string.comp_atestado_falta_just_day_off), corDoTipoDeAusencia(TipoAusencia.Atestado))
+                AmostraTipo(stringResource(R.string.comp_falta), corDoTipoDeAusencia(TipoAusencia.Falta.Injustificada))
+                AmostraTipo(stringResource(R.string.comp_outras), corDoTipoDeAusencia(TipoAusencia.Folga))
             }
         }
     }

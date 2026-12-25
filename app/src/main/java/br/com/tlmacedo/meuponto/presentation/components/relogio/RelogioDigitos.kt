@@ -17,6 +17,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Horário "HH:mm" em dígitos grandes, lido como "17 e 31". Com [onClick] é um botão que abre a
@@ -30,7 +32,7 @@ fun RelogioDigitos(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null
 ) {
-    val falado = hora.replace(":", " e ")
+    val falado = hora.replace(":", stringResource(R.string.comp_separador_hora_falada))
     val toque = if (onClick == null) {
         Modifier
     } else {
@@ -38,6 +40,7 @@ fun RelogioDigitos(
             .clip(MaterialTheme.shapes.small)
             .clickable(enabled = enabled, onClick = onClick)
     }
+    val toqueParaDigitar = stringResource(R.string.comp_toque_para_digitar, falado)
     Text(
         text = hora,
         // Algarismos de largura fixa: o número não "dança" ao somar minutos.
@@ -50,7 +53,7 @@ fun RelogioDigitos(
                 if (onClick == null) {
                     contentDescription = falado
                 } else {
-                    contentDescription = "$falado, toque para digitar"
+                    contentDescription = toqueParaDigitar
                     role = Role.Button
                     // O foco fica no botão tocado; assim o leitor de tela anuncia a hora nova.
                     liveRegion = LiveRegionMode.Polite

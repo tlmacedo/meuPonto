@@ -34,6 +34,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import java.io.File
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Card para exibição de foto de comprovante.
@@ -79,7 +81,7 @@ fun ComprovanteCard(
                             .crossfade(true)
                             .allowHardware(true)
                             .build(),
-                        contentDescription = "Comprovante",
+                        contentDescription = stringResource(R.string.comp_comprovante),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -100,7 +102,7 @@ fun ComprovanteCard(
                         ) {
                             Icon(
                                 imageVector = IconesApp.VerImagem,
-                                contentDescription = "Visualizar"
+                                contentDescription = stringResource(R.string.comp_visualizar)
                             )
                         }
 
@@ -112,7 +114,7 @@ fun ComprovanteCard(
                         ) {
                             Icon(
                                 imageVector = IconesApp.Editar,
-                                contentDescription = "Substituir"
+                                contentDescription = stringResource(R.string.comp_substituir)
                             )
                         }
 
@@ -124,7 +126,7 @@ fun ComprovanteCard(
                         ) {
                             Icon(
                                 imageVector = IconesApp.Compartilhar,
-                                contentDescription = "Compartilhar"
+                                contentDescription = stringResource(R.string.comp_compartilhar)
                             )
                         }
 
@@ -136,7 +138,7 @@ fun ComprovanteCard(
                         ) {
                             Icon(
                                 imageVector = IconesApp.Lixeira,
-                                contentDescription = "Excluir",
+                                contentDescription = stringResource(R.string.comp_excluir_2),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -167,14 +169,14 @@ fun ComprovanteCard(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Adicionar Comprovante",
+                        text = stringResource(R.string.comp_adicionar_comprovante_2),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center
                     )
 
                     Text(
-                        text = "Toque para tirar foto ou escolher da galeria",
+                        text = stringResource(R.string.comp_toque_para_tirar_foto_ou_escolher),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -213,14 +215,14 @@ fun ComprovanteCardCompact(
                         .crossfade(true)
                         .allowHardware(true)
                         .build(),
-                    contentDescription = "Comprovante",
+                    contentDescription = stringResource(R.string.comp_comprovante),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
             } else {
                 Icon(
                     imageVector = IconesApp.AdicionarFoto,
-                    contentDescription = "Adicionar",
+                    contentDescription = stringResource(R.string.comp_adicionar),
                     modifier = Modifier.size(32.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
