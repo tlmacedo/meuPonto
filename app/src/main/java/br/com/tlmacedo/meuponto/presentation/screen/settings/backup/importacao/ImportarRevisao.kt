@@ -1,20 +1,28 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,14 +30,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.importacao.DecisaoPendenciaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.PendenciaImportacaoAssistidaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.SessaoImportacaoAssistidaPontoFacil
-import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @Composable
 internal fun TelaRevisao(
@@ -105,22 +119,17 @@ internal fun TelaRevisao(
 
         if (diasFiltrados.isEmpty()) {
             item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            "Nada por aqui",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            "Nenhum dia se encaixa nesse filtro no momento.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                CartaoNeutroColuna {
+                    Text(
+                        "Nada por aqui",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        "Nenhum dia se encaixa nesse filtro no momento.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         } else {
@@ -134,22 +143,59 @@ internal fun TelaRevisao(
         }
 
         item {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth()
+            // Cancelar fica discreto; o único verde da fase é "Concluir importação".
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                OutlinedButton(
-                    onClick = onCancelar,
-                    modifier = Modifier.weight(1f)
-                ) { Text("Cancelar") }
-                Button(
+                BotaoPrincipal(
+                    texto = "Concluir importação",
                     onClick = onConcluir,
                     enabled = sessao.podeConcluirImportacao,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Concluir importação")
-                }
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                BotaoTexto(
+                    texto = "Cancelar",
+                    onClick = onCancelar,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
+        }
+    }
+}
+
+/**
+ * Cartão neutro em coluna (fundo `surfaceContainerHigh`, borda `outlineVariant`, forma `large`).
+ * Com [faixaAviso], desenha uma faixa âmbar (`warning`) à esquerda, sem pintar o cartão inteiro.
+ */
+@Composable
+internal fun CartaoNeutroColuna(
+    modifier: Modifier = Modifier,
+    faixaAviso: Boolean = false,
+    conteudo: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
+            if (faixaAviso) {
+                Box(
+                    modifier = Modifier
+                        .width(4.dp)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.appColors.warning),
+                )
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = conteudo,
+            )
         }
     }
 }
@@ -161,92 +207,80 @@ internal fun ResumoRevisaoCard(
     diasResolvidos: Int,
     diasAutomaticos: Int,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+    CartaoNeutroColuna {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Central de revisão",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    "Revise apenas o que precisa de intervenção. Nada é gravado no app antes de concluir a importação.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ResumoMetricCard("Dias no lote", "${sessao.totalDias}", Modifier.weight(1f))
-                    ResumoMetricCard(
-                        "Pendências abertas",
-                        "${sessao.pendenciasAbertas}",
-                        Modifier.weight(1f)
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ResumoMetricCard("Dias com pendência", "$diasComPendencia", Modifier.weight(1f))
-                    ResumoMetricCard("Dias revisados", "$diasResolvidos", Modifier.weight(1f))
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    ResumoMetricCard("Dias automáticos", "$diasAutomaticos", Modifier.weight(1f))
-                    ResumoMetricCard(
-                        "Pendências resolvidas",
-                        "${sessao.pendenciasResolvidas}",
-                        Modifier.weight(1f)
-                    )
-                }
-            }
+            Icon(
+                imageVector = IconesApp.Pendencias,
+                contentDescription = null,
+                tint = acentoSecundario(),
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                "Central de revisão",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+        Text(
+            "Revise apenas o que precisa de intervenção. Nada é gravado no app antes de concluir a importação.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // Grade neutra de rótulo/valor: uma linha por métrica, separadas por divisores finos.
+        Column {
+            ResumoMetricCard("Dias no lote", "${sessao.totalDias}")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ResumoMetricCard("Pendências abertas", "${sessao.pendenciasAbertas}")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ResumoMetricCard("Dias com pendência", "$diasComPendencia")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ResumoMetricCard("Dias revisados", "$diasResolvidos")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ResumoMetricCard("Dias automáticos", "$diasAutomaticos")
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ResumoMetricCard("Pendências resolvidas", "${sessao.pendenciasResolvidas}")
         }
     }
 }
 
+/** Linha neutra rótulo/valor (mantém o nome por compatibilidade). Com fonte grande, empilha em coluna. */
 @Composable
 internal fun ResumoMetricCard(
     titulo: String,
     valor: String,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier,
-        shape = CardDefaults.shape,
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
-    ) {
+    val fonteGrande = LocalDensity.current.fontScale > 1.3f
+    val estiloRotulo = MaterialTheme.typography.bodyMedium
+    val estiloValor = MaterialTheme.typography.titleMedium
+    if (fonteGrande) {
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(titulo, style = estiloRotulo, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(valor, style = estiloValor, fontWeight = FontWeight.Bold)
+        }
+    } else {
+        Row(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                valor,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
                 titulo,
-                style = MaterialTheme.typography.labelMedium,
+                style = estiloRotulo,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
             )
+            Text(valor, style = estiloValor, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -276,6 +310,7 @@ internal fun RevisaoFiltroRow(
     }
 }
 
+/** Chip de filtro neutro: selecionado = fundo mais claro e borda Pergaminho; sem cor por status. */
 @Composable
 internal fun BadgeFilterChip(
     label: String,
@@ -283,10 +318,24 @@ internal fun BadgeFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    AppFilterChip(
+    FilterChip(
         selected = selected,
-        label = "$label ($contador)",
         onClick = onClick,
+        label = { Text("$label ($contador)") },
+        shape = MaterialTheme.shapes.large,
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            selectedLabelColor = MaterialTheme.colorScheme.onSurface,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            selectedBorderColor = acentoSecundario(),
+            selectedBorderWidth = 1.5.dp,
+        ),
     )
 }
 
