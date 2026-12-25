@@ -4,36 +4,26 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,27 +34,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTopBarState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoUiState
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.ChamadoViewModel
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import br.com.tlmacedo.meuponto.presentation.theme.warningContainerColor
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamado
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamadoPorEmail
 import br.com.tlmacedo.meuponto.presentation.util.compartilharPacoteChamadoPorWhatsApp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 
 @Composable
 fun ChamadoCreateScreen(
@@ -96,7 +92,6 @@ fun ChamadoCreateScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChamadoCreateContent(
     uiState: ChamadoUiState,
@@ -135,12 +130,8 @@ fun ChamadoCreateContent(
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(),
-        onResult = { uris ->
-            anexos = (anexos + uris).distinct().take(5)
-        }
+        onResult = { uris -> anexos = (anexos + uris).distinct().take(MAX_ANEXOS) }
     )
-
-    val scrollState = rememberScrollState()
 
     val topBarState = rememberEmpregoTopBarState()
 
@@ -155,303 +146,261 @@ fun ChamadoCreateContent(
             )
         }
     ) { paddingValues ->
+        ChamadoCreateCorpo(
+            uiState = uiState,
+            titulo = titulo, onTituloChange = { titulo = it },
+            descricao = descricao, onDescricaoChange = { descricao = it },
+            passos = passos, onPassosChange = { passos = it },
+            categoria = categoria, onCategoriaChange = { categoria = it },
+            prioridade = prioridade, onPrioridadeChange = { prioridade = it },
+            anexos = anexos,
+            onAnexar = {
+                launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+            },
+            onRemoverAnexo = { anexos = anexos - it },
+            onNavigateToChamados = onNavigateToChamados,
+            onNavigateToDetail = onNavigateToDetail,
+            onSubmit = { onSubmit(titulo, descricao, passos, categoria, prioridade, anexos) },
+            onCompartilhar = {
+                uiState.pacote?.let { compartilharPacoteChamado(context, it.uri, it.fileName) }
+            },
+            onEmail = {
+                uiState.pacote?.let { compartilharPacoteChamadoPorEmail(context, it.uri, it.fileName) }
+            },
+            onWhatsApp = {
+                uiState.pacote?.let { pacote ->
+                    runCatching {
+                        compartilharPacoteChamadoPorWhatsApp(context, pacote.uri, pacote.fileName)
+                    }.onSuccess {
+                        uiState.chamadoCriadoId?.let(onWhatsAppCompartilhado)
+                    }
+                }
+            },
+            modifier = Modifier.padding(paddingValues),
+        )
+    }
+}
+
+/**
+ * Corpo sem estado da tela (formulário rolável + barra fixa no rodapé), sem Hilt: usado pela tela e pelas capturas.
+ * Os valores dos campos vêm de fora; a regra de habilitar o botão é a mesma de antes.
+ */
+@Composable
+internal fun ChamadoCreateCorpo(
+    uiState: ChamadoUiState,
+    titulo: String,
+    onTituloChange: (String) -> Unit,
+    descricao: String,
+    onDescricaoChange: (String) -> Unit,
+    passos: String,
+    onPassosChange: (String) -> Unit,
+    categoria: CategoriaChamado,
+    onCategoriaChange: (CategoriaChamado) -> Unit,
+    prioridade: PrioridadeChamado,
+    onPrioridadeChange: (PrioridadeChamado) -> Unit,
+    anexos: List<Uri>,
+    onAnexar: () -> Unit,
+    onRemoverAnexo: (Uri) -> Unit,
+    onNavigateToChamados: () -> Unit,
+    onNavigateToDetail: (Long) -> Unit,
+    onSubmit: () -> Unit,
+    onCompartilhar: () -> Unit,
+    onEmail: () -> Unit,
+    onWhatsApp: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Com fonte grande a nota sai da barra fixa e vai para o fim da rolagem, para a barra não ocupar a tela.
+    val fonteGrande = LocalDensity.current.fontScale > 1.3f
+    val nota = if (uiState.envioAutomatico) {
+        "Seu chamado será enviado automaticamente à equipe de suporte. Coletaremos informações do dispositivo para ajudar na análise técnica."
+    } else {
+        "Ao enviar, coletaremos automaticamente informações do dispositivo e logs do sistema para ajudar na análise técnica."
+    }
+    Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp)
-                .verticalScroll(scrollState),
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            CleanOutlinedTextField(
-                value = titulo,
-                onValueChange = { titulo = it },
-                label = "Resumo do problema",
-                placeholder = "Ex: Não consigo editar um ponto antigo",
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            CleanOutlinedTextField(
-                value = descricao,
-                onValueChange = { descricao = it },
-                label = "O que aconteceu?",
-                placeholder = "Descreva detalhadamente o problema...",
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3
-            )
-
-            CleanOutlinedTextField(
-                value = passos,
-                onValueChange = { passos = it },
-                label = "Passos para reproduzir",
-                placeholder = "1. Abri o histórico\n2. Tentei clicar em...",
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2
-            )
-
-            Text("Categoria", style = MaterialTheme.typography.titleSmall)
-            CategoryDropdown(
-                selected = categoria,
-                onSelected = { categoria = it }
-            )
-
-            Text("Prioridade", style = MaterialTheme.typography.titleSmall)
-            PrioritySegmentedButton(
-                selected = prioridade,
-                onSelected = { prioridade = it }
-            )
-
-            Text("Anexos e Evidências", style = MaterialTheme.typography.titleSmall)
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                item {
-                    Card(
-                        onClick = {
-                            launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                        },
-                        modifier = Modifier.size(80.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant
-                        )
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(IconesApp.Anexo, contentDescription = "Anexar")
-                        }
-                    }
-                }
-
-                items(anexos) { uri ->
-                    Box(modifier = Modifier.size(80.dp)) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(LocalContext.current)
-                                .data(uri)
-                                .allowHardware(true)
-                                .build(),
-                            contentDescription = null,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(MaterialTheme.shapes.medium),
-                            contentScale = ContentScale.Crop
-                        )
-                        IconButton(
-                            onClick = { anexos = anexos - uri },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(4.dp)
-                                .size(20.dp)
-                                .background(
-                                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
-                                    CircleShape
-                                )
-                        ) {
-                            Icon(
-                                imageVector = IconesApp.Fechar,
-                                contentDescription = "Remover",
-                                tint = MaterialTheme.colorScheme.onErrorContainer,
-                                modifier = Modifier.size(12.dp)
-                            )
-                        }
-                    }
-                }
+            CartaoChamado {
+                TituloCartaoChamado(IconesApp.Documento, "O problema")
+                CampoTexto(
+                    valor = titulo,
+                    onValorChange = onTituloChange,
+                    rotulo = "Resumo do problema",
+                    dica = "Ex: Não consigo editar um ponto antigo",
+                )
+                CampoTexto(
+                    valor = descricao,
+                    onValorChange = onDescricaoChange,
+                    rotulo = "O que aconteceu?",
+                    dica = "Descreva detalhadamente o problema...",
+                    maxLinhas = 6,
+                )
+                CampoTexto(
+                    valor = passos,
+                    onValorChange = onPassosChange,
+                    rotulo = "Passos para reproduzir",
+                    dica = "1. Abri o histórico\n2. Tentei clicar em...",
+                    maxLinhas = 5,
+                )
             }
-            Text(
-                text = "${anexos.size}/5 anexos selecionados. Imagens e vídeos são aceitos, até 25 MB por arquivo.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+
+            CartaoChamado {
+                TituloCartaoChamado(IconesApp.Pasta, "Classificação")
+                CategoriaCampo(selecionada = categoria, onSelecionada = onCategoriaChange)
+                Text("Prioridade", style = MaterialTheme.typography.labelLarge)
+                SeletorPrioridade(selecionada = prioridade, onSelecionada = onPrioridadeChange)
+            }
+
+            AnexosChamadoCard(anexos = anexos, onAnexar = onAnexar, onRemover = onRemoverAnexo)
 
             if (uiState.erro != null) {
-                Text(
-                    text = uiState.erro!!,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+                AvisoErroChamado(
+                    mensagem = uiState.erro,
+                    onVerAguardando = if (uiState.limiteAguardandoValidacaoAtingido) onNavigateToChamados else null,
                 )
-                if (uiState.limiteAguardandoValidacaoAtingido) {
-                    OutlinedButton(
-                        onClick = onNavigateToChamados,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Ver chamados aguardando validação")
-                    }
-                }
             }
 
-            if (uiState.sucesso != null && uiState.pacote == null && uiState.chamadoCriadoId != null) {
-                Card(
+            // Sucesso sem pacote (envio automático) ou com pacote (fluxo ZIP): mesmo cartão neutro.
+            if (uiState.sucesso != null && (uiState.pacote != null || uiState.chamadoCriadoId != null)) {
+                SucessoChamadoCard(
+                    mensagem = uiState.sucesso,
+                    pacote = uiState.pacote,
+                    onCompartilhar = onCompartilhar,
+                    onEmail = onEmail,
+                    onWhatsApp = onWhatsApp,
+                    onVerChamado = uiState.chamadoCriadoId?.let { id -> { onNavigateToDetail(id) } },
+                )
+            }
+
+            if (fonteGrande) {
+                Text(
+                    text = nota,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = uiState.sucesso,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        OutlinedButton(
-                            onClick = { onNavigateToDetail(uiState.chamadoCriadoId) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Ver chamado")
-                        }
-                    }
-                }
+                )
             }
+        }
 
-            if (uiState.sucesso != null && uiState.pacote != null) {
-                Card(
+        BarraChamado(
+            textoBotao = if (uiState.envioAutomatico) "Criar chamado" else "Gerar pacote do chamado",
+            enviando = uiState.isLoading,
+            // Regra de habilitar inalterada; em sucesso (pacote ou chamado criado) a barra fica desabilitada.
+            habilitado = titulo.isNotBlank() &&
+                descricao.isNotBlank() &&
+                !uiState.isLoading &&
+                !uiState.limiteAguardandoValidacaoAtingido &&
+                uiState.pacote == null &&
+                uiState.chamadoCriadoId == null,
+            nota = if (fonteGrande) null else nota,
+            onClick = onSubmit,
+        )
+    }
+}
+
+/** Barra fixa no rodapé: nota de coleta de dados e o único botão verde da tela; acompanha o teclado. */
+@Composable
+private fun BarraChamado(
+    textoBotao: String,
+    enviando: Boolean,
+    habilitado: Boolean,
+    nota: String?,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .imePadding(),
+    ) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (nota != null) {
+                Text(
+                    text = nota,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text(
-                            text = uiState.sucesso,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = uiState.pacote.fileName,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    compartilharPacoteChamado(
-                                        context,
-                                        uiState.pacote.uri,
-                                        uiState.pacote.fileName
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(IconesApp.Compartilhar, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Compartilhar")
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    compartilharPacoteChamadoPorEmail(
-                                        context,
-                                        uiState.pacote.uri,
-                                        uiState.pacote.fileName
-                                    )
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(IconesApp.Email, contentDescription = null)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("E-mail")
-                            }
-                        }
-                        Button(
-                            onClick = {
-                                runCatching {
-                                    compartilharPacoteChamadoPorWhatsApp(
-                                        context,
-                                        uiState.pacote.uri,
-                                        uiState.pacote.fileName
-                                    )
-                                }.onSuccess {
-                                    uiState.chamadoCriadoId?.let(
-                                        onWhatsAppCompartilhado
-                                    )
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(IconesApp.Chamados, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("WhatsApp")
-                        }
-                        if (uiState.chamadoCriadoId != null) {
-                            OutlinedButton(
-                                onClick = { onNavigateToDetail(uiState.chamadoCriadoId) },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Ver chamado")
-                            }
-                        }
-                    }
-                }
+                )
             }
-
-            Button(
-                onClick = { onSubmit(titulo, descricao, passos, categoria, prioridade, anexos) },
+            // Decisão: sem spinner no botão padrão; durante o envio o texto vira "Enviando…".
+            BotaoPrincipal(
+                texto = if (enviando) "Enviando…" else textoBotao,
+                onClick = onClick,
+                enabled = habilitado,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = titulo.isNotBlank() &&
-                        descricao.isNotBlank() &&
-                        !uiState.isLoading &&
-                        !uiState.limiteAguardandoValidacaoAtingido &&
-                        uiState.pacote == null &&
-                        uiState.chamadoCriadoId == null
-            ) {
-                if (uiState.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text(if (uiState.envioAutomatico) "Criar chamado" else "Gerar pacote do chamado")
-                }
-            }
-
-            Text(
-                text = if (uiState.envioAutomatico) {
-                    "Seu chamado será enviado automaticamente à equipe de suporte. Coletaremos informações do dispositivo para ajudar na análise técnica."
-                } else {
-                    "Ao enviar, coletaremos automaticamente informações do dispositivo e logs do sistema para ajudar na análise técnica."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
             )
         }
     }
 }
 
+/** Erro em aviso âmbar (warning), nunca vermelho; botão secundário quando há limite de chamados em validação. */
 @Composable
-fun CategoryDropdown(
-    selected: CategoriaChamado,
-    onSelected: (CategoriaChamado) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box(modifier = Modifier.fillMaxWidth()) {
-        OutlinedButton(
-            onClick = { expanded = true },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(selected.label)
+private fun AvisoErroChamado(mensagem: String, onVerAguardando: (() -> Unit)?) {
+    val cor = MaterialTheme.appColors.warning
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = warningContainerColor(),
+        border = BorderStroke(1.dp, cor),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(IconesApp.Alerta, contentDescription = null, tint = cor, modifier = Modifier.size(22.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Não foi possível criar",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        mensagem,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+            if (onVerAguardando != null) {
+                BotaoSecundario(
+                    texto = "Ver chamados aguardando validação",
+                    onClick = onVerAguardando,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.fillMaxWidth()
-        ) {
+    }
+}
+
+/** Categoria: campo da família `campos/` que abre um menu com as opções. */
+@Composable
+internal fun CategoriaCampo(
+    selecionada: CategoriaChamado,
+    onSelecionada: (CategoriaChamado) -> Unit,
+) {
+    var expandido by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        CampoSelecao(
+            valorExibido = selecionada.label,
+            onClick = { expandido = true },
+            rotulo = "Categoria",
+        )
+        DropdownMenu(expanded = expandido, onDismissRequest = { expandido = false }) {
             CategoriaChamado.entries.forEach { cat ->
                 DropdownMenuItem(
                     text = { Text(cat.label) },
                     onClick = {
-                        onSelected(cat)
-                        expanded = false
+                        onSelecionada(cat)
+                        expandido = false
                     }
                 )
             }
@@ -459,36 +408,44 @@ fun CategoryDropdown(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Seletor neutro de prioridade: sem cor por prioridade; a selecionada ganha borda e texto em Pergaminho
+ * (acento secundário) e leitura de acessibilidade "selecionado". Com fonte grande (> 1.3) vira 2 x 2 para o texto
+ * não quebrar letra por letra em 360dp.
+ */
 @Composable
-fun PrioritySegmentedButton(
-    selected: PrioridadeChamado,
-    onSelected: (PrioridadeChamado) -> Unit
+internal fun SeletorPrioridade(
+    selecionada: PrioridadeChamado,
+    onSelecionada: (PrioridadeChamado) -> Unit,
 ) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        PrioridadeChamado.entries.forEachIndexed { index, prioridade ->
-            SegmentedButton(
-                selected = selected == prioridade,
-                onClick = { onSelected(prioridade) },
-                shape = SegmentedButtonDefaults.itemShape(
-                    index = index,
-                    count = PrioridadeChamado.entries.size
-                )
-            ) {
-                Text(prioridade.label)
+    val grande = LocalDensity.current.fontScale > 1.3f
+    val linhas = PrioridadeChamado.entries.chunked(if (grande) 2 else PrioridadeChamado.entries.size)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        linhas.forEach { linha ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                linha.forEach { p ->
+                    val ativa = p == selecionada
+                    Surface(
+                        onClick = { onSelecionada(p) },
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (ativa) MaterialTheme.colorScheme.surfaceContainerHighest
+                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = if (ativa) BorderStroke(2.dp, acentoSecundario())
+                        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { role = Role.RadioButton; this.selected = ativa },
+                    ) {
+                        Text(
+                            text = p.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (ativa) acentoSecundario() else MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 12.dp),
+                        )
+                    }
+                }
             }
         }
-    }
-}
-
-//@Preview(showBackground = true)
-@Composable
-fun ChamadoCreateContentPreview() {
-    MeuPontoTheme {
-        ChamadoCreateContent(
-            uiState = ChamadoUiState(),
-            onBackClick = {},
-            onSubmit = { _, _, _, _, _, _ -> }
-        )
     }
 }
