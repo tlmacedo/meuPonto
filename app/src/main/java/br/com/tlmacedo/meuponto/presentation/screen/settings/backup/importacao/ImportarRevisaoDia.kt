@@ -2,31 +2,31 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Badge
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.DiaImportacaoAssistidaPontoFacil
+import br.com.tlmacedo.meuponto.domain.model.importacao.PendenciaImportacaoAssistidaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.StatusPendenciaImportacaoAssistida
 import br.com.tlmacedo.meuponto.domain.model.importacao.TipoPendenciaImportacaoAssistida
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.format.DateTimeFormatter
 
@@ -37,23 +37,11 @@ internal fun DiaRevisaoCard(
     destaquePendencia: Boolean,
 ) {
     val fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE)
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (destaquePendencia) {
-                MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.62f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        ),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
+    val abertas = dia.pendencias.count { it.status == StatusPendenciaImportacaoAssistida.ABERTA }
+    CartaoNeutroColuna(faixaAviso = destaquePendencia) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(
@@ -70,16 +58,13 @@ internal fun DiaRevisaoCard(
                         destaque = destaquePendencia,
                     )
                 }
-                if (dia.pendencias.isNotEmpty()) {
-                    Badge(
-                        containerColor = if (destaquePendencia) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                    ) {
-                        Text("${dia.pendencias.count { it.status == StatusPendenciaImportacaoAssistida.ABERTA }}")
-                    }
+                if (abertas > 0) {
+                    // Contador neutro (sem cor de erro): só texto.
+                    Text(
+                        if (abertas == 1) "1 aberta" else "$abertas abertas",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             if (dia.batidasArquivo.isNotEmpty()) {
@@ -98,49 +83,18 @@ internal fun DiaRevisaoCard(
                 )
             }
             if (dia.pendencias.isNotEmpty()) {
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 dia.pendenciasOrdenadas.forEach { pendencia ->
-                    ListItem(
-                        headlineContent = { Text(pendencia.descricao) },
-                        supportingContent = {
-                            Text(
-                                "${descreverTipoPendencia(pendencia.tipo)} • ${
-                                    descreverStatusPendencia(
-                                        pendencia.status
-                                    )
-                                }"
-                            )
-                        },
-                        leadingContent = {
-                            Icon(
-                                imageVector = when (pendencia.tipo) {
-                                    TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> IconesApp.Editar
-                                    TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> IconesApp.BancoHoras
-                                    TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> IconesApp.BancoHoras
-                                    else -> IconesApp.Alerta
-                                },
-                                contentDescription = null,
-                            )
-                        },
-                        trailingContent = {
-                            if (pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA || pendencia.status.isFinalizada) {
-                                OutlinedButton(onClick = {
-                                    onAbrirPendencia(
-                                        dia.data,
-                                        pendencia.id
-                                    )
-                                }) {
-                                    Text(if (pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA) "Resolver" else "Revisar")
-                                }
-                            }
-                        },
+                    LinhaPendencia(
+                        pendencia = pendencia,
+                        onAbrir = { onAbrirPendencia(dia.data, pendencia.id) },
                     )
                 }
             }
             if (dia.previa.batidasParaImportar.isNotEmpty() || dia.previa.ausenciasParaCriar.isNotEmpty() || dia.previa.eventosBancoParaCriar.isNotEmpty() || dia.previa.anotacoesParaCriar.isNotEmpty()) {
                 Surface(
-                    shape = CardDefaults.shape,
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ) {
                     Column(
                         modifier = Modifier.padding(12.dp),
@@ -189,7 +143,6 @@ internal fun DiaRevisaoCard(
                     }
                 }
             }
-        }
     }
 }
 
@@ -206,10 +159,8 @@ internal fun DadosAtuaisAppCard(
     ausencias: List<Ausencia>,
 ) {
     Surface(
-        shape = CardDefaults.shape,
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(
-            alpha = 0.52f
-        ),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -232,7 +183,7 @@ internal fun DadosAtuaisAppCard(
                             "${pontos.size} registros de ponto"
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
                     pontos
@@ -249,7 +200,7 @@ internal fun DadosAtuaisAppCard(
             }
 
             if (pontos.isNotEmpty() && ausencias.isNotEmpty()) {
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
 
             if (ausencias.isNotEmpty()) {
@@ -263,7 +214,7 @@ internal fun DadosAtuaisAppCard(
                             "${ausencias.size} ausências cadastradas"
                         },
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
 
                     ausencias
@@ -273,8 +224,8 @@ internal fun DadosAtuaisAppCard(
                         )
                         .forEach { ausencia ->
                             Surface(
-                                shape = CardDefaults.shape,
-                                color = MaterialTheme.colorScheme.surface,
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
                                 Column(
                                     modifier = Modifier.padding(10.dp),
@@ -337,27 +288,72 @@ internal fun descreverTipoPendencia(tipo: TipoPendenciaImportacaoAssistida): Str
         TipoPendenciaImportacaoAssistida.EVENTO_DESCONHECIDO -> "Evento desconhecido"
     }
 
+/** Status por ícone + texto, sem cor por status: pendente usa o âmbar de aviso, o resto o neutro. */
 @Composable
 internal fun StatusChipImportacao(
     texto: String,
     destaque: Boolean,
 ) {
-    androidx.compose.material3.FilterChip(
-        selected = true,
-        onClick = {},
-        enabled = false,
-        label = { Text(texto) },
-        colors = FilterChipDefaults.filterChipColors(
-            disabledContainerColor = if (destaque) {
-                MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-            } else {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
-            },
-            disabledLabelColor = if (destaque) {
-                MaterialTheme.colorScheme.onErrorContainer
-            } else {
-                MaterialTheme.colorScheme.onPrimaryContainer
-            },
-        ),
-    )
+    val cor = if (destaque) MaterialTheme.appColors.warning else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = if (destaque) IconesApp.Alerta else IconesApp.Verificado,
+            contentDescription = null,
+            tint = cor,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(texto, style = MaterialTheme.typography.labelLarge, color = cor)
+    }
+}
+
+/** Linha de uma pendência do dia: ícone, descrição, tipo/status e botão secundário (empilhado com fonte grande). */
+@Composable
+private fun LinhaPendencia(
+    pendencia: PendenciaImportacaoAssistidaPontoFacil,
+    onAbrir: () -> Unit,
+) {
+    val fonteGrande = LocalDensity.current.fontScale > 1.3f
+    val icone = when (pendencia.tipo) {
+        TipoPendenciaImportacaoAssistida.AJUSTE_MANUAL -> IconesApp.Editar
+        TipoPendenciaImportacaoAssistida.BANCO_ZERADO -> IconesApp.BancoHoras
+        TipoPendenciaImportacaoAssistida.BATIDA_IMPAR -> IconesApp.BancoHoras
+        else -> IconesApp.Alerta
+    }
+    val temBotao = pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA || pendencia.status.isFinalizada
+    val textoBotao = if (pendencia.status == StatusPendenciaImportacaoAssistida.ABERTA) "Resolver" else "Revisar"
+    val textos: @Composable ColumnScope.() -> Unit = {
+        Text(pendencia.descricao, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "${descreverTipoPendencia(pendencia.tipo)} • ${descreverStatusPendencia(pendencia.status)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                imageVector = icone,
+                contentDescription = null,
+                tint = acentoSecundario(),
+                modifier = Modifier.size(20.dp),
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+                content = textos,
+            )
+            if (temBotao && !fonteGrande) {
+                BotaoSecundario(texto = textoBotao, onClick = onAbrir)
+            }
+        }
+        if (temBotao && fonteGrande) {
+            BotaoSecundario(texto = textoBotao, onClick = onAbrir, modifier = Modifier.fillMaxWidth())
+        }
+    }
 }

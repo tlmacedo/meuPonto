@@ -7,40 +7,40 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.DecisaoPendenciaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.PendenciaImportacaoAssistidaPontoFacil
 import br.com.tlmacedo.meuponto.domain.model.importacao.SessaoImportacaoAssistidaPontoFacil
-import br.com.tlmacedo.meuponto.presentation.components.DurationPickerField
-import br.com.tlmacedo.meuponto.presentation.components.TimePickerField
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoHora
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
+import br.com.tlmacedo.meuponto.presentation.components.campos.MolduraCampo
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -59,9 +59,35 @@ internal fun SecaoTitulo(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Folha (ModalBottomSheet) que apenas envolve o [ResolucaoPendenciaConteudo]. */
 @Composable
 internal fun ResolucaoPendenciaSheet(
+    sessao: SessaoImportacaoAssistidaPontoFacil,
+    pendencia: PendenciaImportacaoAssistidaPontoFacil,
+    onDismiss: () -> Unit,
+    onAplicarDecisao: (DecisaoPendenciaPontoFacil) -> Unit,
+) {
+    ThemedModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier
+            .navigationBarsPadding()
+            .imePadding(),
+    ) {
+        ResolucaoPendenciaConteudo(
+            sessao = sessao,
+            pendencia = pendencia,
+            onDismiss = onDismiss,
+            onAplicarDecisao = onAplicarDecisao,
+        )
+    }
+}
+
+/**
+ * Conteúdo da folha de resolução, sem o ModalBottomSheet (testável e capturável). Só apresentação: as regras,
+ * validações e a decisão vêm de ImportarResolucaoRegras.kt, intocadas.
+ */
+@Composable
+internal fun ResolucaoPendenciaConteudo(
     sessao: SessaoImportacaoAssistidaPontoFacil,
     pendencia: PendenciaImportacaoAssistidaPontoFacil,
     onDismiss: () -> Unit,
@@ -146,285 +172,214 @@ internal fun ResolucaoPendenciaSheet(
             title = { Text(confirmacao?.titulo.orEmpty()) },
             text = { Text(confirmacao?.descricao.orEmpty()) },
             confirmButton = {
-                TextButton(onClick = {
-                    confirmacao?.decisao?.let(onAplicarDecisao)
-                    confirmacaoPendente = null
-                }) {
-                    Text(confirmacao?.confirmarLabel.orEmpty())
-                }
+                BotaoTexto(
+                    texto = confirmacao?.confirmarLabel.orEmpty(),
+                    onClick = {
+                        confirmacao?.decisao?.let(onAplicarDecisao)
+                        confirmacaoPendente = null
+                    },
+                )
             },
             dismissButton = {
-                TextButton(onClick = { confirmacaoPendente = null }) {
-                    Text("Voltar")
-                }
+                BotaoTexto(texto = "Voltar", onClick = { confirmacaoPendente = null })
             },
         )
     }
 
-    ThemedModalBottomSheet(
-        onDismissRequest = onDismiss,
+    val fonteGrande = LocalDensity.current.fontScale > 1.3f
+    Column(
         modifier = Modifier
-            .navigationBarsPadding()
-            .imePadding(),
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                pendencia.descricao,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                "${pendencia.data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR_LOCALE))} • " +
+                    descreverTipoPendencia(pendencia.tipo),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                "Escolha como o app deve tratar essa pendência. A decisão só entra no banco quando você concluir a importação.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        // Seletor neutro no lugar das 12 abas roláveis: mostra só as abas disponíveis para o tipo da pendência.
+        CampoSelecao(
+            valorExibido = abaSelecionada.rotulo,
+            opcoes = abasDisponiveis,
+            rotuloDaOpcao = { it.rotulo },
+            onSelecionar = { abaSelecionada = it },
+            rotulo = "Como tratar",
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        CartaoFolha {
+            Text(
+                abaSelecionada.titulo,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                abaSelecionada.descricao,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        when (abaSelecionada) {
+            ResolucaoAba.APROVAR_ANOTACAO,
+            ResolucaoAba.ANOTACAO -> {
+                CampoObservacao(observacao) { observacao = it }
+            }
+
+            ResolucaoAba.AUSENCIA -> {
+                SeletorTipoAusencia(
+                    valorAtual = tipoAusencia,
+                    onSelecionar = { tipoAusencia = it },
+                )
+                // Vazio = última saída: o CampoHora não limpa, então o botão de texto devolve o valor a nulo.
+                CampoHora(
+                    hora = horaInicio,
+                    onHoraChange = { horaInicio = it },
+                    rotulo = "Hora inicial (vazio = última saída)",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (horaInicio != null) {
+                    BotaoTexto(texto = "Limpar hora inicial", onClick = { horaInicio = null })
+                }
+                CampoDuracao(
+                    minutos = duracaoSelecionadaMinutos,
+                    onMinutosChange = { duracaoSelecionadaMinutos = it },
+                    rotulo = "Duração",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                CampoObservacao(observacao) { observacao = it }
+            }
+
+            ResolucaoAba.SALDO -> {
+                CampoTexto(
+                    valor = saldoMinutos,
+                    onValorChange = { saldoMinutos = it },
+                    rotulo = "Minutos (+/-)",
+                    modifier = Modifier.fillMaxWidth(),
+                    erro = if (saldoMinutos.isNotBlank() && saldoMinutos.toIntOrNull() == null) {
+                        "Informe um número inteiro."
+                    } else null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                )
+                CampoObservacao(observacao) { observacao = it }
+            }
+
+            ResolucaoAba.ADICIONAR_PONTO -> {
+                CampoHora(
+                    hora = horaInicio ?: LocalTime.of(0, 0),
+                    onHoraChange = { horaInicio = it },
+                    rotulo = "Nova batida",
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            ResolucaoAba.REMOVER_ULTIMA -> {
+                // Somente leitura: moldura padrão sem edição.
+                MolduraCampo(rotulo = "Batida a remover", modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        ultimaBatida?.toString().orEmpty(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+
+            ResolucaoAba.MANTER_APP,
+            ResolucaoAba.SUBSTITUIR_ARQUIVO,
+            ResolucaoAba.IGNORAR_BANCO,
+            ResolucaoAba.IGNORAR_AJUSTE,
+            ResolucaoAba.IGNORAR_DIA,
+            ResolucaoAba.IGNORAR_CONFLITO -> Unit
+        }
+
+        CartaoFolha {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    IconesApp.Informacao,
+                    contentDescription = null,
+                    tint = acentoSecundario(),
+                    modifier = Modifier.size(18.dp),
+                )
                 Text(
-                    pendencia.descricao,
-                    style = MaterialTheme.typography.titleMedium,
+                    "O que acontece agora",
+                    style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                 )
-                Text(
-                    "${
-                        pendencia.data.format(
-                            DateTimeFormatter.ofPattern(
-                                "dd/MM/yyyy",
-                                PT_BR_LOCALE
-                            )
-                        )
-                    } • ${descreverTipoPendencia(pendencia.tipo)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            }
+            Text(
+                text = descreverImpactoResolucao(
+                    aba = abaSelecionada,
+                    pendencia = pendencia,
+                    horaInicio = horaInicio,
+                    duracaoSelecionadaMinutos = duracaoSelecionadaMinutos,
+                    saldoMinutos = saldoMinutos,
+                    ultimaBatida = ultimaBatida,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+
+        if (validacao != null) AvisoFolha(validacao)
+
+        val aplicar: () -> Unit = aplicar@{
+            val decisao = decisaoSelecionada ?: return@aplicar
+            if (requerConfirmacaoAcao(abaSelecionada, dia)) {
+                confirmacaoPendente = criarConfirmacaoAcao(
+                    aba = abaSelecionada,
+                    pendencia = pendencia,
+                    decisao = decisao,
                 )
-                Text(
-                    "Escolha como o app deve tratar essa pendência. A decisão só entra no banco quando você concluir a importação.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            } else {
+                onAplicarDecisao(decisao)
+            }
+        }
+        val podeAplicar = validacao == null && decisaoSelecionada != null
+        // Fonte grande: botões empilhados (o principal em cima), para o texto nunca quebrar letra por letra.
+        if (fonteGrande) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                BotaoPrincipal(
+                    texto = abaSelecionada.acaoPrimaria,
+                    onClick = aplicar,
+                    enabled = podeAplicar,
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                BotaoTexto(texto = "Cancelar", onClick = onDismiss, modifier = Modifier.fillMaxWidth())
             }
-
-            ScrollableTabRow(
-                selectedTabIndex = abasDisponiveis.indexOf(abaSelecionada).coerceAtLeast(0),
-                edgePadding = 0.dp,
-                containerColor = MaterialTheme.colorScheme.surface,
-            ) {
-                abasDisponiveis.forEach { aba ->
-                    Tab(
-                        selected = aba == abaSelecionada,
-                        onClick = { abaSelecionada = aba },
-                        text = {
-                            Text(
-                                text = aba.rotulo,
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        },
-                    )
-                }
-            }
-
-            Surface(
-                shape = CardDefaults.shape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        abaSelecionada.titulo,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        abaSelecionada.descricao,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
-            when (abaSelecionada) {
-                ResolucaoAba.APROVAR_ANOTACAO,
-                ResolucaoAba.ANOTACAO -> {
-                    OutlinedTextField(
-                        value = observacao,
-                        onValueChange = { observacao = it },
-                        label = { Text("Observação") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                ResolucaoAba.AUSENCIA -> {
-                    SeletorTipoAusencia(
-                        valorAtual = tipoAusencia,
-                        onSelecionar = { tipoAusencia = it },
-                    )
-                    TimePickerField(
-                        label = "Hora inicial (vazio = última saída)",
-                        selectedTime = horaInicio,
-                        onTimeSelected = { horaInicio = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        showClearButton = true,
-                        placeholder = "--:--",
-                    )
-                    DurationPickerField(
-                        label = "Duração",
-                        selectedDurationMinutes = duracaoSelecionadaMinutos,
-                        onDurationSelected = { duracaoSelecionadaMinutos = it },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = observacao,
-                        onValueChange = { observacao = it },
-                        label = { Text("Observação") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                ResolucaoAba.SALDO -> {
-                    OutlinedTextField(
-                        value = saldoMinutos,
-                        onValueChange = { saldoMinutos = it },
-                        label = { Text("Minutos (+/-)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        isError = saldoMinutos.isNotBlank() && saldoMinutos.toIntOrNull() == null,
-                    )
-                    OutlinedTextField(
-                        value = observacao,
-                        onValueChange = { observacao = it },
-                        label = { Text("Observação") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                ResolucaoAba.ADICIONAR_PONTO -> {
-                    TimePickerField(
-                        label = "Nova batida",
-                        selectedTime = horaInicio ?: LocalTime.of(0, 0),
-                        onTimeSelected = { if (it != null) horaInicio = it },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                ResolucaoAba.REMOVER_ULTIMA -> {
-                    OutlinedTextField(
-                        value = ultimaBatida?.toString().orEmpty(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Batida a remover") },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                ResolucaoAba.MANTER_APP,
-                ResolucaoAba.SUBSTITUIR_ARQUIVO,
-                ResolucaoAba.IGNORAR_BANCO,
-                ResolucaoAba.IGNORAR_AJUSTE,
-                ResolucaoAba.IGNORAR_DIA,
-                ResolucaoAba.IGNORAR_CONFLITO -> Unit
-            }
-
-            Surface(
-                shape = CardDefaults.shape,
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.42f),
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        "O que acontece agora",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        text = descreverImpactoResolucao(
-                            aba = abaSelecionada,
-                            pendencia = pendencia,
-                            horaInicio = horaInicio,
-                            duracaoSelecionadaMinutos = duracaoSelecionadaMinutos,
-                            saldoMinutos = saldoMinutos,
-                            ultimaBatida = ultimaBatida,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-
-            if (validacao != null) {
-                Text(
-                    validacao,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
+        } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedButton(
-                    onClick = onDismiss,
+                BotaoTexto(texto = "Cancelar", onClick = onDismiss, modifier = Modifier.weight(1f))
+                BotaoPrincipal(
+                    texto = abaSelecionada.acaoPrimaria,
+                    onClick = aplicar,
+                    enabled = podeAplicar,
                     modifier = Modifier.weight(1f),
-                ) {
-                    Text("Cancelar")
-                }
-                Button(
-                    onClick = {
-                        val decisao = decisaoSelecionada ?: return@Button
-                        if (requerConfirmacaoAcao(abaSelecionada, dia)) {
-                            confirmacaoPendente = criarConfirmacaoAcao(
-                                aba = abaSelecionada,
-                                pendencia = pendencia,
-                                decisao = decisao,
-                            )
-                        } else {
-                            onAplicarDecisao(decisao)
-                        }
-                    },
-                    enabled = validacao == null && decisaoSelecionada != null,
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text(abaSelecionada.acaoPrimaria)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun SeletorTipoAusencia(
-    valorAtual: TipoAusencia,
-    onSelecionar: (TipoAusencia) -> Unit,
-) {
-    val tipos = remember {
-        listOf(
-            TipoAusencia.Declaracao,
-            TipoAusencia.Atestado,
-            TipoAusencia.Falta.Justificada,
-            TipoAusencia.CompensacaoBanco,
-        )
-    }
-    var expanded by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
-        OutlinedTextField(
-            value = valorAtual.descricao,
-            onValueChange = {},
-            readOnly = true,
-            label = { Text("Tipo de ausência") },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable),
-        )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            tipos.forEach { tipo ->
-                DropdownMenuItem(
-                    text = { Text(tipo.descricao) },
-                    onClick = {
-                        onSelecionar(tipo)
-                        expanded = false
-                    },
                 )
             }
         }
     }
 }
+

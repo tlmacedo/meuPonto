@@ -79,7 +79,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Privacidade | `PrivacidadeScreen` | Concluída | PR 6a (2026-12-24): 3 seções recolhíveis, LinhaSwitch, CampoTexto no diálogo; falta ver no aparelho |
 | Configuração de jornada | `JornadaScreen` | Concluída | PR 6a (2026-12-24): CampoDuracao no lugar dos sliders; falta ver no aparelho |
 | Backup e dados | `BackupScreen` | Pendente | arquivo de ~3.250 linhas |
-| Importar Ponto Fácil | `ImportarPontoFacilScreen` | Pendente | |
+| Importar Ponto Fácil | `ImportarPontoFacilScreen` | Concluída | PR 7c (2026-12-24); falta ver no aparelho com arquivo .xlsx real (backup antes, restaurar depois) |
 | Lixeira | `LixeiraScreen` | Concluída | PR 7a (2026-12-24): dividida em 4 arquivos, cartão neutro; falta ver no aparelho |
 | Auditoria | `AuditoriaScreen` | Concluída | PR 7a (2026-12-24): dividida em 5 arquivos, sem cor por tipo; falta ver no aparelho |
 | Painel de Pendências | `PendenciasScreen` | Concluída | 2026-12-20: um cartão com seções recolhíveis, saúde e mês no padrão; testado no aparelho |
