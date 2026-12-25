@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,13 +20,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
-import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.HorizontalDivider
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 
 @Composable
 private fun SettingsSearchStartState(modifier: Modifier = Modifier) {
@@ -41,7 +41,7 @@ private fun SettingsSearchStartState(modifier: Modifier = Modifier) {
         Icon(
             imageVector = IconesApp.Buscar,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = acentoSecundario(),
             modifier = Modifier.size(36.dp),
         )
         Text(
@@ -70,7 +70,6 @@ internal fun SettingsSearchSuggestionsSection(
         "Configuração de Jornada",
         "Notificações",
         "Espelho de Ponto",
-        "Feriados",
         "Chamados e Suporte"
     ).mapNotNull { title ->
         results.firstOrNull { it.title == title }
@@ -87,12 +86,11 @@ internal fun SettingsSearchSuggestionsSection(
             subtitle = "Toque em uma configuração comum ou digite o que procura."
         )
 
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            sugestoes.forEach { result ->
-                SettingsSearchResultRow(
-                    result = result,
-                    isSuggestion = true
-                )
+        // Um só cartão neutro com as sugestões separadas por linha fina.
+        CartaoBusca {
+            sugestoes.forEachIndexed { i, result ->
+                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SettingsSearchResultRow(result = result)
             }
         }
     }
@@ -130,23 +128,35 @@ internal fun SettingsSearchResultsSection(
                 groupedResults.forEach { (group, groupResults) ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            text = group,
+                            text = group.uppercase(),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 12.dp),
                         )
-                        groupResults.forEach { result ->
-                            SettingsSearchResultRow(
-                                result = result,
-                                isSuggestion = false
-                            )
+                        // Um cartão por grupo, com linhas finas entre os resultados.
+                        CartaoBusca {
+                            groupResults.forEachIndexed { i, result ->
+                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                SettingsSearchResultRow(result = result)
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** Cartão neutro padrão da busca (mesmo modelo do CartaoDoAno): superfície alta, borda fina, sem cor de marca. */
+@Composable
+private fun CartaoBusca(modifier: Modifier = Modifier, conteudo: @Composable () -> Unit) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) { Column { conteudo() } }
 }
 
 @Composable
@@ -176,84 +186,66 @@ private fun SettingsSearchHeader(
 @Composable
 private fun SettingsSearchResultRow(
     result: SettingsSearchResult,
-    isSuggestion: Boolean,
     modifier: Modifier = Modifier
 ) {
-    ThemedOutlinedSurface(
+    Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button) { result.onClick() },
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Card)
+            .clickable(role = Role.Button) { result.onClick() }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        // Ícone em círculo neutro, com o acento secundário do tema.
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHighest
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = if (isSuggestion) 0.14f else 0.18f)
-            ) {
-                Box(
-                    modifier = Modifier.padding(10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = result.icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(3.dp)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = result.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-
-                }
-
-                Text(
-                    text = result.breadcrumb,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            Box(modifier = Modifier.padding(10.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = result.icon,
+                    contentDescription = null,
+                    tint = acentoSecundario(),
+                    modifier = Modifier.size(22.dp)
                 )
-
-                Text(
-                    text = result.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
             }
+        }
 
-            Icon(
-                imageVector = IconesApp.Seguir,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                modifier = Modifier.size(20.dp)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Text(
+                text = result.title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                // Fonte grande: o título quebra em vez de ser cortado.
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = result.breadcrumb,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = result.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
             )
         }
+
+        Icon(
+            imageVector = IconesApp.Seguir,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -263,32 +255,24 @@ private fun SettingsSearchEmptyState(
     onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ThemedOutlinedSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(MeuPontoTokens.Raio.Folha)
-    ) {
+    CartaoBusca(modifier = modifier) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-            ) {
-                Box(
-                    modifier = Modifier.padding(14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Box(modifier = Modifier.padding(14.dp), contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = IconesApp.Buscar,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = acentoSecundario(),
                         modifier = Modifier.size(28.dp)
                     )
                 }
             }
-
             Text(
                 text = "Nada encontrado",
                 style = MaterialTheme.typography.titleSmall,
@@ -296,23 +280,13 @@ private fun SettingsSearchEmptyState(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
-
             Text(
                 text = "Tente buscar por uma palavra mais simples, como backup, jornada, relatório ou notificação.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            Text(
-                text = "Limpar busca",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(MeuPontoTokens.Raio.Medio))
-                    .clickable(onClick = onClear, role = Role.Button)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-            )
+            BotaoSecundario(texto = "Limpar busca", onClick = onClear)
         }
     }
 }

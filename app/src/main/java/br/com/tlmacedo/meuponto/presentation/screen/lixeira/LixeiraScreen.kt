@@ -1,70 +1,36 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/lixeira/LixeiraScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.lixeira
 
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
-import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.util.pluralizar
 
 /**
  * Tela de Lixeira.
@@ -233,50 +199,7 @@ private fun LixeiraContent(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            when {
-                uiState.isLoading -> {
-                    LoadingState()
-                }
-
-                uiState.isEmpty -> {
-                    EmptyState()
-                }
-
-                else -> {
-                    LixeiraList(
-                        itens = uiState.pontosFiltrados,
-                        pontosSelecionados = uiState.pontosSelecionados,
-                        modoSelecao = uiState.modoSelecao,
-                        quantidadeExpirandoEmBreve = uiState.quantidadeExpirandoEmBreve,
-                        onItemClick = { item ->
-                            if (uiState.modoSelecao) {
-                                onAction(LixeiraAction.ToggleSelecao(item.id))
-                            }
-                        },
-                        onItemLongClick = { item ->
-                            if (!uiState.modoSelecao) {
-                                onAction(LixeiraAction.AtivarModoSelecao)
-                            }
-                            onAction(LixeiraAction.ToggleSelecao(item.id))
-                        },
-                        onRestaurar = { item ->
-                            onAction(LixeiraAction.SolicitarRestaurar(item.ponto))
-                        },
-                        onExcluir = { item ->
-                            onAction(LixeiraAction.SolicitarExcluir(item.ponto))
-                        }
-                    )
-                }
-            }
-
-            // Erro
-            uiState.mensagemErro?.let { erro ->
-                ErrorBanner(
-                    mensagem = erro,
-                    onDismiss = { onAction(LixeiraAction.LimparErro) },
-                    modifier = Modifier.align(Alignment.TopCenter)
-                )
-            }
+            LixeiraCorpo(uiState = uiState, onAction = onAction)
         }
     }
 
@@ -349,7 +272,7 @@ private fun SelectionTopBar(
                     imageVector = IconesApp.Restaurar,
                     contentDescription = "Restaurar selecionados",
                     tint = if (quantidadeSelecionados > 0)
-                        MaterialTheme.colorScheme.primary
+                        acentoSecundario()
                     else
                         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
                 )
@@ -373,564 +296,47 @@ private fun SelectionTopBar(
     )
 }
 
-// =============================================================================
-// LISTA
-// =============================================================================
-
+/**
+ * Corpo da tela (banner de erro, carregando, vazio ou lista), sem Scaffold, ViewModel nem diálogos.
+ * Separado para poder ser capturado em testes de captura sem Hilt.
+ */
 @Composable
-private fun LixeiraList(
-    itens: List<PontoLixeiraItem>,
-    pontosSelecionados: Set<Long>,
-    modoSelecao: Boolean,
-    quantidadeExpirandoEmBreve: Int,
-    onItemClick: (PontoLixeiraItem) -> Unit,
-    onItemLongClick: (PontoLixeiraItem) -> Unit,
-    onRestaurar: (PontoLixeiraItem) -> Unit,
-    onExcluir: (PontoLixeiraItem) -> Unit
+internal fun LixeiraCorpo(
+    uiState: LixeiraUiState,
+    onAction: (LixeiraAction) -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = 8.dp)
-    ) {
-        // Aviso de itens expirando
-        if (quantidadeExpirandoEmBreve > 0) {
-            item {
-                AvisoExpiracaoCard(quantidade = quantidadeExpirandoEmBreve)
-            }
-        }
-
-        items(
-            items = itens,
-            key = { it.id }
-        ) { item ->
-            LixeiraItemCard(
-                item = item,
-                selecionado = item.id in pontosSelecionados,
-                modoSelecao = modoSelecao,
-                onClick = { onItemClick(item) },
-                onLongClick = { onItemLongClick(item) },
-                onRestaurar = { onRestaurar(item) },
-                onExcluir = { onExcluir(item) }
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Erro: faixa no topo, empurrando o conteúdo (não sobrepõe a lista)
+        uiState.mensagemErro?.let { erro ->
+            ErrorBanner(
+                mensagem = erro,
+                onDismiss = { onAction(LixeiraAction.LimparErro) }
             )
         }
-
-        // Info de retenção
-        item {
-            InfoRetencaoCard()
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun LixeiraItemCard(
-    item: PontoLixeiraItem,
-    selecionado: Boolean,
-    modoSelecao: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onRestaurar: () -> Unit,
-    onExcluir: () -> Unit
-) {
-    val haptic = LocalHapticFeedback.current
-
-    val cardColor = when {
-        selecionado -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        item.expirandoEmBreve -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
-        else -> MaterialTheme.colorScheme.surface
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .combinedClickable(
-                onClick = onClick,
-                onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onLongClick()
-                }
-            ),
-        colors = CardDefaults.cardColors(containerColor = cardColor),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = if (selecionado) 4.dp else 1.dp
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Checkbox ou ícone de tipo
-            AnimatedVisibility(visible = modoSelecao) {
-                Icon(
-                    imageVector = if (selecionado)
-                        IconesApp.UsarItem
-                    else
-                        IconesApp.Circulo,
-                    contentDescription = null,
-                    tint = if (selecionado)
-                        MaterialTheme.colorScheme.primary
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .padding(end = 12.dp)
-                        .size(24.dp)
-                )
-            }
-
-            // Ícone de lixeira
-            if (!modoSelecao) {
-                Icon(
-                    imageVector = IconesApp.Lixeira,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .padding(end = 12.dp)
-                        .size(24.dp)
-                )
-            }
-
-// Informações do ponto
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                // Data e hora
-                Text(
-                    text = item.ponto.dataFormatada,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium
-                )
-
-                // Horário (sem tipo - pois é determinado pelo índice na lista)
-                Text(
-                    text = item.ponto.horaFormatada,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                // Emprego
-                Text(
-                    text = item.nomeEmprego,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // Dias restantes
-                DiasRestantesIndicator(
-                    diasRestantes = item.diasRestantes,
-                    expirandoEmBreve = item.expirandoEmBreve
-                )
-            }
-
-            // Ações (apenas se não estiver em modo seleção)
-            if (!modoSelecao) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    // Restaurar
-                    IconButton(
-                        onClick = onRestaurar,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = IconesApp.Restaurar,
-                            contentDescription = "Restaurar",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    // Excluir permanentemente
-                    IconButton(
-                        onClick = onExcluir,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Icon(
-                            imageVector = IconesApp.Lixeira,
-                            contentDescription = "Excluir permanentemente",
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DiasRestantesIndicator(
-    diasRestantes: Int,
-    expirandoEmBreve: Boolean
-) {
-    val progress = diasRestantes / 30f
-    val progressAnimated by animateFloatAsState(
-        targetValue = progress,
-        label = "progress"
-    )
-
-    val color = when {
-        diasRestantes <= 3 -> MaterialTheme.colorScheme.error
-        diasRestantes <= 7 -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.primary
-    }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Icon(
-            imageVector = IconesApp.Ponto,
-            contentDescription = null,
-            modifier = Modifier.size(14.dp),
-            tint = color
-        )
-
-        Spacer(modifier = Modifier.width(4.dp))
-
-        Text(
-            text = when {
-                diasRestantes <= 0 -> "Expira hoje"
-                diasRestantes == 1 -> "Expira amanhã"
-                else -> "Expira em $diasRestantes dias"
-            },
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            fontWeight = if (expirandoEmBreve) FontWeight.Bold else FontWeight.Normal
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        LinearProgressIndicator(
-            progress = { progressAnimated },
-            modifier = Modifier
-                .weight(1f)
-                .height(4.dp),
-            color = color,
-            trackColor = color.copy(alpha = 0.2f),
-            strokeCap = StrokeCap.Round
-        )
-    }
-}
-
-// =============================================================================
-// ESTADOS
-// =============================================================================
-
-@Composable
-private fun LoadingState() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            LinearProgressIndicator()
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Carregando lixeira...",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun EmptyState() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(32.dp)
-        ) {
-            Icon(
-                imageVector = IconesApp.LimparTudo,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(80.dp)
-                    .alpha(0.5f),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Lixeira vazia",
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Pontos excluídos aparecerão aqui e serão\nremovidos permanentemente após 30 dias",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-// =============================================================================
-// CARDS INFORMATIVOS
-// =============================================================================
-
-@Composable
-private fun AvisoExpiracaoCard(quantidade: Int) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = IconesApp.Alerta,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Atenção",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onErrorContainer
-                )
-                Text(
-                    text = if (quantidade == 1) "1 item expira em até 7 dias" else "$quantidade itens expiram em até 7 dias",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer
+        Box(modifier = Modifier.weight(1f)) {
+            when {
+                uiState.isLoading -> LoadingState()
+                uiState.isEmpty -> EmptyState()
+                else -> LixeiraList(
+                    itens = uiState.pontosFiltrados,
+                    pontosSelecionados = uiState.pontosSelecionados,
+                    modoSelecao = uiState.modoSelecao,
+                    quantidadeExpirandoEmBreve = uiState.quantidadeExpirandoEmBreve,
+                    onItemClick = { item ->
+                        if (uiState.modoSelecao) {
+                            onAction(LixeiraAction.ToggleSelecao(item.id))
+                        }
+                    },
+                    onItemLongClick = { item ->
+                        if (!uiState.modoSelecao) {
+                            onAction(LixeiraAction.AtivarModoSelecao)
+                        }
+                        onAction(LixeiraAction.ToggleSelecao(item.id))
+                    },
+                    onRestaurar = { item -> onAction(LixeiraAction.SolicitarRestaurar(item.ponto)) },
+                    onExcluir = { item -> onAction(LixeiraAction.SolicitarExcluir(item.ponto)) }
                 )
             }
         }
     }
-}
-
-@Composable
-private fun InfoRetencaoCard() {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = IconesApp.Ponto,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Text(
-                text = "Itens na lixeira são excluídos permanentemente após 30 dias",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun ErrorBanner(
-    mensagem: String,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(
-        visible = true,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(),
-        modifier = modifier
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = MaterialTheme.colorScheme.errorContainer
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = IconesApp.Alerta,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.error
-                )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Text(
-                    text = mensagem,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.weight(1f)
-                )
-
-                IconButton(onClick = onDismiss) {
-                    Icon(
-                        imageVector = IconesApp.Fechar,
-                        contentDescription = "Fechar",
-                        tint = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                }
-            }
-        }
-    }
-}
-
-// =============================================================================
-// DIÁLOGOS
-// =============================================================================
-
-@Composable
-private fun ConfirmacaoRestaurarDialog(
-    dataFormatada: String,
-    onConfirmar: () -> Unit,
-    onCancelar: () -> Unit
-) {
-    ThemedAlertDialog(
-        onDismissRequest = onCancelar,
-        icon = {
-            Icon(
-                imageVector = IconesApp.Restaurar,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        },
-        title = { Text("Restaurar ponto?") },
-        text = {
-            Text("O ponto de $dataFormatada será restaurado para a lista principal.")
-        },
-        confirmButton = {
-            FilledTonalButton(onClick = onConfirmar) {
-                Text("Restaurar")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancelar) {
-                Text("Cancelar")
-            }
-        }
-    )
-}
-
-@Composable
-private fun ConfirmacaoExcluirDialog(
-    dataFormatada: String,
-    onConfirmar: () -> Unit,
-    onCancelar: () -> Unit
-) {
-    ThemedAlertDialog(
-        onDismissRequest = onCancelar,
-        icon = {
-            Icon(
-                imageVector = IconesApp.Lixeira,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        },
-        title = { Text("Excluir permanentemente?") },
-        text = {
-            Column {
-                Text("O ponto de $dataFormatada será excluído permanentemente.")
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Esta ação não pode ser desfeita.",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        },
-        confirmButton = {
-            FilledTonalButton(
-                onClick = onConfirmar,
-                colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
-            ) {
-                Text("Excluir")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancelar) {
-                Text("Cancelar")
-            }
-        }
-    )
-}
-
-@Composable
-private fun ConfirmacaoEsvaziarDialog(
-    quantidade: Int,
-    onConfirmar: () -> Unit,
-    onCancelar: () -> Unit
-) {
-    ThemedAlertDialog(
-        onDismissRequest = onCancelar,
-        icon = {
-            Icon(
-                imageVector = IconesApp.LimparTudo,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        },
-        title = { Text("Esvaziar lixeira?") },
-        text = {
-            Column {
-                Text(if (quantidade == 1) "O item será excluído permanentemente." else "Todos os $quantidade itens serão excluídos permanentemente.")
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Esta ação não pode ser desfeita!",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
-        },
-        confirmButton = {
-            FilledTonalButton(
-                onClick = onConfirmar,
-                colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
-            ) {
-                Text("Esvaziar")
-            }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onCancelar) {
-                Text("Cancelar")
-            }
-        }
-    )
 }

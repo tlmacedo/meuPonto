@@ -45,7 +45,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Início (HOME) | `HomeScreen` | Concluída | Redesenho da Home, PRs 1–7 (2026-12-15) |
 | Configurações (SETTINGS) | `SettingsMainScreen` | Concluída | #199 (2026-12-19) |
 | Histórico (HISTORY) | `HistoryScreen` | Concluída | 2026-12-20: cartões neutros e etiquetas de aviso na lista, calendário sem contornos do ciclo, resumo com setas de período, detalhe do dia no padrão; testado no aparelho |
-| Busca de Configurações | `SettingsSearchUi` | Pendente | ainda com os ícones antigos (`SettingsSearchIndex*`): trocar pelo `IconesApp` nesta vez |
+| Busca de Configurações | `SettingsSearchUi` | Concluída | PR 7a (2026-12-24): cartões neutros por grupo, campo no padrão, ícones conferidos; falta ver no aparelho |
 | Chamados: lista | `ChamadoListScreen` | Pendente | |
 | Chamados: detalhe | `ChamadoDetailScreen` | Pendente | |
 | Chamados: novo | `ChamadoCreateScreen` | Pendente | |
@@ -80,8 +80,8 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Configuração de jornada | `JornadaScreen` | Concluída | PR 6a (2026-12-24): CampoDuracao no lugar dos sliders; falta ver no aparelho |
 | Backup e dados | `BackupScreen` | Pendente | arquivo de ~3.250 linhas |
 | Importar Ponto Fácil | `ImportarPontoFacilScreen` | Pendente | |
-| Lixeira | `LixeiraScreen` | Pendente | |
-| Auditoria | `AuditoriaScreen` | Pendente | |
+| Lixeira | `LixeiraScreen` | Concluída | PR 7a (2026-12-24): dividida em 4 arquivos, cartão neutro; falta ver no aparelho |
+| Auditoria | `AuditoriaScreen` | Concluída | PR 7a (2026-12-24): dividida em 5 arquivos, sem cor por tipo; falta ver no aparelho |
 | Painel de Pendências | `PendenciasScreen` | Concluída | 2026-12-20: um cartão com seções recolhíveis, saúde e mês no padrão; testado no aparelho |
 | Espelho de Ponto (relatórios) | `RelatoriosScreen` | Pendente | |
 | Gráficos do Ponto | (rota GRAFICOS) | Pendente | |
