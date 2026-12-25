@@ -78,7 +78,7 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Notificações do dia | `NotificacoesDiaScreen` | Concluída | PR 6a (2026-12-24): cartão neutro, status só por ícone; falta ver no aparelho |
 | Privacidade | `PrivacidadeScreen` | Concluída | PR 6a (2026-12-24): 3 seções recolhíveis, LinhaSwitch, CampoTexto no diálogo; falta ver no aparelho |
 | Configuração de jornada | `JornadaScreen` | Concluída | PR 6a (2026-12-24): CampoDuracao no lugar dos sliders; falta ver no aparelho |
-| Backup e dados | `BackupScreen` | Concluída | PR a abrir (2026-12-25): cartão do último backup, 6 seções recolhíveis, seletor neutro e menu ⋮; falta ver no aparelho |
+| Backup e dados | `BackupScreen` | Concluída | #251 (2026-12-25): cartão do último backup, 6 seções recolhíveis, seletor neutro e menu ⋮; falta ver no aparelho |
 | Importar Ponto Fácil | `ImportarPontoFacilScreen` | Concluída | PR 7c (2026-12-24); falta ver no aparelho com arquivo .xlsx real (backup antes, restaurar depois) |
 | Lixeira | `LixeiraScreen` | Concluída | PR 7a (2026-12-24): dividida em 4 arquivos, cartão neutro; falta ver no aparelho |
 | Auditoria | `AuditoriaScreen` | Concluída | PR 7a (2026-12-24): dividida em 5 arquivos, sem cor por tipo; falta ver no aparelho |
