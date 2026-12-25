@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,25 +23,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.tlmacedo.meuponto.presentation.components.CleanOutlinedTextField
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
+import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
-import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 private val BRL = NumberFormat.getCurrencyInstance(Locale("pt", "BR"))
+
+/** Sinal de menos tipográfico, para o banco negativo não depender só da cor. */
+private const val MENOS = "\u2212"
 
 @Composable
 fun CalculadoraSalarioScreen(
@@ -50,6 +62,7 @@ fun CalculadoraSalarioScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Erro de validação continua em Snackbar, como antes.
     LaunchedEffect(uiState.erro) {
         uiState.erro?.let {
             snackbarHostState.showSnackbar(it)
@@ -57,10 +70,32 @@ fun CalculadoraSalarioScreen(
         }
     }
 
+    CalculadoraSalarioContent(
+        uiState = uiState,
+        snackbarHostState = snackbarHostState,
+        logo = rememberEmpregoAtivoBarra().logo,
+        onNavigateBack = onNavigateBack,
+        onSalarioChange = viewModel::onSalarioChange,
+        onHorasContratadasChange = viewModel::onHorasContratadasChange,
+        onCalcular = viewModel::calcular
+    )
+}
+
+/** Conteúdo sem ViewModel/Hilt: o que as capturas e a [CalculadoraSalarioScreen] desenham. */
+@Composable
+internal fun CalculadoraSalarioContent(
+    uiState: CalculadoraSalarioUiState,
+    snackbarHostState: SnackbarHostState,
+    logo: String?,
+    onNavigateBack: () -> Unit,
+    onSalarioChange: (String) -> Unit,
+    onHorasContratadasChange: (String) -> Unit,
+    onCalcular: () -> Unit
+) {
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                logo = rememberEmpregoAtivoBarra().logo,
+                logo = logo,
                 title = "Calculadora de Salário",
                 subtitle = uiState.nomeEmprego.takeIf { it.isNotBlank() },
                 showBackButton = true,
@@ -82,69 +117,93 @@ fun CalculadoraSalarioScreen(
                 BancoHorasInfoCard(minutos = uiState.bancoDeSaldoMinutos)
             }
 
-            // Entradas do usuário
-            CleanOutlinedTextField(
-                value = uiState.salarioBrutoTexto,
-                onValueChange = viewModel::onSalarioChange,
-                label = "Salário bruto mensal (R$)",
-                placeholder = "Ex: 3000,00",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
+            // O ViewModel guarda o salário como texto ("3000,50"); o campo de moeda trabalha em centavos.
+            CampoMoeda(
+                centavos = textoParaCentavos(uiState.salarioBrutoTexto),
+                onCentavosChange = { onSalarioChange(centavosParaTexto(it)) },
+                rotulo = "Salário bruto mensal (R$)",
+                imeAction = ImeAction.Next,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            CleanOutlinedTextField(
-                value = uiState.horasContratadasTexto,
-                onValueChange = viewModel::onHorasContratadasChange,
-                label = "Carga horária mensal contratada (h)",
-                placeholder = "220",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                supportingText = { Text("CLT padrão: 220h/mês (8h/dia × 5 dias × 5,5 semanas)") }
+            // Desvio deliberado da decisão 6: CampoNumero só aceita dígitos e perderia jornadas decimais
+            // (ex.: 187,5) que o ViewModel aceita. Usa o CampoTexto da família com teclado decimal.
+            CampoTexto(
+                valor = uiState.horasContratadasTexto,
+                onValorChange = onHorasContratadasChange,
+                rotulo = "Carga horária mensal contratada (h)",
+                dica = "220",
+                ajuda = "CLT padrão: 220h/mês (8h/dia × 5 dias × 5,5 semanas)",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth()
             )
 
-            Button(
-                onClick = viewModel::calcular,
+            // Único botão principal (verde) da tela.
+            BotaoPrincipal(
+                texto = "Calcular",
+                onClick = onCalcular,
+                icone = IconesApp.Calculadora,
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(IconesApp.Calculadora, null)
-                Text("  Calcular", style = MaterialTheme.typography.labelLarge)
-            }
+            )
 
-            uiState.resultado?.let { resultado ->
-                ResultadoCard(resultado = resultado)
-            }
+            uiState.resultado?.let { resultado -> ResultadoCard(resultado = resultado) }
 
-            Spacer(Modifier.height(80.dp))
+            Spacer(Modifier.height(64.dp))
         }
     }
 }
 
+/** "3000,50" -> 300050 centavos; vazio ou inválido -> nulo (campo vazio). */
+private fun textoParaCentavos(texto: String): Long? =
+    texto.replace(",", ".").toDoubleOrNull()?.let { (it * 100).roundToLong() }
+
+private fun centavosParaTexto(centavos: Long?): String =
+    centavos?.let { "${it / 100},${(it % 100).toString().padStart(2, '0')}" }.orEmpty()
+
 @Composable
 private fun BancoHorasInfoCard(minutos: Int) {
-    val positivo = minutos >= 0
-    val cor = saldoColor(minutos)
+    val cor = when {
+        minutos > 0 -> MaterialTheme.appColors.positive
+        minutos < 0 -> MaterialTheme.appColors.negative
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
     val h = abs(minutos) / 60
     val m = abs(minutos) % 60
-    val sinal = if (positivo) "+" else "-"
+    val sinal = if (minutos < 0) MENOS else "+"
+    val valor = "$sinal${h}h ${m.toString().padStart(2, '0')}min"
+    val fonteGrande = LocalDensity.current.fontScale > 1.3f
 
-    ThemedSectionSurface(
-        modifier = Modifier.fillMaxWidth(),
-        selected = true,
-        accentColor = cor
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    CartaoNeutro {
+        Icon(
+            IconesApp.Calculadora, null,
+            tint = acentoSecundario(),
+            modifier = Modifier.padding(start = 16.dp).size(20.dp)
+        )
+        if (fonteGrande) {
+            // Com fonte 2.0× rótulo e valor empilham.
+            Column(modifier = Modifier.weight(1f).padding(12.dp)) {
+                Text(
+                    "Seu banco de horas atual",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = cor)
+            }
+        } else {
             Text(
-                text = "Seu banco de horas atual",
+                "Seu banco de horas atual",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f).padding(12.dp)
             )
             Text(
-                text = "$sinal${h}h ${m.toString().padStart(2, '0')}min",
-                style = MaterialTheme.typography.titleLarge,
+                valor,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = cor
+                color = cor,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.padding(end = 16.dp)
             )
         }
     }
@@ -152,11 +211,8 @@ private fun BancoHorasInfoCard(minutos: Int) {
 
 @Composable
 private fun ResultadoCard(resultado: ResultadoCalculo) {
-    ThemedSectionSurface(
-        modifier = Modifier.fillMaxWidth(),
-        accentColor = MaterialTheme.colorScheme.primary
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+    CartaoNeutro {
+        Column(modifier = Modifier.weight(1f).padding(16.dp)) {
             Text(
                 text = "Resultado do cálculo",
                 style = MaterialTheme.typography.titleMedium,
@@ -164,26 +220,19 @@ private fun ResultadoCard(resultado: ResultadoCalculo) {
             )
             Spacer(Modifier.height(12.dp))
 
-            LinhaResultado(
-                label = "Valor da hora normal",
-                valor = BRL.format(resultado.valorHoraNormal)
+            LinhaResultado("Valor da hora normal", BRL.format(resultado.valorHoraNormal))
+            LinhaResultado("Valor da hora extra (50%)", BRL.format(resultado.valorHorasExtrasReais))
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
             )
-            LinhaResultado(
-                label = "Valor da hora extra (50%)",
-                valor = BRL.format(resultado.valorHorasExtrasReais)
-            )
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             LinhaResultado(
                 label = "Banco de horas em R$",
-                valor = (if (resultado.valorBancoReais >= 0) "+" else "") +
-                        BRL.format(resultado.valorBancoReais),
-                corValor = saldoColor(if (resultado.bancoPosivito) 1 else -1)
+                valor = (if (resultado.valorBancoReais >= 0) "+" else "") + BRL.format(resultado.valorBancoReais),
+                corValor = if (resultado.bancoPosivito) MaterialTheme.appColors.positive
+                else MaterialTheme.appColors.negative
             )
-            LinhaResultado(
-                label = "Projeção do mês atual",
-                valor = BRL.format(resultado.projecaoMesReais),
-                destaque = true
-            )
+            LinhaResultado("Projeção do mês atual", BRL.format(resultado.projecaoMesReais), destaque = true)
         }
     }
 }
@@ -195,24 +244,32 @@ private fun LinhaResultado(
     corValor: Color = MaterialTheme.colorScheme.onSurface,
     destaque: Boolean = false
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = if (destaque) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-            fontWeight = if (destaque) FontWeight.SemiBold else FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = valor,
-            style = if (destaque) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
-            fontWeight = if (destaque) FontWeight.Bold else FontWeight.Normal,
-            color = if (destaque) MaterialTheme.colorScheme.primary else corValor
-        )
+    val estilo = if (destaque) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall
+    val corRotulo = if (destaque) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    val pesoValor = if (destaque) FontWeight.Bold else FontWeight.Normal
+    val fonteGrande = LocalDensity.current.fontScale > 1.3f
+
+    if (fonteGrande) {
+        // Rótulo e valor em coluna para o valor nunca quebrar letra a letra.
+        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Text(label, style = estilo, color = corRotulo,
+                fontWeight = if (destaque) FontWeight.SemiBold else FontWeight.Normal)
+            Text(valor, style = estilo, fontWeight = pesoValor, color = corValor)
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = label, style = estilo, color = corRotulo,
+                fontWeight = if (destaque) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(valor, style = estilo, fontWeight = pesoValor, color = corValor,
+                maxLines = 1, softWrap = false, textAlign = TextAlign.End)
+        }
     }
 }

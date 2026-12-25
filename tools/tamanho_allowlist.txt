@@ -8,7 +8,6 @@ navigation/MeuPontoNavHost.kt:1018
 screen/ausencias/form/AusenciaFormViewModel.kt:847
 screen/camera/CameraCaptureScreen.kt:588
 screen/chamado/detail/ChamadoDetailViewModel.kt:589
-screen/graficos/GraficosComponents.kt:983
 screen/graficos/GraficosViewModel.kt:595
 screen/home/HomeAvisos.kt:545
 screen/home/HomeScreen.kt:831

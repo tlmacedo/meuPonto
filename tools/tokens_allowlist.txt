@@ -32,7 +32,8 @@ screen/chamado/list/ChamadoListBusca.kt:2
 screen/chamado/list/ChamadoListEstados.kt:4
 screen/chamado/list/ChamadoListFiltroSheet.kt:1
 screen/chamado/list/ChamadoListItem.kt:5
-screen/graficos/GraficosComponents.kt:6
+screen/graficos/GraficosCartao.kt:4
+screen/graficos/GraficosControles.kt:2
 screen/history/HistoryDiaSecoes.kt:2
 screen/history/HistoryDialogs.kt:2
 screen/history/HistoryProgressoMeta.kt:4
@@ -41,7 +42,6 @@ screen/history/HistoryResumoItens.kt:6
 screen/onboarding/OnboardingScreen.kt:19
 screen/settings/backup/BackupScreen.kt:23
 screen/settings/search/SettingsSearchHighlight.kt:1
-screen/settings/update/AtualizacaoSoftwareScreen.kt:3
 widget/MeuPontoWidget.kt:3
 widget/WidgetConfigActivity.kt:3
 widget/WidgetThemePalettes.kt:12

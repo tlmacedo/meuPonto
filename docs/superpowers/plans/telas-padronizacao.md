@@ -83,12 +83,12 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Lixeira | `LixeiraScreen` | Concluída | PR 7a (2026-12-24): dividida em 4 arquivos, cartão neutro; falta ver no aparelho |
 | Auditoria | `AuditoriaScreen` | Concluída | PR 7a (2026-12-24): dividida em 5 arquivos, sem cor por tipo; falta ver no aparelho |
 | Painel de Pendências | `PendenciasScreen` | Concluída | 2026-12-20: um cartão com seções recolhíveis, saúde e mês no padrão; testado no aparelho |
-| Espelho de Ponto (relatórios) | `RelatoriosScreen` | Pendente | |
+| Espelho de Ponto (relatórios) | `RelatoriosScreen` | Concluída | PR G4a (2026-12-24); falta ver no aparelho |
 | Gráficos do Ponto | (rota GRAFICOS) | Pendente | |
 | Horas Extras | `HorasExtrasScreen` | Concluída | 2026-12-20: seletor e cartão de resumo do Histórico, dia em cartão neutro; falta ver no aparelho |
-| Como o saldo foi calculado | `ExplicacaoSaldoScreen` | Pendente | |
+| Como o saldo foi calculado | `ExplicacaoSaldoScreen` | Concluída | PR G4a (2026-12-24); falta ver no aparelho |
 | Conciliação | `ConciliacaoScreen` | Concluída | 2026-12-20: lista com mês no padrão, dia em cartão neutro, detalhe em um cartão com seções, campos padrão (moeda, data, texto); só visual; falta ver no aparelho |
-| Calculadora de Salário | `CalculadoraSalarioScreen` | Pendente | |
+| Calculadora de Salário | `CalculadoraSalarioScreen` | Concluída | PR G4a (2026-12-24); falta ver no aparelho |
 | Atualização de software | `AtualizacaoSoftwareScreen` | Concluída | PR G2-visual1 (2026-12-24); falta ver no aparelho |
 | Informações do App | `SobreScreen` | Pendente | |
 | Ajuda | `AjudaScreen` | Pendente | |
