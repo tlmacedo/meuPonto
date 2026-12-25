@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -65,20 +66,22 @@ internal fun BackupsLocaisModal(
                     ) {
                         items(backups.size) { index ->
                             val backup = backups[index]
-
-                            BackupLocalModalRow(
-                                backup = backup,
-                                onInfo = onInfo,
-                                onRestaurar = onRestaurar,
-                                onExcluir = onExcluir
-                            )
-
-                            if (index < backups.lastIndex) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    thickness = 0.8.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+                            // A chave prende o menu ⋮ ao arquivo: se a lista atualizar, ele não passa a agir sobre outro.
+                            key(backup) {
+                                BackupLocalModalRow(
+                                    backup = backup,
+                                    onInfo = onInfo,
+                                    onRestaurar = onRestaurar,
+                                    onExcluir = onExcluir
                                 )
+
+                                if (index < backups.lastIndex) {
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        thickness = 0.8.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f)
+                                    )
+                                }
                             }
                         }
                     }

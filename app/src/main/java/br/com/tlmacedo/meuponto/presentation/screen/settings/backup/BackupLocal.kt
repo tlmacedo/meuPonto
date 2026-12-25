@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.ButtonDefaults
@@ -34,21 +35,24 @@ internal fun BackupsLocaisConteudo(
     }
     Column {
         backups.take(BACKUPS_LOCAIS_VISIVEIS).forEachIndexed { indice, backup ->
-            if (indice > 0) DivisorBackup()
-            val data = formatarInstanteBackup(backup.dataCriacao)
-            val tamanho = backup.tamanho.formatarTamanho()
-            LinhaBackupComMenu(
-                titulo = data,
-                detalhes = listOf(if (indice == 0) "$tamanho · mais recente" else tamanho),
-                nomeDoMenu = "backup de $data",
-            ) { fechar ->
-                ItensMenuBackupLocal(
-                    backup = backup,
-                    fechar = fechar,
-                    onVerificar = { dialogos.backupLocalParaDetalhes = it },
-                    onRestaurar = { dialogos.backupLocalParaRestaurar = it },
-                    onExcluir = { dialogos.backupLocalParaExcluir = it },
-                )
+            // A chave prende o menu ⋮ ao arquivo: se a lista atualizar, ele não passa a agir sobre outro.
+            key(backup) {
+                if (indice > 0) DivisorBackup()
+                val data = formatarInstanteBackup(backup.dataCriacao)
+                val tamanho = backup.tamanho.formatarTamanho()
+                LinhaBackupComMenu(
+                    titulo = data,
+                    detalhes = listOf(if (indice == 0) "$tamanho · mais recente" else tamanho),
+                    nomeDoMenu = "backup de $data",
+                ) { fechar ->
+                    ItensMenuBackupLocal(
+                        backup = backup,
+                        fechar = fechar,
+                        onVerificar = { dialogos.backupLocalParaDetalhes = it },
+                        onRestaurar = { dialogos.backupLocalParaRestaurar = it },
+                        onExcluir = { dialogos.backupLocalParaExcluir = it },
+                    )
+                }
             }
         }
         DivisorBackup()

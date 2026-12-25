@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -167,15 +168,18 @@ private fun ArquivosNaNuvem(
         BotaoPerigo(texto = "Limpar todos", onClick = onLimparTodos)
     }
     arquivos.take(ARQUIVOS_VISIVEIS).forEachIndexed { indice, arquivo ->
-        if (indice > 0) DivisorBackup()
-        val data = formatarInstanteBackup(arquivo.modifiedTime)
-        LinhaBackupComMenu(
-            titulo = data,
-            detalhes = listOf(arquivo.size.formatarTamanho()),
-            nomeDoMenu = "backup de $data",
-        ) { fechar ->
-            ItemMenuAcao("Restaurar", IconesApp.Restaurar) { fechar(); onRestaurar(arquivo) }
-            ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { fechar(); onExcluir(arquivo) }
+        // A chave prende o menu ⋮ ao arquivo: se a lista atualizar, ele não passa a agir sobre outro.
+        key(arquivo) {
+            if (indice > 0) DivisorBackup()
+            val data = formatarInstanteBackup(arquivo.modifiedTime)
+            LinhaBackupComMenu(
+                titulo = data,
+                detalhes = listOf(arquivo.size.formatarTamanho()),
+                nomeDoMenu = "backup de $data",
+            ) { fechar ->
+                ItemMenuAcao("Restaurar", IconesApp.Restaurar) { fechar(); onRestaurar(arquivo) }
+                ItemMenuAcao("Excluir", IconesApp.Lixeira, erro = true) { fechar(); onExcluir(arquivo) }
+            }
         }
     }
 }

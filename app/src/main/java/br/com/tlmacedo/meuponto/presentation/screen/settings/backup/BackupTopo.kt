@@ -25,24 +25,28 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import java.time.format.DateTimeFormatter
 
-/** Backup mais recente mostrado no topo; [tamanho] é nulo quando não há o arquivo correspondente na lista. */
+/** Backup mais recente mostrado no topo; [tamanho] é nulo quando só há o registro salvo, sem arquivo listado. */
 internal data class UltimoBackup(val quando: Long, val origem: String, val tamanho: Long?)
 
 /**
- * O mais recente entre as três nuvens e o local. O tamanho só entra quando a lista daquela origem tem um
- * arquivo com o mesmo instante (nunca se presume que o arquivo mais novo é o do registro).
+ * O mais recente entre as três nuvens e o local. Quando a origem tem arquivos listados, data e tamanho vêm da
+ * própria lista (um arquivo já excluído não pode continuar aparecendo); o registro salvo só vale enquanto a
+ * lista está vazia ou ainda não carregou.
  */
 internal fun ultimoBackupMaisRecente(uiState: BackupUiState): UltimoBackup? {
-    fun naNuvem(quando: Long?, origem: String, arquivos: List<CloudFile>) =
-        quando?.let { q -> UltimoBackup(q, origem, arquivos.firstOrNull { it.modifiedTime == q }?.size) }
+    fun naNuvem(registro: Long?, origem: String, arquivos: List<CloudFile>) =
+        arquivos.maxByOrNull { it.modifiedTime }?.let { UltimoBackup(it.modifiedTime, origem, it.size) }
+            ?: registro?.let { UltimoBackup(it, origem, null) }
+
+    val local = uiState.backupsLocais.maxByOrNull { it.dataCriacao }
+        ?.let { UltimoBackup(it.dataCriacao, "Neste aparelho", it.tamanho) }
+        ?: uiState.ultimoBackupLocal?.let { UltimoBackup(it, "Neste aparelho", null) }
 
     return listOfNotNull(
         naNuvem(uiState.ultimoBackupNuvem, "Google Drive", uiState.backupsNuvem),
         naNuvem(uiState.ultimoBackupDropbox, "Dropbox", uiState.backupsDropbox),
         naNuvem(uiState.ultimoBackupOneDrive, "OneDrive", uiState.backupsOneDrive),
-        uiState.ultimoBackupLocal?.let { q ->
-            UltimoBackup(q, "Neste aparelho", uiState.backupsLocais.firstOrNull { it.dataCriacao == q }?.tamanho)
-        },
+        local,
     ).maxByOrNull { it.quando }
 }
 
@@ -62,13 +66,13 @@ internal fun CartaoUltimoBackup(
         Column(modifier = Modifier.padding(16.dp)) {
             if (ultimo == null) {
                 Text(
-                    text = "Nenhum backup ainda",
+                    text = "Nenhum backup automático ou na nuvem",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
             } else {
                 Text(
-                    text = "Último backup",
+                    text = "Último backup automático ou na nuvem",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

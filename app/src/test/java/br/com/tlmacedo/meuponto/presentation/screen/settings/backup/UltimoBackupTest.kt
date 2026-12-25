@@ -39,9 +39,23 @@ class UltimoBackupTest {
     }
 
     @Test
-    fun `omite o tamanho quando a lista nao tem o arquivo daquele instante`() {
-        val estado = BackupUiState(ultimoBackupOneDrive = 5_000L, backupsOneDrive = listOf(nuvem(4_999L)))
+    fun `sem arquivos listados vale o registro salvo, sem tamanho`() {
+        val estado = BackupUiState(ultimoBackupOneDrive = 5_000L)
 
         assertEquals(UltimoBackup(5_000L, "OneDrive", null), ultimoBackupMaisRecente(estado))
+    }
+
+    @Test
+    fun `arquivo excluido nao continua aparecendo, vale o mais novo da lista`() {
+        val estado = BackupUiState(ultimoBackupOneDrive = 5_000L, backupsOneDrive = listOf(nuvem(4_000L)))
+
+        assertEquals(UltimoBackup(4_000L, "OneDrive", 500L), ultimoBackupMaisRecente(estado))
+    }
+
+    @Test
+    fun `lista com arquivos e sem registro salvo aparece no topo`() {
+        val estado = BackupUiState(backupsDropbox = listOf(nuvem(1_000L), nuvem(2_000L)))
+
+        assertEquals(UltimoBackup(2_000L, "Dropbox", 500L), ultimoBackupMaisRecente(estado))
     }
 }
