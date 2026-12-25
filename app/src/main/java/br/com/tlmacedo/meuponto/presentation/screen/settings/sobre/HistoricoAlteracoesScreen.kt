@@ -1,33 +1,38 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.sobre
 
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Tela "Histórico de alterações": lista as novidades e correções de cada versão publicada.
@@ -59,71 +64,117 @@ fun HistoricoAlteracoesScreen(
         },
         modifier = modifier
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 16.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+        HistoricoAlteracoesConteudo(
+            versoes = HistoricoAlteracoesData.versoes,
+            onNavigateToGuiaRecurso = onNavigateToGuiaRecurso,
+            modifier = Modifier.padding(padding)
+        )
+    }
+}
+
+/**
+ * Lista de versões em seções recolhíveis dentro de um só cartão (sem Hilt, reaproveitada pelas capturas).
+ *
+ * A versão mais recente começa aberta; várias podem ficar abertas ao mesmo tempo (decisão 8 do G4).
+ * [versoesAbertasIniciais] só existe para o teste escolher o estado inicial.
+ */
+@Composable
+internal fun HistoricoAlteracoesConteudo(
+    versoes: List<VersaoHistorico>,
+    onNavigateToGuiaRecurso: (recursoId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    versoesAbertasIniciais: Set<String> = versoes.take(1).map { it.versionName }.toSet()
+) {
+    // Conjunto de versões abertas; sobrevive à rotação (LinkedHashSet é Serializable).
+    var abertas by rememberSaveable { mutableStateOf(versoesAbertasIniciais) }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 16.dp)
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            items(HistoricoAlteracoesData.versoes) { versao ->
-                VersaoHistoricoCard(
-                    versao = versao,
-                    onNavigateToGuiaRecurso = onNavigateToGuiaRecurso
-                )
+            Column {
+                versoes.forEachIndexed { indice, versao ->
+                    if (indice > 0) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
+                    val aberta = versao.versionName in abertas
+                    SecaoVersao(
+                        versao = versao,
+                        aberta = aberta,
+                        onAlternar = {
+                            abertas = if (aberta) abertas - versao.versionName else abertas + versao.versionName
+                        },
+                        onNavigateToGuiaRecurso = onNavigateToGuiaRecurso
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-private fun VersaoHistoricoCard(
+private fun SecaoVersao(
     versao: VersaoHistorico,
-    onNavigateToGuiaRecurso: (recursoId: String) -> Unit,
-    modifier: Modifier = Modifier
+    aberta: Boolean,
+    onAlternar: () -> Unit,
+    onNavigateToGuiaRecurso: (recursoId: String) -> Unit
 ) {
-    OutlinedCard(
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(
+    val total = versao.notas.size
+    val resumo = "${versao.data} · $total ${if (total == 1) "nota" else "notas"}"
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onAlternar)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            Icon(
+                imageVector = IconesApp.Historico,
+                contentDescription = null,
+                tint = acentoSecundario(),
+                modifier = Modifier.size(20.dp)
+            )
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "Versão ${versao.versionName}",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = resumo,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(
-                text = versao.data,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Icon(
+                imageVector = if (aberta) IconesApp.Recolher else IconesApp.Expandir,
+                contentDescription = if (aberta) "Recolher" else "Expandir",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                ),
-                shape = MaterialTheme.shapes.large,
-                modifier = Modifier.fillMaxWidth()
+        }
+        if (aberta) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    versao.notas.forEach { nota ->
-                        NotaVersaoRow(
-                            nota = nota,
-                            onNavigateToGuiaRecurso = onNavigateToGuiaRecurso
-                        )
-                    }
+                versao.notas.forEach { nota ->
+                    NotaVersaoRow(nota = nota, onNavigateToGuiaRecurso = onNavigateToGuiaRecurso)
                 }
             }
         }
@@ -137,8 +188,9 @@ private fun NotaVersaoRow(
     modifier: Modifier = Modifier
 ) {
     val temGuia = nota.guiaRecursoId != null
+    // Nota com guia: texto principal em peso médio e seta de acento; as demais, texto secundário.
     val corTexto =
-        if (temGuia) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        if (temGuia) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
 
     Row(
         verticalAlignment = Alignment.Top,
@@ -155,7 +207,7 @@ private fun NotaVersaoRow(
         Text(
             text = "•  ",
             style = MaterialTheme.typography.bodyMedium,
-            color = corTexto
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = nota.texto,
@@ -168,7 +220,7 @@ private fun NotaVersaoRow(
             Icon(
                 imageVector = IconesApp.Seguir,
                 contentDescription = "Ver guia de recursos",
-                tint = MaterialTheme.colorScheme.primary,
+                tint = acentoSecundario(),
                 modifier = Modifier
                     .padding(start = 4.dp)
                     .size(16.dp)

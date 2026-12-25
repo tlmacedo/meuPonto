@@ -90,10 +90,10 @@ Esta tabela é o controle: ao terminar uma tela, marcar aqui no mesmo PR.
 | Conciliação | `ConciliacaoScreen` | Concluída | 2026-12-20: lista com mês no padrão, dia em cartão neutro, detalhe em um cartão com seções, campos padrão (moeda, data, texto); só visual; falta ver no aparelho |
 | Calculadora de Salário | `CalculadoraSalarioScreen` | Pendente | |
 | Atualização de software | `AtualizacaoSoftwareScreen` | Concluída | PR G2-visual1 (2026-12-24); falta ver no aparelho |
-| Informações do App | `SobreScreen` | Pendente | |
-| Ajuda | `AjudaScreen` | Pendente | |
-| Guia de recursos | `GuiaRecursosScreen` | Pendente | |
-| Histórico de alterações | `HistoricoAlteracoesScreen` | Pendente | |
+| Informações do App | `SobreScreen` | Concluída | PR G4b (2026-12-24); falta ver no aparelho |
+| Ajuda | `AjudaScreen` | Concluída | PR G4b (2026-12-24); falta ver no aparelho |
+| Guia de recursos | `GuiaRecursosScreen` | Concluída | PR G4b (2026-12-24); falta ver no aparelho |
+| Histórico de alterações | `HistoricoAlteracoesScreen` | Concluída | PR G4b (2026-12-24); falta ver no aparelho |
 | Boas-vindas (onboarding) | `OnboardingScreen` | Pendente | |
 | Placeholders (AJUSTES_BANCO_HORAS, HORARIOS_TRABALHO, MARCADORES) | `PlaceholderScreen` | Pendente | decidir: remover ou implementar |
 
