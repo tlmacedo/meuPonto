@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/components/EmpregoSelectorDialog.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
@@ -41,7 +43,7 @@ fun EmpregoSelectorDialog(
 ) {
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Selecionar Emprego") },
+        title = { Text(stringResource(R.string.config_selecionar_emprego_titulo)) },
         text = {
             if (empregos.isEmpty()) {
                 Column(
@@ -54,7 +56,7 @@ fun EmpregoSelectorDialog(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Nenhum emprego cadastrado",
+                        text = stringResource(R.string.config_nenhum_emprego_cadastrado),
                         textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -100,7 +102,7 @@ fun EmpregoSelectorDialog(
                             if (isSelected) {
                                 Icon(
                                     imageVector = IconesApp.UsarItem,
-                                    contentDescription = "Selecionado",
+                                    contentDescription = stringResource(R.string.config_selecionado),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -115,7 +117,7 @@ fun EmpregoSelectorDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Fechar")
+                Text(stringResource(R.string.config_fechar))
             }
         }
     )

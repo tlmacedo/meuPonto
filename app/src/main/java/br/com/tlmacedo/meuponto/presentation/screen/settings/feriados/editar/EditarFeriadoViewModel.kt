@@ -1,8 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
@@ -13,6 +15,7 @@ import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,6 +29,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class EditarFeriadoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val feriadoRepository: FeriadoRepository,
     private val empregoRepository: EmpregoRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
@@ -111,7 +115,7 @@ class EditarFeriadoViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = "Feriado não encontrado"
+                            errorMessage = context.getString(R.string.config_feriado_nao_encontrado)
                         )
                     }
                 }
@@ -119,7 +123,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Erro ao carregar feriado: ${e.message}"
+                        errorMessage = context.getString(R.string.config_erro_ao_carregar_feriado, e.message)
                     )
                 }
             }
@@ -130,7 +134,7 @@ class EditarFeriadoViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 nome = nome,
-                nomeError = if (nome.isBlank()) "Nome é obrigatório" else null
+                nomeError = if (nome.isBlank()) context.getString(R.string.config_nome_obrigatorio) else null
             )
         }
     }
@@ -209,7 +213,7 @@ class EditarFeriadoViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 municipio = municipio,
-                municipioError = if (municipio.isBlank()) "Município é obrigatório" else null
+                municipioError = if (municipio.isBlank()) context.getString(R.string.config_municipio_obrigatorio) else null
             )
         }
     }
@@ -274,13 +278,13 @@ class EditarFeriadoViewModel @Inject constructor(
 
         if (state.tipo == TipoFeriado.PONTE && state.recorrencia == RecorrenciaFeriado.ANUAL) {
             _uiState.update {
-                it.copy(errorMessage = "Dia ponte deve ser cadastrado como data única.")
+                it.copy(errorMessage = context.getString(R.string.config_dia_ponte_data_unica))
             }
             return
         }
 
         if (!state.isFormValid) {
-            _uiState.update { it.copy(errorMessage = "Preencha todos os campos obrigatórios") }
+            _uiState.update { it.copy(errorMessage = context.getString(R.string.config_preencha_campos_obrigatorios)) }
             return
         }
 
@@ -312,7 +316,9 @@ class EditarFeriadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        successMessage = if (state.isEditing) "Feriado atualizado" else "Feriado criado",
+                        successMessage = context.getString(
+                            if (state.isEditing) R.string.config_feriado_atualizado else R.string.config_feriado_criado
+                        ),
                         shouldNavigateBack = !state.isEditing || sair,
                         // Edição que fica na tela: o que acabou de ser gravado vira o "salvo".
                         salvo = if (state.isEditing) state.comoSalvo() else null
@@ -322,7 +328,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = "Erro ao salvar: ${e.message}"
+                        errorMessage = context.getString(R.string.config_erro_ao_salvar_feriado, e.message)
                     )
                 }
             }
@@ -338,7 +344,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isDeleting = false,
-                        successMessage = "Feriado excluído",
+                        successMessage = context.getString(R.string.config_feriado_excluido),
                         shouldNavigateBack = true
                     )
                 }
@@ -346,7 +352,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isDeleting = false,
-                        errorMessage = "Erro ao excluir: ${e.message}"
+                        errorMessage = context.getString(R.string.config_erro_ao_excluir_feriado, e.message)
                     )
                 }
             }

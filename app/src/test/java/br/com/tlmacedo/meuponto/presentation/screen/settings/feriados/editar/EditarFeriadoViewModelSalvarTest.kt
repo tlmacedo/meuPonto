@@ -22,11 +22,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.Month
 import java.time.MonthDay
 
 /** Padrão de salvar (C-92) em Editar evento do calendário: contagem, valor anterior, descartar e salvar. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "pt-rBR")
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditarFeriadoViewModelSalvarTest {
 
@@ -42,12 +48,16 @@ class EditarFeriadoViewModelSalvarTest {
         diaMes = MonthDay.of(Month.DECEMBER, 25), observacao = null,
     )
 
+    private val recursos get() = RuntimeEnvironment.getApplication().resources
+
     private fun viewModel(id: Long? = 4L): EditarFeriadoViewModel {
         every { empregoRepository.observarAtivos() } returns flowOf(emptyList())
         every { empregoAtivo.observar() } returns flowOf(null)
         coEvery { feriadoRepository.buscarPorId(4L) } returns natal
         val args = buildMap<String, Any> { id?.let { put(MeuPontoDestinations.ARG_FERIADO_ID, it) } }
-        return EditarFeriadoViewModel(feriadoRepository, empregoRepository, empregoAtivo, SavedStateHandle(args))
+        return EditarFeriadoViewModel(
+            RuntimeEnvironment.getApplication(), feriadoRepository, empregoRepository, empregoAtivo, SavedStateHandle(args)
+        )
     }
 
     @Test
@@ -56,7 +66,7 @@ class EditarFeriadoViewModelSalvarTest {
 
         assertFalse(s.isLoading)
         assertEquals(0, s.totalAlteracoes)
-        assertNull(s.valorAnterior(CampoFeriado.NOME))
+        assertNull(s.valorAnterior(recursos, CampoFeriado.NOME))
     }
 
     @Test
@@ -80,9 +90,9 @@ class EditarFeriadoViewModelSalvarTest {
 
         val s = vm.uiState.value
         assertEquals(3, s.totalAlteracoes)
-        assertEquals("Natal", s.valorAnterior(CampoFeriado.NOME))
-        assertEquals("25 de Dezembro", s.valorAnterior(CampoFeriado.DIA_MES))
-        assertEquals("ligado", s.valorAnterior(CampoFeriado.ATIVO))
+        assertEquals("Natal", s.valorAnterior(recursos, CampoFeriado.NOME))
+        assertEquals("25 de Dezembro", s.valorAnterior(recursos, CampoFeriado.DIA_MES))
+        assertEquals("ligado", s.valorAnterior(recursos, CampoFeriado.ATIVO))
 
         vm.onNomeChange("Natal")
         assertEquals(2, vm.uiState.value.totalAlteracoes)

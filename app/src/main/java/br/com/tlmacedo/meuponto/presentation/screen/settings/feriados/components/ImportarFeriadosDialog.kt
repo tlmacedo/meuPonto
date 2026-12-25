@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/feriados/components/ImportarFeriadosDialog.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.components
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +55,7 @@ fun ImportarFeriadosDialog(
         },
         title = {
             Text(
-                text = if (isLoading) "Importando..." else "Importar Feriados",
+                text = stringResource(if (isLoading) R.string.config_importando else R.string.config_importar_feriados),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -65,12 +67,12 @@ fun ImportarFeriadosDialog(
             ) {
                 if (isLoading) {
                     Text(
-                        text = "Buscando feriados nacionais...",
+                        text = stringResource(R.string.config_buscando_feriados),
                         textAlign = TextAlign.Center
                     )
                 } else {
                     Text(
-                        text = "Deseja importar os feriados nacionais da Brasil API?",
+                        text = stringResource(R.string.config_deseja_importar_feriados),
                         textAlign = TextAlign.Center
                     )
 
@@ -111,7 +113,7 @@ fun ImportarFeriadosDialog(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Serão importados os feriados de $anoAtual e ${anoAtual + 1}",
+                        text = stringResource(R.string.config_serao_importados, anoAtual, anoAtual + 1),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
@@ -122,14 +124,14 @@ fun ImportarFeriadosDialog(
         confirmButton = {
             if (!isLoading) {
                 TextButton(onClick = onConfirmar) {
-                    Text("Importar")
+                    Text(stringResource(R.string.config_importar))
                 }
             }
         },
         dismissButton = {
             if (!isLoading) {
                 TextButton(onClick = onDismiss) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.config_cancelar))
                 }
             }
         }

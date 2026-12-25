@@ -4,10 +4,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.material3.Text
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -42,10 +44,10 @@ fun AtualizacaoSoftwareScreen(
     manualUpdateCheck.noUpdateMessage?.let { mensagem ->
         ThemedAlertDialog(
             onDismissRequest = viewModel::limparResultadoBuscaManual,
-            title = { Text("Aplicativo atualizado") },
-            text = { Text("Você já está usando a versão mais recente.\n\n$mensagem") },
+            title = { Text(stringResource(R.string.config_aplicativo_atualizado)) },
+            text = { Text(stringResource(R.string.config_ja_esta_na_versao_recente, mensagem)) },
             confirmButton = {
-                BotaoPrincipal(texto = "Continuar", onClick = viewModel::limparResultadoBuscaManual)
+                BotaoPrincipal(texto = stringResource(R.string.config_continuar), onClick = viewModel::limparResultadoBuscaManual)
             }
         )
     }
@@ -53,21 +55,21 @@ fun AtualizacaoSoftwareScreen(
     manualUpdateCheck.errorMessage?.let { mensagem ->
         ThemedAlertDialog(
             onDismissRequest = viewModel::limparResultadoBuscaManual,
-            title = { Text("Não foi possível verificar agora") },
-            text = { Text("$mensagem\n\nVocê pode tentar novamente ou abrir a Play Store para conferir manualmente.") },
+            title = { Text(stringResource(R.string.config_nao_foi_possivel_verificar)) },
+            text = { Text(stringResource(R.string.config_tentar_novamente_ou_play_store, mensagem)) },
             confirmButton = {
                 if (manualUpdateCheck.canOpenPlayStore) {
-                    BotaoPrincipal(texto = "Abrir Play Store", onClick = {
+                    BotaoPrincipal(texto = stringResource(R.string.config_abrir_play_store), onClick = {
                         abrirPlayStore(context)
                         viewModel.limparResultadoBuscaManual()
                     })
                 } else {
-                    BotaoPrincipal(texto = "Tentar depois", onClick = viewModel::limparResultadoBuscaManual)
+                    BotaoPrincipal(texto = stringResource(R.string.config_tentar_depois), onClick = viewModel::limparResultadoBuscaManual)
                 }
             },
             dismissButton = {
                 if (manualUpdateCheck.canOpenPlayStore) {
-                    BotaoTexto(texto = "Fechar", onClick = viewModel::limparResultadoBuscaManual)
+                    BotaoTexto(texto = stringResource(R.string.config_fechar), onClick = viewModel::limparResultadoBuscaManual)
                 }
             }
         )
@@ -77,7 +79,7 @@ fun AtualizacaoSoftwareScreen(
         topBar = {
             MeuPontoTopBar(
                 logo = rememberEmpregoAtivoBarra().logo,
-                title = "Atualização de software",
+                title = stringResource(R.string.config_atualizacao_de_software_2),
                 showBackButton = true,
                 onBackClick = onNavigateBack
             )

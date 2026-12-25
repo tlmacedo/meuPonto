@@ -24,15 +24,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /**
  * Tela "Histórico de alterações": lista as novidades e correções de cada versão publicada.
@@ -55,7 +59,7 @@ fun HistoricoAlteracoesScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Histórico de alterações",
+                title = stringResource(R.string.config_historico_de_alteracoes),
                 subtitle = (uiState.empregoApelido ?: uiState.empregoNome)?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -128,7 +132,7 @@ private fun SecaoVersao(
     onNavigateToGuiaRecurso: (recursoId: String) -> Unit
 ) {
     val total = versao.notas.size
-    val resumo = "${versao.data} · $total ${if (total == 1) "nota" else "notas"}"
+    val resumo = pluralStringResource(R.plurals.config_data_e_notas, formaPlural(total), versao.data, total)
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -148,7 +152,7 @@ private fun SecaoVersao(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Versão ${versao.versionName}",
+                    text = stringResource(R.string.config_versao, versao.versionName),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -161,7 +165,7 @@ private fun SecaoVersao(
             }
             Icon(
                 imageVector = if (aberta) IconesApp.Recolher else IconesApp.Expandir,
-                contentDescription = if (aberta) "Recolher" else "Expandir",
+                contentDescription = stringResource(if (aberta) R.string.config_recolher_versao else R.string.config_expandir_versao),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
@@ -219,7 +223,7 @@ private fun NotaVersaoRow(
         if (temGuia) {
             Icon(
                 imageVector = IconesApp.Seguir,
-                contentDescription = "Ver guia de recursos",
+                contentDescription = stringResource(R.string.config_ver_guia_de_recursos),
                 tint = acentoSecundario(),
                 modifier = Modifier
                     .padding(start = 4.dp)

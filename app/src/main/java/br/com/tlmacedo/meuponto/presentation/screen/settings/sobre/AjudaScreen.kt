@@ -21,11 +21,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -49,10 +51,12 @@ fun AjudaScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    val assuntoEmail = stringResource(R.string.config_assunto_suporte)
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Ajuda e Suporte",
+                title = stringResource(R.string.config_ajuda_e_suporte),
                 subtitle = (uiState.empregoApelido ?: uiState.empregoNome)?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -65,7 +69,7 @@ fun AjudaScreen(
             onEnviarEmail = {
                 val intent = Intent(Intent.ACTION_SENDTO).apply {
                     data = "mailto:tl.macedo@hotmail.com".toUri()
-                    putExtra(Intent.EXTRA_SUBJECT, "Meu Ponto - Suporte")
+                    putExtra(Intent.EXTRA_SUBJECT, assuntoEmail)
                 }
                 context.startActivity(intent)
             },
@@ -90,51 +94,51 @@ internal fun AjudaConteudo(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Como podemos ajudar?",
+            text = stringResource(R.string.config_como_podemos_ajudar),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Selecione uma das opções abaixo para obter suporte ou aprender mais sobre o Meu Ponto.",
+            text = stringResource(R.string.config_selecione_opcao_suporte),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         // Um cartão com duas seções.
         CartaoLinhas {
-            CabecalhoSecao(icone = IconesApp.Ajuda, titulo = "Canais de Atendimento")
+            CabecalhoSecao(icone = IconesApp.Ajuda, titulo = stringResource(R.string.config_canais_de_atendimento))
             DivisorLinha()
             ItemAjuda(
                 icone = IconesApp.Email,
-                titulo = "E-mail de Suporte",
-                subtitulo = "Envie suas dúvidas ou sugestões",
+                titulo = stringResource(R.string.config_email_de_suporte),
+                subtitulo = stringResource(R.string.config_envie_duvidas),
                 indicador = IconesApp.AbrirExterno,
                 onClick = onEnviarEmail
             )
             DivisorLinha()
             ItemAjuda(
                 icone = IconesApp.Chamados,
-                titulo = "Perguntas Frequentes",
-                subtitulo = "Respostas para as dúvidas mais comuns",
+                titulo = stringResource(R.string.config_perguntas_frequentes),
+                subtitulo = stringResource(R.string.config_respostas_comuns),
                 indicador = IconesApp.AbrirExterno,
                 onClick = { /* Link para FAQ futuro (decisão do dono: manter sem ação por ora) */ }
             )
             DivisorLinha()
-            CabecalhoSecao(icone = IconesApp.Iniciar, titulo = "Recursos e Aprendizado")
+            CabecalhoSecao(icone = IconesApp.Iniciar, titulo = stringResource(R.string.config_recursos_e_aprendizado))
             DivisorLinha()
             // Navega dentro do app: seta de seguir, não o ícone de abrir externo.
             ItemAjuda(
                 icone = IconesApp.Iniciar,
-                titulo = "Guia de Recursos",
-                subtitulo = "Veja como usar cada funcionalidade, passo a passo",
+                titulo = stringResource(R.string.config_guia_de_recursos),
+                subtitulo = stringResource(R.string.config_veja_como_usar),
                 indicador = IconesApp.Seguir,
                 onClick = onGuiaRecursos
             )
             DivisorLinha()
             ItemAjuda(
                 icone = IconesApp.Documento,
-                titulo = "Manual do Usuário",
-                subtitulo = "Documentação detalhada das funcionalidades",
+                titulo = stringResource(R.string.config_manual_do_usuario),
+                subtitulo = stringResource(R.string.config_documentacao_detalhada),
                 indicador = IconesApp.AbrirExterno,
                 onClick = { /* Link para manual futuro (decisão do dono: manter sem ação por ora) */ }
             )

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,9 +23,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoPeriodo
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
@@ -33,10 +37,11 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.util.Locale
 
 /** Rótulo do filtro de associação (mesmas opções do menu antigo, agora num campo de seleção). */
-private fun rotuloDoFiltro(filtro: FiltroAssociacao): String = when (filtro) {
-    FiltroAssociacao.TODOS -> "Todos os registros"
-    FiltroAssociacao.COM_PONTO -> "Apenas vinculados"
-    FiltroAssociacao.SEM_PONTO -> "Não vinculados"
+@StringRes
+private fun rotuloDoFiltro(filtro: FiltroAssociacao): Int = when (filtro) {
+    FiltroAssociacao.TODOS -> R.string.config_todos_os_registros
+    FiltroAssociacao.COM_PONTO -> R.string.config_apenas_vinculados
+    FiltroAssociacao.SEM_PONTO -> R.string.config_nao_vinculados
 }
 
 /**
@@ -81,6 +86,7 @@ private fun CartaoDeFiltros(
     onPeriodoChange: (java.time.LocalDate, java.time.LocalDate) -> Unit,
     onFiltroChange: (FiltroAssociacao) -> Unit
 ) {
+    val recursos = LocalContext.current.resources
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -96,7 +102,7 @@ private fun CartaoDeFiltros(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(IconesApp.Filtro, contentDescription = null, tint = acentoSecundario(), modifier = Modifier.size(18.dp))
                 Text(
-                    "FILTROS",
+                    stringResource(R.string.config_filtros),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -106,24 +112,27 @@ private fun CartaoDeFiltros(
                 inicio = uiState.dataInicio,
                 fim = uiState.dataFim,
                 onPeriodoChange = onPeriodoChange,
-                rotulo = "Período"
+                rotulo = stringResource(R.string.config_periodo)
             )
             CampoSelecao(
-                valorExibido = rotuloDoFiltro(uiState.filtroAssociacao),
+                valorExibido = stringResource(rotuloDoFiltro(uiState.filtroAssociacao)),
                 opcoes = FiltroAssociacao.entries.toList(),
-                rotuloDaOpcao = ::rotuloDoFiltro,
+                rotuloDaOpcao = { recursos.getString(rotuloDoFiltro(it)) },
                 onSelecionar = onFiltroChange,
-                rotulo = "Associação"
+                rotulo = stringResource(R.string.config_associacao)
             )
             Row(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Total", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.config_total), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 Text(
-                    text = "${uiState.totalCount} fotos · " +
-                        "${String.format(Locale.forLanguageTag("pt-BR"), "%.2f", uiState.totalSizeMb)} MB",
+                    text = stringResource(
+                        R.string.config_total_de_fotos,
+                        uiState.totalCount,
+                        String.format(Locale.forLanguageTag("pt-BR"), "%.2f", uiState.totalSizeMb)
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.End,
@@ -157,20 +166,20 @@ private fun VazioDeComprovantes(onAlterarPeriodo: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "Nenhum comprovante encontrado.",
+                stringResource(R.string.config_nenhum_comprovante_encontrado),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Text(
-                "Tente outro período ou outra associação.",
+                stringResource(R.string.config_tente_outro_periodo),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 4.dp)
             )
             Spacer(Modifier.height(16.dp))
-            BotaoPrincipal(texto = "Alterar Período", onClick = onAlterarPeriodo)
+            BotaoPrincipal(texto = stringResource(R.string.config_alterar_periodo), onClick = onAlterarPeriodo)
         }
     }
 }

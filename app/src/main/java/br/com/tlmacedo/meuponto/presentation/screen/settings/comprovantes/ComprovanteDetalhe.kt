@@ -27,11 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.FotoComprovante
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -78,6 +80,8 @@ internal fun ComprovanteDetalhe(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val assuntoCompartilhamento = stringResource(R.string.config_comprovante_de_ponto)
+    val tituloCompartilhamento = stringResource(R.string.config_compartilhar_comprovante)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
@@ -90,7 +94,7 @@ internal fun ComprovanteDetalhe(
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 20.dp)) {
                 Text(
-                    text = "Comprovante: ${foto.dataFormatada} ${foto.horaFormatada}",
+                    text = stringResource(R.string.config_comprovante_data_hora, foto.dataFormatada, foto.horaFormatada),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -119,15 +123,18 @@ internal fun ComprovanteDetalhe(
                 Spacer(Modifier.height(8.dp))
                 // Só as linhas, com rolagem se a fonte grande não couber.
                 Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-                    LinhaDoDetalhe("Hora", foto.horaFormatada, primeira = true)
-                    LinhaDoDetalhe("Tipo", foto.tipoPontoDescricao)
-                    if (foto.temObservacao) LinhaDoDetalhe("Obs", foto.observacao ?: "")
+                    LinhaDoDetalhe(stringResource(R.string.config_hora), foto.horaFormatada, primeira = true)
+                    LinhaDoDetalhe(stringResource(R.string.config_tipo), foto.tipoPontoDescricao)
+                    if (foto.temObservacao) LinhaDoDetalhe(stringResource(R.string.config_obs), foto.observacao ?: "")
                     foto.nsr?.let { LinhaDoDetalhe("NSR", it) }
-                    LinhaDoDetalhe("Tamanho", foto.fotoTamanhoFormatado)
+                    LinhaDoDetalhe(stringResource(R.string.config_tamanho), foto.fotoTamanhoFormatado)
                     if (foto.temLocalizacao) {
-                        LinhaDoDetalhe("Local", foto.enderecoFormatado ?: foto.coordenadasFormatadas ?: "")
+                        LinhaDoDetalhe(stringResource(R.string.config_local), foto.enderecoFormatado ?: foto.coordenadasFormatadas ?: "")
                     }
-                    LinhaDoDetalhe("Status", if (foto.sincronizadoNuvem) "Sincronizado" else "Local apenas")
+                    LinhaDoDetalhe(
+                        stringResource(R.string.config_status),
+                        stringResource(if (foto.sincronizadoNuvem) R.string.config_sincronizado else R.string.config_local_apenas)
+                    )
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -141,21 +148,21 @@ internal fun ComprovanteDetalhe(
                                         metadataDoComprovante(foto, nomeFuncionario, nomeEmpresa)
                                     )
                                 }
-                                val intent = criarIntentCompartilhamento(context, arquivo, "Comprovante de Ponto")
-                                context.startActivity(Intent.createChooser(intent, "Compartilhar Comprovante"))
+                                val intent = criarIntentCompartilhamento(context, arquivo, assuntoCompartilhamento)
+                                context.startActivity(Intent.createChooser(intent, tituloCompartilhamento))
                             }
                         }
                     ) {
-                        Icon(IconesApp.Compartilhar, contentDescription = "Compartilhar", tint = acentoSecundario())
+                        Icon(IconesApp.Compartilhar, contentDescription = stringResource(R.string.config_compartilhar), tint = acentoSecundario())
                     }
                     IconButton(onClick = onDelete) {
                         Icon(
-                            IconesApp.Lixeira, contentDescription = "Excluir",
+                            IconesApp.Lixeira, contentDescription = stringResource(R.string.config_excluir),
                             tint = MaterialTheme.colorScheme.error
                         )
                     }
                     Spacer(Modifier.weight(1f))
-                    BotaoTexto(texto = "Fechar", onClick = onDismiss)
+                    BotaoTexto(texto = stringResource(R.string.config_fechar), onClick = onDismiss)
                 }
             }
         }

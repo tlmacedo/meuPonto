@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.comprovantes
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -11,6 +13,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.foto.DeleteComprovanteImageUseCas
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ReconciliarFotosUseCase
 import br.com.tlmacedo.meuponto.presentation.screen.history.PeriodoHistorico
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +28,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ComprovantesViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val repository: FotoComprovanteRepository,
     private val preferenciasRepository: PreferenciasRepository,
     private val deleteUseCase: DeleteComprovanteImageUseCase,
@@ -107,15 +111,15 @@ class ComprovantesViewModel @Inject constructor(
                 atualizarEstatisticas()
 
                 val msg = buildString {
-                    append("Reconciliação concluída. ")
-                    if (resultado.importados > 0) append("${resultado.importados} fotos importadas. ")
-                    if (resultado.jaExistentes > 0) append("${resultado.jaExistentes} já estavam no banco. ")
-                    if (resultado.falhas > 0) append("${resultado.falhas} falhas.")
+                    append(context.getString(R.string.config_reconciliacao_concluida))
+                    if (resultado.importados > 0) append(context.getString(R.string.config_fotos_importadas, resultado.importados))
+                    if (resultado.jaExistentes > 0) append(context.getString(R.string.config_fotos_ja_existentes, resultado.jaExistentes))
+                    if (resultado.falhas > 0) append(context.getString(R.string.config_fotos_falhas, resultado.falhas))
                 }
                 _eventos.emit(ComprovantesEvent.ShowError(msg))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao reconciliar fotos")
-                _eventos.emit(ComprovantesEvent.ShowError("Erro ao analisar arquivos: ${e.message}"))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_analisar_arquivos, e.message)))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -130,9 +134,9 @@ class ComprovantesViewModel @Inject constructor(
                 repository.calcularTamanhoTotal() // Apenas para trigger
                 // O deleteUseCase.cleanupOrphans precisaria de uma lista de todos os paths
                 // Vamos implementar isso no repositório se necessário
-                _eventos.emit(ComprovantesEvent.ShowError("Limpeza de arquivos órfãos não implementada totalmente"))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_limpeza_nao_implementada)))
             } catch (e: Exception) {
-                _eventos.emit(ComprovantesEvent.ShowError("Erro na limpeza: ${e.message}"))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_na_limpeza, e.message)))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -216,7 +220,7 @@ class ComprovantesViewModel @Inject constructor(
                 _eventos.emit(ComprovantesEvent.ComprovanteExcluido)
                 atualizarEstatisticas()
             } catch (e: Exception) {
-                _eventos.emit(ComprovantesEvent.ShowError("Erro ao excluir selecionados: ${e.message}"))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_excluir_selecionados, e.message)))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -231,7 +235,7 @@ class ComprovantesViewModel @Inject constructor(
             val fotos = _uiState.value.items.filter { it.id in idsSelecionados }
 
             if (fotos.isEmpty()) {
-                _eventos.emit(ComprovantesEvent.ShowError("Nenhum comprovante selecionado encontrado"))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_nenhum_comprovante_selecionado)))
                 return@launch
             }
 
@@ -255,7 +259,7 @@ class ComprovantesViewModel @Inject constructor(
                 _eventos.emit(ComprovantesEvent.ComprovanteExcluido)
                 atualizarEstatisticas()
             } catch (e: Exception) {
-                _eventos.emit(ComprovantesEvent.ShowError("Erro ao excluir comprovante: ${e.message}"))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_excluir_comprovante, e.message)))
             }
         }
     }

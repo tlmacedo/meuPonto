@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -77,8 +79,8 @@ fun FeriadoDatePicker(
                 title = {
                     Text(
                         text = when (recorrencia) {
-                            RecorrenciaFeriado.ANUAL -> "Selecione o dia e mês"
-                            RecorrenciaFeriado.UNICO -> "Selecione a data"
+                            RecorrenciaFeriado.ANUAL -> stringResource(R.string.config_selecione_o_dia_e_mes)
+                            RecorrenciaFeriado.UNICO -> stringResource(R.string.config_selecione_a_data)
                         }
                     )
                 }
