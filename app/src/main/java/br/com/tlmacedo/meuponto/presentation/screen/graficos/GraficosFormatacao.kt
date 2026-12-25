@@ -1,0 +1,67 @@
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/graficos/GraficosFormatacao.kt
+package br.com.tlmacedo.meuponto.presentation.screen.graficos
+
+import androidx.compose.ui.graphics.vector.ImageVector
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+
+fun TipoGraficoUi.icon(): ImageVector {
+    return when (this) {
+        TipoGraficoUi.PRIMEIRO_PONTO -> IconesApp.Ponto
+        TipoGraficoUi.ULTIMO_PONTO -> IconesApp.Ponto
+        TipoGraficoUi.TRABALHADO_NO_DIA -> IconesApp.Graficos
+        TipoGraficoUi.SALDO_DO_DIA -> IconesApp.GraficoLinha
+        TipoGraficoUi.BANCO_DE_HORAS -> IconesApp.Dinheiro
+    }
+}
+
+fun LocalDate.formatarDataCurta(): String {
+    return format(DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.forLanguageTag("pt-BR")))
+}
+
+fun formatarValorGrafico(
+    tipo: TipoGraficoUi,
+    minutos: Int
+): String {
+    return when (tipo) {
+        TipoGraficoUi.PRIMEIRO_PONTO,
+        TipoGraficoUi.ULTIMO_PONTO -> minutosParaHoraRelogio(minutos)
+
+        TipoGraficoUi.TRABALHADO_NO_DIA -> minutosParaDuracao(minutos)
+
+        TipoGraficoUi.SALDO_DO_DIA,
+        TipoGraficoUi.BANCO_DE_HORAS -> minutosParaSaldo(minutos)
+    }
+}
+
+internal fun eixoYDescricao(tipo: TipoGraficoUi): String {
+    return when (tipo) {
+        TipoGraficoUi.PRIMEIRO_PONTO -> "horário do primeiro ponto"
+        TipoGraficoUi.ULTIMO_PONTO -> "horário do último ponto"
+        TipoGraficoUi.TRABALHADO_NO_DIA -> "tempo trabalhado no dia"
+        TipoGraficoUi.SALDO_DO_DIA -> "saldo diário em horas"
+        TipoGraficoUi.BANCO_DE_HORAS -> "saldo acumulado do banco de horas"
+    }
+}
+
+private fun minutosParaHoraRelogio(minutos: Int): String {
+    val total = minutos.coerceIn(0, 24 * 60 - 1)
+    val h = total / 60
+    val m = total % 60
+    return "%02d:%02d".format(h, m)
+}
+
+internal fun minutosParaDuracao(minutos: Int): String {
+    val sinal = if (minutos < 0) "-" else ""
+    val absValue = abs(minutos)
+    return "$sinal%02dh %02dm".format(absValue / 60, absValue % 60)
+}
+
+internal fun minutosParaSaldo(minutos: Int): String {
+    val sinal = if (minutos >= 0) "+" else "-"
+    val absValue = abs(minutos)
+    return "$sinal %02dh %02dm".format(absValue / 60, absValue % 60)
+}
