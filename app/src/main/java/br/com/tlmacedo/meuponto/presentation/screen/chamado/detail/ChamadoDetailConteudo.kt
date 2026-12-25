@@ -45,6 +45,7 @@ import br.com.tlmacedo.meuponto.domain.model.FotoFormato
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.presentation.screen.chamado.list.SyncStatusLabel
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.format.DateTimeFormatter
 
@@ -98,6 +99,19 @@ fun ChamadoDetailSuccessContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         itemCabecalhoChamado(chamado, dateFormatter)
+
+        // Chamado encerrado não mostra o cartão de envio automático; o estado do envio (ex.: fechamento
+        // ainda na fila) continua visível logo abaixo do cabeçalho, como antes da padronização.
+        if (statusFinal) {
+            item {
+                SyncStatusLabel(
+                    syncStatus = chamado.syncStatus,
+                    verificadoCompletoEm = chamado.verificadoCompletoEm,
+                    estadoVerificacaoIntegridade = chamado.estadoVerificacaoIntegridade,
+                    detalheVerificacaoIntegridade = chamado.detalheVerificacaoIntegridade,
+                )
+            }
+        }
 
         // ── Sincronização ──────────────────────────────────────────────────────
         // Chamado no fluxo online (outbox/backend): envio é automático e o ZIP
