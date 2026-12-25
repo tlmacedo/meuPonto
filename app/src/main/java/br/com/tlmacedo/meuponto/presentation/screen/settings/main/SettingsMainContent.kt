@@ -36,6 +36,9 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSear
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import kotlinx.coroutines.launch
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.components.SettingsSearchTopBar
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,7 +89,10 @@ fun SettingsMainContent(
     var showTrocarEmpregoSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+    // Resources resolve os textos do índice e da lista, que são montados fora de composables.
+    val resources = LocalContext.current.resources
     val resultadosBuscaConfiguracoes = buildSettingsSearchResults(
+        res = resources,
         empregoAtualId = uiState.empregoAtualId,
         possuiMaisDeUmEmprego = uiState.empregosDisponiveis.size > 1,
         onNavigateToGerenciarEmpregos = onNavigateToGerenciarEmpregos,
@@ -157,7 +163,7 @@ fun SettingsMainContent(
                     )
                 } else {
                     MeuPontoTopBar(
-                        title = "Configurações",
+                        title = stringResource(R.string.config_configuracoes),
                         subtitle = uiState.empregoAtual?.apelido?.uppercase(),
                         logo = uiState.empregoAtual?.logo,
                         showBackButton = false, // raiz de aba: sem seta de voltar
@@ -167,7 +173,7 @@ fun SettingsMainContent(
                             ) {
                                 Icon(
                                     imageVector = IconesApp.Buscar,
-                                    contentDescription = "Buscar nas configurações",
+                                    contentDescription = stringResource(R.string.config_buscar_nas_configuracoes),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -194,9 +200,9 @@ fun SettingsMainContent(
                     EmpregoResumoCard(
                         nomeEmprego = emprego.nome,
                         logoUri = emprego.logo,
-                        versaoVigente = uiState.versaoVigenteDescricao ?: "Nenhuma versão ativa",
+                        versaoVigente = uiState.versaoVigenteDescricao ?: stringResource(R.string.config_nenhuma_versao_ativa),
                         saldoMensal = uiState.saldoAtualTexto,
-                        ultimoBackup = uiState.dataUltimoBackup,
+                        ultimoBackup = uiState.dataUltimoBackup ?: stringResource(R.string.backup_nunca),
                         onEmpregoClick = { onNavigateToEmpregoSettings(emprego.id) },
                         onBackupClick = onNavigateToBackup,
                     )
@@ -218,6 +224,7 @@ fun SettingsMainContent(
             } else {
                 // Os 24 itens, na mesma ordem de antes; só a forma de mostrar mudou (Proposta A).
                 val secoes = configSecoes(
+                    res = resources,
                     possuiMaisDeUmEmprego = uiState.empregosDisponiveis.size > 1,
                     onGerenciarEmpregos = onNavigateToGerenciarEmpregos,
                     onTrocarEmprego = { showTrocarEmpregoSheet = true },

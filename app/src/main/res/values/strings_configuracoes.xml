@@ -1,0 +1,761 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos das telas de Configurações: principal, busca, Aparência, Privacidade e Notificações (C-88). -->
+<resources>
+
+    <!-- SettingsSearchIndex.kt -->
+    <string name="config_emprego_ativo">Emprego ativo</string>
+    <string name="config_editar_dados_versao_jornada_e_opcoes">Editar dados, versão, jornada e opções do emprego atual</string>
+    <string name="config_gestao_de_empregos">Gestão de Empregos</string>
+    <string name="config_empresa_e_cargos">Empresa e Cargos</string>
+    <string name="config_dados_da_empresa_cargos_salarios_e">Dados da empresa, cargos, salários e histórico profissional</string>
+    <string name="config_configuracao_geral">Configuração Geral</string>
+    <string name="config_opcoes_de_registro_nsr_localizacao_e">Opções de registro, NSR, localização e foto</string>
+    <string name="config_jornadas_e_registros">Jornadas e Registros</string>
+    <string name="config_versoes_de_jornada_ausencias_e_ajustes">Versões de jornada, ausências e ajustes de saldo</string>
+    <string name="config_opcoes_de_registro">Opções de registro</string>
+    <string name="config_ajustar_regras_e_opcoes_usadas_no">Ajustar regras e opções usadas no registro de ponto</string>
+    <string name="config_numero_sequencial_de_registro_nsr">Número Sequencial de Registro (NSR)</string>
+    <string name="config_exigir_e_configurar_o_nsr_do">Exigir e configurar o NSR do comprovante</string>
+    <string name="config_localizacao_no_registro">Localização no registro</string>
+    <string name="config_vincular_e_exigir_coordenadas_geograficas_ao">Vincular e exigir coordenadas geográficas ao registro</string>
+    <string name="config_localizacao">Localização</string>
+    <string name="config_foto_e_comprovante">Foto e Comprovante</string>
+    <string name="config_exigir_foto_e_validar_comprovante_no">Exigir foto e validar comprovante no registro</string>
+    <string name="config_comentario_em_hora_extra">Comentário em Hora Extra</string>
+    <string name="config_exigir_justificativa_em_hora_extra_e">Exigir justificativa em hora extra e sinalizar débito de saldo significativo</string>
+    <string name="config_comentarios">Comentários</string>
+    <string name="config_opcoes_de_exibicao_do_registro">Opções de Exibição do registro</string>
+    <string name="config_exibir_duracao_do_turno_e_do">Exibir duração do turno e do intervalo</string>
+    <string name="config_opcoes_de_exibicao">Opções de Exibição</string>
+    <string name="config_eventos_de_saldo">Eventos de saldo</string>
+    <string name="config_veja_saldos_iniciais_ajustes_e_reinicios">Veja saldos iniciais, ajustes e reinícios do banco</string>
+    <string name="config_calendario">Calendário</string>
+    <string name="config_meus_empregos">Meus Empregos</string>
+    <string name="config_cadastre_edite_e_organize_seus_empregos">Cadastre, edite e organize seus empregos</string>
+    <string name="config_trocar_emprego_ativo">Trocar Emprego Ativo</string>
+    <string name="config_selecione_qual_emprego_estara_ativo_agora">Selecione qual emprego estará ativo agora</string>
+    <string name="config_espelho_de_ponto">Espelho de Ponto</string>
+    <string name="config_gerar_pdf_ou_csv_mensal">Gerar PDF ou CSV mensal</string>
+    <string name="config_relatorios">Relatórios</string>
+    <string name="config_graficos_do_ponto">Gráficos do Ponto</string>
+    <string name="config_visualizar_mes_rh_ciclo_do_banco">Visualizar mês RH, ciclo do banco, saldo e horários</string>
+    <string name="config_painel_de_pendencias">Painel de Pendências</string>
+    <string name="config_saude_e_inconsistencias_do_ponto">Saúde e inconsistências do ponto</string>
+    <string name="config_horas_extras">Horas Extras</string>
+    <string name="config_dias_com_hora_extra_e_justificativas">Dias com hora extra e justificativas por período</string>
+    <string name="config_historico">Histórico</string>
+    <string name="config_resumo_do_periodo_filtros_e_dias">Resumo do período, filtros e dias registrados</string>
+    <string name="config_como_o_saldo_foi_calculado">Como o saldo foi calculado</string>
+    <string name="config_dia_a_dia_de_como_o">Dia a dia de como o saldo do banco de horas foi formado</string>
+    <string name="config_conciliacao">Conciliação</string>
+    <string name="config_compare_o_app_com_o_extrato">Compare o app com o extrato da empresa</string>
+    <string name="config_calculadora_de_salario">Calculadora de Salário</string>
+    <string name="config_valor_da_hora_da_hora_extra">Valor da hora, da hora extra e do banco de horas em R$</string>
+
+    <!-- SettingsSearchIndexSecoes.kt -->
+    <string name="config_aparencia">Aparência</string>
+    <string name="config_tema_cores_e_densidade_visual">Tema, cores e densidade visual</string>
+    <string name="config_configuracoes_gerais">Configurações Gerais</string>
+    <string name="config_personalizacao">Personalização</string>
+    <string name="config_telas_splash">Telas splash</string>
+    <string name="config_tema_do_aplicativo">Tema do aplicativo</string>
+    <string name="config_visualizacao_de_turnos">Visualização de turnos</string>
+    <string name="config_material_you">Material You</string>
+    <string name="config_acessibilidade">Acessibilidade</string>
+    <string name="config_abrir_diretamente_esta_secao_de_aparencia">Abrir diretamente esta seção de aparência</string>
+    <string name="config_notificacoes">Notificações</string>
+    <string name="config_lembretes_e_alertas_de_ponto">Lembretes e alertas de ponto</string>
+    <string name="config_ativacao_geral">Ativação geral</string>
+    <string name="config_permissoes_e_comportamento">Permissões e comportamento</string>
+    <string name="config_lembretes_de_ponto">Lembretes de ponto</string>
+    <string name="config_alertas_de_jornada_e_banco">Alertas de jornada e banco</string>
+    <string name="config_estilo_das_mensagens">Estilo das mensagens</string>
+    <string name="config_abrir_diretamente_esta_secao_de_notificacoes">Abrir diretamente esta seção de notificações</string>
+    <string name="config_privacidade">Privacidade</string>
+    <string name="config_protecao_do_app_e_biometria">Proteção do app e biometria</string>
+    <string name="config_protecao_do_aplicativo">Proteção do aplicativo</string>
+    <string name="config_conteudo_sensivel">Conteúdo sensível</string>
+    <string name="config_meus_dados">Meus Dados</string>
+    <string name="config_abrir_diretamente_esta_secao_de_privacidade">Abrir diretamente esta seção de privacidade</string>
+    <string name="config_configuracao_de_jornada">Configuração de Jornada</string>
+    <string name="config_padroes_de_carga_horaria_e_tolerancias">Padrões de carga horária e tolerâncias</string>
+    <string name="config_carga_horaria_diaria">Carga Horária Diária</string>
+    <string name="config_intervalo_minimo">Intervalo Mínimo</string>
+    <string name="config_tolerancia_geral">Tolerância Geral</string>
+    <string name="config_abrir_diretamente_este_ajuste_de_jornada">Abrir diretamente este ajuste de jornada</string>
+    <string name="config_gerenciar_dados">Gerenciar Dados</string>
+    <string name="config_exporte_importe_e_organize_seus_dados">Exporte, importe e organize seus dados</string>
+    <string name="config_backups_e_dados">Backups e Dados</string>
+    <string name="config_nuvem">Nuvem</string>
+    <string name="config_agendamento_do_backup_automatico">Agendamento do Backup Automático</string>
+    <string name="config_neste_aparelho">Neste aparelho</string>
+    <string name="config_exportar_pacote_completo">Exportar Pacote Completo</string>
+    <string name="config_restaurar_ou_importar">Restaurar ou importar</string>
+    <string name="config_manutencao">Manutenção</string>
+    <string name="config_abrir_diretamente_esta_secao_de_dados">Abrir diretamente esta seção de dados</string>
+    <string name="config_lixeira">Lixeira</string>
+    <string name="config_itens_excluidos_recentemente">Itens excluídos recentemente</string>
+    <string name="config_comprovantes">Comprovantes</string>
+    <string name="config_fotos_anexos_e_comprovantes_salvos">Fotos, anexos e comprovantes salvos</string>
+    <string name="config_auditoria">Auditoria</string>
+    <string name="config_logs_e_rastreio_de_acoes_importantes">Logs e rastreio de ações importantes</string>
+    <string name="config_chamados_e_suporte">Chamados e Suporte</string>
+    <string name="config_abra_chamados_e_acompanhe_solicitacoes_de">Abra chamados e acompanhe solicitações de suporte</string>
+    <string name="config_sobre">Sobre</string>
+    <string name="config_atualizacao_de_software">Atualização de Software</string>
+    <string name="config_verifique_versao_e_atualizacoes_disponiveis">Verifique versão e atualizações disponíveis</string>
+    <string name="config_ajuda">Ajuda</string>
+    <string name="config_orientacoes_de_uso_do_aplicativo">Orientações de uso do aplicativo</string>
+    <string name="config_e_mail_de_suporte">E-mail de Suporte</string>
+    <string name="config_enviar_uma_mensagem_para_o_suporte">Enviar uma mensagem para o suporte por e-mail</string>
+    <string name="config_perguntas_frequentes">Perguntas Frequentes</string>
+    <string name="config_respostas_para_as_duvidas_mais_comuns">Respostas para as dúvidas mais comuns</string>
+    <string name="config_guia_de_recursos">Guia de Recursos</string>
+    <string name="config_exemplos_visuais_de_como_usar_cada">Exemplos visuais de como usar cada funcionalidade</string>
+    <string name="config_manual_do_usuario">Manual do Usuário</string>
+    <string name="config_guia_completo_de_uso_do_aplicativo">Guia completo de uso do aplicativo</string>
+    <string name="config_informacoes_do_app_versao_e_licencas">Informações do app, versão e licenças</string>
+    <string name="config_versao_do_aplicativo">Versão do aplicativo</string>
+    <string name="config_numero_da_versao_instalada_e_build">Número da versão instalada e build</string>
+    <string name="config_desenvolvido_por">Desenvolvido por</string>
+    <string name="config_informacoes_sobre_o_desenvolvedor_do_app">Informações sobre o desenvolvedor do app</string>
+    <string name="config_historico_de_alteracoes">Histórico de alterações</string>
+    <string name="config_novidades_e_correcoes_de_cada_versao">Novidades e correções de cada versão do app</string>
+
+    <!-- SettingsMainSecoesLista.kt -->
+    <string name="config_historico_de_alteracoes_no_sistema">Histórico de alterações no sistema</string>
+    <string name="config_gerenciador_de_comprovantes">Gerenciador de Comprovantes</string>
+    <string name="config_galeria_de_fotos_e_recibos">Galeria de fotos e recibos</string>
+    <string name="config_suporte_e_chamados">Suporte e Chamados</string>
+    <string name="config_envie_duvidas_sugestoes_ou_problemas">Envie dúvidas, sugestões ou problemas</string>
+    <string name="config_perguntas_frequentes_guia_de_recursos_e">Perguntas frequentes, guia de recursos e contato</string>
+    <string name="config_atualizacao_de_software_2">Atualização de software</string>
+    <string name="config_confira_se_ha_nova_versao_disponivel">Confira se há nova versão disponível</string>
+    <string name="config_informacoes_do_app">Informações do App</string>
+    <string name="config_versao_desenvolvedor_e_contato">Versão, desenvolvedor e contato</string>
+    <string name="config_novidades_e_correcoes_por_versao">Novidades e correções por versão</string>
+
+    <!-- SettingsMainContent.kt -->
+    <string name="config_configuracoes">Configurações</string>
+    <string name="config_buscar_nas_configuracoes">Buscar nas configurações</string>
+    <string name="config_nenhuma_versao_ativa">Nenhuma versão ativa</string>
+
+    <!-- SettingsMainCards.kt -->
+    <string name="config_logo_da_empresa">Logo da empresa</string>
+    <string name="config_saldo_no_mes">Saldo no mês</string>
+    <string name="config_ultimo_backup">Último backup</string>
+
+    <!-- SettingsMainSecoes.kt -->
+    <string name="config_recolher">Recolher %1$s</string>
+    <string name="config_expandir">Expandir %1$s</string>
+
+    <!-- SettingsMainScreen.kt -->
+    <string name="config_emprego_ativo_alterado_para">Emprego ativo alterado para: %1$s</string>
+
+    <!-- SettingsSearchUi.kt -->
+    <string name="config_nao_encontrei_configuracoes_para">Não encontrei configurações para “%1$s”.</string>
+    <string name="config_resultados_para">%1$s para “%2$s”.</string>
+    <string name="config_digite_para_buscar_uma_configuracao">Digite para buscar uma configuração</string>
+    <string name="config_voce_pode_procurar_por_uma_tela">Você pode procurar por uma tela, seção ou opção específica.</string>
+    <string name="config_sugestoes_rapidas">Sugestões rápidas</string>
+    <string name="config_toque_em_uma_configuracao_comum_ou">Toque em uma configuração comum ou digite o que procura.</string>
+    <string name="config_nenhum_resultado">Nenhum resultado</string>
+    <string name="config_resultados">Resultados</string>
+    <string name="config_nada_encontrado">Nada encontrado</string>
+    <string name="config_tente_buscar_por_uma_palavra_mais">Tente buscar por uma palavra mais simples, como backup, jornada, relatório ou notificação.</string>
+    <string name="config_limpar_busca">Limpar busca</string>
+
+    <!-- SettingsSearchTopBar.kt -->
+    <string name="config_fechar_busca">Fechar busca</string>
+
+    <!-- TrocarEmpregoBottomSheet.kt -->
+    <string name="config_trocar_emprego_ativo_2">Trocar emprego ativo</string>
+    <string name="config_toque_em_um_emprego_para_ativa">Toque em um emprego para ativá-lo</string>
+    <string name="config_gerenciar_empregos">Gerenciar empregos</string>
+    <string name="config_nenhum_emprego_disponivel">Nenhum emprego disponível</string>
+    <string name="config_ativo">Ativo</string>
+
+    <!-- AparenciaComponentes.kt -->
+    <string name="config_previa_do_tema">Prévia do tema: %1$s</string>
+    <string name="config_premium" translatable="false">Premium</string>
+    <string name="config_selecionado">Selecionado</string>
+    <string name="config_cancelar">Cancelar</string>
+    <string name="config_aplicar">Aplicar</string>
+
+    <!-- AparenciaScreen.kt -->
+    <string name="config_apelido">Apelido: %1$s</string>
+    <string name="config_sem_apelido">Sem apelido</string>
+    <string name="config_ligado">Ligado</string>
+    <string name="config_desligado">Desligado</string>
+    <string name="config_exibir_telas_splash">Exibir telas splash</string>
+    <string name="config_mostra_a_animacao_de_abertura_do">Mostra a animação de abertura do app. Pode ser desativado a qualquer momento.</string>
+    <string name="config_escolha_como_os_turnos_entrada_saida">Escolha como os turnos (entrada/saída) do dia são exibidos na tela inicial.</string>
+    <string name="config_cores_dinamicas">Cores dinâmicas</string>
+    <string name="config_adapta_as_cores_ao_papel_de">Adapta as cores ao papel de parede do sistema</string>
+    <string name="config_em_breve">Em breve</string>
+    <string name="config_opcoes_de_alto_contraste_e_ajuste">Opções de alto contraste e ajuste de tamanho de fonte estarão disponíveis em uma próxima atualização.</string>
+    <string name="config_seu_apelido">Seu apelido</string>
+    <string name="config_ex_thiago">Ex: thiago</string>
+    <string name="config_usado_para_habilitar_recursos_especiais_no">Usado para habilitar recursos especiais no app.</string>
+    <string name="config_salvando">Salvando...</string>
+    <string name="config_salvar_apelido">Salvar apelido</string>
+
+    <!-- EstiloMensagensConteudo.kt -->
+    <string name="config_serias">Sérias</string>
+    <string name="config_mensagens_diretas_sem_brincadeiras">Mensagens diretas, sem brincadeiras</string>
+    <string name="config_misturar">Misturar</string>
+    <string name="config_um_pouco_de_cada_tom">Um pouco de cada tom</string>
+    <string name="config_engracadas">Engraçadas</string>
+    <string name="config_mais_humor_nos_lembretes">Mais humor nos lembretes</string>
+    <string name="config_sarcasticas">Sarcásticas</string>
+    <string name="config_padrao_ironia_e_critica_na_lata">Padrão: ironia e crítica na lata, com gíria e sem dó</string>
+    <string name="config_todas_as_mensagens_inclusive_avisos_de">Todas as mensagens, inclusive avisos de atraso, limites de jornada e saldo negativo, usam texto sério e direto.</string>
+    <string name="config_os_tons_serio_engracado_e_sarcastico">Os tons sério, engraçado e sarcástico se alternam, inclusive nos avisos de atraso, limites de jornada e saldo negativo.</string>
+    <string name="config_humor_tem_mais_chance_de_aparecer">Humor tem mais chance de aparecer, inclusive nos avisos de atraso, limites de jornada e saldo negativo. Os outros tons ainda podem surgir.</string>
+    <string name="config_ironia_tem_mais_chance_de_aparecer">Ironia tem mais chance de aparecer, inclusive nos avisos de atraso, limites de jornada e saldo negativo. Os outros tons ainda podem surgir.</string>
+
+    <!-- NotificacoesComponentes.kt -->
+    <string name="config_min_antes">%1$d min antes</string>
+    <string name="config_min_depois">%1$d min depois</string>
+    <string name="config_desativado">Desativado</string>
+    <string name="config_no_horario">No horário</string>
+    <string name="config_ativadas">Ativadas</string>
+    <string name="config_desativadas">Desativadas</string>
+    <string name="config_notificar_antes">Notificar antes</string>
+    <string name="config_notificar_depois">Notificar depois</string>
+    <string name="config_alertar_em">Alertar em</string>
+
+    <!-- NotificacoesSecoes.kt -->
+    <string name="config_de_ativos">%1$d de %2$d ativos</string>
+    <string name="config_ignorar_modo_nao_perturbe">Ignorar modo \"Não Perturbe\"</string>
+    <string name="config_notificacoes_do_android_desativadas">Notificações do Android desativadas</string>
+    <string name="config_ative_as_notificacoes_do_app_no">Ative as notificações do app no Android para receber lembretes e alertas.</string>
+    <string name="config_abrir_configuracoes">Abrir configurações</string>
+    <string name="config_autorizar_alertas_em_horario_exato">Autorizar alertas em horário exato</string>
+    <string name="config_permissao_ativa_o_app_pode_disparar">Permissão ativa. O app pode disparar alertas no horário exato.</string>
+    <string name="config_ative_para_o_app_disparar_alertas">Ative para o app disparar alertas no horário exato.</string>
+    <string name="config_autorizado">Autorizado</string>
+    <string name="config_ajustar">Ajustar</string>
+    <string name="config_permitir_ver_notificacoes_agendadas">Permitir ver notificações agendadas</string>
+    <string name="config_veja_e_acompanhe_as_notificacoes_programadas">Veja e acompanhe as notificações programadas</string>
+    <string name="config_visualizar_notificacoes_do_dia">Visualizar notificações do dia</string>
+    <string name="config_abra_a_lista_de_notificacoes_programadas">Abra a lista de notificações programadas para hoje</string>
+    <string name="config_abrir">Abrir</string>
+    <string name="config_vibracao">Vibração</string>
+    <string name="config_defina_se_os_alertas_devem_vibrar">Defina se os alertas devem vibrar</string>
+    <string name="config_som">Som</string>
+    <string name="config_defina_se_os_alertas_devem_tocar">Defina se os alertas devem tocar som</string>
+    <string name="config_som_de_notificacao">Som de notificação</string>
+    <string name="config_escolha_o_som_nas_configuracoes_do">Escolha o som nas configurações do Android</string>
+    <string name="config_tocar_incessantemente">Tocar incessantemente</string>
+    <string name="config_mantem_toque_e_vibracao_ate_voce">Mantém toque e vibração até você visualizar a notificação</string>
+    <string name="config_permissao_ativa_o_app_pode_alertar">Permissão ativa. O app pode alertar mesmo no modo Não Perturbe.</string>
+    <string name="config_ative_para_permitir_alertas_mesmo_no">Ative para permitir alertas mesmo no modo Não Perturbe.</string>
+    <string name="config_lembretes">Lembretes</string>
+    <string name="config_hora_de_comecar">Hora de começar</string>
+    <string name="config_avise_me_quando_chegar_a_hora">Avise-me quando chegar a hora de começar o trabalho</string>
+    <string name="config_hora_do_intervalo">Hora do intervalo</string>
+    <string name="config_avise_me_quando_chegar_a_hora_2">Avise-me quando chegar a hora do intervalo</string>
+    <string name="config_hora_de_retornar">Hora de retornar</string>
+    <string name="config_avise_me_quando_o_tempo_de">Avise-me quando o tempo de intervalo estiver completo</string>
+    <string name="config_hora_de_saida">Hora de saída</string>
+    <string name="config_avise_me_quando_estiver_perto_do">Avise-me quando estiver perto do horário de saída</string>
+    <string name="config_alertas">Alertas</string>
+    <string name="config_turno_maximo_permitido">Turno máximo permitido</string>
+    <string name="config_avise_me_quando_o_turno_maximo">Avise-me quando o turno máximo de trabalho estiver próximo ou for excedido</string>
+    <string name="config_jornada_maxima_permitida">Jornada máxima permitida</string>
+    <string name="config_avise_me_quando_a_jornada_maxima">Avise-me quando a jornada máxima diária estiver próxima ou for excedida</string>
+    <string name="config_saldo_positivo">Saldo positivo</string>
+    <string name="config_avise_me_quando_o_banco_sair">Avise-me quando o banco sair do negativo e ficar zerado ou positivo</string>
+    <string name="config_disponivel_apenas_quando_o_banco_de">Disponível apenas quando o banco de horas estiver ativo</string>
+
+    <!-- PrivacidadeSecoes.kt -->
+    <string name="config_expandido">expandido</string>
+    <string name="config_recolhido">recolhido</string>
+    <string name="config_dica_de_seguranca">Dica de segurança</string>
+    <string name="config_seus_dados_ficam_salvos_no_seu">Seus dados ficam salvos no seu dispositivo. Para mais segurança, ative a biometria e mantenha backups em dia.</string>
+
+    <!-- PrivacidadeScreen.kt -->
+    <string name="config_palavra_excluir" translatable="false">EXCLUIR</string>
+    <string name="config_biometria_bloqueio_automatico">Biometria: %1$s · Bloqueio automático: %2$s</string>
+    <string name="config_ocultar_na_tela_de_recentes">Ocultar na tela de recentes: %1$s</string>
+    <string name="config_estado_ligado">ligado</string>
+    <string name="config_estado_desligado">desligado</string>
+    <string name="config_estado_ligada">ligada</string>
+    <string name="config_estado_desligada">desligada</string>
+    <string name="config_para_confirmar_digite">Para confirmar, digite %1$s:</string>
+    <string name="config_digite">Digite %1$s</string>
+    <string name="config_digite_para_confirmar">Digite %1$s para confirmar</string>
+    <string name="config_protecao_do_app">Proteção do App</string>
+    <string name="config_bloqueio_por_biometria">Bloqueio por biometria</string>
+    <string name="config_solicita_biometria_para_abrir_o_aplicativo">Solicita biometria para abrir o aplicativo</string>
+    <string name="config_bloqueio_automatico">Bloqueio automático</string>
+    <string name="config_bloqueia_o_app_quando_ele_vai">Bloqueia o app quando ele vai para segundo plano</string>
+    <string name="config_visibilidade">Visibilidade</string>
+    <string name="config_ocultar_na_tela_de_recentes_2">Ocultar na tela de recentes</string>
+    <string name="config_oculta_o_conteudo_do_app_na">Oculta o conteúdo do app na tela de aplicativos recentes</string>
+    <string name="config_exportar_dados_e_excluir_conta">Exportar dados e excluir conta</string>
+    <string name="config_exportar_meus_dados">Exportar meus dados</string>
+    <string name="config_baixe_seus_dados_em_arquivo_json">Baixe seus dados em arquivo JSON (LGPD Art. 18)</string>
+    <string name="config_excluir_minha_conta">Excluir minha conta</string>
+    <string name="config_apaga_conta_e_dados_de_forma">Apaga conta e dados de forma permanente (LGPD Art. 17)</string>
+    <string name="config_excluir_conta_permanentemente">Excluir conta permanentemente</string>
+    <string name="config_esta_acao_e_permanente_todos_os">Esta ação é permanente. Todos os dados da conta serão apagados:</string>
+    <string name="config_registros_de_ponto_empregos_e_configuracoes">• Registros de ponto\n• Empregos e configurações\n• Comprovantes e fotos\n• Banco de horas e ausências</string>
+    <string name="config_excluir_definitivamente">Excluir definitivamente</string>
+
+    <!-- SettingsMainViewModel.kt -->
+    <string name="config_versao">Versão %1$s</string>
+    <string name="config_emprego_nao_encontrado">Emprego não encontrado</string>
+    <string name="config_emprego_indisponivel">Emprego indisponível</string>
+
+    <!-- AparenciaViewModel.kt -->
+    <string name="config_telas_splash_ativadas">Telas splash ativadas</string>
+    <string name="config_telas_splash_desativadas">Telas splash desativadas</string>
+    <string name="config_apelido_salvo_localmente_cadastro_nao_atualizado">Apelido salvo localmente. Cadastro não atualizado: %1$s</string>
+    <string name="config_usuario_nao_logado">usuário não logado</string>
+    <string name="config_apelido_salvo">Apelido salvo</string>
+    <string name="config_visualizacao_de_turnos_alterada_para">Visualização de turnos alterada para %1$s</string>
+    <string name="config_tema_alterado_para">Tema alterado para %1$s</string>
+
+    <!-- NotificacoesViewModel.kt -->
+    <string name="config_notificacoes_ativadas">Notificações ativadas</string>
+    <string name="config_notificacoes_desativadas">Notificações desativadas</string>
+
+    <!-- PrivacidadeViewModel.kt -->
+    <string name="config_erro_ao_excluir_conta_tente_novamente">Erro ao excluir conta. Tente novamente.</string>
+
+    <!-- SettingsSearchUi.kt -->
+    <plurals name="config_resultado">
+        <item quantity="one">%1$d resultado</item>
+        <item quantity="other">%1$d resultados</item>
+    </plurals>
+
+    <!-- Palavras-chave da busca (não aparecem na tela; a ordem importa no filtro). -->
+    <string-array name="config_busca_editar_dados_versao_jornada_e">
+        <item>empresa</item>
+        <item>trabalho</item>
+        <item>vínculo</item>
+        <item>vinculo</item>
+        <item>contrato</item>
+    </string-array>
+    <string-array name="config_busca_dados_da_empresa_cargos_salarios">
+        <item>empresa</item>
+        <item>cargo</item>
+        <item>salário</item>
+        <item>salario</item>
+        <item>endereço</item>
+        <item>endereco</item>
+    </string-array>
+    <string-array name="config_busca_opcoes_de_registro_nsr_localizacao">
+        <item>registro</item>
+        <item>nsr</item>
+        <item>localização</item>
+        <item>localizacao</item>
+        <item>foto</item>
+    </string-array>
+    <string-array name="config_busca_versoes_de_jornada_ausencias_e">
+        <item>jornada</item>
+        <item>versão</item>
+        <item>versao</item>
+        <item>ausência</item>
+        <item>ausencia</item>
+        <item>saldo</item>
+    </string-array>
+    <string-array name="config_busca_ajustar_regras_e_opcoes_usadas">
+        <item>ponto</item>
+        <item>registro</item>
+        <item>batida</item>
+        <item>entrada</item>
+        <item>saída</item>
+        <item>saida</item>
+    </string-array>
+    <string-array name="config_busca_exigir_e_configurar_o_nsr">
+        <item>nsr</item>
+        <item>numero sequencial</item>
+        <item>comprovante</item>
+        <item>obrigatorio</item>
+    </string-array>
+    <string-array name="config_busca_vincular_e_exigir_coordenadas_geograficas">
+        <item>localizacao</item>
+        <item>localização</item>
+        <item>gps</item>
+        <item>geolocalizacao</item>
+        <item>obrigatoria</item>
+    </string-array>
+    <string-array name="config_busca_exigir_foto_e_validar_comprovante">
+        <item>foto</item>
+        <item>comprovante</item>
+        <item>ocr</item>
+        <item>camera</item>
+        <item>obrigatoria</item>
+    </string-array>
+    <string-array name="config_busca_exigir_justificativa_em_hora_extra">
+        <item>extra</item>
+        <item>hora extra</item>
+        <item>debito</item>
+        <item>débito</item>
+        <item>justificativa</item>
+        <item>comentario</item>
+        <item>comentário</item>
+        <item>comentarios obrigatorios</item>
+    </string-array>
+    <string-array name="config_busca_exibir_duracao_do_turno_e">
+        <item>exibicao</item>
+        <item>exibição</item>
+        <item>duracao</item>
+        <item>duração</item>
+        <item>turno</item>
+        <item>intervalo</item>
+    </string-array>
+    <string-array name="config_busca_veja_saldos_iniciais_ajustes_e">
+        <item>banco de horas</item>
+        <item>saldo</item>
+        <item>ajuste</item>
+        <item>reinício</item>
+        <item>reinicio</item>
+    </string-array>
+    <string-array name="config_busca_cadastre_edite_e_organize_seus">
+        <item>emprego</item>
+        <item>empresa</item>
+        <item>trabalho</item>
+        <item>cadastro</item>
+    </string-array>
+    <string-array name="config_busca_selecione_qual_emprego_estara_ativo">
+        <item>alternar</item>
+        <item>mudar</item>
+        <item>empresa ativa</item>
+    </string-array>
+    <string-array name="config_busca_gerar_pdf_ou_csv_mensal">
+        <item>relatório</item>
+        <item>relatorio</item>
+        <item>pdf</item>
+        <item>csv</item>
+        <item>exportar</item>
+    </string-array>
+    <string-array name="config_busca_visualizar_mes_rh_ciclo_do">
+        <item>grafico</item>
+        <item>gráfico</item>
+        <item>saldo</item>
+        <item>jornada</item>
+        <item>banco</item>
+    </string-array>
+    <string-array name="config_busca_saude_e_inconsistencias_do_ponto">
+        <item>pendência</item>
+        <item>pendencia</item>
+        <item>inconsistência</item>
+        <item>inconsistencia</item>
+        <item>erro</item>
+    </string-array>
+    <string-array name="config_busca_dias_com_hora_extra_e">
+        <item>hora extra</item>
+        <item>horas extras</item>
+        <item>justificativa</item>
+        <item>período</item>
+        <item>periodo</item>
+    </string-array>
+    <string-array name="config_busca_resumo_do_periodo_filtros_e">
+        <item>histórico</item>
+        <item>historico</item>
+        <item>calendário</item>
+        <item>calendario</item>
+        <item>dias</item>
+        <item>registros</item>
+        <item>período</item>
+        <item>periodo</item>
+        <item>feriado</item>
+        <item>feriados</item>
+        <item>ausência</item>
+        <item>ausencia</item>
+        <item>falta</item>
+        <item>afastamento</item>
+        <item>férias</item>
+        <item>ferias</item>
+        <item>abono</item>
+    </string-array>
+    <string-array name="config_busca_dia_a_dia_de_como">
+        <item>saldo</item>
+        <item>banco de horas</item>
+        <item>cálculo</item>
+        <item>calculo</item>
+        <item>explicação</item>
+        <item>explicacao</item>
+        <item>como foi calculado</item>
+    </string-array>
+    <string-array name="config_busca_compare_o_app_com_o">
+        <item>conciliação</item>
+        <item>conciliacao</item>
+        <item>extrato</item>
+        <item>oficial</item>
+        <item>retido</item>
+        <item>excedente</item>
+        <item>banco de horas</item>
+        <item>espelho</item>
+        <item>empresa</item>
+    </string-array>
+    <string-array name="config_busca_valor_da_hora_da_hora">
+        <item>salário</item>
+        <item>salario</item>
+        <item>valor da hora</item>
+        <item>hora extra</item>
+        <item>calculadora</item>
+        <item>reais</item>
+        <item>emprego</item>
+    </string-array>
+    <string-array name="config_busca_tema_cores_e_densidade_visual">
+        <item>tema</item>
+        <item>cor</item>
+        <item>modo escuro</item>
+        <item>visual</item>
+    </string-array>
+    <string-array name="config_busca_personalizacao">
+        <item>apelido</item>
+        <item>perfil</item>
+    </string-array>
+    <string-array name="config_busca_telas_splash">
+        <item>abertura</item>
+        <item>animação</item>
+        <item>animacao</item>
+    </string-array>
+    <string-array name="config_busca_tema_do_aplicativo">
+        <item>tema</item>
+        <item>claro</item>
+        <item>escuro</item>
+        <item>amoled</item>
+    </string-array>
+    <string-array name="config_busca_visualizacao_de_turnos">
+        <item>turno</item>
+        <item>entrada</item>
+        <item>saída</item>
+        <item>saida</item>
+        <item>visualizacao</item>
+        <item>exibicao</item>
+    </string-array>
+    <string-array name="config_busca_material_you">
+        <item>cores dinâmicas</item>
+        <item>cores dinamicas</item>
+    </string-array>
+    <string-array name="config_busca_acessibilidade">
+        <item>contraste</item>
+        <item>fonte</item>
+        <item>tamanho</item>
+    </string-array>
+    <string-array name="config_busca_lembretes_e_alertas_de_ponto">
+        <item>alerta</item>
+        <item>lembrete</item>
+        <item>aviso</item>
+        <item>notificação</item>
+        <item>notificacao</item>
+    </string-array>
+    <string-array name="config_busca_ativacao_geral">
+        <item>habilitar</item>
+        <item>desativar</item>
+    </string-array>
+    <string-array name="config_busca_permissoes_e_comportamento">
+        <item>vibração</item>
+        <item>vibracao</item>
+        <item>alarme</item>
+        <item>agendada</item>
+    </string-array>
+    <string-array name="config_busca_lembretes_de_ponto">
+        <item>entrada</item>
+        <item>saída</item>
+        <item>saida</item>
+        <item>intervalo</item>
+    </string-array>
+    <string-array name="config_busca_alertas_de_jornada_e_banco">
+        <item>saldo</item>
+        <item>banco</item>
+        <item>jornada</item>
+    </string-array>
+    <string-array name="config_busca_estilo_das_mensagens">
+        <item>tom</item>
+        <item>sério</item>
+        <item>serio</item>
+        <item>engraçada</item>
+        <item>engracada</item>
+        <item>humor</item>
+        <item>mensagem</item>
+        <item>texto</item>
+    </string-array>
+    <string-array name="config_busca_protecao_do_app_e_biometria">
+        <item>biometria</item>
+        <item>senha</item>
+        <item>segurança</item>
+        <item>seguranca</item>
+        <item>bloqueio</item>
+    </string-array>
+    <string-array name="config_busca_protecao_do_aplicativo">
+        <item>biometria</item>
+        <item>senha</item>
+        <item>bloqueio</item>
+    </string-array>
+    <string-array name="config_busca_conteudo_sensivel">
+        <item>prévia</item>
+        <item>preview</item>
+        <item>ocultar</item>
+    </string-array>
+    <string-array name="config_busca_meus_dados">
+        <item>lgpd</item>
+        <item>exportar</item>
+        <item>excluir dados</item>
+    </string-array>
+    <string-array name="config_busca_padroes_de_carga_horaria_e">
+        <item>jornada</item>
+        <item>horário</item>
+        <item>horario</item>
+        <item>tolerância</item>
+        <item>tolerancia</item>
+        <item>almoço</item>
+        <item>almoco</item>
+    </string-array>
+    <string-array name="config_busca_carga_horaria_diaria">
+        <item>horas</item>
+        <item>carga</item>
+    </string-array>
+    <string-array name="config_busca_intervalo_minimo">
+        <item>almoço</item>
+        <item>almoco</item>
+        <item>pausa</item>
+    </string-array>
+    <string-array name="config_busca_tolerancia_geral">
+        <item>atraso</item>
+        <item>minutos</item>
+    </string-array>
+    <string-array name="config_busca_exporte_importe_e_organize_seus">
+        <item>backup</item>
+        <item>dados</item>
+        <item>exportar</item>
+        <item>importar</item>
+        <item>restaurar</item>
+    </string-array>
+    <string-array name="config_busca_nuvem">
+        <item>google</item>
+        <item>dropbox</item>
+        <item>onedrive</item>
+        <item>backup</item>
+    </string-array>
+    <string-array name="config_busca_agendamento_do_backup_automatico">
+        <item>agendamento</item>
+        <item>automatico</item>
+        <item>automático</item>
+        <item>periodo</item>
+        <item>período</item>
+        <item>horario</item>
+        <item>horário</item>
+    </string-array>
+    <string-array name="config_busca_neste_aparelho">
+        <item>local</item>
+        <item>pasta</item>
+        <item>download</item>
+        <item>backup</item>
+    </string-array>
+    <string-array name="config_busca_exportar_pacote_completo">
+        <item>zip</item>
+        <item>exportar</item>
+        <item>backup</item>
+    </string-array>
+    <string-array name="config_busca_restaurar_ou_importar">
+        <item>importar</item>
+        <item>ponto fácil</item>
+        <item>ponto facil</item>
+    </string-array>
+    <string-array name="config_busca_manutencao">
+        <item>limpar</item>
+        <item>registros antigos</item>
+    </string-array>
+    <string-array name="config_busca_itens_excluidos_recentemente">
+        <item>excluir</item>
+        <item>apagados</item>
+        <item>removidos</item>
+        <item>restaurar</item>
+    </string-array>
+    <string-array name="config_busca_fotos_anexos_e_comprovantes_salvos">
+        <item>foto</item>
+        <item>imagem</item>
+        <item>anexo</item>
+        <item>arquivo</item>
+    </string-array>
+    <string-array name="config_busca_logs_e_rastreio_de_acoes">
+        <item>log</item>
+        <item>logs</item>
+        <item>histórico</item>
+        <item>historico</item>
+        <item>rastreio</item>
+    </string-array>
+    <string-array name="config_busca_abra_chamados_e_acompanhe_solicitacoes">
+        <item>suporte</item>
+        <item>chamado</item>
+        <item>atendimento</item>
+        <item>ajuda</item>
+        <item>bug</item>
+    </string-array>
+    <string-array name="config_busca_verifique_versao_e_atualizacoes_disponiveis">
+        <item>atualização</item>
+        <item>atualizacao</item>
+        <item>versão</item>
+        <item>versao</item>
+        <item>update</item>
+    </string-array>
+    <string-array name="config_busca_ajuda">
+        <item>manual</item>
+        <item>dúvida</item>
+        <item>duvida</item>
+        <item>orientação</item>
+        <item>orientacao</item>
+    </string-array>
+    <string-array name="config_busca_e_mail_de_suporte">
+        <item>email</item>
+        <item>e-mail</item>
+        <item>contato</item>
+        <item>suporte</item>
+    </string-array>
+    <string-array name="config_busca_perguntas_frequentes">
+        <item>faq</item>
+        <item>duvida</item>
+        <item>dúvida</item>
+        <item>pergunta</item>
+        <item>frequente</item>
+    </string-array>
+    <string-array name="config_busca_guia_de_recursos">
+        <item>tutorial</item>
+        <item>guia</item>
+        <item>como usar</item>
+        <item>exemplo</item>
+        <item>passo a passo</item>
+    </string-array>
+    <string-array name="config_busca_manual_do_usuario">
+        <item>manual</item>
+        <item>guia</item>
+        <item>documentação</item>
+        <item>documentacao</item>
+    </string-array>
+    <string-array name="config_busca_sobre">
+        <item>app</item>
+        <item>aplicativo</item>
+        <item>licença</item>
+        <item>licenca</item>
+        <item>informações</item>
+        <item>informacoes</item>
+    </string-array>
+    <string-array name="config_busca_versao_do_aplicativo">
+        <item>versao</item>
+        <item>versão</item>
+        <item>build</item>
+        <item>release</item>
+    </string-array>
+    <string-array name="config_busca_desenvolvido_por">
+        <item>desenvolvedor</item>
+        <item>autor</item>
+        <item>criador</item>
+    </string-array>
+    <string-array name="config_busca_historico_de_alteracoes">
+        <item>novidades</item>
+        <item>changelog</item>
+        <item>versão</item>
+        <item>versao</item>
+        <item>atualização</item>
+        <item>atualizacao</item>
+        <item>release</item>
+    </string-array>
+</resources>

@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.IconeEmCirculo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Cartão neutro único da tela (mesmo padrão do CartaoDoAno): superfície elevada com borda fina. */
 @Composable
@@ -57,6 +59,7 @@ internal fun SecaoRecolhivelPrivacidade(
     modifier: Modifier = Modifier,
     conteudo: @Composable () -> Unit,
 ) {
+    val estado = stringResource(if (expandido) R.string.config_expandido else R.string.config_recolhido)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -65,7 +68,7 @@ internal fun SecaoRecolhivelPrivacidade(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .clickable(role = Role.Button, onClick = onAlternar)
-                .semantics { stateDescription = if (expandido) "expandido" else "recolhido" }
+                .semantics { stateDescription = estado }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
             Icon(
@@ -151,13 +154,12 @@ internal fun DicaSegurancaPrivacidade(modifier: Modifier = Modifier) {
             )
             Column {
                 Text(
-                    text = "Dica de segurança",
+                    text = stringResource(R.string.config_dica_de_seguranca),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "Seus dados ficam salvos no seu dispositivo. " +
-                        "Para mais segurança, ative a biometria e mantenha backups em dia.",
+                    text = stringResource(R.string.config_seus_dados_ficam_salvos_no_seu),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

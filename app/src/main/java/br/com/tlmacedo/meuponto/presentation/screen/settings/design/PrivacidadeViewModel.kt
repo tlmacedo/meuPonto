@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
 
 data class PrivacidadeUiState(
     val biometriaHabilitada: Boolean = false,
@@ -148,7 +149,7 @@ class PrivacidadeViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isExcluindo = false,
-                            erroExclusao = "Erro ao excluir conta. Tente novamente."
+                            erroExclusao = context.getString(R.string.config_erro_ao_excluir_conta_tente_novamente)
                         )
                     }
                 }

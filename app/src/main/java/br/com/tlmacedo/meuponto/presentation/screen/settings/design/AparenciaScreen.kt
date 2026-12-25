@@ -51,6 +51,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun AparenciaScreen(
@@ -76,7 +78,7 @@ fun AparenciaScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Aparência",
+                title = stringResource(R.string.config_aparencia),
                 subtitle = (uiState.empregoApelido ?: uiState.empregoNome)?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -157,9 +159,9 @@ internal fun AparenciaConteudo(
             CartaoNeutroPrivacidade {
                 Column {
                     SecaoRecolhivelPrivacidade(
-                        titulo = "Personalização",
+                        titulo = stringResource(R.string.config_personalizacao),
                         icone = IconesApp.Pessoa,
-                        resumo = if (uiState.apelidoUsuarioSalvo.isBlank()) "Sem apelido" else "Apelido: ${uiState.apelidoUsuarioSalvo}",
+                        resumo = if (uiState.apelidoUsuarioSalvo.isBlank()) stringResource(R.string.config_sem_apelido) else stringResource(R.string.config_apelido, uiState.apelidoUsuarioSalvo),
                         expandido = personalizacaoAberta,
                         onAlternar = { personalizacaoAberta = !personalizacaoAberta },
                         modifier = Modifier
@@ -170,9 +172,9 @@ internal fun AparenciaConteudo(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SecaoRecolhivelPrivacidade(
-                        titulo = "Telas splash",
+                        titulo = stringResource(R.string.config_telas_splash),
                         icone = IconesApp.Sugestao,
-                        resumo = if (uiState.exibirTelaSplash) "Ligado" else "Desligado",
+                        resumo = if (uiState.exibirTelaSplash) stringResource(R.string.config_ligado) else stringResource(R.string.config_desligado),
                         expandido = splashAberta,
                         onAlternar = { splashAberta = !splashAberta },
                         modifier = Modifier
@@ -180,8 +182,8 @@ internal fun AparenciaConteudo(
                             .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_SPLASH, destaque),
                     ) {
                         LinhaSwitch(
-                            titulo = "Exibir telas splash",
-                            subtitulo = "Mostra a animação de abertura do app. Pode ser desativado a qualquer momento.",
+                            titulo = stringResource(R.string.config_exibir_telas_splash),
+                            subtitulo = stringResource(R.string.config_mostra_a_animacao_de_abertura_do),
                             checked = uiState.exibirTelaSplash,
                             onCheckedChange = { onAction(AparenciaAction.ToggleExibirTelaSplash(it)) },
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -189,7 +191,7 @@ internal fun AparenciaConteudo(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SecaoRecolhivelPrivacidade(
-                        titulo = "Tema do aplicativo",
+                        titulo = stringResource(R.string.config_tema_do_aplicativo),
                         icone = IconesApp.Aparencia,
                         resumo = AppTheme.fromKey(uiState.temaSelecionado).titulo,
                         expandido = uiState.temaExpandido,
@@ -206,7 +208,7 @@ internal fun AparenciaConteudo(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SecaoRecolhivelPrivacidade(
-                        titulo = "Visualização de turnos",
+                        titulo = stringResource(R.string.config_visualizacao_de_turnos),
                         icone = IconesApp.LinhaDoTempo,
                         resumo = EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurnoSelecionado).titulo,
                         expandido = turnosAberta,
@@ -217,7 +219,7 @@ internal fun AparenciaConteudo(
                     ) {
                         Column {
                             Text(
-                                text = "Escolha como os turnos (entrada/saída) do dia são exibidos na tela inicial.",
+                                text = stringResource(R.string.config_escolha_como_os_turnos_entrada_saida),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -231,9 +233,9 @@ internal fun AparenciaConteudo(
                     if (materialYouDisponivel) {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         SecaoRecolhivelPrivacidade(
-                            titulo = "Material You",
+                            titulo = stringResource(R.string.config_material_you),
                             icone = IconesApp.Sugestao,
-                            resumo = if (uiState.corDinamicaAtiva) "Ligado" else "Desligado",
+                            resumo = if (uiState.corDinamicaAtiva) stringResource(R.string.config_ligado) else stringResource(R.string.config_desligado),
                             expandido = materialYouAberta,
                             onAlternar = { materialYouAberta = !materialYouAberta },
                             modifier = Modifier
@@ -241,8 +243,8 @@ internal fun AparenciaConteudo(
                                 .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_MATERIAL_YOU, destaque),
                         ) {
                             LinhaSwitch(
-                                titulo = "Cores dinâmicas",
-                                subtitulo = "Adapta as cores ao papel de parede do sistema",
+                                titulo = stringResource(R.string.config_cores_dinamicas),
+                                subtitulo = stringResource(R.string.config_adapta_as_cores_ao_papel_de),
                                 checked = uiState.corDinamicaAtiva,
                                 onCheckedChange = { onAction(AparenciaAction.ToggleCorDinamica(it)) },
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -251,9 +253,9 @@ internal fun AparenciaConteudo(
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SecaoRecolhivelPrivacidade(
-                        titulo = "Acessibilidade",
+                        titulo = stringResource(R.string.config_acessibilidade),
                         icone = IconesApp.Contraste,
-                        resumo = "Em breve",
+                        resumo = stringResource(R.string.config_em_breve),
                         expandido = acessibilidadeAberta,
                         onAlternar = { acessibilidadeAberta = !acessibilidadeAberta },
                         modifier = Modifier
@@ -261,7 +263,7 @@ internal fun AparenciaConteudo(
                             .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_ACESSIBILIDADE, destaque),
                     ) {
                         Text(
-                            text = "Opções de alto contraste e ajuste de tamanho de fonte estarão disponíveis em uma próxima atualização.",
+                            text = stringResource(R.string.config_opcoes_de_alto_contraste_e_ajuste),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(16.dp),
@@ -302,15 +304,15 @@ private fun SecaoApelido(uiState: AparenciaUiState, onAction: (AparenciaAction) 
         CampoTexto(
             valor = uiState.apelidoUsuario,
             onValorChange = { onAction(AparenciaAction.AtualizarApelidoUsuario(it)) },
-            rotulo = "Seu apelido",
-            dica = "Ex: thiago",
-            ajuda = "Usado para habilitar recursos especiais no app.",
+            rotulo = stringResource(R.string.config_seu_apelido),
+            dica = stringResource(R.string.config_ex_thiago),
+            ajuda = stringResource(R.string.config_usado_para_habilitar_recursos_especiais_no),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             BotaoSecundario(
-                texto = if (uiState.isSavingApelido) "Salvando..." else "Salvar apelido",
+                texto = if (uiState.isSavingApelido) stringResource(R.string.config_salvando) else stringResource(R.string.config_salvar_apelido),
                 icone = IconesApp.Salvar,
                 enabled = !uiState.isSavingApelido &&
                     uiState.apelidoUsuario.trim() != uiState.apelidoUsuarioSalvo,

@@ -28,6 +28,9 @@ import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 /**
  * Estado da tela principal de configurações.
@@ -42,7 +45,8 @@ data class SettingsMainUiState(
     val versaoVigenteDescricao: String? = null,
     val totalVersoes: Int = 0,
     val saldoAtualTexto: String = "--:--",
-    val dataUltimoBackup: String = "Nunca realizado",
+    /** Data relativa do último backup; null = nunca houve (a tela mostra o texto). */
+    val dataUltimoBackup: String? = null,
     val secoesExpandidas: Set<String> = emptySet()
 ) {
     val empregoAtualId: Long?
@@ -83,6 +87,7 @@ sealed interface SettingsMainEvent {
  */
 @HiltViewModel
 class SettingsMainViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val savedStateHandle: SavedStateHandle,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val listarEmpregosUseCase: ListarEmpregosUseCase,
@@ -209,7 +214,7 @@ class SettingsMainViewModel @Inject constructor(
                                     empregoAtual = emprego,
                                     empregosDisponiveis = empregos,
                                     versaoVigenteDescricao = versao?.let { v ->
-                                        "Versão ${v.numeroVersao}" + (v.descricao?.let { d -> " - $d" }
+                                        context.getString(R.string.config_versao, v.numeroVersao.toString()) + (v.descricao?.let { d -> " - $d" }
                                             ?: "")
                                     },
                                     totalVersoes = 0,
@@ -246,8 +251,8 @@ class SettingsMainViewModel @Inject constructor(
                 }
             }
 
-    private fun formatarDataBackup(millis: Long?): String {
-        if (millis == null || millis == 0L) return "Nunca realizado"
+    private fun formatarDataBackup(millis: Long?): String? {
+        if (millis == null || millis == 0L) return null
 
         return Instant.ofEpochMilli(millis)
             .atZone(ZoneId.systemDefault())
@@ -266,11 +271,11 @@ class SettingsMainViewModel @Inject constructor(
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.NaoEncontrado -> {
-                    _eventos.emit(SettingsMainEvent.MostrarMensagem("Emprego não encontrado"))
+                    _eventos.emit(SettingsMainEvent.MostrarMensagem(context.getString(R.string.config_emprego_nao_encontrado)))
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.EmpregoIndisponivel -> {
-                    _eventos.emit(SettingsMainEvent.MostrarMensagem("Emprego indisponível"))
+                    _eventos.emit(SettingsMainEvent.MostrarMensagem(context.getString(R.string.config_emprego_indisponivel)))
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.Erro -> {

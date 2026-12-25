@@ -42,6 +42,9 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 /** Opções (em minutos) de "Notificar antes/depois" dos lembretes. 0 = desativado. */
 internal val opcoesLembrete = listOf(0, 5, 10, 15, 20, 25, 30)
@@ -66,9 +69,9 @@ internal fun CartaoMestreNotificacoes(
                 modifier = Modifier.size(22.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Notificações", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.config_notificacoes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    text = if (habilitado) "Ativadas" else "Desativadas",
+                    text = if (habilitado) stringResource(R.string.config_ativadas) else stringResource(R.string.config_desativadas),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -274,6 +277,8 @@ internal fun LinhaLembreteNotificacoes(
     onAntesChange: (Int) -> Unit,
     onDepoisChange: (Int) -> Unit,
 ) {
+    // Os rótulos dos minutos são montados em lambdas não composable.
+    val resources = LocalContext.current.resources
     Column {
         LinhaSwitchNotificacoes(titulo, subtitulo, ativo, onAtivoChange)
         SubitensAnimados(ativo) {
@@ -282,17 +287,17 @@ internal fun LinhaLembreteNotificacoes(
                 modifier = Modifier.padding(start = 32.dp, end = 16.dp, bottom = 12.dp),
             ) {
                 SeletorMinutosNotificacoes(
-                    rotulo = "Notificar antes",
+                    rotulo = stringResource(R.string.config_notificar_antes),
                     valor = minutosAntes,
                     opcoes = opcoesLembrete,
-                    rotuloDoValor = { if (it == 0) "Desativado" else "$it min antes" },
+                    rotuloDoValor = { if (it == 0) resources.getString(R.string.config_desativado) else resources.getString(R.string.config_min_antes, it) },
                     onAlterar = onAntesChange,
                 )
                 SeletorMinutosNotificacoes(
-                    rotulo = "Notificar depois",
+                    rotulo = stringResource(R.string.config_notificar_depois),
                     valor = minutosDepois,
                     opcoes = opcoesLembrete,
-                    rotuloDoValor = { if (it == 0) "Desativado" else "$it min depois" },
+                    rotuloDoValor = { if (it == 0) resources.getString(R.string.config_desativado) else resources.getString(R.string.config_min_depois, it) },
                     onAlterar = onDepoisChange,
                 )
             }
@@ -311,14 +316,15 @@ internal fun LinhaAlertaNotificacoes(
     onAtivoChange: (Boolean) -> Unit,
     onMinutosChange: (Int) -> Unit,
 ) {
+    val resources = LocalContext.current.resources
     Column {
         LinhaSwitchNotificacoes(titulo, subtitulo, ativo, onAtivoChange)
         SubitensAnimados(ativo) {
             SeletorMinutosNotificacoes(
-                rotulo = "Alertar em",
+                rotulo = stringResource(R.string.config_alertar_em),
                 valor = minutos,
                 opcoes = opcoes.map { it.first },
-                rotuloDoValor = { v -> opcoes.firstOrNull { it.first == v }?.second ?: "No horário" },
+                rotuloDoValor = { v -> opcoes.firstOrNull { it.first == v }?.second ?: resources.getString(R.string.config_no_horario) },
                 onAlterar = onMinutosChange,
                 modifier = Modifier.padding(start = 32.dp, end = 16.dp, bottom = 12.dp),
             )

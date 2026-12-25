@@ -13,6 +13,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchDestination
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import kotlinx.coroutines.flow.collectLatest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.platform.LocalContext
 
 @Composable
 fun SettingsMainScreen(
@@ -53,6 +55,7 @@ fun SettingsMainScreen(
     val textoBuscaConfiguracoes by viewModel.textoBusca.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val adaptive = LocalAdaptiveInfo.current
+    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
@@ -62,7 +65,7 @@ fun SettingsMainScreen(
                 }
 
                 is SettingsMainEvent.EmpregoTrocado -> {
-                    snackbarHostState.showSnackbar("Emprego ativo alterado para: ${evento.nomeEmprego}")
+                    snackbarHostState.showSnackbar(context.getString(R.string.config_emprego_ativo_alterado_para, evento.nomeEmprego))
                 }
             }
         }

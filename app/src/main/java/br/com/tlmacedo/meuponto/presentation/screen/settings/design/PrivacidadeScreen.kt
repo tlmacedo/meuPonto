@@ -45,6 +45,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSear
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlinx.coroutines.delay
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun PrivacidadeScreen(
@@ -64,7 +66,7 @@ fun PrivacidadeScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Privacidade",
+                title = stringResource(R.string.config_privacidade),
                 subtitle = (uiState.empregoApelido ?: uiState.empregoNome)?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -144,10 +146,13 @@ internal fun PrivacidadeCorpo(
         CartaoNeutroPrivacidade {
             Column {
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Proteção do App",
+                    titulo = stringResource(R.string.config_protecao_do_app),
                     icone = IconesApp.Seguranca,
-                    resumo = "Biometria: ${if (uiState.biometriaHabilitada) "ligada" else "desligada"}" +
-                        " · Bloqueio automático: ${if (uiState.bloqueioAutomatico) "ligado" else "desligado"}",
+                    resumo = stringResource(
+                        R.string.config_biometria_bloqueio_automatico,
+                        stringResource(if (uiState.biometriaHabilitada) R.string.config_estado_ligada else R.string.config_estado_desligada),
+                        stringResource(if (uiState.bloqueioAutomatico) R.string.config_estado_ligado else R.string.config_estado_desligado),
+                    ),
                     expandido = protecaoAberta,
                     onAlternar = { protecaoAberta = !protecaoAberta },
                     modifier = Modifier
@@ -159,8 +164,8 @@ internal fun PrivacidadeCorpo(
                 ) {
                     Column {
                         LinhaSwitch(
-                            titulo = "Bloqueio por biometria",
-                            subtitulo = "Solicita biometria para abrir o aplicativo",
+                            titulo = stringResource(R.string.config_bloqueio_por_biometria),
+                            subtitulo = stringResource(R.string.config_solicita_biometria_para_abrir_o_aplicativo),
                             checked = uiState.biometriaHabilitada,
                             onCheckedChange = onBiometria,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -168,8 +173,8 @@ internal fun PrivacidadeCorpo(
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         // Sem biometria o bloqueio automático não tem o que bloquear: segue desabilitado.
                         LinhaSwitch(
-                            titulo = "Bloqueio automático",
-                            subtitulo = "Bloqueia o app quando ele vai para segundo plano",
+                            titulo = stringResource(R.string.config_bloqueio_automatico),
+                            subtitulo = stringResource(R.string.config_bloqueia_o_app_quando_ele_vai),
                             checked = uiState.bloqueioAutomatico,
                             onCheckedChange = onBloqueioAutomatico,
                             enabled = uiState.biometriaHabilitada,
@@ -179,9 +184,12 @@ internal fun PrivacidadeCorpo(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Visibilidade",
+                    titulo = stringResource(R.string.config_visibilidade),
                     icone = IconesApp.VerImagem,
-                    resumo = "Ocultar na tela de recentes: ${if (uiState.ocultarPreview) "ligado" else "desligado"}",
+                    resumo = stringResource(
+                        R.string.config_ocultar_na_tela_de_recentes,
+                        stringResource(if (uiState.ocultarPreview) R.string.config_estado_ligado else R.string.config_estado_desligado),
+                    ),
                     expandido = visibilidadeAberta,
                     onAlternar = { visibilidadeAberta = !visibilidadeAberta },
                     modifier = Modifier
@@ -192,8 +200,8 @@ internal fun PrivacidadeCorpo(
                         ),
                 ) {
                     LinhaSwitch(
-                        titulo = "Ocultar na tela de recentes",
-                        subtitulo = "Oculta o conteúdo do app na tela de aplicativos recentes",
+                        titulo = stringResource(R.string.config_ocultar_na_tela_de_recentes_2),
+                        subtitulo = stringResource(R.string.config_oculta_o_conteudo_do_app_na),
                         checked = uiState.ocultarPreview,
                         onCheckedChange = onOcultarPreview,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -201,9 +209,9 @@ internal fun PrivacidadeCorpo(
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 SecaoRecolhivelPrivacidade(
-                    titulo = "Meus Dados",
+                    titulo = stringResource(R.string.config_meus_dados),
                     icone = IconesApp.Pasta,
-                    resumo = "Exportar dados e excluir conta",
+                    resumo = stringResource(R.string.config_exportar_dados_e_excluir_conta),
                     expandido = dadosAberta,
                     onAlternar = { dadosAberta = !dadosAberta },
                     modifier = Modifier
@@ -215,16 +223,16 @@ internal fun PrivacidadeCorpo(
                 ) {
                     Column {
                         LinhaAcaoPrivacidade(
-                            titulo = "Exportar meus dados",
-                            descricao = "Baixe seus dados em arquivo JSON (LGPD Art. 18)",
+                            titulo = stringResource(R.string.config_exportar_meus_dados),
+                            descricao = stringResource(R.string.config_baixe_seus_dados_em_arquivo_json),
                             icone = IconesApp.ExportarArquivo,
                             ocupado = uiState.isExportando,
                             onClick = onExportar,
                         )
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         LinhaAcaoPrivacidade(
-                            titulo = "Excluir minha conta",
-                            descricao = "Apaga conta e dados de forma permanente (LGPD Art. 17)",
+                            titulo = stringResource(R.string.config_excluir_minha_conta),
+                            descricao = stringResource(R.string.config_apaga_conta_e_dados_de_forma),
                             icone = IconesApp.Lixeira,
                             ocupado = uiState.isExcluindo,
                             onClick = onExcluir,
@@ -257,31 +265,31 @@ internal fun DialogoExclusaoConta(
         },
         title = {
             Text(
-                text = "Excluir conta permanentemente",
+                text = stringResource(R.string.config_excluir_conta_permanentemente),
                 color = MaterialTheme.colorScheme.error
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Esta ação é permanente. Todos os dados da conta serão apagados:",
+                    text = stringResource(R.string.config_esta_acao_e_permanente_todos_os),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = "• Registros de ponto\n• Empregos e configurações\n• Comprovantes e fotos\n• Banco de horas e ausências",
+                    text = stringResource(R.string.config_registros_de_ponto_empregos_e_configuracoes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Para confirmar, digite EXCLUIR:",
+                    text = stringResource(R.string.config_para_confirmar_digite, stringResource(R.string.config_palavra_excluir)),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium
                 )
                 CampoTexto(
                     valor = uiState.textoConfirmacao,
                     onValorChange = onTextoChange,
-                    rotulo = "Digite EXCLUIR",
-                    erro = if (uiState.textoConfirmacao.isNotEmpty() && !uiState.confirmacaoValida) "Digite EXCLUIR para confirmar" else null,
+                    rotulo = stringResource(R.string.config_digite, stringResource(R.string.config_palavra_excluir)),
+                    erro = if (uiState.textoConfirmacao.isNotEmpty() && !uiState.confirmacaoValida) stringResource(R.string.config_digite_para_confirmar, stringResource(R.string.config_palavra_excluir)) else null,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Characters,
                         imeAction = ImeAction.Done,
@@ -312,12 +320,12 @@ internal fun DialogoExclusaoConta(
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Excluir definitivamente")
+                    Text(stringResource(R.string.config_excluir_definitivamente))
                 }
             }
         },
         dismissButton = {
-            BotaoTexto(texto = "Cancelar", onClick = onFechar)
+            BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = onFechar)
         }
     )
 }

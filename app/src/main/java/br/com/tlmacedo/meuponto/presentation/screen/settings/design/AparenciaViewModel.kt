@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 data class AparenciaUiState(
     val isLoading: Boolean = true,
@@ -58,6 +61,7 @@ sealed interface AparenciaEvent {
 
 @HiltViewModel
 class AparenciaViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val preferenciasRepository: PreferenciasRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val assinaturaRepository: AssinaturaRepository,
@@ -124,7 +128,9 @@ class AparenciaViewModel @Inject constructor(
             salvarPreferenciasGlobais.salvarTelaSplash(exibir)
             _eventos.emit(
                 AparenciaEvent.MostrarMensagem(
-                    if (exibir) "Telas splash ativadas" else "Telas splash desativadas"
+                    context.getString(
+                        if (exibir) R.string.config_telas_splash_ativadas else R.string.config_telas_splash_desativadas
+                    )
                 )
             )
         }
@@ -167,10 +173,13 @@ class AparenciaViewModel @Inject constructor(
                  */
                 _eventos.emit(
                     AparenciaEvent.MostrarMensagem(
-                        "Apelido salvo localmente. Cadastro não atualizado: ${erro.message ?: "usuário não logado"}"
+                        context.getString(
+                            R.string.config_apelido_salvo_localmente_cadastro_nao_atualizado,
+                            erro.message ?: context.getString(R.string.config_usuario_nao_logado),
+                        )
                     )
                 )
-            } ?: _eventos.emit(AparenciaEvent.MostrarMensagem("Apelido salvo"))
+            } ?: _eventos.emit(AparenciaEvent.MostrarMensagem(context.getString(R.string.config_apelido_salvo)))
 
             _uiState.update {
                 it.copy(
@@ -234,7 +243,7 @@ class AparenciaViewModel @Inject constructor(
             preferenciasRepository.definirEstiloVisualizacaoTurno(estiloVisualizacao.key)
             _eventos.emit(
                 AparenciaEvent.MostrarMensagem(
-                    "Visualização de turnos alterada para ${estiloVisualizacao.titulo}"
+                    context.getString(R.string.config_visualizacao_de_turnos_alterada_para, estiloVisualizacao.titulo)
                 )
             )
         }
@@ -273,7 +282,7 @@ class AparenciaViewModel @Inject constructor(
             }
 
             preferenciasRepository.definirTema(appTheme.key)
-            _eventos.emit(AparenciaEvent.MostrarMensagem("Tema alterado para ${appTheme.titulo}"))
+            _eventos.emit(AparenciaEvent.MostrarMensagem(context.getString(R.string.config_tema_alterado_para, appTheme.titulo)))
         }
     }
 }

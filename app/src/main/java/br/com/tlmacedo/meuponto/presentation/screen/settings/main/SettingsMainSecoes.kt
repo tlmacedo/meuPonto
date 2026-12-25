@@ -37,6 +37,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurf
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Um item navegável de uma seção de Configurações (linha fina, sem cartão próprio). */
 internal data class ConfigItem(
@@ -128,7 +130,10 @@ private fun ConfigSecaoBloco(
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = if (expandida) IconesApp.Recolher else IconesApp.Expandir,
-                contentDescription = if (expandida) "Recolher ${secao.titulo}" else "Expandir ${secao.titulo}",
+                contentDescription = stringResource(
+                    if (expandida) R.string.config_recolher else R.string.config_expandir,
+                    secao.titulo,
+                ),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(TAMANHO_SETA),
             )
