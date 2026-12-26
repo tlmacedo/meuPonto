@@ -763,42 +763,6 @@ class BackupRepositoryImpl @Inject constructor(
         }
     }
 
-    /**
-     * Abre o banco em modo somente leitura e executa verificação nativa.
-     */
-    private fun validarBancoSQLite(databaseFile: File) {
-        require(databaseFile.exists() && databaseFile.length() > 0L) {
-            "Banco de dados ausente ou vazio"
-        }
-
-        var sqliteDatabase: SQLiteDatabase? = null
-
-        try {
-            sqliteDatabase = SQLiteDatabase.openDatabase(
-                databaseFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY
-            )
-
-            sqliteDatabase.rawQuery(
-                "PRAGMA integrity_check(1)",
-                null
-            ).use { cursor ->
-                require(cursor.moveToFirst()) {
-                    "Não foi possível verificar a integridade do banco"
-                }
-
-                val status = cursor.getString(0)
-
-                require(status.equals("ok", ignoreCase = true)) {
-                    "Banco de dados corrompido: $status"
-                }
-            }
-        } finally {
-            sqliteDatabase?.close()
-        }
-    }
-
     private fun normalizarStatusLegadosChamados(databaseFile: File) {
         var sqliteDatabase: SQLiteDatabase? = null
         try {
@@ -1091,5 +1055,42 @@ class BackupRepositoryImpl @Inject constructor(
         }
 
         return targetFolder
+    }
+}
+
+/**
+ * Abre o banco em modo somente leitura e executa verificação nativa.
+ * Usada pela restauração local e pela restauração da nuvem.
+ */
+internal fun validarBancoSQLite(databaseFile: File) {
+    require(databaseFile.exists() && databaseFile.length() > 0L) {
+        "Banco de dados ausente ou vazio"
+    }
+
+    var sqliteDatabase: SQLiteDatabase? = null
+
+    try {
+        sqliteDatabase = SQLiteDatabase.openDatabase(
+            databaseFile.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        )
+
+        sqliteDatabase.rawQuery(
+            "PRAGMA integrity_check(1)",
+            null
+        ).use { cursor ->
+            require(cursor.moveToFirst()) {
+                "Não foi possível verificar a integridade do banco"
+            }
+
+            val status = cursor.getString(0)
+
+            require(status.equals("ok", ignoreCase = true)) {
+                "Banco de dados corrompido: $status"
+            }
+        }
+    } finally {
+        sqliteDatabase?.close()
     }
 }

@@ -26,7 +26,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -507,29 +506,22 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                 }
 
                 val tempZip = File(context.cacheDir, "onedrive_restore.zip")
-                FileOutputStream(tempZip).use { out -> resp.body!!.byteStream().copyTo(out) }
-
-                val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-                substituirBancoComSeguranca(
-                    context = context,
-                    dbFile = dbFile,
-                    fecharBanco = { database.close() },
-                    gravarNovoBanco = {
-                        ZipInputStream(FileInputStream(tempZip)).use { zis ->
-                            var entry = zis.nextEntry
-                            while (entry != null) {
-                                if (entry.name == MeuPontoDatabase.DATABASE_NAME) {
-                                    File(dbFile.path + "-wal").delete()
-                                    File(dbFile.path + "-shm").delete()
-                                    FileOutputStream(dbFile).use { out -> zis.copyTo(out) }
-                                }
-                                zis.closeEntry()
-                                entry = zis.nextEntry
-                            }
-                        }
-                    }
-                )
-                tempZip.delete()
+                try {
+                    FileOutputStream(tempZip).use { out -> resp.body!!.byteStream().copyTo(out) }
+                    restaurarBancoDoZip(
+                        context = context,
+                        zip = tempZip,
+                        dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME),
+                        checkpoint = {
+                            checkpointManager.checkpointWithStats(
+                                DatabaseCheckpointManager.CheckpointMode.TRUNCATE
+                            )
+                        },
+                        fecharBanco = { database.close() }
+                    )
+                } finally {
+                    tempZip.delete()
+                }
                 restaurarFotos(token)
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .i("evento=backup_nuvem_download_sucesso provider=ONEDRIVE")
@@ -541,7 +533,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                         "evento=backup_nuvem_download_falha provider=ONEDRIVE motivo=%s",
                         e.message
                     )
-                Result.failure(e)
+                Result.failure(falhaDeRestauracaoNuvem(context, e))
             }
         }
 

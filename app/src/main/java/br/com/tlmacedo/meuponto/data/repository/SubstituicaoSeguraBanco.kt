@@ -2,91 +2,161 @@ package br.com.tlmacedo.meuponto.data.repository
 
 import android.content.Context
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager.CheckpointResult
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
+import br.com.tlmacedo.meuponto.util.RestauracaoNuvemException
 import timber.log.Timber
 import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipInputStream
+import kotlin.coroutines.cancellation.CancellationException
 
-/** Arquivo principal (sufixo vazio), WAL e índice de memória compartilhada do SQLite. */
-private val SUFIXOS_BANCO = listOf("", "-wal", "-shm")
+/** Arquivos que o SQLite mantém ao lado do banco e que não podem sobrar ao lado do banco novo. */
+private val SUFIXOS_AUXILIARES = listOf("-wal", "-shm", "-journal")
 
 /**
- * Troca o banco por outro sem arriscar o atual. Usada pela restauração dos três provedores de nuvem.
+ * Troca o banco pelo que está no pacote [zip] sem arriscar o atual. Usada pela restauração dos três
+ * provedores de nuvem.
  *
- * 1. fecha o banco, para que as últimas gravações estejam no disco antes da cópia;
- * 2. copia banco, `-wal` e `-shm`; se qualquer cópia falhar, aborta sem chamar [gravarNovoBanco];
- * 3. chama [gravarNovoBanco]; se falhar, devolve os três arquivos ao estado anterior.
+ * 1. extrai o banco para um temporário na mesma pasta e o valida, com o banco em uso intocado;
+ * 2. incorpora o WAL ([checkpoint]) e fecha o banco; se sobrar dado no WAL, desiste;
+ * 3. copia banco e auxiliares; se qualquer cópia falhar, desiste;
+ * 4. remove os auxiliares e renomeia o temporário sobre o banco (troca atômica, sem gastar espaço).
  *
- * Cada tentativa usa um nome de cópia próprio. Se o rollback falhar, a cópia fica no aparelho e uma
- * nova tentativa não a sobrescreve.
+ * O `.db` original nunca é apagado: se a troca falhar ele continua no lugar e só os auxiliares
+ * voltam, também por rename.
  *
- * @throws IllegalStateException se a cópia de segurança ou o rollback falharem (mensagem ao usuário).
+ * @throws RestauracaoNuvemException em qualquer falha, com a mensagem a ser mostrada ao usuário.
  */
-internal fun substituirBancoComSeguranca(
+internal suspend fun restaurarBancoDoZip(
+    context: Context,
+    zip: File,
+    dbFile: File,
+    checkpoint: suspend () -> CheckpointResult,
+    fecharBanco: () -> Unit,
+    copiar: (File, File) -> Unit = { origem, destino -> origem.copyTo(destino, overwrite = true) },
+    apagar: (File) -> Boolean = File::delete,
+    renomear: (File, File) -> Boolean = File::renameTo
+) {
+    val marca = System.currentTimeMillis()
+    val temporario = File("${dbFile.path}.restore_tmp_$marca")
+    try {
+        extrairBancoValidado(context, zip, temporario)
+
+        // Bloqueado = há leitor ou escritor ativo: desiste com o banco ainda aberto. Erro (banco
+        // atual danificado, por exemplo) segue adiante, e a conferência do WAL abaixo decide.
+        val resultado = checkpoint()
+        if (!resultado.success && resultado.error == null) {
+            throw falha(context, R.string.backup_restauracao_banco_ocupado)
+        }
+        fecharBanco()
+
+        // O close() não garante que o WAL foi incorporado: apagar um WAL com dados os perderia.
+        val pendente = listOf("-wal", "-journal").any { File(dbFile.path + it).length() > 0L }
+        if (pendente) throw falha(context, R.string.backup_restauracao_banco_ocupado)
+
+        trocarBanco(context, dbFile, temporario, marca, copiar, apagar, renomear)
+    } finally {
+        // A validação também pode criar auxiliares ao lado do temporário.
+        (listOf("") + SUFIXOS_AUXILIARES).forEach { sufixo ->
+            val arquivo = File(temporario.path + sufixo)
+            if (arquivo.exists() && !arquivo.delete()) {
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .w("evento=backup_nuvem_temporario_sobrou arquivo=%s", arquivo.name)
+            }
+        }
+    }
+}
+
+/**
+ * Converte qualquer falha da restauração numa mensagem própria, que afirma que nada mudou. As
+ * falhas graves já chegam como [RestauracaoNuvemException] e passam intactas.
+ */
+internal fun falhaDeRestauracaoNuvem(context: Context, erro: Throwable): Throwable = when (erro) {
+    is RestauracaoNuvemException, is CancellationException -> erro
+    else -> falha(context, R.string.backup_restauracao_nao_concluida, erro)
+}
+
+private fun falha(context: Context, mensagem: Int, causa: Throwable? = null) =
+    RestauracaoNuvemException(context.getString(mensagem), causa)
+
+private fun extrairBancoValidado(context: Context, zip: File, destino: File) {
+    var encontrado = false
+    ZipInputStream(zip.inputStream().buffered()).use { entradas ->
+        var entrada = entradas.nextEntry
+        while (entrada != null && !encontrado) {
+            if (entrada.name == MeuPontoDatabase.DATABASE_NAME) {
+                FileOutputStream(destino).use { saida ->
+                    entradas.copyTo(saida)
+                    // Precisa estar no disco antes do rename, para resistir a queda de energia.
+                    saida.fd.sync()
+                }
+                encontrado = true
+            } else {
+                entrada = entradas.nextEntry
+            }
+        }
+    }
+    if (!encontrado) throw falha(context, R.string.backup_restauracao_arquivo_invalido)
+
+    try {
+        validarBancoSQLite(destino)
+    } catch (e: Exception) {
+        Timber.tag(LOG_TAG_BACKUP_NUVEM).w(e, "evento=backup_nuvem_banco_invalido")
+        throw falha(context, R.string.backup_restauracao_arquivo_invalido, e)
+    }
+}
+
+private fun trocarBanco(
     context: Context,
     dbFile: File,
-    fecharBanco: () -> Unit,
-    gravarNovoBanco: () -> Unit,
-    copiar: (File, File) -> Unit = { origem, destino -> origem.copyTo(destino, overwrite = true) }
+    temporario: File,
+    marca: Long,
+    copiar: (File, File) -> Unit,
+    apagar: (File) -> Boolean,
+    renomear: (File, File) -> Boolean
 ) {
-    fecharBanco()
-
-    val base = "${dbFile.path}.pre_restore_${System.currentTimeMillis()}"
-    val arquivos = SUFIXOS_BANCO.map { File(dbFile.path + it) to File(base + it) }
-    // Só o que existe agora volta no rollback; o que surgir depois é apagado.
-    val existentes = arquivos.filter { (original, _) -> original.exists() }.toSet()
+    // Cada tentativa usa um nome próprio: cópias preservadas por falha grave não são sobrescritas.
+    val base = "${dbFile.path}.pre_restore_$marca"
+    val copias = (listOf("") + SUFIXOS_AUXILIARES)
+        .map { File(dbFile.path + it) to File(base + it) }
+        .filter { (original, _) -> original.exists() }
 
     try {
-        existentes.forEach { (original, copia) -> copiar(original, copia) }
+        copias.forEach { (original, copia) -> copiar(original, copia) }
     } catch (e: Exception) {
-        removerCopias(arquivos)
-        Timber.tag(LOG_TAG_BACKUP_NUVEM)
-            .e(e, "evento=backup_nuvem_copia_seguranca_falha motivo=%s", e.message)
-        throw IllegalStateException(
-            context.getString(R.string.backup_restauracao_copia_seguranca_falhou, e.message),
-            e
-        )
+        removerCopias(copias)
+        Timber.tag(LOG_TAG_BACKUP_NUVEM).e(e, "evento=backup_nuvem_copia_seguranca_falha")
+        throw falha(context, R.string.backup_restauracao_copia_seguranca_falhou, e)
     }
 
     try {
-        gravarNovoBanco()
-    } catch (falha: Throwable) {
-        val errosRollback = devolverArquivos(arquivos, existentes, copiar)
-        if (errosRollback.isEmpty()) {
-            removerCopias(arquivos)
-            throw falha
+        SUFIXOS_AUXILIARES.map { File(dbFile.path + it) }.forEach { auxiliar ->
+            check(!auxiliar.exists() || apagar(auxiliar)) { "remover ${auxiliar.name}" }
         }
-        // A tela mostra só a mensagem: ela precisa dizer que o rollback falhou.
-        throw IllegalStateException(
-            context.getString(
-                R.string.backup_restauracao_rollback_falhou,
-                falha.message,
-                File(base).name
-            ),
-            falha
-        ).apply { errosRollback.forEach(::addSuppressed) }
+        check(renomear(temporario, dbFile)) { "renomear para ${dbFile.name}" }
+    } catch (e: Throwable) {
+        Timber.tag(LOG_TAG_BACKUP_NUVEM).e(e, "evento=backup_nuvem_troca_banco_falha")
+        // Só volta o que sumiu; o que ainda está no lugar é o original e não é tocado.
+        val naoDevolvidos = copias.filter { (original, copia) ->
+            !original.exists() && !renomear(copia, original)
+        }
+        if (naoDevolvidos.isNotEmpty()) {
+            Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
+                "evento=backup_nuvem_rollback_falha copia=%s", File(base).name
+            )
+            throw falha(context, R.string.backup_restauracao_falha_grave, e)
+        }
+        removerCopias(copias)
+        throw falha(context, R.string.backup_restauracao_nao_concluida, e)
     }
 
-    removerCopias(arquivos)
+    removerCopias(copias)
 }
 
-/** Tenta devolver todos os arquivos, mesmo que um deles falhe, e retorna os erros. */
-private fun devolverArquivos(
-    arquivos: List<Pair<File, File>>,
-    existentes: Set<Pair<File, File>>,
-    copiar: (File, File) -> Unit
-): List<Throwable> = arquivos.mapNotNull { par ->
-    val (original, copia) = par
-    runCatching {
-        check(!original.exists() || original.delete()) { original.name }
-        if (par in existentes) copiar(copia, original)
-    }.exceptionOrNull()?.also {
-        Timber.tag(LOG_TAG_BACKUP_NUVEM)
-            .e(it, "evento=backup_nuvem_rollback_falha arquivo=%s motivo=%s", original.name, it.message)
-    }
-}
-
-private fun removerCopias(arquivos: List<Pair<File, File>>) {
-    arquivos.forEach { (_, copia) ->
+private fun removerCopias(copias: List<Pair<File, File>>) {
+    copias.forEach { (_, copia) ->
         if (copia.exists() && !copia.delete()) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
                 .w("evento=backup_nuvem_copia_seguranca_sobrou arquivo=%s", copia.name)
