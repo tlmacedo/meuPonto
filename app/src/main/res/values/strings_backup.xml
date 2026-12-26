@@ -516,4 +516,6 @@
         <item quantity="one">%1$s ausência cadastrada</item>
         <item quantity="other">%1$s ausências cadastradas</item>
     </plurals>
+    <string name="backup_restauracao_copia_seguranca_falhou">Não foi possível criar a cópia de segurança do banco. A restauração foi cancelada e seus dados não foram alterados. Motivo: %1$s</string>
+    <string name="backup_restauracao_rollback_falhou">A restauração falhou (%1$s) e não foi possível devolver o banco anterior. A cópia de segurança foi preservada no aparelho: %2$s</string>
 </resources>
