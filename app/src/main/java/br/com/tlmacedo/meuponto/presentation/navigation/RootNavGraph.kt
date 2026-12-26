@@ -38,6 +38,7 @@ import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingScreen
+import br.com.tlmacedo.meuponto.presentation.screen.settings.design.DialogoAvisoExclusao
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateAlertUiState
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -56,6 +57,20 @@ fun RootNavGraph(
     val isPrimeiraExecucao by viewModel.isPrimeiraExecucao.collectAsState()
     val alertaUpdateChamados by viewModel.alertaUpdateChamados.collectAsState()
     val erroImportacaoRespostaExterna by viewModel.erroImportacaoRespostaExterna.collectAsState()
+
+    val avisoExclusao by viewModel.avisoExclusao.collectAsState()
+
+    // Conta excluída = app zerado: volta ao primeiro uso, esteja a pessoa em que tela estiver.
+    LaunchedEffect(Unit) {
+        viewModel.idaAoInicioAposExclusao.filter { it }.collect {
+            // Espera o NavHost montar o grafo antes de navegar.
+            navController.currentBackStackEntryFlow.first()
+            navController.navigate(MeuPontoDestinations.ONBOARDING) {
+                popUpTo(0) { inclusive = true }
+            }
+            viewModel.onIdaAoInicioConsumida()
+        }
+    }
 
     val appUpdateViewModel: AppUpdateViewModel = hiltViewModel()
     val updateAlert by appUpdateViewModel.updateAlert.collectAsState()
@@ -149,6 +164,10 @@ fun RootNavGraph(
             )
         }
     }
+    }
+
+    avisoExclusao?.let { aviso ->
+        DialogoAvisoExclusao(aviso = aviso, onEntendi = viewModel::confirmarAvisoExclusao)
     }
 
     alertaUpdateChamados?.let { alerta ->

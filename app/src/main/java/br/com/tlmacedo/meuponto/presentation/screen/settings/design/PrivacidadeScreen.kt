@@ -34,6 +34,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -51,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun PrivacidadeScreen(
     onNavigateBack: () -> Unit,
-    onContaExcluida: () -> Unit = {},
     initialSearchTarget: String? = null,
     modifier: Modifier = Modifier,
     viewModel: PrivacidadeViewModel = hiltViewModel()
@@ -92,7 +92,7 @@ fun PrivacidadeScreen(
         DialogoExclusaoConta(
             uiState = uiState,
             onTextoChange = viewModel::atualizarTextoConfirmacao,
-            onConfirmar = { viewModel.excluirConta(onContaExcluida) },
+            onConfirmar = viewModel::excluirConta,
             onFechar = viewModel::fecharDialogExclusao,
         )
     }
@@ -270,13 +270,22 @@ internal fun DialogoExclusaoConta(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Rolagem: com fonte grande o conteúdo não cabe no diálogo.
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
                 Text(
                     text = stringResource(R.string.config_esta_acao_e_permanente_todos_os),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
                     text = stringResource(R.string.config_registros_de_ponto_empregos_e_configuracoes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(R.string.config_backups_nao_sao_apagados),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -327,5 +336,33 @@ internal fun DialogoExclusaoConta(
         dismissButton = {
             BotaoTexto(texto = stringResource(R.string.config_cancelar), onClick = onFechar)
         }
+    )
+}
+
+/**
+ * Exclusão concluída com pendências, exibido pela raiz da navegação. Só o botão fecha: depois dele
+ * o app vai ao início.
+ */
+@Composable
+internal fun DialogoAvisoExclusao(aviso: ResultadoExclusaoConta, onEntendi: () -> Unit) {
+    ThemedAlertDialog(
+        onDismissRequest = {},
+        title = { Text(stringResource(R.string.config_dados_apagados_deste_aparelho)) },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                if (aviso.contaOnlinePendente) {
+                    Text(stringResource(R.string.config_aviso_conta_online_pendente))
+                }
+                if (aviso.limpezaIncompleta) {
+                    Text(stringResource(R.string.config_aviso_limpeza_incompleta))
+                }
+            }
+        },
+        confirmButton = {
+            BotaoTexto(texto = stringResource(R.string.config_entendi), onClick = onEntendi)
+        },
     )
 }

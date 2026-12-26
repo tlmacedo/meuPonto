@@ -23,6 +23,12 @@ interface FirebaseAuthBridge {
     /** Espelha uma conta recém-criada localmente no Firebase Auth (best-effort). */
     suspend fun registrar(email: String, senha: String): Result<Unit>
 
-    /** Exclui o usuário atualmente autenticado no Firebase (best-effort, usado na exclusão de conta). */
+    /**
+     * Exclui o usuário autenticado no Firebase (best-effort, usado na exclusão de conta).
+     * Falha também quando não há sessão, porque a conta remota pode existir mesmo assim.
+     */
     suspend fun excluirUsuarioAtual(): Result<Unit>
+
+    /** Encerra a sessão local do Firebase, sem excluir a conta remota. */
+    fun sair()
 }

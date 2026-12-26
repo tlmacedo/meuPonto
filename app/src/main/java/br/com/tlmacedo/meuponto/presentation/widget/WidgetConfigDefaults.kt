@@ -60,6 +60,11 @@ object WidgetConfigDefaults {
         }
     }
 
+    /** Apaga as personalizações guardadas (exclusão de conta). */
+    suspend fun limpar(context: Context) {
+        context.widgetConfigDefaultsDataStore.edit { it.clear() }
+    }
+
     suspend fun carregarPorTipo(context: Context, tipo: String): WidgetConfigPadrao? =
         carregarSob(context, tipo)
 

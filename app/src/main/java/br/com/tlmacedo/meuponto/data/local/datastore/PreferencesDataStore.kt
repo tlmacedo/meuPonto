@@ -172,4 +172,9 @@ class PreferencesDataStore @Inject constructor(
             prefs[Keys.PRIMEIRO_ACESSO] = false
         }
     }
+
+    /** Apaga o arquivo legado, que ainda pode guardar configurações do usuário (exclusão de conta). */
+    suspend fun limparTudo() {
+        context.dataStore.edit { it.clear() }
+    }
 }

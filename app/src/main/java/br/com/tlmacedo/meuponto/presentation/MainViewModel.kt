@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
+import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -90,7 +92,16 @@ class MainViewModel @Inject constructor(
      */
     private var ignorarSplashPorImportacaoResposta: Boolean = false
 
+    /* Exclusão de conta: o aviso e a ida ao início são exibidos e feitos pela raiz da navegação. */
+    val avisoExclusao: StateFlow<ResultadoExclusaoConta?> get() = authRepository.avisoExclusao
+    val idaAoInicioAposExclusao: StateFlow<Boolean> get() = authRepository.idaAoInicioPendente
+
+    fun confirmarAvisoExclusao() = authRepository.confirmarAvisoExclusao()
+
+    fun onIdaAoInicioConsumida() = authRepository.consumirIdaAoInicio()
+
     init {
+        viewModelScope.launch { authRepository.retomarExclusaoPendente() }
         viewModelScope.launch {
             _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
         }
@@ -391,13 +402,17 @@ class MainViewModel @Inject constructor(
      * Considera 'true' apenas se:
      * 1. A flag de onboarding não estiver concluída nas preferências.
      * 2. NÃO existirem empregos cadastrados no banco de dados.
+     *
+     * Trocar o valor reinicia a navegação, então ele fica parado enquanto a exclusão de conta a
+     * segura (ver [AuthRepository.exclusaoSegurandoNavegacao]).
      */
     val isPrimeiraExecucao: StateFlow<Boolean> = combine(
         preferenciasRepository.observarPrimeiraExecucao(),
-        empregoRepository.observarTodos().map { it.isEmpty() }
-    ) { flagPref, semEmpregos ->
-        flagPref && semEmpregos
-    }.stateIn(
+        empregoRepository.observarTodos().map { it.isEmpty() },
+        authRepository.exclusaoSegurandoNavegacao
+    ) { flagPref, semEmpregos, segurando ->
+        if (segurando) null else flagPref && semEmpregos
+    }.filterNotNull().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = false

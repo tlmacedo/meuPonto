@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.IOException
 import java.time.LocalDateTime
 import java.util.UUID
 import javax.inject.Inject
@@ -122,5 +123,15 @@ class ChamadoSyncPreferences @Inject constructor(
         syncCursor = 0L
         bootstrapConcluido = false
         limparTokens()
+    }
+
+    /**
+     * Exclusão de conta: apaga tudo, inclusive installationId, última URL e último erro. Grava na
+     * hora e lança [IOException] se não conseguir.
+     */
+    fun limparParaExclusaoConta() {
+        limparTokens()
+        if (!prefs.edit().clear().commit()) throw IOException("estado_chamados_nao_apagado")
+        _diagnostico.value = carregarDiagnostico()
     }
 }
