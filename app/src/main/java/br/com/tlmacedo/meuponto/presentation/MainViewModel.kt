@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -391,13 +392,17 @@ class MainViewModel @Inject constructor(
      * Considera 'true' apenas se:
      * 1. A flag de onboarding não estiver concluída nas preferências.
      * 2. NÃO existirem empregos cadastrados no banco de dados.
+     *
+     * Trocar o valor reinicia a navegação, então ele fica parado enquanto a exclusão de conta a
+     * segura (ver [AuthRepository.exclusaoSegurandoNavegacao]).
      */
     val isPrimeiraExecucao: StateFlow<Boolean> = combine(
         preferenciasRepository.observarPrimeiraExecucao(),
-        empregoRepository.observarTodos().map { it.isEmpty() }
-    ) { flagPref, semEmpregos ->
-        flagPref && semEmpregos
-    }.stateIn(
+        empregoRepository.observarTodos().map { it.isEmpty() },
+        authRepository.exclusaoSegurandoNavegacao
+    ) { flagPref, semEmpregos, segurando ->
+        if (segurando) null else flagPref && semEmpregos
+    }.filterNotNull().stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = false

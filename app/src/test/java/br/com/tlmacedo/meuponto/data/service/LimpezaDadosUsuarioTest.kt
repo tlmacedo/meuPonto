@@ -7,10 +7,20 @@ import androidx.work.Operation
 import androidx.work.impl.WorkManagerImpl
 import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
 import br.com.tlmacedo.meuponto.domain.service.wear.WearSyncService
+import com.google.android.gms.tasks.TaskCompletionSource
 import com.google.android.gms.tasks.Tasks
+import com.google.android.gms.wearable.DataClient
+import com.google.android.gms.wearable.DataItem
+import com.google.android.gms.wearable.DataMap
+import com.google.android.gms.wearable.PutDataRequest
+import com.google.android.gms.wearable.Wearable
 import com.google.common.util.concurrent.ListenableFuture
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
+import br.com.tlmacedo.meuponto.data.service.wear.WearSyncConstants
+import br.com.tlmacedo.meuponto.data.service.wear.WearSyncServiceImpl
+import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.util.security.SecureTokenStorage
@@ -20,9 +30,12 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -47,6 +60,7 @@ class LimpezaDadosUsuarioTest {
         every { pararMonitoramento() } returns Tasks.forResult(null)
     }
     private val relogio = mockk<WearSyncService>(relaxed = true)
+    private val configuracoes = mockk<ConfiguracaoEmpregoRepository>(relaxed = true)
     private val workManager = mockk<WorkManagerImpl>(relaxed = true) {
         every { cancelAllWork() } returns operacao(concluido())
         every { pruneWork() } returns operacao(concluido())
@@ -54,8 +68,25 @@ class LimpezaDadosUsuarioTest {
 
     private val limpeza = LimpezaDadosUsuario(
         context, preferencias, globais, mockk(relaxed = true), notificacoes,
-        tokens, chamados, alarmes, geofence, relogio
+        tokens, chamados, alarmes, geofence, relogio, configuracoes
     )
+
+    private fun limpezaComRelogio() = LimpezaDadosUsuario(
+        context, preferencias, globais, mockk(relaxed = true), notificacoes,
+        tokens, chamados, alarmes, geofence, WearSyncServiceImpl(context), configuracoes
+    )
+
+    /** Usa o [WearSyncServiceImpl] de produção; só o cliente do Google Play Services é simulado. */
+    private inline fun comRelogioReal(bloco: (DataClient) -> Unit) {
+        val dataClient = mockk<DataClient>()
+        mockkStatic(Wearable::class)
+        try {
+            every { Wearable.getDataClient(any<Context>()) } returns dataClient
+            bloco(dataClient)
+        } finally {
+            unmockkStatic(Wearable::class)
+        }
+    }
 
     private val logs = mutableListOf<String>()
     private val arvore = object : Timber.Tree() {
@@ -100,34 +131,83 @@ class LimpezaDadosUsuarioTest {
     }
 
     @Test
-    fun `falha assincrona do geofence vai para o log sem mudar o resultado`() = runBlocking {
+    fun `falha assincrona do geofence entra no resultado sem interromper os demais`() = runBlocking {
         every { geofence.pararMonitoramento() } returns Tasks.forException(IllegalStateException("gps"))
 
-        assertThat(limpeza.cancelarAgendamentos()).isEmpty()
+        assertThat(limpeza.cancelarAgendamentos()).containsExactly("agendamento.geofence")
         assertThat(logs.any { "agendamento.geofence" in it }).isTrue()
     }
 
     @Test
-    fun `falha do relogio e de melhor esforco`() = runBlocking {
-        coEvery {
-            relogio.syncPontoStatus(any(), any(), any(), any(), any(), any(), any(), any())
-        } throws IllegalStateException("x")
+    fun `status enviado ao relogio pede para abrir o app e nao leva dados`() = runBlocking<Unit> {
+        val pedido = slot<PutDataRequest>()
+        comRelogioReal { dataClient ->
+            every { dataClient.putDataItem(capture(pedido)) } returns Tasks.forResult(mockk<DataItem>())
 
-        assertThat(limpeza.apagarDados()).isEmpty()
-        assertThat(logs.any { "tela.relogio" in it }).isTrue()
+            limpezaComRelogio().apagarDados()
+        }
+
+        val enviado = DataMap.fromByteArray(pedido.captured.data!!)
+        assertThat(pedido.captured.uri.path).isEqualTo(WearSyncConstants.PATH_PONTO_STATUS)
+        assertThat(enviado.getBoolean(WearSyncConstants.KEY_PRECISA_ABRIR_APP)).isTrue()
+        assertThat(enviado.getString(WearSyncConstants.KEY_SALDO_ATUAL)).isEqualTo("--:--")
+        assertThat(enviado.getString(WearSyncConstants.KEY_ULTIMO_PONTO)).isEmpty()
+    }
+
+    // O serviço real engole exceções, inclusive o cancelamento: o limite de tempo precisa valer mesmo assim.
+    @Test
+    fun `relogio que nunca responde nao prende a exclusao`() = runTest {
+        comRelogioReal { dataClient ->
+            every { dataClient.putDataItem(any()) } returns TaskCompletionSource<DataItem>().task
+
+            limpezaComRelogio().apagarDados()
+        }
+
+        assertThat(logs.any { it.lineSequence().first().endsWith("falha em tela.relogio") }).isTrue()
     }
 
     @Test
-    fun `cache que nao pode ser listado e registrado como falha do passo`() = runBlocking {
+    fun `preferencias que nunca respondem viram falha em vez de prender a exclusao`() = runTest {
+        coEvery { globais.limparTudo() } coAnswers { awaitCancellation() }
+
+        assertThat(limpeza.apagarDados()).contains("preferencias.globais")
+    }
+
+    @Test
+    fun `cache que nao pode ser listado e falha essencial`() = runBlocking<Unit> {
         context.cacheDir.mkdirs()
         context.cacheDir.setReadable(false)
         try {
-            assertThat(limpeza.apagarDados()).isEmpty()
-            // O Timber anexa a pilha do erro à mensagem: só a primeira linha é o texto do log.
-            assertThat(logs.any { it.lineSequence().first().endsWith("falha em cache") }).isTrue()
+            assertThat(limpeza.apagarDados()).containsExactly("cache")
         } finally {
             context.cacheDir.setReadable(true)
         }
+    }
+
+    @Test
+    fun `arquivo do cache que nao pode ser apagado e falha essencial`() = runBlocking {
+        val preso = arquivo(context.cacheDir, "preso/a.zip")
+        preso.parentFile!!.setWritable(false)
+        try {
+            assertThat(limpeza.apagarDados()).contains("cache:preso")
+        } finally {
+            preso.parentFile!!.setWritable(true)
+        }
+    }
+
+    @Test
+    fun `reporGeofence registra de novo apenas o local com localizacao automatica`() = runBlocking {
+        coEvery { configuracoes.listarTodas() } returns listOf(
+            ConfiguracaoEmprego(empregoId = 1, localizacaoAutomatica = true, latitude = -3.1, longitude = -60.0),
+            ConfiguracaoEmprego(empregoId = 2, localizacaoAutomatica = false, latitude = 1.0, longitude = 1.0),
+            ConfiguracaoEmprego(empregoId = 3, localizacaoAutomatica = true)
+        )
+        every { geofence.monitorarTrabalho(any(), any(), any()) } returns Unit
+
+        limpeza.reporGeofence()
+
+        verify(exactly = 1) { geofence.monitorarTrabalho(-3.1, -60.0, any()) }
+        verify(exactly = 1) { geofence.monitorarTrabalho(any(), any(), any()) }
     }
 
     private fun arquivo(base: File, caminho: String) =

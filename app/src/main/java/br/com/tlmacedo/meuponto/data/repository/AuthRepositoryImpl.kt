@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
 import br.com.tlmacedo.meuponto.di.IoDispatcher
+import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
@@ -15,7 +16,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
@@ -166,59 +169,109 @@ class AuthRepositoryImpl @Inject constructor(
         )
     }
 
+    private val _exclusaoSegurandoNavegacao = MutableStateFlow(false)
+    override val exclusaoSegurandoNavegacao: StateFlow<Boolean> =
+        _exclusaoSegurandoNavegacao.asStateFlow()
+
+    override fun liberarNavegacaoAposExclusao() {
+        _exclusaoSegurandoNavegacao.value = false
+    }
+
     /*
      * Chamado da thread principal pela tela: o Room recusa clearAllTables() nela.
      * NonCancellable: fechar a tela não pode deixar o banco apagado e o resto intacto.
+     * Por isso, tudo o que pode ficar sem resposta aqui tem limite de tempo.
      */
-    override suspend fun excluirConta(): Result<Unit> = withContext(NonCancellable + ioDispatcher) {
-        // Define o que pode voltar a ser agendado no fim (backup e sync exigem os dados).
-        var dadosPreservados = true
-        try {
-            // Sem cancelar as tarefas, um backup automático poderia enviar o banco já vazio.
-            val falhasTarefas = limpezaDados.cancelarAgendamentos()
-            if (falhasTarefas.isNotEmpty()) throw exclusaoIncompleta(falhasTarefas)
-
-            // Se o banco não for apagado, aborta antes de remover o que ele referencia.
+    override suspend fun excluirConta(): Result<ResultadoExclusaoConta> =
+        withContext(NonCancellable + ioDispatcher) {
+            _exclusaoSegurandoNavegacao.value = true
+            // Define o que pode voltar a ser agendado no fim (backup e sync exigem os dados).
+            var dadosPreservados = true
+            var agendamentosCancelados = false
+            var temAviso = false
             try {
-                database.clearAllTables()
-                dadosPreservados = false
-            } catch (e: Exception) {
-                // clearAllTables() pode falhar depois do commit: confere se os dados continuam lá.
-                dadosPreservados = runCatching { usuarioDao.buscarPrimeiro() != null }.getOrDefault(false)
-                throw e
-            }
+                // Sem cancelar as tarefas, um backup automático poderia enviar o banco já vazio.
+                val falhasAgendamento = limpezaDados.cancelarAgendamentos()
+                if (LimpezaDadosUsuario.PASSO_TAREFAS in falhasAgendamento) {
+                    throw IOException(falhasAgendamento.joinToString(prefix = "exclusao_incompleta:"))
+                }
+                agendamentosCancelados = true
+                var limpezaIncompleta = falhasAgendamento.isNotEmpty()
 
-            // Com o banco apagado, a etapa remota e o logout acontecem mesmo com falhas locais.
-            val falhas = limpezaDados.apagarDados()
-            excluirContaRemota()
-            logout()
-            // Repetir a exclusão é seguro: todos os passos aceitam dados já apagados.
-            if (falhas.isNotEmpty()) throw exclusaoIncompleta(falhas)
-            Result.success(Unit)
+                // Se o banco não for apagado, aborta antes de remover o que ele referencia.
+                try {
+                    database.clearAllTables()
+                    dadosPreservados = false
+                } catch (e: Exception) {
+                    // clearAllTables() pode falhar depois do commit: confere se os dados continuam lá.
+                    val restaramDados = runCatching {
+                        usuarioDao.buscarPrimeiro() != null || database.empregoDao().contarTodos() > 0
+                    }.getOrNull()
+                    dadosPreservados = restaramDados == true
+                    // Sem certeza de que o banco está vazio, não apaga mais nada.
+                    if (restaramDados != false) throw e
+                    Timber.e(e, "Exclusão de conta: banco apagado, mas com erro")
+                    limpezaIncompleta = true
+                }
+
+                // Com o banco apagado não há volta: falhas daqui em diante viram aviso, não erro.
+                val falhas = try {
+                    limpezaDados.apagarDados()
+                } catch (e: Exception) {
+                    Timber.e(e, "Exclusão de conta: falha na limpeza local")
+                    listOf("limpeza")
+                }
+                if (falhas.isNotEmpty()) {
+                    Timber.w("Exclusão de conta: limpeza incompleta em %s", falhas)
+                    limpezaIncompleta = true
+                }
+                val contaExcluida = excluirContaRemota()
+                logout()
+
+                val resultado = ResultadoExclusaoConta(
+                    contaOnlinePendente = !contaExcluida,
+                    limpezaIncompleta = limpezaIncompleta
+                )
+                temAviso = resultado.temAviso
+                Result.success(resultado)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao excluir conta")
+                Result.failure(e)
+            } finally {
+                // O app segue sem reiniciar o processo: repõe o geofence e as tarefas canceladas.
+                if (dadosPreservados && agendamentosCancelados) limpezaDados.reporGeofence()
+                reagendar(dadosPreservados)
+                // `update`: se a tela já liberou (foi descartada), não volta a segurar.
+                _exclusaoSegurandoNavegacao.update { it && temAviso }
+            }
+        }
+
+    /** Não lança: um erro aqui não pode trocar o resultado da exclusão. */
+    private suspend fun reagendar(dadosPreservados: Boolean) {
+        try {
+            withTimeoutOrNull(LIMITE_REAGENDAMENTO_MS) {
+                agendadorTarefas.agendar(dadosPreservados = dadosPreservados)
+            } ?: Timber.w("Exclusão de conta: tempo esgotado ao reagendar as tarefas")
         } catch (e: Exception) {
-            Timber.e(e, "Erro ao excluir conta")
-            Result.failure(e)
-        } finally {
-            // O app segue sem reiniciar o processo: repõe o que foi cancelado.
-            agendadorTarefas.agendar(dadosPreservados = dadosPreservados)
+            Timber.e(e, "Exclusão de conta: falha ao reagendar as tarefas")
         }
     }
 
-    private fun exclusaoIncompleta(passos: List<String>) =
-        IOException(passos.joinToString(prefix = "exclusao_incompleta:"))
-
-    /** Best-effort: falha remota (ex.: exige login recente) não bloqueia a exclusão local. */
-    private suspend fun excluirContaRemota() {
-        try {
-            // Limite de tempo: sob NonCancellable, uma chamada sem resposta prenderia a tela.
+    /**
+     * Best-effort: falha remota (ex.: exige login recente) não bloqueia a exclusão local.
+     * Devolve se a conta online foi mesmo excluída.
+     */
+    private suspend fun excluirContaRemota(): Boolean {
+        val excluida = try {
             val resultado = withTimeoutOrNull(LIMITE_REMOTO_MS) {
                 firebaseAuthBridge.excluirUsuarioAtual()
-            } ?: Result.failure(IOException("Tempo esgotado ao falar com o Firebase"))
+            } ?: Result.failure(IOException("tempo_esgotado_firebase"))
             resultado.onFailure {
                 Timber.w(it, "Exclusão de conta: a conta no Firebase NÃO foi excluída. Motivo: %s", it.message)
-            }
+            }.isSuccess
         } catch (e: Exception) {
             Timber.w(e, "Exclusão de conta: a conta no Firebase NÃO foi excluída")
+            false
         }
         // A sessão do Firebase guarda o e-mail no aparelho, mesmo quando a exclusão remota falha.
         try {
@@ -226,6 +279,7 @@ class AuthRepositoryImpl @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Exclusão de conta: falha ao encerrar a sessão do Firebase")
         }
+        return excluida
     }
 
     override suspend fun logout() {
@@ -257,5 +311,6 @@ class AuthRepositoryImpl @Inject constructor(
 
     private companion object {
         const val LIMITE_REMOTO_MS = 15_000L
+        const val LIMITE_REAGENDAMENTO_MS = 30_000L
     }
 }

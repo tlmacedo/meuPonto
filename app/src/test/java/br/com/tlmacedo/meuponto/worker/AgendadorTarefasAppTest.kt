@@ -10,11 +10,16 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AgendadorTarefasAppTest {
 
     private val context = mockk<Context>(relaxed = true)
@@ -74,5 +79,16 @@ class AgendadorTarefasAppTest {
 
         verificarPeriodicos()
         coVerify { backups.reagendarTodosAtivos() }
+    }
+
+    @Test
+    fun `periodicos sao enfileirados sem esperar as etapas suspensas`() = runTest {
+        coEvery { lembretes() } coAnswers { awaitCancellation() }
+
+        val job = launch { agendador.agendar() }
+        runCurrent()
+
+        verificarPeriodicos()
+        job.cancel()
     }
 }

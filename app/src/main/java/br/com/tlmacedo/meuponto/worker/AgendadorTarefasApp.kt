@@ -36,6 +36,9 @@ class AgendadorTarefasApp @Inject constructor(
      * vazio e o sync de chamados registraria o aparelho de novo, podendo trazer dados de volta.
      */
     suspend fun agendar(dadosPreservados: Boolean = true) {
+        // Primeiro os periódicos: não podem esperar as etapas suspensas abaixo.
+        agendarPeriodicos()
+
         passo("lixeira") { TrashCleanupWorker.schedule(context) }
         // Sem emprego, só cancela alarmes e registra "indisponível".
         passo("lembretes") { agendarLembretesUseCase() }
@@ -51,28 +54,30 @@ class AgendadorTarefasApp @Inject constructor(
              */
             passo("backup") { backupScheduler.reagendarTodosAtivos() }
         }
+    }
 
-        // Os periódicos abaixo toleram o app sem dados.
-        passo("widgets") {
+    private fun agendarPeriodicos() {
+        // Toleram o app sem dados.
+        periodicoIsolado("widgets") {
             periodico(
                 "widget_update_periodic",
                 PeriodicWorkRequestBuilder<WidgetUpdateWorker>(15, TimeUnit.MINUTES)
             )
         }
-        passo("alerta_jornada") {
+        periodicoIsolado("alerta_jornada") {
             periodico(
                 AlertaJornadaESaldoWorker.WORK_NAME,
                 PeriodicWorkRequestBuilder<AlertaJornadaESaldoWorker>(15, TimeUnit.MINUTES)
             )
         }
-        passo("atualizacao_app") {
+        periodicoIsolado("atualizacao_app") {
             periodico(
                 CheckAppUpdateWorker.WORK_NAME,
                 PeriodicWorkRequestBuilder<CheckAppUpdateWorker>(12, TimeUnit.HOURS)
                     .setConstraints(comRede())
             )
         }
-        passo("mensagens") {
+        periodicoIsolado("mensagens") {
             periodico(
                 SincronizarMensagensWorker.WORK_NAME,
                 PeriodicWorkRequestBuilder<SincronizarMensagensWorker>(24, TimeUnit.HOURS)
@@ -87,6 +92,14 @@ class AgendadorTarefasApp @Inject constructor(
     private fun periodico(nome: String, pedido: androidx.work.PeriodicWorkRequest.Builder) {
         WorkManager.getInstance(context)
             .enqueueUniquePeriodicWork(nome, ExistingPeriodicWorkPolicy.KEEP, pedido.build())
+    }
+
+    private fun periodicoIsolado(nome: String, bloco: () -> Unit) {
+        try {
+            bloco()
+        } catch (e: Exception) {
+            Timber.e(e, "Agendamento de tarefas: falha em %s", nome)
+        }
     }
 
     private suspend fun passo(nome: String, bloco: suspend () -> Unit) {

@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
+import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
 import br.com.tlmacedo.meuponto.worker.AgendadorTarefasApp
 import com.google.common.truth.Truth.assertThat
@@ -14,8 +15,11 @@ import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -37,6 +41,7 @@ class AuthRepositoryImplTest {
         limpezaDados = mockk()
         coEvery { limpezaDados.cancelarAgendamentos() } returns emptyList()
         coEvery { limpezaDados.apagarDados() } returns emptyList()
+        coEvery { limpezaDados.reporGeofence() } returns Unit
         agendador = mockk(relaxUnitFun = true)
 
         firebaseAuthBridge = mockk(relaxUnitFun = true)
@@ -293,13 +298,13 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun `falha essencial depois de apagar o banco ainda exclui a conta remota e sai`() = runTest {
+    fun `falha essencial depois de apagar o banco conclui com limpeza incompleta`() = runTest {
         entrar()
         coEvery { limpezaDados.apagarDados() } returns listOf("pasta:comprovantes")
 
         val resultado = authRepository.excluirConta()
 
-        assertThat(resultado.exceptionOrNull()?.message).contains("pasta:comprovantes")
+        assertThat(resultado.getOrNull()).isEqualTo(ResultadoExclusaoConta(limpezaIncompleta = true))
         coVerifyOrder {
             firebaseAuthBridge.excluirUsuarioAtual()
             firebaseAuthBridge.sair()
@@ -314,7 +319,7 @@ class AuthRepositoryImplTest {
 
         val resultado = authRepository.excluirConta()
 
-        assertThat(resultado.isSuccess).isTrue()
+        assertThat(resultado.getOrNull()).isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true))
         coVerify { firebaseAuthBridge.sair() }
         assertThat(authRepository.isUsuarioLogado()).isFalse()
     }
@@ -360,7 +365,9 @@ class AuthRepositoryImplTest {
         val resultado = authRepository.excluirConta()
 
         assertThat(resultado.isFailure).isTrue()
+        coVerify { limpezaDados.reporGeofence() }
         coVerify { agendador.agendar(dadosPreservados = true) }
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
     }
 
     @Test
@@ -381,12 +388,141 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun `excluirConta nao deve falhar quando exclusao no Firebase falha`() = runTest {
+    fun `conta online nao excluida conclui a exclusao e sinaliza a pendencia`() = runTest {
         coEvery { firebaseAuthBridge.excluirUsuarioAtual() } returns
             Result.failure(Exception("requer reautenticacao"))
 
         val resultado = authRepository.excluirConta()
 
-        assertThat(resultado.isSuccess).isTrue()
+        assertThat(resultado.getOrNull()).isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true))
     }
+
+    @Test
+    fun `tempo esgotado no Firebase sinaliza a conta pendente`() = runTest {
+        coEvery { firebaseAuthBridge.excluirUsuarioAtual() } coAnswers { awaitCancellation() }
+        val repository = comDispatcher(StandardTestDispatcher(testScheduler))
+
+        val resultado = repository.excluirConta()
+
+        assertThat(resultado.getOrNull()).isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true))
+        assertThat(testScheduler.currentTime).isEqualTo(15_000L)
+        coVerify { firebaseAuthBridge.sair() }
+    }
+
+    @Test
+    fun `conta pendente e limpeza incompleta sao informadas juntas`() = runTest {
+        coEvery { limpezaDados.apagarDados() } returns listOf("cache")
+        coEvery { firebaseAuthBridge.excluirUsuarioAtual() } returns Result.failure(Exception("offline"))
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.getOrNull())
+            .isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true, limpezaIncompleta = true))
+    }
+
+    @Test
+    fun `falha ao remover o geofence nao aborta e marca limpeza incompleta`() = runTest {
+        coEvery { limpezaDados.cancelarAgendamentos() } returns listOf("agendamento.geofence")
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.getOrNull()).isEqualTo(ResultadoExclusaoConta(limpezaIncompleta = true))
+        coVerify { database.clearAllTables() }
+    }
+
+    @Test
+    fun `erro depois de o banco ja estar vazio conclui com limpeza incompleta`() = runTest {
+        coEvery { database.clearAllTables() } throws IllegalStateException("vacuum")
+        coEvery { usuarioDao.buscarPrimeiro() } returns null
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.getOrNull()).isEqualTo(ResultadoExclusaoConta(limpezaIncompleta = true))
+        coVerify { limpezaDados.apagarDados() }
+        coVerify { firebaseAuthBridge.excluirUsuarioAtual() }
+        coVerify(exactly = 0) { limpezaDados.reporGeofence() }
+    }
+
+    @Test
+    fun `erro ao apagar o banco com empregos restantes continua sendo erro`() = runTest {
+        coEvery { database.clearAllTables() } throws IllegalStateException("disco")
+        coEvery { usuarioDao.buscarPrimeiro() } returns null
+        coEvery { database.empregoDao().contarTodos() } returns 1
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.isFailure).isTrue()
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+    }
+
+    @Test
+    fun `sem conseguir conferir o banco nao apaga mais nada nem reagenda o backup`() = runTest {
+        coEvery { database.clearAllTables() } throws IllegalStateException("disco")
+        coEvery { usuarioDao.buscarPrimeiro() } throws IllegalStateException("disco")
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.isFailure).isTrue()
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+        coVerify { agendador.agendar(dadosPreservados = false) }
+    }
+
+    @Test
+    fun `reagendamento que trava tem limite de tempo e nao muda o resultado`() = runTest {
+        coEvery { agendador.agendar(any()) } coAnswers { awaitCancellation() }
+
+        val resultado = comDispatcher(StandardTestDispatcher(testScheduler)).excluirConta()
+
+        assertThat(resultado.getOrNull()).isEqualTo(ResultadoExclusaoConta())
+    }
+
+    @Test
+    fun `erro no reagendamento nao mascara o resultado`() = runTest {
+        coEvery { agendador.agendar(any()) } throws IllegalStateException("x")
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.getOrNull()).isEqualTo(ResultadoExclusaoConta())
+    }
+
+    @Test
+    fun `navegacao fica segura durante a exclusao e liberada sem avisos`() = runTest {
+        var duranteExclusao = false
+        coEvery { limpezaDados.apagarDados() } coAnswers {
+            duranteExclusao = authRepository.exclusaoSegurandoNavegacao.value
+            emptyList()
+        }
+
+        authRepository.excluirConta()
+
+        assertThat(duranteExclusao).isTrue()
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+    }
+
+    @Test
+    fun `com aviso a navegacao so e liberada pela tela`() = runTest {
+        coEvery { limpezaDados.apagarDados() } returns listOf("cache")
+
+        authRepository.excluirConta()
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isTrue()
+
+        authRepository.liberarNavegacaoAposExclusao()
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+    }
+
+    @Test
+    fun `tela descartada no meio da exclusao nao deixa a navegacao presa`() = runTest {
+        coEvery { limpezaDados.apagarDados() } coAnswers {
+            authRepository.liberarNavegacaoAposExclusao()
+            listOf("cache")
+        }
+
+        authRepository.excluirConta()
+
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+    }
+
+    private fun comDispatcher(dispatcher: CoroutineDispatcher) = AuthRepositoryImpl(
+        usuarioDao, firebaseAuthBridge, database, limpezaDados, agendador, dispatcher
+    )
 }

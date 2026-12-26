@@ -9,6 +9,7 @@ import androidx.work.await
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferencesDataStore
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
+import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
@@ -38,9 +39,10 @@ import javax.inject.Singleton
 /**
  * Remove, na exclusão de conta, tudo do usuário que vive fora do banco.
  *
- * Cada passo é isolado: uma falha é registrada no log e não impede os demais. Só as essenciais
- * (tarefas, preferências, credenciais e pastas do usuário) são devolvidas pelo nome; as de melhor
- * esforço (alarmes, geofence, notificações, cache, widgets e relógio) ficam apenas no log.
+ * Cada passo é isolado e tem limite de tempo: uma falha é registrada no log e não impede os demais.
+ * Só as essenciais (tarefas, geofence, preferências, credenciais, pastas do usuário e cache) são
+ * devolvidas pelo nome; as de melhor esforço (alarmes, notificações, widgets e relógio) ficam apenas
+ * no log.
  * Backups (nuvem, pasta pública e pasta do app) são preservados de propósito.
  */
 @Singleton
@@ -55,28 +57,44 @@ class LimpezaDadosUsuario @Inject constructor(
     private val chamadoSyncPreferences: ChamadoSyncPreferences,
     private val lembreteAlarmScheduler: LembreteAlarmScheduler,
     private val geofenceManager: GeofenceManager,
-    private val wearSyncService: WearSyncService
+    private val wearSyncService: WearSyncService,
+    private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
 ) {
 
     /**
-     * Cancela o que está agendado ou exibido. Devolve falha só quando as tarefas não puderam ser
-     * canceladas; nesse caso nada mais é cancelado, e a exclusão deve parar antes do banco.
+     * Cancela o que está agendado ou exibido. Se [PASSO_TAREFAS] vier no retorno, as tarefas não
+     * puderam ser canceladas: nada mais é cancelado, e a exclusão deve parar antes do banco.
+     * As demais falhas devolvidas não interrompem a exclusão.
      */
     suspend fun cancelarAgendamentos(): List<String> {
         val falhas = mutableListOf<String>()
-        passo("agendamento.tarefas", falhas) {
-            comLimite { WorkManager.getInstance(context).cancelAllWork().await() }
+        passo(PASSO_TAREFAS, falhas) {
+            WorkManager.getInstance(context).cancelAllWork().await()
         }
         if (falhas.isNotEmpty()) return falhas
 
         // Descarta o histórico, que guarda os dados de entrada das tarefas.
-        passo("agendamento.historico") {
-            comLimite { WorkManager.getInstance(context).pruneWork().await() }
-        }
+        passo("agendamento.historico") { WorkManager.getInstance(context).pruneWork().await() }
         passo("agendamento.alarmes") { lembreteAlarmScheduler.cancelarTodos() }
-        passo("agendamento.geofence") { comLimite { geofenceManager.pararMonitoramento().await() } }
+        passo("agendamento.geofence", falhas) { geofenceManager.pararMonitoramento().await() }
         passo("agendamento.notificacoes") { NotificationManagerCompat.from(context).cancelAll() }
         return falhas
+    }
+
+    /**
+     * Registra de novo o geofence quando a exclusão é abortada depois de removê-lo. O identificador
+     * é único, então vale o último local configurado. Os lembretes voltam pelo agendador.
+     */
+    suspend fun reporGeofence() {
+        passo("reposicao.geofence") {
+            configuracaoEmpregoRepository.listarTodas()
+                .filter { it.localizacaoAutomatica }
+                .forEach { config ->
+                    val latitude = config.latitude ?: return@forEach
+                    val longitude = config.longitude ?: return@forEach
+                    geofenceManager.monitorarTrabalho(latitude, longitude, config.raioGeofencing.toFloat())
+                }
+        }
     }
 
     /** Apaga preferências, tokens, arquivos, widgets e relógio. Devolve as falhas essenciais. */
@@ -95,11 +113,11 @@ class LimpezaDadosUsuario @Inject constructor(
         PASTAS_DO_USUARIO.forEach { nome ->
             passo("pasta:$nome", falhas) { apagar(File(context.filesDir, nome)) }
         }
-        // Fotos temporárias, cópias de compartilhamento, pacotes e restaurações.
-        passo("cache") {
+        // Fotos da câmera, cópias de comprovantes, CSV e zips do banco.
+        passo("cache", falhas) {
             val arquivos = context.cacheDir.listFiles()
-                ?: throw FileSystemException(context.cacheDir, reason = "não foi possível listar")
-            arquivos.forEach { arquivo -> passo("cache:${arquivo.name}") { apagar(arquivo) } }
+                ?: throw FileSystemException(context.cacheDir, reason = "cache_nao_listavel")
+            arquivos.forEach { arquivo -> passo("cache:${arquivo.name}", falhas) { apagar(arquivo) } }
         }
 
         passo("tela.widgets") { limparWidgets() }
@@ -114,19 +132,14 @@ class LimpezaDadosUsuario @Inject constructor(
         bloco: suspend () -> Unit
     ) {
         try {
-            bloco()
+            // Uma resposta que nunca chega não pode prender a exclusão, que não é cancelável.
+            withTimeoutOrNull(LIMITE_ESPERA_MS) { bloco() } ?: throw IOException("tempo_esgotado")
         } catch (e: Exception) {
             // Só o cancelamento de quem chamou interrompe; o resto é falha deste passo.
             currentCoroutineContext().ensureActive()
             Timber.e(e, "Exclusão de conta: falha em %s", nome)
             falhas?.add(nome)
         }
-    }
-
-    // Uma resposta que nunca chega não pode prender a exclusão, que não é cancelável.
-    private suspend fun comLimite(bloco: suspend () -> Unit) {
-        withTimeoutOrNull(LIMITE_ESPERA_MS) { bloco() }
-            ?: throw IOException("Tempo esgotado")
     }
 
     // deleteRecursively() não lança exceção: sem checar o retorno, a falha passaria em silêncio.
@@ -180,8 +193,9 @@ class LimpezaDadosUsuario @Inject constructor(
         )
     }
 
-    private companion object {
-        const val LIMITE_ESPERA_MS = 10_000L
-        val PASTAS_DO_USUARIO = listOf("comprovantes", ".trash", "logos", "chamados", "logs")
+    companion object {
+        const val PASSO_TAREFAS = "agendamento.tarefas"
+        private const val LIMITE_ESPERA_MS = 10_000L
+        private val PASTAS_DO_USUARIO = listOf("comprovantes", ".trash", "logos", "chamados", "logs")
     }
 }

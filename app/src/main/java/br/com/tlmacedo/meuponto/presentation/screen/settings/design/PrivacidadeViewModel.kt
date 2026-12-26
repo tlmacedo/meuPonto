@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
@@ -29,6 +30,8 @@ data class PrivacidadeUiState(
     val mostrarDialogExclusao: Boolean = false,
     val textoConfirmacao: String = "",
     val erroExclusao: String? = null,
+    /** Exclusão concluída com pendências: mostrado antes de ir ao início. */
+    val avisoExclusao: ResultadoExclusaoConta? = null,
     val empregoApelido: String? = null,
     val empregoNome: String? = null,
     val empregoLogo: String? = null
@@ -142,9 +145,15 @@ class PrivacidadeViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isExcluindo = true, erroExclusao = null) }
             authRepository.excluirConta().fold(
-                onSuccess = {
-                    _uiState.update { it.copy(isExcluindo = false, mostrarDialogExclusao = false) }
-                    onContaExcluida()
+                onSuccess = { resultado ->
+                    _uiState.update {
+                        it.copy(
+                            isExcluindo = false,
+                            mostrarDialogExclusao = false,
+                            avisoExclusao = resultado.takeIf { r -> r.temAviso }
+                        )
+                    }
+                    if (!resultado.temAviso) onContaExcluida()
                 },
                 onFailure = { e ->
                     Timber.e(e, "Erro ao excluir conta")
@@ -158,4 +167,14 @@ class PrivacidadeViewModel @Inject constructor(
             )
         }
     }
+
+    fun confirmarAvisoExclusao(onContaExcluida: () -> Unit) {
+        if (_uiState.value.avisoExclusao == null) return
+        _uiState.update { it.copy(avisoExclusao = null) }
+        authRepository.liberarNavegacaoAposExclusao()
+        onContaExcluida()
+    }
+
+    // Se a tela sumir sem o "Entendi", a navegação não pode ficar presa.
+    override fun onCleared() = authRepository.liberarNavegacaoAposExclusao()
 }
