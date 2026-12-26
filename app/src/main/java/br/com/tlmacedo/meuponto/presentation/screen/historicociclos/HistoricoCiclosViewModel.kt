@@ -22,6 +22,9 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 /**
  * ViewModel da tela de Histórico de Ciclos do Banco de Horas.
@@ -34,6 +37,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class HistoricoCiclosViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val fechamentoPeriodoRepository: FechamentoPeriodoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
@@ -64,7 +68,7 @@ class HistoricoCiclosViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                errorMessage = "Nenhum emprego ativo encontrado"
+                                errorMessage = context.resources.getString(R.string.ciclos_sem_emprego)
                             )
                         }
                         return@collect
@@ -146,7 +150,7 @@ class HistoricoCiclosViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Erro ao carregar ciclos: ${e.message}"
+                        errorMessage = context.resources.getString(R.string.ciclos_erro_carregar, e.message)
                     )
                 }
             }

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela Histórico de Ciclos (C-88). -->
+<resources>
+
+    <string name="ciclos_titulo">Histórico de Ciclos</string>
+    <string name="ciclos_expandido">expandido</string>
+    <string name="ciclos_recolhido">recolhido</string>
+    <string name="ciclos_ciclo_atual">Ciclo Atual</string>
+    <string name="ciclos_ciclo_fechado">Ciclo Fechado</string>
+    <string name="ciclos_duracao_dias">%1$d dias</string>
+    <string name="ciclos_colapsar">Colapsar</string>
+    <string name="ciclos_expandir">Expandir</string>
+    <string name="ciclos_em_andamento_etiqueta">EM ANDAMENTO</string>
+    <string name="ciclos_ultimo_dia">Último dia do ciclo!</string>
+    <string name="ciclos_falta_um_dia">Falta 1 dia para fechar</string>
+    <string name="ciclos_faltam_dias">Faltam %1$d dias para fechar</string>
+    <string name="ciclos_saldo_atual">saldo atual</string>
+    <string name="ciclos_saldo_final">saldo final</string>
+    <string name="ciclos_inicio">Início</string>
+    <string name="ciclos_fim">Fim</string>
+    <string name="ciclos_saldo_atual_ciclo">Saldo atual do ciclo</string>
+    <string name="ciclos_saldo_final_ciclo">Saldo final do ciclo</string>
+    <string name="ciclos_calculando_extremos">Calculando dias de saldo mín./máx...</string>
+    <string name="ciclos_dia_menor_saldo">Dia com menor saldo</string>
+    <string name="ciclos_dia_maior_saldo">Dia com maior saldo</string>
+    <string name="ciclos_fechamento">FECHAMENTO</string>
+    <string name="ciclos_data_fechamento">Data do fechamento</string>
+    <string name="ciclos_observacao">Observação</string>
+    <string name="ciclos_banco_horas">Banco de Horas</string>
+    <string name="ciclos_total">Total de ciclos</string>
+    <string name="ciclos_fechados">Ciclos fechados</string>
+    <string name="ciclos_em_andamento">Em andamento</string>
+    <string name="ciclos_vazio">Nenhum ciclo encontrado</string>
+    <string name="ciclos_vazio_msg">Ainda não há ciclos de banco de horas registrados</string>
+    <string name="ciclos_sem_emprego">Nenhum emprego ativo encontrado</string>
+    <string name="ciclos_erro_carregar">Erro ao carregar ciclos: %1$s</string>
+</resources>

@@ -140,6 +140,7 @@ data class ConciliacaoUiState(
             val dia = diaSelecionado ?: return null
             if (!podeSugerir) return null
             val diferenca = div.diferencaMin
+            // Fica literal (C-88): vira a justificativa do movimento, gravada no banco.
             val justificativa = "Diferença entre o extrato oficial e o app em ${dia.format(FORMATO_DIA)}"
             return when {
                 diferenca > 0 && div.retidoPendenteMin > 0 -> DecisaoForm(
@@ -172,10 +173,6 @@ data class ConciliacaoUiState(
 
     companion object {
         private val FORMATO_DIA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
-
-        /** Texto fixo (sob o título "Simulação") para deixar claro que a regra por categoria é hipótese. */
-        const val AVISO_PREVIA =
-            "A regra por categoria é uma hipótese ainda não confirmada pela empresa. Nada é gravado até você confirmar."
     }
 }
 

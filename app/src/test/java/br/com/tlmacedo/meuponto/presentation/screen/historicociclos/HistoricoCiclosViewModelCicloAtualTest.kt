@@ -63,6 +63,7 @@ class HistoricoCiclosViewModelCicloAtualTest {
         } returns mapOf(hoje.minusDays(1) to 500, hoje to 702)
 
         val vm = HistoricoCiclosViewModel(
+            context = mockk<android.content.Context>(relaxed = true),
             obterEmpregoAtivoUseCase = emprego,
             fechamentoPeriodoRepository = fechamentos,
             versaoJornadaRepository = versoes,

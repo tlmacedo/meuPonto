@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import androidx.compose.runtime.Composable
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
@@ -10,6 +11,9 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
+import androidx.annotation.StringRes
 
 private val LOCALE_PT_BR = Locale("pt", "BR")
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -38,22 +42,27 @@ internal fun textoSaldo(minutos: Int): String = formatarSaldoComSinal(minutos)
  * Efeito do movimento no banco de horas, com sinal ([TipoMovimentoConciliacao.deltaSaldo]):
  * "+01h 48min no banco", "-00h 10min no banco" ou "Sem efeito no banco" (Pago/Pendente).
  */
+@Composable
 internal fun textoEfeitoBanco(movimento: ConciliacaoMovimento): String =
     textoEfeitoBanco(movimento.tipo.deltaSaldo(movimento.minutos))
 
+@Composable
 internal fun textoEfeitoBanco(deltaMin: Int): String =
-    if (deltaMin == 0) "Sem efeito no banco" else "${textoSaldo(deltaMin)} no banco"
+    if (deltaMin == 0) stringResource(R.string.conc_sem_efeito)
+    else stringResource(R.string.conc_efeito_banco, textoSaldo(deltaMin))
 
 // `when` exaustivo e sem `else`: um valor novo nos enums do domínio quebra a compilação aqui.
-internal fun rotulo(categoria: CategoriaHora): String = when (categoria) {
-    CategoriaHora.DIURNA -> "Diurna"
-    CategoriaHora.NOTURNA -> "Noturna"
-    CategoriaHora.TOLERANCIA -> "Tolerância"
+@StringRes
+internal fun rotuloRes(categoria: CategoriaHora): Int = when (categoria) {
+    CategoriaHora.DIURNA -> R.string.conc_categoria_diurna
+    CategoriaHora.NOTURNA -> R.string.conc_categoria_noturna
+    CategoriaHora.TOLERANCIA -> R.string.conc_categoria_tolerancia
 }
 
-internal fun rotulo(tipo: TipoMovimentoConciliacao): String = when (tipo) {
-    TipoMovimentoConciliacao.PAGO -> "Pago"
-    TipoMovimentoConciliacao.RESTITUIDO -> "Restituído"
-    TipoMovimentoConciliacao.PENDENTE -> "Pendente"
-    TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA -> "Tolerância revertida"
+@StringRes
+internal fun rotuloRes(tipo: TipoMovimentoConciliacao): Int = when (tipo) {
+    TipoMovimentoConciliacao.PAGO -> R.string.conc_tipo_pago
+    TipoMovimentoConciliacao.RESTITUIDO -> R.string.conc_tipo_restituido
+    TipoMovimentoConciliacao.PENDENTE -> R.string.conc_tipo_pendente
+    TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA -> R.string.conc_tipo_tolerancia_revertida
 }

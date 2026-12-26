@@ -6,6 +6,8 @@ import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DecisaoConciliacao
 import java.time.LocalDate
 import java.time.LocalDateTime
+import br.com.tlmacedo.meuponto.R
+import android.content.res.Resources
 
 /** Resultado de converter as linhas digitadas do extrato em eventos de domínio. */
 internal sealed interface ConversaoExtrato {
@@ -21,25 +23,26 @@ internal fun converterEventosDoExtrato(
     formularios: List<EventoExtratoForm>,
     empregoId: Long,
     data: LocalDate,
-    agora: LocalDateTime
+    agora: LocalDateTime,
+    recursos: Resources
 ): ConversaoExtrato {
     val eventos = mutableListOf<ExtratoOficialEvento>()
     formularios.forEachIndexed { i, f ->
         val n = i + 1
         // Linha sem crédito, débito nem saldo não diz nada: recusada em vez de virar um evento 0/0 que pareceria registrado.
         if (f.credito.isBlank() && f.debito.isBlank() && f.saldoOficial.isBlank()) {
-            return ConversaoExtrato.Invalido("Evento $n: informe crédito, débito ou saldo oficial.")
+            return ConversaoExtrato.Invalido(recursos.getString(R.string.conc_evento_sem_valor, n))
         }
         val credito = TextoMinutos.analisar(f.credito.ifBlank { "0:00" })
         val debito = TextoMinutos.analisar(f.debito.ifBlank { "0:00" })
         val saldo = if (f.saldoOficial.isBlank()) null else TextoMinutos.analisar(f.saldoOficial, permitirNegativo = true)
         val problema = when {
-            credito == null -> "Evento $n do extrato: crédito inválido; use o formato HH:mm."
-            debito == null -> "Evento $n do extrato: débito inválido; use o formato HH:mm."
-            credito > TextoMinutos.TETO_EVENTO_MIN -> "Evento $n do extrato: o crédito passa de 24:00; confira o valor digitado."
-            debito > TextoMinutos.TETO_EVENTO_MIN -> "Evento $n do extrato: o débito passa de 24:00; confira o valor digitado."
-            f.saldoOficial.isNotBlank() && saldo == null -> "Evento $n do extrato: saldo oficial inválido; use HH:mm (aceita sinal de menos)."
-            f.status.isBlank() -> "Evento $n do extrato: informe o status."
+            credito == null -> recursos.getString(R.string.conc_evento_credito_invalido, n)
+            debito == null -> recursos.getString(R.string.conc_evento_debito_invalido, n)
+            credito > TextoMinutos.TETO_EVENTO_MIN -> recursos.getString(R.string.conc_evento_credito_teto, n)
+            debito > TextoMinutos.TETO_EVENTO_MIN -> recursos.getString(R.string.conc_evento_debito_teto, n)
+            f.saldoOficial.isNotBlank() && saldo == null -> recursos.getString(R.string.conc_evento_saldo_invalido, n)
+            f.status.isBlank() -> recursos.getString(R.string.conc_evento_sem_status, n)
             else -> null
         }
         if (problema != null) return ConversaoExtrato.Invalido(problema)
@@ -63,19 +66,20 @@ internal sealed interface ConversaoDecisoes {
  * (o sinal vem do tipo), então "-01:00" é recusado; a validação do domínio (que já fala em pt-BR) vira a
  * mensagem, apenas dizendo qual decisão é.
  */
-internal fun converterDecisoes(formularios: List<DecisaoForm>): ConversaoDecisoes {
+internal fun converterDecisoes(formularios: List<DecisaoForm>, recursos: Resources): ConversaoDecisoes {
     val decisoes = mutableListOf<DecisaoConciliacao>()
     formularios.forEachIndexed { i, f ->
         val n = i + 1
         val minutos = TextoMinutos.analisar(f.minutos)
-            ?: return ConversaoDecisoes.Invalida("Decisão $n: informe os minutos no formato HH:mm.")
+            ?: return ConversaoDecisoes.Invalida(recursos.getString(R.string.conc_decisao_sem_minutos, n))
         try {
             decisoes += DecisaoConciliacao(
                 categoria = f.categoria, tipo = f.tipo, minutos = minutos,
                 justificativa = f.justificativa.trim(), competencia = f.competencia.trim().ifBlank { null }
             )
         } catch (e: IllegalArgumentException) {
-            return ConversaoDecisoes.Invalida("Decisão $n: ${e.message ?: "dados inválidos."}")
+            val motivo = e.message ?: recursos.getString(R.string.conc_dados_invalidos)
+            return ConversaoDecisoes.Invalida(recursos.getString(R.string.conc_decisao_erro, n, motivo))
         }
     }
     return ConversaoDecisoes.Valida(decisoes)
@@ -90,25 +94,24 @@ internal fun DecisaoForm.mesmaDecisaoQue(outra: DecisaoForm): Boolean =
         TextoMinutos.analisar(minutos).let { it != null && it == TextoMinutos.analisar(outra.minutos) } &&
         competencia.trim() == outra.competencia.trim() && justificativa.trim() == outra.justificativa.trim()
 
-internal const val MSG_LISTA = "Não foi possível listar os dias para conciliação."
-internal const val ACAO_LISTA = "Toque em Tentar de novo; se persistir, atualize o app."
-
 /**
  * Texto do erro da lista, sempre com a próxima ação. Movimento de versão futura (backup de um app mais novo)
  * não some com "tentar de novo": pede para atualizar o app. Os demais são pontuais e podem se resolver.
  */
-internal fun mensagemDaListaComAcao(e: Throwable): String {
-    val base = e.message ?: MSG_LISTA
+internal fun mensagemDaListaComAcao(e: Throwable, recursos: Resources): String {
+    val base = e.message ?: recursos.getString(R.string.conc_erro_lista)
     val versaoFutura = e is MovimentoConciliacaoDesconhecidoException || e.cause is MovimentoConciliacaoDesconhecidoException
-    return "$base " + if (versaoFutura) "Atualize o app para conciliar este mês." else ACAO_LISTA
+    val acao = if (versaoFutura) R.string.conc_atualize_app else R.string.conc_acao_lista
+    return "$base " + recursos.getString(acao)
 }
 
 /** O usuário precisa saber o que de fato aconteceu: reverteu, reverteu sem ajuste ou já estava revertido. */
-internal fun mensagemDaReversao(resultado: ResultadoReversao): String = when (resultado) {
-    ResultadoReversao.REVERTIDO -> "Conciliação revertida."
-    ResultadoReversao.REVERTIDO_SEM_AJUSTE ->
-        "Conciliação revertida; o ajuste original já não existia e nada foi creditado ou debitado."
-    ResultadoReversao.JA_REVERTIDO -> "Esse movimento já estava revertido; nada foi alterado."
-    // Já vira falha no caso de uso; este ramo só existe para o `when` ser exaustivo.
-    ResultadoReversao.NAO_ENCONTRADO -> "Movimento de conciliação não encontrado."
-}
+internal fun mensagemDaReversao(resultado: ResultadoReversao, recursos: Resources): String = recursos.getString(
+    when (resultado) {
+        ResultadoReversao.REVERTIDO -> R.string.conc_revertida
+        ResultadoReversao.REVERTIDO_SEM_AJUSTE -> R.string.conc_revertida_sem_ajuste
+        ResultadoReversao.JA_REVERTIDO -> R.string.conc_ja_revertido
+        // Já vira falha no caso de uso; este ramo só existe para o `when` ser exaustivo.
+        ResultadoReversao.NAO_ENCONTRADO -> R.string.conc_movimento_nao_encontrado
+    }
+)

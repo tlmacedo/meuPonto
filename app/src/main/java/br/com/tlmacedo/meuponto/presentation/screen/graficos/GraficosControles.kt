@@ -30,6 +30,8 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.screen.history.SetaDePeriodo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Cartão único de controles: período com setas (padrão do Histórico), seletor neutro Mês RH | Ciclo banco
@@ -57,7 +59,7 @@ internal fun GraficosControlesCartao(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = state.modoPeriodo.titulo,
+                        text = stringResource(state.modoPeriodo.tituloRes),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -65,14 +67,14 @@ internal fun GraficosControlesCartao(
                     )
                     state.periodo?.let {
                         Text(
-                            text = "${it.inicio.formatarDataCurta()} até ${it.fim.formatarDataCurta()}",
+                            text = stringResource(R.string.graf_intervalo, it.inicio.formatarDataCurta(), it.fim.formatarDataCurta()),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
-                SetaDePeriodo(IconesApp.Anterior, "Período anterior", onPeriodoAnterior)
-                SetaDePeriodo(IconesApp.Avancar, "Próximo período", onProximoPeriodo)
+                SetaDePeriodo(IconesApp.Anterior, stringResource(R.string.graf_periodo_anterior), onPeriodoAnterior)
+                SetaDePeriodo(IconesApp.Avancar, stringResource(R.string.graf_proximo_periodo), onProximoPeriodo)
             }
 
             Column(
@@ -80,10 +82,11 @@ internal fun GraficosControlesCartao(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if (state.bancoHorasHabilitado) {
+                    val rotulosModo = ModoPeriodoGraficoUi.entries.associateWith { stringResource(it.tituloRes) }
                     SeletorNeutro(
                         opcoes = ModoPeriodoGraficoUi.entries,
                         selecionada = state.modoPeriodo,
-                        rotuloDaOpcao = { it.titulo },
+                        rotuloDaOpcao = rotulosModo::getValue,
                         onSelecionar = onSelecionarModo
                     )
                 }
@@ -107,14 +110,14 @@ internal fun GraficosTipoCampo(
 
     Box(modifier = modifier.fillMaxWidth()) {
         CampoSelecao(
-            valorExibido = selecionado.titulo,
+            valorExibido = stringResource(selecionado.tituloRes),
             onClick = { aberto = true },
-            rotulo = "Tipo de informação"
+            rotulo = stringResource(R.string.graf_tipo_informacao)
         )
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             TipoGraficoUi.entries.forEach { tipo ->
                 DropdownMenuItem(
-                    text = { Text(tipo.titulo) },
+                    text = { Text(stringResource(tipo.tituloRes)) },
                     onClick = {
                         onSelecionar(tipo)
                         aberto = false

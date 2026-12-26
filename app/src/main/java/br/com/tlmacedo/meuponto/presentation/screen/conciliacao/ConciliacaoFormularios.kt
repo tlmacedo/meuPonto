@@ -28,6 +28,8 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 // Os campos HH:mm e saldo (que aceita "-") usam teclado de texto: o teclado numérico do Android
 // costuma não ter ":" nem "-".
@@ -56,9 +58,9 @@ private fun CamposParelhos(
 /** Formulário dos eventos do extrato oficial do dia, com adicionar/remover e o botão de registrar. */
 @Composable
 internal fun FormularioExtrato(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
-    SecaoCard("Extrato oficial do dia") {
+    SecaoCard(stringResource(R.string.conc_extrato_dia_titulo)) {
         Text(
-            text = "Informe cada evento como aparece no espelho da empresa. Tempos no formato HH:mm.",
+            text = stringResource(R.string.conc_extrato_instrucao),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -66,14 +68,14 @@ internal fun FormularioExtrato(state: ConciliacaoUiState, onAction: (Conciliacao
             key(evento.id) { EventoExtratoCampos(indice + 1, evento, state.bloqueado, onAction) }
         }
         BotaoSecundario(
-            texto = "Adicionar evento",
+            texto = stringResource(R.string.conc_adicionar_evento),
             onClick = { onAction(ConciliacaoAction.AdicionarEvento()) },
             enabled = !state.bloqueado,
             icone = IconesApp.Adicionar,
             modifier = Modifier.fillMaxWidth()
         )
         BotaoSecundario(
-            texto = "Registrar extrato",
+            texto = stringResource(R.string.conc_registrar_extrato),
             onClick = { onAction(ConciliacaoAction.RegistrarExtrato) },
             enabled = state.eventosForm.isNotEmpty() && !state.bloqueado,
             modifier = Modifier.fillMaxWidth()
@@ -99,13 +101,13 @@ private fun EventoExtratoCampos(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Evento $numero",
+                    text = stringResource(R.string.conc_evento_numero, numero),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { onAction(ConciliacaoAction.RemoverEvento(evento.id)) }, enabled = !ocupado) {
-                    Icon(IconesApp.Lixeira, contentDescription = "Remover evento $numero")
+                    Icon(IconesApp.Lixeira, contentDescription = stringResource(R.string.conc_remover_evento, numero))
                 }
             }
             CamposParelhos(
@@ -113,44 +115,44 @@ private fun EventoExtratoCampos(
                     CampoTexto(
                         valor = evento.codigo,
                         onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(codigo = it))) },
-                        rotulo = "Código", modifier = m
+                        rotulo = stringResource(R.string.conc_codigo), modifier = m
                     )
                 },
                 segundo = { m ->
                     CampoTexto(
                         valor = evento.status,
                         onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(status = it))) },
-                        rotulo = "Status", modifier = m
+                        rotulo = stringResource(R.string.conc_status), modifier = m
                     )
                 }
             )
             CampoTexto(
                 valor = evento.descricao,
                 onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(descricao = it))) },
-                rotulo = "Descrição", maxLinhas = 4, modifier = Modifier.fillMaxWidth()
+                rotulo = stringResource(R.string.conc_descricao), maxLinhas = 4, modifier = Modifier.fillMaxWidth()
             )
             CamposParelhos(
                 primeiro = { m ->
                     CampoTexto(
                         valor = evento.credito,
                         onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(credito = it))) },
-                        rotulo = "Crédito (HH:mm)", dica = "HH:mm", keyboardOptions = TECLADO_TEXTO, modifier = m
+                        rotulo = stringResource(R.string.conc_credito_rotulo), dica = stringResource(R.string.conc_hhmm), keyboardOptions = TECLADO_TEXTO, modifier = m
                     )
                 },
                 segundo = { m ->
                     CampoTexto(
                         valor = evento.debito,
                         onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(debito = it))) },
-                        rotulo = "Débito (HH:mm)", dica = "HH:mm", keyboardOptions = TECLADO_TEXTO, modifier = m
+                        rotulo = stringResource(R.string.conc_debito_rotulo), dica = stringResource(R.string.conc_hhmm), keyboardOptions = TECLADO_TEXTO, modifier = m
                     )
                 }
             )
             CampoTexto(
                 valor = evento.saldoOficial,
                 onValorChange = { onAction(ConciliacaoAction.EditarEvento(evento.copy(saldoOficial = it))) },
-                rotulo = "Saldo oficial",
+                rotulo = stringResource(R.string.conc_saldo_oficial),
                 // Rótulo curto (o dos campos é de 1 linha); o detalhe vai no texto de apoio, que quebra.
-                ajuda = "Opcional. HH:mm, aceita sinal -",
+                ajuda = stringResource(R.string.conc_saldo_oficial_ajuda),
                 keyboardOptions = TECLADO_TEXTO, modifier = Modifier.fillMaxWidth()
             )
         }
@@ -160,12 +162,12 @@ private fun EventoExtratoCampos(
 /** Formulário das decisões sobre o excedente retido; "Gerar prévia" só simula, nada é gravado. */
 @Composable
 internal fun FormularioDecisoes(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
-    SecaoCard("Decisões sobre o excedente") {
+    SecaoCard(stringResource(R.string.conc_decisoes_titulo)) {
         state.decisoesForm.forEachIndexed { indice, decisao ->
             key(decisao.id) { DecisaoCampos(indice + 1, decisao, state.bloqueado, onAction) }
         }
         BotaoSecundario(
-            texto = "Adicionar decisão",
+            texto = stringResource(R.string.conc_adicionar_decisao),
             onClick = { onAction(ConciliacaoAction.AdicionarDecisao()) },
             enabled = !state.bloqueado,
             icone = IconesApp.Adicionar,
@@ -193,31 +195,31 @@ private fun DecisaoCampos(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Decisão $numero",
+                    text = stringResource(R.string.conc_decisao_numero, numero),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(onClick = { onAction(ConciliacaoAction.RemoverDecisao(decisao.id)) }, enabled = !ocupado) {
-                    Icon(IconesApp.Lixeira, contentDescription = "Remover decisão $numero")
+                    Icon(IconesApp.Lixeira, contentDescription = stringResource(R.string.conc_remover_decisao, numero))
                 }
             }
-            Text("Categoria", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.conc_categoria), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CategoriaHora.entries.forEach { categoria ->
                     AppFilterChip(
                         selected = decisao.categoria == categoria,
-                        label = rotulo(categoria),
+                        label = stringResource(rotuloRes(categoria)),
                         onClick = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(categoria = categoria))) }
                     )
                 }
             }
-            Text("Tipo", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.conc_tipo), style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TipoMovimentoConciliacao.entries.forEach { tipo ->
                     AppFilterChip(
                         selected = decisao.tipo == tipo,
-                        label = rotulo(tipo),
+                        label = stringResource(rotuloRes(tipo)),
                         onClick = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(tipo = tipo))) }
                     )
                 }
@@ -227,15 +229,15 @@ private fun DecisaoCampos(
                     CampoTexto(
                         valor = decisao.minutos,
                         onValorChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(minutos = it))) },
-                        rotulo = "Tempo (HH:mm)", dica = "HH:mm", keyboardOptions = TECLADO_TEXTO, modifier = m
+                        rotulo = stringResource(R.string.conc_tempo_rotulo), dica = stringResource(R.string.conc_hhmm), keyboardOptions = TECLADO_TEXTO, modifier = m
                     )
                 },
                 segundo = { m ->
                     CampoTexto(
                         valor = decisao.competencia,
                         onValorChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(competencia = it))) },
-                        rotulo = "Competência",
-                        ajuda = "Opcional. AAAA-MM",
+                        rotulo = stringResource(R.string.conc_competencia),
+                        ajuda = stringResource(R.string.conc_competencia_ajuda),
                         keyboardOptions = TECLADO_TEXTO, modifier = m
                     )
                 }
@@ -243,7 +245,7 @@ private fun DecisaoCampos(
             CampoTexto(
                 valor = decisao.justificativa,
                 onValorChange = { onAction(ConciliacaoAction.EditarDecisao(decisao.copy(justificativa = it))) },
-                rotulo = "Justificativa", maxLinhas = 4, modifier = Modifier.fillMaxWidth()
+                rotulo = stringResource(R.string.conc_justificativa), maxLinhas = 4, modifier = Modifier.fillMaxWidth()
             )
         }
     }

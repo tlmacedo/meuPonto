@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import br.com.tlmacedo.meuponto.presentation.components.campos.FormatoCampos
 import br.com.tlmacedo.meuponto.presentation.components.campos.localeDosCampos
 import java.util.Locale
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.platform.LocalContext
+import android.content.res.Resources
 
 /*
  * Alterações não salvas de "Editar ponto" (padrão de salvar, C-92): quais campos mudaram em relação ao ponto gravado,
@@ -35,19 +38,22 @@ val EditPontoUiState.totalAlteracoes: Int
     get() = CampoPonto.entries.count { alterado(it) }
 
 /** Valor GRAVADO do [campo] como o campo o exibe ("antes X"); nulo se não foi alterado. */
-fun EditPontoUiState.valorAnterior(campo: CampoPonto, locale: Locale = PT_BR): String? {
+fun EditPontoUiState.valorAnterior(recursos: Resources, campo: CampoPonto, locale: Locale = PT_BR): String? {
     if (!alterado(campo)) return null
     val p = ponto ?: return null
     return when (campo) {
         CampoPonto.DATA -> FormatoCampos.formatarData(p.dataHora.toLocalDate(), locale)
         CampoPonto.HORA -> FormatoCampos.formatarHora(p.dataHora.toLocalTime().withSecond(0).withNano(0), locale)
-        CampoPonto.EMPREGO -> empregos.firstOrNull { it.id == p.empregoId }?.nome ?: "outro emprego"
-        CampoPonto.OBSERVACAO -> (p.observacao ?: "").ifBlank { "vazio" }
-        CampoPonto.NSR -> (p.nsr ?: "").ifBlank { "vazio" }
-        CampoPonto.FOTO -> if (p.fotoComprovantePath.isNullOrBlank()) "sem foto" else "com foto"
+        CampoPonto.EMPREGO -> empregos.firstOrNull { it.id == p.empregoId }?.nome ?: recursos.getString(R.string.edit_outro_emprego)
+        CampoPonto.OBSERVACAO -> (p.observacao ?: "").ifBlank { recursos.getString(R.string.edit_vazio) }
+        CampoPonto.NSR -> (p.nsr ?: "").ifBlank { recursos.getString(R.string.edit_vazio) }
+        CampoPonto.FOTO -> recursos.getString(
+            if (p.fotoComprovantePath.isNullOrBlank()) R.string.edit_sem_foto else R.string.edit_com_foto
+        )
     }
 }
 
 /** [valorAnterior] no idioma dos campos da tela, para uso dentro da composição. */
 @Composable
-internal fun EditPontoUiState.anterior(campo: CampoPonto): String? = valorAnterior(campo, localeDosCampos())
+internal fun EditPontoUiState.anterior(campo: CampoPonto): String? =
+    valorAnterior(LocalContext.current.resources, campo, localeDosCampos())

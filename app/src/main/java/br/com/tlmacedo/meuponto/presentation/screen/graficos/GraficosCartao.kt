@@ -34,6 +34,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /** Cartão neutro do gráfico (sem sombra de 28dp): resumo do dia, título do tipo, aviso, gráfico e rodapé. */
 @Composable
@@ -65,7 +67,7 @@ internal fun GraficoPrincipalCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                SetaDePeriodo(IconesApp.Anterior, "Ponto anterior", onPontoAnterior)
+                SetaDePeriodo(IconesApp.Anterior, stringResource(R.string.graf_ponto_anterior), onPontoAnterior)
 
                 Text(
                     text = ponto?.data?.format(
@@ -80,23 +82,23 @@ internal fun GraficoPrincipalCard(
                     modifier = Modifier.weight(1f, fill = false)
                 )
 
-                SetaDePeriodo(IconesApp.Avancar, "Próximo ponto", onProximoPonto)
+                SetaDePeriodo(IconesApp.Avancar, stringResource(R.string.graf_proximo_ponto), onProximoPonto)
             }
 
             // ── Resumo do dia (Trab., Saldo, Banco) ──────────────────────────
             val itensResumo = listOf(
                 Triple(
-                    "Trab. no dia",
+                    stringResource(R.string.graf_trab_no_dia),
                     ponto?.trabalhadoMinutos?.let { minutosParaDuracao(it) } ?: "--",
                     MaterialTheme.colorScheme.onSurface
                 ),
                 Triple(
-                    "Saldo do dia",
+                    stringResource(R.string.graf_saldo_do_dia),
                     ponto?.saldoMinutos?.let { minutosParaSaldo(it) } ?: "--",
                     saldoColor(ponto?.saldoMinutos ?: 0)
                 ),
                 Triple(
-                    "Banco de horas",
+                    stringResource(R.string.graf_banco_horas),
                     ponto?.bancoMinutos?.let { minutosParaSaldo(it) } ?: "--",
                     saldoColor(ponto?.bancoMinutos ?: 0)
                 )
@@ -152,13 +154,13 @@ internal fun GraficoPrincipalCard(
             ) {
                 // Título em texto principal: o acento fica nos ícones e destaques, não no título.
                 Text(
-                    text = state.tipoGrafico.titulo,
+                    text = stringResource(state.tipoGrafico.tituloRes),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = state.tipoGrafico.descricao,
+                    text = stringResource(state.tipoGrafico.descricaoRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -167,8 +169,8 @@ internal fun GraficoPrincipalCard(
             if (!state.dadosReais) {
                 AlertaInlineCard(
                     tipo = TipoAlertaInline.ATENCAO,
-                    titulo = "Dados indisponíveis",
-                    mensagem = "Não foi possível carregar dados reais. Verifique os registros e tente novamente."
+                    titulo = stringResource(R.string.graf_dados_indisponiveis),
+                    mensagem = stringResource(R.string.graf_dados_indisponiveis_msg)
                 )
             }
 
@@ -216,7 +218,7 @@ private fun CarregandoGrafico(tipo: TipoGraficoUi) {
         ) {
             CircularProgressIndicator(color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                text = "Carregando ${tipo.titulo.lowercase()}…",
+                text = stringResource(R.string.graf_carregando, stringResource(tipo.tituloRes).lowercase()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -261,7 +263,7 @@ private fun EmptyGrafico() {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "Sem dados para este período",
+            text = stringResource(R.string.graf_sem_dados),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )
@@ -276,18 +278,18 @@ private fun ChartAxisLegend(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            text = "Eixo X: dias do período selecionado",
+            text = stringResource(R.string.graf_eixo_x),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = "Eixo Y: ${eixoYDescricao(serie.tipo)}",
+            text = stringResource(R.string.graf_eixo_y, stringResource(eixoYDescricao(serie.tipo))),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         serie.referenciaPadraoMinutos?.let {
             Text(
-                text = "Linha de referência: ${formatarValorGrafico(serie.tipo, it)}",
+                text = stringResource(R.string.graf_linha_referencia, formatarValorGrafico(serie.tipo, it)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -343,12 +345,12 @@ private fun GraficoRodape(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             InfoMinMax(
-                label = "Mín.",
+                label = stringResource(R.string.graf_minimo),
                 ponto = minimo,
                 tipo = serie.tipo
             )
             InfoMinMax(
-                label = "Máx.",
+                label = stringResource(R.string.graf_maximo),
                 ponto = maximo,
                 tipo = serie.tipo
             )

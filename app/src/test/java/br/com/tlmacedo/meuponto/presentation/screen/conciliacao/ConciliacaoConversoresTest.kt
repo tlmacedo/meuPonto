@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import org.junit.Assert.assertEquals
@@ -16,7 +17,9 @@ class ConciliacaoConversoresTest {
     private val data = LocalDate.of(2026, 10, 15)
     private val agora = LocalDateTime.of(2026, 12, 1, 8, 0)
 
-    private fun extrato(vararg f: EventoExtratoForm) = converterEventosDoExtrato(f.toList(), 1L, data, agora)
+    private val recursos = recursosDeArquivo()
+
+    private fun extrato(vararg f: EventoExtratoForm) = converterEventosDoExtrato(f.toList(), 1L, data, agora, recursos)
     private fun linha(credito: String = "", debito: String = "", saldo: String = "", status: String = "OK") =
         EventoExtratoForm(codigo = "1", descricao = "d", credito = credito, debito = debito, saldoOficial = saldo, status = status)
 
@@ -67,7 +70,7 @@ class ConciliacaoConversoresTest {
 
     // ------------------------------------------------------------------ decisões
 
-    private fun decisoes(vararg f: DecisaoForm) = converterDecisoes(f.toList())
+    private fun decisoes(vararg f: DecisaoForm) = converterDecisoes(f.toList(), recursos)
 
     @Test fun `decisao com minutos negativos e recusada`() {
         val r = decisoes(DecisaoForm(minutos = "-01:00", justificativa = "x")) as ConversaoDecisoes.Invalida

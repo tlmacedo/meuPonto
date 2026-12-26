@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
+import br.com.tlmacedo.meuponto.R
 import app.cash.turbine.test
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -58,7 +60,7 @@ class ConciliacaoViewModelTest {
         listar: ListarDiasParaConciliacaoUseCase =
             ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx), mainDispatcherRule.testDispatcher)
     ) = ConciliacaoViewModel(
-        obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
+        contextoDeTeste(), obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
         CalcularDivergenciaDiaUseCase(repo, ctx), ConciliarExcedenteUseCase(repo, ctx),
         ReverterConciliacaoUseCase(repo), simuladorDeTeste(), Clock.fixed(hoje.atStartOfDay(fuso).toInstant(), fuso)
     )
@@ -272,7 +274,7 @@ class ConciliacaoViewModelTest {
 
         val vm = criar(listar = listar)
 
-        assertEquals("Não foi possível listar os dias para conciliação. $ACAO_LISTA", vm.uiState.value.erroLista)
+        assertEquals("Não foi possível listar os dias para conciliação. ${recursosDeArquivo().getString(R.string.conc_acao_lista)}", vm.uiState.value.erroLista)
         assertNull(vm.uiState.value.mensagemErro)
         assertFalse(vm.uiState.value.carregandoLista)
         assertFalse(vm.uiState.value.listaVazia)
@@ -356,7 +358,7 @@ class ConciliacaoViewModelTest {
             ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
         )
         val vm = criar()
-        assertEquals("Falha ao ler o emprego. $ACAO_LISTA", vm.uiState.value.erroLista)
+        assertEquals("Falha ao ler o emprego. ${recursosDeArquivo().getString(R.string.conc_acao_lista)}", vm.uiState.value.erroLista)
 
         vm.onAction(ConciliacaoAction.Recarregar)
 

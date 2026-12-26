@@ -37,6 +37,10 @@ import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 // =============================================================================
 // ESTADOS
@@ -52,7 +56,7 @@ internal fun LoadingState() {
             CircularProgressIndicator(color = acentoSecundario())
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Carregando lixeira...",
+                text = stringResource(R.string.lix_carregando),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -88,7 +92,7 @@ internal fun EmptyState() {
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Lixeira vazia",
+                text = stringResource(R.string.lix_vazia),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -98,7 +102,7 @@ internal fun EmptyState() {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Pontos excluídos aparecerão aqui e serão\nremovidos permanentemente após 30 dias",
+                text = stringResource(R.string.lix_vazia_msg),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -150,13 +154,13 @@ internal fun AvisoExpiracaoCard(quantidade: Int) {
 
             Column {
                 Text(
-                    text = "Atenção",
+                    text = stringResource(R.string.lix_atencao),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = if (quantidade == 1) "1 item expira em até 7 dias" else "$quantidade itens expiram em até 7 dias",
+                    text = pluralStringResource(R.plurals.lix_expirando_aviso, formaPlural(quantidade), quantidade),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -183,7 +187,7 @@ internal fun InfoRetencaoCard() {
             Spacer(modifier = Modifier.width(12.dp))
 
             Text(
-                text = "Itens na lixeira são excluídos permanentemente após 30 dias",
+                text = stringResource(R.string.lix_retencao),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f)
@@ -230,7 +234,7 @@ internal fun ErrorBanner(
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = IconesApp.Fechar,
-                        contentDescription = "Fechar",
+                        contentDescription = stringResource(R.string.btn_fechar),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

@@ -57,7 +57,7 @@ internal fun ComprovanteEdicao(
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Comprovante",
+                    text = stringResource(R.string.edit_comprovante),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -74,7 +74,7 @@ internal fun ComprovanteEdicao(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     PontoDeNaoSalvo()
                     Text(
-                        text = "Foto do comprovante removida · " + (uiState.anterior(CampoPonto.FOTO) ?: ""),
+                        text = stringResource(R.string.edit_foto_removida) + (uiState.anterior(CampoPonto.FOTO) ?: ""),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -87,14 +87,14 @@ internal fun ComprovanteEdicao(
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Extraindo dados do comprovante...",
+                            text = stringResource(R.string.edit_extraindo),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 } else {
                     BotaoSecundario(
-                        texto = "Escanear comprovante (OCR)",
+                        texto = stringResource(R.string.edit_escanear_ocr),
                         onClick = { onAction(EditPontoAction.ProcessarOcr(null)) },
                         enabled = !uiState.isLoading,
                         icone = IconesApp.Sugestao,
@@ -111,12 +111,13 @@ internal fun ComprovanteEdicao(
 @Composable
 private fun AvisosDoOcr(uiState: EditPontoUiState) {
     if (uiState.ocrCamposDestacados.isNotEmpty()) {
+        val rotuloHora = stringResource(R.string.edit_campo_hora)
         val campos = uiState.ocrCamposDestacados.joinToString(", ") { campo ->
-            when (campo) { "hora" -> "Hora"; "nsr" -> "NSR"; else -> campo }
+            when (campo) { "hora" -> rotuloHora; "nsr" -> "NSR"; else -> campo }
         }
-        EtiquetaAviso("OCR preencheu: $campos")
+        EtiquetaAviso(stringResource(R.string.edit_ocr_preencheu, campos))
     }
     uiState.ocrDivergenciaMinutos?.let { minutos ->
-        EtiquetaAviso("Divergência de ${minutos}min")
+        EtiquetaAviso(stringResource(R.string.edit_divergencia_curta, minutos))
     }
 }

@@ -42,6 +42,8 @@ import br.com.tlmacedo.meuponto.presentation.viewmodel.FotoEvent
 import br.com.tlmacedo.meuponto.presentation.viewmodel.FotoViewModel
 import kotlinx.coroutines.flow.collectLatest
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Seção de comprovante para a tela de edição de ponto.
@@ -68,18 +70,19 @@ fun ComprovanteSection(
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val recursos = context.resources
 
     LaunchedEffect(Unit) {
         viewModel.events.collectLatest { event ->
             when (event) {
                 is FotoEvent.SaveSuccess -> {
                     onFotoSaved(event.filePath, event.hash)
-                    Toast.makeText(context, "Comprovante salvo!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, recursos.getString(R.string.edit_comprovante_salvo), Toast.LENGTH_SHORT).show()
                 }
 
                 is FotoEvent.DeleteSuccess -> {
                     onFotoDeleted()
-                    Toast.makeText(context, "Comprovante excluído", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, recursos.getString(R.string.edit_comprovante_excluido), Toast.LENGTH_SHORT).show()
                 }
 
                 is FotoEvent.ValidationError -> {
@@ -98,7 +101,7 @@ fun ComprovanteSection(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Comprovante",
+            text = stringResource(R.string.edit_comprovante),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(bottom = 0.dp)
@@ -128,7 +131,7 @@ fun ComprovanteSection(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Escanear comprovante (OCR)")
+                Text(stringResource(R.string.edit_escanear_ocr))
             }
         }
 
@@ -142,7 +145,7 @@ fun ComprovanteSection(
                 CircularProgressIndicator(modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Extraindo dados do comprovante...",
+                    text = stringResource(R.string.edit_extraindo),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -168,15 +171,16 @@ fun ComprovanteSection(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
+                    val rotuloHora = stringResource(R.string.edit_campo_hora)
                     val campos = ocrCamposDestacados.joinToString(", ") { campo ->
                         when (campo) {
-                            "hora" -> "Hora"
+                            "hora" -> rotuloHora
                             "nsr" -> "NSR"
                             else -> campo
                         }
                     }
                     Text(
-                        text = "OCR preencheu: $campos",
+                        text = stringResource(R.string.edit_ocr_preencheu, campos),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -205,13 +209,13 @@ fun ComprovanteSection(
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text(
-                            text = "Divergência detectada",
+                            text = stringResource(R.string.edit_divergencia_titulo),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.error
                         )
                         Text(
-                            text = "O comprovante indica ${ocrDivergenciaMinutos}min de diferença em relação ao horário registrado.",
+                            text = stringResource(R.string.edit_divergencia_msg, ocrDivergenciaMinutos ?: 0),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -269,12 +273,12 @@ private fun sharePhoto(context: Context, viewModel: FotoViewModel, ponto: Ponto)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "image/*"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Comprovante de Ponto")
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.edit_compartilhar_assunto))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
-        context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Comprovante"))
+        context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.edit_compartilhar_titulo)))
     } catch (e: Exception) {
-        Toast.makeText(context, "Erro ao compartilhar: ${e.message}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.edit_erro_compartilhar, e.message), Toast.LENGTH_SHORT).show()
     }
 }

@@ -45,6 +45,8 @@ import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 // =============================================================================
 // LISTA
@@ -144,7 +146,7 @@ private fun LixeiraItemLinha(
         if (modoSelecao) {
             Icon(
                 imageVector = if (selecionado) IconesApp.UsarItem else IconesApp.Circulo,
-                contentDescription = if (selecionado) "Selecionado" else "Não selecionado",
+                contentDescription = stringResource(if (selecionado) R.string.lix_selecionado else R.string.lix_nao_selecionado),
                 tint = if (selecionado) acentoSecundario() else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(40.dp).padding(6.dp)
             )
@@ -197,7 +199,7 @@ private fun LixeiraItemLinha(
             IconButton(onClick = onRestaurar) {
                 Icon(
                     imageVector = IconesApp.Restaurar,
-                    contentDescription = "Restaurar",
+                    contentDescription = stringResource(R.string.btn_restaurar),
                     tint = acentoSecundario(),
                     modifier = Modifier.size(22.dp)
                 )
@@ -205,7 +207,7 @@ private fun LixeiraItemLinha(
             IconButton(onClick = onExcluir) {
                 Icon(
                     imageVector = IconesApp.Lixeira,
-                    contentDescription = "Excluir permanentemente",
+                    contentDescription = stringResource(R.string.lix_excluir_permanentemente),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(22.dp)
                 )
@@ -230,9 +232,9 @@ private fun DiasRestantesIndicator(
     Column {
         Text(
             text = when {
-                diasRestantes <= 0 -> "Expira hoje"
-                diasRestantes == 1 -> "Expira amanhã"
-                else -> "Expira em $diasRestantes dias"
+                diasRestantes <= 0 -> stringResource(R.string.lix_expira_hoje)
+                diasRestantes == 1 -> stringResource(R.string.lix_expira_amanha)
+                else -> stringResource(R.string.lix_expira_em, diasRestantes)
             },
             style = MaterialTheme.typography.labelSmall,
             color = cor,

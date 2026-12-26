@@ -35,13 +35,16 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /** Folha de detalhes do log: cabeçalho com ícone neutro, linhas rótulo/valor em cartão e diff neutro. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LogDetalhesBottomSheet(log: AuditLog, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val dateTimeFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm:ss") }
+    val formatoDataHora = stringResource(R.string.audit_formato_data_hora)
+    val dateTimeFormatter = remember(formatoDataHora) { DateTimeFormatter.ofPattern(formatoDataHora) }
     val logDateTime = remember(log.timestamp) {
         Instant.ofEpochMilli(log.timestamp).atZone(ZoneId.systemDefault()).toLocalDateTime()
     }
@@ -78,11 +81,11 @@ internal fun LogDetalhesBottomSheet(log: AuditLog, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
-                    LinhaDetalhe("Descrição", log.description)
+                    LinhaDetalhe(stringResource(R.string.audit_descricao), log.description)
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    LinhaDetalhe("Data e Hora", logDateTime.format(dateTimeFormatter))
+                    LinhaDetalhe(stringResource(R.string.audit_data_hora), logDateTime.format(dateTimeFormatter))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    LinhaDetalhe("ID do Registro", "#${log.entidadeId}")
+                    LinhaDetalhe(stringResource(R.string.audit_id_registro), "#${log.entidadeId}")
                 }
             }
 
@@ -94,7 +97,7 @@ internal fun LogDetalhesBottomSheet(log: AuditLog, onDismiss: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
 
             TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-                Text("Fechar")
+                Text(stringResource(R.string.btn_fechar))
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
@@ -130,7 +133,7 @@ private fun LinhaDetalhe(rotulo: String, valor: String) {
 private fun DiffSection(anterior: String?, novo: String?, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "ALTERAÇÕES",
+            text = stringResource(R.string.audit_alteracoes),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

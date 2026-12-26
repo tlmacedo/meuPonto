@@ -2,44 +2,46 @@
 package br.com.tlmacedo.meuponto.presentation.screen.graficos
 
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.R
+import androidx.annotation.StringRes
 
 enum class TipoGraficoUi(
-    val titulo: String,
-    val descricao: String
+    @StringRes val tituloRes: Int,
+    @StringRes val descricaoRes: Int
 ) {
     PRIMEIRO_PONTO(
-        titulo = "Primeiro ponto do dia",
-        descricao = "Horário do primeiro registro em cada dia do período."
+        tituloRes = R.string.graf_tipo_primeiro_ponto,
+        descricaoRes = R.string.graf_tipo_primeiro_ponto_descricao
     ),
     ULTIMO_PONTO(
-        titulo = "Último ponto do dia",
-        descricao = "Horário do último registro em cada dia do período."
+        tituloRes = R.string.graf_tipo_ultimo_ponto,
+        descricaoRes = R.string.graf_tipo_ultimo_ponto_descricao
     ),
     TRABALHADO_NO_DIA(
-        titulo = "Trabalhado no dia",
-        descricao = "Total real trabalhado por dia, considerando regras da jornada."
+        tituloRes = R.string.graf_tipo_trabalhado,
+        descricaoRes = R.string.graf_tipo_trabalhado_descricao
     ),
     SALDO_DO_DIA(
-        titulo = "Saldo do dia",
-        descricao = "Diferença real diária entre jornada prevista, abonos e trabalho."
+        tituloRes = R.string.graf_tipo_saldo_dia,
+        descricaoRes = R.string.graf_tipo_saldo_dia_descricao
     ),
     BANCO_DE_HORAS(
-        titulo = "Banco de horas",
-        descricao = "Saldo real acumulado do banco de horas ao longo do período."
+        tituloRes = R.string.graf_tipo_banco,
+        descricaoRes = R.string.graf_tipo_banco_descricao
     )
 }
 
 enum class ModoPeriodoGraficoUi(
-    val titulo: String,
-    val descricao: String
+    @StringRes val tituloRes: Int,
+    @StringRes val descricaoRes: Int
 ) {
     MES_RH(
-        titulo = "Mês RH",
-        descricao = "Período calculado pelo fechamento mensal do RH."
+        tituloRes = R.string.graf_modo_mes_rh,
+        descricaoRes = R.string.graf_modo_mes_rh_descricao
     ),
     CICLO_BANCO(
-        titulo = "Ciclo banco",
-        descricao = "Período calculado pelo ciclo atual do banco de horas."
+        tituloRes = R.string.graf_modo_ciclo_banco,
+        descricaoRes = R.string.graf_modo_ciclo_banco_descricao
     )
 }
 
@@ -71,7 +73,7 @@ data class SerieGraficoUi(
 }
 
 data class ResumoGraficoUi(
-    val label: String,
+    @StringRes val labelRes: Int,
     val valor: String,
     val positivo: Boolean? = null
 )
@@ -98,9 +100,9 @@ data class GraficosUiState(
     val periodo: PeriodoGraficoUi? = null,
     val serie: SerieGraficoUi? = null,
 
-    val resumoTrabalhado: ResumoGraficoUi = ResumoGraficoUi("Trab. período", "--"),
-    val resumoSaldoDia: ResumoGraficoUi = ResumoGraficoUi("Saldo período", "--"),
-    val resumoBancoHoras: ResumoGraficoUi = ResumoGraficoUi("Banco de horas", "--"),
+    val resumoTrabalhado: ResumoGraficoUi = ResumoGraficoUi(R.string.graf_trab_periodo, "--"),
+    val resumoSaldoDia: ResumoGraficoUi = ResumoGraficoUi(R.string.graf_saldo_periodo, "--"),
+    val resumoBancoHoras: ResumoGraficoUi = ResumoGraficoUi(R.string.graf_banco_horas, "--"),
 
     val dadosReais: Boolean = false,
     val pontoSelecionado: PontoGraficoUi? = null,

@@ -17,6 +17,9 @@ import timber.log.Timber
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 /**
  * Estado da prévia de reprocessamento. [dias] só vale quando [calculado]; trocar o período volta a
@@ -55,6 +58,7 @@ sealed interface ReprocessamentoAction {
  */
 @HiltViewModel
 class ReprocessamentoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivo: ObterEmpregoAtivoUseCase,
     private val preverReprocessamento: PreverReprocessamentoUseCase,
     clock: Clock
@@ -65,6 +69,7 @@ class ReprocessamentoViewModel @Inject constructor(
     )
     val uiState: StateFlow<ReprocessamentoUiState> = _uiState.asStateFlow()
 
+    private val recursos get() = context.resources
     private var job: Job? = null
     private var geracao = 0L
 
@@ -88,7 +93,7 @@ class ReprocessamentoViewModel @Inject constructor(
         val s = _uiState.value
         if (s.carregando) return
         if (s.periodoInvalido) {
-            _uiState.update { it.copy(erro = "O período é inválido: o fim vem antes do início.") }
+            _uiState.update { it.copy(erro = recursos.getString(R.string.conc_reproc_periodo_invalido)) }
             return
         }
         job?.cancel()
@@ -99,7 +104,7 @@ class ReprocessamentoViewModel @Inject constructor(
                 val emprego = when (val r = obterEmpregoAtivo()) {
                     is ObterEmpregoAtivoUseCase.Resultado.Sucesso -> r.emprego.id
                     is ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado -> {
-                        falhar(minha, "Cadastre um emprego para reprocessar o banco de horas.")
+                        falhar(minha, recursos.getString(R.string.conc_reproc_sem_emprego))
                         return@launch
                     }
                     is ObterEmpregoAtivoUseCase.Resultado.Erro -> {
@@ -114,22 +119,18 @@ class ReprocessamentoViewModel @Inject constructor(
                     .onFailure { e ->
                         if (e is CancellationException) throw e
                         Timber.w(e, "evento=reprocessamento_tela_falha esperado=dias recebido=%s", e.message)
-                        falhar(minha, e.message ?: MSG_FALHA)
+                        falhar(minha, e.message ?: recursos.getString(R.string.conc_reproc_falha))
                     }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "evento=reprocessamento_tela_falha_inesperada")
-                falhar(minha, MSG_FALHA)
+                falhar(minha, recursos.getString(R.string.conc_reproc_falha))
             }
         }
     }
 
     private fun falhar(minha: Long, mensagem: String) {
         if (minha == geracao) _uiState.update { it.copy(carregando = false, calculado = false, erro = mensagem) }
-    }
-
-    private companion object {
-        const val MSG_FALHA = "Não foi possível calcular a prévia do reprocessamento."
     }
 }

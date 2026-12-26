@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela de Auditoria (C-88). -->
+<resources>
+
+    <string name="audit_titulo">Auditoria</string>
+    <string name="audit_exportar_csv">Exportar CSV</string>
+    <string name="audit_limpar_filtros">Limpar filtros</string>
+    <string name="audit_filtros">Filtros</string>
+    <string name="audit_exportacao_concluida">Exportação concluída com sucesso!</string>
+    <string name="audit_descricao">Descrição</string>
+    <string name="audit_data_hora">Data e Hora</string>
+    <string name="audit_formato_data_hora">dd/MM/yyyy \'às\' HH:mm:ss</string>
+    <string name="audit_id_registro">ID do Registro</string>
+    <string name="audit_alteracoes">ALTERAÇÕES</string>
+    <string name="audit_buscar">Buscar</string>
+    <string name="audit_buscar_dica">Buscar...</string>
+    <string name="audit_tipo_acao">TIPO DE AÇÃO</string>
+    <string name="audit_tipo_registro">TIPO DE REGISTRO</string>
+    <string name="audit_periodo">PERÍODO</string>
+    <string name="audit_de">De</string>
+    <string name="audit_ate">Até</string>
+    <string name="audit_vazia">Nenhum registro encontrado</string>
+    <string name="audit_vazia_msg">O histórico de alterações aparecerá aqui</string>
+    <string name="audit_ver_detalhes">Ver detalhes</string>
+    <string name="audit_plano_free_titulo">Histórico dos últimos 7 dias</string>
+    <string name="audit_plano_free_msg">Assine o Premium para ver o histórico completo.</string>
+    <string name="audit_total">Total</string>
+    <string name="audit_criacoes">Criações</string>
+    <string name="audit_edicoes">Edições</string>
+    <string name="audit_exclusoes">Exclusões</string>
+    <string name="audit_erro_carregar">Erro ao carregar logs: %1$s</string>
+    <string name="audit_erro_exportar">Erro ao exportar: %1$s</string>
+</resources>

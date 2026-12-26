@@ -17,6 +17,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 @Composable
 fun GraficosRoute(
@@ -59,7 +61,7 @@ fun GraficosScreen(
         showAdBanner = true,
         topBar = {
             MeuPontoTopBar(
-                title = "Gráficos",
+                title = stringResource(R.string.graf_titulo),
                 subtitle = (state.apelidoEmprego ?: state.nomeEmprego)?.uppercase(),
                 logo = state.logoEmprego,
                 showBackButton = true,
@@ -68,7 +70,7 @@ fun GraficosScreen(
                     IconButton(onClick = onIrParaHoje) {
                         Icon(
                             imageVector = IconesApp.Reiniciar,
-                            contentDescription = "Voltar para hoje"
+                            contentDescription = stringResource(R.string.graf_voltar_hoje)
                         )
                     }
                 }

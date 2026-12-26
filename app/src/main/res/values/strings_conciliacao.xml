@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos das telas de Conciliação e Reprocessamento (C-88). -->
+<resources>
+
+    <!-- Comuns -->
+    <string name="conc_titulo">Conciliação</string>
+    <string name="conc_dispensar_aviso">Dispensar aviso</string>
+    <string name="conc_app">App</string>
+    <string name="conc_oficial">Oficial</string>
+    <string name="conc_diferenca">Diferença</string>
+    <string name="conc_justificativa">Justificativa</string>
+    <string name="conc_tentar_de_novo">Tentar de novo</string>
+    <string name="conc_reprocessar_periodo">Reprocessar período</string>
+    <string name="conc_hhmm">HH:mm</string>
+
+    <!-- Dia -->
+    <string name="conc_divergencia_titulo">App × Oficial × Diferença</string>
+    <string name="conc_divergencia_falha">Não foi possível calcular a divergência</string>
+    <string name="conc_registre_extrato">Registre o extrato oficial para comparar com o app.</string>
+    <string name="conc_oficial_nao_informado">Oficial: extrato ainda não informado.</string>
+    <string name="conc_retido_pendente">Retido pendente</string>
+    <string name="conc_extrato_registrado_titulo">Extrato já registrado</string>
+    <string name="conc_credito_debito">Crédito %1$s · Débito %2$s</string>
+    <string name="conc_saldo_extrato">" · Saldo %1$s"</string>
+    <string name="conc_sugestao">Sugestão</string>
+    <string name="conc_sem_retido">Sem retido pendente neste dia; registre decisão manual se necessário.</string>
+    <string name="conc_sugestao_explicacao">Calculada pela diferença entre o extrato oficial e o app. A categoria é uma hipótese (a empresa ainda não confirmou a regra): você pode editar tudo depois de usar a sugestão.</string>
+    <string name="conc_usar_sugestao">Usar sugestão</string>
+
+    <!-- Rótulos e efeito no banco -->
+    <string name="conc_sem_efeito">Sem efeito no banco</string>
+    <string name="conc_efeito_banco">%1$s no banco</string>
+    <string name="conc_categoria_diurna">Diurna</string>
+    <string name="conc_categoria_noturna">Noturna</string>
+    <string name="conc_categoria_tolerancia">Tolerância</string>
+    <string name="conc_tipo_pago">Pago</string>
+    <string name="conc_tipo_restituido">Restituído</string>
+    <string name="conc_tipo_pendente">Pendente</string>
+    <string name="conc_tipo_tolerancia_revertida">Tolerância revertida</string>
+
+    <!-- Formulários -->
+    <string name="conc_extrato_dia_titulo">Extrato oficial do dia</string>
+    <string name="conc_extrato_instrucao">Informe cada evento como aparece no espelho da empresa. Tempos no formato HH:mm.</string>
+    <string name="conc_adicionar_evento">Adicionar evento</string>
+    <string name="conc_registrar_extrato">Registrar extrato</string>
+    <string name="conc_evento_numero">Evento %1$d</string>
+    <string name="conc_remover_evento">Remover evento %1$d</string>
+    <string name="conc_codigo">Código</string>
+    <string name="conc_status">Status</string>
+    <string name="conc_descricao">Descrição</string>
+    <string name="conc_credito_rotulo">Crédito (HH:mm)</string>
+    <string name="conc_debito_rotulo">Débito (HH:mm)</string>
+    <string name="conc_saldo_oficial">Saldo oficial</string>
+    <string name="conc_saldo_oficial_ajuda">Opcional. HH:mm, aceita sinal -</string>
+    <string name="conc_decisoes_titulo">Decisões sobre o excedente</string>
+    <string name="conc_adicionar_decisao">Adicionar decisão</string>
+    <string name="conc_decisao_numero">Decisão %1$d</string>
+    <string name="conc_remover_decisao">Remover decisão %1$d</string>
+    <string name="conc_categoria">Categoria</string>
+    <string name="conc_tipo">Tipo</string>
+    <string name="conc_tempo_rotulo">Tempo (HH:mm)</string>
+    <string name="conc_competencia">Competência</string>
+    <string name="conc_competencia_ajuda">Opcional. AAAA-MM</string>
+
+    <!-- Lista -->
+    <string name="conc_nada_para_conciliar">Nada para conciliar</string>
+    <string name="conc_nada_para_conciliar_msg">Nenhum dia com retido ou divergência neste mês</string>
+    <string name="conc_retido_pendente_valor">Retido pendente %1$s</string>
+    <string name="conc_extrato_nao_informado">Extrato oficial ainda não informado</string>
+    <string name="conc_ja_conciliado">Já há conciliação aplicada neste dia</string>
+
+    <!-- Prévia e movimentos -->
+    <string name="conc_previa">Prévia</string>
+    <string name="conc_ajuste_manual_titulo">Ajuste manual já lançado</string>
+    <string name="conc_ajuste_manual_msg">Este dia já tem %1$s em ajustes manuais no banco de horas. Aplicar a conciliação credita o excedente de novo e pode duplicar o ajuste.</string>
+    <string name="conc_simulacao">Simulação</string>
+    <string name="conc_aviso_previa">A regra por categoria é uma hipótese ainda não confirmada pela empresa. Nada é gravado até você confirmar.</string>
+    <string name="conc_efeito_liquido">Efeito líquido no banco</string>
+    <string name="conc_banco_antes">Banco de horas antes</string>
+    <string name="conc_banco_depois">Banco de horas depois</string>
+    <string name="conc_ja_aplicada">Esta conciliação já está aplicada neste dia; nada novo será gravado.</string>
+    <string name="conc_decisoes_repetidas">%1$d decisão(ões) repetida(s) foram ignoradas.</string>
+    <string name="conc_gere_previa">Gere a prévia para ver o banco de horas antes e depois. Nada é gravado até você aplicar.</string>
+    <string name="conc_gerar_previa">Gerar prévia</string>
+    <string name="conc_descartar_previa">Descartar prévia</string>
+    <string name="conc_aplicar">Aplicar conciliação</string>
+    <string name="conc_ja_aplicados">Já aplicados neste dia</string>
+    <string name="conc_competencia_valor">Competência %1$s</string>
+    <string name="conc_reverter">Reverter</string>
+    <string name="conc_reverter_titulo">Reverter movimento</string>
+    <string name="conc_efeito_atual">Efeito atual: %1$s</string>
+    <string name="conc_ao_reverter_sem_ajuste">Ao reverter: nenhum ajuste no banco; o movimento só deixa de valer.</string>
+    <string name="conc_ao_reverter_ajuste">Ao reverter: %1$s (ajuste inverso).</string>
+    <string name="conc_reversao_registrada">A reversão fica registrada com a sua justificativa.</string>
+
+    <!-- Simulação de pagamento -->
+    <string name="conc_aviso_simulacao">Simulação: estimativa, não substitui o contracheque.</string>
+    <string name="conc_premissa_simulacao">Considera as extras pagas e só o adicional noturno sobre a hora reduzida. Não inclui reflexos (DSR, férias, 13º).</string>
+    <string name="conc_simulacao_titulo">Simulação (estimativa)</string>
+    <string name="conc_sem_simulacao">Sem simulação</string>
+    <string name="conc_salario_obrigatorio">Salário para simular *</string>
+    <string name="conc_salario">Salário para simular</string>
+    <string name="conc_salario_ajuda">Só para esta simulação; nada é gravado.</string>
+    <string name="conc_valor_invalido">Valor inválido. Use o formato 1.234,56.</string>
+    <string name="conc_contracheque">Contracheque (R$)</string>
+    <string name="conc_contracheque_ajuda">Opcional. Só compara; nada é ajustado automaticamente.</string>
+    <string name="conc_valor_extras">Valor das extras</string>
+    <string name="conc_adicional_noturno">Adicional noturno</string>
+    <string name="conc_total_estimado">Total estimado</string>
+    <string name="conc_salario_usado">Salário usado: %1$s · divisor %2$s · extras +%3$s%% · noturno +%4$s%%</string>
+    <string name="conc_contracheque_bate">O contracheque bate com a simulação.</string>
+    <string name="conc_contracheque_divergencia">Divergência com o contracheque</string>
+    <string name="conc_contracheque_diferenca">Contracheque − simulação: %1$s. É só uma comparação: nada foi alterado no banco de horas.</string>
+    <string name="conc_erro_ler_jornada">Não foi possível ler a jornada para simular o pagamento.</string>
+    <string name="conc_erro_sem_emprego_simular">Emprego não identificado para simular</string>
+    <string name="conc_erro_simular">Não foi possível simular o pagamento.</string>
+
+    <!-- Reprocessamento -->
+    <string name="conc_reproc_consulta">Só consulta: nada é alterado aqui. Para ajustar um dia, abra-o e confirme a conciliação.</string>
+    <string name="conc_reproc_de">De</string>
+    <string name="conc_reproc_ate">Até</string>
+    <string name="conc_reproc_ver_dias">Ver dias afetados</string>
+    <string name="conc_reproc_fim_antes">O fim vem antes do início.</string>
+    <string name="conc_reproc_nada_titulo">Nada a reprocessar</string>
+    <string name="conc_reproc_nada_msg">Nenhum dia com decisão diverge da regra vigente neste período</string>
+    <plurals name="conc_reproc_contagem">
+        <item quantity="one">%1$d dia com decisão diferente da regra vigente</item>
+        <item quantity="other">%1$d dias com decisão diferente da regra vigente</item>
+    </plurals>
+    <string name="conc_reproc_ja_decidido">Já decidido</string>
+    <string name="conc_reproc_retido_atual">Retido atual</string>
+    <string name="conc_reproc_retem_menos">A regra vigente retém menos do que você decidiu</string>
+    <string name="conc_reproc_retido_maior">Retido maior que o decidido (pode ser decisão incompleta)</string>
+    <string name="conc_reproc_toque">Toque para abrir o dia e conciliar</string>
+    <string name="conc_reproc_periodo_invalido">O período é inválido: o fim vem antes do início.</string>
+    <string name="conc_reproc_sem_emprego">Cadastre um emprego para reprocessar o banco de horas.</string>
+    <string name="conc_reproc_falha">Não foi possível calcular a prévia do reprocessamento.</string>
+
+    <!-- Conversão do digitado -->
+    <string name="conc_evento_sem_valor">Evento %1$d: informe crédito, débito ou saldo oficial.</string>
+    <string name="conc_evento_credito_invalido">Evento %1$d do extrato: crédito inválido; use o formato HH:mm.</string>
+    <string name="conc_evento_debito_invalido">Evento %1$d do extrato: débito inválido; use o formato HH:mm.</string>
+    <string name="conc_evento_credito_teto">Evento %1$d do extrato: o crédito passa de 24:00; confira o valor digitado.</string>
+    <string name="conc_evento_debito_teto">Evento %1$d do extrato: o débito passa de 24:00; confira o valor digitado.</string>
+    <string name="conc_evento_saldo_invalido">Evento %1$d do extrato: saldo oficial inválido; use HH:mm (aceita sinal de menos).</string>
+    <string name="conc_evento_sem_status">Evento %1$d do extrato: informe o status.</string>
+    <string name="conc_decisao_sem_minutos">Decisão %1$d: informe os minutos no formato HH:mm.</string>
+    <string name="conc_decisao_erro">Decisão %1$d: %2$s</string>
+    <string name="conc_dados_invalidos">dados inválidos.</string>
+
+    <!-- Mensagens -->
+    <string name="conc_erro_lista">Não foi possível listar os dias para conciliação.</string>
+    <string name="conc_acao_lista">Toque em Tentar de novo; se persistir, atualize o app.</string>
+    <string name="conc_atualize_app">Atualize o app para conciliar este mês.</string>
+    <string name="conc_revertida">Conciliação revertida.</string>
+    <string name="conc_revertida_sem_ajuste">Conciliação revertida; o ajuste original já não existia e nada foi creditado ou debitado.</string>
+    <string name="conc_ja_revertido">Esse movimento já estava revertido; nada foi alterado.</string>
+    <string name="conc_movimento_nao_encontrado">Movimento de conciliação não encontrado.</string>
+    <string name="conc_cadastre_emprego">Cadastre um emprego para conciliar o banco de horas.</string>
+    <string name="conc_dia_futuro">Não é possível conciliar um dia futuro.</string>
+    <string name="conc_abrir_sem_emprego">Não foi possível abrir o dia: o emprego ativo ainda não foi carregado. Volte e toque em Tentar de novo.</string>
+    <string name="conc_releitura_falhou">A gravação foi feita, mas não foi possível reler o dia (%1$s). Volte à lista e abra o dia de novo.</string>
+    <string name="conc_adicione_evento">Adicione ao menos um evento do extrato.</string>
+    <string name="conc_extrato_ja_registrado">Esse extrato já estava registrado; nada novo foi gravado.</string>
+    <string name="conc_extrato_gravado">Extrato registrado (%1$d evento(s)).</string>
+    <string name="conc_erro_gravar_extrato">Não foi possível gravar o extrato oficial.</string>
+    <string name="conc_adicione_decisao">Adicione ao menos uma decisão antes de gerar a prévia.</string>
+    <string name="conc_erro_previa">Não foi possível calcular a prévia da conciliação.</string>
+    <string name="conc_gere_antes_aplicar">Gere a prévia antes de aplicar.</string>
+    <string name="conc_ja_estavam_aplicadas">Essas decisões já estavam aplicadas; nada foi alterado.</string>
+    <string name="conc_previa_sem_movimentos">A prévia não tem movimentos para aplicar; revise as decisões.</string>
+    <string name="conc_aplicada">Conciliação aplicada.</string>
+    <string name="conc_erro_aplicar">Não foi possível aplicar a conciliação.</string>
+    <string name="conc_aguarde">Aguarde a operação em andamento.</string>
+    <string name="conc_erro_reverter">Não foi possível reverter a conciliação.</string>
+    <string name="conc_erro_carregar_dia">Não foi possível carregar o dia.</string>
+</resources>

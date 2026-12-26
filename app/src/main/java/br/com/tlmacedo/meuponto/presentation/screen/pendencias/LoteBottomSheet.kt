@@ -27,6 +27,9 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoPeriodo
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
+import androidx.annotation.StringRes
 
 /** Ponto único de entrada na tela: mostra o sheet de lote quando há um lote em edição. */
 @Composable
@@ -76,12 +79,12 @@ internal fun LoteConteudo(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "Resolver em lote",
+                text = stringResource(R.string.pend_resolver_em_lote),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Só os dias sem registro e sem justificativa do período são resolvidos; os demais são ignorados.",
+                text = stringResource(R.string.pend_lote_explicacao),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -91,23 +94,24 @@ internal fun LoteConteudo(
             inicio = lote.inicio,
             fim = lote.fim,
             onPeriodoChange = { ini, fim -> onEvent(PendenciasEvent.AlterarPeriodoLote(ini, fim)) },
-            rotulo = "Período",
+            rotulo = stringResource(R.string.pend_periodo),
             habilitado = !isAplicando,
             modifier = Modifier.fillMaxWidth()
         )
 
+        val rotulosModo = ModoLote.entries.associateWith { stringResource(rotuloModoLote(it)) }
         SeletorNeutro(
             opcoes = ModoLote.entries,
             selecionada = lote.modo,
-            rotuloDaOpcao = ::rotuloModoLote,
+            rotuloDaOpcao = rotulosModo::getValue,
             onSelecionar = { onEvent(PendenciasEvent.AlterarModoLote(it)) }
         )
 
         CampoTexto(
             valor = lote.motivo,
             onValorChange = { onEvent(PendenciasEvent.AlterarMotivoLote(it)) },
-            rotulo = "Motivo",
-            dica = "Descreva o motivo...",
+            rotulo = stringResource(R.string.pend_motivo),
+            dica = stringResource(R.string.pend_motivo_dica),
             modifier = Modifier.fillMaxWidth(),
             maxLinhas = 4
         )
@@ -119,9 +123,9 @@ internal fun LoteConteudo(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            BotaoTexto(texto = "Cancelar", onClick = { onEvent(PendenciasEvent.FecharLote) }, enabled = !isAplicando)
+            BotaoTexto(texto = stringResource(R.string.btn_cancelar), onClick = { onEvent(PendenciasEvent.FecharLote) }, enabled = !isAplicando)
             BotaoPrincipal(
-                texto = if (isAplicando) "Resolvendo..." else "Resolver dias",
+                texto = if (isAplicando) stringResource(R.string.pend_resolvendo) else stringResource(R.string.pend_resolver_dias),
                 onClick = { onEvent(PendenciasEvent.ConfirmarLote) },
                 enabled = loteConfirmavel(lote) && !isAplicando
             )
@@ -130,7 +134,8 @@ internal fun LoteConteudo(
 }
 
 /** Rótulo curto de cada modo no seletor. */
-internal fun rotuloModoLote(modo: ModoLote): String = when (modo) {
-    ModoLote.JUSTIFICATIVA -> "Justificar os dias"
-    ModoLote.AUSENCIA -> "Falta justificada"
+@StringRes
+internal fun rotuloModoLote(modo: ModoLote): Int = when (modo) {
+    ModoLote.JUSTIFICATIVA -> R.string.pend_modo_justificar
+    ModoLote.AUSENCIA -> R.string.pend_modo_falta
 }

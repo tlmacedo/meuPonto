@@ -30,11 +30,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
-import br.com.tlmacedo.meuponto.util.pluralizar
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.annotation.StringRes
 
 /** Rótulo do botão: texto em branco sobre justificativa existente significa remover. */
-internal fun rotuloAcaoJustificativa(textoAtual: String, temJustificativa: Boolean): String =
-    if (textoAtual.isBlank() && temJustificativa) "Remover justificativa" else "Salvar"
+@StringRes
+internal fun rotuloAcaoJustificativa(textoAtual: String, temJustificativa: Boolean): Int =
+    if (textoAtual.isBlank() && temJustificativa) R.string.pend_remover_justificativa else R.string.btn_salvar
 
 /** Salvar exige texto; remover só vale quando já existe justificativa. */
 internal fun acaoJustificativaHabilitada(textoAtual: String, temJustificativa: Boolean): Boolean =
@@ -68,12 +73,16 @@ internal fun JustificativaBottomSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Justificar pendências",
+                text = stringResource(R.string.pend_justificar_titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Dia ${dialogo.pendencia.data.format(DATE_FORMATTER)} · ${pluralizar(dialogo.pendencia.inconsistencias.size, "inconsistência", "inconsistências")}",
+                text = stringResource(
+                    R.string.pend_dia_inconsistencias,
+                    dialogo.pendencia.data.format(DATE_FORMATTER),
+                    pluralStringResource(R.plurals.pend_inconsistencias, formaPlural(dialogo.pendencia.inconsistencias.size), dialogo.pendencia.inconsistencias.size)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -81,7 +90,7 @@ internal fun JustificativaBottomSheet(
             HorizontalDivider()
 
             Text(
-                text = "Sugestões",
+                text = stringResource(R.string.pend_sugestoes),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -94,8 +103,8 @@ internal fun JustificativaBottomSheet(
             CampoTexto(
                 valor = dialogo.textoAtual,
                 onValorChange = onTextoAlterado,
-                rotulo = "Justificativa",
-                dica = "Descreva o motivo da pendência...",
+                rotulo = stringResource(R.string.pend_justificativa),
+                dica = stringResource(R.string.pend_justificativa_dica),
                 modifier = Modifier.fillMaxWidth(),
                 maxLinhas = 6
             )
@@ -111,7 +120,7 @@ internal fun JustificativaBottomSheet(
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onDismiss, enabled = !isSalvando) {
-                    Text("Cancelar", maxLines = 2)
+                    Text(stringResource(R.string.btn_cancelar), maxLines = 2)
                 }
                 Button(
                     onClick = onConfirmar,
@@ -128,9 +137,8 @@ internal fun JustificativaBottomSheet(
                         )
                     } else {
                         Text(
-                            text = rotuloAcaoJustificativa(
-                                dialogo.textoAtual,
-                                dialogo.pendencia.temJustificativa
+                            text = stringResource(
+                                rotuloAcaoJustificativa(dialogo.textoAtual, dialogo.pendencia.temJustificativa)
                             ),
                             // Quebra só entre espaços; o botão cresce em altura em vez de cortar o texto.
                             maxLines = 2,

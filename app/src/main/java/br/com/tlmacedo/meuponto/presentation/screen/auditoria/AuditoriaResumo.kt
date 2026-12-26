@@ -21,6 +21,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.PremiumBadge
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Faixa do plano Free (histórico limitado a 7 dias): cartão neutro clicável que leva à Assinatura.
@@ -48,13 +50,13 @@ internal fun FaixaPlanoFree(onClick: () -> Unit, modifier: Modifier = Modifier) 
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Histórico dos últimos 7 dias",
+                    text = stringResource(R.string.audit_plano_free_titulo),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Assine o Premium para ver o histórico completo.",
+                    text = stringResource(R.string.audit_plano_free_msg),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -86,10 +88,10 @@ internal fun AuditoriaStatsCard(
                 .padding(12.dp)
                 .fillMaxWidth()
         ) {
-            StatChip(label = "Total", value = total)
-            StatChip(label = "Criações", value = inserts)
-            StatChip(label = "Edições", value = updates)
-            StatChip(label = "Exclusões", value = deletes)
+            StatChip(label = stringResource(R.string.audit_total), value = total)
+            StatChip(label = stringResource(R.string.audit_criacoes), value = inserts)
+            StatChip(label = stringResource(R.string.audit_edicoes), value = updates)
+            StatChip(label = stringResource(R.string.audit_exclusoes), value = deletes)
         }
     }
 }

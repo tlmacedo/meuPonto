@@ -9,6 +9,8 @@ import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ModoLote
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ResultadoLote
 import java.time.LocalDate
 import java.time.YearMonth
+import br.com.tlmacedo.meuponto.R
+import androidx.annotation.StringRes
 
 data class DialogoJustificativaState(
     val pendencia: PendenciaDia,
@@ -25,11 +27,11 @@ data class LoteState(
 )
 
 /** Situações em que os dias com pendência são agrupados (seções recolhíveis da tela). */
-enum class SecaoPendencias(val label: String) {
-    BLOQUEADOS("Bloqueados"),
-    PENDENTES("Pendentes"),
-    EM_ANDAMENTO("Em andamento"),
-    INFORMATIVOS("Informativos"),
+enum class SecaoPendencias(@StringRes val labelRes: Int) {
+    BLOQUEADOS(R.string.pend_secao_bloqueados),
+    PENDENTES(R.string.pend_secao_pendentes),
+    EM_ANDAMENTO(R.string.pend_secao_em_andamento),
+    INFORMATIVOS(R.string.pend_secao_informativos),
 }
 
 data class PendenciasUiState(

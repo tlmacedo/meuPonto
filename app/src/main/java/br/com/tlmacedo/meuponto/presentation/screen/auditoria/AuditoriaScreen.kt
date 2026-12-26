@@ -34,6 +34,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Tela de Auditoria para visualizar histórico de alterações.
@@ -62,6 +64,7 @@ fun AuditoriaScreen(
         }
     }
 
+    val recursos = context.resources
     LaunchedEffect(Unit) {
         viewModel.uiEvento.collect { evento ->
             when (evento) {
@@ -71,7 +74,7 @@ fun AuditoriaScreen(
                 }
 
                 AuditoriaUiEvento.ExportacaoConcluida ->
-                    snackbarHostState.showSnackbar("Exportação concluída com sucesso!")
+                    snackbarHostState.showSnackbar(recursos.getString(R.string.audit_exportacao_concluida))
 
                 is AuditoriaUiEvento.MostrarMensagem ->
                     snackbarHostState.showSnackbar(evento.mensagem)
@@ -90,7 +93,7 @@ fun AuditoriaScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Auditoria",
+                title = stringResource(R.string.audit_titulo),
                 subtitle = uiState.empregoApelido?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -109,7 +112,7 @@ fun AuditoriaScreen(
                             } else {
                                 Icon(
                                     imageVector = IconesApp.ExportarArquivo,
-                                    contentDescription = "Exportar CSV"
+                                    contentDescription = stringResource(R.string.audit_exportar_csv)
                                 )
                             }
                         }
@@ -118,14 +121,14 @@ fun AuditoriaScreen(
                         IconButton(onClick = { viewModel.onEvent(AuditoriaEvent.LimparFiltros) }) {
                             Icon(
                                 imageVector = IconesApp.FiltroDesligado,
-                                contentDescription = "Limpar filtros"
+                                contentDescription = stringResource(R.string.audit_limpar_filtros)
                             )
                         }
                     }
                     IconButton(onClick = { viewModel.onEvent(AuditoriaEvent.ToggleFiltros) }) {
                         Icon(
                             imageVector = IconesApp.Filtro,
-                            contentDescription = "Filtros",
+                            contentDescription = stringResource(R.string.audit_filtros),
                             tint = if (uiState.filtroAtivo.temFiltrosAtivos) {
                                 acentoSecundario()
                             } else {

@@ -21,9 +21,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 @HiltViewModel
 class PendenciasViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val listarPendenciasPontoUseCase: ListarPendenciasPontoUseCase,
     private val sugerirJustificativaUseCase: SugerirJustificativaUseCase,
@@ -33,6 +37,7 @@ class PendenciasViewModel @Inject constructor(
     private val resolverDiasEmLoteUseCase: ResolverDiasEmLoteUseCase
 ) : ViewModel() {
 
+    private val recursos get() = context.resources
     private val _uiState = MutableStateFlow(PendenciasUiState())
     val uiState: StateFlow<PendenciasUiState> = _uiState.asStateFlow()
 
@@ -111,7 +116,7 @@ class PendenciasViewModel @Inject constructor(
                     _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = r.erro) }
                 } else if (r.aplicados.isEmpty() && r.recusados > 0) {
                     // Recusa total: é erro; mantém o sheet aberto (com o motivo) e o último lote anterior.
-                    _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = textoResultadoLote(r)) }
+                    _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = textoResultadoLote(r, recursos)) }
                 } else {
                     _uiState.update {
                         it.copy(
@@ -120,7 +125,7 @@ class PendenciasViewModel @Inject constructor(
                             // Sem nada aplicado (e sem recusa) o Desfazer do lote anterior continua valendo.
                             ultimoLote = if (r.aplicados.isNotEmpty()) r else it.ultimoLote,
                             ultimoLoteEmpregoId = if (r.aplicados.isNotEmpty()) empregoId else it.ultimoLoteEmpregoId,
-                            mensagemSucesso = textoResultadoLote(r)
+                            mensagemSucesso = textoResultadoLote(r, recursos)
                         )
                     }
                     carregarPendencias()
@@ -129,7 +134,7 @@ class PendenciasViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(isAplicandoLote = false, mensagemErro = "Não foi possível resolver os dias. Tente novamente.")
+                    it.copy(isAplicandoLote = false, mensagemErro = recursos.getString(R.string.pend_erro_lote))
                 }
                 // Parte do lote pode ter sido gravada antes da falha: recarrega sem apagar o erro.
                 carregarPendencias(manterErro = true)
@@ -145,12 +150,12 @@ class PendenciasViewModel @Inject constructor(
             try {
                 resolverDiasEmLoteUseCase.desfazer(empregoId, ultimo)
                 // Só limpa depois de concluir, para permitir nova tentativa em caso de falha.
-                _uiState.update { it.copy(ultimoLote = null, ultimoLoteEmpregoId = null, mensagemSucesso = "Lote desfeito") }
+                _uiState.update { it.copy(ultimoLote = null, ultimoLoteEmpregoId = null, mensagemSucesso = recursos.getString(R.string.pend_lote_desfeito)) }
                 carregarPendencias()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(mensagemErro = "Não foi possível desfazer o lote. Tente novamente.") }
+                _uiState.update { it.copy(mensagemErro = recursos.getString(R.string.pend_erro_desfazer)) }
             }
         }
     }
@@ -174,7 +179,7 @@ class PendenciasViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            mensagemErro = "Nenhum emprego ativo selecionado"
+                            mensagemErro = recursos.getString(R.string.pend_sem_emprego)
                         )
                     }
                     return@launch
@@ -202,7 +207,7 @@ class PendenciasViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        mensagemErro = "Erro ao carregar pendências. Tente novamente em instantes."
+                        mensagemErro = recursos.getString(R.string.pend_erro_carregar)
                     )
                 }
             }
@@ -238,9 +243,9 @@ class PendenciasViewModel @Inject constructor(
                             ultimoLote = null,
                             ultimoLoteEmpregoId = null,
                             mensagemSucesso = if (justificativa.isBlank()) {
-                                "Justificativa removida"
+                                recursos.getString(R.string.pend_justificativa_removida)
                             } else {
-                                "Justificativa salva com sucesso"
+                                recursos.getString(R.string.pend_justificativa_salva)
                             }
                         )
                     }

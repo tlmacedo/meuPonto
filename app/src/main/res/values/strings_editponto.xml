@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela Editar ponto (C-88). -->
+<resources>
+
+    <string name="edit_comprovante">Comprovante</string>
+    <string name="edit_comprovante_salvo">Comprovante salvo!</string>
+    <string name="edit_comprovante_excluido">Comprovante excluído</string>
+    <string name="edit_escanear_ocr">Escanear comprovante (OCR)</string>
+    <string name="edit_extraindo">Extraindo dados do comprovante...</string>
+    <string name="edit_campo_hora">Hora</string>
+    <string name="edit_campo_data">Data</string>
+    <string name="edit_ocr_preencheu">OCR preencheu: %1$s</string>
+    <string name="edit_divergencia_titulo">Divergência detectada</string>
+    <string name="edit_divergencia_msg">O comprovante indica %1$dmin de diferença em relação ao horário registrado.</string>
+    <string name="edit_divergencia_curta">Divergência de %1$dmin</string>
+    <string name="edit_compartilhar_assunto">Comprovante de Ponto</string>
+    <string name="edit_compartilhar_titulo">Compartilhar Comprovante</string>
+    <string name="edit_erro_compartilhar">Erro ao compartilhar: %1$s</string>
+    <string name="edit_foto_removida">"Foto do comprovante removida · "</string>
+
+    <!-- Valor anterior dos campos -->
+    <string name="edit_outro_emprego">outro emprego</string>
+    <string name="edit_vazio">vazio</string>
+    <string name="edit_sem_foto">sem foto</string>
+    <string name="edit_com_foto">com foto</string>
+
+    <!-- Mensagens -->
+    <string name="edit_erro_carregar">Erro ao carregar: %1$s</string>
+    <string name="edit_erro_extrair">Não foi possível extrair dados do comprovante</string>
+    <string name="edit_erro_processar">Erro ao processar comprovante</string>
+    <string name="edit_selecione_emprego">Selecione um emprego</string>
+    <string name="edit_conflito">Já existe %1$s às %2$s em %3$s. São necessários pelo menos 5 minutos entre dois pontos.</string>
+    <string name="edit_erro_salvar">Erro ao salvar: %1$s</string>
+</resources>

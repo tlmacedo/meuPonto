@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela de Lixeira (C-88). -->
+<resources>
+
+    <string name="lix_titulo">Lixeira</string>
+    <string name="lix_ordenar">Ordenar</string>
+    <string name="lix_mais_opcoes">Mais opções</string>
+    <string name="lix_esvaziar_lixeira">Esvaziar lixeira</string>
+    <string name="lix_fechar_selecao">Fechar seleção</string>
+    <string name="lix_limpar_selecao">Limpar seleção</string>
+    <string name="lix_selecionar_todos">Selecionar todos</string>
+    <string name="lix_restaurar_selecionados">Restaurar selecionados</string>
+    <string name="lix_excluir_selecionados">Excluir selecionados permanentemente</string>
+    <plurals name="lix_selecionados">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="other">%1$d selecionados</item>
+    </plurals>
+
+    <!-- Ordenação -->
+    <string name="lix_ordem_excluidos_recentes">Excluídos recentemente</string>
+    <string name="lix_ordem_excluidos_primeiro">Excluídos primeiro</string>
+    <string name="lix_ordem_expirando">Expirando em breve</string>
+    <string name="lix_ordem_mais_tempo">Mais tempo restante</string>
+    <string name="lix_ordem_ponto_recente">Data do ponto (recente)</string>
+    <string name="lix_ordem_ponto_antigo">Data do ponto (antigo)</string>
+
+    <!-- Itens -->
+    <string name="lix_selecionado">Selecionado</string>
+    <string name="lix_nao_selecionado">Não selecionado</string>
+    <string name="lix_excluir_permanentemente">Excluir permanentemente</string>
+    <string name="lix_expira_hoje">Expira hoje</string>
+    <string name="lix_expira_amanha">Expira amanhã</string>
+    <string name="lix_expira_em">Expira em %1$d dias</string>
+
+    <!-- Diálogos -->
+    <string name="lix_restaurar_titulo">Restaurar ponto?</string>
+    <string name="lix_restaurar_msg">O ponto de %1$s será restaurado para a lista principal.</string>
+    <string name="lix_excluir_titulo">Excluir permanentemente?</string>
+    <string name="lix_excluir_msg">O ponto de %1$s será excluído permanentemente.</string>
+    <string name="lix_excluir_aviso">Esta ação não pode ser desfeita.</string>
+    <string name="lix_esvaziar_titulo">Esvaziar lixeira?</string>
+    <plurals name="lix_esvaziar_msg">
+        <item quantity="one">O item será excluído permanentemente.</item>
+        <item quantity="other">Todos os %1$d itens serão excluídos permanentemente.</item>
+    </plurals>
+    <string name="lix_esvaziar_aviso">Esta ação não pode ser desfeita!</string>
+    <string name="lix_esvaziar">Esvaziar</string>
+
+    <!-- Estados -->
+    <string name="lix_carregando">Carregando lixeira...</string>
+    <string name="lix_vazia">Lixeira vazia</string>
+    <string name="lix_vazia_msg">Pontos excluídos aparecerão aqui e serão\nremovidos permanentemente após 30 dias</string>
+    <string name="lix_atencao">Atenção</string>
+    <plurals name="lix_expirando_aviso">
+        <item quantity="one">%1$d item expira em até 7 dias</item>
+        <item quantity="other">%1$d itens expiram em até 7 dias</item>
+    </plurals>
+    <string name="lix_retencao">Itens na lixeira são excluídos permanentemente após 30 dias</string>
+
+    <!-- Mensagens -->
+    <string name="lix_registro_restaurado">Registro de %1$s restaurado com sucesso.</string>
+    <plurals name="lix_registros_restaurados">
+        <item quantity="one">%1$d registro restaurado com sucesso.</item>
+        <item quantity="other">%1$d registros restaurados com sucesso.</item>
+    </plurals>
+    <string name="lix_registro_excluido">Registro de %1$s excluído permanentemente.</string>
+    <plurals name="lix_registros_excluidos">
+        <item quantity="one">%1$d registro excluído permanentemente.</item>
+        <item quantity="other">%1$d registros excluídos permanentemente.</item>
+    </plurals>
+    <string name="lix_esvaziada">Lixeira esvaziada com sucesso.</string>
+    <string name="lix_emprego_desconhecido">Emprego desconhecido</string>
+    <string name="lix_erro_carregar">Erro ao carregar lixeira: %1$s</string>
+    <string name="lix_erro_restaurar">Erro ao restaurar: %1$s</string>
+    <string name="lix_erro_excluir">Erro ao excluir: %1$s</string>
+    <string name="lix_erro_esvaziar">Erro ao esvaziar lixeira: %1$s</string>
+    <string name="lix_nenhum_restaurado">Nenhum restaurado.</string>
+    <plurals name="lix_restaurados">
+        <item quantity="one">%1$d restaurado.</item>
+        <item quantity="other">%1$d restaurados.</item>
+    </plurals>
+    <plurals name="lix_ficaram">
+        <item quantity="one">%1$d ficou</item>
+        <item quantity="other">%1$d ficaram</item>
+    </plurals>
+    <string name="lix_conflito_lote">%1$s %2$s na lixeira: há outro ponto a menos de 5 min.</string>
+</resources>

@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /** Resumo geral em cartão neutro: título do banco de horas e três contagens em texto principal. */
 @Composable
@@ -43,7 +45,7 @@ internal fun ResumoGeralCiclos(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Banco de Horas",
+                        text = stringResource(R.string.ciclos_banco_horas),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -59,9 +61,9 @@ internal fun ResumoGeralCiclos(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 14.dp)
             ) {
-                NumeroResumo("$totalCiclos", "Total de ciclos", Modifier.weight(1f))
-                NumeroResumo("$ciclosFechados", "Ciclos fechados", Modifier.weight(1f))
-                NumeroResumo(if (totalCiclos > ciclosFechados) "1" else "0", "Em andamento", Modifier.weight(1f))
+                NumeroResumo("$totalCiclos", stringResource(R.string.ciclos_total), Modifier.weight(1f))
+                NumeroResumo("$ciclosFechados", stringResource(R.string.ciclos_fechados), Modifier.weight(1f))
+                NumeroResumo(if (totalCiclos > ciclosFechados) "1" else "0", stringResource(R.string.ciclos_em_andamento), Modifier.weight(1f))
             }
         }
     }

@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import io.mockk.every
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.data.service.OcrService
@@ -29,6 +31,8 @@ import java.time.LocalTime
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditPontoViewModelSalvarTest {
 
+    private val recursos = recursosDeArquivo()
+
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -53,7 +57,7 @@ class EditPontoViewModelSalvarTest {
         return EditPontoViewModel(
             SavedStateHandle(mapOf("pontoId" to 1L)),
             pontoRepository, empregoRepository, marcadorRepository, imageStorage,
-            mockk<OcrService>(relaxed = true), mockk<Context>(relaxed = true), mockk<ExcluirPontoUseCase>(),
+            mockk<OcrService>(relaxed = true), mockk<Context>(relaxed = true) { every { resources } returns recursos }, mockk<ExcluirPontoUseCase>(),
         )
     }
 
@@ -63,7 +67,7 @@ class EditPontoViewModelSalvarTest {
 
         assertFalse(s.isLoading)
         assertEquals(0, s.totalAlteracoes)
-        assertNull(s.valorAnterior(CampoPonto.HORA))
+        assertNull(s.valorAnterior(recursos, CampoPonto.HORA))
     }
 
     @Test
@@ -78,9 +82,9 @@ class EditPontoViewModelSalvarTest {
 
         val s = vm.uiState.value
         assertEquals(3, s.totalAlteracoes)
-        assertEquals("10/05/2026", s.valorAnterior(CampoPonto.DATA, java.util.Locale.forLanguageTag("pt-BR")))
-        assertEquals("08:00", s.valorAnterior(CampoPonto.HORA, java.util.Locale.forLanguageTag("pt-BR")))
-        assertEquals("Empresa A", s.valorAnterior(CampoPonto.EMPREGO))
+        assertEquals("10/05/2026", s.valorAnterior(recursos, CampoPonto.DATA, java.util.Locale.forLanguageTag("pt-BR")))
+        assertEquals("08:00", s.valorAnterior(recursos, CampoPonto.HORA, java.util.Locale.forLanguageTag("pt-BR")))
+        assertEquals("Empresa A", s.valorAnterior(recursos, CampoPonto.EMPREGO))
 
         vm.onAction(EditPontoAction.AlterarHora(LocalTime.of(8, 0)))
         assertEquals(2, vm.uiState.value.totalAlteracoes)
@@ -93,7 +97,7 @@ class EditPontoViewModelSalvarTest {
         vm.onAction(EditPontoAction.RemoverFoto)
 
         assertEquals(1, vm.uiState.value.totalAlteracoes)
-        assertEquals("com foto", vm.uiState.value.valorAnterior(CampoPonto.FOTO))
+        assertEquals("com foto", vm.uiState.value.valorAnterior(recursos, CampoPonto.FOTO))
         coVerify(exactly = 0) { imageStorage.delete(any()) }
     }
 

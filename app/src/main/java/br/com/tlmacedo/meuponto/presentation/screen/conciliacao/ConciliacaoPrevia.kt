@@ -28,10 +28,13 @@ import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /** Texto de uma linha de movimento: "Restituído · Diurna · 01h 48min". */
+@Composable
 private fun resumoMovimento(m: ConciliacaoMovimento): String =
-    "${rotulo(m.tipo)} · ${rotulo(m.categoria)} · ${textoDuracao(m.minutos)}"
+    "${stringResource(rotuloRes(m.tipo))} · ${stringResource(rotuloRes(m.categoria))} · ${textoDuracao(m.minutos)}"
 
 /**
  * Seção "Prévia" (simulação), dentro do cartão do dia; só aparece com a prévia gerada ou com ajuste manual já
@@ -43,34 +46,33 @@ internal fun BlocoPrevia(state: ConciliacaoUiState) {
     val manuaisMin = state.divergencia?.ajustesManuaisMin ?: 0
     val previa = state.previa
     if (manuaisMin == 0 && previa == null) return
-    SecaoCard("Prévia") {
+    SecaoCard(stringResource(R.string.conc_previa)) {
         if (manuaisMin != 0) {
             AlertaInlineCard(
                 tipo = TipoAlertaInline.ATENCAO,
-                titulo = "Ajuste manual já lançado",
-                mensagem = "Este dia já tem ${textoSaldo(manuaisMin)} em ajustes manuais no banco de horas. " +
-                    "Aplicar a conciliação credita o excedente de novo e pode duplicar o ajuste."
+                titulo = stringResource(R.string.conc_ajuste_manual_titulo),
+                mensagem = stringResource(R.string.conc_ajuste_manual_msg, textoSaldo(manuaisMin))
             )
         }
         if (previa != null) {
             AlertaInlineCard(
                 tipo = TipoAlertaInline.ATENCAO,
-                titulo = "Simulação",
-                mensagem = ConciliacaoUiState.AVISO_PREVIA
+                titulo = stringResource(R.string.conc_simulacao),
+                mensagem = stringResource(R.string.conc_aviso_previa)
             )
             // Efeito líquido = o que realmente muda no banco (já desconta decisões repetidas ignoradas).
-            LinhaValor("Efeito líquido no banco", textoSaldo(previa.bancoDepoisMin - previa.bancoAntesMin), destaque = true)
-            LinhaValor("Banco de horas antes", textoSaldo(previa.bancoAntesMin))
-            LinhaValor("Banco de horas depois", textoSaldo(previa.bancoDepoisMin))
+            LinhaValor(stringResource(R.string.conc_efeito_liquido), textoSaldo(previa.bancoDepoisMin - previa.bancoAntesMin), destaque = true)
+            LinhaValor(stringResource(R.string.conc_banco_antes), textoSaldo(previa.bancoAntesMin))
+            LinhaValor(stringResource(R.string.conc_banco_depois), textoSaldo(previa.bancoDepoisMin))
             if (previa.jaAplicado) {
                 Text(
-                    text = "Esta conciliação já está aplicada neste dia; nada novo será gravado.",
+                    text = stringResource(R.string.conc_ja_aplicada),
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
             if (previa.decisoesDuplicadasIgnoradas > 0) {
                 Text(
-                    text = "${previa.decisoesDuplicadasIgnoradas} decisão(ões) repetida(s) foram ignoradas.",
+                    text = stringResource(R.string.conc_decisoes_repetidas, previa.decisoesDuplicadasIgnoradas),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -102,27 +104,27 @@ internal fun AcoesDoFluxo(state: ConciliacaoUiState, onAction: (ConciliacaoActio
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         if (state.previa == null) {
             Text(
-                text = "Gere a prévia para ver o banco de horas antes e depois. Nada é gravado até você aplicar.",
+                text = stringResource(R.string.conc_gere_previa),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         BotaoSecundario(
-            texto = "Gerar prévia",
+            texto = stringResource(R.string.conc_gerar_previa),
             onClick = { onAction(ConciliacaoAction.GerarPrevia) },
             enabled = state.decisoesForm.isNotEmpty() && !state.bloqueado,
             modifier = Modifier.fillMaxWidth()
         )
         if (state.previa != null) {
             BotaoTexto(
-                texto = "Descartar prévia",
+                texto = stringResource(R.string.conc_descartar_previa),
                 onClick = { onAction(ConciliacaoAction.DescartarPrevia) },
                 enabled = !state.bloqueado,
                 modifier = Modifier.fillMaxWidth()
             )
         }
         BotaoPrincipal(
-            texto = "Aplicar conciliação",
+            texto = stringResource(R.string.conc_aplicar),
             onClick = { onAction(ConciliacaoAction.Aplicar) },
             enabled = state.podeAplicar,
             modifier = Modifier.fillMaxWidth()
@@ -135,17 +137,17 @@ internal fun AcoesDoFluxo(state: ConciliacaoUiState, onAction: (ConciliacaoActio
 internal fun BlocoMovimentosAplicados(state: ConciliacaoUiState, onReverter: (ConciliacaoMovimento) -> Unit) {
     val ativos = state.movimentosAtivos
     if (ativos.isEmpty()) return
-    SecaoCard("Já aplicados neste dia") {
+    SecaoCard(stringResource(R.string.conc_ja_aplicados)) {
         ativos.forEach { m ->
             key(m.id) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
                     Text(resumoMovimento(m), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     m.competencia?.let {
-                        Text("Competência $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.conc_competencia_valor, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(textoEfeitoBanco(m), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                     Text(m.justificativa, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    BotaoTexto(texto = "Reverter", onClick = { onReverter(m) }, enabled = !state.bloqueado)
+                    BotaoTexto(texto = stringResource(R.string.conc_reverter), onClick = { onReverter(m) }, enabled = !state.bloqueado)
                 }
             }
         }
@@ -165,7 +167,7 @@ internal fun DialogoReverter(
 ) {
     AlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text("Reverter movimento") },
+        title = { Text(stringResource(R.string.conc_reverter_titulo)) },
         text = { CorpoDialogoReverter(movimento, onConfirmar, onCancelar) },
         // Os botões ficam dentro do corpo (assim o teste cobre a regra "sem justificativa, sem confirmar").
         confirmButton = {}
@@ -185,32 +187,32 @@ internal fun CorpoDialogoReverter(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(resumoMovimento(movimento), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-        Text("Efeito atual: ${textoEfeitoBanco(efeito)}", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.conc_efeito_atual, textoEfeitoBanco(efeito)), style = MaterialTheme.typography.bodyMedium)
         Text(
-            text = if (efeito == 0) "Ao reverter: nenhum ajuste no banco; o movimento só deixa de valer."
-            else "Ao reverter: ${textoEfeitoBanco(-efeito)} (ajuste inverso).",
+            text = if (efeito == 0) stringResource(R.string.conc_ao_reverter_sem_ajuste)
+            else stringResource(R.string.conc_ao_reverter_ajuste, textoEfeitoBanco(-efeito)),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
         )
         Text(
-            text = "A reversão fica registrada com a sua justificativa.",
+            text = stringResource(R.string.conc_reversao_registrada),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         CampoTexto(
             valor = justificativa,
             onValorChange = { justificativa = it },
-            rotulo = "Justificativa",
+            rotulo = stringResource(R.string.conc_justificativa),
             maxLinhas = 4,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
         )
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+            TextButton(onClick = onCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.btn_cancelar)) }
             TextButton(
                 onClick = { onConfirmar(justificativa.trim()) },
                 enabled = justificativa.isNotBlank(),
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("Reverter") }
+            ) { Text(stringResource(R.string.conc_reverter)) }
         }
     }
 }
