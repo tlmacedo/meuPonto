@@ -18,5 +18,5 @@ screen/settings/backup/importacao/ImportarPontoFacilViewModel.kt:506
 screen/settings/empregos/cargos/CargosScreen.kt:624
 screen/settings/versoes/EditarVersaoViewModel.kt:598
 screen/settings/versoes/VersoesJornadaScreen.kt:538
-widget/MeuPontoWidget.kt:2301
+widget/MeuPontoWidget.kt:2268
 widget/WidgetConfigActivity.kt:644

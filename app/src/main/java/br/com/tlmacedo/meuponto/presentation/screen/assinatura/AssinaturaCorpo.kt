@@ -20,8 +20,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.assinatura.EstadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ProdutoAssinatura
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -100,14 +102,14 @@ internal fun AssinaturaCorpo(
         }
 
         BotaoSecundario(
-            texto = "Restaurar compra",
+            texto = stringResource(R.string.assinatura_restaurar_compra),
             icone = IconesApp.Restaurar,
             onClick = onRestaurar,
             modifier = Modifier.fillMaxWidth()
         )
 
         Text(
-            text = "A assinatura será processada pela Google Play. Você pode cancelar ou gerenciar sua assinatura pela sua conta Google.",
+            text = stringResource(R.string.assinatura_nota_play),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -133,12 +135,12 @@ private fun PremiumHero() {
         ) {
             IconeAcento(IconesApp.Sugestao, 32)
             Text(
-                text = "Desbloqueie o controle completo do seu ponto",
+                text = stringResource(R.string.assinatura_desbloqueie),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "OCR, relatórios, backup, temas premium, auditoria e recursos avançados para fechar o mês sem susto.",
+                text = stringResource(R.string.assinatura_chamada),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -156,9 +158,9 @@ private fun PremiumAtivoCard() {
         ) {
             IconeAcento(IconesApp.UsarItem)
             Column {
-                Text(text = "Premium ativo", fontWeight = FontWeight.Bold)
+                Text(text = stringResource(R.string.assinatura_premium_ativo), fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Seus recursos premium já estão liberados.",
+                    text = stringResource(R.string.assinatura_ja_liberados),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -172,21 +174,21 @@ private fun PremiumAtivoCard() {
 private fun BeneficiosPremium() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = "Recursos inclusos",
+            text = stringResource(R.string.assinatura_recursos_inclusos),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         CartaoNeutro {
             Column {
-                BeneficioItem("OCR de comprovante", "Crie e valide pontos a partir da imagem.", IconesApp.Imagem)
+                BeneficioItem(stringResource(R.string.assinatura_ocr), stringResource(R.string.assinatura_ocr_desc), IconesApp.Imagem)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                BeneficioItem("Backup em nuvem", "Proteja dados e comprovantes.", IconesApp.BackupNuvem)
+                BeneficioItem(stringResource(R.string.assinatura_backup), stringResource(R.string.assinatura_backup_desc), IconesApp.BackupNuvem)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                BeneficioItem("Relatórios PDF/CSV", "Exporte espelho de ponto e banco de horas.", IconesApp.Documento)
+                BeneficioItem(stringResource(R.string.assinatura_relatorios), stringResource(R.string.assinatura_relatorios_desc), IconesApp.Documento)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                BeneficioItem("Auditoria avançada", "Histórico de alterações e evidências.", IconesApp.Seguranca)
+                BeneficioItem(stringResource(R.string.assinatura_auditoria), stringResource(R.string.assinatura_auditoria_desc), IconesApp.Seguranca)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                BeneficioItem("Temas premium", "Visual moderno, escuro premium e darkula.", IconesApp.Sugestao)
+                BeneficioItem(stringResource(R.string.assinatura_temas), stringResource(R.string.assinatura_temas_desc), IconesApp.Sugestao)
             }
         }
     }
@@ -275,7 +277,7 @@ private fun PlanoCard(
                 fontWeight = FontWeight.Bold
             )
 
-            val texto = "Assinar ${produto.periodo.label.lowercase()}"
+            val texto = stringResource(R.string.assinatura_assinar, produto.periodo.label.lowercase())
             if (principal) {
                 BotaoPrincipal(
                     texto = texto,
@@ -311,7 +313,7 @@ private fun SeloMelhorValor() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconeAcento(IconesApp.Sugestao, 14)
-            Text("Melhor valor", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.assinatura_melhor_valor), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

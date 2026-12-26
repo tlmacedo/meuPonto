@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.util.foto
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import br.com.tlmacedo.meuponto.util.formatarTamanho
@@ -122,7 +123,7 @@ class FotoStorageManager @Inject constructor(
                 e,
                 "Falha ao salvar foto via URI — empregoId=$empregoId, pontoId=$pontoId"
             ) // Correção aqui
-            SavePhotoResult.Error("Erro ao salvar foto: ${e.message}")
+            SavePhotoResult.Error(context.getString(R.string.foto_erro_salvar_detalhe, e.message))
         }
     }
 
@@ -186,7 +187,7 @@ class FotoStorageManager @Inject constructor(
                 e,
                 "Falha ao salvar foto via arquivo — empregoId=$empregoId, pontoId=$pontoId"
             ) // Correção aqui
-            SavePhotoResult.Error("Erro ao salvar foto: ${e.message}")
+            SavePhotoResult.Error(context.getString(R.string.foto_erro_salvar_detalhe, e.message))
         }
     }
 

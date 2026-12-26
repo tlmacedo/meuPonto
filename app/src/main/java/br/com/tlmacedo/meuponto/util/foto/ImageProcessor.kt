@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.FotoFormato
 import br.com.tlmacedo.meuponto.util.formatarTamanho // Importação adicionada
@@ -87,13 +88,13 @@ class ImageProcessor @Inject constructor(
             }
 
             if (originalBitmap == null) {
-                return ImageProcessingResult.Error("Falha ao carregar imagem do URI: $sourceUri")
+                return ImageProcessingResult.Error(context.getString(R.string.foto_falha_carregar_uri, sourceUri))
             }
 
             processAndSave(originalBitmap, outputFile, config, exifMetadata)
         } catch (e: Exception) {
             Timber.e(e, "Erro no processamento da imagem do URI")
-            ImageProcessingResult.Error("Erro no processamento: ${e.message}")
+            ImageProcessingResult.Error(context.getString(R.string.foto_erro_processamento, e.message))
         } finally {
             // Recicla o bitmap original se ele foi criado nesta função e não foi passado para processAndSave
             // (processAndSave tem seu próprio controle para o bitmap intermediário)
@@ -125,13 +126,13 @@ class ImageProcessor @Inject constructor(
             }
 
             if (originalBitmap == null) {
-                return ImageProcessingResult.Error("Falha ao carregar imagem do arquivo: ${sourceFile.name}")
+                return ImageProcessingResult.Error(context.getString(R.string.foto_falha_carregar_arquivo, sourceFile.name))
             }
 
             processAndSave(originalBitmap, outputFile, config, exifMetadata)
         } catch (e: Exception) {
             Timber.e(e, "Erro no processamento da imagem do arquivo")
-            ImageProcessingResult.Error("Erro no processamento: ${e.message}")
+            ImageProcessingResult.Error(context.getString(R.string.foto_erro_processamento, e.message))
         } finally {
             // Recicla o bitmap original se ele foi criado nesta função e não foi passado para processAndSave
             originalBitmap?.recycle()
@@ -252,7 +253,7 @@ class ImageProcessor @Inject constructor(
             }
 
             if (compressionResult == null) {
-                return ImageProcessingResult.Error("Falha na compressão da imagem")
+                return ImageProcessingResult.Error(context.getString(R.string.foto_falha_compressao))
             }
 
             // Etapa 5: Gravar metadados EXIF (somente JPEG)
@@ -265,7 +266,7 @@ class ImageProcessor @Inject constructor(
 
             // Etapa 6: Calcular hash MD5 do arquivo final
             val hash = hashCalculator.calculateSha256(outputFile)
-                ?: return ImageProcessingResult.Error("Falha ao calcular hash MD5")
+                ?: return ImageProcessingResult.Error(context.getString(R.string.foto_falha_hash))
 
             return ImageProcessingResult.Success(
                 file = outputFile,
@@ -378,7 +379,7 @@ class ImageProcessor @Inject constructor(
             isValid = actualHash?.equals(expectedHash, ignoreCase = true) == true,
             expectedHash = expectedHash,
             actualHash = actualHash,
-            errorMessage = if (actualHash == null) "Falha ao calcular hash MD5" else null
+            errorMessage = if (actualHash == null) context.getString(R.string.foto_falha_hash) else null
         )
     }
 }

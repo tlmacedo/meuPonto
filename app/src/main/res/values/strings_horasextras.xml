@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Horas Extras (C-88). -->
+<resources>
+    <string name="horasextras_titulo">Horas Extras</string>
+    <string name="horasextras_mes_de_rh">Mês de RH</string>
+    <string name="horasextras_ciclo_do_banco">Ciclo do banco</string>
+    <string name="horasextras_periodo_personalizado">Período personalizado</string>
+    <string name="horasextras_selecione_as_datas">Selecione as datas</string>
+    <string name="horasextras_intervalo">%1$s a %2$s</string>
+    <string name="horasextras_periodo_anterior">Período anterior</string>
+    <string name="horasextras_proximo_periodo">Próximo período</string>
+    <string name="horasextras_dias_com_hora_extra">Dias com hora extra</string>
+    <string name="horasextras_total">Total</string>
+    <string name="horasextras_hora_extra">hora extra</string>
+    <string name="horasextras_selecione_para_gerar">Selecione a data inicial e a data final para gerar o relatório.</string>
+    <string name="horasextras_nenhum_dia">Nenhum dia com hora extra no período selecionado.</string>
+    <string name="horasextras_de">De</string>
+    <string name="horasextras_ate">Até</string>
+    <string name="horasextras_data_final_invalida">Data final não pode ser anterior à data inicial.</string>
+    <string name="horasextras_erro_relatorio">Erro ao gerar relatório: %1$s</string>
+    <string name="horasextras_nenhum_emprego">Nenhum emprego cadastrado.</string>
+</resources>

@@ -193,7 +193,7 @@ internal fun AparenciaConteudo(
                     SecaoRecolhivelPrivacidade(
                         titulo = stringResource(R.string.config_tema_do_aplicativo),
                         icone = IconesApp.Aparencia,
-                        resumo = AppTheme.fromKey(uiState.temaSelecionado).titulo,
+                        resumo = stringResource(AppTheme.fromKey(uiState.temaSelecionado).titulo),
                         expandido = uiState.temaExpandido,
                         onAlternar = { onAction(AparenciaAction.ToggleTemaExpandido) },
                         modifier = Modifier
@@ -286,7 +286,7 @@ internal fun AparenciaConteudo(
                 // A barra é desenhada no tema em prévia: mostrar o resultado é a função dela.
                 MeuPontoTheme(temaForcado = temaPrevia) {
                     TemaPreviewBar(
-                        tituloTema = AppTheme.fromKey(temaPrevia).titulo,
+                        tituloTema = stringResource(AppTheme.fromKey(temaPrevia).titulo),
                         onConfirmar = { onAction(AparenciaAction.ConfirmarPrevia) },
                         onCancelar = { onAction(AparenciaAction.CancelarPrevia) },
                     )

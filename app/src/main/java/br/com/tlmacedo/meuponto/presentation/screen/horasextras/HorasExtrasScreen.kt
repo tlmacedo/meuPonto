@@ -20,9 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
@@ -74,7 +77,7 @@ internal fun HorasExtrasContent(
         tipo = TipoConteudo.Lista,
         topBar = {
             MeuPontoTopBar(
-                title = "Horas Extras",
+                title = stringResource(R.string.horasextras_titulo),
                 subtitle = uiState.empregoNome?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -104,9 +107,10 @@ internal fun HorasExtrasContent(
             }
 
             item {
+                val context = LocalContext.current
                 HorasExtrasResumo(
-                    titulo = tituloDoPeriodo(uiState.periodoSelecionado, uiState.dataInicio),
-                    intervalo = intervaloDoPeriodo(uiState.periodoSelecionado, uiState.dataInicio, uiState.dataFim),
+                    titulo = tituloDoPeriodo(context, uiState.periodoSelecionado, uiState.dataInicio),
+                    intervalo = intervaloDoPeriodo(context, uiState.periodoSelecionado, uiState.dataInicio, uiState.dataFim),
                     dias = uiState.dias.size,
                     totalMinutos = uiState.dias.sumOf { it.saldoMinutos },
                     podeVoltar = temPeriodo,
@@ -121,7 +125,7 @@ internal fun HorasExtrasContent(
             when {
                 !temPeriodo -> item {
                     Text(
-                        text = "Selecione a data inicial e a data final para gerar o relatório.",
+                        text = stringResource(R.string.horasextras_selecione_para_gerar),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -134,7 +138,7 @@ internal fun HorasExtrasContent(
 
                 uiState.dias.isEmpty() -> item {
                     Text(
-                        text = "Nenhum dia com hora extra no período selecionado.",
+                        text = stringResource(R.string.horasextras_nenhum_dia),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -160,7 +164,7 @@ private fun CamposDePeriodo(uiState: HorasExtrasUiState, onAction: (HorasExtrasA
         CampoData(
             data = uiState.dataInicio,
             onDataChange = { onAction(HorasExtrasAction.AlterarDataInicio(it)) },
-            rotulo = "De",
+            rotulo = stringResource(R.string.horasextras_de),
             modifier = mod
         )
     }
@@ -168,7 +172,7 @@ private fun CamposDePeriodo(uiState: HorasExtrasUiState, onAction: (HorasExtrasA
         CampoData(
             data = uiState.dataFim,
             onDataChange = { onAction(HorasExtrasAction.AlterarDataFim(it)) },
-            rotulo = "Até",
+            rotulo = stringResource(R.string.horasextras_ate),
             modifier = mod
         )
     }

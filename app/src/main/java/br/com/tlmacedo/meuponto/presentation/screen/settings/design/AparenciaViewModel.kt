@@ -282,7 +282,7 @@ class AparenciaViewModel @Inject constructor(
             }
 
             preferenciasRepository.definirTema(appTheme.key)
-            _eventos.emit(AparenciaEvent.MostrarMensagem(context.getString(R.string.config_tema_alterado_para, appTheme.titulo)))
+            _eventos.emit(AparenciaEvent.MostrarMensagem(context.getString(R.string.config_tema_alterado_para, context.getString(appTheme.titulo))))
         }
     }
 }

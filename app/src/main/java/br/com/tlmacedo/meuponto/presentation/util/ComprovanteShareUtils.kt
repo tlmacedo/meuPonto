@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.util.foto.ExifDataWriter
 import br.com.tlmacedo.meuponto.util.foto.FotoExifMetadata
 import timber.log.Timber
@@ -104,7 +105,7 @@ fun criarIntentAbrirDocumento(context: Context, file: File, mimeType: String): I
  * Usa sempre URIs do `FileProvider` (nunca o caminho interno) com leitura temporária.
  */
 fun criarIntentCompartilhamentoDia(context: Context, texto: String, fotos: List<File>): Intent {
-    val assunto = "Ponto do dia"
+    val assunto = context.getString(R.string.home_ponto_do_dia)
     val uris = ArrayList(fotos.map { uriParaArquivo(context, it) })
     val intent = when (uris.size) {
         0 -> Intent(Intent.ACTION_SEND).apply { type = "text/plain" }

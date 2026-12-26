@@ -21,13 +21,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
-import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeMarcadorSegundoPlano
+import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
@@ -109,17 +111,10 @@ class MainActivity : FragmentActivity() {
                                  */
                             },
                             title = {
-                                Text("Quer continuar vendo a tela splash?")
+                                Text(stringResource(R.string.abertura_quer_continuar))
                             },
                             text = {
-                                Text(
-                                    "Você acabou de ver a tela splash de abertura. " +
-                                            "Quer que ela continue aparecendo todas as vezes que abrir o app?\n\n" +
-                                            "Sua escolha será salva agora. Se mudar de ideia, acesse:\n\n" +
-                                            "1. Abra Configurações Gerais.\n" +
-                                            "2. Entre em Aparência.\n" +
-                                            "3. Na seção Telas splash, ative ou desative Exibir telas splash."
-                                )
+                                Text(stringResource(R.string.abertura_voce_viu))
                             },
                             confirmButton = {
                                 TextButton(
@@ -127,7 +122,7 @@ class MainActivity : FragmentActivity() {
                                         viewModel.onSplashPreferenceAnswered(true)
                                     }
                                 ) {
-                                    Text("Continuar exibindo")
+                                    Text(stringResource(R.string.abertura_continuar_exibindo))
                                 }
                             },
                             dismissButton = {
@@ -136,7 +131,7 @@ class MainActivity : FragmentActivity() {
                                         viewModel.onSplashPreferenceAnswered(false)
                                     }
                                 ) {
-                                    Text("Não mostrar mais")
+                                    Text(stringResource(R.string.abertura_nao_mostrar_mais))
                                 }
                             }
                         )
@@ -151,18 +146,10 @@ class MainActivity : FragmentActivity() {
                                  */
                             },
                             title = {
-                                Text("Ativar registro rápido para este widget?")
+                                Text(stringResource(R.string.abertura_ativar_registro_pergunta))
                             },
                             text = {
-                                Text(
-                                    "Seu emprego exige NSR e/ou foto do comprovante para " +
-                                            "registrar o ponto, mas isso não dá pra fazer com " +
-                                            "um único toque no widget.\n\n" +
-                                            "Se ativar o registro rápido, este widget específico " +
-                                            "vai registrar direto, sem pedir NSR nem foto. Os " +
-                                            "outros registros feitos pelo app continuam exigindo " +
-                                            "normalmente."
-                                )
+                                Text(stringResource(R.string.abertura_registro_rapido_explicacao))
                             },
                             confirmButton = {
                                 TextButton(
@@ -170,7 +157,7 @@ class MainActivity : FragmentActivity() {
                                         viewModel.onRegistroRapidoWidgetRespondido(true)
                                     }
                                 ) {
-                                    Text("Ativar registro rápido")
+                                    Text(stringResource(R.string.abertura_ativar_registro))
                                 }
                             },
                             dismissButton = {
@@ -179,7 +166,7 @@ class MainActivity : FragmentActivity() {
                                         viewModel.onRegistroRapidoWidgetRespondido(false)
                                     }
                                 ) {
-                                    Text("Manter abrindo o app")
+                                    Text(stringResource(R.string.abertura_manter_abrindo))
                                 }
                             }
                         )

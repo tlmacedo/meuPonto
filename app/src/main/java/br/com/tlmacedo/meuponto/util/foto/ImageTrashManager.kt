@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.util.foto
 
 import android.content.Context
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.util.formatarTamanho
 import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager.Companion.RETENTION_DAYS
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -121,7 +122,7 @@ class ImageTrashManager @Inject constructor(
             )
         } catch (e: Exception) {
             Timber.e(e, "Erro ao mover imagem para lixeira")
-            TrashResult.Error("Erro ao mover para lixeira: ${e.message}")
+            TrashResult.Error(context.getString(R.string.foto_erro_mover_lixeira, e.message))
         }
     }
 
@@ -172,7 +173,7 @@ class ImageTrashManager @Inject constructor(
                 )
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao restaurar imagem da lixeira")
-                RestoreResult.Error("Erro ao restaurar: ${e.message}")
+                RestoreResult.Error(context.getString(R.string.foto_erro_restaurar, e.message))
             }
         }
 
@@ -201,7 +202,7 @@ class ImageTrashManager @Inject constructor(
             restoreFromTrash(trashFile.name)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao restaurar imagem pelo ponto")
-            RestoreResult.Error("Erro ao restaurar: ${e.message}")
+            RestoreResult.Error(context.getString(R.string.foto_erro_restaurar, e.message))
         }
     }
 
@@ -255,7 +256,7 @@ class ImageTrashManager @Inject constructor(
      */
     suspend fun listTrashItems(): List<TrashItem> = withContext(Dispatchers.IO) {
         val arquivos = getOrCreateTrashDirectory().listFiles()
-            ?: throw IOException("Não foi possível ler a lixeira de fotos")
+            ?: throw IOException(context.getString(R.string.foto_erro_ler_lixeira))
         arquivos
             .mapNotNull { file ->
                 val metadata = parseTrashFileName(file.name) ?: return@mapNotNull null

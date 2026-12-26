@@ -12,6 +12,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.database.dao.AusenciaDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoCloudSyncDao
@@ -182,7 +183,7 @@ class CloudSyncQueueWorker @AssistedInject constructor(
 
     private fun criarForegroundInfo(): ForegroundInfo {
         val notification = sistemaNotificacaoService
-            .criarNotificacaoBackupProgresso("Enviando comprovantes para a nuvem…")
+            .criarNotificacaoBackupProgresso(applicationContext.getString(R.string.backup_nuvem_enviando_comprovantes))
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(
                 SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO,

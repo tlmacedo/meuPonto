@@ -1,10 +1,13 @@
 package br.com.tlmacedo.meuponto.presentation.screen.calculadora
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +39,7 @@ data class CalculadoraSalarioUiState(
 
 @HiltViewModel
 class CalculadoraSalarioViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
 ) : ViewModel() {
@@ -61,11 +65,11 @@ class CalculadoraSalarioViewModel @Inject constructor(
         val horasContratadas = estado.horasContratadasTexto.replace(",", ".").toDoubleOrNull()
 
         if (salario == null || salario <= 0) {
-            _uiState.update { it.copy(erro = "Informe um salário bruto válido.") }
+            _uiState.update { it.copy(erro = context.resources.getString(R.string.calculadora_salario_invalido)) }
             return
         }
         if (horasContratadas == null || horasContratadas <= 0) {
-            _uiState.update { it.copy(erro = "Informe a carga horária mensal válida.") }
+            _uiState.update { it.copy(erro = context.resources.getString(R.string.calculadora_carga_invalida)) }
             return
         }
 

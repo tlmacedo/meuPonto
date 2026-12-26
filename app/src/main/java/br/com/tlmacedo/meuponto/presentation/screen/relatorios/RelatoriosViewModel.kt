@@ -1,14 +1,17 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/relatorios/RelatoriosViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.relatorios
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ExportarRelatorioCsvUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarEspelhoPontoPdfUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarRelatorioMensalUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -69,6 +72,7 @@ sealed interface RelatoriosEvent {
 
 @HiltViewModel
 class RelatoriosViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val gerarRelatorioMensalUseCase: GerarRelatorioMensalUseCase,
     private val gerarEspelhoPontoPdfUseCase: GerarEspelhoPontoPdfUseCase,
@@ -88,7 +92,7 @@ class RelatoriosViewModel @Inject constructor(
     private fun carregarDados() {
         viewModelScope.launch {
             val emprego = obterEmpregoAtivoUseCase.observar().first()
-            _uiState.update { it.copy(empregoNome = emprego?.nomeExibicao ?: "Nenhum emprego") }
+            _uiState.update { it.copy(empregoNome = emprego?.nomeExibicao ?: context.resources.getString(R.string.relatorios_nenhum_emprego)) }
         }
     }
 
@@ -113,7 +117,7 @@ class RelatoriosViewModel @Inject constructor(
 
     private suspend fun gerarRelatorioSelecionado(): GerarRelatorioMensalUseCase.RelatorioMensal {
         val emprego = obterEmpregoAtivoUseCase.observar().first()
-            ?: throw IllegalStateException("Nenhum emprego ativo encontrado.")
+            ?: throw IllegalStateException(context.resources.getString(R.string.relatorios_nenhum_emprego_ativo))
 
         return when (_uiState.value.tipoRelatorio) {
             GerarRelatorioMensalUseCase.TipoRelatorio.PERIODO_RH -> {
@@ -135,24 +139,24 @@ class RelatoriosViewModel @Inject constructor(
 
             try {
                 val emprego = obterEmpregoAtivoUseCase.observar().first()
-                    ?: throw IllegalStateException("Nenhum emprego ativo encontrado.")
+                    ?: throw IllegalStateException(context.resources.getString(R.string.relatorios_nenhum_emprego_ativo))
 
                 val relatorio = gerarRelatorioSelecionado()
                 val resultado =
                     gerarEspelhoPontoPdfUseCase.execute(relatorio, emprego, outputStream)
 
                 if (resultado.isSuccess) {
-                    _eventos.emit(RelatoriosEvent.MostrarMensagem("PDF gerado com sucesso!"))
+                    _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_pdf_gerado)))
                     _eventos.emit(RelatoriosEvent.ExportacaoConcluida(uri, "application/pdf"))
                 } else {
                     _eventos.emit(
                         RelatoriosEvent.MostrarMensagem(
-                            "Erro ao gerar PDF: ${resultado.exceptionOrNull()?.message}"
+                            context.resources.getString(R.string.relatorios_erro_pdf, resultado.exceptionOrNull()?.message)
                         )
                     )
                 }
             } catch (e: Exception) {
-                _eventos.emit(RelatoriosEvent.MostrarMensagem("Erro inesperado: ${e.message}"))
+                _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_erro_inesperado, e.message)))
             } finally {
                 _uiState.update { it.copy(exportandoTipo = null) }
             }
@@ -171,10 +175,10 @@ class RelatoriosViewModel @Inject constructor(
                     it.write(csvContent.toByteArray(Charsets.UTF_8))
                 }
 
-                _eventos.emit(RelatoriosEvent.MostrarMensagem("CSV gerado com sucesso!"))
+                _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_csv_gerado)))
                 _eventos.emit(RelatoriosEvent.ExportacaoConcluida(uri, "text/csv"))
             } catch (e: Exception) {
-                _eventos.emit(RelatoriosEvent.MostrarMensagem("Erro ao gerar CSV: ${e.message}"))
+                _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_erro_csv, e.message)))
             } finally {
                 _uiState.update { it.copy(exportandoTipo = null) }
             }

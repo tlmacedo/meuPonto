@@ -1,14 +1,16 @@
 package br.com.tlmacedo.meuponto.presentation.screen.assinatura
 
 import android.app.Activity
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.rememberEmpregoAtivoBarra
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -31,8 +33,8 @@ fun AssinaturaScreen(
         topBar = {
             MeuPontoTopBar(
                 logo = rememberEmpregoAtivoBarra().logo,
-                title = "MeuPonto Premium",
-                subtitle = "RECURSOS AVANÇADOS",
+                title = stringResource(R.string.assinatura_titulo),
+                subtitle = stringResource(R.string.assinatura_subtitulo),
                 showBackButton = true,
                 onBackClick = onNavigateBack
             )

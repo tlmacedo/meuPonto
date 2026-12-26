@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Assinatura Premium (C-88). -->
+<resources>
+    <string name="assinatura_titulo">MeuPonto Premium</string>
+    <string name="assinatura_subtitulo">RECURSOS AVANÇADOS</string>
+    <string name="assinatura_restaurar_compra">Restaurar compra</string>
+    <string name="assinatura_nota_play">A assinatura será processada pela Google Play. Você pode cancelar ou gerenciar sua assinatura pela sua conta Google.</string>
+    <string name="assinatura_desbloqueie">Desbloqueie o controle completo do seu ponto</string>
+    <string name="assinatura_chamada">OCR, relatórios, backup, temas premium, auditoria e recursos avançados para fechar o mês sem susto.</string>
+    <string name="assinatura_premium_ativo">Premium ativo</string>
+    <string name="assinatura_ja_liberados">Seus recursos premium já estão liberados.</string>
+    <string name="assinatura_recursos_inclusos">Recursos inclusos</string>
+    <string name="assinatura_ocr">OCR de comprovante</string>
+    <string name="assinatura_ocr_desc">Crie e valide pontos a partir da imagem.</string>
+    <string name="assinatura_backup">Backup em nuvem</string>
+    <string name="assinatura_backup_desc">Proteja dados e comprovantes.</string>
+    <string name="assinatura_relatorios">Relatórios PDF/CSV</string>
+    <string name="assinatura_relatorios_desc">Exporte espelho de ponto e banco de horas.</string>
+    <string name="assinatura_auditoria">Auditoria avançada</string>
+    <string name="assinatura_auditoria_desc">Histórico de alterações e evidências.</string>
+    <string name="assinatura_temas">Temas premium</string>
+    <string name="assinatura_temas_desc">Visual moderno, escuro premium e darkula.</string>
+    <string name="assinatura_assinar">Assinar %1$s</string>
+    <string name="assinatura_melhor_valor">Melhor valor</string>
+    <string name="assinatura_erro_planos">Não foi possível carregar os planos.</string>
+    <string name="assinatura_erro_compra">Não foi possível iniciar a compra.</string>
+    <string name="assinatura_erro_restaurar">Não foi possível restaurar compras.</string>
+</resources>

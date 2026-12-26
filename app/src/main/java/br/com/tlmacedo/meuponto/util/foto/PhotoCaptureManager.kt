@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.util.foto
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.FileProvider
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -132,7 +133,7 @@ class PhotoCaptureManager @Inject constructor(
             currentTempUri
         } catch (e: Exception) {
             Timber.e(e, "Falha ao preparar captura via câmera") // Correção aqui
-            _captureState.value = CaptureState.Error("Erro ao preparar câmera: ${e.message}")
+            _captureState.value = CaptureState.Error(context.getString(R.string.foto_erro_preparar_camera, e.message))
             null
         }
     }
@@ -149,13 +150,13 @@ class PhotoCaptureManager @Inject constructor(
 
         if (file == null || uri == null) {
             Timber.e("onCameraCaptureSuccess: arquivo temporário ou URI não encontrado")
-            _captureState.value = CaptureState.Error("Arquivo temporário não encontrado")
+            _captureState.value = CaptureState.Error(context.getString(R.string.foto_temporario_nao_encontrado))
             return
         }
 
         if (!file.exists() || file.length() == 0L) {
             Timber.w("onCameraCaptureSuccess: arquivo vazio ou inexistente")
-            _captureState.value = CaptureState.Error("Arquivo de captura vazio ou inexistente")
+            _captureState.value = CaptureState.Error(context.getString(R.string.foto_captura_vazia))
             cleanupTempFile()
             return
         }
@@ -228,7 +229,7 @@ class PhotoCaptureManager @Inject constructor(
         val currentState = _captureState.value
 
         if (currentState !is CaptureState.PhotoCaptured) {
-            return SavePhotoResult.Error("Nenhuma foto capturada para processar")
+            return SavePhotoResult.Error(context.getString(R.string.foto_nenhuma_capturada))
         }
 
         _captureState.value = CaptureState.Processing
@@ -245,7 +246,7 @@ class PhotoCaptureManager @Inject constructor(
                             config = config,
                             gpsData = gpsData
                         )
-                    } ?: SavePhotoResult.Error("Arquivo temporário da câmera não disponível")
+                    } ?: SavePhotoResult.Error(context.getString(R.string.foto_temporario_camera_indisponivel))
                 }
 
                 FotoOrigem.GALERIA -> {
@@ -259,7 +260,7 @@ class PhotoCaptureManager @Inject constructor(
                     )
                 }
 
-                else -> SavePhotoResult.Error("Origem da foto inválida: ${currentState.source}")
+                else -> SavePhotoResult.Error(context.getString(R.string.foto_origem_invalida, currentState.source))
             }
 
             when (result) {
@@ -278,7 +279,7 @@ class PhotoCaptureManager @Inject constructor(
             result
         } catch (e: Exception) {
             Timber.e(e, "Exceção não tratada ao processar foto") // Correção aqui
-            val error = SavePhotoResult.Error("Erro ao processar foto: ${e.message}")
+            val error = SavePhotoResult.Error(context.getString(R.string.foto_erro_processar_detalhe, e.message))
             _captureState.value = CaptureState.Error(error.message)
             error
         }

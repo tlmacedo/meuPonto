@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -96,7 +98,7 @@ internal fun CalculadoraSalarioContent(
         topBar = {
             MeuPontoTopBar(
                 logo = logo,
-                title = "Calculadora de Salário",
+                title = stringResource(R.string.calculadora_titulo),
                 subtitle = uiState.nomeEmprego.takeIf { it.isNotBlank() },
                 showBackButton = true,
                 onBackClick = onNavigateBack
@@ -121,7 +123,7 @@ internal fun CalculadoraSalarioContent(
             CampoMoeda(
                 centavos = textoParaCentavos(uiState.salarioBrutoTexto),
                 onCentavosChange = { onSalarioChange(centavosParaTexto(it)) },
-                rotulo = "Salário bruto mensal (R$)",
+                rotulo = stringResource(R.string.calculadora_salario_bruto),
                 imeAction = ImeAction.Next,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -131,16 +133,16 @@ internal fun CalculadoraSalarioContent(
             CampoTexto(
                 valor = uiState.horasContratadasTexto,
                 onValorChange = onHorasContratadasChange,
-                rotulo = "Carga horária mensal contratada (h)",
+                rotulo = stringResource(R.string.calculadora_carga_mensal),
                 dica = "220",
-                ajuda = "CLT padrão: 220h/mês (8h/dia × 5 dias × 5,5 semanas)",
+                ajuda = stringResource(R.string.calculadora_clt_padrao),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth()
             )
 
             // Único botão principal (verde) da tela.
             BotaoPrincipal(
-                texto = "Calcular",
+                texto = stringResource(R.string.calculadora_calcular),
                 onClick = onCalcular,
                 icone = IconesApp.Calculadora,
                 modifier = Modifier.fillMaxWidth()
@@ -183,7 +185,7 @@ private fun BancoHorasInfoCard(minutos: Int) {
             // Com fonte 2.0× rótulo e valor empilham.
             Column(modifier = Modifier.weight(1f).padding(12.dp)) {
                 Text(
-                    "Seu banco de horas atual",
+                    stringResource(R.string.calculadora_banco_atual),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -191,7 +193,7 @@ private fun BancoHorasInfoCard(minutos: Int) {
             }
         } else {
             Text(
-                "Seu banco de horas atual",
+                stringResource(R.string.calculadora_banco_atual),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f).padding(12.dp)
@@ -214,25 +216,25 @@ private fun ResultadoCard(resultado: ResultadoCalculo) {
     CartaoNeutro {
         Column(modifier = Modifier.weight(1f).padding(16.dp)) {
             Text(
-                text = "Resultado do cálculo",
+                text = stringResource(R.string.calculadora_resultado),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(12.dp))
 
-            LinhaResultado("Valor da hora normal", BRL.format(resultado.valorHoraNormal))
-            LinhaResultado("Valor da hora extra (50%)", BRL.format(resultado.valorHorasExtrasReais))
+            LinhaResultado(stringResource(R.string.calculadora_hora_normal), BRL.format(resultado.valorHoraNormal))
+            LinhaResultado(stringResource(R.string.calculadora_hora_extra), BRL.format(resultado.valorHorasExtrasReais))
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 8.dp),
                 color = MaterialTheme.colorScheme.outlineVariant
             )
             LinhaResultado(
-                label = "Banco de horas em R$",
+                label = stringResource(R.string.calculadora_banco_reais),
                 valor = (if (resultado.valorBancoReais >= 0) "+" else "") + BRL.format(resultado.valorBancoReais),
                 corValor = if (resultado.bancoPosivito) MaterialTheme.appColors.positive
                 else MaterialTheme.appColors.negative
             )
-            LinhaResultado("Projeção do mês atual", BRL.format(resultado.projecaoMesReais), destaque = true)
+            LinhaResultado(stringResource(R.string.calculadora_projecao), BRL.format(resultado.projecaoMesReais), destaque = true)
         }
     }
 }

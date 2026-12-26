@@ -15,9 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
@@ -72,7 +74,7 @@ fun RelatoriosScreen(
                         setDataAndType(event.uri, event.mimeType)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    val chooser = Intent.createChooser(intent, "Abrir Relatório")
+                    val chooser = Intent.createChooser(intent, context.getString(R.string.relatorios_abrir))
                     context.startActivity(chooser)
                 }
             }
@@ -85,7 +87,7 @@ fun RelatoriosScreen(
         showAdBanner = true,
         topBar = {
             MeuPontoTopBar(
-                title = "Espelho de Ponto",
+                title = stringResource(R.string.relatorios_espelho),
                 subtitle = topBarState.subtitle,
                 logo = topBarState.logo,
                 showBackButton = true,

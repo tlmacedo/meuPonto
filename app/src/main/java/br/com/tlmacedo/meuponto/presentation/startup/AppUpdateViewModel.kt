@@ -1,12 +1,15 @@
 package br.com.tlmacedo.meuponto.presentation.startup
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.datastore.update.AppUpdateDataStore
 import br.com.tlmacedo.meuponto.data.update.AppUpdateChecker
 import br.com.tlmacedo.meuponto.data.update.AppUpdateSource
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +37,7 @@ data class ManualUpdateCheckUiState(
 
 @HiltViewModel
 class AppUpdateViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val appUpdateChecker: AppUpdateChecker,
     private val appUpdateDataStore: AppUpdateDataStore
 ) : ViewModel() {
@@ -67,7 +71,7 @@ class AppUpdateViewModel @Inject constructor(
                 AppUpdateAlertUiState(
                     versionCode = state.availableVersionCode,
                     versionName = state.availableVersionName
-                        ?: "versão ${state.availableVersionCode}"
+                        ?: context.getString(R.string.atualizacao_versao_numero, state.availableVersionCode)
                 )
             } else {
                 null
@@ -167,12 +171,12 @@ class AppUpdateViewModel @Inject constructor(
                     val versaoInfo = if (resultado.checkedVersionCode != null) {
                         val nome = resultado.checkedVersionName
                             ?.takeIf { it.isNotBlank() }
-                            ?: "versão ${resultado.checkedVersionCode}"
+                            ?: context.getString(R.string.atualizacao_versao_numero, resultado.checkedVersionCode)
                         " ($nome)"
                     } else ""
 
                     _manualUpdateCheck.value = ManualUpdateCheckUiState(
-                        noUpdateMessage    = "Você já está usando a versão mais recente disponível.$versaoInfo",
+                        noUpdateMessage    = context.getString(R.string.atualizacao_ja_na_recente, versaoInfo),
                         checkedVersionCode = resultado.checkedVersionCode,
                         checkedVersionName = resultado.checkedVersionName,
                         sourceLabel        = label,
@@ -185,7 +189,7 @@ class AppUpdateViewModel @Inject constructor(
                     sourceLabel = "Erro na verificação"
                 )
                 _manualUpdateCheck.value = ManualUpdateCheckUiState(
-                    errorMessage     = "Não foi possível verificar atualizações agora. Verifique sua conexão e tente novamente.",
+                    errorMessage     = context.getString(R.string.atualizacao_nao_foi_possivel),
                     sourceLabel      = "Erro na verificação",
                     checkedAtMillis  = checkedAtMillis,
                     canOpenPlayStore = true

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.horasextras
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,11 +15,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.DiaComHoraExtra
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.screen.history.SetaDePeriodo
@@ -36,19 +39,24 @@ import java.util.Locale
 private val LOCALE_PT_BR = Locale("pt", "BR")
 
 /** Título do cartão de resumo: mês de RH pelo mês em que começa ("Dezembro de 2026"); ciclo e personalizado têm nome fixo. */
-internal fun tituloDoPeriodo(periodo: PeriodoHorasExtras, inicio: LocalDate?): String = when (periodo) {
+internal fun tituloDoPeriodo(context: Context, periodo: PeriodoHorasExtras, inicio: LocalDate?): String = when (periodo) {
     PeriodoHorasExtras.MES_RH ->
-        inicio?.format(DateFormatters.MES_ANO)?.replaceFirstChar { it.uppercase() } ?: "Mês de RH"
-    PeriodoHorasExtras.CICLO_BANCO -> "Ciclo do banco"
-    PeriodoHorasExtras.PERSONALIZADO -> "Período personalizado"
+        inicio?.format(DateFormatters.MES_ANO)?.replaceFirstChar { it.uppercase() } ?: context.getString(R.string.horasextras_mes_de_rh)
+    PeriodoHorasExtras.CICLO_BANCO -> context.getString(R.string.horasextras_ciclo_do_banco)
+    PeriodoHorasExtras.PERSONALIZADO -> context.getString(R.string.horasextras_periodo_personalizado)
 }
 
 /** Intervalo sob o título: `dd/MM a dd/MM`; com ano de 2 dígitos quando cruza o ano ou é ciclo do banco. */
-internal fun intervaloDoPeriodo(periodo: PeriodoHorasExtras, inicio: LocalDate?, fim: LocalDate?): String {
-    if (inicio == null || fim == null) return "Selecione as datas"
+internal fun intervaloDoPeriodo(
+    context: Context,
+    periodo: PeriodoHorasExtras,
+    inicio: LocalDate?,
+    fim: LocalDate?
+): String {
+    if (inicio == null || fim == null) return context.getString(R.string.horasextras_selecione_as_datas)
     val comAno = periodo != PeriodoHorasExtras.MES_RH
     val formato = if (comAno) DateFormatters.DATA_CURTA_ANO_2D else DateFormatters.DATA_CURTA
-    return "${inicio.format(formato)} a ${fim.format(formato)}"
+    return context.getString(R.string.horasextras_intervalo, inicio.format(formato), fim.format(formato))
 }
 
 /** Dia da semana abreviado sem o ponto que alguns aparelhos acrescentam, em maiúsculas: "SEX". */
@@ -93,8 +101,8 @@ internal fun HorasExtrasResumo(
                         color = cores.onSurfaceVariant
                     )
                 }
-                SetaDePeriodo(IconesApp.Anterior, "Período anterior", onAnterior, habilitado = podeVoltar)
-                SetaDePeriodo(IconesApp.Avancar, "Próximo período", onProximo, habilitado = podeAvancar)
+                SetaDePeriodo(IconesApp.Anterior, stringResource(R.string.horasextras_periodo_anterior), onAnterior, habilitado = podeVoltar)
+                SetaDePeriodo(IconesApp.Avancar, stringResource(R.string.horasextras_proximo_periodo), onProximo, habilitado = podeAvancar)
             }
             Spacer(Modifier.height(10.dp))
             // Lado a lado em fonte normal; com fonte grande, um número por linha para nada ser cortado.
@@ -105,14 +113,14 @@ internal fun HorasExtrasResumo(
                     modifier = Modifier.fillMaxWidth().padding(end = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    NumeroDoResumo("Dias com hora extra", diasTexto, cores.onSurface, Alignment.Start)
-                    NumeroDoResumo("Total", totalTexto, saldoColor(totalMinutos), Alignment.Start)
+                    NumeroDoResumo(stringResource(R.string.horasextras_dias_com_hora_extra), diasTexto, cores.onSurface, Alignment.Start)
+                    NumeroDoResumo(stringResource(R.string.horasextras_total), totalTexto, saldoColor(totalMinutos), Alignment.Start)
                 }
             } else {
                 Row(modifier = Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.Top) {
-                    NumeroDoResumo("Dias com hora extra", diasTexto, cores.onSurface, Alignment.Start, Modifier.weight(1f))
+                    NumeroDoResumo(stringResource(R.string.horasextras_dias_com_hora_extra), diasTexto, cores.onSurface, Alignment.Start, Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    NumeroDoResumo("Total", totalTexto, saldoColor(totalMinutos), Alignment.End)
+                    NumeroDoResumo(stringResource(R.string.horasextras_total), totalTexto, saldoColor(totalMinutos), Alignment.End)
                 }
             }
         }
@@ -197,7 +205,7 @@ internal fun HorasExtrasLinhaDia(dia: DiaComHoraExtra, modifier: Modifier = Modi
                     textAlign = TextAlign.End
                 )
                 Text(
-                    text = "hora extra",
+                    text = stringResource(R.string.horasextras_hora_extra),
                     style = MaterialTheme.typography.labelMedium,
                     color = cores.onSurfaceVariant
                 )

@@ -271,7 +271,7 @@ class ChamadoViewModel @Inject constructor(
             }
         }
 
-        error("Não foi possível gerar um identificador único para o chamado.")
+        error(texto(R.string.chamado_erro_identificador_unico))
     }
 
     /**

@@ -257,7 +257,7 @@ class SettingsMainViewModel @Inject constructor(
         return Instant.ofEpochMilli(millis)
             .atZone(ZoneId.systemDefault())
             .toLocalDateTime()
-            .toRelativeDateTime()
+            .toRelativeDateTime(context)
     }
 
     /**

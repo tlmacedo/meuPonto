@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Relatórios (C-88). -->
+<resources>
+    <string name="relatorios_tipo">Tipo de relatório</string>
+    <string name="relatorios_periodo_rh">Período RH</string>
+    <string name="relatorios_ciclo">Ciclo</string>
+    <string name="relatorios_gera_por_competencia">Gera por competência usando a data de fechamento do RH.</string>
+    <string name="relatorios_gera_pelo_ciclo">Gera pelo ciclo atual do banco de horas.</string>
+    <string name="relatorios_competencia">Competência</string>
+    <string name="relatorios_mes_anterior">Mês anterior</string>
+    <string name="relatorios_proximo_mes">Próximo mês</string>
+    <string name="relatorios_ciclo_atual">Ciclo atual do banco de horas</string>
+    <string name="relatorios_periodo_calculado">O período será calculado pela configuração vigente do emprego. O relatório vai até hoje quando o ciclo ainda estiver aberto.</string>
+    <string name="relatorios_formatos">Formatos disponíveis</string>
+    <string name="relatorios_espelho_pdf">Espelho de Ponto (PDF)</string>
+    <string name="relatorios_espelho_pdf_desc">Inclui real, considerado, abono, total considerado e saldo.</string>
+    <string name="relatorios_exportar_csv_desc">Ideal para conferir a contabilidade no Excel ou Planilhas Google.</string>
+    <string name="relatorios_abrir">Abrir Relatório</string>
+    <string name="relatorios_espelho">Espelho de Ponto</string>
+    <string name="relatorios_nenhum_emprego">Nenhum emprego</string>
+    <string name="relatorios_nenhum_emprego_ativo">Nenhum emprego ativo encontrado.</string>
+    <string name="relatorios_pdf_gerado">PDF gerado com sucesso!</string>
+    <string name="relatorios_erro_pdf">Erro ao gerar PDF: %1$s</string>
+    <string name="relatorios_erro_inesperado">Erro inesperado: %1$s</string>
+    <string name="relatorios_csv_gerado">CSV gerado com sucesso!</string>
+    <string name="relatorios_erro_csv">Erro ao gerar CSV: %1$s</string>
+</resources>
