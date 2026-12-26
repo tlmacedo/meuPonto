@@ -41,6 +41,8 @@ import br.com.tlmacedo.meuponto.presentation.components.topbar.rememberEmpregoTo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,9 +62,10 @@ fun PendenciasScreen(
         }
     }
 
+    val rotuloDesfazer = stringResource(R.string.pend_desfazer)
     LaunchedEffect(uiState.mensagemSucesso) {
         uiState.mensagemSucesso?.let {
-            val desfazer = snackbarHostState.mostrarComDesfazer(it, uiState.ultimoLote != null)
+            val desfazer = snackbarHostState.mostrarComDesfazer(it, uiState.ultimoLote != null, rotuloDesfazer)
             viewModel.onEvent(PendenciasEvent.LimparSucesso)
             if (desfazer) viewModel.onEvent(PendenciasEvent.DesfazerLote)
         }
@@ -121,7 +124,7 @@ internal fun PendenciasContent(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             MeuPontoTopBar(
-                title = "Pendências",
+                title = stringResource(R.string.pend_titulo),
                 subtitle = subtitulo,
                 logo = logo,
                 showBackButton = true,
@@ -179,7 +182,7 @@ private fun PendenciasLoading() {
             CircularProgressIndicator()
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "Verificando pendências...",
+                text = stringResource(R.string.pend_verificando),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -206,12 +209,12 @@ private fun PendenciasVazia() {
                 modifier = Modifier.size(56.dp)
             )
             Text(
-                text = "Tudo em ordem",
+                text = stringResource(R.string.pend_tudo_em_ordem),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Nenhuma pendência encontrada no período.",
+                text = stringResource(R.string.pend_nenhuma),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

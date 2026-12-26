@@ -47,6 +47,10 @@ import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.LocalDate
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /**
  * Prévia de reprocessamento (spec 7.7), aberta pela lista da conciliação. Somente leitura: escolhe o período,
@@ -83,7 +87,7 @@ internal fun ReprocessamentoConteudo(
         topBar = {
             // Mesmo cabeçalho da Conciliação: título + empresa em caixa alta (nome vem da tela da conciliação).
             MeuPontoTopBar(
-                title = "Reprocessar período",
+                title = stringResource(R.string.conc_reprocessar_periodo),
                 subtitle = empregoNome?.uppercase(),
                 logo = empregoLogo,
                 showBackButton = true,
@@ -99,24 +103,24 @@ internal fun ReprocessamentoConteudo(
             item {
                 AlertaInlineCard(
                     tipo = TipoAlertaInline.INFO,
-                    mensagem = "Só consulta: nada é alterado aqui. Para ajustar um dia, abra-o e confirme a conciliação."
+                    mensagem = stringResource(R.string.conc_reproc_consulta)
                 )
             }
             item {
                 CampoData(
                     data = estado.de, onDataChange = { onAction(ReprocessamentoAction.AlterarDe(it)) },
-                    rotulo = "De", modifier = Modifier.fillMaxWidth()
+                    rotulo = stringResource(R.string.conc_reproc_de), modifier = Modifier.fillMaxWidth()
                 )
             }
             item {
                 CampoData(
                     data = estado.ate, onDataChange = { onAction(ReprocessamentoAction.AlterarAte(it)) },
-                    rotulo = "Até", modifier = Modifier.fillMaxWidth()
+                    rotulo = stringResource(R.string.conc_reproc_ate), modifier = Modifier.fillMaxWidth()
                 )
             }
             item {
                 BotaoPrincipal(
-                    texto = "Ver dias afetados",
+                    texto = stringResource(R.string.conc_reproc_ver_dias),
                     onClick = { onAction(ReprocessamentoAction.Calcular) },
                     enabled = !estado.carregando && !estado.periodoInvalido,
                     modifier = Modifier.fillMaxWidth()
@@ -125,7 +129,7 @@ internal fun ReprocessamentoConteudo(
             if (estado.periodoInvalido) {
                 item {
                     Text(
-                        text = "O fim vem antes do início.",
+                        text = stringResource(R.string.conc_reproc_fim_antes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -137,7 +141,7 @@ internal fun ReprocessamentoConteudo(
                     item { AlertaInlineCard(tipo = TipoAlertaInline.BLOQUEANTE, mensagem = estado.erro, modifier = Modifier.anunciar()) }
                     item {
                         BotaoSecundario(
-                            texto = "Tentar de novo",
+                            texto = stringResource(R.string.conc_tentar_de_novo),
                             onClick = { onAction(ReprocessamentoAction.Calcular) },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -145,9 +149,9 @@ internal fun ReprocessamentoConteudo(
                 }
                 estado.nadaAReprocessar -> item {
                     EmptyState(
-                        title = "Nada a reprocessar",
+                        title = stringResource(R.string.conc_reproc_nada_titulo),
                         // Só afirma o que o cálculo garante: dias SEM decisão PAGO/RESTITUIDO não são comparados.
-                        message = "Nenhum dia com decisão diverge da regra vigente neste período",
+                        message = stringResource(R.string.conc_reproc_nada_msg),
                         icon = IconesApp.Conciliacao,
                         modifier = Modifier.heightIn(min = ALTURA_ESTADO).anunciar()
                     )
@@ -174,7 +178,8 @@ private val ALTURA_ESTADO = 240.dp
 /** Só o item de status (carregando, erro, vazio, contagem) é anunciado; a lista inteira não é região viva. */
 private fun Modifier.anunciar(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
 
-private fun textoContagem(n: Int) = if (n == 1) "1 dia com decisão diferente da regra vigente" else "$n dias com decisão diferente da regra vigente"
+@Composable
+private fun textoContagem(n: Int) = pluralStringResource(R.plurals.conc_reproc_contagem, formaPlural(n), n)
 
 /**
  * Um dia afetado: já decidido × retido atual e a diferença; tocar abre o dia no fluxo de conciliação.
@@ -191,27 +196,27 @@ private fun CartaoReprocessado(dia: DiaReprocessado, onAbrir: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(text = tituloDia(dia.data), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            LinhaValor("Já decidido", textoDuracao(dia.decididoMin))
-            LinhaValor("Retido atual", textoDuracao(dia.retidoAtualMin))
-            LinhaValor("Diferença", textoSaldo(dia.diferencaMin), corValor = if (certa) Color.Unspecified else saldoColor(dia.diferencaMin))
+            LinhaValor(stringResource(R.string.conc_reproc_ja_decidido), textoDuracao(dia.decididoMin))
+            LinhaValor(stringResource(R.string.conc_reproc_retido_atual), textoDuracao(dia.retidoAtualMin))
+            LinhaValor(stringResource(R.string.conc_diferenca), textoSaldo(dia.diferencaMin), corValor = if (certa) Color.Unspecified else saldoColor(dia.diferencaMin))
             if (certa) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(IconesApp.Alerta, contentDescription = null, tint = cores.warningAccent, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "A regra vigente retém menos do que você decidiu",
+                        text = stringResource(R.string.conc_reproc_retem_menos),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
             } else {
                 Text(
-                    text = "Retido maior que o decidido (pode ser decisão incompleta)",
+                    text = stringResource(R.string.conc_reproc_retido_maior),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
-                text = "Toque para abrir o dia e conciliar",
+                text = stringResource(R.string.conc_reproc_toque),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (certa) cores.onWarningContainerVariant else MaterialTheme.colorScheme.onSurfaceVariant
             )

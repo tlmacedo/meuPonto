@@ -33,6 +33,7 @@ import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import kotlin.math.abs
+import br.com.tlmacedo.meuponto.R
 
 @HiltViewModel
 class EditPontoViewModel @Inject constructor(
@@ -89,7 +90,7 @@ class EditPontoViewModel @Inject constructor(
             try {
                 val ponto = pontoRepository.buscarPorId(pontoId)
                 if (ponto == null) {
-                    _uiState.update { it.copy(isLoading = false, erro = "Ponto não encontrado") }
+                    _uiState.update { it.copy(isLoading = false, erro = context.resources.getString(R.string.home_ponto_nao_encontrado)) }
                     return@launch
                 }
 
@@ -125,7 +126,7 @@ class EditPontoViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar ponto")
-                _uiState.update { it.copy(isLoading = false, erro = "Erro ao carregar: ${e.message}") }
+                _uiState.update { it.copy(isLoading = false, erro = context.resources.getString(R.string.edit_erro_carregar, e.message)) }
             }
         }
     }
@@ -254,14 +255,14 @@ class EditPontoViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             ocrProcessando = false,
-                            erro = "Não foi possível extrair dados do comprovante"
+                            erro = context.resources.getString(R.string.edit_erro_extrair)
                         )
                     }
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro no processamento OCR")
                 _uiState.update {
-                    it.copy(ocrProcessando = false, erro = "Erro ao processar comprovante")
+                    it.copy(ocrProcessando = false, erro = context.resources.getString(R.string.edit_erro_processar))
                 }
             }
         }
@@ -280,7 +281,7 @@ class EditPontoViewModel @Inject constructor(
         if (state.isSalvando) return
 
         if (state.empregoSelecionado == null) {
-            _uiState.update { it.copy(erro = "Selecione um emprego") }
+            _uiState.update { it.copy(erro = context.resources.getString(R.string.edit_selecione_emprego)) }
             return
         }
 
@@ -310,9 +311,10 @@ class EditPontoViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isSalvando = false,
-                                erro = "Já existe ${conflito.descricao} às ${existente.format(DateFormatters.HORA)} " +
-                                        "em ${existente.format(DateFormatters.DATA)}. São necessários pelo " +
-                                        "menos 5 minutos entre dois pontos."
+                                erro = context.resources.getString(
+                                    R.string.edit_conflito, conflito.descricao,
+                                    existente.format(DateFormatters.HORA), existente.format(DateFormatters.DATA)
+                                )
                             )
                         }
                         return@launch
@@ -330,12 +332,12 @@ class EditPontoViewModel @Inject constructor(
                 if (sair) {
                     _uiState.update { it.copy(isSalvando = false, isSalvo = true) }
                 } else {
-                    _uiState.update { it.copy(isSalvando = false, mensagem = "Ponto atualizado") }
+                    _uiState.update { it.copy(isSalvando = false, mensagem = context.resources.getString(R.string.msg_ponto_atualizado)) }
                     carregarDados(mostrarCarregando = false)
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar ponto")
-                _uiState.update { it.copy(isSalvando = false, erro = "Erro ao salvar: ${e.message}") }
+                _uiState.update { it.copy(isSalvando = false, erro = context.resources.getString(R.string.edit_erro_salvar, e.message)) }
             }
         }
     }
@@ -350,7 +352,7 @@ class EditPontoViewModel @Inject constructor(
 
                 is ExcluirPontoUseCase.Resultado.Erro -> falharExclusao(resultado.mensagem)
                 is ExcluirPontoUseCase.Resultado.Validacao -> falharExclusao(resultado.erros.joinToString("\n"))
-                is ExcluirPontoUseCase.Resultado.NaoEncontrado -> falharExclusao("Ponto não encontrado")
+                is ExcluirPontoUseCase.Resultado.NaoEncontrado -> falharExclusao(context.resources.getString(R.string.home_ponto_nao_encontrado))
             }
         }
     }

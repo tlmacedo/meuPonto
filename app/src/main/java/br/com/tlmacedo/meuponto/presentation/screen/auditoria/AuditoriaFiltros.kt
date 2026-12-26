@@ -24,8 +24,10 @@ import br.com.tlmacedo.meuponto.domain.model.AcaoAuditoria
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
-/** Tipos de registro disponíveis no filtro (lista fixa do código). */
+/** Tipos de registro do filtro: ficam literais (C-88) porque são comparados com a entidade gravada no log. */
 private val TIPOS_DE_REGISTRO = listOf("Ponto", "Emprego", "Feriado", "Configuração")
 
 /**
@@ -50,11 +52,11 @@ internal fun FiltrosPanel(
             CampoTexto(
                 valor = filtro.termoBusca,
                 onValorChange = { onFiltroChanged(filtro.copy(termoBusca = it)) },
-                rotulo = "Buscar",
-                dica = "Buscar..."
+                rotulo = stringResource(R.string.audit_buscar),
+                dica = stringResource(R.string.audit_buscar_dica)
             )
 
-            RotuloDoGrupo("TIPO DE AÇÃO")
+            RotuloDoGrupo(stringResource(R.string.audit_tipo_acao))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -72,7 +74,7 @@ internal fun FiltrosPanel(
                 }
             }
 
-            RotuloDoGrupo("TIPO DE REGISTRO")
+            RotuloDoGrupo(stringResource(R.string.audit_tipo_registro))
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -89,12 +91,12 @@ internal fun FiltrosPanel(
                 }
             }
 
-            RotuloDoGrupo("PERÍODO")
+            RotuloDoGrupo(stringResource(R.string.audit_periodo))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 CampoData(
                     data = filtro.dataInicio,
                     onDataChange = { onFiltroChanged(filtro.copy(dataInicio = it)) },
-                    rotulo = "De",
+                    rotulo = stringResource(R.string.audit_de),
                     maximo = filtro.dataFim,
                     onLimpar = if (filtro.dataInicio != null) {
                         { onFiltroChanged(filtro.copy(dataInicio = null)) }
@@ -104,7 +106,7 @@ internal fun FiltrosPanel(
                 CampoData(
                     data = filtro.dataFim,
                     onDataChange = { onFiltroChanged(filtro.copy(dataFim = it)) },
-                    rotulo = "Até",
+                    rotulo = stringResource(R.string.audit_ate),
                     minimo = filtro.dataInicio,
                     onLimpar = if (filtro.dataFim != null) {
                         { onFiltroChanged(filtro.copy(dataFim = null)) }

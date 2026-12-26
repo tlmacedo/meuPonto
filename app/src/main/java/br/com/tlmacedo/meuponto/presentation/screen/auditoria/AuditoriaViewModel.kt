@@ -21,6 +21,9 @@ import timber.log.Timber
 import java.io.OutputStream
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 /**
  * ViewModel da tela de Auditoria.
@@ -31,6 +34,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class AuditoriaViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val auditLogRepository: AuditLogRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val assinaturaRepository: AssinaturaRepository
@@ -105,7 +109,7 @@ class AuditoriaViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        mensagemErro = "Erro ao carregar logs: ${e.message}"
+                        mensagemErro = context.resources.getString(R.string.audit_erro_carregar, e.message)
                     )
                 }
             }
@@ -191,7 +195,7 @@ class AuditoriaViewModel @Inject constructor(
                 _uiEvento.emit(AuditoriaUiEvento.ExportacaoConcluida)
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao exportar auditoria")
-                _uiState.update { it.copy(mensagemErro = "Erro ao exportar: ${e.message}") }
+                _uiState.update { it.copy(mensagemErro = context.resources.getString(R.string.audit_erro_exportar, e.message)) }
             } finally {
                 _uiState.update { it.copy(isExportando = false) }
             }

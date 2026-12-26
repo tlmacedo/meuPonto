@@ -41,6 +41,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /** Estado vazio: ícone neutro e texto explicativo. */
 @Composable
@@ -57,13 +59,13 @@ internal fun AuditoriaVazia(modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "Nenhum registro encontrado",
+            text = stringResource(R.string.audit_vazia),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "O histórico de alterações aparecerá aqui",
+            text = stringResource(R.string.audit_vazia_msg),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
         )
@@ -156,7 +158,7 @@ private fun AuditLogItem(log: AuditLog, onClick: () -> Unit) {
         if (log.temDetalhes) {
             Icon(
                 imageVector = IconesApp.Informacao,
-                contentDescription = "Ver detalhes",
+                contentDescription = stringResource(R.string.audit_ver_detalhes),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )

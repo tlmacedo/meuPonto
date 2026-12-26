@@ -2,6 +2,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.lixeira
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.R
+import androidx.annotation.StringRes
 
 /**
  * Estado da UI da tela de Lixeira.
@@ -97,11 +99,11 @@ data class PontoLixeiraItem(
 /**
  * Opções de ordenação da lixeira.
  */
-enum class OrdenacaoLixeira(val label: String) {
-    DATA_EXCLUSAO_DESC("Excluídos recentemente"),
-    DATA_EXCLUSAO_ASC("Excluídos primeiro"),
-    DIAS_RESTANTES_ASC("Expirando em breve"),
-    DIAS_RESTANTES_DESC("Mais tempo restante"),
-    DATA_PONTO_DESC("Data do ponto (recente)"),
-    DATA_PONTO_ASC("Data do ponto (antigo)")
+enum class OrdenacaoLixeira(@StringRes val labelRes: Int) {
+    DATA_EXCLUSAO_DESC(R.string.lix_ordem_excluidos_recentes),
+    DATA_EXCLUSAO_ASC(R.string.lix_ordem_excluidos_primeiro),
+    DIAS_RESTANTES_ASC(R.string.lix_ordem_expirando),
+    DIAS_RESTANTES_DESC(R.string.lix_ordem_mais_tempo),
+    DATA_PONTO_DESC(R.string.lix_ordem_ponto_recente),
+    DATA_PONTO_ASC(R.string.lix_ordem_ponto_antigo)
 }

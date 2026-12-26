@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao.captura
 
+import br.com.tlmacedo.meuponto.R
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -76,7 +79,9 @@ class ConciliacaoContentTest {
     @Test
     fun `previa mostra o aviso de simulacao e o banco antes e depois`() {
         mostrar(ConciliacaoFixtures.diaComPrevia)
-        composeRule.onNodeWithText(ConciliacaoUiState.AVISO_PREVIA).performScrollTo()
+        composeRule.onNodeWithText(
+            ApplicationProvider.getApplicationContext<Context>().getString(R.string.conc_aviso_previa)
+        ).performScrollTo()
         composeRule.onNodeWithText("+05h 50min").assertExists()
         composeRule.onNodeWithText("+07h 38min").assertExists()
         composeRule.onNodeWithText("Efeito líquido no banco").assertExists()

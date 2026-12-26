@@ -13,14 +13,8 @@ import br.com.tlmacedo.meuponto.presentation.components.AlertaInlineCard
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoMoeda
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import kotlin.math.abs
-
-
-/** Texto fixo do bloco: a simulação nunca substitui o contracheque. */
-internal const val AVISO_SIMULACAO = "Simulação: estimativa, não substitui o contracheque."
-
-/** Premissa da estimativa (regra ainda sem decisão do dono, C-44): o que NÃO entra na conta. */
-internal const val PREMISSA_SIMULACAO =
-    "Considera as extras pagas e só o adicional noturno sobre a hora reduzida. Não inclui reflexos (DSR, férias, 13º)."
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Bloco "Simulação (estimativa)": só aparece com minutos PAGO. Mostra o valor das extras, o adicional noturno,
@@ -30,14 +24,15 @@ internal const val PREMISSA_SIMULACAO =
 @Composable
 internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAction) -> Unit) {
     if (!state.exibirSimulacao) return
-    SecaoCard("Simulação (estimativa)") {
+    SecaoCard(stringResource(R.string.conc_simulacao_titulo)) {
         Text(
-            text = AVISO_SIMULACAO,
+            text = stringResource(R.string.conc_aviso_simulacao),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = PREMISSA_SIMULACAO,
+            // Premissa da estimativa (regra ainda sem decisão do dono, C-44): o que NÃO entra na conta.
+            text = stringResource(R.string.conc_premissa_simulacao),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -47,7 +42,7 @@ internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAct
         } else if (state.erroSimulacao != null) {
             AlertaInlineCard(
                 tipo = TipoAlertaInline.ATENCAO,
-                titulo = "Sem simulação",
+                titulo = stringResource(R.string.conc_sem_simulacao),
                 mensagem = state.erroSimulacao,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
@@ -56,9 +51,9 @@ internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAct
             CampoMoeda(
                 centavos = ValorMonetario.centavosDoTexto(state.salarioTexto),
                 onCentavosChange = { onAction(ConciliacaoAction.AlterarSalarioSimulacao(ValorMonetario.textoDosCentavos(it))) },
-                rotulo = if (state.pedeSalario && sim == null) "Salário para simular *" else "Salário para simular",
-                ajuda = if (state.salarioTextoInvalido) null else "Só para esta simulação; nada é gravado.",
-                erro = if (state.salarioTextoInvalido) "Valor inválido. Use o formato 1.234,56." else null,
+                rotulo = if (state.pedeSalario && sim == null) stringResource(R.string.conc_salario_obrigatorio) else stringResource(R.string.conc_salario),
+                ajuda = if (state.salarioTextoInvalido) null else stringResource(R.string.conc_salario_ajuda),
+                erro = if (state.salarioTextoInvalido) stringResource(R.string.conc_valor_invalido) else null,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -66,9 +61,9 @@ internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAct
             CampoMoeda(
                 centavos = ValorMonetario.centavosDoTexto(state.contrachequeTexto),
                 onCentavosChange = { onAction(ConciliacaoAction.AlterarContracheque(ValorMonetario.textoDosCentavos(it))) },
-                rotulo = "Contracheque (R$)",
-                ajuda = "Opcional. Só compara; nada é ajustado automaticamente.",
-                erro = if (state.contrachequeTexto.isNotBlank() && ValorMonetario.analisar(state.contrachequeTexto, permitirZero = true) == null) "Valor inválido. Use o formato 1.234,56." else null,
+                rotulo = stringResource(R.string.conc_contracheque),
+                ajuda = stringResource(R.string.conc_contracheque_ajuda),
+                erro = if (state.contrachequeTexto.isNotBlank() && ValorMonetario.analisar(state.contrachequeTexto, permitirZero = true) == null) stringResource(R.string.conc_valor_invalido) else null,
                 modifier = Modifier.fillMaxWidth()
             )
             state.diferencaContracheque?.let { DiferencaContracheque(it) }
@@ -78,12 +73,15 @@ internal fun BlocoSimulacao(state: ConciliacaoUiState, onAction: (ConciliacaoAct
 
 @Composable
 private fun ResultadoSimulacao(sim: SimulacaoPagamento) {
-    LinhaValor("Valor das extras", ValorMonetario.formatar(sim.valorExtrasCentavos))
-    LinhaValor("Adicional noturno", ValorMonetario.formatar(sim.adicionalNoturnoCentavos))
-    LinhaValor("Total estimado", ValorMonetario.formatar(sim.totalCentavos), destaque = true)
+    LinhaValor(stringResource(R.string.conc_valor_extras), ValorMonetario.formatar(sim.valorExtrasCentavos))
+    LinhaValor(stringResource(R.string.conc_adicional_noturno), ValorMonetario.formatar(sim.adicionalNoturnoCentavos))
+    LinhaValor(stringResource(R.string.conc_total_estimado), ValorMonetario.formatar(sim.totalCentavos), destaque = true)
     Text(
-        text = "Salário usado: ${ValorMonetario.formatar(sim.salarioUsado)} · divisor ${sim.divisor} · " +
-            "extras +${sim.adicionalExtrasPercentual}% · noturno +${sim.adicionalNoturnoPercentual}%",
+        text = stringResource(
+            R.string.conc_salario_usado,
+            ValorMonetario.formatar(sim.salarioUsado), "${sim.divisor}",
+            "${sim.adicionalExtrasPercentual}", "${sim.adicionalNoturnoPercentual}"
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -94,7 +92,7 @@ private fun ResultadoSimulacao(sim: SimulacaoPagamento) {
 private fun DiferencaContracheque(diferenca: Double) {
     if (abs(diferenca) < 0.005) {
         Text(
-            text = "O contracheque bate com a simulação.",
+            text = stringResource(R.string.conc_contracheque_bate),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -103,9 +101,8 @@ private fun DiferencaContracheque(diferenca: Double) {
     val sinal = if (diferenca > 0) "+" else "-"
     AlertaInlineCard(
         tipo = TipoAlertaInline.ATENCAO,
-        titulo = "Divergência com o contracheque",
-        mensagem = "Contracheque − simulação: $sinal${ValorMonetario.formatar(abs(diferenca))}. " +
-            "É só uma comparação: nada foi alterado no banco de horas.",
+        titulo = stringResource(R.string.conc_contracheque_divergencia),
+        mensagem = stringResource(R.string.conc_contracheque_diferenca, sinal + ValorMonetario.formatar(abs(diferenca))),
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     )
 }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import android.content.res.Resources
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
@@ -18,6 +19,9 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 /**
  * Ponto ÚNICO que liga a simulação de pagamento. Só em debug: o valor em R$ depende da regra C-44, ainda sem
@@ -75,9 +79,13 @@ internal fun converterNoturnoParaHoraReduzida(minutosFisicos: Int, horaNoturnaSe
  * vigente na data e chama [SimularPagamentoHorasExtrasUseCase]. Só calcula; nunca grava.
  */
 class SimuladorDoDia @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val simular: SimularPagamentoHorasExtrasUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository
 ) {
+    /** Textos do app para as mensagens da simulação (também usados por [coletarSimulacao]). */
+    internal val recursos: Resources get() = context.resources
+
     internal suspend fun simular(
         empregoId: Long,
         data: LocalDate,
@@ -96,7 +104,7 @@ class SimuladorDoDia @Inject constructor(
                 e, "evento=conciliacao_simulacao_leitura_versao_falha esperado=versao_jornada recebido=excecao empregoId=%d data=%s",
                 empregoId, data
             )
-            return Result.failure(IllegalStateException("Não foi possível ler a jornada para simular o pagamento.", e))
+            return Result.failure(IllegalStateException(recursos.getString(R.string.conc_erro_ler_jornada), e))
         }
         return simular(
             empregoId, data, pagos.totalMin,
@@ -183,7 +191,7 @@ internal suspend fun Flow<ConciliacaoUiState>.coletarSimulacao(
                 "evento=conciliacao_simulacao_sem_emprego esperado=empregoId recebido=nulo data=%s totalMin=%d noturnoMin=%d",
                 chave.dia, chave.pagos.totalMin, chave.pagos.noturnoMin
             )
-            escrever(geracao) { it.copy(erroSimulacao = "Emprego não identificado para simular") }
+            escrever(geracao) { it.copy(erroSimulacao = simulador.recursos.getString(R.string.conc_erro_sem_emprego_simular)) }
             return@collectLatest
         }
         simulador.simular(emprego, chave.dia, chave.pagos, chave.salario)
@@ -197,7 +205,7 @@ internal suspend fun Flow<ConciliacaoUiState>.coletarSimulacao(
                 )
                 escrever(geracao) {
                     it.copy(
-                        simulacao = null, erroSimulacao = e.message ?: "Não foi possível simular o pagamento.",
+                        simulacao = null, erroSimulacao = e.message ?: simulador.recursos.getString(R.string.conc_erro_simular),
                         pedeSalario = it.pedeSalario || pedeSalario
                     )
                 }

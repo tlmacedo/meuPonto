@@ -50,7 +50,7 @@ internal fun EditPontoContent(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             MeuPontoTopBar(
-                title = "Editar Ponto",
+                title = stringResource(R.string.editar_ponto_titulo),
                 subtitle = (uiState.empregoApelido?.uppercase()
                     ?: (uiState.empregoSelecionado?.apelido
                         ?: uiState.empregoSelecionado?.nome)?.uppercase()),
@@ -101,7 +101,7 @@ internal fun EditPontoContent(
             CampoData(
                 data = uiState.data,
                 onDataChange = { onAction(EditPontoAction.AlterarData(it)) },
-                rotulo = "Data",
+                rotulo = stringResource(R.string.edit_campo_data),
                 habilitado = !uiState.isSalvando,
                 valorAnterior = uiState.anterior(CampoPonto.DATA),
                 modifier = Modifier.fillMaxWidth()
@@ -109,7 +109,7 @@ internal fun EditPontoContent(
             CampoHora(
                 hora = uiState.hora,
                 onHoraChange = { onAction(EditPontoAction.AlterarHora(it)) },
-                rotulo = "Hora",
+                rotulo = stringResource(R.string.edit_campo_hora),
                 habilitado = !uiState.isSalvando,
                 valorAnterior = uiState.anterior(CampoPonto.HORA),
                 modifier = Modifier.fillMaxWidth()

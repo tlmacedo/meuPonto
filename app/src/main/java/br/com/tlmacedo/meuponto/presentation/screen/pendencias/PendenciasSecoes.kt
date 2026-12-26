@@ -38,6 +38,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.corConcluido
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /** Ícone da seção (22dp) + espaço (14dp): os dias começam onde começa o título, como em Configurações. */
 private val RECUO_DIA = 52.dp
@@ -115,7 +117,7 @@ private fun SecaoBloco(
                 Spacer(Modifier.width(14.dp))
             }
             Text(
-                text = secao.label,
+                text = stringResource(secao.labelRes),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -126,7 +128,10 @@ private fun SecaoBloco(
             Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = if (aberta) IconesApp.Recolher else IconesApp.Expandir,
-                contentDescription = if (aberta) "Recolher ${secao.label}" else "Expandir ${secao.label}",
+                contentDescription = stringResource(
+                    if (aberta) R.string.pend_recolher else R.string.pend_expandir,
+                    stringResource(secao.labelRes)
+                ),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(TAMANHO_SETA_PENDENCIAS)
             )

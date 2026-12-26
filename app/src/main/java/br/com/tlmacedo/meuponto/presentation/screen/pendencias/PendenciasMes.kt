@@ -25,6 +25,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 private val FormatoMesAno: DateTimeFormatter =
     DateTimeFormatter.ofPattern("MMMM 'de' yyyy", Locale.forLanguageTag("pt-BR"))
@@ -52,7 +54,7 @@ internal fun PendenciasMes(
         IconButton(onClick = { onMesAlterado(-1L) }, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = IconesApp.Anterior,
-                contentDescription = "Mês anterior",
+                contentDescription = stringResource(R.string.pend_mes_anterior),
                 modifier = Modifier.size(18.dp),
                 tint = acentoSecundario()
             )
@@ -83,7 +85,7 @@ internal fun PendenciasMes(
         IconButton(onClick = { onMesAlterado(1L) }, enabled = podeAvancar, modifier = Modifier.size(48.dp)) {
             Icon(
                 imageVector = IconesApp.Avancar,
-                contentDescription = "Próximo mês",
+                contentDescription = stringResource(R.string.pend_proximo_mes),
                 modifier = Modifier.size(18.dp),
                 // Esmaece a seta quando o avanço está desligado (o tint fixo anularia o estado desabilitado).
                 tint = acentoSecundario().copy(alpha = if (podeAvancar) 1f else 0.38f)

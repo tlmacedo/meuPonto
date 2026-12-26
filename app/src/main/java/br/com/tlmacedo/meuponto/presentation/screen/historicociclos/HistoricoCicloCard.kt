@@ -38,6 +38,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Cor de um valor de saldo (significado do app, via tokens do tema): positivo = verde, negativo = vermelho,
@@ -78,6 +80,9 @@ internal fun LinhaCiclo(
         ChronoUnit.DAYS.between(LocalDate.now(), ciclo.dataFim).toInt()
     } else null
     val empilhar = fonteGrande()
+    val estadoLeitor = stringResource(
+        if (isExpandido) R.string.ciclos_expandido else R.string.ciclos_recolhido
+    )
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -86,7 +91,7 @@ internal fun LinhaCiclo(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onToggleExpansao)
-                .semantics { stateDescription = if (isExpandido) "expandido" else "recolhido" }
+                .semantics { stateDescription = estadoLeitor }
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Icon(
@@ -97,7 +102,9 @@ internal fun LinhaCiclo(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = if (ciclo.isCicloAtual) "Ciclo Atual" else "Ciclo Fechado",
+                    text = stringResource(
+                        if (ciclo.isCicloAtual) R.string.ciclos_ciclo_atual else R.string.ciclos_ciclo_fechado
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -112,7 +119,7 @@ internal fun LinhaCiclo(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${ciclo.duracaoDias} dias",
+                    text = stringResource(R.string.ciclos_duracao_dias, ciclo.duracaoDias),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -126,7 +133,7 @@ internal fun LinhaCiclo(
             if (!empilhar) SaldoDoCiclo(ciclo, Alignment.End)
             Icon(
                 imageVector = if (isExpandido) IconesApp.Recolher else IconesApp.Expandir,
-                contentDescription = if (isExpandido) "Colapsar" else "Expandir",
+                contentDescription = stringResource(if (isExpandido) R.string.ciclos_colapsar else R.string.ciclos_expandir),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
@@ -163,7 +170,7 @@ private fun EtiquetaEmAndamento(modifier: Modifier = Modifier) {
         modifier = modifier
     ) {
         Text(
-            text = "EM ANDAMENTO",
+            text = stringResource(R.string.ciclos_em_andamento_etiqueta),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -191,9 +198,9 @@ private fun AvisoDiasRestantes(diasRestantes: Int, modifier: Modifier = Modifier
         )
         Text(
             text = when (diasRestantes) {
-                0 -> "Último dia do ciclo!"
-                1 -> "Falta 1 dia para fechar"
-                else -> "Faltam $diasRestantes dias para fechar"
+                0 -> stringResource(R.string.ciclos_ultimo_dia)
+                1 -> stringResource(R.string.ciclos_falta_um_dia)
+                else -> stringResource(R.string.ciclos_faltam_dias, diasRestantes)
             },
             style = MaterialTheme.typography.labelMedium,
             color = if (alerta) MaterialTheme.appColors.warningAccent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -224,7 +231,7 @@ private fun SaldoDoCiclo(ciclo: CicloBancoHoras, alinhamento: Alignment.Horizont
             )
         }
         Text(
-            text = if (ciclo.isCicloAtual) "saldo atual" else "saldo final",
+            text = stringResource(if (ciclo.isCicloAtual) R.string.ciclos_saldo_atual else R.string.ciclos_saldo_final),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -275,24 +282,26 @@ private fun DetalhesCiclo(
     carregandoExtremos: Boolean
 ) {
     Column(modifier = Modifier.padding(vertical = 4.dp)) {
-        LinhaChaveValor("Início", ciclo.dataInicio.format(dateFormatter))
-        LinhaChaveValor("Fim", ciclo.dataFim.format(dateFormatter))
+        LinhaChaveValor(stringResource(R.string.ciclos_inicio), ciclo.dataInicio.format(dateFormatter))
+        LinhaChaveValor(stringResource(R.string.ciclos_fim), ciclo.dataFim.format(dateFormatter))
         LinhaChaveValor(
-            rotulo = if (ciclo.isCicloAtual) "Saldo atual do ciclo" else "Saldo final do ciclo",
+            rotulo = stringResource(
+                if (ciclo.isCicloAtual) R.string.ciclos_saldo_atual_ciclo else R.string.ciclos_saldo_final_ciclo
+            ),
             valor = ciclo.saldoAtualFormatado,
             corValor = corValorSaldo(ciclo.saldoAtualMinutos)
         )
         when {
             carregandoExtremos -> Text(
-                text = "Calculando dias de saldo mín./máx...",
+                text = stringResource(R.string.ciclos_calculando_extremos),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
             extremos != null && extremos.dataMaisNegativo != null && extremos.dataMaisPositivo != null -> {
-                LinhaExtremoSaldo("Dia com menor saldo", extremos.dataMaisNegativo, extremos.saldoMaisNegativoMinutos ?: 0, dateFormatter)
-                LinhaExtremoSaldo("Dia com maior saldo", extremos.dataMaisPositivo, extremos.saldoMaisPositivoMinutos ?: 0, dateFormatter)
+                LinhaExtremoSaldo(stringResource(R.string.ciclos_dia_menor_saldo), extremos.dataMaisNegativo, extremos.saldoMaisNegativoMinutos ?: 0, dateFormatter)
+                LinhaExtremoSaldo(stringResource(R.string.ciclos_dia_maior_saldo), extremos.dataMaisPositivo, extremos.saldoMaisPositivoMinutos ?: 0, dateFormatter)
             }
         }
     }
@@ -340,13 +349,13 @@ private fun InfoFechamento(
                 modifier = Modifier.size(18.dp)
             )
             Text(
-                text = "FECHAMENTO",
+                text = stringResource(R.string.ciclos_fechamento),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        LinhaChaveValor("Data do fechamento", dataFechamento.format(dateFormatter))
-        observacao?.let { LinhaChaveValor("Observação", it) }
+        LinhaChaveValor(stringResource(R.string.ciclos_data_fechamento), dataFechamento.format(dateFormatter))
+        observacao?.let { LinhaChaveValor(stringResource(R.string.ciclos_observacao), it) }
     }
 }

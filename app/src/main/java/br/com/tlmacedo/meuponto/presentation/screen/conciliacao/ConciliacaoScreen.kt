@@ -18,6 +18,8 @@ import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Tela de conciliação do excedente retido com o extrato oficial. Duas visões numa rota só: a lista de dias
@@ -86,7 +88,7 @@ internal fun ConciliacaoContent(
         tipo = TipoConteudo.Lista,
         topBar = {
             MeuPontoTopBar(
-                title = "Conciliação",
+                title = stringResource(R.string.conc_titulo),
                 subtitle = uiState.empregoNome?.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,

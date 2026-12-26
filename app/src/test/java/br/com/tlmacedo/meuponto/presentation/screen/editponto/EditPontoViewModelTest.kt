@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import io.mockk.every
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import io.mockk.coVerify
 import org.junit.Assert.assertTrue
 import android.content.Context
@@ -41,7 +43,9 @@ class EditPontoViewModelTest {
     private val marcadorRepository = mockk<MarcadorRepository>(relaxed = true)
     private val imageStorage = mockk<ComprovanteImageStorage>(relaxed = true)
     private val ocrService = mockk<OcrService>(relaxed = true)
-    private val context = mockk<Context>(relaxed = true)
+    private val context = mockk<Context>(relaxed = true) {
+        every { resources } returns recursosDeArquivo()
+    }
     private val excluirPontoUseCase = mockk<ExcluirPontoUseCase>()
 
     private val empregoFake = Emprego(

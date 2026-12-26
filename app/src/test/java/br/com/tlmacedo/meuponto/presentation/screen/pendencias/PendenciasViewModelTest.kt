@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.pendencias
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
+import br.com.tlmacedo.meuponto.R
+import android.content.Context
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
@@ -47,6 +50,8 @@ class PendenciasViewModelTest {
     private val sincronizar = mockk<SincronizarBackupNuvemUseCase>(relaxed = true)
     private val lote = mockk<ResolverDiasEmLoteUseCase>(relaxed = true)
 
+    private val recursos = recursosDeArquivo()
+
     private fun criar(): PendenciasViewModel {
         every { obterEmprego.observar() } returns flowOf(Emprego(id = 7, nome = "Teste"))
         coEvery { listar(7, any(), any()) } returns ResultadoPendencias(
@@ -58,7 +63,8 @@ class PendenciasViewModelTest {
         )
         every { sugerir(any()) } returns listOf("Falta")
         coEvery { resolver(any(), any(), any()) } returns ResolverInconsistenciaUseCase.Resultado.Sucesso(0)
-        return PendenciasViewModel(obterEmprego, listar, sugerir, resolver, saude, sincronizar, lote)
+        val contexto = mockk<Context> { every { resources } returns recursos }
+        return PendenciasViewModel(contexto, obterEmprego, listar, sugerir, resolver, saude, sincronizar, lote)
     }
 
     @Test
@@ -94,10 +100,10 @@ class PendenciasViewModelTest {
 
     @Test
     fun `rotulo da acao do sheet alterna entre salvar e remover`() {
-        assertThat(rotuloAcaoJustificativa(textoAtual = "Atestado", temJustificativa = true)).isEqualTo("Salvar")
+        assertThat(rotuloAcaoJustificativa(textoAtual = "Atestado", temJustificativa = true)).isEqualTo(R.string.btn_salvar)
         assertThat(rotuloAcaoJustificativa(textoAtual = "  ", temJustificativa = true))
-            .isEqualTo("Remover justificativa")
-        assertThat(rotuloAcaoJustificativa(textoAtual = "", temJustificativa = false)).isEqualTo("Salvar")
+            .isEqualTo(R.string.pend_remover_justificativa)
+        assertThat(rotuloAcaoJustificativa(textoAtual = "", temJustificativa = false)).isEqualTo(R.string.btn_salvar)
     }
 
     @Test
@@ -109,7 +115,7 @@ class PendenciasViewModelTest {
 
     @Test
     fun `texto do card para dia sem ponto`() {
-        assertThat(textoPontosDoDia(0)).isEqualTo("Sem registro neste dia")
+        assertThat(textoPontosDoDia(0)).isEqualTo(R.string.pend_sem_registro)
         assertThat(textoPontosDoDia(3)).isNull()
     }
 
@@ -393,16 +399,16 @@ class PendenciasViewModelTest {
 
     @Test
     fun `texto do resultado do lote cobre todos os ramos`() {
-        assertThat(textoResultadoLote(lote(0, 0))).isEqualTo("Nenhum dia do período precisava de ação")
-        assertThat(textoResultadoLote(lote(0, 3))).isEqualTo("Nenhum dia do período precisava de ação")
-        assertThat(textoResultadoLote(lote(2, 0))).isEqualTo("2 dias resolvidos")
-        assertThat(textoResultadoLote(lote(1, 1)))
+        assertThat(textoResultadoLote(lote(0, 0), recursos)).isEqualTo("Nenhum dia do período precisava de ação")
+        assertThat(textoResultadoLote(lote(0, 3), recursos)).isEqualTo("Nenhum dia do período precisava de ação")
+        assertThat(textoResultadoLote(lote(2, 0), recursos)).isEqualTo("2 dias resolvidos")
+        assertThat(textoResultadoLote(lote(1, 1), recursos))
             .isEqualTo("1 dia resolvido; 1 dia do período não precisava de ação")
-        assertThat(textoResultadoLote(lote(2, 3)))
+        assertThat(textoResultadoLote(lote(2, 3), recursos))
             .isEqualTo("2 dias resolvidos; 3 dias do período não precisavam de ação")
-        assertThat(textoResultadoLote(lote(0, 0, 1, "Sobreposição")))
+        assertThat(textoResultadoLote(lote(0, 0, 1, "Sobreposição"), recursos))
             .isEqualTo("1 dia não pôde receber a ausência: Sobreposição")
-        assertThat(textoResultadoLote(lote(2, 1, 2, "Sobreposição")))
+        assertThat(textoResultadoLote(lote(2, 1, 2, "Sobreposição"), recursos))
             .isEqualTo("2 dias resolvidos; 2 dias não puderam receber a ausência: Sobreposição; " +
                 "1 dia do período não precisava de ação")
     }

@@ -29,6 +29,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 /**
  * Estado e fluxo da tela de conciliação do excedente retido com o extrato oficial da empresa.
@@ -46,6 +49,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ConciliacaoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivo: ObterEmpregoAtivoUseCase,
     private val listarDias: ListarDiasParaConciliacaoUseCase,
     private val repository: ConciliacaoRepository,
@@ -57,6 +61,7 @@ class ConciliacaoViewModel @Inject constructor(
     private val clock: Clock
 ) : ViewModel() {
 
+    private val recursos get() = context.resources
     private val hoje: LocalDate get() = LocalDate.now(clock)
 
     private val _uiState = MutableStateFlow(
@@ -154,7 +159,7 @@ class ConciliacaoViewModel @Inject constructor(
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 Timber.w(e, "evento=conciliacao_lista_falha esperado=dias recebido=%s", e.message)
-                _uiState.update { it.copy(carregandoLista = false, dias = emptyList(), erroLista = mensagemDaListaComAcao(e)) }
+                _uiState.update { it.copy(carregandoLista = false, dias = emptyList(), erroLista = mensagemDaListaComAcao(e, recursos)) }
             }
         }
     }
@@ -170,8 +175,8 @@ class ConciliacaoViewModel @Inject constructor(
                 r.emprego.id
             }
             is ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado ->
-                falhaInicial("Cadastre um emprego para conciliar o banco de horas.")
-            is ObterEmpregoAtivoUseCase.Resultado.Erro -> falhaInicial("${r.mensagem} $ACAO_LISTA")
+                falhaInicial(recursos.getString(R.string.conc_cadastre_emprego))
+            is ObterEmpregoAtivoUseCase.Resultado.Erro -> falhaInicial("${r.mensagem} ${recursos.getString(R.string.conc_acao_lista)}")
         }
     }
 
@@ -213,13 +218,13 @@ class ConciliacaoViewModel @Inject constructor(
 
     private fun abrirDia(data: LocalDate) {
         if (data.isAfter(hoje)) {
-            erro("Não é possível conciliar um dia futuro.")
+            erro(recursos.getString(R.string.conc_dia_futuro))
             return
         }
         if (empregoId == null) {
             // Sem emprego a lista nem deveria existir; sem este erro o dia ficaria sem carga nem explicação.
             Timber.w("evento=conciliacao_abrir_dia_sem_emprego esperado=emprego_ativo recebido=nulo data=%s", data)
-            erro("Não foi possível abrir o dia: o emprego ativo ainda não foi carregado. Volte e toque em Tentar de novo.")
+            erro(recursos.getString(R.string.conc_abrir_sem_emprego))
             return
         }
         val geracao = encerrarEscopoDia()
@@ -236,11 +241,11 @@ class ConciliacaoViewModel @Inject constructor(
         val emprego = empregoId ?: run {
             // Defesa: sem emprego a carga não pode seguir; zera o carregando e mostra o erro (nunca um return mudo).
             Timber.w("evento=conciliacao_dia_sem_emprego esperado=emprego_ativo recebido=nulo data=%s", data)
-            atualizarDia(geracao) { it.copy(carregandoDia = false, divergencia = null, erroDivergencia = MSG_DIA) }
+            atualizarDia(geracao) { it.copy(carregandoDia = false, divergencia = null, erroDivergencia = msgDia()) }
             return
         }
         fun falha(causa: String) =
-            if (aposGravacao) "A gravação foi feita, mas não foi possível reler o dia ($causa). Volte à lista e abra o dia de novo."
+            if (aposGravacao) recursos.getString(R.string.conc_releitura_falhou, causa)
             else causa
         try {
             val extrato = repository.listarExtratoDoDia(emprego, data)
@@ -259,7 +264,7 @@ class ConciliacaoViewModel @Inject constructor(
                 atualizarDia(geracao) {
                     it.copy(
                         carregandoDia = false, divergencia = null, extratoRegistrado = extrato, movimentos = movimentos,
-                        erroDivergencia = falha(e.message ?: MSG_DIA)
+                        erroDivergencia = falha(e.message ?: msgDia())
                     )
                 }
             }
@@ -270,7 +275,7 @@ class ConciliacaoViewModel @Inject constructor(
             atualizarDia(geracao) {
                 it.copy(
                     carregandoDia = false, divergencia = null, extratoRegistrado = emptyList(), movimentos = emptyList(),
-                    erroDivergencia = falha(e.message ?: MSG_DIA)
+                    erroDivergencia = falha(e.message ?: msgDia())
                 )
             }
         } catch (e: Exception) {
@@ -278,7 +283,7 @@ class ConciliacaoViewModel @Inject constructor(
             atualizarDia(geracao) {
                 it.copy(
                     carregandoDia = false, divergencia = null, extratoRegistrado = emptyList(), movimentos = emptyList(),
-                    erroDivergencia = falha(MSG_DIA)
+                    erroDivergencia = falha(msgDia())
                 )
             }
         }
@@ -292,10 +297,10 @@ class ConciliacaoViewModel @Inject constructor(
         val data = s.diaSelecionado ?: return
         if (s.bloqueado) return
         if (s.eventosForm.isEmpty()) {
-            erro("Adicione ao menos um evento do extrato.")
+            erro(recursos.getString(R.string.conc_adicione_evento))
             return
         }
-        val eventos = when (val c = converterEventosDoExtrato(s.eventosForm, emprego, data, LocalDateTime.now(clock))) {
+        val eventos = when (val c = converterEventosDoExtrato(s.eventosForm, emprego, data, LocalDateTime.now(clock), recursos)) {
             is ConversaoExtrato.Invalido -> {
                 erro(c.mensagem)
                 return
@@ -313,10 +318,13 @@ class ConciliacaoViewModel @Inject constructor(
                 carregarDadosDoDia(data, geracao, aposGravacao = true)
                 if (!atualizarDia(geracao) { it.copy(ocupado = false) }) return@onSuccess
                 carregarLista()
-                emitir(if (gravados == 0) "Esse extrato já estava registrado; nada novo foi gravado." else "Extrato registrado ($gravados evento(s)).")
+                emitir(
+                    if (gravados == 0) recursos.getString(R.string.conc_extrato_ja_registrado)
+                    else recursos.getString(R.string.conc_extrato_gravado, gravados)
+                )
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: "Não foi possível gravar o extrato oficial.") }
+                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: recursos.getString(R.string.conc_erro_gravar_extrato)) }
             }
         }
     }
@@ -345,7 +353,7 @@ class ConciliacaoViewModel @Inject constructor(
 
     /** Converte as linhas digitadas em decisões de domínio; a recusa vira mensagem e devolve nulo. */
     private fun montarDecisoes(formularios: List<DecisaoForm>): List<DecisaoConciliacao>? =
-        when (val c = converterDecisoes(formularios)) {
+        when (val c = converterDecisoes(formularios, recursos)) {
             is ConversaoDecisoes.Invalida -> {
                 erro(c.mensagem)
                 null
@@ -359,7 +367,7 @@ class ConciliacaoViewModel @Inject constructor(
         val data = s.diaSelecionado ?: return
         if (s.bloqueado) return
         if (s.decisoesForm.isEmpty()) {
-            erro("Adicione ao menos uma decisão antes de gerar a prévia.")
+            erro(recursos.getString(R.string.conc_adicione_decisao))
             return
         }
         val formularios = s.decisoesForm
@@ -379,7 +387,7 @@ class ConciliacaoViewModel @Inject constructor(
                 }
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: "Não foi possível calcular a prévia da conciliação.") }
+                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: recursos.getString(R.string.conc_erro_previa)) }
             }
         }
     }
@@ -392,17 +400,17 @@ class ConciliacaoViewModel @Inject constructor(
         if (previa == null || decisoesDaPrevia != s.decisoesForm) {
             Timber.w("evento=conciliacao_aplicar_recusado esperado=previa_vigente recebido=%s", if (previa == null) "sem_previa" else "previa_desatualizada")
             invalidarPrevia()
-            erro("Gere a prévia antes de aplicar.")
+            erro(recursos.getString(R.string.conc_gere_antes_aplicar))
             return
         }
         if (previa.jaAplicado) {
             invalidarPrevia()
-            emitir("Essas decisões já estavam aplicadas; nada foi alterado.")
+            emitir(recursos.getString(R.string.conc_ja_estavam_aplicadas))
             return
         }
         if (previa.movimentos.isEmpty()) {
             invalidarPrevia()
-            erro("A prévia não tem movimentos para aplicar; revise as decisões.")
+            erro(recursos.getString(R.string.conc_previa_sem_movimentos))
             return
         }
         val geracao = geracaoDia
@@ -415,14 +423,14 @@ class ConciliacaoViewModel @Inject constructor(
                 carregarDadosDoDia(data, geracao, aposGravacao = true)
                 if (!atualizarDia(geracao) { it.copy(ocupado = false) }) return@onSuccess
                 carregarLista()
-                emitir("Conciliação aplicada.")
+                emitir(recursos.getString(R.string.conc_aplicada))
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 // A recusa (ex.: ponto editado depois da prévia) torna a prévia inválida: refazer.
                 if (geracao != geracaoDia) return@onFailure
                 decisoesDaPrevia = null
                 atualizarDia(geracao) {
-                    it.copy(ocupado = false, previa = null, mensagemErro = e.message ?: "Não foi possível aplicar a conciliação.")
+                    it.copy(ocupado = false, previa = null, mensagemErro = e.message ?: recursos.getString(R.string.conc_erro_aplicar))
                 }
             }
         }
@@ -434,7 +442,7 @@ class ConciliacaoViewModel @Inject constructor(
         val data = _uiState.value.diaSelecionado ?: return
         if (_uiState.value.bloqueado) {
             // Pedido recusado: sem aviso o usuário acharia que reverteu (o diálogo da tela segue aberto).
-            emitir("Aguarde a operação em andamento.")
+            emitir(recursos.getString(R.string.conc_aguarde))
             return
         }
         val geracao = geracaoDia
@@ -448,15 +456,17 @@ class ConciliacaoViewModel @Inject constructor(
                 carregarDadosDoDia(data, geracao, aposGravacao = true)
                 if (!atualizarDia(geracao) { it.copy(ocupado = false) }) return@onSuccess
                 carregarLista()
-                emitir(mensagemDaReversao(resultado))
+                emitir(mensagemDaReversao(resultado, recursos))
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: "Não foi possível reverter a conciliação.") }
+                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: recursos.getString(R.string.conc_erro_reverter)) }
             }
         }
     }
 
     // ---------------------------------------------------------------- utilitários
+
+    private fun msgDia() = recursos.getString(R.string.conc_erro_carregar_dia)
 
     private fun erro(mensagem: String) {
         _uiState.update { it.copy(mensagemErro = mensagem) }
@@ -474,7 +484,6 @@ class ConciliacaoViewModel @Inject constructor(
     }
 
     private companion object {
-        const val MSG_DIA = "Não foi possível carregar o dia."
         const val EVENTOS_EM_FILA = 8
     }
 }

@@ -17,6 +17,10 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 // =============================================================================
 // DIÁLOGOS
@@ -38,12 +42,12 @@ internal fun ConfirmacaoRestaurarDialog(
                 tint = acentoSecundario()
             )
         },
-        title = { Text("Restaurar ponto?") },
+        title = { Text(stringResource(R.string.lix_restaurar_titulo)) },
         text = {
-            Text("O ponto de $dataFormatada será restaurado para a lista principal.")
+            Text(stringResource(R.string.lix_restaurar_msg, dataFormatada))
         },
-        confirmButton = { BotaoPrincipal(texto = "Restaurar", onClick = onConfirmar) },
-        dismissButton = { BotaoTexto(texto = "Cancelar", onClick = onCancelar) }
+        confirmButton = { BotaoPrincipal(texto = stringResource(R.string.btn_restaurar), onClick = onConfirmar) },
+        dismissButton = { BotaoTexto(texto = stringResource(R.string.btn_cancelar), onClick = onCancelar) }
     )
 }
 
@@ -62,21 +66,21 @@ internal fun ConfirmacaoExcluirDialog(
                 tint = MaterialTheme.colorScheme.error
             )
         },
-        title = { Text("Excluir permanentemente?") },
+        title = { Text(stringResource(R.string.lix_excluir_titulo)) },
         text = {
             Column {
-                Text("O ponto de $dataFormatada será excluído permanentemente.")
+                Text(stringResource(R.string.lix_excluir_msg, dataFormatada))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Esta ação não pode ser desfeita.",
+                    text = stringResource(R.string.lix_excluir_aviso),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
             }
         },
-        confirmButton = { BotaoPerigo(texto = "Excluir", onClick = onConfirmar) },
-        dismissButton = { BotaoTexto(texto = "Cancelar", onClick = onCancelar) }
+        confirmButton = { BotaoPerigo(texto = stringResource(R.string.btn_excluir), onClick = onConfirmar) },
+        dismissButton = { BotaoTexto(texto = stringResource(R.string.btn_cancelar), onClick = onCancelar) }
     )
 }
 
@@ -95,20 +99,20 @@ internal fun ConfirmacaoEsvaziarDialog(
                 tint = MaterialTheme.colorScheme.error
             )
         },
-        title = { Text("Esvaziar lixeira?") },
+        title = { Text(stringResource(R.string.lix_esvaziar_titulo)) },
         text = {
             Column {
-                Text(if (quantidade == 1) "O item será excluído permanentemente." else "Todos os $quantidade itens serão excluídos permanentemente.")
+                Text(pluralStringResource(R.plurals.lix_esvaziar_msg, formaPlural(quantidade), quantidade))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Esta ação não pode ser desfeita!",
+                    text = stringResource(R.string.lix_esvaziar_aviso),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
             }
         },
-        confirmButton = { BotaoPerigo(texto = "Esvaziar", onClick = onConfirmar) },
-        dismissButton = { BotaoTexto(texto = "Cancelar", onClick = onCancelar) }
+        confirmButton = { BotaoPerigo(texto = stringResource(R.string.lix_esvaziar), onClick = onConfirmar) },
+        dismissButton = { BotaoTexto(texto = stringResource(R.string.btn_cancelar), onClick = onCancelar) }
     )
 }

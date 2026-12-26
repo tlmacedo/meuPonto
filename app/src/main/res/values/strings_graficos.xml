@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela de Gráficos (C-88). -->
+<resources>
+
+    <string name="graf_titulo">Gráficos</string>
+    <string name="graf_voltar_hoje">Voltar para hoje</string>
+    <string name="graf_periodo_anterior">Período anterior</string>
+    <string name="graf_proximo_periodo">Próximo período</string>
+    <string name="graf_intervalo">%1$s até %2$s</string>
+    <string name="graf_tipo_informacao">Tipo de informação</string>
+
+    <!-- Tipos e períodos -->
+    <string name="graf_tipo_primeiro_ponto">Primeiro ponto do dia</string>
+    <string name="graf_tipo_primeiro_ponto_descricao">Horário do primeiro registro em cada dia do período.</string>
+    <string name="graf_eixo_primeiro_ponto">horário do primeiro ponto</string>
+    <string name="graf_tipo_ultimo_ponto">Último ponto do dia</string>
+    <string name="graf_tipo_ultimo_ponto_descricao">Horário do último registro em cada dia do período.</string>
+    <string name="graf_eixo_ultimo_ponto">horário do último ponto</string>
+    <string name="graf_tipo_trabalhado">Trabalhado no dia</string>
+    <string name="graf_tipo_trabalhado_descricao">Total real trabalhado por dia, considerando regras da jornada.</string>
+    <string name="graf_eixo_trabalhado">tempo trabalhado no dia</string>
+    <string name="graf_tipo_saldo_dia">Saldo do dia</string>
+    <string name="graf_tipo_saldo_dia_descricao">Diferença real diária entre jornada prevista, abonos e trabalho.</string>
+    <string name="graf_eixo_saldo_dia">saldo diário em horas</string>
+    <string name="graf_tipo_banco">Banco de horas</string>
+    <string name="graf_tipo_banco_descricao">Saldo real acumulado do banco de horas ao longo do período.</string>
+    <string name="graf_eixo_banco">saldo acumulado do banco de horas</string>
+    <string name="graf_modo_mes_rh">Mês RH</string>
+    <string name="graf_modo_mes_rh_descricao">Período calculado pelo fechamento mensal do RH.</string>
+    <string name="graf_modo_ciclo_banco">Ciclo banco</string>
+    <string name="graf_modo_ciclo_banco_descricao">Período calculado pelo ciclo atual do banco de horas.</string>
+
+    <!-- Cartão do gráfico -->
+    <string name="graf_ponto_anterior">Ponto anterior</string>
+    <string name="graf_proximo_ponto">Próximo ponto</string>
+    <string name="graf_trab_no_dia">Trab. no dia</string>
+    <string name="graf_saldo_do_dia">Saldo do dia</string>
+    <string name="graf_banco_horas">Banco de horas</string>
+    <string name="graf_dados_indisponiveis">Dados indisponíveis</string>
+    <string name="graf_dados_indisponiveis_msg">Não foi possível carregar dados reais. Verifique os registros e tente novamente.</string>
+    <string name="graf_carregando">Carregando %1$s…</string>
+    <string name="graf_sem_dados">Sem dados para este período</string>
+    <string name="graf_eixo_x">Eixo X: dias do período selecionado</string>
+    <string name="graf_eixo_y">Eixo Y: %1$s</string>
+    <string name="graf_linha_referencia">Linha de referência: %1$s</string>
+    <string name="graf_minimo">Mín.</string>
+    <string name="graf_maximo">Máx.</string>
+
+    <!-- Resumo e erros -->
+    <string name="graf_trab_periodo">Trab. período</string>
+    <string name="graf_saldo_periodo">Saldo período</string>
+    <string name="graf_sem_emprego">Nenhum emprego ativo encontrado</string>
+    <string name="graf_erro_carregar">Erro ao carregar gráficos</string>
+</resources>

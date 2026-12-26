@@ -24,6 +24,8 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /** Visão do dia aberto: divergência, extrato, sugestão, decisões, prévia e movimentos já aplicados. */
 @Composable
@@ -69,7 +71,7 @@ internal fun ConciliacaoDia(
                 mensagem = erro,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
-            BotaoTexto(texto = "Dispensar aviso", onClick = { onAction(ConciliacaoAction.LimparErro) })
+            BotaoTexto(texto = stringResource(R.string.conc_dispensar_aviso), onClick = { onAction(ConciliacaoAction.LimparErro) })
         }
     }
 }
@@ -77,12 +79,12 @@ internal fun ConciliacaoDia(
 @Composable
 private fun BlocoDivergencia(state: ConciliacaoUiState) {
     val div = state.divergencia
-    SecaoCard("App × Oficial × Diferença", comDivisor = false) {
+    SecaoCard(stringResource(R.string.conc_divergencia_titulo), comDivisor = false) {
         if (state.erroDivergencia != null) {
             // Falha ao calcular: não convidar a "registrar o extrato", que não resolve.
             AlertaInlineCard(
                 tipo = TipoAlertaInline.BLOQUEANTE,
-                titulo = "Não foi possível calcular a divergência",
+                titulo = stringResource(R.string.conc_divergencia_falha),
                 mensagem = state.erroDivergencia,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
@@ -90,32 +92,32 @@ private fun BlocoDivergencia(state: ConciliacaoUiState) {
         }
         if (div == null) {
             Text(
-                text = "Registre o extrato oficial para comparar com o app.",
+                text = stringResource(R.string.conc_registre_extrato),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             return@SecaoCard
         }
-        LinhaValor("App", textoDuracao(div.appMin))
+        LinhaValor(stringResource(R.string.conc_app), textoDuracao(div.appMin))
         // Sem extrato registrado o "oficial" é zero e a diferença não significa nada.
         if (state.extratoRegistrado.isNotEmpty()) {
-            LinhaValor("Oficial", textoDuracao(div.oficialMin))
-            LinhaValor("Diferença", textoSaldo(div.diferencaMin), corValor = saldoColor(div.diferencaMin))
+            LinhaValor(stringResource(R.string.conc_oficial), textoDuracao(div.oficialMin))
+            LinhaValor(stringResource(R.string.conc_diferenca), textoSaldo(div.diferencaMin), corValor = saldoColor(div.diferencaMin))
         } else {
             Text(
-                text = "Oficial: extrato ainda não informado.",
+                text = stringResource(R.string.conc_oficial_nao_informado),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        LinhaValor("Retido pendente", textoDuracao(div.retidoPendenteMin))
+        LinhaValor(stringResource(R.string.conc_retido_pendente), textoDuracao(div.retidoPendenteMin))
     }
 }
 
 @Composable
 private fun BlocoExtratoRegistrado(state: ConciliacaoUiState) {
     if (state.extratoRegistrado.isEmpty()) return
-    SecaoCard("Extrato já registrado") {
+    SecaoCard(stringResource(R.string.conc_extrato_registrado_titulo)) {
         state.extratoRegistrado.forEach { evento ->
             key(evento.id) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.fillMaxWidth()) {
@@ -126,8 +128,13 @@ private fun BlocoExtratoRegistrado(state: ConciliacaoUiState) {
                     )
                     Text(
                         text = buildString {
-                            append("Crédito ${textoDuracao(evento.minutosCredito)} · Débito ${textoDuracao(evento.minutosDebito)}")
-                            evento.saldoOficialMin?.let { append(" · Saldo ${textoSaldo(it)}") }
+                            append(
+                                stringResource(
+                                    R.string.conc_credito_debito,
+                                    textoDuracao(evento.minutosCredito), textoDuracao(evento.minutosDebito)
+                                )
+                            )
+                            evento.saldoOficialMin?.let { append(stringResource(R.string.conc_saldo_extrato, textoSaldo(it))) }
                             append(" · ${evento.statusOficial}")
                         },
                         style = MaterialTheme.typography.bodySmall,
@@ -144,9 +151,9 @@ private fun BlocoSugestao(state: ConciliacaoUiState, onAction: (ConciliacaoActio
     val sugestao = state.sugestaoDecisao
     if (sugestao == null) {
         if (state.semRetidoParaSugerir) {
-            SecaoCard("Sugestão") {
+            SecaoCard(stringResource(R.string.conc_sugestao)) {
                 Text(
-                    text = "Sem retido pendente neste dia; registre decisão manual se necessário.",
+                    text = stringResource(R.string.conc_sem_retido),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -154,20 +161,19 @@ private fun BlocoSugestao(state: ConciliacaoUiState, onAction: (ConciliacaoActio
         }
         return
     }
-    SecaoCard("Sugestão") {
+    SecaoCard(stringResource(R.string.conc_sugestao)) {
         Text(
-            text = "${rotulo(sugestao.tipo)} · ${rotulo(sugestao.categoria)} · ${sugestao.minutos.ifBlank { "00:00" }}",
+            text = "${stringResource(rotuloRes(sugestao.tipo))} · ${stringResource(rotuloRes(sugestao.categoria))} · ${sugestao.minutos.ifBlank { "00:00" }}",
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
         )
         Text(
-            text = "Calculada pela diferença entre o extrato oficial e o app. A categoria é uma hipótese " +
-                "(a empresa ainda não confirmou a regra): você pode editar tudo depois de usar a sugestão.",
+            text = stringResource(R.string.conc_sugestao_explicacao),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         BotaoSecundario(
-            texto = "Usar sugestão",
+            texto = stringResource(R.string.conc_usar_sugestao),
             onClick = { onAction(ConciliacaoAction.UsarSugestao) },
             enabled = !state.bloqueado,
             modifier = Modifier.fillMaxWidth()

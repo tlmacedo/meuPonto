@@ -37,14 +37,20 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.annotation.StringRes
 
 internal val DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 private val FormatoDiaMes: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
 
 /** Texto da linha para dia sem nenhum ponto registrado; null quando há pontos. */
-internal fun textoPontosDoDia(quantidadePontos: Int): String? =
-    if (quantidadePontos == 0) "Sem registro neste dia" else null
+@StringRes
+internal fun textoPontosDoDia(quantidadePontos: Int): Int? =
+    if (quantidadePontos == 0) R.string.pend_sem_registro else null
 
 /** "ter, 01/12": dia da semana abreviado (sem o ponto que alguns aparelhos acrescentam) e dia/mês. */
 internal fun rotuloDiaCurto(data: LocalDate): String {
@@ -53,13 +59,14 @@ internal fun rotuloDiaCurto(data: LocalDate): String {
 }
 
 /** Descrição principal do dia: o motivo mais relevante, mais "justificada" e a quantidade de itens extras. */
+@Composable
 internal fun descricaoPrincipalDoDia(dia: PendenciaDia): String {
     val motivo = dia.inconsistencias.firstOrNull()?.inconsistencia?.descricao ?: dia.status.label
     val extras = (dia.inconsistencias.size - 1).coerceAtLeast(0)
     return buildString {
         append(motivo)
-        if (dia.temJustificativa) append(" · justificada")
-        if (extras > 0) append(" · +$extras ${if (extras == 1) "item" else "itens"}")
+        if (dia.temJustificativa) append(stringResource(R.string.pend_sufixo_justificada))
+        if (extras > 0) append(pluralStringResource(R.plurals.pend_sufixo_extras, formaPlural(extras), extras))
     }
 }
 
@@ -88,7 +95,7 @@ internal fun PendenciaLinhaDia(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(role = Role.Button, onClickLabel = "Abrir o dia", onClick = onDiaClick)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.pend_abrir_dia), onClick = onDiaClick)
                     .padding(start = recuo, top = 10.dp, bottom = 10.dp, end = 8.dp)
             ) {
                 Text(
@@ -104,7 +111,7 @@ internal fun PendenciaLinhaDia(
                 )
                 textoPontosDoDia(dia.quantidadePontos)?.let {
                     Text(
-                        text = it,
+                        text = stringResource(it),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -120,7 +127,10 @@ internal fun PendenciaLinhaDia(
             ) {
                 Icon(
                     imageVector = if (expandido) IconesApp.Recolher else IconesApp.Expandir,
-                    contentDescription = if (expandido) "Recolher ${rotuloDiaCurto(dia.data)}" else "Expandir ${rotuloDiaCurto(dia.data)}",
+                    contentDescription = stringResource(
+                        if (expandido) R.string.pend_recolher else R.string.pend_expandir,
+                        rotuloDiaCurto(dia.data)
+                    ),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(TAMANHO_SETA_PENDENCIAS)
                 )
@@ -181,7 +191,7 @@ private fun DetalhesDoDia(dia: PendenciaDia, recuo: Dp, onJustificar: () -> Unit
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Justificativa registrada",
+                        text = stringResource(R.string.pend_justificativa_registrada),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -201,7 +211,7 @@ private fun DetalhesDoDia(dia: PendenciaDia, recuo: Dp, onJustificar: () -> Unit
         // O botão fica numa linha própria, à direita: com fonte grande não divide espaço com textos longos.
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             BotaoTexto(
-                texto = if (dia.temJustificativa) "Editar" else "Justificar",
+                texto = stringResource(if (dia.temJustificativa) R.string.btn_editar else R.string.pend_justificar),
                 onClick = onJustificar,
                 icone = IconesApp.Editar
             )

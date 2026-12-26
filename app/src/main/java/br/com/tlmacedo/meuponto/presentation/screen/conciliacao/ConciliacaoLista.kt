@@ -38,6 +38,8 @@ import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveScreenPadding
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /** Visão da lista: navegação de mês no topo e, abaixo, carregando, erro, vazio ou os dias do mês. */
 @Composable
@@ -57,7 +59,7 @@ internal fun ConciliacaoLista(
         )
         // Visível também com a lista vazia/erro: reprocessar é justamente para dias que a regra nova alterou.
         BotaoSecundario(
-            texto = "Reprocessar período",
+            texto = stringResource(R.string.conc_reprocessar_periodo),
             onClick = onReprocessar,
             icone = IconesApp.Historico,
             modifier = Modifier.fillMaxWidth()
@@ -67,13 +69,13 @@ internal fun ConciliacaoLista(
                 state.carregandoLista -> LoadingIndicator()
                 state.erroLista != null -> MensagemCentralComAcao(
                     texto = state.erroLista,
-                    acao = "Tentar de novo",
+                    acao = stringResource(R.string.conc_tentar_de_novo),
                     onAcao = { onAction(ConciliacaoAction.Recarregar) },
                     horizontal = adaptiveScreenPadding()
                 )
                 state.listaVazia -> EmptyState(
-                    title = "Nada para conciliar",
-                    message = "Nenhum dia com retido ou divergência neste mês",
+                    title = stringResource(R.string.conc_nada_para_conciliar),
+                    message = stringResource(R.string.conc_nada_para_conciliar_msg),
                     icon = IconesApp.Conciliacao
                 )
                 else -> LazyColumn(
@@ -93,7 +95,7 @@ internal fun ConciliacaoLista(
                 mensagem = erro,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
-            BotaoTexto(texto = "Dispensar aviso", onClick = { onAction(ConciliacaoAction.LimparErro) })
+            BotaoTexto(texto = stringResource(R.string.conc_dispensar_aviso), onClick = { onAction(ConciliacaoAction.LimparErro) })
         }
     }
 }
@@ -130,7 +132,7 @@ private fun CartaoDia(dia: DiaParaConciliar, onAbrir: () -> Unit) {
                 }
                 if (dia.retidoPendenteMin > 0) {
                     Text(
-                        text = "Retido pendente ${textoDuracao(dia.retidoPendenteMin)}",
+                        text = stringResource(R.string.conc_retido_pendente_valor, textoDuracao(dia.retidoPendenteMin)),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
@@ -146,14 +148,14 @@ private fun CartaoDia(dia: DiaParaConciliar, onAbrir: () -> Unit) {
                 )
             }
             if (dia.oficialMin != null && dia.diferencaMin != null) {
-                LinhaValor("App", textoDuracao(dia.appMin))
-                LinhaValor("Oficial", textoDuracao(dia.oficialMin))
-                LinhaValor("Diferença", textoSaldo(dia.diferencaMin), corValor = saldoColor(dia.diferencaMin))
+                LinhaValor(stringResource(R.string.conc_app), textoDuracao(dia.appMin))
+                LinhaValor(stringResource(R.string.conc_oficial), textoDuracao(dia.oficialMin))
+                LinhaValor(stringResource(R.string.conc_diferenca), textoSaldo(dia.diferencaMin), corValor = saldoColor(dia.diferencaMin))
             } else if (dia.temExtrato.not()) {
-                EtiquetaAviso("Extrato oficial ainda não informado")
+                EtiquetaAviso(stringResource(R.string.conc_extrato_nao_informado))
             }
             if (dia.temMovimentos) {
-                EtiquetaAviso("Já há conciliação aplicada neste dia")
+                EtiquetaAviso(stringResource(R.string.conc_ja_conciliado))
             }
         }
     }

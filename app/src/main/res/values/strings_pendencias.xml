@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela de Pendências (C-88). -->
+<resources>
+
+    <string name="pend_titulo">Pendências</string>
+    <string name="pend_remover_justificativa">Remover justificativa</string>
+    <string name="pend_justificar_titulo">Justificar pendências</string>
+    <string name="pend_dia_inconsistencias">Dia %1$s · %2$s</string>
+    <plurals name="pend_inconsistencias">
+        <item quantity="one">%1$d inconsistência</item>
+        <item quantity="other">%1$d inconsistências</item>
+    </plurals>
+    <string name="pend_sugestoes">Sugestões</string>
+    <string name="pend_justificativa">Justificativa</string>
+    <string name="pend_justificativa_dica">Descreva o motivo da pendência...</string>
+
+    <!-- Lote -->
+    <string name="pend_resolver_em_lote">Resolver em lote</string>
+    <string name="pend_lote_explicacao">Só os dias sem registro e sem justificativa do período são resolvidos; os demais são ignorados.</string>
+    <string name="pend_periodo">Período</string>
+    <string name="pend_motivo">Motivo</string>
+    <string name="pend_motivo_dica">Descreva o motivo...</string>
+    <string name="pend_resolvendo">Resolvendo...</string>
+    <string name="pend_resolver_dias">Resolver dias</string>
+    <string name="pend_modo_justificar">Justificar os dias</string>
+    <string name="pend_modo_falta">Falta justificada</string>
+    <string name="pend_desfazer">Desfazer</string>
+
+    <!-- Linha do dia -->
+    <string name="pend_sem_registro">Sem registro neste dia</string>
+    <string name="pend_sufixo_justificada">" · justificada"</string>
+    <plurals name="pend_sufixo_extras">
+        <item quantity="one">" · +%1$d item"</item>
+        <item quantity="other">" · +%1$d itens"</item>
+    </plurals>
+    <string name="pend_abrir_dia">Abrir o dia</string>
+    <string name="pend_recolher">Recolher %1$s</string>
+    <string name="pend_expandir">Expandir %1$s</string>
+    <string name="pend_justificativa_registrada">Justificativa registrada</string>
+    <string name="pend_justificar">Justificar</string>
+
+    <!-- Mês, seções e estados -->
+    <string name="pend_mes_anterior">Mês anterior</string>
+    <string name="pend_proximo_mes">Próximo mês</string>
+    <string name="pend_secao_bloqueados">Bloqueados</string>
+    <string name="pend_secao_pendentes">Pendentes</string>
+    <string name="pend_secao_em_andamento">Em andamento</string>
+    <string name="pend_secao_informativos">Informativos</string>
+    <string name="pend_verificando">Verificando pendências...</string>
+    <string name="pend_tudo_em_ordem">Tudo em ordem</string>
+    <string name="pend_nenhuma">Nenhuma pendência encontrada no período.</string>
+
+    <!-- Saúde do ponto -->
+    <string name="pend_saude_titulo">Saúde do seu Ponto</string>
+    <string name="pend_backup_atrasado">Backup atrasado (%1$d dias)</string>
+    <string name="pend_backup_nunca">Backup nunca realizado</string>
+    <plurals name="pend_abertas">
+        <item quantity="one">%1$d pendência aberta</item>
+        <item quantity="other">%1$d pendências abertas</item>
+    </plurals>
+    <plurals name="pend_justificadas">
+        <item quantity="one">%1$d justificada</item>
+        <item quantity="other">%1$d justificadas</item>
+    </plurals>
+    <plurals name="pend_pendencias_justificadas">
+        <item quantity="one">%1$d pendência justificada</item>
+        <item quantity="other">%1$d pendências justificadas</item>
+    </plurals>
+    <string name="pend_saude_critico">Crítico: %1$s.</string>
+    <string name="pend_saude_atencao">Atenção: %1$s.</string>
+    <string name="pend_saude_tudo_certo">Tudo certo: %1$s.</string>
+    <string name="pend_saude_excelente">Excelente! Tudo em dia.</string>
+    <string name="pend_saude_sincronize">Atenção: Sincronize seu backup na nuvem.</string>
+
+    <!-- Resultado do lote e mensagens -->
+    <plurals name="pend_lote_resolvidos">
+        <item quantity="one">%1$d dia resolvido</item>
+        <item quantity="other">%1$d dias resolvidos</item>
+    </plurals>
+    <plurals name="pend_lote_recusados">
+        <item quantity="one">%1$d dia não pôde receber a ausência</item>
+        <item quantity="other">%1$d dias não puderam receber a ausência</item>
+    </plurals>
+    <plurals name="pend_lote_pulados">
+        <item quantity="one">%1$d dia do período não precisava de ação</item>
+        <item quantity="other">%1$d dias do período não precisavam de ação</item>
+    </plurals>
+    <string name="pend_lote_nenhum">Nenhum dia do período precisava de ação</string>
+    <string name="pend_erro_lote">Não foi possível resolver os dias. Tente novamente.</string>
+    <string name="pend_lote_desfeito">Lote desfeito</string>
+    <string name="pend_erro_desfazer">Não foi possível desfazer o lote. Tente novamente.</string>
+    <string name="pend_sem_emprego">Nenhum emprego ativo selecionado</string>
+    <string name="pend_erro_carregar">Erro ao carregar pendências. Tente novamente em instantes.</string>
+    <string name="pend_justificativa_removida">Justificativa removida</string>
+    <string name="pend_justificativa_salva">Justificativa salva com sucesso</string>
+</resources>

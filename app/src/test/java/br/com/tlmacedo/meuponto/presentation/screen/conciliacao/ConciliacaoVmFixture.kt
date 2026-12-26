@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
+import android.content.Context
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -37,7 +39,7 @@ internal class ConciliacaoVmFixture(private val despachante: CoroutineDispatcher
     private val emprego = mockk<Emprego>(relaxed = true) { every { id } returns 1L }
     val salarioVigente = mockk<ObterSalarioVigenteUseCase>()
     val versoes = mockk<VersaoJornadaRepository>()
-    val simulador = SimuladorDoDia(SimularPagamentoHorasExtrasUseCase(salarioVigente, versoes), versoes)
+    val simulador = SimuladorDoDia(contextoDeTeste(), SimularPagamentoHorasExtrasUseCase(salarioVigente, versoes), versoes)
 
     init {
         coEvery { obterEmprego() } returns ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
@@ -57,7 +59,7 @@ internal class ConciliacaoVmFixture(private val despachante: CoroutineDispatcher
         listar: ListarDiasParaConciliacaoUseCase =
             ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx), despachante)
     ) = ConciliacaoViewModel(
-        obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
+        contextoDeTeste(), obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
         CalcularDivergenciaDiaUseCase(repo, ctx), ConciliarExcedenteUseCase(repo, ctx),
         ReverterConciliacaoUseCase(repo), simulador, Clock.fixed(hoje.atStartOfDay(fuso).toInstant(), fuso)
     )
@@ -85,5 +87,8 @@ internal fun simuladorDeTeste(): SimuladorDoDia {
     coEvery { salario.invoke(any(), any()) } returns 6000.0
     coEvery { versoes.buscarPorEmpregoEData(any(), any()) } returns
         VersaoJornada(empregoId = 1, dataInicio = LocalDate.of(2026, 1, 1))
-    return SimuladorDoDia(SimularPagamentoHorasExtrasUseCase(salario, versoes), versoes)
+    return SimuladorDoDia(contextoDeTeste(), SimularPagamentoHorasExtrasUseCase(salario, versoes), versoes)
 }
+
+/** Contexto de teste com os textos reais de `res/values`. */
+internal fun contextoDeTeste(): Context = mockk { every { resources } returns recursosDeArquivo() }

@@ -30,7 +30,11 @@ import br.com.tlmacedo.meuponto.presentation.components.SelectionTopAppBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.util.pluralizar
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Tela de Lixeira.
@@ -51,6 +55,7 @@ fun LixeiraScreen(
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Eventos
+    val recursos = LocalContext.current.resources
     LaunchedEffect(Unit) {
         viewModel.eventos.collect { evento ->
             when (evento) {
@@ -61,23 +66,31 @@ fun LixeiraScreen(
                 is LixeiraUiEvent.Voltar -> onNavigateBack()
 
                 is LixeiraUiEvent.ItemRestaurado -> {
-                    snackbarHostState.showSnackbar("Registro de ${evento.dataFormatada} restaurado com sucesso.")
+                    snackbarHostState.showSnackbar(recursos.getString(R.string.lix_registro_restaurado, evento.dataFormatada))
                 }
 
                 is LixeiraUiEvent.ItensRestaurados -> {
-                    snackbarHostState.showSnackbar("${pluralizar(evento.quantidade, "registro restaurado", "registros restaurados")} com sucesso.")
+                    snackbarHostState.showSnackbar(
+                        recursos.getQuantityString(
+                            R.plurals.lix_registros_restaurados, formaPlural(evento.quantidade), evento.quantidade
+                        )
+                    )
                 }
 
                 is LixeiraUiEvent.ItemExcluido -> {
-                    snackbarHostState.showSnackbar("Registro de ${evento.dataFormatada} excluído permanentemente.")
+                    snackbarHostState.showSnackbar(recursos.getString(R.string.lix_registro_excluido, evento.dataFormatada))
                 }
 
                 is LixeiraUiEvent.ItensExcluidos -> {
-                    snackbarHostState.showSnackbar("${pluralizar(evento.quantidade, "registro excluído", "registros excluídos")} permanentemente.")
+                    snackbarHostState.showSnackbar(
+                        recursos.getQuantityString(
+                            R.plurals.lix_registros_excluidos, formaPlural(evento.quantidade), evento.quantidade
+                        )
+                    )
                 }
 
                 is LixeiraUiEvent.LixeiraEsvaziada -> {
-                    snackbarHostState.showSnackbar("Lixeira esvaziada com sucesso.")
+                    snackbarHostState.showSnackbar(recursos.getString(R.string.lix_esvaziada))
                 }
 
                 is LixeiraUiEvent.MostrarMensagem -> {
@@ -120,7 +133,7 @@ private fun LixeiraContent(
                 )
             } else {
                 MeuPontoTopBar(
-                    title = "Lixeira",
+                    title = stringResource(R.string.lix_titulo),
                     subtitle = uiState.empregoApelido?.uppercase(),
                     logo = uiState.empregoLogo,
                     showBackButton = true,
@@ -132,7 +145,7 @@ private fun LixeiraContent(
                             IconButton(onClick = { showMenuOrdenacao = true }) {
                                 Icon(
                                     imageVector = IconesApp.Ordenar,
-                                    contentDescription = "Ordenar"
+                                    contentDescription = stringResource(R.string.lix_ordenar)
                                 )
                             }
 
@@ -144,7 +157,7 @@ private fun LixeiraContent(
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = opcao.label,
+                                                text = stringResource(opcao.labelRes),
                                                 fontWeight = if (opcao == uiState.ordenacao) FontWeight.Bold else FontWeight.Normal
                                             )
                                         },
@@ -163,7 +176,7 @@ private fun LixeiraContent(
                             IconButton(onClick = { showMenuOpcoes = true }) {
                                 Icon(
                                     imageVector = IconesApp.MaisAcoes,
-                                    contentDescription = "Mais opções"
+                                    contentDescription = stringResource(R.string.lix_mais_opcoes)
                                 )
                             }
 
@@ -172,7 +185,7 @@ private fun LixeiraContent(
                                 onDismissRequest = { showMenuOpcoes = false }
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Esvaziar lixeira") },
+                                    text = { Text(stringResource(R.string.lix_esvaziar_lixeira)) },
                                     onClick = {
                                         showMenuOpcoes = false
                                         onAction(LixeiraAction.SolicitarEsvaziarLixeira)
@@ -242,13 +255,13 @@ private fun SelectionTopBar(
 ) {
     SelectionTopAppBar(
         title = {
-            Text(pluralizar(quantidadeSelecionados, "selecionado", "selecionados"))
+            Text(pluralStringResource(R.plurals.lix_selecionados, formaPlural(quantidadeSelecionados), quantidadeSelecionados))
         },
         navigationIcon = {
             IconButton(onClick = onFechar) {
                 Icon(
                     imageVector = IconesApp.Fechar,
-                    contentDescription = "Fechar seleção"
+                    contentDescription = stringResource(R.string.lix_fechar_selecao)
                 )
             }
         },
@@ -259,7 +272,9 @@ private fun SelectionTopBar(
             ) {
                 Icon(
                     imageVector = IconesApp.SelecionarTudo,
-                    contentDescription = if (todosSelecionados) "Limpar seleção" else "Selecionar todos"
+                    contentDescription = stringResource(
+                        if (todosSelecionados) R.string.lix_limpar_selecao else R.string.lix_selecionar_todos
+                    )
                 )
             }
 
@@ -270,7 +285,7 @@ private fun SelectionTopBar(
             ) {
                 Icon(
                     imageVector = IconesApp.Restaurar,
-                    contentDescription = "Restaurar selecionados",
+                    contentDescription = stringResource(R.string.lix_restaurar_selecionados),
                     tint = if (quantidadeSelecionados > 0)
                         acentoSecundario()
                     else
@@ -285,7 +300,7 @@ private fun SelectionTopBar(
             ) {
                 Icon(
                     imageVector = IconesApp.Lixeira,
-                    contentDescription = "Excluir selecionados permanentemente",
+                    contentDescription = stringResource(R.string.lix_excluir_selecionados),
                     tint = if (quantidadeSelecionados > 0)
                         MaterialTheme.colorScheme.error
                     else

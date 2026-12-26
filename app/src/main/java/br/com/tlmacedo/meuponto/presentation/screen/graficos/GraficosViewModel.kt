@@ -25,7 +25,9 @@ import timber.log.Timber
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
-import kotlin.math.abs
+import br.com.tlmacedo.meuponto.R
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
 
 
 private data class PeriodoCacheKey(
@@ -44,6 +46,7 @@ private data class PeriodoCacheValue(
 
 @HiltViewModel
 class GraficosViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val obterResumoPeriodoCompletoUseCase: ObterResumoPeriodoCompletoUseCase,
@@ -120,7 +123,7 @@ class GraficosViewModel @Inject constructor(
                         } else {
                             state.modoPeriodo
                         },
-                        erro = if (emprego == null) "Nenhum emprego ativo encontrado" else null
+                        erro = if (emprego == null) context.getString(R.string.graf_sem_emprego) else null
                     )
                 }
 
@@ -262,7 +265,7 @@ class GraficosViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         carregando = false,
-                        erro = "Nenhum emprego ativo encontrado",
+                        erro = context.getString(R.string.graf_sem_emprego),
                         dadosReais = false
                     )
                 }
@@ -342,17 +345,17 @@ class GraficosViewModel @Inject constructor(
                         periodo = periodo,
                         serie = serie,
                         resumoTrabalhado = ResumoGraficoUi(
-                            label = "Trab. período",
-                            valor = resumoPeriodo.totalTrabalhadoMinutos.formatarDuracao()
+                            labelRes = R.string.graf_trab_periodo,
+                            valor = minutosParaDuracao(resumoPeriodo.totalTrabalhadoMinutos)
                         ),
                         resumoSaldoDia = ResumoGraficoUi(
-                            label = "Saldo período",
-                            valor = resumoPeriodo.saldoPeriodoMinutos.formatarSaldo(),
+                            labelRes = R.string.graf_saldo_periodo,
+                            valor = minutosParaSaldo(resumoPeriodo.saldoPeriodoMinutos),
                             positivo = resumoPeriodo.saldoPeriodoMinutos >= 0
                         ),
                         resumoBancoHoras = ResumoGraficoUi(
-                            label = "Banco de horas",
-                            valor = bancoFimPeriodo.formatarSaldo(),
+                            labelRes = R.string.graf_banco_horas,
+                            valor = minutosParaSaldo(bancoFimPeriodo),
                             positivo = bancoFimPeriodo >= 0
                         ),
                         dadosReais = true,
@@ -365,7 +368,7 @@ class GraficosViewModel @Inject constructor(
                     it.copy(
                         carregando = false,
                         dadosReais = false,
-                        erro = e.message ?: "Erro ao carregar gráficos"
+                        erro = e.message ?: context.getString(R.string.graf_erro_carregar)
                     )
                 }
             }
@@ -575,21 +578,5 @@ class GraficosViewModel @Inject constructor(
             pontos = pontos,
             referenciaPadraoMinutos = referencia
         )
-    }
-
-    private fun Int.formatarDuracao(): String {
-        val sinal = if (this < 0) "-" else ""
-        val total = abs(this)
-        val horas = total / 60
-        val minutos = total % 60
-        return "$sinal%02dh %02dm".format(horas, minutos)
-    }
-
-    private fun Int.formatarSaldo(): String {
-        val sinal = if (this >= 0) "+" else "-"
-        val total = abs(this)
-        val horas = total / 60
-        val minutos = total % 60
-        return "$sinal %02dh %02dm".format(horas, minutos)
     }
 }

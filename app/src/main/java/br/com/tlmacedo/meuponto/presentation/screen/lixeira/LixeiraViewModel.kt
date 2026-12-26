@@ -23,6 +23,11 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
+import android.content.res.Resources
 
 /**
  * ViewModel da tela de Lixeira.
@@ -37,6 +42,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class LixeiraViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val pontoRepository: PontoRepository,
     private val empregoRepository: EmpregoRepository,
     private val restaurarPontoUseCase: RestaurarPontoUseCase,
@@ -54,6 +60,8 @@ class LixeiraViewModel @Inject constructor(
 
     private val _eventos = MutableSharedFlow<LixeiraUiEvent>()
     val eventos: SharedFlow<LixeiraUiEvent> = _eventos.asSharedFlow()
+
+    private val recursos get() = context.resources
 
     // Cache de nomes de empregos
     private var empregosCache: Map<Long, String> = emptyMap()
@@ -146,7 +154,7 @@ class LixeiraViewModel @Inject constructor(
                         PontoLixeiraItem(
                             id = ponto.id,
                             ponto = ponto,
-                            nomeEmprego = empregosCache[ponto.empregoId] ?: "Emprego desconhecido",
+                            nomeEmprego = empregosCache[ponto.empregoId] ?: recursos.getString(R.string.lix_emprego_desconhecido),
                             diasRestantes = diasRestantes,
                             expirandoEmBreve = diasRestantes <= 7
                         )
@@ -164,7 +172,7 @@ class LixeiraViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        mensagemErro = "Erro ao carregar lixeira: ${e.message}"
+                        mensagemErro = recursos.getString(R.string.lix_erro_carregar, e.message)
                     )
                 }
             }
@@ -255,7 +263,7 @@ class LixeiraViewModel @Inject constructor(
                             mensagemErro = if (e is RestauracaoEmConflito) {
                                 e.message
                             } else {
-                                "Erro ao restaurar: ${e.message}"
+                                recursos.getString(R.string.lix_erro_restaurar, e.message)
                             }
                         )
                     }
@@ -272,14 +280,14 @@ class LixeiraViewModel @Inject constructor(
                     desativarModoSelecao()
                     emitirEvento(
                         if (resultado.emConflito > 0) {
-                            LixeiraUiEvent.MostrarMensagem(mensagemDeConflitoNoLote(resultado))
+                            LixeiraUiEvent.MostrarMensagem(mensagemDeConflitoNoLote(resultado, recursos))
                         } else {
                             LixeiraUiEvent.ItensRestaurados(resultado.restaurados)
                         }
                     )
                 }
                 .onFailure { e ->
-                    emitirEvento(LixeiraUiEvent.MostrarMensagem("Erro ao restaurar: ${e.message}"))
+                    emitirEvento(LixeiraUiEvent.MostrarMensagem(recursos.getString(R.string.lix_erro_restaurar, e.message)))
                 }
         }
     }
@@ -325,7 +333,7 @@ class LixeiraViewModel @Inject constructor(
                         it.copy(
                             showConfirmacaoExcluir = false,
                             pontoParaAcao = null,
-                            mensagemErro = "Erro ao excluir: ${e.message}"
+                            mensagemErro = recursos.getString(R.string.lix_erro_excluir, e.message)
                         )
                     }
                 }
@@ -342,7 +350,7 @@ class LixeiraViewModel @Inject constructor(
                     emitirEvento(LixeiraUiEvent.ItensExcluidos(quantidade))
                 }
                 .onFailure { e ->
-                    emitirEvento(LixeiraUiEvent.MostrarMensagem("Erro ao excluir: ${e.message}"))
+                    emitirEvento(LixeiraUiEvent.MostrarMensagem(recursos.getString(R.string.lix_erro_excluir, e.message)))
                 }
         }
     }
@@ -375,7 +383,7 @@ class LixeiraViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             showConfirmacaoEsvaziar = false,
-                            mensagemErro = "Erro ao esvaziar lixeira: ${e.message}"
+                            mensagemErro = recursos.getString(R.string.lix_erro_esvaziar, e.message)
                         )
                     }
                 }
@@ -423,12 +431,10 @@ class LixeiraViewModel @Inject constructor(
 }
 
 /** Texto do lote quando algum ponto ficou na lixeira pelos 5 minutos (C-65). */
-internal fun mensagemDeConflitoNoLote(resultado: ResultadoRestauracao): String {
-    val restaurados = when (resultado.restaurados) {
-        0 -> "Nenhum restaurado."
-        1 -> "1 restaurado."
-        else -> "${resultado.restaurados} restaurados."
-    }
-    val ficaram = if (resultado.emConflito == 1) "1 ficou" else "${resultado.emConflito} ficaram"
-    return "$restaurados $ficaram na lixeira: há outro ponto a menos de 5 min."
+internal fun mensagemDeConflitoNoLote(resultado: ResultadoRestauracao, recursos: Resources): String {
+    fun plural(id: Int, n: Int) = recursos.getQuantityString(id, formaPlural(n), n)
+    val restaurados = if (resultado.restaurados == 0) recursos.getString(R.string.lix_nenhum_restaurado)
+    else plural(R.plurals.lix_restaurados, resultado.restaurados)
+    val ficaram = plural(R.plurals.lix_ficaram, resultado.emConflito)
+    return recursos.getString(R.string.lix_conflito_lote, restaurados, ficaram)
 }

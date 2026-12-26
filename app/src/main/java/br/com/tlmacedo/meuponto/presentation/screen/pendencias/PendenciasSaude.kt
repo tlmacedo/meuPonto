@@ -30,7 +30,10 @@ import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.corConcluido
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
-import br.com.tlmacedo.meuponto.util.pluralizar
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /**
  * Cartão neutro "Saúde do seu ponto": anel de progresso (cor pela faixa de saúde), título, mensagem e,
@@ -72,7 +75,7 @@ internal fun PendenciasSaudeCard(saude: SaudeEmprego, modifier: Modifier = Modif
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Saúde do seu Ponto",
+                    text = stringResource(R.string.pend_saude_titulo),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -84,10 +87,10 @@ internal fun PendenciasSaudeCard(saude: SaudeEmprego, modifier: Modifier = Modif
                 )
                 when (val backup = saude.backupStatus) {
                     is StatusBackup.Atrasado ->
-                        EtiquetaBackup("Backup atrasado (${backup.diasDesdeUltimo} dias)", warningColor(), enorme)
+                        EtiquetaBackup(stringResource(R.string.pend_backup_atrasado, backup.diasDesdeUltimo), warningColor(), enorme)
 
                     is StatusBackup.NuncaRealizado ->
-                        EtiquetaBackup("Backup nunca realizado", MaterialTheme.colorScheme.error, enorme)
+                        EtiquetaBackup(stringResource(R.string.pend_backup_nunca), MaterialTheme.colorScheme.error, enorme)
 
                     else -> {}
                 }
@@ -121,6 +124,7 @@ private fun EtiquetaBackup(texto: String, corPonto: Color, textoLongo: Boolean) 
     }
 }
 
+@Composable
 internal fun mensagemSaudePonto(saude: SaudeEmprego): String {
     val abertas = saude.totalPendenciasAbertas
     val justificadas = saude.totalPendenciasJustificadas
@@ -131,31 +135,31 @@ internal fun mensagemSaudePonto(saude: SaudeEmprego): String {
      */
     val resumoPendencias = when {
         abertas > 0 && justificadas > 0 ->
-            "${pluralizar(abertas, "pendência aberta", "pendências abertas")} · ${pluralizar(justificadas, "justificada", "justificadas")}"
+            "${pluralStringResource(R.plurals.pend_abertas, formaPlural(abertas), abertas)} · ${pluralStringResource(R.plurals.pend_justificadas, formaPlural(justificadas), justificadas)}"
 
         abertas > 0 ->
-            pluralizar(abertas, "pendência aberta", "pendências abertas")
+            pluralStringResource(R.plurals.pend_abertas, formaPlural(abertas), abertas)
 
         justificadas > 0 ->
-            pluralizar(justificadas, "pendência justificada", "pendências justificadas")
+            pluralStringResource(R.plurals.pend_pendencias_justificadas, formaPlural(justificadas), justificadas)
 
         else -> null
     }
 
     return when {
         abertas > 0 && saude.percentualSaude < 70 ->
-            "Crítico: $resumoPendencias."
+            stringResource(R.string.pend_saude_critico, "$resumoPendencias")
 
         abertas > 0 ->
-            "Atenção: $resumoPendencias."
+            stringResource(R.string.pend_saude_atencao, "$resumoPendencias")
 
         justificadas > 0 && saude.percentualSaude >= 90 ->
-            "Tudo certo: $resumoPendencias."
+            stringResource(R.string.pend_saude_tudo_certo, "$resumoPendencias")
 
         saude.percentualSaude >= 90 ->
-            "Excelente! Tudo em dia."
+            stringResource(R.string.pend_saude_excelente)
 
         else ->
-            "Atenção: Sincronize seu backup na nuvem."
+            stringResource(R.string.pend_saude_sincronize)
     }
 }

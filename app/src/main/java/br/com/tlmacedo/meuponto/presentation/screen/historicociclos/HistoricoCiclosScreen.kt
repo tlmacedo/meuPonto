@@ -35,6 +35,8 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Tela de Histórico de Ciclos do Banco de Horas.
@@ -67,7 +69,7 @@ fun HistoricoCiclosScreen(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Histórico de Ciclos",
+                title = stringResource(R.string.ciclos_titulo),
                 subtitle = uiState.empregoApelido.ifEmpty { uiState.empregoNome }.uppercase(),
                 logo = uiState.empregoLogo,
                 showBackButton = true,
@@ -161,13 +163,13 @@ private fun EstadoVazioCiclos(modifier: Modifier = Modifier) {
                     modifier = Modifier.size(48.dp)
                 )
                 Text(
-                    text = "Nenhum ciclo encontrado",
+                    text = stringResource(R.string.ciclos_vazio),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 )
                 Text(
-                    text = "Ainda não há ciclos de banco de horas registrados",
+                    text = stringResource(R.string.ciclos_vazio_msg),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center

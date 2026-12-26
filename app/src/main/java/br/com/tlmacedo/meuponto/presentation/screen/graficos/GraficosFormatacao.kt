@@ -7,6 +7,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import br.com.tlmacedo.meuponto.R
+import androidx.annotation.StringRes
 
 fun TipoGraficoUi.icon(): ImageVector {
     return when (this) {
@@ -38,13 +40,14 @@ fun formatarValorGrafico(
     }
 }
 
-internal fun eixoYDescricao(tipo: TipoGraficoUi): String {
+@StringRes
+internal fun eixoYDescricao(tipo: TipoGraficoUi): Int {
     return when (tipo) {
-        TipoGraficoUi.PRIMEIRO_PONTO -> "horário do primeiro ponto"
-        TipoGraficoUi.ULTIMO_PONTO -> "horário do último ponto"
-        TipoGraficoUi.TRABALHADO_NO_DIA -> "tempo trabalhado no dia"
-        TipoGraficoUi.SALDO_DO_DIA -> "saldo diário em horas"
-        TipoGraficoUi.BANCO_DE_HORAS -> "saldo acumulado do banco de horas"
+        TipoGraficoUi.PRIMEIRO_PONTO -> R.string.graf_eixo_primeiro_ponto
+        TipoGraficoUi.ULTIMO_PONTO -> R.string.graf_eixo_ultimo_ponto
+        TipoGraficoUi.TRABALHADO_NO_DIA -> R.string.graf_eixo_trabalhado
+        TipoGraficoUi.SALDO_DO_DIA -> R.string.graf_eixo_saldo_dia
+        TipoGraficoUi.BANCO_DE_HORAS -> R.string.graf_eixo_banco
     }
 }
 
