@@ -302,6 +302,11 @@
     <string name="config_excluir_conta_permanentemente">Excluir conta permanentemente</string>
     <string name="config_esta_acao_e_permanente_todos_os">Esta ação é permanente. Todos os dados da conta serão apagados:</string>
     <string name="config_registros_de_ponto_empregos_e_configuracoes">• Registros de ponto\n• Empregos e configurações\n• Comprovantes e fotos\n• Banco de horas e ausências</string>
+    <string name="config_backups_nao_sao_apagados">Backups na nuvem e nas pastas de backup não são apagados. Remova-os por lá, se quiser.</string>
+    <string name="config_dados_apagados_deste_aparelho">Dados apagados deste aparelho</string>
+    <string name="config_aviso_conta_online_pendente">Não foi possível excluir sua conta online agora. Para concluir a exclusão, fale com o suporte.</string>
+    <string name="config_aviso_limpeza_incompleta">Alguns arquivos não puderam ser removidos. Para remover tudo, limpe os dados do app nas configurações do Android.</string>
+    <string name="config_entendi">Entendi</string>
     <string name="config_excluir_definitivamente">Excluir definitivamente</string>
 
     <!-- SettingsMainViewModel.kt -->

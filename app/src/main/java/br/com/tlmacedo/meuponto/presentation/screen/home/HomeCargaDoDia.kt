@@ -20,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -140,7 +141,14 @@ internal class HomeCargaDoDia(
         pontosCollectionJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
 
-            obterResumoDiaCompletoUseCase.observar(empregoId, data).collect { resumoCompleto ->
+            obterResumoDiaCompletoUseCase.observar(empregoId, data).catch { erro ->
+                /*
+                 * O emprego pode deixar de existir com a Home ainda viva na pilha (exclusão de
+                 * conta apaga o banco). Sem tratar, a falha derrubava o app no meio da exclusão.
+                 */
+                Timber.w(erro, "evento=home_resumo_dia_falha empregoId=%d", empregoId)
+                _uiState.update { it.copy(isLoading = false) }
+            }.collect { resumoCompleto ->
                 val proximoTipo = determinarProximoTipoPontoUseCase(resumoCompleto.pontos)
 
                 val previsao = if (data == LocalDate.now()) {

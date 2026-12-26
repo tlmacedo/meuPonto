@@ -59,11 +59,19 @@ class FirebaseAuthBridgeImpl @Inject constructor(
 
     override suspend fun excluirUsuarioAtual(): Result<Unit> {
         return try {
-            firebaseAuth.currentUser?.delete()?.await()
+            /*
+             * Sem sessão não significa sem conta: ela pode ter sido criada antes de reinstalar ou
+             * restaurar o app. Como não há como excluí-la daqui, conta como falha.
+             */
+            val usuario = firebaseAuth.currentUser
+                ?: return Result.failure(IllegalStateException("sem_sessao_firebase"))
+            usuario.delete().await()
             Result.success(Unit)
         } catch (e: Exception) {
             Timber.w(e, "Não foi possível deletar conta Firebase; sessão encerrada localmente")
             Result.failure(e)
         }
     }
+
+    override fun sair() = firebaseAuth.signOut()
 }

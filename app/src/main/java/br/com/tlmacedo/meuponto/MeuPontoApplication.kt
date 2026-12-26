@@ -6,23 +6,13 @@ import android.app.Application
 import android.os.Bundle
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import androidx.work.Constraints
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
+import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
-import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
-import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateWorker
 import br.com.tlmacedo.meuponto.util.logging.AppFileLoggingTree
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
-import br.com.tlmacedo.meuponto.worker.AlertaJornadaESaldoWorker
-import br.com.tlmacedo.meuponto.worker.BackupScheduler
-import br.com.tlmacedo.meuponto.worker.CheckAppUpdateWorker
-import br.com.tlmacedo.meuponto.worker.SincronizarMensagensWorker
-import br.com.tlmacedo.meuponto.worker.TrashCleanupWorker
+import br.com.tlmacedo.meuponto.worker.AgendadorTarefasApp
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.disk.DiskCache
@@ -34,7 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /**
@@ -69,16 +58,16 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     lateinit var assinaturaSyncManager: AssinaturaSyncManager
 
     @Inject
-    lateinit var agendarLembretesUseCase: AgendarLembretesUseCase
-
-    @Inject
     lateinit var assinaturaTestOverrideDataSource: AssinaturaTestOverrideDataSource
 
     @Inject
     lateinit var chamadoSyncScheduler: br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 
     @Inject
-    lateinit var backupScheduler: BackupScheduler
+    lateinit var agendadorTarefas: AgendadorTarefasApp
+
+    @Inject
+    lateinit var marcadorExclusao: MarcadorExclusaoConta
 
     /**
      * Escopo de coroutine vinculado ao ciclo de vida da aplicação.
@@ -184,15 +173,6 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     }
 
     /**
-     * Agenda workers periódicos da aplicação.
-     *
-     * ## Correção (12.0.0):
-     * O [kotlinx.coroutines.delay] de 1000ms foi removido. Como esta classe
-     * implementa [Configuration.Provider], o WorkManager já está configurado
-     * com [HiltWorkerFactory] antes do [onCreate] ser chamado.
-     * O delay era um workaround desnecessário e frágil.
-     */
-    /**
      * Sincroniza o estado Premium no start do app e quando o app volta do background.
      *
      * A restauração é assíncrona e protegida por debounce no [AssinaturaSyncManager],
@@ -213,7 +193,8 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
                     assinaturaSyncManager.sincronizarAgora(
                         motivo = "app_foreground"
                     )
-                    chamadoSyncScheduler.agendarSyncImediato()
+                    // Com exclusão de conta pendente, o sync registraria o aparelho de novo.
+                    if (!marcadorExclusao.existe()) chamadoSyncScheduler.agendarSyncImediato()
                 }
 
                 activitiesStarted++
@@ -235,74 +216,10 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
         })
     }
 
+    /** Agenda as tarefas permanentes do app em background (ver [AgendadorTarefasApp]). */
     private fun agendarWorkers() {
-        applicationScope.launch {
-            TrashCleanupWorker.schedule(this@MeuPontoApplication)
-            agendarLembretesUseCase()
-            chamadoSyncScheduler.agendarSyncImediato()
-            // Retry periódico só permanece quando há operação local na outbox.
-            chamadoSyncScheduler.ajustarAgendamentoPeriodico()
-
-            /*
-             * Reconcilia o WorkManager com as flags de backup automático (local/nuvem)
-             * guardadas no DataStore. Necessário porque restaurar um backup ou reinstalar
-             * o app só recria o arquivo de preferências (cópia de datastore/) — o
-             * agendamento real do WorkManager mora no banco interno dele, que NÃO faz
-             * parte do backup. Sem isso, um restore com "backup automático" ligado
-             * ficava com a flag salva mas nenhum Worker de fato agendado, até o usuário
-             * reabrir a tela de Backup e re-tocar no switch manualmente.
-             */
-            try {
-                backupScheduler.reagendarTodosAtivos()
-                Timber.d("agendarWorkers: agendamento de backup automático reconciliado com o DataStore")
-            } catch (e: Exception) {
-                Timber.e(e, "agendarWorkers: falha ao reconciliar agendamento de backup automático")
-            }
-        }
-        val workManager = WorkManager.getInstance(this)
-        workManager.enqueueUniquePeriodicWork(
-            "widget_update_periodic",
-            ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<WidgetUpdateWorker>(15, TimeUnit.MINUTES).build()
-        )
-        workManager.enqueueUniquePeriodicWork(
-            AlertaJornadaESaldoWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<AlertaJornadaESaldoWorker>(15, TimeUnit.MINUTES).build()
-        )
-
-        val checkAppUpdateRequest = PeriodicWorkRequestBuilder<CheckAppUpdateWorker>(
-            12,
-            TimeUnit.HOURS
-        )
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build()
-            )
-            .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            CheckAppUpdateWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            checkAppUpdateRequest
-        )
-
-        val sincronizarMensagensRequest = PeriodicWorkRequestBuilder<SincronizarMensagensWorker>(
-            24,
-            TimeUnit.HOURS
-        )
-            .setConstraints(
-                Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .build()
-            )
-            .build()
-
-        workManager.enqueueUniquePeriodicWork(
-            SincronizarMensagensWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            sincronizarMensagensRequest
-        )
+        // Com exclusão de conta pendente, não agenda backup nem sync: a retomada repõe o que couber.
+        val dadosPreservados = !marcadorExclusao.existe()
+        applicationScope.launch { agendadorTarefas.agendar(dadosPreservados = dadosPreservados) }
     }
 }

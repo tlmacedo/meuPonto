@@ -128,6 +128,8 @@ class PrivacidadeViewModel @Inject constructor(
     }
 
     fun fecharDialogExclusao() {
+        // A exclusão não pode ser interrompida: o diálogo (voltar, toque fora, Cancelar) fica aberto.
+        if (_uiState.value.isExcluindo) return
         _uiState.update { it.copy(mostrarDialogExclusao = false, textoConfirmacao = "", erroExclusao = null) }
     }
 
@@ -135,14 +137,14 @@ class PrivacidadeViewModel @Inject constructor(
         _uiState.update { it.copy(textoConfirmacao = texto) }
     }
 
-    fun excluirConta(onContaExcluida: () -> Unit) {
+    fun excluirConta() {
         if (!_uiState.value.confirmacaoValida) return
         viewModelScope.launch {
             _uiState.update { it.copy(isExcluindo = true, erroExclusao = null) }
+            // Aviso e ida ao início ficam com o repositório e a raiz: esta tela pode já não existir.
             authRepository.excluirConta().fold(
                 onSuccess = {
                     _uiState.update { it.copy(isExcluindo = false, mostrarDialogExclusao = false) }
-                    onContaExcluida()
                 },
                 onFailure = { e ->
                     Timber.e(e, "Erro ao excluir conta")

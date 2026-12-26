@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -71,6 +72,12 @@ class SecureTokenStorage @Inject constructor(
 
     fun clearAll() {
         prefs.edit().clear().apply()
+        _updates.tryEmit(Unit)
+    }
+
+    /** Exclusão de conta: grava na hora e lança [IOException] se não conseguir. */
+    fun limparParaExclusaoConta() {
+        if (!prefs.edit().clear().commit()) throw IOException("tokens_nao_apagados")
         _updates.tryEmit(Unit)
     }
 }
