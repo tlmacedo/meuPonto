@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import io.mockk.every
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -56,6 +59,9 @@ import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.ModoPeriodo
 /** Padrão de salvar (C-92) em Editar ausência: contagem sem alteração fantasma, descartar, salvar na tela e sair. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AusenciaFormViewModelSalvarTest {
+
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
+
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -114,6 +120,7 @@ class AusenciaFormViewModelSalvarTest {
         banco = original
         return AusenciaFormViewModel(
             savedStateHandle = SavedStateHandle(mapOf("ausenciaId" to original.id)),
+            context = context,
             ausenciaRepository = ausenciaRepository,
             criarAusenciaUseCase = criarAusencia,
             atualizarAusenciaUseCase = atualizarAusencia,
@@ -174,10 +181,10 @@ class AusenciaFormViewModelSalvarTest {
 
         val s = vm.uiState.value
         assertEquals(4, s.totalAlteracoes)
-        assertEquals("Consulta", s.valorAnterior(CampoAusencia.OBSERVACAO))
-        assertEquals("08:00", s.valorAnterior(CampoAusencia.HORA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
-        assertEquals("1h", s.valorAnterior(CampoAusencia.DURACAO))
-        assertEquals("01/12/2026", s.valorAnterior(CampoAusencia.DATA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
+        assertEquals("Consulta", s.valorAnterior(context.resources, CampoAusencia.OBSERVACAO))
+        assertEquals("08:00", s.valorAnterior(context.resources, CampoAusencia.HORA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
+        assertEquals("1h", s.valorAnterior(context.resources, CampoAusencia.DURACAO))
+        assertEquals("01/12/2026", s.valorAnterior(context.resources, CampoAusencia.DATA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
 
         vm.onAction(AusenciaFormAction.AtualizarObservacao("Consulta"))
         assertEquals(3, vm.uiState.value.totalAlteracoes)
@@ -195,10 +202,10 @@ class AusenciaFormViewModelSalvarTest {
         assertEquals(1, s.totalAlteracoes)
         assertEquals(
             "12/01/2026 – 21/01/2026",
-            s.valorAnterior(CampoAusencia.PERIODO, java.util.Locale.forLanguageTag("pt-BR"))
+            s.valorAnterior(context.resources, CampoAusencia.PERIODO, java.util.Locale.forLanguageTag("pt-BR"))
         )
         // O início e o fim não contam à parte: o campo desenhado é um só.
-        assertNull(s.valorAnterior(CampoAusencia.DATA_INICIO))
+        assertNull(s.valorAnterior(context.resources, CampoAusencia.DATA_INICIO))
     }
 
     @Test
@@ -235,9 +242,9 @@ class AusenciaFormViewModelSalvarTest {
 
         val s = vm.uiState.value
         assertEquals(2, s.totalAlteracoes)
-        assertEquals("10 dias", s.valorAnterior(CampoAusencia.QUANTIDADE_DIAS))
-        assertEquals("12/01/2026", s.valorAnterior(CampoAusencia.DATA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
-        assertNull(s.valorAnterior(CampoAusencia.PERIODO))
+        assertEquals("10 dias", s.valorAnterior(context.resources, CampoAusencia.QUANTIDADE_DIAS))
+        assertEquals("12/01/2026", s.valorAnterior(context.resources, CampoAusencia.DATA_INICIO, java.util.Locale.forLanguageTag("pt-BR")))
+        assertNull(s.valorAnterior(context.resources, CampoAusencia.PERIODO))
     }
 
     @Test

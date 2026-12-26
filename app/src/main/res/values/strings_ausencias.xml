@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos das telas de Ausências (C-88). -->
+<resources>
+
+    <!-- Comuns -->
+    <plurals name="ausencia_dias">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+
+    <!-- Filtros -->
+    <string name="ausencia_filtros_titulo">Filtros de Ausências</string>
+    <string name="ausencia_filtros_subtitulo">Refine a listagem por tipo, ano ou ordenação.</string>
+    <string name="ausencia_filtros_ordenacao">Ordenação</string>
+    <string name="ausencia_filtros_ordenacao_desc">Como deseja visualizar a lista</string>
+    <string name="ausencia_filtros_datas_decrescentes">Datas decrescentes</string>
+    <string name="ausencia_filtros_datas_crescentes">Datas crescentes</string>
+    <string name="ausencia_filtros_tipo_desc">Selecione um ou mais tipos</string>
+    <string name="ausencia_filtros_ano">Ano</string>
+    <string name="ausencia_filtros_ano_desc">Filtrar por ano específico</string>
+    <string name="ausencia_filtros_chip">Filtros</string>
+    <string name="ausencia_filtros_chip_ano">Ano %1$d</string>
+    <string name="ausencia_filtros_remover">Remover filtro %1$s</string>
+
+    <!-- Lista e calendário -->
+    <string name="ausencia_expandido">expandido</string>
+    <string name="ausencia_recolhido">recolhido</string>
+    <plurals name="ausencia_quantidade">
+        <item quantity="one">%1$d ausência</item>
+        <item quantity="other">%1$d ausências</item>
+    </plurals>
+    <string name="ausencia_resumo_do_ano">%1$s · %2$s</string>
+    <string name="ausencia_com_comprovante">Com comprovante</string>
+    <string name="ausencia_nome_item">ausência</string>
+    <string name="ausencia_adicionar_imagem">Adicionar imagem</string>
+    <string name="ausencia_ver_imagem">Ver imagem</string>
+    <string name="ausencia_menu_editar">Editar ausência</string>
+    <string name="ausencia_menu_excluir">Excluir ausência</string>
+    <string name="ausencia_ver_lista">Ver Lista</string>
+    <string name="ausencia_ver_calendario">Ver Calendário</string>
+    <string name="ausencia_ano_anterior">Ano anterior</string>
+    <string name="ausencia_proximo_ano">Próximo ano</string>
+    <string name="ausencia_nova">Nova ausência</string>
+    <string name="ausencia_erro_carregar">Erro ao carregar ausências: %1$s</string>
+    <string name="ausencia_ativada">Ausência ativada</string>
+    <string name="ausencia_desativada">Ausência desativada</string>
+    <string name="ausencia_erro_atualizar">Erro ao atualizar: %1$s</string>
+    <string name="ausencia_excluida">Ausência excluída</string>
+
+    <!-- Formulário -->
+    <string name="ausencia_titulo_editar_tipo">Editar %1$s</string>
+    <string name="ausencia_titulo_nova_tipo">Nova %1$s</string>
+    <string name="ausencia_contador_explicacao">Exibe um card na Home com os dias restantes até o início das férias.</string>
+    <string name="ausencia_contador_indisponivel">Disponível somente para férias com início futuro.</string>
+    <string name="ausencia_duracao_horas_minutos">%1$dh%2$dmin</string>
+    <string name="ausencia_sem_emprego_ativo">Nenhum emprego ativo encontrado</string>
+    <string name="ausencia_validacao_periodo_aquisitivo">Informe o período aquisitivo (início e fim)</string>
+    <string name="ausencia_validacao_inicio_apos_fim">Início do período aquisitivo não pode ser após o fim</string>
+    <string name="ausencia_validacao_fim_antes_inicio">Data de fim não pode ser anterior à data de início</string>
+    <string name="ausencia_validacao_motivo_atestado">Informe o motivo do atestado</string>
+    <string name="ausencia_validacao_motivo_tipo">Informe o motivo da %1$s</string>
+    <string name="ausencia_validacao_duracao_tipo">Informe a duração da %1$s</string>
+    <string name="ausencia_validacao_abono_maior_tipo">O tempo de abono não pode ser maior que a duração da %1$s</string>
+    <string name="ausencia_validacao_motivo_falta">Informe o motivo da falta justificada</string>
+    <string name="ausencia_abono_maior_que_declaracao">O tempo de abono não pode ser maior que a duração da declaração</string>
+    <string name="ausencia_nao_encontrada">Ausência não encontrada</string>
+    <string name="ausencia_erro_camera">Erro ao preparar a câmera</string>
+    <string name="ausencia_ferias_vinculadas">Férias vinculadas ao ciclo %1$d</string>
+    <string name="ausencia_sem_periodo_aquisitivo">Período aquisitivo não informado</string>
+    <string name="ausencia_salva">Ausência salva com sucesso</string>
+    <string name="ausencia_atualizada">Ausência atualizada</string>
+    <string name="ausencia_ferias_salvas">Férias salvas no ciclo %1$d</string>
+    <string name="ausencia_falha_salvar">Não foi possível salvar a ausência.</string>
+    <string name="ausencia_salvou_sem_recarregar">Salvou, mas não foi possível recarregar. Reabra a tela.</string>
+    <string name="ausencia_falha_registro">Não foi possível salvar as férias.</string>
+    <string name="ausencia_falha_vinculo">Não foi possível vincular as férias ao ciclo.</string>
+    <string name="ausencia_periodo_ferias_invalido">Período de férias inválido</string>
+
+    <!-- Alterações não salvas -->
+    <string name="ausencia_nao_definida">não definida</string>
+    <string name="ausencia_intervalo_datas">%1$s a %2$s</string>
+    <string name="ausencia_ligado">ligado</string>
+    <string name="ausencia_desligado">desligado</string>
+    <string name="ausencia_vazio">vazio</string>
+    <string name="ausencia_sem_anexo">sem anexo</string>
+    <string name="ausencia_com_anexo">com anexo</string>
+    <string name="ausencia_antes">antes %1$s</string>
+    <string name="ausencia_criar_ferias">Criar férias</string>
+    <string name="ausencia_criar_tipo">Criar %1$s</string>
+
+    <!-- Seções do formulário -->
+    <string name="ausencia_resumo_ciclo">Resumo do ciclo de férias</string>
+    <string name="ausencia_tempo">Tempo</string>
+    <string name="ausencia_tempo_do_abono">Tempo do abono</string>
+    <string name="ausencia_declarado">Declarado</string>
+    <string name="ausencia_informe_duracao">Informe a duração</string>
+    <string name="ausencia_ate_12h">Até 12h</string>
+    <string name="ausencia_abonado">Abonado</string>
+    <string name="ausencia_maior_que_declarado">Maior que o declarado</string>
+    <string name="ausencia_completar_carga">Completar carga horária do dia</string>
+    <string name="ausencia_faltam_para_zerar">Faltam %1$s para zerar o saldo</string>
+    <string name="ausencia_saldo_zerado">Saldo já zerado para este dia</string>
+    <string name="ausencia_abono_resumo">abono %1$s</string>
+    <string name="ausencia_ciclo_de_ferias">Ciclo de férias</string>
+    <string name="ausencia_mostrar_contador">Mostrar contador de dias</string>
+    <string name="ausencia_anexo">Anexo</string>
+    <string name="ausencia_ver_tela_cheia">Ver imagem em tela cheia</string>
+    <string name="ausencia_dias_intervalo">1 a %1$d</string>
+    <string name="ausencia_informe_dias">Informe de 1 a %1$d dias</string>
+
+    <!-- Ciclo no formulário -->
+    <string name="ausencia_ate">até</string>
+    <string name="ausencia_selecione_ciclo">Selecione um ciclo</string>
+    <string name="ausencia_ciclo_vinculado">Estas férias já estão ligadas ao ciclo; o vínculo é mantido ao salvar.</string>
+    <string name="ausencia_ciclo_nao_vinculado">Estas férias ainda não estão ligadas a um ciclo. Escolha o ciclo acima e vincule.</string>
+    <string name="ausencia_vinculando">Vinculando…</string>
+    <string name="ausencia_vincular">Vincular a um ciclo</string>
+    <string name="ausencia_informe_admissao">Informe a data de admissão para usar os ciclos</string>
+    <string name="ausencia_no_banco">No banco: %1$s %2$s %3$s</string>
+    <string name="ausencia_saldo_ciclo">Direito %1$d · já usados %2$d · vendidos %3$d · restam %4$d</string>
+    <string name="ausencia_saldo_ciclo_descricao">Saldo do ciclo %1$d: direito de %2$d dias, %3$d já usados, %4$d vendidos, restam %5$d dias</string>
+    <string name="ausencia_rotulo_ciclo">Ciclo %1$d · %2$s a %3$s · restam %4$s</string>
+
+    <!-- Diálogos -->
+    <string name="ausencia_atualizar_comprovante">Atualizar comprovante</string>
+    <string name="ausencia_origem_nova_imagem">Selecione de onde virá a nova imagem do comprovante:</string>
+    <string name="ausencia_inicio_perto_descanso">Início perto de descanso ou feriado</string>
+    <string name="ausencia_registrar_mesmo_assim">Registrar mesmo assim</string>
+    <string name="ausencia_remover_imagem_titulo">Remover imagem do comprovante</string>
+    <string name="ausencia_remover_imagem_texto">A imagem será removida desta ausência. Você pode anexar outra depois.</string>
+    <string name="ausencia_remover_imagem">Remover imagem</string>
+    <string name="ausencia_comprovante_tela_cheia">Comprovante em tela cheia</string>
+</resources>

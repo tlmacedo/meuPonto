@@ -14,11 +14,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.components.MensagemErroAnunciada
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -26,10 +28,6 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.warningContainerColor
 import java.time.LocalDate
-
-private const val TEXTO_VENDA =
-    "Você pode vender até 1/3 das férias (art. 143). " +
-        "O pedido deve ser feito até 15 dias antes do fim do período aquisitivo."
 
 // ───────────────────────── Venda de dias ─────────────────────────
 
@@ -51,7 +49,7 @@ internal fun SecaoVenda(
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Venda de dias (abono pecuniário)",
+            text = stringResource(R.string.ferias_venda_titulo),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
@@ -75,9 +73,9 @@ internal fun SecaoVenda(
                 onClick = { onAtualizarVenda(diasVendidosAoDiminuir(vendidos, ciclo.saldo.alvoVendaAjustada), c.vendaSolicitadaEm) },
                 enabled = editavel && vendidos > 0,
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Icon(IconesApp.Remover, contentDescription = "Vender um dia a menos") }
+            ) { Icon(IconesApp.Remover, contentDescription = stringResource(R.string.ferias_vender_menos)) }
             Text(
-                text = "Dias vendidos: $vendidos (máximo $limite)",
+                text = stringResource(R.string.ferias_dias_vendidos, vendidos, limite),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier
                     .weight(1f)
@@ -88,26 +86,26 @@ internal fun SecaoVenda(
                 // Sem dias restantes (ex.: Quitado), vender mais só geraria recusa.
                 enabled = editavel && vendidos < limite && ciclo.saldo.restante > 0,
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Icon(IconesApp.Adicionar, contentDescription = "Vender um dia a mais") }
+            ) { Icon(IconesApp.Adicionar, contentDescription = stringResource(R.string.ferias_vender_mais)) }
         }
 
         CampoData(
             data = c.vendaSolicitadaEm,
             onDataChange = { onAtualizarVenda(vendidosParaData, it) },
-            rotulo = "Pedido feito em (opcional)",
+            rotulo = stringResource(R.string.ferias_pedido_feito_em),
             habilitado = editavel,
             modifier = Modifier.fillMaxWidth()
         )
         if (c.vendaSolicitadaEm != null) {
             BotaoTexto(
-                texto = "Limpar data do pedido",
+                texto = stringResource(R.string.ferias_limpar_data_pedido),
                 onClick = { onAtualizarVenda(vendidosParaData, null) },
                 enabled = editavel
             )
         }
 
         Text(
-            text = TEXTO_VENDA,
+            text = stringResource(R.string.ferias_texto_venda),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -150,14 +148,19 @@ private fun CartaoVendaInconsistente(ciclo: CicloComSaldo, habilitado: Boolean, 
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "Os dias de direito mudaram (agora ${saldo.diasDeDireito}, com até ${saldo.limiteAbono} " +
-                    "vendidos), mas o ciclo tem ${saldo.vendidos} vendidos, ${saldo.gozados} gozados e " +
-                    "${saldo.marcados} marcados. Revise a venda ou os períodos (informativo).",
+                text = stringResource(
+                    R.string.ferias_venda_inconsistente,
+                    saldo.diasDeDireito,
+                    saldo.limiteAbono,
+                    saldo.vendidos,
+                    saldo.gozados,
+                    saldo.marcados
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )
             if (saldo.vendidos > alvo) {
-                BotaoTexto(texto = "Ajustar para $alvo", onClick = onAjustar, enabled = habilitado)
+                BotaoTexto(texto = stringResource(R.string.ferias_ajustar_para, alvo), onClick = onAjustar, enabled = habilitado)
             }
         }
     }

@@ -7,6 +7,8 @@ import android.os.ParcelFileDescriptor
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import timber.log.Timber
 import java.io.File
 
@@ -18,13 +20,14 @@ interface FontePaginasPdf<T> : AutoCloseable {
     fun renderizar(indice: Int, larguraPx: Int): T
 }
 
-/** Resultado de renderizar uma página: o valor ou a mensagem (pt-BR) para mostrar ao usuário. */
+/** Resultado de renderizar uma página: o valor ou a mensagem (recurso) para mostrar ao usuário. */
 sealed interface ResultadoPagina<out T> {
     data class Ok<T>(val valor: T) : ResultadoPagina<T>
-    data class Erro(val mensagem: String) : ResultadoPagina<Nothing>
+    data class Erro(@StringRes val mensagem: Int) : ResultadoPagina<Nothing>
 }
 
-const val MENSAGEM_SEM_MEMORIA = "Sem memória para exibir esta página. Abra o PDF no leitor."
+@StringRes
+val MENSAGEM_SEM_MEMORIA: Int = R.string.ferias_docs_sem_memoria
 
 /** Teto de pixels por página renderizada (1600 x 2400 = ~15 MB em ARGB_8888). */
 const val MAX_PIXELS_PAGINA: Long = 1600L * 2400L
@@ -79,7 +82,7 @@ class CachePaginasPdf<T : Any>(
      */
     suspend fun carregar(indice: Int, larguraPx: Int): ResultadoPagina<T> = mutex.withLock {
         if (fechado || indice !in 0 until fonte.quantidade) {
-            return@withLock ResultadoPagina.Erro("Página indisponível.")
+            return@withLock ResultadoPagina.Erro(R.string.ferias_docs_pagina_indisponivel)
         }
         val chave = indice to larguraPx
         cache[chave]?.let { return@withLock ResultadoPagina.Ok(it) }
@@ -91,7 +94,7 @@ class CachePaginasPdf<T : Any>(
             ResultadoPagina.Erro(MENSAGEM_SEM_MEMORIA)
         } catch (e: Exception) {
             Timber.w(e, "Falha ao renderizar página do PDF")
-            ResultadoPagina.Erro("Não foi possível exibir esta página.")
+            ResultadoPagina.Erro(R.string.ferias_docs_erro_pagina)
         }
     }
 

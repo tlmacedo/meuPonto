@@ -81,7 +81,7 @@ private fun MiniaturaDoComprovante(imagem: Any, onAction: (AusenciaFormAction) -
     Box(modifier = Modifier.fillMaxWidth()) {
         AsyncImage(
             model = ImageRequest.Builder(context).data(imagem).crossfade(true).build(),
-            contentDescription = "Anexo",
+            contentDescription = stringResource(R.string.ausencia_anexo),
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button) { onAction(AusenciaFormAction.AbrirImagemFullScreen) },
@@ -91,7 +91,7 @@ private fun MiniaturaDoComprovante(imagem: Any, onAction: (AusenciaFormAction) -
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
         ) {
-            BotaoSobreImagem(IconesApp.VerImagem, "Ver imagem em tela cheia") {
+            BotaoSobreImagem(IconesApp.VerImagem, stringResource(R.string.ausencia_ver_tela_cheia)) {
                 onAction(AusenciaFormAction.AbrirImagemFullScreen)
             }
             BotaoSobreImagem(IconesApp.Editar, stringResource(R.string.btn_editar)) {

@@ -21,10 +21,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ferias.DescansoDoCiclo
 import br.com.tlmacedo.meuponto.domain.model.ferias.DescansoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.TipoDiaDescanso
@@ -104,7 +107,7 @@ private fun ConteudoQuadrado(tipo: TipoDiaDescanso, numero: Int?) {
             )
         }
         Text(
-            text = TextosDescansoCiclo.codigo(tipo),
+            text = stringResource(TextosDescansoCiclo.codigo(tipo)),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = estilo.texto
@@ -153,7 +156,7 @@ fun LegendaDescanso(descanso: DescansoDoCiclo, modifier: Modifier = Modifier) {
                     ConteudoQuadrado(tipo, numero = null)
                 }
                 Text(
-                    text = TextosDescansoCiclo.rotulo(tipo),
+                    text = stringResource(TextosDescansoCiclo.rotulo(tipo)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -165,11 +168,12 @@ fun LegendaDescanso(descanso: DescansoDoCiclo, modifier: Modifier = Modifier) {
 /** Conteúdo da linha de um período com descanso: texto, faixa e "antes N · depois M". */
 @Composable
 fun ConteudoPeriodoComDescanso(descanso: DescansoFerias, modifier: Modifier = Modifier) {
+    val res = LocalContext.current.resources
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(TextosDescansoCiclo.linhaFerias(descanso), style = MaterialTheme.typography.bodyMedium)
+        Text(TextosDescansoCiclo.linhaFerias(res, descanso), style = MaterialTheme.typography.bodyMedium)
         FaixaDescanso(descanso)
         Text(
-            TextosDescansoCiclo.antesDepois(descanso),
+            TextosDescansoCiclo.antesDepois(res, descanso),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

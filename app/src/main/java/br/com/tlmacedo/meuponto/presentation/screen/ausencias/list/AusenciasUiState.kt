@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/list/AusenciasUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.list
 
+import android.content.res.Resources
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -259,11 +262,10 @@ data class AusenciaFormUiState(
     // PROPRIEDADES CALCULADAS
     // ========================================================================
 
-    val tituloTela: String
-        get() = if (isEdicao) "Editar ${tipo.descricao}" else "Nova ${tipo.descricao}"
-
-    val textoBotaoSalvar: String
-        get() = if (isEdicao) "Atualizar" else "Salvar"
+    fun tituloTela(res: Resources): String = res.getString(
+        if (isEdicao) R.string.ausencia_titulo_editar_tipo else R.string.ausencia_titulo_nova_tipo,
+        tipo.descricao
+    )
 
     val totalDias: Int
         get() = when (modoPeriodo) {
@@ -332,11 +334,12 @@ data class AusenciaFormUiState(
     val contadorFeriasDisponivel: Boolean
         get() = tipo == TipoAusencia.Ferias && dataInicio.isAfter(LocalDate.now())
 
-    val contadorFeriasDescricao: String
+    @get:StringRes
+    val contadorFeriasDescricao: Int
         get() = if (contadorFeriasDisponivel) {
-            "Exibe um card na Home com os dias restantes até o início das férias."
+            R.string.ausencia_contador_explicacao
         } else {
-            "Disponível somente para férias com início futuro."
+            R.string.ausencia_contador_indisponivel
         }
 
     val horaInicioFormatada: String
@@ -345,17 +348,13 @@ data class AusenciaFormUiState(
     val horaFimFormatada: String
         get() = horaFimDeclaracao.format(timeFormatter)
 
-    val duracaoDeclaracaoFormatada: String
-        get() = formatarDuracao(duracaoDeclaracaoHoras, duracaoDeclaracaoMinutos)
-
-    val duracaoAbonoFormatada: String
-        get() = formatarDuracao(duracaoAbonoHoras, duracaoAbonoMinutos)
-
-    private fun formatarDuracao(horas: Int, minutos: Int): String {
+    fun duracaoAbonoFormatada(res: Resources): String {
+        val horas = duracaoAbonoHoras
+        val minutos = duracaoAbonoMinutos
         return when {
-            horas > 0 && minutos > 0 -> "${horas}h${minutos}min"
-            horas > 0 -> "${horas}h"
-            else -> "${minutos}min"
+            horas > 0 && minutos > 0 -> res.getString(R.string.ausencia_duracao_horas_minutos, horas, minutos)
+            horas > 0 -> res.getString(R.string.ausencia_minutos_apenas_horas, horas)
+            else -> res.getString(R.string.ausencia_minutos_apenas_minutos, minutos)
         }
     }
 
@@ -389,41 +388,43 @@ data class AusenciaFormUiState(
             else -> true
         }
 
-    val mensagemValidacao: String?
-        get() = when {
-            empregoId <= 0 -> "Nenhum emprego ativo encontrado"
+    fun mensagemValidacao(res: Resources): String? {
+        val nomeDoTipo = tipo.descricao.lowercase()
+        return when {
+            empregoId <= 0 -> res.getString(R.string.ausencia_sem_emprego_ativo)
             tipo == TipoAusencia.Ferias -> {
                 when {
                     dataInicioPeriodoAquisitivo == null || dataFimPeriodoAquisitivo == null ->
-                        "Informe o período aquisitivo (início e fim)"
+                        res.getString(R.string.ausencia_validacao_periodo_aquisitivo)
 
                     dataInicioPeriodoAquisitivo!!.isAfter(dataFimPeriodoAquisitivo) ->
-                        "Início do período aquisitivo não pode ser após o fim"
+                        res.getString(R.string.ausencia_validacao_inicio_apos_fim)
 
                     dataFim < dataInicio ->
-                        "Data de fim não pode ser anterior à data de início"
+                        res.getString(R.string.ausencia_validacao_fim_antes_inicio)
 
                     else -> null
                 }
             }
 
             tipo == TipoAusencia.Atestado && observacao.isBlank() ->
-                "Informe o motivo do atestado"
+                res.getString(R.string.ausencia_validacao_motivo_atestado)
 
             tipo.usaIntervaloHoras && observacao.isBlank() ->
-                "Informe o motivo da ${tipo.descricao.lowercase()}"
+                res.getString(R.string.ausencia_validacao_motivo_tipo, nomeDoTipo)
 
             tipo.usaIntervaloHoras && duracaoDeclaracaoTotalMinutos <= 0 ->
-                "Informe a duração da ${tipo.descricao.lowercase()}"
+                res.getString(R.string.ausencia_validacao_duracao_tipo, nomeDoTipo)
 
             tipo.usaIntervaloHoras && duracaoAbonoTotalMinutos > duracaoDeclaracaoTotalMinutos ->
-                "O tempo de abono não pode ser maior que a duração da ${tipo.descricao.lowercase()}"
+                res.getString(R.string.ausencia_validacao_abono_maior_tipo, nomeDoTipo)
 
             tipo == TipoAusencia.Falta.Justificada && observacao.isBlank() ->
-                "Informe o motivo da falta justificada"
+                res.getString(R.string.ausencia_validacao_motivo_falta)
 
             else -> null
         }
+    }
 
     // ========================================================================
     // LABELS DINÂMICOS

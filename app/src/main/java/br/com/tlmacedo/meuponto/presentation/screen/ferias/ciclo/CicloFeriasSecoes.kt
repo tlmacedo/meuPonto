@@ -27,6 +27,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.DescansoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
@@ -52,11 +56,9 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 internal val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-
-private const val TEXTO_FRACIONAMENTO =
-    "Até 3 períodos; com mais de um, um deles precisa ter 14 dias ou mais e os outros 5 ou mais."
 
 /**
  * Cartão neutro do detalhe do ciclo (padrão C-80): `surfaceContainerHigh`, borda de 1dp `outlineVariant` e forma
@@ -92,10 +94,10 @@ private fun DivisorFino() {
 internal fun DialogoConfirmarInicio(mensagem: String, onConfirmar: () -> Unit, onCancelar: () -> Unit) {
     ThemedAlertDialog(
         onDismissRequest = onCancelar,
-        title = { Text("Início perto de descanso ou feriado") },
+        title = { Text(stringResource(R.string.ferias_inicio_perto_descanso)) },
         text = { Text(mensagem, style = MaterialTheme.typography.bodyMedium) },
-        confirmButton = { BotaoTexto(texto = "Registrar mesmo assim", onClick = onConfirmar) },
-        dismissButton = { BotaoTexto(texto = "Cancelar", onClick = onCancelar) }
+        confirmButton = { BotaoTexto(texto = stringResource(R.string.ferias_registrar_mesmo_assim), onClick = onConfirmar) },
+        dismissButton = { BotaoTexto(texto = stringResource(R.string.btn_cancelar), onClick = onCancelar) }
     )
 }
 
@@ -111,16 +113,17 @@ internal fun SecaoResumo(
 ) {
     val saldo = ciclo.saldo
     val c = ciclo.ciclo
+    val res = LocalContext.current.resources
     var mostrarDialogo by rememberSaveable { mutableStateOf(false) }
 
     CartaoCiclo {
         Text(
-            text = "Resumo (estimativa informativa)",
+            text = stringResource(R.string.ferias_resumo_estimativa),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-        LinhaResumo("Direito", "${saldo.diasDeDireito} dias")
+        LinhaResumo(stringResource(R.string.ferias_direito), stringResource(R.string.ferias_quantidade_dias, saldo.diasDeDireito))
         DivisorFino()
         LinhaFaltas(
             faltas = saldo.faltasConsideradas,
@@ -129,36 +132,36 @@ internal fun SecaoResumo(
             onVerFaltas = onVerFaltas
         )
         DivisorFino()
-        LinhaResumo("Gozados", "${saldo.gozados} dias")
+        LinhaResumo(stringResource(R.string.ferias_gozados), stringResource(R.string.ferias_quantidade_dias, saldo.gozados))
         DivisorFino()
-        LinhaResumo("Marcados (futuros)", "${saldo.marcados} dias")
+        LinhaResumo(stringResource(R.string.ferias_marcados_futuros), stringResource(R.string.ferias_quantidade_dias, saldo.marcados))
         DivisorFino()
-        LinhaResumo("Vendidos", "${saldo.vendidos} dias")
+        LinhaResumo(stringResource(R.string.ferias_vendidos), stringResource(R.string.ferias_quantidade_dias, saldo.vendidos))
         DivisorFino()
-        LinhaResumo("Restante", "${saldo.restante} dias")
+        LinhaResumo(stringResource(R.string.ferias_restante), stringResource(R.string.ferias_quantidade_dias, saldo.restante))
         DivisorFino()
-        LinhaResumo("Período aquisitivo", TextosDescansoCiclo.aquisitivo(c))
+        LinhaResumo(stringResource(R.string.ferias_periodo_aquisitivo), TextosDescansoCiclo.aquisitivo(res, c))
         DivisorFino()
-        LinhaResumo("Período concessivo", TextosDescansoCiclo.concessivo(c))
+        LinhaResumo(stringResource(R.string.ferias_periodo_concessivo), TextosDescansoCiclo.concessivo(res, c))
 
         Column(modifier = Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ResumoDescanso(ciclo)
 
             when (ciclo.estado) {
                 EstadoCiclo.VENCIDO -> Text(
-                    text = "Prazo concessivo vencido: as férias não gozadas podem ser pagas em dobro (informativo).",
+                    text = stringResource(R.string.ferias_concessivo_vencido),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 EstadoCiclo.SEM_DIREITO -> Text(
-                    text = "Com mais de 32 faltas injustificadas no período aquisitivo não há direito a férias (art. 130 da CLT).",
+                    text = stringResource(R.string.ferias_sem_direito_faltas),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 EstadoCiclo.IGNORADO -> Text(
-                    text = "Este ciclo está ignorado e não entra em alertas nem no saldo.",
+                    text = stringResource(R.string.ferias_ciclo_esta_ignorado),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -169,7 +172,7 @@ internal fun SecaoResumo(
             MensagemErroAnunciada(mensagem)
             // Ciclo ignorado não entra no saldo: ajustar faltas nele só geraria recusa.
             BotaoSecundario(
-                texto = "Ajustar faltas",
+                texto = stringResource(R.string.ferias_ajustar_faltas),
                 onClick = { mostrarDialogo = true },
                 enabled = !c.estaIgnorado && !salvandoFaltas
             )
@@ -193,7 +196,10 @@ internal fun SecaoResumo(
  */
 @Composable
 private fun LinhaFaltas(faltas: Int, ajustadas: Boolean, temLista: Boolean, onVerFaltas: () -> Unit) {
-    val base = "Faltas consideradas: $faltas" + if (ajustadas) " (ajustadas manualmente)" else " (contagem automática)"
+    val base = stringResource(
+        if (ajustadas) R.string.ferias_faltas_ajustadas else R.string.ferias_faltas_automaticas,
+        faltas
+    )
     if (!temLista) {
         Text(
             base,
@@ -203,6 +209,8 @@ private fun LinhaFaltas(faltas: Int, ajustadas: Boolean, temLista: Boolean, onVe
         )
         return
     }
+    val verQuais = stringResource(R.string.ferias_faltas_ver_quais)
+    val rotuloClique = stringResource(R.string.ferias_ver_faltas_contadas)
     val textoLink = buildAnnotatedString {
         append("$base ")
         // Sem verde (reservado ao botão principal): o destaque vem do negrito e do sublinhado.
@@ -212,7 +220,7 @@ private fun LinhaFaltas(faltas: Int, ajustadas: Boolean, temLista: Boolean, onVe
                 fontWeight = FontWeight.SemiBold,
                 textDecoration = TextDecoration.Underline
             )
-        ) { append(TextosFaltasCiclo.VER_QUAIS) }
+        ) { append(verQuais) }
     }
     Text(
         text = textoLink,
@@ -221,7 +229,7 @@ private fun LinhaFaltas(faltas: Int, ajustadas: Boolean, temLista: Boolean, onVe
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClickLabel = "Ver quais faltas foram contadas", onClick = onVerFaltas)
+            .clickable(role = Role.Button, onClickLabel = rotuloClique, onClick = onVerFaltas)
             .wrapContentHeight(Alignment.CenterVertically)
     )
 }
@@ -252,33 +260,33 @@ private fun DialogoAjustarFaltas(
     var texto by rememberSaveable { mutableStateOf(faltasAtuais.toString()) }
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ajustar faltas") },
+        title = { Text(stringResource(R.string.ferias_ajustar_faltas)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Faltas injustificadas no período aquisitivo. Elas definem os dias de direito (art. 130).",
+                    stringResource(R.string.ferias_ajustar_faltas_explicacao),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 CampoNumero(
                     valor = texto,
                     onValorChange = { texto = it },
-                    rotulo = "Faltas",
+                    rotulo = stringResource(R.string.ferias_faltas),
                     maxDigitos = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (ajusteManual) {
-                    BotaoTexto(texto = "Usar contagem automática", onClick = onUsarAutomatico)
+                    BotaoTexto(texto = stringResource(R.string.ferias_usar_contagem_automatica), onClick = onUsarAutomatico)
                 }
             }
         },
         confirmButton = {
             BotaoTexto(
-                texto = "Salvar",
+                texto = stringResource(R.string.btn_salvar),
                 onClick = { texto.toIntOrNull()?.let(onConfirmar) },
                 enabled = texto.toIntOrNull() != null
             )
         },
-        dismissButton = { BotaoTexto(texto = "Cancelar", onClick = onDismiss) }
+        dismissButton = { BotaoTexto(texto = stringResource(R.string.btn_cancelar), onClick = onDismiss) }
     )
 }
 
@@ -290,14 +298,14 @@ private fun ResumoDescanso(ciclo: CicloComSaldo) {
     val descanso = ciclo.descanso
     when {
         descanso == null && ciclo.ferias.isNotEmpty() -> Text(
-            TextosDescansoCiclo.INDISPONIVEL,
+            stringResource(R.string.ferias_descanso_indisponivel),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         descanso != null && !descanso.vazio -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                TextosDescansoCiclo.resumoCiclo(descanso),
+                TextosDescansoCiclo.resumoCiclo(LocalContext.current.resources, descanso),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -310,10 +318,15 @@ private fun ResumoDescanso(ciclo: CicloComSaldo) {
 @Composable
 internal fun LinhaPeriodo(ferias: Ausencia, descanso: DescansoFerias?, onClick: () -> Unit) {
     val dias = ChronoUnit.DAYS.between(ferias.dataInicio, ferias.dataFim) + 1
-    val periodo = "${ferias.dataInicio.format(FORMATO_DATA)} a ${ferias.dataFim.format(FORMATO_DATA)}"
-    val quantidade = if (dias == 1L) "1 dia" else "$dias dias"
-    val descricao = descanso?.let { TextosDescansoCiclo.descricaoLinha(it) }
-        ?: "Período de férias, $periodo, $quantidade. Toque para abrir."
+    val periodo = stringResource(
+        R.string.ferias_intervalo_datas,
+        ferias.dataInicio.format(FORMATO_DATA),
+        ferias.dataFim.format(FORMATO_DATA)
+    )
+    val res = LocalContext.current.resources
+    val quantidade = pluralStringResource(R.plurals.ferias_dias, formaPlural(dias.toInt()), dias.toInt())
+    val descricao = descanso?.let { TextosDescansoCiclo.descricaoLinha(res, it) }
+        ?: stringResource(R.string.ferias_periodo_descricao, periodo, quantidade)
     CartaoCiclo(
         onClick = onClick,
         modifier = Modifier
@@ -333,7 +346,7 @@ internal fun LinhaPeriodo(ferias: Ausencia, descanso: DescansoFerias?, onClick: 
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Férias", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.ferias_titulo), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     EtiquetaNeutra(quantidade)
                 }
                 // Com descanso calculado, o texto do período vem dentro de ConteudoPeriodoComDescanso.
@@ -373,14 +386,14 @@ internal fun SecaoAdicionarPeriodo(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MensagemErroAnunciada(mensagem)
         Text(
-            text = TEXTO_FRACIONAMENTO,
+            text = stringResource(R.string.ferias_fracionamento),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         if (podeAdicionar) {
             // Sem ação principal na tela: o verde fica de fora, então o botão é o secundário neutro.
             BotaoSecundario(
-                texto = if (salvando) "Salvando..." else "Adicionar período",
+                texto = stringResource(if (salvando) R.string.ferias_salvando_reticencias else R.string.ferias_adicionar_periodo),
                 onClick = { mostrarSeletor = true },
                 enabled = !salvando,
                 icone = IconesApp.Adicionar

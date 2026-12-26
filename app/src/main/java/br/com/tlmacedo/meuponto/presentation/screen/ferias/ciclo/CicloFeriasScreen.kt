@@ -17,12 +17,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
 import br.com.tlmacedo.meuponto.presentation.components.MensagemCentralComAcao
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
@@ -30,8 +32,6 @@ import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import java.time.LocalDate
-
-private const val TEXTO_INFORMATIVO = "Prazos e saldos são estimativas informativas (CLT)."
 
 /** Tela de detalhe do ciclo: carrega o estado via ViewModel e delega a [CicloFeriasContent]. */
 @Composable
@@ -118,9 +118,14 @@ fun CicloFeriasContent(
         tipo = TipoConteudo.Lista,
         topBar = {
             MeuPontoTopBar(
-                title = ciclo?.let { "Ciclo ${it.ciclo.numero}" } ?: "Ciclo de férias",
+                title = ciclo?.let { stringResource(R.string.ferias_ciclo_numero, it.ciclo.numero) }
+                    ?: stringResource(R.string.ferias_ciclo_titulo),
                 subtitle = ciclo?.let {
-                    "${it.ciclo.inicioAquisitivo.format(FORMATO_DATA)} a ${it.ciclo.fimAquisitivo.format(FORMATO_DATA)}"
+                    stringResource(
+                        R.string.ferias_intervalo_datas,
+                        it.ciclo.inicioAquisitivo.format(FORMATO_DATA),
+                        it.ciclo.fimAquisitivo.format(FORMATO_DATA)
+                    )
                 },
                 showBackButton = true,
                 onBackClick = onNavigateBack
@@ -135,14 +140,14 @@ fun CicloFeriasContent(
 
             uiState.erro != null -> MensagemCentralComAcao(
                 texto = uiState.erro,
-                acao = "Tentar de novo",
+                acao = stringResource(R.string.ferias_tentar_de_novo),
                 onAcao = onTentarNovamente,
                 horizontal = adaptive.screenHorizontalPadding
             )
 
             ciclo == null -> MensagemCentralComAcao(
-                texto = "Este ciclo de férias não foi encontrado.",
-                acao = "Voltar",
+                texto = stringResource(R.string.ferias_ciclo_nao_encontrado),
+                acao = stringResource(R.string.btn_voltar),
                 onAcao = onNavigateBack,
                 horizontal = adaptive.screenHorizontalPadding
             )
@@ -164,7 +169,7 @@ fun CicloFeriasContent(
 
                 item(key = "periodos_titulo") {
                     Text(
-                        text = "Períodos de gozo",
+                        text = stringResource(R.string.ferias_periodos_de_gozo),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -172,7 +177,7 @@ fun CicloFeriasContent(
                 if (ciclo.ferias.isEmpty()) {
                     item(key = "periodos_vazio") {
                         Text(
-                            text = "Nenhum período registrado neste ciclo.",
+                            text = stringResource(R.string.ferias_nenhum_periodo),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -206,7 +211,7 @@ fun CicloFeriasContent(
 
                 item(key = "informativo") {
                     Text(
-                        text = TEXTO_INFORMATIVO,
+                        text = stringResource(R.string.ferias_prazos_informativos),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

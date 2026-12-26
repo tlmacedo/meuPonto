@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
@@ -22,6 +24,7 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.FormatoCampos
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.ModoPeriodo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /*
  * Cartões de "Nova/Editar ausência" (C-80, padrão visual). Cada um recebe só o estado e o despacho de ações. O "antes"
@@ -68,7 +71,7 @@ internal fun CartaoTipo(uiState: AusenciaFormUiState, onAction: (AusenciaFormAct
 internal fun ResumoDoCicloDeFerias(uiState: AusenciaFormUiState, viewModel: AusenciaFormViewModel) {
     if (uiState.tipo != TipoAusencia.Ferias || uiState.metadataFerias == null) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TituloDeSecao(IconesApp.Ferias, "Resumo do ciclo de férias")
+        TituloDeSecao(IconesApp.Ferias, stringResource(R.string.ausencia_resumo_ciclo))
         AusenciaBanner(
             ausencia = uiState.toAusencia(),
             metadataFerias = uiState.metadataFerias,
@@ -130,7 +133,7 @@ internal fun CartaoPeriodo(uiState: AusenciaFormUiState, onAction: (AusenciaForm
         val dias = uiState.totalDias
         LinhaDeResumo(
             rotulo = stringResource(R.string.ausencia_total).removeSuffix(":"),
-            valor = "$dias ${if (dias == 1) "dia" else "dias"}",
+            valor = pluralStringResource(R.plurals.ausencia_dias, formaPlural(dias), dias),
         )
     }
 }
@@ -167,7 +170,7 @@ internal fun CartaoDeclaracao(uiState: AusenciaFormUiState, onAction: (AusenciaF
             },
         )
         DivisorDeSecao()
-        TituloDeSecao(IconesApp.BancoHoras, "Tempo")
+        TituloDeSecao(IconesApp.BancoHoras, stringResource(R.string.ausencia_tempo))
         CamposEmpilhados(
             primeiro = { modificador ->
                 CampoDuracao(
@@ -176,9 +179,11 @@ internal fun CartaoDeclaracao(uiState: AusenciaFormUiState, onAction: (AusenciaF
                         val limitado = total.toInt().coerceIn(1, MAXIMO_MINUTOS_DECLARACAO)
                         onAction(AusenciaFormAction.AtualizarDuracaoDeclaracao(limitado / 60, limitado % 60))
                     },
-                    rotulo = if (uiState.tipo == TipoAusencia.Abono) "Tempo do abono" else "Declarado",
-                    erro = if (declaracaoMin <= 0) "Informe a duração" else null,
-                    ajuda = "Até 12h",
+                    rotulo = stringResource(
+                        if (uiState.tipo == TipoAusencia.Abono) R.string.ausencia_tempo_do_abono else R.string.ausencia_declarado
+                    ),
+                    erro = if (declaracaoMin <= 0) stringResource(R.string.ausencia_informe_duracao) else null,
+                    ajuda = stringResource(R.string.ausencia_ate_12h),
                     maxHoras = MAXIMO_MINUTOS_DECLARACAO / 60,
                     valorAnterior = uiState.anterior(CampoAusencia.DURACAO),
                     modifier = modificador,
@@ -191,9 +196,9 @@ internal fun CartaoDeclaracao(uiState: AusenciaFormUiState, onAction: (AusenciaF
                         val limitado = total.toInt().coerceIn(0, MAXIMO_MINUTOS_DECLARACAO)
                         onAction(AusenciaFormAction.AtualizarDuracaoAbono(limitado / 60, limitado % 60))
                     },
-                    rotulo = "Abonado",
+                    rotulo = stringResource(R.string.ausencia_abonado),
                     habilitado = !uiState.abonoAutoCompletar,
-                    erro = if (abonoMin > declaracaoMin) "Maior que o declarado" else null,
+                    erro = if (abonoMin > declaracaoMin) stringResource(R.string.ausencia_maior_que_declarado) else null,
                     maxHoras = MAXIMO_MINUTOS_DECLARACAO / 60,
                     valorAnterior = uiState.anterior(CampoAusencia.ABONO),
                     modifier = modificador,
@@ -203,9 +208,12 @@ internal fun CartaoDeclaracao(uiState: AusenciaFormUiState, onAction: (AusenciaF
         if (uiState.abonoAutoDisponivel) {
             val restante = (uiState.jornadaPrevistaMinutos - uiState.horasTrabalhadasMinutos).coerceAtLeast(0)
             LinhaSwitch(
-                titulo = "Completar carga horária do dia",
-                subtitulo = if (restante > 0) "Faltam ${FormatoCampos.formatarDuracao(restante.toLong())} para zerar o saldo"
-                else "Saldo já zerado para este dia",
+                titulo = stringResource(R.string.ausencia_completar_carga),
+                subtitulo = if (restante > 0) {
+                    stringResource(R.string.ausencia_faltam_para_zerar, FormatoCampos.formatarDuracao(restante.toLong()))
+                } else {
+                    stringResource(R.string.ausencia_saldo_zerado)
+                },
                 checked = uiState.abonoAutoCompletar,
                 onCheckedChange = { onAction(AusenciaFormAction.ToggleAbonoAutoCompletar) },
             )
@@ -213,7 +221,7 @@ internal fun CartaoDeclaracao(uiState: AusenciaFormUiState, onAction: (AusenciaF
         DivisorDeSecao()
         LinhaDeResumo(
             rotulo = "${uiState.horaInicioFormatada} – ${uiState.horaFimFormatada}",
-            valor = "abono ${uiState.duracaoAbonoFormatada}",
+            valor = stringResource(R.string.ausencia_abono_resumo, uiState.duracaoAbonoFormatada(LocalContext.current.resources)),
         )
     }
 }
@@ -222,12 +230,12 @@ internal fun CartaoDeclaracao(uiState: AusenciaFormUiState, onAction: (AusenciaF
 @Composable
 internal fun CartaoCicloFerias(uiState: AusenciaFormUiState, onAction: (AusenciaFormAction) -> Unit) {
     CartaoFormulario {
-        TituloDeSecao(IconesApp.Ferias, "Ciclo de férias")
+        TituloDeSecao(IconesApp.Ferias, stringResource(R.string.ausencia_ciclo_de_ferias))
         CicloFeriasFormSection(uiState = uiState, onAction = onAction)
         DivisorDeSecao()
         LinhaSwitch(
-            titulo = "Mostrar contador de dias",
-            subtitulo = uiState.contadorFeriasDescricao,
+            titulo = stringResource(R.string.ausencia_mostrar_contador),
+            subtitulo = stringResource(uiState.contadorFeriasDescricao),
             checked = uiState.exibirContadorFerias && uiState.contadorFeriasDisponivel,
             onCheckedChange = { onAction(AusenciaFormAction.ToggleContadorFerias(it)) },
             enabled = uiState.contadorFeriasDisponivel,

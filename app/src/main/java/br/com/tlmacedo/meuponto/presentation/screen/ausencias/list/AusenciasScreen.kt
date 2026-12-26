@@ -172,7 +172,9 @@ fun AusenciasScreen(
                         IconButton(onClick = { viewModel.onAction(AusenciasAction.ToggleVisualizacao) }) {
                             Icon(
                                 imageVector = if (uiState.visualizacaoCalendario) IconesApp.Lista else IconesApp.Grade,
-                                contentDescription = if (uiState.visualizacaoCalendario) "Ver Lista" else "Ver Calendário"
+                                contentDescription = stringResource(
+                                    if (uiState.visualizacaoCalendario) R.string.ausencia_ver_lista else R.string.ausencia_ver_calendario
+                                )
                             )
                         }
                     },
@@ -393,7 +395,7 @@ private fun YearNavigator(
                 .padding(horizontal = 4.dp, vertical = 4.dp)
         ) {
             IconButton(onClick = onAnoAnterior) {
-                Icon(IconesApp.Anterior, "Ano anterior", tint = acentoSecundario())
+                Icon(IconesApp.Anterior, stringResource(R.string.ausencia_ano_anterior), tint = acentoSecundario())
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(IconesApp.Calendario, null, tint = acentoSecundario(), modifier = Modifier.size(20.dp))
@@ -406,7 +408,7 @@ private fun YearNavigator(
                 )
             }
             IconButton(onClick = onProximoAno) {
-                Icon(IconesApp.Avancar, "Próximo ano", tint = acentoSecundario())
+                Icon(IconesApp.Avancar, stringResource(R.string.ausencia_proximo_ano), tint = acentoSecundario())
             }
         }
     }

@@ -303,7 +303,7 @@ fun AusenciaBanner(
                     onExcluir = onExcluir,
                     onEditar = onEditar,
                     textoConfirmacaoExclusao = if (ausencia.tipo == TipoAusencia.Ferias) {
-                        TextosDocumentosFerias.confirmacaoExcluirFerias(quantidadeDocumentos)
+                        TextosDocumentosFerias.confirmacaoExcluirFerias(androidx.compose.ui.platform.LocalContext.current.resources, quantidadeDocumentos)
                     } else {
                         null
                     }

@@ -1,8 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.AjustarFaltasCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DefinirDiasVendidosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
@@ -25,9 +27,11 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
+import dagger.hilt.android.qualifiers.ApplicationContext
 
 @HiltViewModel
 class CicloFeriasViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val obterCiclos: ObterCiclosFeriasUseCase,
     private val registrarFerias: RegistrarFeriasNoCicloUseCase,
@@ -61,7 +65,7 @@ class CicloFeriasViewModel @Inject constructor(
         val emprego = empregoId
         val inicioCiclo = inicio
         if (emprego == null || inicioCiclo == null) {
-            _uiState.update { it.copy(carregando = false, salvando = false, salvandoVenda = false, erro = MENSAGEM_CICLO_INVALIDO) }
+            _uiState.update { it.copy(carregando = false, salvando = false, salvandoVenda = false, erro = context.resources.getString(R.string.ferias_erro_abrir_ciclo)) }
             return
         }
         // Evita corrida entre recargas: só a última vale.
@@ -84,7 +88,7 @@ class CicloFeriasViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(carregando = false, salvando = false, salvandoVenda = false, erro = "Não foi possível carregar o ciclo de férias.")
+                    it.copy(carregando = false, salvando = false, salvandoVenda = false, erro = context.resources.getString(R.string.ferias_erro_carregar_ciclo))
                 }
             }
         }
@@ -125,7 +129,7 @@ class CicloFeriasViewModel @Inject constructor(
                     is ResultadoRegistroFerias.Sucesso -> {
                         // Recarrega primeiro: um snackbar ainda visível não pode atrasar a leitura.
                         recarregar()
-                        _eventos.emit(CicloFeriasEvento.Mensagem("Período salvo"))
+                        _eventos.emit(CicloFeriasEvento.Mensagem(context.resources.getString(R.string.ferias_periodo_salvo)))
                     }
 
                     is ResultadoRegistroFerias.Recusado ->
@@ -141,7 +145,7 @@ class CicloFeriasViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(salvando = false, mensagemValidacao = "Não foi possível salvar o período.", origemMensagem = OrigemMensagem.PERIODO) }
+                _uiState.update { it.copy(salvando = false, mensagemValidacao = context.resources.getString(R.string.ferias_erro_salvar_periodo), origemMensagem = OrigemMensagem.PERIODO) }
             }
         }
     }
@@ -178,7 +182,7 @@ class CicloFeriasViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(salvandoVenda = false, mensagemValidacao = "Não foi possível atualizar a venda de dias.", origemMensagem = OrigemMensagem.VENDA)
+                    it.copy(salvandoVenda = false, mensagemValidacao = context.resources.getString(R.string.ferias_erro_atualizar_venda), origemMensagem = OrigemMensagem.VENDA)
                 }
             }
         }
@@ -200,16 +204,12 @@ class CicloFeriasViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             salvandoFaltas = false,
-                            mensagemValidacao = e.message ?: "Não foi possível ajustar as faltas.",
+                            mensagemValidacao = e.message ?: context.resources.getString(R.string.ferias_erro_ajustar_faltas),
                             origemMensagem = OrigemMensagem.FALTAS
                         )
                     }
                 }
             )
         }
-    }
-
-    private companion object {
-        const val MENSAGEM_CICLO_INVALIDO = "Não foi possível abrir este ciclo de férias."
     }
 }

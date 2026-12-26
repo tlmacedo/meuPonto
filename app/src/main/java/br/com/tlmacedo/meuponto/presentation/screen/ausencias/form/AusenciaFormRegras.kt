@@ -1,25 +1,28 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 // Regras puras do formulário de ausência, fora do ViewModel (ele está sob a catraca de tamanho).
 
 /** Fracionamento (art. 134) do período do formulário junto das OUTRAS férias do ciclo, com direito e venda do ciclo. */
-internal fun validarFracionamentoNoCiclo(state: AusenciaFormUiState, ciclo: CicloComSaldo): String? {
+internal fun validarFracionamentoNoCiclo(res: Resources, state: AusenciaFormUiState, ciclo: CicloComSaldo): String? {
     val outras = ciclo.ferias.filter { it.id != state.id }
-    return validarIntervalos(state, outras, ciclo.saldo.diasDeDireito, ciclo.ciclo.diasVendidos)
+    return validarIntervalos(res, state, outras, ciclo.saldo.diasDeDireito, ciclo.ciclo.diasVendidos)
 }
 
-internal fun validarIntervalos(state: AusenciaFormUiState, outras: List<Ausencia>, direito: Int, vendidos: Int): String? {
+internal fun validarIntervalos(res: Resources, state: AusenciaFormUiState, outras: List<Ausencia>, direito: Int, vendidos: Int): String? {
     val intervalos = outras.map { IntervaloFerias(it.dataInicio, it.dataFim) } +
         IntervaloFerias(state.dataInicio, state.dataFimCalculada)
     val validacao = RegrasFerias.validarFracionamento(intervalos, direito, vendidos)
-    return if (validacao.bloqueia) validacao.mensagem ?: "Período de férias inválido" else null
+    return if (validacao.bloqueia) validacao.mensagem ?: res.getString(R.string.ausencia_periodo_ferias_invalido) else null
 }
 
 /** Mesmo critério do AtualizarAusenciaUseCase: trocar só observação/foto não revalida as regras. */
@@ -32,8 +35,13 @@ internal fun mudouAlgoRelevanteParaFerias(antes: Ausencia?, depois: Ausencia): B
 private val formatoDataCiclo: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 /** Rótulo do seletor de ciclos: "Ciclo N · {início} a {fim} · restam X dias" (datas do período aquisitivo). */
-internal fun rotuloCicloFerias(ciclo: CicloComSaldo): String {
+internal fun rotuloCicloFerias(res: Resources, ciclo: CicloComSaldo): String {
     val restante = ciclo.saldo.restante
-    return "Ciclo ${ciclo.ciclo.numero} · ${ciclo.ciclo.inicioAquisitivo.format(formatoDataCiclo)} a " +
-        "${ciclo.ciclo.fimAquisitivo.format(formatoDataCiclo)} · restam $restante ${if (restante == 1) "dia" else "dias"}"
+    return res.getString(
+        R.string.ausencia_rotulo_ciclo,
+        ciclo.ciclo.numero,
+        ciclo.ciclo.inicioAquisitivo.format(formatoDataCiclo),
+        ciclo.ciclo.fimAquisitivo.format(formatoDataCiclo),
+        res.getQuantityString(R.plurals.ausencia_dias, formaPlural(restante), restante)
+    )
 }

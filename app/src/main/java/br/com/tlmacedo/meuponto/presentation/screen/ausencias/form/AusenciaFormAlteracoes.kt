@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import android.content.res.Resources
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -7,7 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraCriar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
@@ -19,6 +23,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormU
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.ModoPeriodo
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /*
  * Alterações não salvas de "Editar ausência" (padrão de salvar, C-92). O "salvo" é a ausência gravada
@@ -73,23 +78,27 @@ val AusenciaFormUiState.totalAlteracoes: Int
 private fun minutosComoTexto(total: Int): String = FormatoCampos.formatarDuracao(total.toLong())
 
 /** Valor GRAVADO do [campo] como o campo o exibe ("antes X"); nulo se não foi alterado. */
-fun AusenciaFormUiState.valorAnterior(campo: CampoAusencia, locale: Locale = PT_BR): String? {
+fun AusenciaFormUiState.valorAnterior(res: Resources, campo: CampoAusencia, locale: Locale = PT_BR): String? {
     if (!alterado(campo)) return null
     val s = base() ?: return null
-    fun data(d: java.time.LocalDate?) = d?.let { FormatoCampos.formatarData(it, locale) } ?: "não definida"
+    fun data(d: java.time.LocalDate?) = d?.let { FormatoCampos.formatarData(it, locale) } ?: res.getString(R.string.ausencia_nao_definida)
     return when (campo) {
         CampoAusencia.TIPO -> s.tipo.descricao
         CampoAusencia.TIPO_FOLGA -> s.tipoFolga.descricao
         CampoAusencia.DATA_INICIO -> data(s.dataInicio)
         CampoAusencia.PERIODO -> "${data(s.dataInicio)} – ${data(s.dataFimCalculada)}"
-        CampoAusencia.QUANTIDADE_DIAS -> "${s.totalDias} ${if (s.totalDias == 1) "dia" else "dias"}"
+        CampoAusencia.QUANTIDADE_DIAS -> res.getQuantityString(R.plurals.ausencia_dias, formaPlural(s.totalDias), s.totalDias)
         CampoAusencia.HORA_INICIO -> FormatoCampos.formatarHora(s.horaInicio, locale)
         CampoAusencia.DURACAO -> minutosComoTexto(s.duracaoDeclaracaoTotalMinutos)
         CampoAusencia.ABONO -> minutosComoTexto(s.duracaoAbonoTotalMinutos)
-        CampoAusencia.PERIODO_AQUISITIVO -> "${data(s.dataInicioPeriodoAquisitivo)} a ${data(s.dataFimPeriodoAquisitivo)}"
-        CampoAusencia.CONTADOR -> if (s.exibirContadorFerias) "ligado" else "desligado"
-        CampoAusencia.OBSERVACAO -> s.observacao.ifBlank { "vazio" }
-        CampoAusencia.ANEXO -> if (s.imagemUri.isNullOrBlank()) "sem anexo" else "com anexo"
+        CampoAusencia.PERIODO_AQUISITIVO -> res.getString(
+            R.string.ausencia_intervalo_datas,
+            data(s.dataInicioPeriodoAquisitivo),
+            data(s.dataFimPeriodoAquisitivo)
+        )
+        CampoAusencia.CONTADOR -> res.getString(if (s.exibirContadorFerias) R.string.ausencia_ligado else R.string.ausencia_desligado)
+        CampoAusencia.OBSERVACAO -> s.observacao.ifBlank { res.getString(R.string.ausencia_vazio) }
+        CampoAusencia.ANEXO -> res.getString(if (s.imagemUri.isNullOrBlank()) R.string.ausencia_sem_anexo else R.string.ausencia_com_anexo)
     }
 }
 
@@ -99,11 +108,11 @@ fun AusenciaFormUiState.valorAnterior(campo: CampoAusencia, locale: Locale = PT_
  */
 @Composable
 internal fun MarcaAnterior(estado: AusenciaFormUiState, campo: CampoAusencia, modifier: Modifier = Modifier) {
-    val anterior = estado.valorAnterior(campo, localeDosCampos()) ?: return
+    val anterior = estado.valorAnterior(LocalContext.current.resources, campo, localeDosCampos()) ?: return
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.padding(top = 4.dp)) {
         PontoDeNaoSalvo()
         Text(
-            text = "antes $anterior",
+            text = stringResource(R.string.ausencia_antes, anterior),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -124,7 +133,11 @@ internal fun BarraDaAusencia(estado: AusenciaFormUiState, onAction: (AusenciaFor
         )
     } else {
         BarraCriar(
-            texto = if (estado.tipo == TipoAusencia.Ferias) "Criar férias" else "Criar ${estado.tipo.descricao.lowercase()}",
+            texto = if (estado.tipo == TipoAusencia.Ferias) {
+                stringResource(R.string.ausencia_criar_ferias)
+            } else {
+                stringResource(R.string.ausencia_criar_tipo, estado.tipo.descricao.lowercase())
+            },
             habilitado = estado.isFormValido,
             salvando = estado.isSalvando,
             onClick = { onAction(AusenciaFormAction.Salvar) },

@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ajustes
 
+import io.mockk.every
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -31,6 +34,9 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class AjustesFeriasViewModelTest {
 
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
+
+
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -43,6 +49,7 @@ class AjustesFeriasViewModelTest {
     private val admissao = LocalDate.of(2021, 11, 10)
 
     private fun criar() = AjustesFeriasViewModel(
+        context,
         SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 7L)),
         obterCiclos, definirCorte, ignorarCiclo, reativarCiclo
     )

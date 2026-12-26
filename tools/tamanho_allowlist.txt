@@ -5,7 +5,7 @@ components/LocationPickerDialog.kt:509
 components/TimePickerDialog.kt:748
 components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:1000
-screen/ausencias/form/AusenciaFormViewModel.kt:847
+screen/ausencias/form/AusenciaFormViewModel.kt:846
 screen/camera/CameraCaptureScreen.kt:588
 screen/chamado/detail/ChamadoDetailViewModel.kt:556
 screen/graficos/GraficosViewModel.kt:595

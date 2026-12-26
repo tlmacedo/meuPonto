@@ -24,21 +24,3 @@ fun TipoAusencia.toIcon(): ImageVector {
         TipoAusencia.Falta.Injustificada -> IconesApp.Ausencia
     }
 }
-
-fun TipoAusencia.toLabel(): String {
-    return when (this) {
-        TipoAusencia.Folga -> "Folga"
-        TipoAusencia.Ferias -> "Férias"
-        TipoAusencia.Feriado.Oficial -> "Feriado"
-        TipoAusencia.Feriado.DiaPonte -> "Dia ponte"
-        TipoAusencia.Feriado.Facultativo -> "Facultativo"
-        TipoAusencia.Atestado -> "Atestado"
-        TipoAusencia.Declaracao -> "Declaração"
-        TipoAusencia.Abono -> "Abono"
-        TipoAusencia.DayOff -> "Day off"
-        TipoAusencia.CompensacaoBanco -> "Diminuir banco"
-        TipoAusencia.Treinamento -> "Treinamento"
-        TipoAusencia.Falta.Justificada -> "Falta justificada"
-        TipoAusencia.Falta.Injustificada -> "Falta injustificada"
-    }
-}

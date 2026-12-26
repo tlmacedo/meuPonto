@@ -17,7 +17,8 @@ class PeriodoAquisitivoNoBancoUiTextTest {
     fun montarPeriodoAquisitivoNoBancoUiText_deveSepararInicioSeparadorEFim() {
         val resultado = montarPeriodoAquisitivoNoBancoUiText(
             dataInicioFormatada = "24/03/2025",
-            dataFimFormatada = "23/03/2026"
+            dataFimFormatada = "23/03/2026",
+            separador = "até"
         )
 
         assertThat(resultado.dataInicio).isEqualTo("24/03/2025")
@@ -29,7 +30,8 @@ class PeriodoAquisitivoNoBancoUiTextTest {
     fun montarPeriodoAquisitivoNoBancoUiText_deveRemoverEspacosExternos() {
         val resultado = montarPeriodoAquisitivoNoBancoUiText(
             dataInicioFormatada = " 24/03/2025 ",
-            dataFimFormatada = " 23/03/2026 "
+            dataFimFormatada = " 23/03/2026 ",
+            separador = "até"
         )
 
         assertThat(resultado.dataInicio).isEqualTo("24/03/2025")
@@ -40,7 +42,8 @@ class PeriodoAquisitivoNoBancoUiTextTest {
     fun montarPeriodoAquisitivoNoBancoUiText_deveEvitarSeparadorHorizontalComHifen() {
         val resultado = montarPeriodoAquisitivoNoBancoUiText(
             dataInicioFormatada = "24/03/2025",
-            dataFimFormatada = "23/03/2026"
+            dataFimFormatada = "23/03/2026",
+            separador = "até"
         )
 
         assertThat(resultado.separador).isNotEqualTo("-")

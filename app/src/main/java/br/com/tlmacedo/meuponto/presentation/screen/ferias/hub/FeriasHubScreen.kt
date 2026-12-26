@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.hub
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -37,6 +40,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
@@ -55,12 +59,9 @@ import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.warningContainerColor
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
-
-private const val AVISO_LEGAL =
-    "Valores e prazos são estimativas informativas (CLT). " +
-        "Convenção coletiva e contrato podem mudar as regras. O app não substitui RH ou contador."
 
 /** Tela do hub de férias: carrega o estado via ViewModel e delega a [FeriasHubContent]. */
 @Composable
@@ -115,12 +116,12 @@ fun FeriasHubContent(
         topBar = {
             MeuPontoTopBar(
                 logo = logoEmprego,
-                title = "Férias",
+                title = stringResource(R.string.ferias_titulo),
                 showBackButton = true,
                 onBackClick = onNavigateBack,
                 actions = {
                     IconButton(onClick = { onAbrirAjustes(uiState.empregoId) }) {
-                        Icon(IconesApp.Ajustes, contentDescription = "Ajustes de férias")
+                        Icon(IconesApp.Ajustes, contentDescription = stringResource(R.string.ferias_ajustes_titulo))
                     }
                 }
             )
@@ -139,7 +140,7 @@ fun FeriasHubContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(uiState.erro, style = MaterialTheme.typography.bodyMedium)
-                BotaoPrincipal(texto = "Tentar de novo", onClick = onTentarNovamente)
+                BotaoPrincipal(texto = stringResource(R.string.ferias_tentar_de_novo), onClick = onTentarNovamente)
             }
 
             else -> LazyColumn(
@@ -152,7 +153,7 @@ fun FeriasHubContent(
             ) {
                 item(key = "aviso") {
                     Text(
-                        text = AVISO_LEGAL,
+                        text = stringResource(R.string.ferias_aviso_legal),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -167,7 +168,7 @@ fun FeriasHubContent(
                 uiState.primeiroCicloEm?.let { inicio ->
                     item(key = "primeiro_ciclo") {
                         Text(
-                            text = "Seu primeiro ciclo começa em ${inicio.format(FORMATO_DATA)}",
+                            text = stringResource(R.string.ferias_primeiro_ciclo, inicio.format(FORMATO_DATA)),
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -189,7 +190,7 @@ fun FeriasHubContent(
                 if (uiState.feriasSemCiclo.isNotEmpty()) {
                     item(key = "sem_ciclo_titulo") {
                         Text(
-                            text = "Férias sem ciclo",
+                            text = stringResource(R.string.ferias_sem_ciclo),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -210,13 +211,15 @@ fun FeriasHubContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Ciclos ignorados (${uiState.ciclosIgnorados.size})",
+                                text = stringResource(R.string.ferias_ciclos_ignorados, uiState.ciclosIgnorados.size),
                                 style = MaterialTheme.typography.labelLarge,
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(
                                 imageVector = if (uiState.mostrarIgnorados) IconesApp.Recolher else IconesApp.Expandir,
-                                contentDescription = if (uiState.mostrarIgnorados) "Recolher" else "Expandir",
+                                contentDescription = stringResource(
+                                    if (uiState.mostrarIgnorados) R.string.ferias_recolher else R.string.ferias_expandir
+                                ),
                                 tint = acentoSecundario()
                             )
                         }
@@ -241,9 +244,9 @@ private fun CartaoOrientacaoAdmissao(onEditar: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AlertaInlineCard(
             tipo = TipoAlertaInline.ATENCAO,
-            mensagem = "Informe a data de admissão para o app calcular seus ciclos de férias"
+            mensagem = stringResource(R.string.ferias_informe_admissao)
         )
-        BotaoPrincipal(texto = "Editar emprego", onClick = onEditar)
+        BotaoPrincipal(texto = stringResource(R.string.ferias_editar_emprego), onClick = onEditar)
     }
 }
 
@@ -258,10 +261,10 @@ private fun CartaoDicaPontoDeCorte(onAbrirAjustes: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Ciclos anteriores ao uso do app? Defina 'Controlar a partir de' nos ajustes",
+                text = stringResource(R.string.ferias_dica_ponto_de_corte),
                 style = MaterialTheme.typography.bodyMedium
             )
-            BotaoTexto(texto = "Abrir ajustes de férias", onClick = onAbrirAjustes)
+            BotaoTexto(texto = stringResource(R.string.ferias_abrir_ajustes), onClick = onAbrirAjustes)
         }
     }
 }
@@ -279,23 +282,24 @@ private fun LinhaFeriasSemCiclo(ferias: Ausencia, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "${ferias.dataInicio.format(FORMATO_DATA)} a ${ferias.dataFim.format(FORMATO_DATA)}",
+                text = stringResource(R.string.ferias_intervalo_datas, ferias.dataInicio.format(FORMATO_DATA), ferias.dataFim.format(FORMATO_DATA)),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
-            EtiquetaNeutra(if (dias == 1L) "1 dia" else "$dias dias")
+            EtiquetaNeutra(pluralStringResource(R.plurals.ferias_dias, formaPlural(dias.toInt()), dias.toInt()))
         }
     }
 }
 
-private fun EstadoCiclo.rotulo(): String = when (this) {
-    EstadoCiclo.EM_AQUISICAO -> "Em aquisição"
-    EstadoCiclo.DISPONIVEL -> "Disponível"
-    EstadoCiclo.PARCIAL -> "Parcial"
-    EstadoCiclo.QUITADO -> "Quitado"
-    EstadoCiclo.VENCIDO -> "Vencido"
-    EstadoCiclo.SEM_DIREITO -> "Sem direito (faltas)"
-    EstadoCiclo.IGNORADO -> "Ignorado"
+@StringRes
+private fun EstadoCiclo.rotulo(): Int = when (this) {
+    EstadoCiclo.EM_AQUISICAO -> R.string.ferias_estado_em_aquisicao
+    EstadoCiclo.DISPONIVEL -> R.string.ferias_estado_disponivel
+    EstadoCiclo.PARCIAL -> R.string.ferias_estado_parcial
+    EstadoCiclo.QUITADO -> R.string.ferias_estado_quitado
+    EstadoCiclo.VENCIDO -> R.string.ferias_estado_vencido
+    EstadoCiclo.SEM_DIREITO -> R.string.ferias_estado_sem_direito
+    EstadoCiclo.IGNORADO -> R.string.ferias_estado_ignorado
 }
 
 /** Etiqueta neutra (contorno fino, sem fundo), igual à de duração das ausências. */
@@ -325,14 +329,22 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
     val c = ciclo.ciclo
     val estado = ciclo.estado
     val textoPrazo = if (estado == EstadoCiclo.VENCIDO) {
-        "Prazo vencido: pagamento em dobro pode ser exigido"
+        stringResource(R.string.ferias_prazo_vencido)
     } else {
-        "Concessivo até ${c.fimConcessivo.format(FORMATO_DATA)}"
+        stringResource(R.string.ferias_concessivo_ate, c.fimConcessivo.format(FORMATO_DATA))
     }
     // A descrição substitui os textos internos para o TalkBack: precisa trazer tudo o que o cartão mostra.
-    val descricao = "Ciclo ${c.numero}, ${c.inicioAquisitivo.format(FORMATO_DATA)} a ${c.fimAquisitivo.format(FORMATO_DATA)}, " +
-        "${estado.rotulo()}, gozados ${saldo.gozados + saldo.marcados}, vendidos ${saldo.vendidos}, " +
-        "restam ${saldo.restante} dias. $textoPrazo"
+    val descricao = stringResource(
+        R.string.ferias_cartao_descricao,
+        c.numero,
+        c.inicioAquisitivo.format(FORMATO_DATA),
+        c.fimAquisitivo.format(FORMATO_DATA),
+        stringResource(estado.rotulo()),
+        saldo.gozados + saldo.marcados,
+        saldo.vendidos,
+        saldo.restante,
+        textoPrazo
+    )
 
     CartaoNeutro(
         onClick = onClick,
@@ -352,7 +364,12 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
                 itemVerticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Ciclo ${c.numero} · ${c.inicioAquisitivo.format(FORMATO_DATA)} a ${c.fimAquisitivo.format(FORMATO_DATA)}",
+                    text = stringResource(
+                        R.string.ferias_cartao_titulo,
+                        c.numero,
+                        c.inicioAquisitivo.format(FORMATO_DATA),
+                        c.fimAquisitivo.format(FORMATO_DATA)
+                    ),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -364,9 +381,9 @@ internal fun CartaoCiclo(ciclo: CicloComSaldo, onClick: () -> Unit, modifier: Mo
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                NumeroDoSaldo("Gozados", saldo.gozados + saldo.marcados)
-                NumeroDoSaldo("Vendidos", saldo.vendidos)
-                NumeroDoSaldo("Restante", saldo.restante)
+                NumeroDoSaldo(stringResource(R.string.ferias_gozados), saldo.gozados + saldo.marcados)
+                NumeroDoSaldo(stringResource(R.string.ferias_vendidos), saldo.vendidos)
+                NumeroDoSaldo(stringResource(R.string.ferias_restante), saldo.restante)
             }
 
             // Barra em Pergaminho (verde fica só no botão principal); trilho neutro.
@@ -411,7 +428,7 @@ private fun SeloEstado(estado: EstadoCiclo) {
                     modifier = Modifier.size(16.dp)
                 )
             }
-            Text(text = estado.rotulo(), style = MaterialTheme.typography.labelMedium, color = conteudo)
+            Text(text = stringResource(estado.rotulo()), style = MaterialTheme.typography.labelMedium, color = conteudo)
         }
     }
 }

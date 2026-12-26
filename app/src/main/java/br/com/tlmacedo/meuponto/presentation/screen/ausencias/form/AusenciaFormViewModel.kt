@@ -1,9 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/ausencias/form/AusenciaFormViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalTime
@@ -54,6 +57,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AusenciaFormViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val context: Context,
     val ausenciaRepository: AusenciaRepository,
     private val criarAusenciaUseCase: CriarAusenciaUseCase,
     private val atualizarAusenciaUseCase: AtualizarAusenciaUseCase,
@@ -138,10 +142,7 @@ class AusenciaFormViewModel @Inject constructor(
                 }
             } else {
                 _uiState.update {
-                    it.copy(
-                        isLoading = false,
-                        erro = "Nenhum emprego ativo encontrado"
-                    )
+                    it.copy(isLoading = false, erro = context.resources.getString(R.string.ausencia_sem_emprego_ativo))
                 }
             }
         }
@@ -230,7 +231,7 @@ class AusenciaFormViewModel @Inject constructor(
                 carregarInfoDia(ausencia.dataInicio)
             }
         } else {
-            _uiState.update { it.copy(isLoading = false, erro = "Ausência não encontrada") }
+            _uiState.update { it.copy(isLoading = false, erro = context.resources.getString(R.string.ausencia_nao_encontrada)) }
         }
     }
 
@@ -307,7 +308,7 @@ class AusenciaFormViewModel @Inject constructor(
                         )
                     } else {
                         state.copy(
-                            erro = "O tempo de abono não pode ser maior que a duração da declaração"
+                            erro = context.resources.getString(R.string.ausencia_abono_maior_que_declaracao)
                         )
                     }
                 }
@@ -390,7 +391,7 @@ class AusenciaFormViewModel @Inject constructor(
                     if (uri != null) {
                         _uiEvent.emit(AusenciaFormUiEvent.AbrirCamera(uri))
                     } else {
-                        _uiState.update { it.copy(erro = "Erro ao preparar a câmera") }
+                        _uiState.update { it.copy(erro = context.resources.getString(R.string.ausencia_erro_camera)) }
                     }
                 }
             }
@@ -508,11 +509,11 @@ class AusenciaFormViewModel @Inject constructor(
                         // Relê os ciclos: o saldo mudou e a validação em tempo real passa a ver o vínculo.
                         carregarCiclosFerias()
                         atualizarMetadataFerias(_uiState.value.dataInicio)
-                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Férias vinculadas ao ciclo ${r.ciclo.numero}"))
+                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem(context.resources.getString(R.string.ausencia_ferias_vinculadas, r.ciclo.numero)))
                     }
 
                     is ResultadoVinculo.Recusado -> _uiState.update {
-                        it.copy(isVinculando = false, erro = r.validacao.mensagem ?: MENSAGEM_FALHA_VINCULO)
+                        it.copy(isVinculando = false, erro = r.validacao.mensagem ?: context.resources.getString(R.string.ausencia_falha_vinculo))
                     }
 
                     is ResultadoVinculo.Erro -> _uiState.update { it.copy(isVinculando = false, erro = r.mensagem) }
@@ -521,7 +522,7 @@ class AusenciaFormViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao vincular férias ao ciclo")
-                _uiState.update { it.copy(isVinculando = false, erro = MENSAGEM_FALHA_VINCULO) }
+                _uiState.update { it.copy(isVinculando = false, erro = context.resources.getString(R.string.ausencia_falha_vinculo)) }
             }
         }
     }
@@ -654,7 +655,7 @@ class AusenciaFormViewModel @Inject constructor(
     private fun atualizarValidacaoCiclo() {
         val s = _uiState.value
         val ciclo = s.cicloSelecionado
-        val mensagem = if (s.tipo == TipoAusencia.Ferias && ciclo != null) validarFracionamentoNoCiclo(s, ciclo) else null
+        val mensagem = if (s.tipo == TipoAusencia.Ferias && ciclo != null) validarFracionamentoNoCiclo(context.resources, s, ciclo) else null
         _uiState.update { it.copy(validacaoCiclo = mensagem) }
     }
 
@@ -665,15 +666,15 @@ class AusenciaFormViewModel @Inject constructor(
      */
     private suspend fun validarRegrasFerias(state: AusenciaFormUiState): String? {
         val inicioAquisitivo =
-            state.dataInicioPeriodoAquisitivo ?: return "Período aquisitivo não informado"
+            state.dataInicioPeriodoAquisitivo ?: return context.resources.getString(R.string.ausencia_sem_periodo_aquisitivo)
         val fimAquisitivo =
-            state.dataFimPeriodoAquisitivo ?: return "Período aquisitivo não informado"
+            state.dataFimPeriodoAquisitivo ?: return context.resources.getString(R.string.ausencia_sem_periodo_aquisitivo)
 
         val feriasExistentes = ausenciaRepository.buscarFeriasPorPeriodoAquisitivo(
             state.empregoId, inicioAquisitivo, fimAquisitivo
         ).filter { it.id != state.id }
 
-        return validarIntervalos(state, feriasExistentes, DIREITO_SEM_CICLO, 0)
+        return validarIntervalos(context.resources, state, feriasExistentes, DIREITO_SEM_CICLO, 0)
     }
 
     /** Descartar: relê a ausência gravada pelo caminho de abrir a tela (os derivados voltam coerentes). */
@@ -696,7 +697,7 @@ class AusenciaFormViewModel @Inject constructor(
         // Guarda de envio duplo no ViewModel (a tela também desabilita o botão).
         if (state.isSalvando) return
 
-        state.mensagemValidacao?.let { mensagem ->
+        state.mensagemValidacao(context.resources)?.let { mensagem ->
             _uiState.update { it.copy(erro = mensagem) }
             viewModelScope.launch { _uiEvent.emit(AusenciaFormUiEvent.MostrarErro(mensagem)) }
             return
@@ -747,7 +748,7 @@ class AusenciaFormViewModel @Inject constructor(
                         gravou = true
                         processarImagemSeNecessario(salvarImagemAusenciaUseCase, ausenciaRepository, resultado.ausencia, state.imagemUri)
                         reagendarLembretesDeHoje(agendarLembretesUseCase)
-                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência salva com sucesso"))
+                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem(context.resources.getString(R.string.ausencia_salva)))
                         _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                     }
 
@@ -759,7 +760,7 @@ class AusenciaFormViewModel @Inject constructor(
                         gravou = true
                         processarImagemSeNecessario(salvarImagemAusenciaUseCase, ausenciaRepository, resultado.ausencia, state.imagemUri)
                         reagendarLembretesDeHoje(agendarLembretesUseCase)
-                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Ausência atualizada"))
+                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem(context.resources.getString(R.string.ausencia_atualizada)))
                         if (sair) {
                             _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                         } else {
@@ -769,8 +770,9 @@ class AusenciaFormViewModel @Inject constructor(
                             } else {
                                 // Sem emprego ativo não dá para reler: o "salvo" ficaria velho, então avisa.
                                 Timber.w("Ausência atualizada, mas sem emprego ativo para recarregar (id=${state.id})")
-                                _uiState.update { it.copy(isSalvando = false, erro = MENSAGEM_SALVOU_SEM_RECARREGAR) }
-                                _uiEvent.emit(AusenciaFormUiEvent.MostrarErro(MENSAGEM_SALVOU_SEM_RECARREGAR))
+                                val aviso = context.resources.getString(R.string.ausencia_salvou_sem_recarregar)
+                                _uiState.update { it.copy(isSalvando = false, erro = aviso) }
+                                _uiEvent.emit(AusenciaFormUiEvent.MostrarErro(aviso))
                             }
                         }
                     }
@@ -783,7 +785,8 @@ class AusenciaFormViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar ausência (gravou=$gravou)")
-                val mensagem = if (gravou) MENSAGEM_SALVOU_SEM_RECARREGAR else MENSAGEM_FALHA_SALVAR
+                val falha = if (gravou) R.string.ausencia_salvou_sem_recarregar else R.string.ausencia_falha_salvar
+                val mensagem = context.resources.getString(falha)
                 _uiState.update { it.copy(isSalvando = false, erro = mensagem) }
                 _uiEvent.emit(AusenciaFormUiEvent.MostrarErro(mensagem))
             }
@@ -810,12 +813,12 @@ class AusenciaFormViewModel @Inject constructor(
                     is ResultadoRegistroFerias.Sucesso -> {
                         processarImagemSeNecessario(salvarImagemAusenciaUseCase, ausenciaRepository, resultado.ausencia, state.imagemUri)
                         reagendarLembretesDeHoje(agendarLembretesUseCase)
-                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem("Férias salvas no ciclo ${resultado.ciclo.numero}"))
+                        _uiEvent.emit(AusenciaFormUiEvent.MostrarMensagem(context.resources.getString(R.string.ausencia_ferias_salvas, resultado.ciclo.numero)))
                         _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                     }
 
                     is ResultadoRegistroFerias.Recusado -> _uiState.update {
-                        it.copy(isSalvando = false, erro = resultado.validacao.mensagem ?: MENSAGEM_FALHA_REGISTRO)
+                        it.copy(isSalvando = false, erro = resultado.validacao.mensagem ?: context.resources.getString(R.string.ausencia_falha_registro))
                     }
 
                     is ResultadoRegistroFerias.Erro -> _uiState.update {
@@ -831,7 +834,7 @@ class AusenciaFormViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao registrar férias no ciclo")
-                _uiState.update { it.copy(isSalvando = false, erro = MENSAGEM_FALHA_REGISTRO) }
+                _uiState.update { it.copy(isSalvando = false, erro = context.resources.getString(R.string.ausencia_falha_registro)) }
             }
         }
     }
@@ -839,9 +842,5 @@ class AusenciaFormViewModel @Inject constructor(
     private companion object {
         /** Sem ciclo não há faltas apuradas nem venda: vale o direito cheio. */
         const val DIREITO_SEM_CICLO = 30
-        const val MENSAGEM_FALHA_SALVAR = "Não foi possível salvar a ausência."
-        const val MENSAGEM_SALVOU_SEM_RECARREGAR = "Salvou, mas não foi possível recarregar. Reabra a tela."
-        const val MENSAGEM_FALHA_REGISTRO = "Não foi possível salvar as férias."
-        const val MENSAGEM_FALHA_VINCULO = "Não foi possível vincular as férias ao ciclo."
     }
 }

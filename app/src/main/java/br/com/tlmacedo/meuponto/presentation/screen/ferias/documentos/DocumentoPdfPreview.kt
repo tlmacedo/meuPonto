@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -123,7 +125,7 @@ fun DocumentoPdfPreview(
                         }
                     }
                     IconButton(onClick = aoFechar, modifier = Modifier.size(48.dp)) {
-                        Icon(IconesApp.Fechar, contentDescription = "Fechar")
+                        Icon(IconesApp.Fechar, contentDescription = stringResource(R.string.btn_fechar))
                     }
                 }
                 HorizontalDivider()
@@ -135,7 +137,7 @@ fun DocumentoPdfPreview(
                     val paginas = cache
                     when {
                         falhou -> Text(
-                            text = "Não foi possível exibir este PDF. Tente abri-lo no leitor.",
+                            text = stringResource(R.string.ferias_docs_erro_pdf),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -160,7 +162,7 @@ fun DocumentoPdfPreview(
                     ) {
                         Icon(IconesApp.Compartilhar, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Compartilhar")
+                        Text(stringResource(R.string.btn_compartilhar))
                     }
                     Button(
                         onClick = aoAbrirNoLeitor,
@@ -168,7 +170,7 @@ fun DocumentoPdfPreview(
                     ) {
                         Icon(IconesApp.ImportarArquivo, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Abrir no leitor")
+                        Text(stringResource(R.string.ferias_docs_abrir_no_leitor))
                     }
                 }
             }
@@ -199,7 +201,7 @@ private fun PaginaPdf(cache: CachePaginasPdf<Bitmap>, indice: Int) {
             value = withContext(Dispatchers.IO) { cache.carregar(indice, larguraPx) }
         }
         val pagina = (resultado as? ResultadoPagina.Ok)?.valor
-        val descricao = "Página ${indice + 1} de ${cache.quantidade}"
+        val descricao = stringResource(R.string.ferias_docs_pagina, indice + 1, cache.quantidade)
         if (resultado is ResultadoPagina.Erro) {
             // Erro da página (ex.: sem memória): mensagem no lugar do indicador eterno.
             Box(
@@ -207,7 +209,7 @@ private fun PaginaPdf(cache: CachePaginasPdf<Bitmap>, indice: Int) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = (resultado as ResultadoPagina.Erro).mensagem,
+                    text = stringResource((resultado as ResultadoPagina.Erro).mensagem),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center
