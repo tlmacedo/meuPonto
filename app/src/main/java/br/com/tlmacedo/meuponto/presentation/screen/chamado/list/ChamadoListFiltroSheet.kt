@@ -23,8 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -82,13 +84,13 @@ internal fun ChamadoFiltroConteudo(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Filtros",
+                    text = stringResource(R.string.chamado_filtros_titulo),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Refine a lista de chamados sem sair da tela.",
+                    text = stringResource(R.string.chamado_filtros_subtitulo),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -96,7 +98,7 @@ internal fun ChamadoFiltroConteudo(
             IconButton(onClick = onClose) {
                 Icon(
                     imageVector = IconesApp.Fechar,
-                    contentDescription = "Fechar filtros",
+                    contentDescription = stringResource(R.string.chamado_fechar_filtros),
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -127,8 +129,8 @@ internal fun ChamadoFiltroConteudo(
                 modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                BotaoPrincipal("Aplicar", onApply, Modifier.fillMaxWidth())
-                BotaoSecundario("Limpar", onClear, Modifier.fillMaxWidth(), enabled = draft.podeLimpar)
+                BotaoPrincipal(stringResource(R.string.chamado_aplicar), onApply, Modifier.fillMaxWidth())
+                BotaoSecundario(stringResource(R.string.chamado_limpar), onClear, Modifier.fillMaxWidth(), enabled = draft.podeLimpar)
             }
         } else {
             Row(
@@ -136,8 +138,8 @@ internal fun ChamadoFiltroConteudo(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                BotaoSecundario("Limpar", onClear, Modifier.weight(0.42f), enabled = draft.podeLimpar)
-                BotaoPrincipal("Aplicar", onApply, Modifier.weight(0.58f))
+                BotaoSecundario(stringResource(R.string.chamado_limpar), onClear, Modifier.weight(0.42f), enabled = draft.podeLimpar)
+                BotaoPrincipal(stringResource(R.string.chamado_aplicar), onApply, Modifier.weight(0.58f))
             }
         }
     }
@@ -148,29 +150,29 @@ private fun SecaoOrdenacao(draft: ChamadoListFiltros, onDraftChange: (ChamadoLis
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                "Ordenar por",
+                stringResource(R.string.chamado_ordenar_por),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                "Escolha sempre um campo e uma direção.",
+                stringResource(R.string.chamado_ordenar_instrucao),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         val campos = OrdenacaoCampoChamado.entries
         CampoOpcoesChamado(
-            rotulo = "Campo",
-            valorExibido = draft.ordenacao.campo.label,
-            opcoes = campos.map { it.label },
+            rotulo = stringResource(R.string.chamado_campo),
+            valorExibido = stringResource(draft.ordenacao.campo.labelRes),
+            opcoes = campos.map { stringResource(it.labelRes) },
             onEscolher = { onDraftChange(draft.copy(ordenacao = draft.ordenacao.comCampo(campos[it]))) },
         )
         val direcoes = OrdenacaoDirecaoChamado.entries
         CampoOpcoesChamado(
-            rotulo = "Direção",
-            valorExibido = draft.ordenacao.direcao.label,
-            opcoes = direcoes.map { it.label },
+            rotulo = stringResource(R.string.chamado_direcao),
+            valorExibido = stringResource(draft.ordenacao.direcao.labelRes),
+            opcoes = direcoes.map { stringResource(it.labelRes) },
             onEscolher = { onDraftChange(draft.copy(ordenacao = draft.ordenacao.comDirecao(direcoes[it]))) },
         )
     }
@@ -178,11 +180,14 @@ private fun SecaoOrdenacao(draft: ChamadoListFiltros, onDraftChange: (ChamadoLis
 
 @Composable
 private fun SecaoStatus(draft: ChamadoListFiltros, onDraftChange: (ChamadoListFiltros) -> Unit) {
-    GrupoChipsChamado(titulo = "Status", subtitulo = "Selecione um ou mais status.") {
+    GrupoChipsChamado(
+        titulo = stringResource(R.string.chamado_status),
+        subtitulo = stringResource(R.string.chamado_selecione_status),
+    ) {
         ChamadoStatusFiltro.entries.forEach { filtro ->
             ChipFiltroChamado(
                 selecionado = draft.status.contains(filtro),
-                texto = filtro.label,
+                texto = stringResource(filtro.labelRes),
                 onClick = { onDraftChange(draft.copy(status = alternarStatusChamadoFiltro(draft.status, filtro))) }
             )
         }
@@ -196,7 +201,7 @@ private fun SecaoPeriodo(
     fonteGrande: Boolean,
 ) {
     GrupoChipsChamado(
-        titulo = "Período",
+        titulo = stringResource(R.string.chamado_periodo),
         conteudoExtra = if (draft.periodo == ChamadoPeriodoFiltro.PERSONALIZADO) {
             {
                 // Cada ponta pode ficar aberta (o CampoPeriodo exige início e fim juntos), como na Auditoria.
@@ -207,7 +212,7 @@ private fun SecaoPeriodo(
                         CampoData(
                             data = inicial,
                             onDataChange = { onDraftChange(draft.copy(dataInicial = it, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) },
-                            rotulo = "Inicial",
+                            rotulo = stringResource(R.string.chamado_inicial),
                             maximo = final,
                             onLimpar = if (inicial != null) {
                                 { onDraftChange(draft.copy(dataInicial = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) }
@@ -217,7 +222,7 @@ private fun SecaoPeriodo(
                         CampoData(
                             data = final,
                             onDataChange = { onDraftChange(draft.copy(dataFinal = it, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) },
-                            rotulo = "Final",
+                            rotulo = stringResource(R.string.chamado_final),
                             minimo = inicial,
                             onLimpar = if (final != null) {
                                 { onDraftChange(draft.copy(dataFinal = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) }
@@ -231,7 +236,7 @@ private fun SecaoPeriodo(
                         CampoData(
                             data = inicial,
                             onDataChange = { onDraftChange(draft.copy(dataInicial = it, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) },
-                            rotulo = "Inicial",
+                            rotulo = stringResource(R.string.chamado_inicial),
                             maximo = final,
                             onLimpar = if (inicial != null) {
                                 { onDraftChange(draft.copy(dataInicial = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) }
@@ -241,7 +246,7 @@ private fun SecaoPeriodo(
                         CampoData(
                             data = final,
                             onDataChange = { onDraftChange(draft.copy(dataFinal = it, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) },
-                            rotulo = "Final",
+                            rotulo = stringResource(R.string.chamado_final),
                             minimo = inicial,
                             onLimpar = if (final != null) {
                                 { onDraftChange(draft.copy(dataFinal = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) }
@@ -256,7 +261,7 @@ private fun SecaoPeriodo(
         ChamadoPeriodoFiltro.entries.forEach { filtro ->
             ChipFiltroChamado(
                 selecionado = draft.periodo == filtro,
-                texto = filtro.label,
+                texto = stringResource(filtro.labelRes),
                 onClick = { onDraftChange(draft.copy(periodo = filtro)) }
             )
         }
@@ -265,10 +270,13 @@ private fun SecaoPeriodo(
 
 @Composable
 private fun SecaoCategoria(draft: ChamadoListFiltros, onDraftChange: (ChamadoListFiltros) -> Unit) {
-    GrupoChipsChamado(titulo = "Categoria", subtitulo = "Selecione uma ou mais categorias.") {
+    GrupoChipsChamado(
+        titulo = stringResource(R.string.chamado_categoria),
+        subtitulo = stringResource(R.string.chamado_selecione_categorias),
+    ) {
         ChipFiltroChamado(
             selecionado = draft.categorias.isEmpty(),
-            texto = "Todas categorias",
+            texto = stringResource(R.string.chamado_todas_categorias),
             onClick = { onDraftChange(draft.copy(categorias = emptySet())) }
         )
         CategoriaChamado.entries.forEach { categoria ->
@@ -285,10 +293,13 @@ private fun SecaoCategoria(draft: ChamadoListFiltros, onDraftChange: (ChamadoLis
 
 @Composable
 private fun SecaoPrioridade(draft: ChamadoListFiltros, onDraftChange: (ChamadoListFiltros) -> Unit) {
-    GrupoChipsChamado(titulo = "Prioridade", subtitulo = "Selecione uma ou mais prioridades.") {
+    GrupoChipsChamado(
+        titulo = stringResource(R.string.chamado_prioridade),
+        subtitulo = stringResource(R.string.chamado_selecione_prioridades),
+    ) {
         ChipFiltroChamado(
             selecionado = draft.prioridades.isEmpty(),
-            texto = "Todas prioridades",
+            texto = stringResource(R.string.chamado_todas_prioridades),
             onClick = { onDraftChange(draft.copy(prioridades = emptySet())) }
         )
         PrioridadeChamado.entries.forEach { prioridade ->

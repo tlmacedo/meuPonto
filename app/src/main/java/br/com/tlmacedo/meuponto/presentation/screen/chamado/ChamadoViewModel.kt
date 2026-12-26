@@ -1,12 +1,15 @@
 // app/src/main/java/br/com/tlmacedo/meuponto/presentation/chamado/ChamadoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.chamado
 
+import android.content.Context
 import android.net.Uri
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageParams
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
@@ -22,6 +25,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.domain.service.ChamadoIdentificadorService
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +44,7 @@ class ChamadoViewModel @Inject constructor(
     private val chamadoPackageService: ChamadoPackageService,
     private val chamadoSyncRepository: ChamadoSyncRepository,
     private val chamadoSyncPreferences: ChamadoSyncPreferences,
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -63,8 +68,7 @@ class ChamadoViewModel @Inject constructor(
             if (total >= LIMITE_CHAMADOS_AGUARDANDO_FECHAMENTO) {
                 _uiState.update {
                     it.copy(
-                        erro = "Você tem $total chamados aguardando sua validação. " +
-                                "Teste a solução e feche-os antes de abrir um novo chamado.",
+                        erro = texto(R.string.chamado_limite_aguardando, total),
                         aguardandoValidacao = total,
                         limiteAguardandoValidacaoAtingido = true,
                     )
@@ -76,6 +80,7 @@ class ChamadoViewModel @Inject constructor(
     private fun carregarChamadoOrigem(chamadoOrigemId: Long) {
         viewModelScope.launch {
             chamadoRepository.buscarPorId(chamadoOrigemId)?.let { chamado ->
+                // Título e descrição viram conteúdo do chamado enviado ao suporte: ficam literais.
                 _uiState.update {
                     it.copy(
                         chamadoOrigemId = chamado.id,
@@ -126,8 +131,7 @@ class ChamadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = "Você tem $pendentesFechamento chamados aguardando sua validação. " +
-                                "Teste a solução e feche-os antes de abrir um novo chamado.",
+                        erro = texto(R.string.chamado_limite_aguardando, pendentesFechamento),
                         aguardandoValidacao = pendentesFechamento,
                         limiteAguardandoValidacaoAtingido = true,
                     )
@@ -142,7 +146,7 @@ class ChamadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = "Nenhum usuário cadastrado encontrado. Cadastre um usuário no app antes de abrir chamados."
+                        erro = texto(R.string.chamado_criar_retorno_origem_erro_usuario)
                     )
                 }
                 return@launch
@@ -195,8 +199,10 @@ class ChamadoViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                sucesso = "Chamado ${chamadoCriado.identificador} criado. " +
-                                        "Ele será enviado automaticamente à equipe de suporte.",
+                                sucesso = texto(
+                                    R.string.chamado_criado_envio_automatico,
+                                    chamadoCriado.identificador,
+                                ),
                                 pacote = null,
                                 chamadoCriadoId = chamadoCriado.id
                             )
@@ -235,7 +241,7 @@ class ChamadoViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            sucesso = "Chamado ${chamadoCriado.identificador} criado. O pacote está pronto para compartilhar.",
+                            sucesso = texto(R.string.chamado_criado_pacote_pronto, chamadoCriado.identificador),
                             pacote = pacote,
                             chamadoCriadoId = chamadoCriado.id
                         )
@@ -301,7 +307,7 @@ class ChamadoViewModel @Inject constructor(
                 .onSuccess {
                     _uiState.update { state ->
                         state.copy(
-                            sucesso = "Pacote aberto no WhatsApp e chamado marcado como enviado."
+                            sucesso = texto(R.string.chamado_whatsapp_enviado)
                         )
                     }
                 }
@@ -309,7 +315,7 @@ class ChamadoViewModel @Inject constructor(
                     _uiState.update { state ->
                         state.copy(
                             erro = erro.message
-                                ?: "O WhatsApp foi aberto, mas não foi possível atualizar o chamado."
+                                ?: texto(R.string.chamado_whatsapp_falha)
                         )
                     }
                 }
@@ -326,6 +332,9 @@ class ChamadoViewModel @Inject constructor(
             chamadoRepository.salvarAvaliacao(chamadoId, avaliacao)
         }
     }
+
+    private fun texto(@StringRes id: Int, vararg args: Any): String =
+        if (args.isEmpty()) context.resources.getString(id) else context.resources.getString(id, *args)
 
     fun limparMensagens() {
         _uiState.update { it.copy(sucesso = null, erro = null) }

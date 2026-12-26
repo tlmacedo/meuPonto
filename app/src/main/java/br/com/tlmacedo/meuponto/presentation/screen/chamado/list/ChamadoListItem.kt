@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import android.content.res.Resources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,10 +25,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
@@ -40,6 +45,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import kotlinx.coroutines.delay
 import java.io.File
 import java.time.LocalDateTime
@@ -114,8 +120,11 @@ fun ChamadoListItem(
             // claro (inclusive quando a ordenação é por atualização) por que um
             // chamado pode ter mudado de posição na lista.
             Text(
-                text = "Criado em ${chamado.criadoEm.format(formatter)} · " +
-                        "Atualizado em ${chamado.atualizadoEm.format(formatter)}",
+                text = stringResource(
+                    R.string.chamado_item_datas,
+                    chamado.criadoEm.format(formatter),
+                    chamado.atualizadoEm.format(formatter),
+                ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -199,26 +208,28 @@ private fun ChamadoAttachmentSummaryChip(chamado: Chamado) {
     }
 
     EtiquetaContornoChamado(
-        texto = "${anexos.size} ${pluralAnexoChamadoList(anexos.size)} • ${formatarTamanhoAnexosChamadoList(totalBytes)}",
+        texto = pluralStringResource(
+            R.plurals.chamado_anexos_resumo,
+            formaPlural(anexos.size),
+            anexos.size,
+            formatarTamanhoAnexosChamadoList(LocalContext.current.resources, totalBytes),
+        ),
         icone = IconesApp.Anexo
     )
 }
 
-private fun pluralAnexoChamadoList(quantidade: Int): String =
-    if (quantidade == 1) "anexo" else "anexos"
-
-private fun formatarTamanhoAnexosChamadoList(bytes: Long): String {
-    if (bytes <= 0L) return "0 B"
+private fun formatarTamanhoAnexosChamadoList(resources: Resources, bytes: Long): String {
+    if (bytes <= 0L) return resources.getString(R.string.chamado_tamanho_b, 0L)
 
     val kb = bytes / 1024.0
     val mb = kb / 1024.0
     val gb = mb / 1024.0
 
     return when {
-        bytes < 1024L -> "$bytes B"
-        kb < 1024.0 -> "${formatarUmaCasaAnexosChamadoList(kb)} KB"
-        mb < 1024.0 -> "${formatarUmaCasaAnexosChamadoList(mb)} MB"
-        else -> "${formatarUmaCasaAnexosChamadoList(gb)} GB"
+        bytes < 1024L -> resources.getString(R.string.chamado_tamanho_b, bytes)
+        kb < 1024.0 -> resources.getString(R.string.chamado_tamanho_kb, formatarUmaCasaAnexosChamadoList(kb))
+        mb < 1024.0 -> resources.getString(R.string.chamado_tamanho_mb, formatarUmaCasaAnexosChamadoList(mb))
+        else -> resources.getString(R.string.chamado_tamanho_gb, formatarUmaCasaAnexosChamadoList(gb))
     }
 }
 
@@ -248,14 +259,14 @@ fun SyncStatusLabel(
     val neutra = MaterialTheme.colorScheme.onSurfaceVariant
     val (texto, cor, icone) = when {
         syncStatus == "CONFLICT" ->
-            Triple("Reconfirmando vínculo do chamado automaticamente", aviso, IconesApp.Atualizacao)
+            Triple(R.string.chamado_sync_reconfirmando_vinculo, aviso, IconesApp.Atualizacao)
         syncStatus == "PENDING" && estadoVerificacaoIntegridade == "DIVERGENTE" ->
-            Triple("Reconfirmando conteúdo e anexos automaticamente", aviso, IconesApp.Atualizacao)
-        syncStatus == "PENDING" -> Triple("Aguardando envio automático", aviso, IconesApp.Atualizacao)
+            Triple(R.string.chamado_sync_reconfirmando_conteudo, aviso, IconesApp.Atualizacao)
+        syncStatus == "PENDING" -> Triple(R.string.chamado_sync_aguardando_envio, aviso, IconesApp.Atualizacao)
         syncStatus == "SYNCED" ->
-            Triple("Enviado — com a equipe de suporte", neutra, IconesApp.UsarItem)
+            Triple(R.string.chamado_sync_enviado, neutra, IconesApp.UsarItem)
         syncStatus == "ERROR" ->
-            Triple("Falha no envio — nova tentativa automática", MaterialTheme.colorScheme.error, IconesApp.Alerta)
+            Triple(R.string.chamado_sync_falha, MaterialTheme.colorScheme.error, IconesApp.Alerta)
         else -> return // LOCAL_ONLY: sem rótulo (fluxo ZIP/offline puro)
     }
 
@@ -265,7 +276,7 @@ fun SyncStatusLabel(
     ) {
         Icon(imageVector = icone, contentDescription = null, tint = cor, modifier = Modifier.size(14.dp))
         Text(
-            text = texto,
+            text = stringResource(texto),
             style = MaterialTheme.typography.labelSmall,
             color = cor
         )
@@ -307,13 +318,13 @@ private fun ChamadoMetricasResumo(chamado: Chamado) {
                 horizontalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Icon(
-                    imageVector = if (rotulo == "Fechado em") IconesApp.UsarItem else IconesApp.Ponto,
-                    contentDescription = rotulo,
+                    imageVector = if (rotulo == R.string.chamado_metrica_fechado_em) IconesApp.UsarItem else IconesApp.Ponto,
+                    contentDescription = stringResource(rotulo),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(12.dp)
                 )
                 Text(
-                    text = formatarDuracaoMetricaChamado(valorMillis),
+                    text = formatarDuracaoMetricaChamado(LocalContext.current.resources, valorMillis),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/chamado/ChamadoMetricasUtil.kt
 package br.com.tlmacedo.meuponto.presentation.screen.chamado
 
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoMetricas
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 
@@ -14,31 +16,31 @@ fun metricasPrincipais(
     status: StatusChamado,
     metricas: ChamadoMetricas,
     tempoAbertoMillisAoVivo: Long,
-): List<Pair<String, Long>> = when {
+): List<Pair<Int, Long>> = when { // primeiro item: @StringRes do rótulo
     status == StatusChamado.RESOLVIDO && metricas.tempoResolucaoSegundos != null -> buildList {
-        add("Resolvido em" to metricas.tempoResolucaoSegundos * 1000)
-        metricas.tempoParaFecharSegundos?.let { add("Fechado em" to it * 1000) }
+        add(R.string.chamado_metrica_resolvido_em to metricas.tempoResolucaoSegundos * 1000)
+        metricas.tempoParaFecharSegundos?.let { add(R.string.chamado_metrica_fechado_em to it * 1000) }
     }
 
     status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO && metricas.tempoParaVersaoSegundos != null ->
-        listOf("Versão liberada em" to metricas.tempoParaVersaoSegundos * 1000)
+        listOf(R.string.chamado_metrica_versao_liberada_em to metricas.tempoParaVersaoSegundos * 1000)
 
     metricas.tempoResolucaoSegundos != null ->
-        listOf("Resolvido em" to metricas.tempoResolucaoSegundos * 1000)
+        listOf(R.string.chamado_metrica_resolvido_em to metricas.tempoResolucaoSegundos * 1000)
 
     else ->
-        listOf("Aberto há" to tempoAbertoMillisAoVivo)
+        listOf(R.string.chamado_metrica_aberto_ha to tempoAbertoMillisAoVivo)
 }
 
-fun formatarDuracaoMetricaChamado(millis: Long): String {
+fun formatarDuracaoMetricaChamado(resources: Resources, millis: Long): String {
     val totalMinutos = (millis / 60_000L).coerceAtLeast(0L)
     val dias = totalMinutos / (24 * 60)
     val horas = (totalMinutos % (24 * 60)) / 60
     val minutos = totalMinutos % 60
 
     return when {
-        dias > 0 -> "${dias}d ${horas}h"
-        horas > 0 -> "${horas}h ${minutos}min"
-        else -> "${minutos}min"
+        dias > 0 -> resources.getString(R.string.chamado_duracao_dias, dias, horas)
+        horas > 0 -> resources.getString(R.string.chamado_duracao_horas, horas, minutos)
+        else -> resources.getString(R.string.chamado_duracao_minutos, minutos)
     }
 }

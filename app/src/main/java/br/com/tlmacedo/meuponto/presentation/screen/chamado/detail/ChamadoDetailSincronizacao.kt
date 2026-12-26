@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,8 +21,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -30,17 +33,17 @@ import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
 
-private enum class AcaoSincronizacao(val rotulo: String) {
-    GERAR_ZIP("Gerar ZIP"),
-    COMPARTILHAR_ZIP("Compartilhar ZIP"),
-    COMPARTILHAR_REVISAO("Compartilhar revisão"),
-    REGERAR_ZIP("Regerar ZIP"),
-    IMPORTAR_RETORNO("Importar retorno"),
-    RESPONDER("Responder"),
-    ENVIAR_REABERTURA("Enviar reabertura"),
-    INFORMAR_NAO_RESOLVEU("Não resolveu"),
-    MARCAR_ENVIADO("Marcar enviado"),
-    ABRIR_PLAY_STORE("Abrir Play Store");
+private enum class AcaoSincronizacao(@StringRes val rotuloRes: Int) {
+    GERAR_ZIP(R.string.chamado_gerar_zip),
+    COMPARTILHAR_ZIP(R.string.chamado_zip_acao_compartilhar_zip),
+    COMPARTILHAR_REVISAO(R.string.chamado_zip_acao_compartilhar_revisao),
+    REGERAR_ZIP(R.string.chamado_zip_acao_regerar_zip),
+    IMPORTAR_RETORNO(R.string.chamado_zip_acao_importar_retorno),
+    RESPONDER(R.string.chamado_zip_acao_responder),
+    ENVIAR_REABERTURA(R.string.chamado_zip_acao_enviar_reabertura),
+    INFORMAR_NAO_RESOLVEU(R.string.chamado_nao_resolveu),
+    MARCAR_ENVIADO(R.string.chamado_zip_acao_marcar_enviado),
+    ABRIR_PLAY_STORE(R.string.chamado_zip_acao_abrir_play_store);
 
     fun icone() = when (this) {
         GERAR_ZIP -> IconesApp.Compartilhar
@@ -68,64 +71,64 @@ private enum class AcaoSincronizacao(val rotulo: String) {
 }
 
 private data class ContextoSincronizacaoUi(
-    val situacaoAtual: String,
-    val proximoPasso: String,
+    @StringRes val situacaoAtual: Int,
+    @StringRes val proximoPasso: Int,
     val acaoPrimaria: AcaoSincronizacao,
     val acaoSecundaria: AcaoSincronizacao? = null
 )
 
 private fun sincronizacaoContexto(status: StatusChamado): ContextoSincronizacaoUi = when (status) {
     StatusChamado.ABERTO -> ContextoSincronizacaoUi(
-        situacaoAtual = "O chamado ainda não tem um pacote offline pronto para envio.",
-        proximoPasso = "Gere o ZIP inicial para preparar o compartilhamento com a equipe técnica.",
+        situacaoAtual = R.string.chamado_zip_situacao_aberto,
+        proximoPasso = R.string.chamado_zip_passo_aberto,
         acaoPrimaria = AcaoSincronizacao.GERAR_ZIP
     )
 
     StatusChamado.PACOTE_EXPORTADO -> ContextoSincronizacaoUi(
-        situacaoAtual = "O pacote inicial já foi gerado e está pronto para compartilhamento.",
-        proximoPasso = "Compartilhe o ZIP com a equipe e depois confirme que o envio foi feito.",
+        situacaoAtual = R.string.chamado_zip_situacao_exportado,
+        proximoPasso = R.string.chamado_zip_passo_exportado,
         acaoPrimaria = AcaoSincronizacao.COMPARTILHAR_ZIP,
         acaoSecundaria = AcaoSincronizacao.MARCAR_ENVIADO
     )
 
     StatusChamado.ENVIADO_PARA_EQUIPE -> ContextoSincronizacaoUi(
-        situacaoAtual = "O chamado já foi marcado como enviado para a equipe.",
-        proximoPasso = "Aguarde o retorno e importe o pacote recebido quando ele chegar.",
+        situacaoAtual = R.string.chamado_zip_situacao_enviado,
+        proximoPasso = R.string.chamado_zip_passo_enviado,
         acaoPrimaria = AcaoSincronizacao.IMPORTAR_RETORNO,
         acaoSecundaria = AcaoSincronizacao.REGERAR_ZIP
     )
 
     StatusChamado.AGUARDANDO_USUARIO -> ContextoSincronizacaoUi(
-        situacaoAtual = "A equipe solicitou mais informações para continuar a análise.",
-        proximoPasso = "Monte uma resposta com texto, anexos e evidências atualizadas.",
+        situacaoAtual = R.string.chamado_zip_situacao_aguardando_usuario,
+        proximoPasso = R.string.chamado_zip_passo_aguardando_usuario,
         acaoPrimaria = AcaoSincronizacao.RESPONDER,
         acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
     )
 
     StatusChamado.RESPONDIDO_PELO_USUARIO -> ContextoSincronizacaoUi(
-        situacaoAtual = "A revisão do usuário já foi gerada e o chamado está aguardando nova análise.",
-        proximoPasso = "Importe o próximo retorno da equipe ou compartilhe novamente a revisão já gerada.",
+        situacaoAtual = R.string.chamado_zip_situacao_respondido,
+        proximoPasso = R.string.chamado_zip_passo_respondido,
         acaoPrimaria = AcaoSincronizacao.IMPORTAR_RETORNO,
         acaoSecundaria = AcaoSincronizacao.COMPARTILHAR_REVISAO
     )
 
     StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO -> ContextoSincronizacaoUi(
-        situacaoAtual = "A solução deste chamado está prevista para uma versão futura.",
-        proximoPasso = "Atualize o aplicativo pela Play Store quando a nova versão estiver disponível.",
+        situacaoAtual = R.string.chamado_zip_situacao_aguardando_versao,
+        proximoPasso = R.string.chamado_zip_passo_aguardando_versao,
         acaoPrimaria = AcaoSincronizacao.ABRIR_PLAY_STORE,
         acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
     )
 
     StatusChamado.AGUARDANDO_VALIDACAO_USUARIO -> ContextoSincronizacaoUi(
-        situacaoAtual = "A versão instalada já contém a correção indicada pela equipe.",
-        proximoPasso = "Teste o fluxo corrigido. Se o problema continuar, use a ação “Não resolveu”.",
+        situacaoAtual = R.string.chamado_zip_situacao_aguardando_validacao,
+        proximoPasso = R.string.chamado_zip_passo_aguardando_validacao,
         acaoPrimaria = AcaoSincronizacao.INFORMAR_NAO_RESOLVEU,
         acaoSecundaria = AcaoSincronizacao.IMPORTAR_RETORNO
     )
 
     else -> ContextoSincronizacaoUi(
-        situacaoAtual = "O chamado está em um estado intermediário de sincronização.",
-        proximoPasso = "Importe atualizações da equipe ou gere um novo ZIP quando precisar compartilhar novamente.",
+        situacaoAtual = R.string.chamado_zip_situacao_intermediario,
+        proximoPasso = R.string.chamado_zip_passo_intermediario,
         acaoPrimaria = AcaoSincronizacao.IMPORTAR_RETORNO,
         acaoSecundaria = AcaoSincronizacao.REGERAR_ZIP
     )
@@ -163,7 +166,7 @@ fun SincronizacaoZipCard(
         if (importState.sucesso) {
             android.widget.Toast.makeText(
                 context,
-                "Resposta importada com sucesso!",
+                context.getString(R.string.chamado_zip_importado),
                 android.widget.Toast.LENGTH_SHORT
             ).show()
             onImportacaoMensagemLida()
@@ -245,8 +248,8 @@ fun SincronizacaoZipCard(
 /** Conteúdo do pacote (sem Hilt/Toast): título, situação, próximo passo e as ações. Capturável. */
 @Composable
 private fun CorpoPacoteChamado(
-    situacaoAtual: String,
-    proximoPasso: String,
+    @StringRes situacaoAtual: Int,
+    @StringRes proximoPasso: Int,
     primaria: AcaoSincronizacao,
     secundaria: AcaoSincronizacao?,
     processando: Boolean,
@@ -263,7 +266,7 @@ private fun CorpoPacoteChamado(
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = "Pacote do chamado",
+                text = stringResource(R.string.chamado_zip_titulo),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -271,7 +274,7 @@ private fun CorpoPacoteChamado(
         }
 
         Text(
-            text = situacaoAtual,
+            text = stringResource(situacaoAtual),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -286,13 +289,13 @@ private fun CorpoPacoteChamado(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "Próximo passo",
+                    text = stringResource(R.string.chamado_zip_proximo_passo),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = proximoPasso,
+                    text = stringResource(proximoPasso),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -300,7 +303,7 @@ private fun CorpoPacoteChamado(
         }
 
         val empilhar = LocalDensity.current.fontScale > 1.3f
-        val rotuloPrimaria = if (processando) "Processando..." else primaria.rotulo
+        val rotuloPrimaria = stringResource(if (processando) R.string.chamado_zip_processando else primaria.rotuloRes)
         val botaoPrimario: @Composable (Modifier) -> Unit = { m ->
             if (primariaVerde) {
                 BotaoPrincipal(
@@ -323,7 +326,7 @@ private fun CorpoPacoteChamado(
         val botaoSecundario: @Composable (Modifier) -> Unit = { m ->
             secundaria?.let {
                 BotaoSecundario(
-                    texto = it.rotulo,
+                    texto = stringResource(it.rotuloRes),
                     onClick = { onAcao(it) },
                     enabled = !processando,
                     icone = it.icone(),

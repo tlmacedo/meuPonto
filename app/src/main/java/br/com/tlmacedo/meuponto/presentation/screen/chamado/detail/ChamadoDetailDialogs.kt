@@ -24,8 +24,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -60,7 +62,7 @@ fun ImportacaoConfirmacaoDialog(
         onDismissRequest = onCancelar,
         title = {
             Text(
-                text = "Confirmar importação do pacote atualizado",
+                text = stringResource(R.string.chamado_importacao_titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -71,10 +73,10 @@ fun ImportacaoConfirmacaoDialog(
             }
         },
         confirmButton = {
-            BotaoPrincipal(texto = "Aplicar resposta", onClick = onConfirmar)
+            BotaoPrincipal(texto = stringResource(R.string.chamado_aplicar_resposta), onClick = onConfirmar)
         },
         dismissButton = {
-            BotaoTexto(texto = "Cancelar", onClick = onCancelar)
+            BotaoTexto(texto = stringResource(R.string.chamado_cancelar), onClick = onCancelar)
         }
     )
 }
@@ -100,7 +102,7 @@ internal fun ImportacaoConfirmacaoCorpo(
         }
 
         Text(
-            text = "Você vai aplicar um pacote atualizado enviado por ${previa.respondidoPor}.",
+            text = stringResource(R.string.chamado_importacao_enviado_por, previa.respondidoPor),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -120,7 +122,7 @@ internal fun ImportacaoConfirmacaoCorpo(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Novo Status: ${previa.novoStatus.label}",
+                        text = stringResource(R.string.chamado_importacao_novo_status, previa.novoStatus.label),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -128,13 +130,13 @@ internal fun ImportacaoConfirmacaoCorpo(
                     )
                 }
                 Text(
-                    text = "Revisão do pacote: ${previa.sequencia}",
+                    text = stringResource(R.string.chamado_importacao_revisao_pacote, previa.sequencia),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 previa.supportRevision?.let {
                     Text(
-                        text = "Revisão da equipe: $it",
+                        text = stringResource(R.string.chamado_importacao_revisao_equipe, it.toString()),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -155,7 +157,7 @@ internal fun ImportacaoConfirmacaoCorpo(
                 previa.proximaAcao?.takeIf { it.isNotBlank() }?.let {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "Próxima ação",
+                            text = stringResource(R.string.chamado_importacao_proxima_acao),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -169,7 +171,12 @@ internal fun ImportacaoConfirmacaoCorpo(
                 }
                 previa.solucaoDisponivelVersionName?.let { versao ->
                     Text(
-                        text = "Versão da correção: ${previa.solucaoDisponivelVersionCode?.let { "$versao (code $it)" } ?: versao}",
+                        text = stringResource(
+                            R.string.chamado_importacao_versao_correcao,
+                            previa.solucaoDisponivelVersionCode
+                                ?.let { stringResource(R.string.chamado_versao_com_code, versao, it) }
+                                ?: versao,
+                        ),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -187,7 +194,7 @@ internal fun ImportacaoConfirmacaoCorpo(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Observações técnicas",
+                        text = stringResource(R.string.chamado_importacao_observacoes),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -197,7 +204,7 @@ internal fun ImportacaoConfirmacaoCorpo(
                     }
                     previa.causaRaiz?.takeIf { it.isNotBlank() }?.let {
                         Text(
-                            text = "Causa raiz: $it",
+                            text = stringResource(R.string.chamado_importacao_causa_raiz, it),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -220,7 +227,7 @@ internal fun ImportacaoConfirmacaoCorpo(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
-                        text = "Documento da equipe",
+                        text = stringResource(R.string.chamado_importacao_documento),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -232,7 +239,10 @@ internal fun ImportacaoConfirmacaoCorpo(
                         maxLines = if (documentoExpandido) Int.MAX_VALUE else 8
                     )
                     BotaoTexto(
-                        texto = if (documentoExpandido) "Recolher documento" else "Ver documento completo",
+                        texto = stringResource(
+                            if (documentoExpandido) R.string.chamado_importacao_recolher
+                            else R.string.chamado_importacao_ver_completo
+                        ),
                         onClick = { documentoExpandido = !documentoExpandido }
                     )
                 }
@@ -268,7 +278,7 @@ internal fun ImportacaoConfirmacaoCorpo(
         }
 
         Text(
-            text = "Deseja aplicar esta atualização do chamado agora?",
+            text = stringResource(R.string.chamado_importacao_confirmar),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
@@ -290,7 +300,7 @@ fun ExportacaoRespostaDialog(
         onDismissRequest = onCancelar,
         title = {
             Text(
-                text = "Enviar resposta do chamado",
+                text = stringResource(R.string.chamado_resposta_titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -308,13 +318,13 @@ fun ExportacaoRespostaDialog(
         },
         confirmButton = {
             BotaoPrincipal(
-                texto = "Gerar ZIP",
+                texto = stringResource(R.string.chamado_gerar_zip),
                 onClick = { onConfirmar(descricao) },
                 enabled = descricao.isNotBlank()
             )
         },
         dismissButton = {
-            BotaoTexto(texto = "Cancelar", onClick = onCancelar)
+            BotaoTexto(texto = stringResource(R.string.chamado_cancelar), onClick = onCancelar)
         }
     )
 }
@@ -330,7 +340,7 @@ internal fun ExportacaoRespostaCorpo(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            text = "Descreva a resposta e anexe arquivos se necessário.",
+            text = stringResource(R.string.chamado_resposta_instrucao),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -338,7 +348,7 @@ internal fun ExportacaoRespostaCorpo(
         CampoTexto(
             valor = descricao,
             onValorChange = onDescricaoChange,
-            rotulo = "Sua resposta",
+            rotulo = stringResource(R.string.chamado_resposta_campo),
             modifier = Modifier.fillMaxWidth(),
             maxLinhas = 5
         )
@@ -350,7 +360,7 @@ internal fun ExportacaoRespostaCorpo(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Anexos (${anexos.size}/10)",
+                    text = stringResource(R.string.chamado_resposta_anexos, anexos.size),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -359,7 +369,7 @@ internal fun ExportacaoRespostaCorpo(
                 IconButton(onClick = onAdicionarAnexos) {
                     Icon(
                         IconesApp.Anexo,
-                        contentDescription = "Adicionar anexo",
+                        contentDescription = stringResource(R.string.chamado_resposta_adicionar),
                         tint = acentoSecundario()
                     )
                 }
@@ -367,7 +377,7 @@ internal fun ExportacaoRespostaCorpo(
 
             if (anexos.isEmpty()) {
                 Text(
-                    text = "Nenhum anexo selecionado",
+                    text = stringResource(R.string.chamado_resposta_nenhum),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -386,7 +396,7 @@ internal fun ExportacaoRespostaCorpo(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = uri.lastPathSegment ?: "arquivo",
+                                text = uri.lastPathSegment ?: stringResource(R.string.chamado_anexo_arquivo),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
@@ -395,7 +405,7 @@ internal fun ExportacaoRespostaCorpo(
                             IconButton(onClick = { onRemoverAnexo(uri) }) {
                                 Icon(
                                     IconesApp.Fechar,
-                                    contentDescription = "Remover anexo",
+                                    contentDescription = stringResource(R.string.chamado_resposta_remover),
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

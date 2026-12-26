@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
@@ -12,11 +14,12 @@ import java.text.Normalizer
 data class ChamadoSearchResult(
     val chamado: Chamado,
     val score: Int,
-    val camposEncontrados: List<String>,
+    /** `@StringRes` dos campos que casaram. */
+    val camposEncontrados: List<Int>,
 )
 
 private data class ChamadoSearchField(
-    val label: String,
+    @StringRes val labelRes: Int,
     val text: String,
     val weight: Int,
 )
@@ -72,7 +75,7 @@ fun pesquisarChamados(
             chamado = chamado,
             score = score + phraseBonus,
             camposEncontrados = camposCorrespondentes
-                .map { it.label }
+                .map { it.labelRes }
                 .distinct()
                 .take(3),
         )
@@ -95,27 +98,27 @@ fun pesquisarChamados(
 private fun Chamado.camposPesquisaveis(
     historico: List<HistoricoChamado>,
 ): List<ChamadoSearchField> = buildList {
-    fun addField(label: String, value: Any?, weight: Int) {
+    fun addField(@StringRes labelRes: Int, value: Any?, weight: Int) {
         value?.toString()?.takeIf { it.isNotBlank() }
-            ?.let { add(ChamadoSearchField(label, it, weight)) }
+            ?.let { add(ChamadoSearchField(labelRes, it, weight)) }
     }
 
     addField(
-        "Identificador",
+        R.string.chamado_busca_campo_identificador,
         listOfNotNull(identificador, codigoPublico, remoteId).joinToString(" "),
         1_000
     )
-    addField("Título", titulo, 900)
-    addField("Descrição", descricao, 780)
-    addField("Passos para reproduzir", passosParaReproduzir, 740)
-    addField("Resposta da equipe", resposta, 700)
+    addField(R.string.chamado_busca_campo_titulo, titulo, 900)
+    addField(R.string.chamado_busca_campo_descricao, descricao, 780)
+    addField(R.string.chamado_passos, passosParaReproduzir, 740)
+    addField(R.string.chamado_busca_campo_resposta, resposta, 700)
 
     val analysisText = analiseTecnicaJson.flattenJsonForSearch()
-    addField("Análise técnica", analysisText, 680)
+    addField(R.string.chamado_busca_campo_analise, analysisText, 680)
 
     historico.forEach { item ->
         addField(
-            "Histórico",
+            R.string.chamado_busca_campo_historico,
             listOfNotNull(
                 item.mensagem,
                 item.autor,
@@ -129,28 +132,28 @@ private fun Chamado.camposPesquisaveis(
         )
     }
 
-    addField("Categoria", "${categoria.name} ${categoria.label}", 540)
+    addField(R.string.chamado_categoria, "${categoria.name} ${categoria.label}", 540)
     addField(
-        "Status",
+        R.string.chamado_status,
         "${status.name} ${status.label} ${status.searchAliases()}",
         540,
     )
-    addField("Prioridade", "${prioridade.name} ${prioridade.label}", 520)
-    addField("Solicitante", "$usuarioNome $usuarioEmail", 480)
-    addField("Dispositivo", deviceInfo.flattenJsonForSearch().ifBlank { deviceInfo.orEmpty() }, 460)
-    addField("Anexos", anexos.orEmpty().joinToString(" ") { File(it).name }, 450)
+    addField(R.string.chamado_prioridade, "${prioridade.name} ${prioridade.label}", 520)
+    addField(R.string.chamado_busca_campo_solicitante, "$usuarioNome $usuarioEmail", 480)
+    addField(R.string.chamado_busca_campo_dispositivo, deviceInfo.flattenJsonForSearch().ifBlank { deviceInfo.orEmpty() }, 460)
+    addField(R.string.chamado_busca_campo_anexos, anexos.orEmpty().joinToString(" ") { File(it).name }, 450)
     addField(
-        "Versão da solução",
+        R.string.chamado_busca_campo_versao,
         listOfNotNull(solucaoDisponivelVersionName, solucaoDisponivelVersionCode).joinToString(" "),
         450,
     )
     addField(
-        "Avaliação",
+        R.string.chamado_busca_campo_avaliacao,
         listOfNotNull(avaliacaoNota?.nota, avaliacaoComentario).joinToString(" "),
         420,
     )
     addField(
-        "Datas",
+        R.string.chamado_busca_campo_datas,
         listOfNotNull(
             UserDateTimeFormatter.formatDateTime(criadoEm),
             UserDateTimeFormatter.formatDateTime(atualizadoEm),
@@ -166,7 +169,7 @@ private fun Chamado.camposPesquisaveis(
         400,
     )
     addField(
-        "Sincronização",
+        R.string.chamado_busca_campo_sincronizacao,
         listOfNotNull(
             syncStatus,
             estadoIntegridade,

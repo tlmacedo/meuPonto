@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
@@ -8,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncDiagnostico
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
@@ -33,6 +35,7 @@ class ChamadoListViewModelTest {
     private val chamadoSyncRepository = mockk<ChamadoSyncRepository>(relaxed = true)
     private val chamadoSyncScheduler =
         mockk<br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler>(relaxed = true)
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
     private val agora = LocalDateTime.of(2026, 5, 23, 12, 0)
     private lateinit var chamados: List<Chamado>
 
@@ -128,6 +131,7 @@ class ChamadoListViewModelTest {
                 chamadoRepository,
                 chamadoSyncRepository,
                 chamadoSyncScheduler,
+                context,
             )
 
         viewModel.alterarStatusFiltro(setOf(ChamadoStatusFiltro.FECHADOS))
@@ -155,6 +159,7 @@ class ChamadoListViewModelTest {
             chamadoRepository,
             chamadoSyncRepository,
             chamadoSyncScheduler,
+            context,
         )
 
         viewModel.abrirBusca()
@@ -197,6 +202,7 @@ class ChamadoListViewModelTest {
             chamadoRepository,
             chamadoSyncRepository,
             chamadoSyncScheduler,
+            context,
         )
 
         viewModel.abrirBusca()
@@ -239,6 +245,7 @@ class ChamadoListViewModelTest {
             chamadoRepository,
             chamadoSyncRepository,
             chamadoSyncScheduler,
+            context,
         )
         advanceUntilIdle()
 

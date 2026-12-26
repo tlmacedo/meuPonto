@@ -9,6 +9,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.icone
@@ -82,9 +84,13 @@ fun ChamadoDetailSuccessContent(
 
     val descricaoVersaoMinimaSolucao = if (versaoMinimaSolucao != null) {
         if (!chamado.solucaoDisponivelVersionName.isNullOrBlank()) {
-            "${chamado.solucaoDisponivelVersionName} (code $versaoMinimaSolucao)"
+            context.getString(
+                R.string.chamado_versao_com_code,
+                chamado.solucaoDisponivelVersionName,
+                versaoMinimaSolucao,
+            )
         } else {
-            "code $versaoMinimaSolucao"
+            context.getString(R.string.chamado_versao_code, versaoMinimaSolucao)
         }
     } else {
         null
@@ -176,7 +182,7 @@ fun ChamadoDetailSuccessContent(
         if (chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO || chamado.status == StatusChamado.RESOLVIDO) {
             item {
                 BotaoSecundario(
-                    texto = "Abrir novo chamado relacionado",
+                    texto = stringResource(R.string.chamado_abrir_relacionado),
                     onClick = { onAbrirChamadoRelacionado(chamado.id) },
                     icone = IconesApp.Documento,
                     modifier = Modifier.fillMaxWidth()
@@ -236,7 +242,12 @@ private fun abrirAnexoChamado(context: Context, file: File) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(
-            Intent.createChooser(intent, if (mimeType.startsWith("image/")) "Ver imagem" else "Abrir com")
+            Intent.createChooser(
+                intent,
+                context.getString(
+                    if (mimeType.startsWith("image/")) R.string.chamado_ver_imagem else R.string.chamado_abrir_com
+                ),
+            )
         )
     }
 }
@@ -322,15 +333,15 @@ private fun TextoComRotulo(rotulo: String, texto: String) {
 @Composable
 internal fun CartaoSolicitacao(chamado: Chamado) {
     CartaoLeitura {
-        TituloCartao(IconesApp.Documento, "Solicitação")
-        LinhaRotuloValor("Categoria") {
+        TituloCartao(IconesApp.Documento, stringResource(R.string.chamado_solicitacao))
+        LinhaRotuloValor(stringResource(R.string.chamado_categoria)) {
             Text(text = chamado.categoria.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         }
-        LinhaRotuloValor("Prioridade") { EtiquetaPrioridade(chamado.prioridade) }
+        LinhaRotuloValor(stringResource(R.string.chamado_prioridade)) { EtiquetaPrioridade(chamado.prioridade) }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        TextoComRotulo("Descrição da solicitação", chamado.descricao)
+        TextoComRotulo(stringResource(R.string.chamado_descricao_solicitacao), chamado.descricao)
         if (!chamado.passosParaReproduzir.isNullOrBlank()) {
-            TextoComRotulo("Passos para reproduzir", chamado.passosParaReproduzir)
+            TextoComRotulo(stringResource(R.string.chamado_passos), chamado.passosParaReproduzir)
         }
     }
 }
@@ -339,7 +350,7 @@ internal fun CartaoSolicitacao(chamado: Chamado) {
 @Composable
 internal fun CartaoRespostaEquipe(resposta: String) {
     CartaoLeitura {
-        TituloCartao(IconesApp.Historico, "Resposta da Equipe")
+        TituloCartao(IconesApp.Historico, stringResource(R.string.chamado_resposta_equipe))
         Text(text = resposta, style = MaterialTheme.typography.bodyMedium, lineHeight = 20.sp)
     }
 }

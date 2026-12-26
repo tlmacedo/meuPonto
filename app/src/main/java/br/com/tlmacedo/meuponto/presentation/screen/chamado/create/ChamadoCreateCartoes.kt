@@ -29,11 +29,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -85,7 +87,7 @@ internal fun AnexosChamadoCard(
     onRemover: (Uri) -> Unit,
 ) {
     CartaoChamado {
-        TituloCartaoChamado(IconesApp.Anexo, "Anexos e Evidências")
+        TituloCartaoChamado(IconesApp.Anexo, stringResource(R.string.chamado_anexos_evidencias))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -100,7 +102,7 @@ internal fun AnexosChamadoCard(
                     modifier = Modifier.size(80.dp),
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(IconesApp.Anexo, contentDescription = "Anexar", tint = acentoSecundario())
+                        Icon(IconesApp.Anexo, contentDescription = stringResource(R.string.chamado_anexar), tint = acentoSecundario())
                     }
                 }
             }
@@ -130,7 +132,7 @@ internal fun AnexosChamadoCard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = IconesApp.Fechar,
-                                contentDescription = "Remover",
+                                contentDescription = stringResource(R.string.chamado_remover),
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(12.dp),
                             )
@@ -140,7 +142,7 @@ internal fun AnexosChamadoCard(
             }
         }
         Text(
-            text = "${anexos.size}/$MAX_ANEXOS anexos selecionados. Imagens e vídeos são aceitos, até 25 MB por arquivo.",
+            text = stringResource(R.string.chamado_anexos_selecionados, anexos.size, MAX_ANEXOS),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -161,7 +163,7 @@ internal fun SucessoChamadoCard(
     onVerChamado: (() -> Unit)?,
 ) {
     CartaoChamado {
-        TituloCartaoChamado(IconesApp.Verificado, if (pacote != null) "Pacote gerado" else "Chamado criado")
+        TituloCartaoChamado(IconesApp.Verificado, stringResource(if (pacote != null) R.string.chamado_pacote_gerado else R.string.chamado_criado))
         Text(text = mensagem, style = MaterialTheme.typography.bodyMedium)
         if (pacote != null) {
             Text(
@@ -170,15 +172,15 @@ internal fun SucessoChamadoCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LinhaAcaoChamado(IconesApp.Compartilhar, "Compartilhar", onCompartilhar)
+            LinhaAcaoChamado(IconesApp.Compartilhar, stringResource(R.string.chamado_compartilhar), onCompartilhar)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LinhaAcaoChamado(IconesApp.Email, "E-mail", onEmail)
+            LinhaAcaoChamado(IconesApp.Email, stringResource(R.string.chamado_email), onEmail)
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             // Decisão: o catálogo não tem ícone de WhatsApp; mantém o IconesApp.Chamados de antes.
             LinhaAcaoChamado(IconesApp.Chamados, "WhatsApp", onWhatsApp)
         }
         if (onVerChamado != null) {
-            BotaoSecundario(texto = "Ver chamado", onClick = onVerChamado, modifier = Modifier.fillMaxWidth())
+            BotaoSecundario(texto = stringResource(R.string.chamado_ver), onClick = onVerChamado, modifier = Modifier.fillMaxWidth())
         }
     }
 }

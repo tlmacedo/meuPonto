@@ -22,11 +22,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncDiagnostico
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
@@ -34,8 +38,8 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
-import br.com.tlmacedo.meuponto.util.pluralizar
 
 /**
  * Estado padrão (vazio, sem resultado, busca, erro): ícone em círculo neutro, título, mensagem e ação opcional.
@@ -102,7 +106,7 @@ internal fun SupportErrorState(message: String, modifier: Modifier = Modifier) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         EstadoPadraoChamado(
             icone = IconesApp.Alerta,
-            titulo = "Ops! Algo deu errado",
+            titulo = stringResource(R.string.chamado_erro_titulo),
             mensagem = message,
             corIcone = MaterialTheme.appColors.warning,
         )
@@ -143,7 +147,7 @@ internal fun SupportSearchAndFilterHeader(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    text = formatarResumoFiltrosChamado(filtros),
+                    text = formatarResumoFiltrosChamado(LocalContext.current.resources, filtros),
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (ativo) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -153,7 +157,7 @@ internal fun SupportSearchAndFilterHeader(
                 )
                 Icon(
                     imageVector = IconesApp.Ajustes,
-                    contentDescription = "Abrir filtros",
+                    contentDescription = stringResource(R.string.chamado_abrir_filtros),
                     tint = if (ativo) acentoSecundario() else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp),
                 )
@@ -161,7 +165,11 @@ internal fun SupportSearchAndFilterHeader(
         }
 
         Text(
-            text = formatarResumoChamados(totalFiltrado = totalFiltrado, total = total),
+            text = formatarResumoChamados(
+                LocalContext.current.resources,
+                totalFiltrado = totalFiltrado,
+                total = total,
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -201,9 +209,9 @@ internal fun SyncDiagnosticsPanel(
 ) {
     val aviso = MaterialTheme.appColors.warning
     val (label, icone, cor) = when (diagnostics.resultado) {
-        "ONLINE" -> Triple("Sincronizado", IconesApp.NuvemSincronizada, acentoSecundario())
-        "OFFLINE" -> Triple("Offline", IconesApp.NuvemDesligada, aviso)
-        else -> Triple(if (pending > 0) "Pendente" else "Sem pendências", IconesApp.Atualizacao, aviso)
+        "ONLINE" -> Triple(R.string.chamado_painel_sincronizado, IconesApp.NuvemSincronizada, acentoSecundario())
+        "OFFLINE" -> Triple(R.string.chamado_painel_offline, IconesApp.NuvemDesligada, aviso)
+        else -> Triple(if (pending > 0) R.string.chamado_painel_pendente else R.string.chamado_painel_sem_pendencias, IconesApp.Atualizacao, aviso)
     }
     val mostrarDetalhes = pending > 0 || diagnostics.ultimoErro != null || diagnostics.resultado == "OFFLINE"
     val fonteGrande = LocalDensity.current.fontScale > 1.3f
@@ -222,7 +230,7 @@ internal fun SyncDiagnosticsPanel(
                 ) {
                     Icon(imageVector = icone, contentDescription = null, tint = cor, modifier = Modifier.size(20.dp))
                     Text(
-                        "Sincronização: $label",
+                        stringResource(R.string.chamado_painel_sincronizacao, stringResource(label)),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -231,7 +239,7 @@ internal fun SyncDiagnosticsPanel(
             }
             val contador: @Composable () -> Unit = {
                 Text(
-                    pluralizar(pending, "pendente", "pendentes"),
+                    pluralStringResource(R.plurals.chamado_painel_pendentes, formaPlural(pending), pending),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -250,9 +258,14 @@ internal fun SyncDiagnosticsPanel(
                 }
             }
             if (mostrarDetalhes) {
-                LinhaPainel("Servidor", endpoint.ifBlank { "não configurado" }, maxLinhas = 1)
+                val naoConfigurado = stringResource(R.string.chamado_painel_nao_configurado)
+                LinhaPainel(
+                    stringResource(R.string.chamado_painel_servidor),
+                    endpoint.ifBlank { naoConfigurado },
+                    maxLinhas = 1,
+                )
                 diagnostics.ultimaTentativa?.let {
-                    LinhaPainel("Última tentativa", UserDateTimeFormatter.formatRemote(it))
+                    LinhaPainel(stringResource(R.string.chamado_painel_ultima_tentativa), UserDateTimeFormatter.formatRemote(it))
                 }
                 diagnostics.ultimoErro?.let {
                     Row(
@@ -266,7 +279,7 @@ internal fun SyncDiagnosticsPanel(
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            "Erro: $it",
+                            stringResource(R.string.chamado_painel_erro, it),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
                             maxLines = 3,
@@ -288,9 +301,9 @@ internal fun EmptySupportState(
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         EstadoPadraoChamado(
             icone = IconesApp.Chamados,
-            titulo = "Nenhum chamado aberto",
-            mensagem = "Quando precisar reportar um bug, enviar sugestão ou anexar um diagnóstico, comece por aqui.",
-            acao = { BotaoSecundario(texto = "Abrir chamado", onClick = onAddClick) },
+            titulo = stringResource(R.string.chamado_vazio_titulo),
+            mensagem = stringResource(R.string.chamado_vazio_mensagem),
+            acao = { BotaoSecundario(texto = stringResource(R.string.chamado_vazio_acao), onClick = onAddClick) },
         )
     }
 }
@@ -302,9 +315,9 @@ internal fun NoFilteredSupportState(
 ) {
     EstadoPadraoChamado(
         icone = IconesApp.Buscar,
-        titulo = "Nenhum chamado encontrado",
-        mensagem = "Ajuste os filtros para ampliar a busca.",
+        titulo = stringResource(R.string.chamado_nenhum_encontrado),
+        mensagem = stringResource(R.string.chamado_ajuste_filtros),
         modifier = modifier,
-        acao = { BotaoTexto(texto = "Limpar filtros", onClick = onLimparFiltros) },
+        acao = { BotaoTexto(texto = stringResource(R.string.chamado_limpar_filtros), onClick = onLimparFiltros) },
     )
 }

@@ -1,14 +1,14 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
+import android.content.Context
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
-import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
-import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
-import br.com.tlmacedo.meuponto.domain.model.chamado.RespostaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -40,8 +41,11 @@ class ChamadoDetailViewModel @Inject constructor(
     private val exportarPacoteChamadoUseCase: ExportarPacoteChamadoUseCase,
     private val chamadoSyncRepository: ChamadoSyncRepository,
     private val chamadoSyncScheduler: ChamadoSyncScheduler,
-    savedStateHandle: SavedStateHandle
+    savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
+
+    private fun texto(@StringRes id: Int): String = context.resources.getString(id)
 
     private val chamadoId: Long = savedStateHandle[MeuPontoDestinations.ARG_CHAMADO_ID] ?: -1L
     private val respostaUriInicial: String? =
@@ -90,7 +94,7 @@ class ChamadoDetailViewModel @Inject constructor(
 
     private fun loadChamadoDetails() {
         if (chamadoId == -1L) {
-            _uiState.value = ChamadoDetailUiState.Error("ID do chamado inválido.")
+            _uiState.value = ChamadoDetailUiState.Error(texto(R.string.chamado_erro_id_invalido))
             return
         }
 
@@ -100,14 +104,16 @@ class ChamadoDetailViewModel @Inject constructor(
                 chamadoRepository.observarHistorico(chamadoId)
             ) { chamado, historico ->
                 if (chamado == null) {
-                    ChamadoDetailUiState.Error("Chamado não encontrado.")
+                    ChamadoDetailUiState.Error(texto(R.string.chamado_erro_nao_encontrado))
                 } else {
                     ChamadoDetailUiState.Success(chamado, historico)
                 }
             }.catch { e ->
                 Timber.e(e, "Erro ao carregar detalhes do chamado")
                 _uiState.value =
-                    ChamadoDetailUiState.Error("Erro ao carregar detalhes: ${e.localizedMessage}")
+                    ChamadoDetailUiState.Error(
+                        context.resources.getString(R.string.chamado_erro_carregar_detalhes, e.localizedMessage)
+                    )
             }.collect { state ->
                 _uiState.value = state
             }
@@ -137,9 +143,11 @@ class ChamadoDetailViewModel @Inject constructor(
                         chamado.usuarioNome.isNotBlank() &&
                         !chamado.usuarioNome.equals(previa.usuarioNomeManifest, ignoreCase = true)
                     ) {
-                        "Atenção: o nome no arquivo de retorno (\"${previa.usuarioNomeManifest}\") " +
-                            "é diferente do registrado neste dispositivo (\"${chamado.usuarioNome}\"). " +
-                            "Se você reconhece este chamado, pode continuar a importação normalmente."
+                        context.resources.getString(
+                            R.string.chamado_aviso_divergencia_nome,
+                            previa.usuarioNomeManifest,
+                            chamado.usuarioNome,
+                        )
                     } else null
 
                     _importState.update { it.copy(processando = false, previa = previa, avisoDivergenciaNome = aviso) }
@@ -149,7 +157,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _importState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: "Não foi possível ler o arquivo de resposta. Verifique se o arquivo está completo e tente novamente."
+                            erro = e.message ?: texto(R.string.chamado_erro_ler_resposta)
                         )
                     }
                 }
@@ -175,7 +183,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _importState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: "Ocorreu um erro ao importar a resposta. Tente novamente ou entre em contato com o suporte."
+                            erro = e.message ?: texto(R.string.chamado_erro_importar_resposta)
                         )
                     }
                 }
@@ -242,7 +250,7 @@ class ChamadoDetailViewModel @Inject constructor(
                 _exportState.update {
                     it.copy(
                         processando = false,
-                        mensagem = "Resposta registrada. Envio automático à equipe em andamento."
+                        mensagem = texto(R.string.chamado_resposta_registrada)
                     )
                 }
                 return@launch
@@ -274,7 +282,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _exportState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: "Erro ao gerar o arquivo de resposta."
+                            erro = e.message ?: texto(R.string.chamado_erro_gerar_resposta)
                         )
                     }
                 }
@@ -309,7 +317,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _exportState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: "Erro ao gerar o pacote do chamado."
+                            erro = e.message ?: texto(R.string.chamado_erro_gerar_pacote)
                         )
                     }
                 }
@@ -347,7 +355,7 @@ class ChamadoDetailViewModel @Inject constructor(
 
         _exportState.update {
             it.copy(
-                erro = "Nenhuma revisão do usuário está pronta para compartilhar. Gere uma nova resposta primeiro."
+                erro = texto(R.string.chamado_erro_sem_revisao)
             )
         }
     }
@@ -358,7 +366,7 @@ class ChamadoDetailViewModel @Inject constructor(
                 ?: withContext(Dispatchers.IO) { chamadoRepository.buscarPorId(chamadoId) }
             if (chamadoAtual?.status != StatusChamado.PACOTE_EXPORTADO) {
                 _exportState.update {
-                    it.copy(mensagem = "Este chamado só pode ser marcado como enviado após a geração do pacote.")
+                    it.copy(mensagem = texto(R.string.chamado_erro_marcar_sem_pacote))
                 }
                 return@launch
             }
@@ -376,7 +384,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _exportState.update {
                         it.copy(
                             processando = false,
-                            mensagem = "Chamado marcado como enviado para a equipe."
+                            mensagem = texto(R.string.chamado_marcado_enviado)
                         )
                     }
                 }
@@ -385,7 +393,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _exportState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: "Erro ao atualizar o status do chamado."
+                            erro = e.message ?: texto(R.string.chamado_erro_atualizar_status)
                         )
                     }
                 }
@@ -400,7 +408,7 @@ class ChamadoDetailViewModel @Inject constructor(
                 _importState.update {
                     it.copy(
                         processando = false,
-                        erro = "Só é possível fechar o chamado depois que a versão com a solução estiver instalada e aguardando teste."
+                        erro = texto(R.string.chamado_erro_fechar_antes)
                     )
                 }
                 return@launch
@@ -412,15 +420,15 @@ class ChamadoDetailViewModel @Inject constructor(
             if (versaoMinimaSolucao != null && versaoAtualInstalada < versaoMinimaSolucao) {
                 val versaoNome = chamadoAtual.solucaoDisponivelVersionName
                 val descricaoVersao = if (!versaoNome.isNullOrBlank()) {
-                    "$versaoNome (code $versaoMinimaSolucao)"
+                    context.resources.getString(R.string.chamado_versao_com_code, versaoNome, versaoMinimaSolucao)
                 } else {
-                    "code $versaoMinimaSolucao"
+                    context.resources.getString(R.string.chamado_versao_code, versaoMinimaSolucao)
                 }
 
                 _importState.update {
                     it.copy(
                         processando = false,
-                        erro = "A solução deste chamado está prevista para a versão $descricaoVersao. Sua versão atual ainda não contém essa correção. Atualize o aplicativo antes de testar."
+                        erro = context.resources.getString(R.string.chamado_versao_prevista, descricaoVersao)
                     )
                 }
                 return@launch
@@ -453,7 +461,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _importState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: "Erro ao fechar o chamado."
+                            erro = e.message ?: texto(R.string.chamado_erro_fechar)
                         )
                     }
                 }
@@ -495,7 +503,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _importState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: "Erro ao reabrir o chamado."
+                            erro = e.message ?: texto(R.string.chamado_erro_reabrir)
                         )
                     }
                 }
@@ -526,7 +534,7 @@ class ChamadoDetailViewModel @Inject constructor(
                 if (erro != null) {
                     Timber.w(erro, "Falha ao forçar sincronização do chamado %d", chamadoId)
                     _sincronizarErro.value =
-                        "Não foi possível sincronizar agora. Tentaremos novamente automaticamente."
+                        texto(R.string.chamado_erro_sincronizar)
                 }
             } finally {
                 _sincronizando.value = false
@@ -546,44 +554,3 @@ class ChamadoDetailViewModel @Inject constructor(
         _exportState.update { it.copy(pendingSharePackage = null, erro = null, mensagem = null) }
     }
 }
-
-sealed class ChamadoDetailUiState {
-    object Loading : ChamadoDetailUiState()
-    data class Success(val chamado: Chamado, val historico: List<HistoricoChamado>) :
-        ChamadoDetailUiState()
-    data class Error(val message: String) : ChamadoDetailUiState()
-}
-
-/**
- * Estado da importação de resposta.
- *
- * @param processando          Operação em andamento (parse ou aplicação)
- * @param previa               Dados parseados aguardando confirmação do usuário (exibe dialog)
- * @param sucesso              Importação concluída com sucesso
- * @param erro                 Mensagem de erro a exibir
- * @param avisoDivergenciaNome Aviso (não bloqueante) quando o nome do usuário no manifest
- *                             diverge do nome registrado localmente no dispositivo.
- */
-data class ChamadoImportState(
-    val processando: Boolean = false,
-    val previa: RespostaChamado? = null,
-    val sucesso: Boolean = false,
-    val erro: String? = null,
-    val avisoDivergenciaNome: String? = null
-)
-
-/**
- * Estado da exportação de resposta do usuário.
- *
- * @param processando  ZIP sendo gerado
- * @param pacote       ZIP pronto para compartilhar (exibe chooser)
- * @param erro         Mensagem de erro a exibir
- */
-data class ChamadoExportState(
-    val processando: Boolean = false,
-    val pendingSharePackage: ChamadoPackageResult? = null,
-    val ultimoPacoteChamado: ChamadoPackageResult? = null,
-    val ultimaRespostaUsuario: ChamadoPackageResult? = null,
-    val erro: String? = null,
-    val mensagem: String? = null
-)

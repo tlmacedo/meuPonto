@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos das telas de Chamados (C-88). -->
+<resources>
+
+    <!-- Comuns -->
+    <string name="chamado_categoria">Categoria</string>
+    <string name="chamado_prioridade">Prioridade</string>
+    <string name="chamado_passos">Passos para reproduzir</string>
+    <string name="chamado_status">Status</string>
+    <string name="chamado_cancelar">Cancelar</string>
+    <string name="chamado_gerar_zip">Gerar ZIP</string>
+    <string name="chamado_nao_resolveu">Não resolveu</string>
+    <string name="chamado_limpar_busca">Limpar busca</string>
+    <string name="chamado_limpar_filtros">Limpar filtros</string>
+    <string name="chamado_limpar">Limpar</string>
+    <string name="chamado_aplicar">Aplicar</string>
+    <string name="chamado_ver_aguardando_validacao">Ver chamados aguardando validação</string>
+    <string name="chamado_nenhum_encontrado">Nenhum chamado encontrado</string>
+    <string name="chamado_versao_com_code">%1$s (code %2$d)</string>
+    <string name="chamado_versao_code">code %1$d</string>
+    <string name="chamado_limite_aguardando">Você tem %1$d chamados aguardando sua validação. Teste a solução e feche-os antes de abrir um novo chamado.</string>
+
+    <!-- Sincronização (lista e detalhe) -->
+    <string name="chamado_sync_reconfirmando_vinculo">Reconfirmando vínculo do chamado automaticamente</string>
+    <string name="chamado_sync_reconfirmando_conteudo">Reconfirmando conteúdo e anexos automaticamente</string>
+    <string name="chamado_sync_aguardando_envio">Aguardando envio automático</string>
+    <string name="chamado_sync_enviado">Enviado — com a equipe de suporte</string>
+    <string name="chamado_sync_falha">Falha no envio — nova tentativa automática</string>
+
+    <!-- Tamanhos, anexos e durações -->
+    <string name="chamado_tamanho_b">%1$d B</string>
+    <string name="chamado_tamanho_kb">%1$s KB</string>
+    <string name="chamado_tamanho_mb">%1$s MB</string>
+    <string name="chamado_tamanho_gb">%1$s GB</string>
+    <plurals name="chamado_anexos_resumo">
+        <item quantity="one">%1$d anexo • %2$s</item>
+        <item quantity="other">%1$d anexos • %2$s</item>
+    </plurals>
+    <plurals name="chamado_anexos_total">
+        <item quantity="one">%1$d anexo • %2$s no total</item>
+        <item quantity="other">%1$d anexos • %2$s no total</item>
+    </plurals>
+    <string name="chamado_duracao_dias">%1$dd %2$dh</string>
+    <string name="chamado_duracao_horas">%1$dh %2$dmin</string>
+    <string name="chamado_duracao_minutos">%1$dmin</string>
+
+    <!-- Métricas de andamento -->
+    <string name="chamado_metrica_resolvido_em">Resolvido em</string>
+    <string name="chamado_metrica_fechado_em">Fechado em</string>
+    <string name="chamado_metrica_versao_liberada_em">Versão liberada em</string>
+    <string name="chamado_metrica_aberto_ha">Aberto há</string>
+
+    <!-- Criação do chamado -->
+    <string name="chamado_criar_titulo">Novo Chamado</string>
+    <string name="chamado_criar_retorno_origem_erro_usuario">Nenhum usuário cadastrado encontrado. Cadastre um usuário no app antes de abrir chamados.</string>
+    <string name="chamado_criado_envio_automatico">Chamado %1$s criado. Ele será enviado automaticamente à equipe de suporte.</string>
+    <string name="chamado_criado_pacote_pronto">Chamado %1$s criado. O pacote está pronto para compartilhar.</string>
+    <string name="chamado_whatsapp_enviado">Pacote aberto no WhatsApp e chamado marcado como enviado.</string>
+    <string name="chamado_whatsapp_falha">O WhatsApp foi aberto, mas não foi possível atualizar o chamado.</string>
+    <string name="chamado_anexos_evidencias">Anexos e Evidências</string>
+    <string name="chamado_anexar">Anexar</string>
+    <string name="chamado_remover">Remover</string>
+    <string name="chamado_anexos_selecionados">%1$d/%2$d anexos selecionados. Imagens e vídeos são aceitos, até 25 MB por arquivo.</string>
+    <string name="chamado_pacote_gerado">Pacote gerado</string>
+    <string name="chamado_criado">Chamado criado</string>
+    <string name="chamado_compartilhar">Compartilhar</string>
+    <string name="chamado_email">E-mail</string>
+    <string name="chamado_ver">Ver chamado</string>
+    <string name="chamado_nota_envio_automatico">Seu chamado será enviado automaticamente à equipe de suporte. Coletaremos informações do dispositivo para ajudar na análise técnica.</string>
+    <string name="chamado_nota_envio_pacote">Ao enviar, coletaremos automaticamente informações do dispositivo e logs do sistema para ajudar na análise técnica.</string>
+    <string name="chamado_secao_problema">O problema</string>
+    <string name="chamado_campo_resumo">Resumo do problema</string>
+    <string name="chamado_dica_resumo">Ex: Não consigo editar um ponto antigo</string>
+    <string name="chamado_campo_descricao">O que aconteceu?</string>
+    <string name="chamado_dica_descricao">Descreva detalhadamente o problema...</string>
+    <string name="chamado_dica_passos">1. Abri o histórico\n2. Tentei clicar em...</string>
+    <string name="chamado_secao_classificacao">Classificação</string>
+    <string name="chamado_botao_criar">Criar chamado</string>
+    <string name="chamado_botao_gerar_pacote">Gerar pacote do chamado</string>
+    <string name="chamado_enviando">Enviando…</string>
+    <string name="chamado_nao_foi_possivel_criar">Não foi possível criar</string>
+
+    <!-- Lista, filtros e busca -->
+    <plurals name="chamado_resumo_contagem">
+        <item quantity="one">%1$d de %2$d chamado</item>
+        <item quantity="other">%1$d de %2$d chamados</item>
+    </plurals>
+    <string name="chamado_resumo_status">Status: %1$d</string>
+    <string name="chamado_resumo_desde">Desde %1$s</string>
+    <string name="chamado_resumo_ate">Até %1$s</string>
+    <string name="chamado_personalizado">Personalizado</string>
+    <string name="chamado_resumo_categorias">Cat.: %1$d</string>
+    <string name="chamado_resumo_prioridades">Prio.: %1$d</string>
+    <string name="chamado_resumo_ordem">Ordem: %1$s • %2$s</string>
+    <string name="chamado_resumo_sem_filtros">Sem filtros ativos</string>
+    <plurals name="chamado_ocultos_pelos_filtros">
+        <item quantity="one">%1$d chamado oculto pelos filtros aplicados.</item>
+        <item quantity="other">%1$d chamados ocultos pelos filtros aplicados.</item>
+    </plurals>
+    <string name="chamado_filtros_todos_visiveis">Filtros aplicados. Todos os chamados continuam visíveis.</string>
+    <string name="chamado_erro_carregar_lista">Erro ao carregar chamados: %1$s</string>
+    <string name="chamado_ordenacao_atualizacao_desc">Atualização decrescente</string>
+    <string name="chamado_ordenacao_atualizacao_asc">Atualização crescente</string>
+    <string name="chamado_ordenacao_criacao_desc">Criação decrescente</string>
+    <string name="chamado_ordenacao_criacao_asc">Criação crescente</string>
+    <string name="chamado_campo_criacao">Criação</string>
+    <string name="chamado_campo_atualizacao">Atualização</string>
+    <string name="chamado_direcao_crescente">Crescente</string>
+    <string name="chamado_direcao_decrescente">Decrescente</string>
+    <string name="chamado_filtro_status_todos">Todos</string>
+    <string name="chamado_filtro_status_abertos">Abertos</string>
+    <string name="chamado_filtro_status_aguardando_usuario">Aguardando usuário</string>
+    <string name="chamado_filtro_status_respondidos">Respondidos</string>
+    <string name="chamado_filtro_status_aguardando_versao">Aguardando versão</string>
+    <string name="chamado_filtro_status_aguardando_teste">Aguardando teste</string>
+    <string name="chamado_filtro_status_reabertos">Reabertos</string>
+    <string name="chamado_filtro_status_fechados">Fechados</string>
+    <string name="chamado_filtro_status_cancelados">Cancelados</string>
+    <string name="chamado_periodo_todos">Todas as datas</string>
+    <string name="chamado_periodo_7_dias">7 dias</string>
+    <string name="chamado_periodo_30_dias">30 dias</string>
+    <string name="chamado_filtros_titulo">Filtros</string>
+    <string name="chamado_filtros_subtitulo">Refine a lista de chamados sem sair da tela.</string>
+    <string name="chamado_fechar_filtros">Fechar filtros</string>
+    <string name="chamado_ordenar_por">Ordenar por</string>
+    <string name="chamado_ordenar_instrucao">Escolha sempre um campo e uma direção.</string>
+    <string name="chamado_campo">Campo</string>
+    <string name="chamado_direcao">Direção</string>
+    <string name="chamado_selecione_status">Selecione um ou mais status.</string>
+    <string name="chamado_periodo">Período</string>
+    <string name="chamado_inicial">Inicial</string>
+    <string name="chamado_final">Final</string>
+    <string name="chamado_selecione_categorias">Selecione uma ou mais categorias.</string>
+    <string name="chamado_todas_categorias">Todas categorias</string>
+    <string name="chamado_selecione_prioridades">Selecione uma ou mais prioridades.</string>
+    <string name="chamado_todas_prioridades">Todas prioridades</string>
+    <string name="chamado_limite_titulo">Valide seus chamados pendentes</string>
+    <string name="chamado_limite_mensagem">Você já tem 2 chamados aguardando sua validação. Teste as soluções e feche esses chamados antes de abrir outro.</string>
+    <string name="chamado_agora_nao">Agora não</string>
+    <string name="chamado_suporte">Suporte</string>
+    <string name="chamado_buscar">Buscar chamados</string>
+    <string name="chamado_novo">Novo chamado</string>
+    <string name="chamado_item_datas">Criado em %1$s · Atualizado em %2$s</string>
+    <string name="chamado_erro_titulo">Ops! Algo deu errado</string>
+    <string name="chamado_abrir_filtros">Abrir filtros</string>
+    <string name="chamado_painel_sincronizado">Sincronizado</string>
+    <string name="chamado_painel_offline">Offline</string>
+    <string name="chamado_painel_pendente">Pendente</string>
+    <string name="chamado_painel_sem_pendencias">Sem pendências</string>
+    <string name="chamado_painel_sincronizacao">Sincronização: %1$s</string>
+    <plurals name="chamado_painel_pendentes">
+        <item quantity="one">%1$d pendente</item>
+        <item quantity="other">%1$d pendentes</item>
+    </plurals>
+    <string name="chamado_painel_servidor">Servidor</string>
+    <string name="chamado_painel_nao_configurado">não configurado</string>
+    <string name="chamado_painel_ultima_tentativa">Última tentativa</string>
+    <string name="chamado_painel_erro">Erro: %1$s</string>
+    <string name="chamado_vazio_titulo">Nenhum chamado aberto</string>
+    <string name="chamado_vazio_mensagem">Quando precisar reportar um bug, enviar sugestão ou anexar um diagnóstico, comece por aqui.</string>
+    <string name="chamado_vazio_acao">Abrir chamado</string>
+    <string name="chamado_ajuste_filtros">Ajuste os filtros para ampliar a busca.</string>
+    <string name="chamado_fechar_busca">Fechar busca</string>
+    <string name="chamado_buscar_dica">Buscar em seus chamados</string>
+    <plurals name="chamado_busca_encontrados">
+        <item quantity="one">%1$d chamado encontrado</item>
+        <item quantity="other">%1$d chamados encontrados</item>
+    </plurals>
+    <plurals name="chamado_busca_disponiveis">
+        <item quantity="one">Pesquisa em %1$d chamado disponíveis após os filtros.</item>
+        <item quantity="other">Pesquisa em %1$d chamados disponíveis após os filtros.</item>
+    </plurals>
+    <string name="chamado_busca_inicio_titulo">Digite para buscar em seus chamados</string>
+    <string name="chamado_busca_inicio_mensagem">Pesquise por código, título, descrição, resposta, histórico, anexo, versão ou status.</string>
+    <string name="chamado_busca_resumo_item">%1$s · %2$s · Atualizado em %3$s</string>
+    <string name="chamado_busca_encontrado_em">Encontrado em: %1$s</string>
+    <string name="chamado_busca_sem_resultado_filtros">Não houve resultado nos filtros atuais.</string>
+    <string name="chamado_busca_outros_termos">Tente usar outros termos.</string>
+
+    <!-- Campos pesquisados (rótulo de Encontrado em) -->
+    <string name="chamado_busca_campo_identificador">Identificador</string>
+    <string name="chamado_busca_campo_titulo">Título</string>
+    <string name="chamado_busca_campo_descricao">Descrição</string>
+    <string name="chamado_busca_campo_resposta">Resposta da equipe</string>
+    <string name="chamado_busca_campo_analise">Análise técnica</string>
+    <string name="chamado_busca_campo_historico">Histórico</string>
+    <string name="chamado_busca_campo_solicitante">Solicitante</string>
+    <string name="chamado_busca_campo_dispositivo">Dispositivo</string>
+    <string name="chamado_busca_campo_anexos">Anexos</string>
+    <string name="chamado_busca_campo_versao">Versão da solução</string>
+    <string name="chamado_busca_campo_avaliacao">Avaliação</string>
+    <string name="chamado_busca_campo_datas">Datas</string>
+    <string name="chamado_busca_campo_sincronizacao">Sincronização</string>
+
+    <!-- Detalhe: anexos -->
+    <string name="chamado_preview_anexo">Preview do anexo %1$s</string>
+    <string name="chamado_abrir_anexo">Abrir %1$s</string>
+    <string name="chamado_anexo_arquivo">arquivo</string>
+    <string name="chamado_anexo_tipo_imagem">Imagem %1$s</string>
+    <string name="chamado_anexo_tipo_video">Vídeo %1$s</string>
+    <string name="chamado_anexo_tipo_arquivo">Arquivo %1$s</string>
+    <string name="chamado_anexo_data">Criado/alterado em %1$s</string>
+    <string name="chamado_anexo_data_indisponivel">Data indisponível</string>
+    <string name="chamado_anexo_ausente">Arquivo não encontrado neste aparelho</string>
+    <string name="chamado_anexo_disponivel">Disponível neste aparelho</string>
+
+    <!-- Detalhe: leitura -->
+    <string name="chamado_abrir_relacionado">Abrir novo chamado relacionado</string>
+    <string name="chamado_ver_imagem">Ver imagem</string>
+    <string name="chamado_abrir_com">Abrir com</string>
+    <string name="chamado_solicitacao">Solicitação</string>
+    <string name="chamado_descricao_solicitacao">Descrição da solicitação</string>
+    <string name="chamado_resposta_equipe">Resposta da Equipe</string>
+
+    <!-- Detalhe: diálogos -->
+    <string name="chamado_importacao_titulo">Confirmar importação do pacote atualizado</string>
+    <string name="chamado_aplicar_resposta">Aplicar resposta</string>
+    <string name="chamado_importacao_enviado_por">Você vai aplicar um pacote atualizado enviado por %1$s.</string>
+    <string name="chamado_importacao_novo_status">Novo Status: %1$s</string>
+    <string name="chamado_importacao_revisao_pacote">Revisão do pacote: %1$d</string>
+    <string name="chamado_importacao_revisao_equipe">Revisão da equipe: %1$s</string>
+    <string name="chamado_importacao_proxima_acao">Próxima ação</string>
+    <string name="chamado_importacao_versao_correcao">Versão da correção: %1$s</string>
+    <string name="chamado_importacao_observacoes">Observações técnicas</string>
+    <string name="chamado_importacao_causa_raiz">Causa raiz: %1$s</string>
+    <string name="chamado_importacao_documento">Documento da equipe</string>
+    <string name="chamado_importacao_recolher">Recolher documento</string>
+    <string name="chamado_importacao_ver_completo">Ver documento completo</string>
+    <string name="chamado_importacao_confirmar">Deseja aplicar esta atualização do chamado agora?</string>
+    <string name="chamado_resposta_titulo">Enviar resposta do chamado</string>
+    <string name="chamado_resposta_instrucao">Descreva a resposta e anexe arquivos se necessário.</string>
+    <string name="chamado_resposta_campo">Sua resposta</string>
+    <string name="chamado_resposta_anexos">Anexos (%1$d/10)</string>
+    <string name="chamado_resposta_adicionar">Adicionar anexo</string>
+    <string name="chamado_resposta_nenhum">Nenhum anexo selecionado</string>
+    <string name="chamado_resposta_remover">Remover anexo</string>
+
+    <!-- Detalhe: envio automático -->
+    <string name="chamado_envio_titulo">Envio automático</string>
+    <string name="chamado_envio_pendente">Seu chamado foi salvo neste aparelho e será enviado à equipe assim que houver conexão com o servidor. Você não precisa fazer nada.</string>
+    <string name="chamado_envio_erro">O último envio falhou, mas o aplicativo continuará tentando automaticamente. Você também pode tentar agora.</string>
+    <string name="chamado_envio_conflito">O aplicativo está reconfirmando automaticamente o vínculo deste chamado com o backend.</string>
+    <string name="chamado_envio_acompanhado">Este chamado é acompanhado automaticamente: mudanças de status e respostas da equipe aparecem aqui sem necessidade de trocar arquivos.</string>
+    <string name="chamado_envio_reconferindo">O suporte já recebeu o chamado. O aplicativo está reconferindo diagnóstico e anexos automaticamente.</string>
+    <string name="chamado_envio_pendencias">Pendências</string>
+    <plurals name="chamado_envio_operacoes">
+        <item quantity="one">%1$d operação aguardando envio</item>
+        <item quantity="other">%1$d operações aguardando envio</item>
+    </plurals>
+    <string name="chamado_envio_codigo">Código no suporte</string>
+    <string name="chamado_envio_recebido">Recebido pelo suporte</string>
+    <string name="chamado_envio_atualizacao">Última atualização no suporte</string>
+    <string name="chamado_envio_sincronizando">Sincronizando...</string>
+    <string name="chamado_envio_sincronizar">Sincronizar agora</string>
+    <string name="chamado_zip_ocultar">Ocultar opções avançadas (pacote ZIP)</string>
+    <string name="chamado_zip_opcoes">Opções avançadas (pacote ZIP)</string>
+
+    <!-- Detalhe: histórico, cabeçalho e validação -->
+    <string name="chamado_tempo_aberto">Tempo aberto: %1$s</string>
+    <string name="chamado_tempo_resolvido">Tempo até resolvido: %1$s</string>
+    <string name="chamado_ainda_nao_resolvido">ainda não resolvido</string>
+    <string name="chamado_tempo_versao">Tempo até a versão de correção: %1$s</string>
+    <string name="chamado_nao_se_aplica">não se aplica</string>
+    <string name="chamado_tempo_fechar">Tempo até o usuário fechar: %1$s</string>
+    <string name="chamado_ainda_nao_fechado">ainda não fechado</string>
+    <string name="chamado_metricas_descricao">Métricas de andamento do chamado</string>
+    <string name="chamado_historico_titulo">Histórico de atualizações</string>
+    <plurals name="chamado_historico_contagem">
+        <item quantity="one">%1$d atualização</item>
+        <item quantity="other">%1$d atualizações</item>
+    </plurals>
+    <string name="chamado_historico_autor">Atualizado por: %1$s</string>
+    <string name="chamado_detalhes">Detalhes</string>
+    <string name="chamado_aberto_em">Aberto em %1$s</string>
+    <string name="chamado_solucao_instalada">Solução instalada</string>
+    <string name="chamado_solucao_instrucao">A versão atual do app já contém a correção informada pela equipe. Teste novamente. Se estiver tudo certo, feche como resolvido. Se não resolveu, use a ação “Não resolveu” para gerar uma nova revisão com logs, relato e evidências.</string>
+    <string name="chamado_aguarde">Aguarde</string>
+    <string name="chamado_resolvido">Resolvido</string>
+    <string name="chamado_atualizacao_necessaria">Atualização necessária para validar a correção</string>
+    <string name="chamado_versao_prevista">A solução deste chamado está prevista para a versão %1$s. Sua versão atual ainda não contém essa correção. Atualize o aplicativo antes de testar.</string>
+    <string name="chamado_versao_informada">informada pela equipe</string>
+    <string name="chamado_versao_instalada">Versão atual instalada: code %1$d</string>
+
+    <!-- Detalhe: pacote ZIP -->
+    <string name="chamado_zip_acao_compartilhar_zip">Compartilhar ZIP</string>
+    <string name="chamado_zip_acao_compartilhar_revisao">Compartilhar revisão</string>
+    <string name="chamado_zip_acao_regerar_zip">Regerar ZIP</string>
+    <string name="chamado_zip_acao_importar_retorno">Importar retorno</string>
+    <string name="chamado_zip_acao_responder">Responder</string>
+    <string name="chamado_zip_acao_enviar_reabertura">Enviar reabertura</string>
+    <string name="chamado_zip_acao_marcar_enviado">Marcar enviado</string>
+    <string name="chamado_zip_acao_abrir_play_store">Abrir Play Store</string>
+    <string name="chamado_zip_importado">Resposta importada com sucesso!</string>
+    <string name="chamado_zip_titulo">Pacote do chamado</string>
+    <string name="chamado_zip_proximo_passo">Próximo passo</string>
+    <string name="chamado_zip_processando">Processando...</string>
+    <string name="chamado_zip_situacao_aberto">O chamado ainda não tem um pacote offline pronto para envio.</string>
+    <string name="chamado_zip_situacao_exportado">O pacote inicial já foi gerado e está pronto para compartilhamento.</string>
+    <string name="chamado_zip_situacao_enviado">O chamado já foi marcado como enviado para a equipe.</string>
+    <string name="chamado_zip_situacao_aguardando_usuario">A equipe solicitou mais informações para continuar a análise.</string>
+    <string name="chamado_zip_situacao_respondido">A revisão do usuário já foi gerada e o chamado está aguardando nova análise.</string>
+    <string name="chamado_zip_situacao_aguardando_versao">A solução deste chamado está prevista para uma versão futura.</string>
+    <string name="chamado_zip_situacao_aguardando_validacao">A versão instalada já contém a correção indicada pela equipe.</string>
+    <string name="chamado_zip_situacao_intermediario">O chamado está em um estado intermediário de sincronização.</string>
+    <string name="chamado_zip_passo_aberto">Gere o ZIP inicial para preparar o compartilhamento com a equipe técnica.</string>
+    <string name="chamado_zip_passo_exportado">Compartilhe o ZIP com a equipe e depois confirme que o envio foi feito.</string>
+    <string name="chamado_zip_passo_enviado">Aguarde o retorno e importe o pacote recebido quando ele chegar.</string>
+    <string name="chamado_zip_passo_aguardando_usuario">Monte uma resposta com texto, anexos e evidências atualizadas.</string>
+    <string name="chamado_zip_passo_respondido">Importe o próximo retorno da equipe ou compartilhe novamente a revisão já gerada.</string>
+    <string name="chamado_zip_passo_aguardando_versao">Atualize o aplicativo pela Play Store quando a nova versão estiver disponível.</string>
+    <string name="chamado_zip_passo_aguardando_validacao">Teste o fluxo corrigido. Se o problema continuar, use a ação “Não resolveu”.</string>
+    <string name="chamado_zip_passo_intermediario">Importe atualizações da equipe ou gere um novo ZIP quando precisar compartilhar novamente.</string>
+
+    <!-- Detalhe: mensagens do ViewModel -->
+    <string name="chamado_erro_id_invalido">ID do chamado inválido.</string>
+    <string name="chamado_erro_nao_encontrado">Chamado não encontrado.</string>
+    <string name="chamado_erro_carregar_detalhes">Erro ao carregar detalhes: %1$s</string>
+    <string name="chamado_aviso_divergencia_nome">Atenção: o nome no arquivo de retorno (\"%1$s\") é diferente do registrado neste dispositivo (\"%2$s\"). Se você reconhece este chamado, pode continuar a importação normalmente.</string>
+    <string name="chamado_erro_ler_resposta">Não foi possível ler o arquivo de resposta. Verifique se o arquivo está completo e tente novamente.</string>
+    <string name="chamado_erro_importar_resposta">Ocorreu um erro ao importar a resposta. Tente novamente ou entre em contato com o suporte.</string>
+    <string name="chamado_resposta_registrada">Resposta registrada. Envio automático à equipe em andamento.</string>
+    <string name="chamado_erro_gerar_resposta">Erro ao gerar o arquivo de resposta.</string>
+    <string name="chamado_erro_gerar_pacote">Erro ao gerar o pacote do chamado.</string>
+    <string name="chamado_erro_sem_revisao">Nenhuma revisão do usuário está pronta para compartilhar. Gere uma nova resposta primeiro.</string>
+    <string name="chamado_erro_marcar_sem_pacote">Este chamado só pode ser marcado como enviado após a geração do pacote.</string>
+    <string name="chamado_marcado_enviado">Chamado marcado como enviado para a equipe.</string>
+    <string name="chamado_erro_atualizar_status">Erro ao atualizar o status do chamado.</string>
+    <string name="chamado_erro_fechar_antes">Só é possível fechar o chamado depois que a versão com a solução estiver instalada e aguardando teste.</string>
+    <string name="chamado_erro_fechar">Erro ao fechar o chamado.</string>
+    <string name="chamado_erro_reabrir">Erro ao reabrir o chamado.</string>
+    <string name="chamado_erro_sincronizar">Não foi possível sincronizar agora. Tentaremos novamente automaticamente.</string>
+
+    <!-- Seletores de compartilhamento -->
+    <string name="chamado_compartilhar_pacote">Compartilhar pacote do chamado</string>
+    <string name="chamado_enviar_por_email">Enviar chamado por e-mail</string>
+</resources>
