@@ -39,7 +39,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.components.EmptyState
 import br.com.tlmacedo.meuponto.presentation.components.LoadingIndicator
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoPeriodo
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
 import br.com.tlmacedo.meuponto.presentation.components.TipoAlertaInline
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
@@ -107,15 +107,13 @@ internal fun ReprocessamentoConteudo(
                 )
             }
             item {
-                CampoData(
-                    data = estado.de, onDataChange = { onAction(ReprocessamentoAction.AlterarDe(it)) },
-                    rotulo = stringResource(R.string.conc_reproc_de), modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                CampoData(
-                    data = estado.ate, onDataChange = { onAction(ReprocessamentoAction.AlterarAte(it)) },
-                    rotulo = stringResource(R.string.conc_reproc_ate), modifier = Modifier.fillMaxWidth()
+                // Intervalo de datas usa um campo só (regra do dono, 2026-12-26).
+                CampoPeriodo(
+                    inicio = estado.de,
+                    fim = estado.ate,
+                    onPeriodoChange = { de, ate -> onAction(ReprocessamentoAction.AlterarPeriodo(de, ate)) },
+                    rotulo = stringResource(R.string.conc_reproc_periodo),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
             item {
