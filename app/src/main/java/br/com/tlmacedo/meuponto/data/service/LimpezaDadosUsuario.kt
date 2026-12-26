@@ -25,16 +25,22 @@ import br.com.tlmacedo.meuponto.presentation.widget.WidgetConfigDefaults
 import br.com.tlmacedo.meuponto.presentation.widget.WidgetUpdateScheduler
 import br.com.tlmacedo.meuponto.util.security.SecureTokenStorage
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Remove, na exclusão de conta, tudo do usuário que vive fora do banco.
  *
- * Cada passo é isolado: uma falha é registrada no log e devolvida pelo nome, sem impedir os demais.
+ * Cada passo é isolado: uma falha é registrada no log e não impede os demais. Só as essenciais
+ * (tarefas, preferências, credenciais e pastas do usuário) são devolvidas pelo nome; as de melhor
+ * esforço (alarmes, geofence, notificações, cache, widgets e relógio) ficam apenas no log.
  * Backups (nuvem, pasta pública e pasta do app) são preservados de propósito.
  */
 @Singleton
@@ -52,22 +58,28 @@ class LimpezaDadosUsuario @Inject constructor(
     private val wearSyncService: WearSyncService
 ) {
 
-    /** Cancela o que está agendado ou exibido. Devolve os passos que falharam. */
+    /**
+     * Cancela o que está agendado ou exibido. Devolve falha só quando as tarefas não puderam ser
+     * canceladas; nesse caso nada mais é cancelado, e a exclusão deve parar antes do banco.
+     */
     suspend fun cancelarAgendamentos(): List<String> {
         val falhas = mutableListOf<String>()
         passo("agendamento.tarefas", falhas) {
-            val workManager = WorkManager.getInstance(context)
-            workManager.cancelAllWork().await()
-            // Descarta o histórico, que guarda os dados de entrada das tarefas.
-            workManager.pruneWork().await()
+            comLimite { WorkManager.getInstance(context).cancelAllWork().await() }
         }
-        passo("agendamento.alarmes", falhas) { lembreteAlarmScheduler.cancelarTodos() }
-        passo("agendamento.geofence", falhas) { geofenceManager.pararMonitoramento() }
-        passo("agendamento.notificacoes", falhas) { NotificationManagerCompat.from(context).cancelAll() }
+        if (falhas.isNotEmpty()) return falhas
+
+        // Descarta o histórico, que guarda os dados de entrada das tarefas.
+        passo("agendamento.historico") {
+            comLimite { WorkManager.getInstance(context).pruneWork().await() }
+        }
+        passo("agendamento.alarmes") { lembreteAlarmScheduler.cancelarTodos() }
+        passo("agendamento.geofence") { comLimite { geofenceManager.pararMonitoramento().await() } }
+        passo("agendamento.notificacoes") { NotificationManagerCompat.from(context).cancelAll() }
         return falhas
     }
 
-    /** Apaga preferências, tokens, arquivos, widgets e relógio. Devolve os passos que falharam. */
+    /** Apaga preferências, tokens, arquivos, widgets e relógio. Devolve as falhas essenciais. */
     suspend fun apagarDados(): List<String> {
         val falhas = mutableListOf<String>()
 
@@ -84,24 +96,37 @@ class LimpezaDadosUsuario @Inject constructor(
             passo("pasta:$nome", falhas) { apagar(File(context.filesDir, nome)) }
         }
         // Fotos temporárias, cópias de compartilhamento, pacotes e restaurações.
-        context.cacheDir.listFiles().orEmpty().forEach { arquivo ->
-            passo("cache:${arquivo.name}", falhas) { apagar(arquivo) }
+        passo("cache") {
+            val arquivos = context.cacheDir.listFiles()
+                ?: throw FileSystemException(context.cacheDir, reason = "não foi possível listar")
+            arquivos.forEach { arquivo -> passo("cache:${arquivo.name}") { apagar(arquivo) } }
         }
 
-        passo("tela.widgets", falhas) { limparWidgets() }
-        passo("tela.relogio", falhas) { limparRelogio() }
+        passo("tela.widgets") { limparWidgets() }
+        passo("tela.relogio") { limparRelogio() }
         return falhas
     }
 
-    private suspend fun passo(nome: String, falhas: MutableList<String>, bloco: suspend () -> Unit) {
+    /** [falhas] nulo marca o passo como de melhor esforço. */
+    private suspend fun passo(
+        nome: String,
+        falhas: MutableList<String>? = null,
+        bloco: suspend () -> Unit
+    ) {
         try {
             bloco()
-        } catch (e: CancellationException) {
-            throw e
         } catch (e: Exception) {
+            // Só o cancelamento de quem chamou interrompe; o resto é falha deste passo.
+            currentCoroutineContext().ensureActive()
             Timber.e(e, "Exclusão de conta: falha em %s", nome)
-            falhas += nome
+            falhas?.add(nome)
         }
+    }
+
+    // Uma resposta que nunca chega não pode prender a exclusão, que não é cancelável.
+    private suspend fun comLimite(bloco: suspend () -> Unit) {
+        withTimeoutOrNull(LIMITE_ESPERA_MS) { bloco() }
+            ?: throw IOException("Tempo esgotado")
     }
 
     // deleteRecursively() não lança exceção: sem checar o retorno, a falha passaria em silêncio.
@@ -156,6 +181,7 @@ class LimpezaDadosUsuario @Inject constructor(
     }
 
     private companion object {
+        const val LIMITE_ESPERA_MS = 10_000L
         val PASTAS_DO_USUARIO = listOf("comprovantes", ".trash", "logos", "chamados", "logs")
     }
 }

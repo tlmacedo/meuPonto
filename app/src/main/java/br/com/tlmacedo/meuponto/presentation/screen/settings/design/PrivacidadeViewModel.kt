@@ -128,6 +128,8 @@ class PrivacidadeViewModel @Inject constructor(
     }
 
     fun fecharDialogExclusao() {
+        // A exclusão não pode ser interrompida: o diálogo (voltar, toque fora, Cancelar) fica aberto.
+        if (_uiState.value.isExcluindo) return
         _uiState.update { it.copy(mostrarDialogExclusao = false, textoConfirmacao = "", erroExclusao = null) }
     }
 

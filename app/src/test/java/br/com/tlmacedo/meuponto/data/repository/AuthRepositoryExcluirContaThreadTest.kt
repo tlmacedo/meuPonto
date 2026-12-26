@@ -32,6 +32,7 @@ class AuthRepositoryExcluirContaThreadTest {
             mockk(relaxed = true) { coEvery { excluirUsuarioAtual() } returns Result.success(Unit) },
             db,
             mockk(relaxed = true),
+            mockk(relaxed = true),
             Dispatchers.IO
         )
 

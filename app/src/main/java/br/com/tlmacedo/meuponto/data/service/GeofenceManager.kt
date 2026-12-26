@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.data.receiver.GeofenceBroadcastReceiver
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.tasks.Task
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -53,8 +54,9 @@ class GeofenceManager @Inject constructor(
         }
     }
 
-    fun pararMonitoramento() {
-        geofencingClient.removeGeofences(geofencePendingIntent).run {
+    /** A remoção é assíncrona: quem precisa do resultado aguarda a tarefa devolvida. */
+    fun pararMonitoramento(): Task<Void> =
+        geofencingClient.removeGeofences(geofencePendingIntent).apply {
             addOnSuccessListener {
                 Timber.d("Monitoramento de Geofence removido")
             }
@@ -62,7 +64,6 @@ class GeofenceManager @Inject constructor(
                 Timber.e(e, "Erro ao remover Geofence")
             }
         }
-    }
 
     companion object {
         const val GEOFENCE_ID_TRABALHO = "TRABALHO_PADRAO"

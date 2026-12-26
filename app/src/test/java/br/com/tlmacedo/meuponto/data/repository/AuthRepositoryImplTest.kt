@@ -6,13 +6,17 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
+import br.com.tlmacedo.meuponto.worker.AgendadorTarefasApp
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -23,6 +27,7 @@ class AuthRepositoryImplTest {
     private lateinit var firebaseAuthBridge: FirebaseAuthBridge
     private lateinit var database: MeuPontoDatabase
     private lateinit var limpezaDados: LimpezaDadosUsuario
+    private lateinit var agendador: AgendadorTarefasApp
     private lateinit var authRepository: AuthRepositoryImpl
 
     @Before
@@ -32,6 +37,7 @@ class AuthRepositoryImplTest {
         limpezaDados = mockk()
         coEvery { limpezaDados.cancelarAgendamentos() } returns emptyList()
         coEvery { limpezaDados.apagarDados() } returns emptyList()
+        agendador = mockk(relaxUnitFun = true)
 
         firebaseAuthBridge = mockk(relaxUnitFun = true)
         coEvery { firebaseAuthBridge.registrar(any(), any()) } returns Result.success(Unit)
@@ -46,6 +52,7 @@ class AuthRepositoryImplTest {
             firebaseAuthBridge,
             database,
             limpezaDados,
+            agendador,
             Dispatchers.Unconfined
         )
     }
@@ -277,14 +284,100 @@ class AuthRepositoryImplTest {
         assertThat(authRepository.isUsuarioLogado()).isFalse()
     }
 
+    private suspend fun entrar() {
+        coEvery { usuarioDao.buscarPorEmail(any()) } returns UsuarioEntity(
+            id = "1", nome = "N", email = "a@a.com",
+            senhaHash = "h", senhaSalt = "s", biometriaHabilitada = false
+        )
+        authRepository.loginPorEmail("a@a.com")
+    }
+
     @Test
-    fun `excluirConta deve falhar quando algum dado nao pode ser apagado`() = runTest {
+    fun `falha essencial depois de apagar o banco ainda exclui a conta remota e sai`() = runTest {
+        entrar()
         coEvery { limpezaDados.apagarDados() } returns listOf("pasta:comprovantes")
 
         val resultado = authRepository.excluirConta()
 
         assertThat(resultado.exceptionOrNull()?.message).contains("pasta:comprovantes")
+        coVerifyOrder {
+            firebaseAuthBridge.excluirUsuarioAtual()
+            firebaseAuthBridge.sair()
+        }
+        assertThat(authRepository.isUsuarioLogado()).isFalse()
+    }
+
+    @Test
+    fun `erro inesperado na etapa remota nao impede sair nem logout`() = runTest {
+        entrar()
+        coEvery { firebaseAuthBridge.excluirUsuarioAtual() } throws IllegalStateException("x")
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.isSuccess).isTrue()
+        coVerify { firebaseAuthBridge.sair() }
+        assertThat(authRepository.isUsuarioLogado()).isFalse()
+    }
+
+    @Test
+    fun `cancelamento no meio nao interrompe a exclusao`() = runTest {
+        entrar()
+        val liberar = CompletableDeferred<Unit>()
+        coEvery { limpezaDados.apagarDados() } coAnswers {
+            liberar.await()
+            emptyList()
+        }
+
+        val job = launch(UnconfinedTestDispatcher(testScheduler)) { authRepository.excluirConta() }
+        job.cancel()
+        liberar.complete(Unit)
+        job.join()
+
+        coVerify { firebaseAuthBridge.excluirUsuarioAtual() }
+        coVerify { firebaseAuthBridge.sair() }
+        coVerify { agendador.agendar(dadosPreservados = false) }
+        assertThat(authRepository.isUsuarioLogado()).isFalse()
+    }
+
+    @Test
+    fun `falha ao cancelar tarefas aborta antes de apagar o banco e reagenda`() = runTest {
+        coEvery { limpezaDados.cancelarAgendamentos() } returns listOf("agendamento.tarefas")
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.exceptionOrNull()?.message).contains("agendamento.tarefas")
+        coVerify(exactly = 0) { database.clearAllTables() }
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
         coVerify(exactly = 0) { firebaseAuthBridge.excluirUsuarioAtual() }
+        coVerify { agendador.agendar(dadosPreservados = true) }
+    }
+
+    @Test
+    fun `falha ao apagar o banco com os dados intactos reagenda tudo`() = runTest {
+        coEvery { database.clearAllTables() } throws IllegalStateException("disco")
+        coEvery { usuarioDao.buscarPrimeiro() } returns mockk()
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.isFailure).isTrue()
+        coVerify { agendador.agendar(dadosPreservados = true) }
+    }
+
+    @Test
+    fun `falha depois de o banco ja estar vazio nao reagenda como se houvesse dados`() = runTest {
+        coEvery { database.clearAllTables() } throws IllegalStateException("vacuum")
+        coEvery { usuarioDao.buscarPrimeiro() } returns null
+
+        authRepository.excluirConta()
+
+        coVerify { agendador.agendar(dadosPreservados = false) }
+    }
+
+    @Test
+    fun `exclusao concluida volta a agendar as tarefas do app`() = runTest {
+        authRepository.excluirConta()
+
+        coVerify(exactly = 1) { agendador.agendar(dadosPreservados = false) }
     }
 
     @Test
