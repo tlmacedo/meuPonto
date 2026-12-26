@@ -516,7 +516,9 @@
         <item quantity="one">%1$s ausência cadastrada</item>
         <item quantity="other">%1$s ausências cadastradas</item>
     </plurals>
-    <string name="backup_restauracao_copia_seguranca_falhou">Não foi possível criar a cópia de segurança. Nada foi alterado nos seus dados. Verifique o espaço livre no aparelho e tente novamente.</string>
+    <string name="backup_restauracao_copia_seguranca_falhou">Não foi possível criar a cópia de segurança. Nada foi alterado nos seus dados. Verifique o espaço livre no aparelho, feche o app, abra de novo e repita a restauração.</string>
+    <string name="backup_restauracao_troca_falhou">A restauração não foi concluída. Nada foi alterado nos seus dados. Feche o app, abra de novo e repita a restauração.</string>
+    <string name="backup_restauracao_versao_mais_nova">Este backup foi feito em uma versão mais nova do app. Nada foi alterado nos seus dados. Atualize o app e repita a restauração.</string>
     <string name="backup_restauracao_arquivo_invalido">O arquivo baixado não contém um backup válido. Nada foi alterado nos seus dados.</string>
     <string name="backup_restauracao_banco_ocupado">O app ainda estava gravando dados. Nada foi alterado nos seus dados. Feche o app, abra de novo e repita a restauração.</string>
     <string name="backup_restauracao_nao_concluida">A restauração não foi concluída. Nada foi alterado nos seus dados. Verifique a conexão e o espaço livre e tente novamente.</string>

@@ -71,10 +71,12 @@ internal suspend fun restaurarBancoDoZip(
 
 /**
  * Converte qualquer falha da restauração numa mensagem própria, que afirma que nada mudou. As
- * falhas graves já chegam como [RestauracaoNuvemException] e passam intactas.
+ * falhas graves já chegam como [RestauracaoNuvemException] e passam intactas. O cancelamento nunca
+ * vira falha: é relançado para a corrotina terminar como cancelada.
  */
 internal fun falhaDeRestauracaoNuvem(context: Context, erro: Throwable): Throwable = when (erro) {
-    is RestauracaoNuvemException, is CancellationException -> erro
+    is CancellationException -> throw erro
+    is RestauracaoNuvemException -> erro
     else -> falha(context, R.string.backup_restauracao_nao_concluida, erro)
 }
 
@@ -102,6 +104,11 @@ private fun extrairBancoValidado(context: Context, zip: File, destino: File) {
 
     try {
         validarBancoSQLite(destino)
+    } catch (e: BancoDeVersaoMaisNovaException) {
+        Timber.tag(LOG_TAG_BACKUP_NUVEM).w(
+            "evento=backup_nuvem_banco_versao_mais_nova versao=%d maxima=%d", e.versao, e.maxima
+        )
+        throw falha(context, R.string.backup_restauracao_versao_mais_nova, e)
     } catch (e: Exception) {
         Timber.tag(LOG_TAG_BACKUP_NUVEM).w(e, "evento=backup_nuvem_banco_invalido")
         throw falha(context, R.string.backup_restauracao_arquivo_invalido, e)
@@ -133,9 +140,9 @@ private fun trocarBanco(
 
     try {
         SUFIXOS_AUXILIARES.map { File(dbFile.path + it) }.forEach { auxiliar ->
-            check(!auxiliar.exists() || apagar(auxiliar)) { "remover ${auxiliar.name}" }
+            check(!auxiliar.exists() || apagar(auxiliar)) { "remover:${auxiliar.name}" }
         }
-        check(renomear(temporario, dbFile)) { "renomear para ${dbFile.name}" }
+        check(renomear(temporario, dbFile)) { "renomear:${dbFile.name}" }
     } catch (e: Throwable) {
         Timber.tag(LOG_TAG_BACKUP_NUVEM).e(e, "evento=backup_nuvem_troca_banco_falha")
         // Só volta o que sumiu; o que ainda está no lugar é o original e não é tocado.
@@ -149,7 +156,7 @@ private fun trocarBanco(
             throw falha(context, R.string.backup_restauracao_falha_grave, e)
         }
         removerCopias(copias)
-        throw falha(context, R.string.backup_restauracao_nao_concluida, e)
+        throw falha(context, R.string.backup_restauracao_troca_falhou, e)
     }
 
     removerCopias(copias)

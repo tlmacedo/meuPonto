@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.data.repository
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager.CheckpointResult
 import br.com.tlmacedo.meuponto.util.RestauracaoNuvemException
 import com.google.common.truth.Truth.assertThat
@@ -18,6 +19,7 @@ import java.io.File
 import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Restauração da nuvem: o pacote é extraído e validado ao lado do banco em uso, que só é
@@ -49,12 +51,13 @@ class SubstituicaoSeguraBancoTest {
     }
 
     /** Banco real gerado como no envio para a nuvem: WAL, checkpoint TRUNCATE e fechado. */
-    private fun bancoReal(marca: String): ByteArray {
+    private fun bancoReal(marca: String, versao: Int = VERSAO_ATUAL): ByteArray {
         val arquivo = File(pasta.newFolder(), "origem.db")
         SQLiteDatabase.openOrCreateDatabase(arquivo, null).use { sqlite ->
             sqlite.enableWriteAheadLogging()
             sqlite.execSQL("CREATE TABLE marca (valor TEXT)")
             sqlite.execSQL("INSERT INTO marca VALUES ('$marca')")
+            sqlite.version = versao
             sqlite.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
         }
         return arquivo.readBytes()
@@ -217,11 +220,48 @@ class SubstituicaoSeguraBancoTest {
     }
 
     @Test
+    fun `banco de versao mais nova e recusado antes de fechar o banco e pede para atualizar o app`() {
+        val erro = restaurar(zip("meuponto.db", bancoReal("novo", versao = VERSAO_ATUAL + 1)))
+
+        assertIntacto(erro)
+        assertThat(erro).hasMessageThat().contains("Atualize o app")
+        assertThat(fechou).isFalse()
+    }
+
+    @Test
+    fun `banco sem versao de esquema e recusado como arquivo invalido`() {
+        val erro = restaurar(zip("meuponto.db", bancoReal("novo", versao = 0)))
+
+        assertIntacto(erro)
+        assertThat(fechou).isFalse()
+    }
+
+    @Test
+    fun `banco de versao antiga e aceito porque as migracoes o atualizam`() {
+        val erro = restaurar(zip("meuponto.db", bancoReal("novo", versao = 1)))
+
+        assertThat(erro).isNull()
+    }
+
+    @Test
+    fun `cancelamento e relancado e nao vira falha de restauracao`() {
+        val cancelamento = CancellationException("cancelado")
+
+        val relancado = runCatching { falhaDeRestauracaoNuvem(context, cancelamento) }.exceptionOrNull()
+
+        assertThat(relancado).isSameInstanceAs(cancelamento)
+    }
+
+    @Test
     fun `falha qualquer vira mensagem propria sem null`() {
         val erro = falhaDeRestauracaoNuvem(context, IOException())
 
         assertThat(erro).hasMessageThat().contains("Nada foi alterado")
         assertThat(erro).hasMessageThat().doesNotContain("null")
         assertThat(falhaDeRestauracaoNuvem(context, erro)).isSameInstanceAs(erro)
+    }
+
+    private companion object {
+        val VERSAO_ATUAL = MeuPontoDatabase.MIGRATIONS.maxOf { it.endVersion }
     }
 }

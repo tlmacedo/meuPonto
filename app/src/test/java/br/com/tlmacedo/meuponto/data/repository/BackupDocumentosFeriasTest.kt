@@ -67,6 +67,8 @@ class BackupDocumentosFeriasTest {
         SQLiteDatabase.openOrCreateDatabase(db, null).use {
             it.execSQL("CREATE TABLE t (id INTEGER PRIMARY KEY)")
             it.execSQL("INSERT INTO t VALUES (1)")
+            // A restauração recusa banco sem versão de esquema ou de versão mais nova que a do app.
+            it.version = MeuPontoDatabase.MIGRATIONS.maxOf { m -> m.endVersion }
         }
     }
 
