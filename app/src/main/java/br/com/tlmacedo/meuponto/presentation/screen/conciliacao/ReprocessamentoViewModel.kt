@@ -43,8 +43,8 @@ data class ReprocessamentoUiState(
 }
 
 sealed interface ReprocessamentoAction {
-    data class AlterarDe(val data: LocalDate) : ReprocessamentoAction
-    data class AlterarAte(val data: LocalDate) : ReprocessamentoAction
+    /** As duas pontas chegam juntas (campo de período). */
+    data class AlterarPeriodo(val de: LocalDate, val ate: LocalDate) : ReprocessamentoAction
     data object Calcular : ReprocessamentoAction
 
     /** A tela foi (re)aberta: um resultado de visita anterior pode estar velho e é recalculado. */
@@ -75,8 +75,7 @@ class ReprocessamentoViewModel @Inject constructor(
 
     fun onAction(action: ReprocessamentoAction) {
         when (action) {
-            is ReprocessamentoAction.AlterarDe -> alterarPeriodo { it.copy(de = action.data) }
-            is ReprocessamentoAction.AlterarAte -> alterarPeriodo { it.copy(ate = action.data) }
+            is ReprocessamentoAction.AlterarPeriodo -> alterarPeriodo { it.copy(de = action.de, ate = action.ate) }
             ReprocessamentoAction.Calcular -> calcular()
             ReprocessamentoAction.AoEntrar -> if (_uiState.value.calculado) calcular()
         }

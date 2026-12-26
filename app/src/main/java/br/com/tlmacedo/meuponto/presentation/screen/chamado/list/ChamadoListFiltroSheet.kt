@@ -31,7 +31,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoPeriodo
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
@@ -116,7 +116,7 @@ internal fun ChamadoFiltroConteudo(
         ) {
             SecaoOrdenacao(draft, onDraftChange)
             SecaoStatus(draft, onDraftChange)
-            SecaoPeriodo(draft, onDraftChange, fonteGrande)
+            SecaoPeriodo(draft, onDraftChange)
             SecaoCategoria(draft, onDraftChange)
             SecaoPrioridade(draft, onDraftChange)
         }
@@ -198,63 +198,30 @@ private fun SecaoStatus(draft: ChamadoListFiltros, onDraftChange: (ChamadoListFi
 private fun SecaoPeriodo(
     draft: ChamadoListFiltros,
     onDraftChange: (ChamadoListFiltros) -> Unit,
-    fonteGrande: Boolean,
 ) {
     GrupoChipsChamado(
         titulo = stringResource(R.string.chamado_periodo),
         conteudoExtra = if (draft.periodo == ChamadoPeriodoFiltro.PERSONALIZADO) {
             {
-                // Cada ponta pode ficar aberta (o CampoPeriodo exige início e fim juntos), como na Auditoria.
-                val inicial = draft.dataInicial
-                val final = draft.dataFinal
-                if (fonteGrande) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CampoData(
-                            data = inicial,
-                            onDataChange = { onDraftChange(draft.copy(dataInicial = it, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) },
-                            rotulo = stringResource(R.string.chamado_inicial),
-                            maximo = final,
-                            onLimpar = if (inicial != null) {
-                                { onDraftChange(draft.copy(dataInicial = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) }
-                            } else null,
-                            modifier = Modifier.fillMaxWidth(),
+                // Intervalo de datas usa um campo só (regra do dono, 2026-12-26); Limpar tira as duas pontas.
+                CampoPeriodo(
+                    inicio = draft.dataInicial,
+                    fim = draft.dataFinal,
+                    onPeriodoChange = { inicial, final ->
+                        onDraftChange(
+                            draft.copy(dataInicial = inicial, dataFinal = final, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)
                         )
-                        CampoData(
-                            data = final,
-                            onDataChange = { onDraftChange(draft.copy(dataFinal = it, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) },
-                            rotulo = stringResource(R.string.chamado_final),
-                            minimo = inicial,
-                            onLimpar = if (final != null) {
-                                { onDraftChange(draft.copy(dataFinal = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) }
-                            } else null,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                } else {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // Em Row o weight precisa vir do RowScope: cada campo ocupa metade.
-                        CampoData(
-                            data = inicial,
-                            onDataChange = { onDraftChange(draft.copy(dataInicial = it, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) },
-                            rotulo = stringResource(R.string.chamado_inicial),
-                            maximo = final,
-                            onLimpar = if (inicial != null) {
-                                { onDraftChange(draft.copy(dataInicial = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) }
-                            } else null,
-                            modifier = Modifier.weight(1f),
-                        )
-                        CampoData(
-                            data = final,
-                            onDataChange = { onDraftChange(draft.copy(dataFinal = it, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) },
-                            rotulo = stringResource(R.string.chamado_final),
-                            minimo = inicial,
-                            onLimpar = if (final != null) {
-                                { onDraftChange(draft.copy(dataFinal = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)) }
-                            } else null,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
+                    },
+                    rotulo = stringResource(R.string.chamado_datas),
+                    onLimpar = if (draft.dataInicial != null || draft.dataFinal != null) {
+                        {
+                            onDraftChange(
+                                draft.copy(dataInicial = null, dataFinal = null, periodo = ChamadoPeriodoFiltro.PERSONALIZADO)
+                            )
+                        }
+                    } else null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         } else null
     ) {

@@ -2,8 +2,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.horasextras
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,10 +26,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoPeriodo
 import br.com.tlmacedo.meuponto.presentation.components.entradaEscalonada
 import br.com.tlmacedo.meuponto.presentation.screen.history.HistoryResumoSeletor
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.TipoConteudo
 import br.com.tlmacedo.meuponto.presentation.theme.adaptiveCardSpacing
 import kotlinx.coroutines.launch
@@ -155,39 +152,16 @@ internal fun HorasExtrasContent(
 }
 
 /**
- * Campos De/Até no padrão da família ([CampoData], com o calendário padrão). Lado a lado em fonte normal;
- * empilhados com fonte grande, para a data não quebrar em 360dp com fonte 2.0×.
+ * Período no padrão da família: um campo só ([CampoPeriodo]), que abre o calendário em modo período.
+ * Regra do dono (2026-12-26): intervalo de datas nunca usa dois campos De/Até separados.
  */
 @Composable
 private fun CamposDePeriodo(uiState: HorasExtrasUiState, onAction: (HorasExtrasAction) -> Unit) {
-    val de: @Composable (Modifier) -> Unit = { mod ->
-        CampoData(
-            data = uiState.dataInicio,
-            onDataChange = { onAction(HorasExtrasAction.AlterarDataInicio(it)) },
-            rotulo = stringResource(R.string.horasextras_de),
-            modifier = mod
-        )
-    }
-    val ate: @Composable (Modifier) -> Unit = { mod ->
-        CampoData(
-            data = uiState.dataFim,
-            onDataChange = { onAction(HorasExtrasAction.AlterarDataFim(it)) },
-            rotulo = stringResource(R.string.horasextras_ate),
-            modifier = mod
-        )
-    }
-    if (LocalAdaptiveInfo.current.isLargeFont) {
-        Column(verticalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())) {
-            de(Modifier.fillMaxWidth())
-            ate(Modifier.fillMaxWidth())
-        }
-    } else {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(adaptiveCardSpacing())
-        ) {
-            de(Modifier.weight(1f))
-            ate(Modifier.weight(1f))
-        }
-    }
+    CampoPeriodo(
+        inicio = uiState.dataInicio,
+        fim = uiState.dataFim,
+        onPeriodoChange = { inicio, fim -> onAction(HorasExtrasAction.AlterarPeriodo(inicio, fim)) },
+        rotulo = stringResource(R.string.horasextras_periodo),
+        modifier = Modifier.fillMaxWidth()
+    )
 }
