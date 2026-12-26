@@ -34,7 +34,8 @@ class MarcadorExclusaoConta @Inject constructor(
 ) {
     private val arquivo = File(context.noBackupFilesDir, NOME_ARQUIVO)
 
-    fun existe(): Boolean = arquivo.exists()
+    /** Marcador encerrado que não pôde ser removido do disco conta como ausente. */
+    fun existe(): Boolean = arquivo.exists() && primeiraLinha() != ENCERRADA
 
     fun marcarInicio() = gravar(INICIADA)
 
@@ -43,32 +44,56 @@ class MarcadorExclusaoConta @Inject constructor(
     fun registrarResultado(resultado: ResultadoExclusaoConta) =
         gravar("$RESULTADO\n${resultado.contaOnlinePendente}\n${resultado.limpezaIncompleta}")
 
-    /** Conteúdo ilegível vale como [INICIADA], o estado que obriga a conferir o banco. */
+    /**
+     * Conteúdo ilegível ou incompleto vale como [INICIADA], o estado que menos afirma: um resultado
+     * truncado não pode ser lido como "sem pendências".
+     */
     fun ler(): EstadoExclusaoConta? {
-        if (!existe()) return null
-        val linhas = try {
-            arquivo.readLines()
-        } catch (e: IOException) {
-            Timber.e(e, "Exclusão de conta: marcador ilegível")
-            emptyList()
-        }
+        if (!arquivo.exists()) return null
+        val linhas = lerLinhas()
         return when (linhas.firstOrNull()) {
+            ENCERRADA -> null
             BANCO_APAGADO -> EstadoExclusaoConta(bancoApagado = true)
-            RESULTADO -> EstadoExclusaoConta(
-                bancoApagado = true,
-                resultado = ResultadoExclusaoConta(
-                    contaOnlinePendente = linhas.getOrNull(1).toBoolean(),
-                    limpezaIncompleta = linhas.getOrNull(2).toBoolean()
-                )
-            )
+            RESULTADO -> {
+                val contaOnlinePendente = linhas.getOrNull(1)?.toBooleanStrictOrNull()
+                val limpezaIncompleta = linhas.getOrNull(2)?.toBooleanStrictOrNull()
+                if (contaOnlinePendente == null || limpezaIncompleta == null) {
+                    EstadoExclusaoConta()
+                } else {
+                    EstadoExclusaoConta(
+                        bancoApagado = true,
+                        resultado = ResultadoExclusaoConta(contaOnlinePendente, limpezaIncompleta)
+                    )
+                }
+            }
             else -> EstadoExclusaoConta()
         }
     }
 
-    fun limpar() {
-        if (arquivo.exists() && !arquivo.delete()) {
-            Timber.e("Exclusão de conta: marcador não removido")
+    /**
+     * Encerra o marcador. Se o arquivo não puder ser removido, é sobrescrito como encerrado: um
+     * marcador preso faria a retomada rodar a cada partida.
+     *
+     * @return `false` se o marcador continua valendo.
+     */
+    fun limpar(): Boolean {
+        if (!arquivo.exists() || arquivo.delete()) return true
+        return try {
+            gravar(ENCERRADA)
+            true
+        } catch (e: IOException) {
+            Timber.e(e, "Exclusão de conta: marcador não removido")
+            false
         }
+    }
+
+    private fun primeiraLinha(): String? = lerLinhas().firstOrNull()
+
+    private fun lerLinhas(): List<String> = try {
+        arquivo.readLines()
+    } catch (e: IOException) {
+        Timber.e(e, "Exclusão de conta: marcador ilegível")
+        emptyList()
     }
 
     private fun gravar(conteudo: String) {
@@ -85,5 +110,6 @@ class MarcadorExclusaoConta @Inject constructor(
         const val INICIADA = "iniciada"
         const val BANCO_APAGADO = "banco_apagado"
         const val RESULTADO = "resultado"
+        const val ENCERRADA = "encerrada"
     }
 }

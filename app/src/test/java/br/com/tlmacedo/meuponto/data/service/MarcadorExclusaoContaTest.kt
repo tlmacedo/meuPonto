@@ -57,4 +57,22 @@ class MarcadorExclusaoContaTest {
 
         assertThat(marcador().ler()).isEqualTo(EstadoExclusaoConta(bancoApagado = false))
     }
+
+    @Test
+    fun `resultado truncado nao vale como sem pendencias e obriga a conferir o banco`() {
+        val arquivo = File(pasta.root, "exclusao_conta_em_andamento")
+        listOf("resultado", "resultado\ntrue", "resultado\ntrue\nxyz").forEach { conteudo ->
+            arquivo.writeText(conteudo)
+
+            assertThat(marcador().ler()).isEqualTo(EstadoExclusaoConta(bancoApagado = false))
+        }
+    }
+
+    @Test
+    fun `marcador encerrado que ficou no disco conta como ausente`() {
+        File(pasta.root, "exclusao_conta_em_andamento").writeText("encerrada")
+
+        assertThat(marcador().existe()).isFalse()
+        assertThat(marcador().ler()).isNull()
+    }
 }

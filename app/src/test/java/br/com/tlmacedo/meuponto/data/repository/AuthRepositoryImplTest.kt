@@ -601,6 +601,7 @@ class AuthRepositoryImplTest {
     @Test
     fun `banco apagado sem resultado repete a limpeza e avisa a conta pendente`() = runTest {
         marcador.registrarBancoApagado()
+        bancoVazio()
         val repository = comDispatcher(Dispatchers.Unconfined)
         assertThat(repository.exclusaoSegurandoNavegacao.value).isTrue()
 
@@ -626,6 +627,7 @@ class AuthRepositoryImplTest {
     @Test
     fun `retomada sem resultado e com nova falha na limpeza informa as duas pendencias`() = runTest {
         marcador.registrarBancoApagado()
+        bancoVazio()
         coEvery { limpezaDados.apagarDados() } returns listOf("cache")
 
         authRepository.retomarExclusaoPendente()
@@ -637,6 +639,7 @@ class AuthRepositoryImplTest {
     @Test
     fun `retomada com resultado sem pendencias vai ao inicio e remove o marcador`() = runTest {
         marcador.registrarResultado(ResultadoExclusaoConta())
+        bancoVazio()
 
         authRepository.retomarExclusaoPendente()
 
@@ -647,15 +650,70 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun `aviso nao confirmado volta na proxima partida com as mesmas pendencias`() = runTest {
-        marcador.registrarResultado(ResultadoExclusaoConta(limpezaIncompleta = true))
+    fun `aviso nao confirmado volta na proxima partida com a conta ainda pendente`() = runTest {
+        marcador.registrarResultado(ResultadoExclusaoConta(contaOnlinePendente = true))
+        bancoVazio()
 
         authRepository.retomarExclusaoPendente()
         authRepository.retomarExclusaoPendente()
 
         coVerify(exactly = 1) { limpezaDados.apagarDados() }
         assertThat(authRepository.avisoExclusao.value)
-            .isEqualTo(ResultadoExclusaoConta(limpezaIncompleta = true))
+            .isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true))
+    }
+
+    @Test
+    fun `limpeza que da certo na retomada tira o aviso de limpeza incompleta`() = runTest {
+        marcador.registrarResultado(ResultadoExclusaoConta(limpezaIncompleta = true))
+        bancoVazio()
+
+        authRepository.retomarExclusaoPendente()
+
+        assertThat(authRepository.avisoExclusao.value).isNull()
+        assertThat(authRepository.idaAoInicioPendente.value).isTrue()
+        assertThat(marcador.existe()).isFalse()
+    }
+
+    @Test
+    fun `banco apagado com dados novos nao apaga nada e encerra o marcador`() = runTest {
+        // Backup restaurado com o marcador ainda presente: os dados são novos.
+        marcador.registrarBancoApagado()
+        coEvery { usuarioDao.buscarPrimeiro() } returns mockk()
+
+        authRepository.retomarExclusaoPendente()
+
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+        coVerify(exactly = 0) { database.clearAllTables() }
+        coVerify { agendador.agendar(dadosPreservados = true) }
+        assertThat(marcador.existe()).isFalse()
+        assertThat(authRepository.avisoExclusao.value).isNull()
+        assertThat(authRepository.idaAoInicioPendente.value).isFalse()
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+    }
+
+    @Test
+    fun `resultado gravado com dados novos nao apaga nada`() = runTest {
+        marcador.registrarResultado(ResultadoExclusaoConta(contaOnlinePendente = true))
+        coEvery { usuarioDao.buscarPrimeiro() } returns null
+        coEvery { database.empregoDao().contarTodos() } returns 2
+
+        authRepository.retomarExclusaoPendente()
+
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+        assertThat(marcador.existe()).isFalse()
+        assertThat(authRepository.avisoExclusao.value).isNull()
+        assertThat(authRepository.idaAoInicioPendente.value).isFalse()
+    }
+
+    @Test
+    fun `banco apagado sem conseguir conferir nao apaga e mantem o marcador`() = runTest {
+        marcador.registrarBancoApagado()
+        coEvery { usuarioDao.buscarPrimeiro() } throws IllegalStateException("disco")
+
+        authRepository.retomarExclusaoPendente()
+
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+        assertThat(marcador.existe()).isTrue()
     }
 
     @Test
@@ -682,9 +740,25 @@ class AuthRepositoryImplTest {
 
         authRepository.retomarExclusaoPendente()
 
-        coVerify { limpezaDados.apagarDados() }
+        // A conferência só olha usuário e emprego: o resto do banco é apagado aqui.
+        coVerifyOrder {
+            database.clearAllTables()
+            limpezaDados.apagarDados()
+        }
         assertThat(authRepository.avisoExclusao.value)
             .isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true))
+    }
+
+    @Test
+    fun `iniciada com o banco vazio e falha ao apagar o resto avisa limpeza incompleta`() = runTest {
+        marcador.marcarInicio()
+        bancoVazio()
+        coEvery { database.clearAllTables() } throws IllegalStateException("disco")
+
+        authRepository.retomarExclusaoPendente()
+
+        assertThat(authRepository.avisoExclusao.value)
+            .isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true, limpezaIncompleta = true))
     }
 
     @Test
@@ -698,6 +772,11 @@ class AuthRepositoryImplTest {
         coVerify { agendador.agendar(dadosPreservados = false) }
         assertThat(marcador.existe()).isTrue()
         assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+    }
+
+    private fun bancoVazio() {
+        coEvery { usuarioDao.buscarPrimeiro() } returns null
+        coEvery { database.empregoDao().contarTodos() } returns 0
     }
 
     private fun comDispatcher(

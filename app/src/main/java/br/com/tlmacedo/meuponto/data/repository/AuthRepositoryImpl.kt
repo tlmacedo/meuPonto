@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
+import br.com.tlmacedo.meuponto.data.service.EstadoExclusaoConta
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.di.IoDispatcher
@@ -294,10 +295,15 @@ class AuthRepositoryImpl @Inject constructor(
                 var dadosPreservados = false
                 var concluido: ResultadoExclusaoConta? = null
                 try {
-                    // O processo pode ter morrido antes de o banco ser apagado.
-                    val restaramDados = if (estado.bancoApagado) false else conferirDadosNoBanco()
+                    /*
+                     * Confere o banco em qualquer fase. Antes de o banco ser apagado, dados
+                     * significam que a exclusão não aconteceu. Depois, significam dados novos (um
+                     * backup restaurado, ou um marcador que não pôde ser removido): nos dois casos
+                     * nada é apagado.
+                     */
+                    val restaramDados = conferirDadosNoBanco()
                     if (restaramDados == false) {
-                        concluido = concluirExclusao(estado.resultado)
+                        concluido = concluirExclusao(estado)
                     } else {
                         Timber.w("Exclusão de conta: retomada sem apagar, banco=%s", restaramDados)
                         if (restaramDados == true) {
@@ -317,19 +323,28 @@ class AuthRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Repete a limpeza (idempotente) com o banco já apagado. Sem resultado registrado, a conta
-     * online não tem confirmação de exclusão e conta como pendente.
+     * Repete a limpeza (idempotente) com o banco sem usuário nem emprego. Sem resultado registrado,
+     * a conta online não tem confirmação de exclusão e conta como pendente. A limpeza incompleta
+     * vale só pela tentativa de agora: o aviso some quando a repetição dá certo.
      */
-    private suspend fun concluirExclusao(anterior: ResultadoExclusaoConta?): ResultadoExclusaoConta {
-        gravarNoMarcador { if (anterior == null) registrarBancoApagado() }
+    private suspend fun concluirExclusao(estado: EstadoExclusaoConta): ResultadoExclusaoConta {
+        val anterior = estado.resultado
         val falhasAgendamento = limpezaDados.cancelarAgendamentos()
+        // A conferência só olha usuário e emprego: as outras tabelas podem não ter sido apagadas.
+        val falhouBanco = !estado.bancoApagado && try {
+            database.clearAllTables()
+            false
+        } catch (e: Exception) {
+            Timber.e(e, "Exclusão de conta: falha ao apagar o banco na retomada")
+            true
+        }
+        gravarNoMarcador { if (anterior == null) registrarBancoApagado() }
         val falhouLimpeza = apagarForaDoBanco()
         encerrarSessaoRemota()
         logout()
         val resultado = ResultadoExclusaoConta(
             contaOnlinePendente = anterior?.contaOnlinePendente ?: true,
-            limpezaIncompleta = anterior?.limpezaIncompleta == true ||
-                falhouLimpeza || falhasAgendamento.isNotEmpty()
+            limpezaIncompleta = falhouBanco || falhouLimpeza || falhasAgendamento.isNotEmpty()
         )
         gravarNoMarcador { registrarResultado(resultado) }
         return resultado
