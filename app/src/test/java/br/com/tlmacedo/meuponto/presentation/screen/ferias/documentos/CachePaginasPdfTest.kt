@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -110,7 +111,7 @@ class CachePaginasPdfTest {
         val r = cache.carregar(1, 800)
 
         assertThat(r).isInstanceOf(ResultadoPagina.Erro::class.java)
-        assertThat((r as ResultadoPagina.Erro).mensagem).contains("memória")
+        assertThat(recursosDeArquivo().getString((r as ResultadoPagina.Erro).mensagem)).contains("memória")
         estourar = false
         assertThat(cache.carregar(1, 800)).isEqualTo(ResultadoPagina.Ok("p1"))
     }

@@ -18,7 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -49,7 +51,7 @@ fun BarraFiltrosAusencias(
     ) {
         AssistChip(
             onClick = onAbrirFiltros,
-            label = { Text("Filtros") },
+            label = { Text(stringResource(R.string.ausencia_filtros_chip)) },
             leadingIcon = { Icon(IconesApp.Filtro, contentDescription = null, modifier = Modifier.size(18.dp)) },
             // Ícone neutro (o padrão do chip é o verde primário).
             colors = AssistChipDefaults.assistChipColors(leadingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -57,8 +59,8 @@ fun BarraFiltrosAusencias(
         tipos.forEach { tipo ->
             ChipFiltroAtivo(texto = tipo.descricao, acento = acento) { onRemoverTipo(tipo) }
         }
-        if (ano != null) ChipFiltroAtivo(texto = "Ano $ano", acento = acento, onRemover = onRemoverAno)
-        if (tipos.isNotEmpty() || ano != null) BotaoTexto(texto = "Limpar", onClick = onLimpar)
+        if (ano != null) ChipFiltroAtivo(texto = stringResource(R.string.ausencia_filtros_chip_ano, ano), acento = acento, onRemover = onRemoverAno)
+        if (tipos.isNotEmpty() || ano != null) BotaoTexto(texto = stringResource(R.string.btn_limpar), onClick = onLimpar)
     }
 }
 
@@ -69,7 +71,7 @@ private fun ChipFiltroAtivo(texto: String, acento: Color, onRemover: () -> Unit)
         onClick = onRemover,
         label = { Text(texto, maxLines = 1) },
         trailingIcon = {
-            Icon(IconesApp.Fechar, contentDescription = "Remover filtro $texto", modifier = Modifier.size(16.dp))
+            Icon(IconesApp.Fechar, contentDescription = stringResource(R.string.ausencia_filtros_remover, texto), modifier = Modifier.size(16.dp))
         },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -1,8 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ajustes
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DefinirPontoDeCorteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.IgnorarCicloUseCase
@@ -22,9 +24,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
+import dagger.hilt.android.qualifiers.ApplicationContext
 
 @HiltViewModel
 class AjustesFeriasViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val obterCiclos: ObterCiclosFeriasUseCase,
     private val definirPontoDeCorte: DefinirPontoDeCorteUseCase,
@@ -49,7 +53,7 @@ class AjustesFeriasViewModel @Inject constructor(
     fun recarregar() {
         val emprego = empregoId
         if (emprego == null) {
-            _uiState.update { it.copy(carregando = false, salvando = false, erro = MENSAGEM_EMPREGO_INVALIDO) }
+            _uiState.update { it.copy(carregando = false, salvando = false, erro = context.resources.getString(R.string.ferias_erro_abrir_ajustes)) }
             return
         }
         // Evita corrida entre recargas: só a última vale.
@@ -70,7 +74,7 @@ class AjustesFeriasViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(carregando = false, salvando = false, erro = "Não foi possível carregar os ajustes de férias.")
+                    it.copy(carregando = false, salvando = false, erro = context.resources.getString(R.string.ferias_erro_carregar_ajustes))
                 }
             }
         }
@@ -83,11 +87,12 @@ class AjustesFeriasViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 definirPontoDeCorte(emprego, inicioCiclo)
-                sucesso(if (inicioCiclo == null) "Todos os ciclos voltaram a ser controlados" else "Ponto de corte atualizado")
+                val aviso = if (inicioCiclo == null) R.string.ferias_todos_controlados else R.string.ferias_corte_atualizado
+                sucesso(context.resources.getString(aviso))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                falha("Não foi possível salvar o ponto de corte.", OrigemMensagemAjustes.CORTE)
+                falha(context.resources.getString(R.string.ferias_erro_salvar_corte), OrigemMensagemAjustes.CORTE)
             }
         }
     }
@@ -97,13 +102,13 @@ class AjustesFeriasViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 ignorarCiclo(ciclo.ciclo, motivo).fold(
-                    onSuccess = { sucesso("Ciclo ${ciclo.ciclo.numero} ignorado") },
-                    onFailure = { e -> falha(e.message ?: "Não foi possível ignorar o ciclo.", OrigemMensagemAjustes.CICLOS) }
+                    onSuccess = { sucesso(context.resources.getString(R.string.ferias_ciclo_ignorado_ok, ciclo.ciclo.numero)) },
+                    onFailure = { e -> falha(e.message ?: context.resources.getString(R.string.ferias_erro_ignorar), OrigemMensagemAjustes.CICLOS) }
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                falha("Não foi possível ignorar o ciclo.", OrigemMensagemAjustes.CICLOS)
+                falha(context.resources.getString(R.string.ferias_erro_ignorar), OrigemMensagemAjustes.CICLOS)
             }
         }
     }
@@ -113,7 +118,7 @@ class AjustesFeriasViewModel @Inject constructor(
         if (ciclo.ignoradoPorCorte) {
             _uiState.update {
                 it.copy(
-                    mensagem = "Este ciclo está antes do ponto de corte. Mude o ponto de corte para controlá-lo.",
+                    mensagem = context.resources.getString(R.string.ferias_antes_do_corte),
                     origemMensagem = OrigemMensagemAjustes.CICLOS
                 )
             }
@@ -123,13 +128,13 @@ class AjustesFeriasViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 reativarCiclo(ciclo.ciclo).fold(
-                    onSuccess = { sucesso("Ciclo ${ciclo.ciclo.numero} reativado") },
-                    onFailure = { e -> falha(e.message ?: "Não foi possível reativar o ciclo.", OrigemMensagemAjustes.CICLOS) }
+                    onSuccess = { sucesso(context.resources.getString(R.string.ferias_ciclo_reativado, ciclo.ciclo.numero)) },
+                    onFailure = { e -> falha(e.message ?: context.resources.getString(R.string.ferias_erro_reativar), OrigemMensagemAjustes.CICLOS) }
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                falha("Não foi possível reativar o ciclo.", OrigemMensagemAjustes.CICLOS)
+                falha(context.resources.getString(R.string.ferias_erro_reativar), OrigemMensagemAjustes.CICLOS)
             }
         }
     }
@@ -149,9 +154,5 @@ class AjustesFeriasViewModel @Inject constructor(
 
     private fun falha(texto: String, origem: OrigemMensagemAjustes) {
         _uiState.update { it.copy(salvando = false, mensagem = texto, origemMensagem = origem) }
-    }
-
-    private companion object {
-        const val MENSAGEM_EMPREGO_INVALIDO = "Não foi possível abrir os ajustes de férias."
     }
 }

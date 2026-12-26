@@ -11,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
@@ -56,10 +58,10 @@ fun DocumentosFeriasSheet(
     }
     fun abrirCamera() {
         val uri = viewModel.capturaFoto.prepareForCameraCapture()
-        if (uri == null) viewModel.mostrarMensagem("Não foi possível abrir a câmera.") else tirarFoto.launch(uri)
+        if (uri == null) viewModel.mostrarMensagem(context.getString(R.string.ferias_docs_erro_camera)) else tirarFoto.launch(uri)
     }
     val permissaoCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) abrirCamera() else viewModel.mostrarMensagem("Permissão de câmera necessária para tirar fotos.")
+        if (ok) abrirCamera() else viewModel.mostrarMensagem(context.getString(R.string.ferias_docs_permissao_camera))
     }
 
     // --- Escaneador de documentos (com plano B na câmera comum) ---
@@ -114,11 +116,11 @@ fun DocumentosFeriasSheet(
         val arquivo = viewModel.arquivoDe(doc)
         if (arquivo == null) {
             LaunchedEffect(doc.id) {
-                viewModel.mostrarMensagem("O arquivo deste documento não foi encontrado.")
+                viewModel.mostrarMensagem(context.getString(R.string.ferias_docs_arquivo_nao_encontrado))
                 viewModel.fecharDocumento()
             }
         } else {
-            val subtitulo = "Incluído em ${doc.criadoEm.toLocalDate().format(DateFormatters.DATA)}"
+            val subtitulo = stringResource(R.string.ferias_docs_incluido_em, doc.criadoEm.toLocalDate().format(DateFormatters.DATA))
             if (doc.ehPdf) {
                 DocumentoPdfPreview(
                     titulo = doc.rotulo,
@@ -131,7 +133,7 @@ fun DocumentosFeriasSheet(
                         FluxosDocumentosFerias.abrirNoLeitor(
                             iniciar = { context.startActivity(it) },
                             intent = criarIntentAbrirDocumento(context, arquivo, doc.mimeType),
-                            aoFalhar = viewModel::mostrarMensagem
+                            aoFalhar = { viewModel.mostrarMensagem(context.getString(it)) }
                         )
                     },
                     aoFechar = viewModel::fecharDocumento
@@ -157,9 +159,9 @@ private fun compartilhar(
 ) {
     try {
         val intent = criarIntentCompartilhamentoDocumento(context, arquivo, doc.mimeType, doc.rotulo)
-        context.startActivity(Intent.createChooser(intent, "Compartilhar documento"))
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.ferias_docs_compartilhar)))
     } catch (e: Exception) {
         Timber.e(e, "Falha ao compartilhar documento das férias")
-        aoFalhar("Não foi possível compartilhar o documento.")
+        aoFalhar(context.getString(R.string.ferias_docs_erro_compartilhar))
     }
 }

@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos das telas de Férias (C-88). -->
+<resources>
+
+    <!-- Comuns -->
+    <string name="ferias_titulo">Férias</string>
+    <string name="ferias_ajustes_titulo">Ajustes de férias</string>
+    <string name="ferias_tentar_de_novo">Tentar de novo</string>
+    <string name="ferias_intervalo_datas">%1$s a %2$s</string>
+    <string name="ferias_ciclo_numero">Ciclo %1$d</string>
+    <string name="ferias_ciclo_titulo">Ciclo de férias</string>
+    <plurals name="ferias_dias">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+
+    <!-- Hub -->
+    <string name="ferias_aviso_legal">Valores e prazos são estimativas informativas (CLT). Convenção coletiva e contrato podem mudar as regras. O app não substitui RH ou contador.</string>
+    <string name="ferias_primeiro_ciclo">Seu primeiro ciclo começa em %1$s</string>
+    <string name="ferias_sem_ciclo">Férias sem ciclo</string>
+    <string name="ferias_ciclos_ignorados">Ciclos ignorados (%1$d)</string>
+    <string name="ferias_recolher">Recolher</string>
+    <string name="ferias_expandir">Expandir</string>
+    <string name="ferias_informe_admissao">Informe a data de admissão para o app calcular seus ciclos de férias</string>
+    <string name="ferias_editar_emprego">Editar emprego</string>
+    <string name="ferias_dica_ponto_de_corte">Ciclos anteriores ao uso do app? Defina \'Controlar a partir de\' nos ajustes</string>
+    <string name="ferias_abrir_ajustes">Abrir ajustes de férias</string>
+    <string name="ferias_estado_em_aquisicao">Em aquisição</string>
+    <string name="ferias_estado_disponivel">Disponível</string>
+    <string name="ferias_estado_parcial">Parcial</string>
+    <string name="ferias_estado_quitado">Quitado</string>
+    <string name="ferias_estado_vencido">Vencido</string>
+    <string name="ferias_estado_sem_direito">Sem direito (faltas)</string>
+    <string name="ferias_estado_ignorado">Ignorado</string>
+    <string name="ferias_prazo_vencido">Prazo vencido: pagamento em dobro pode ser exigido</string>
+    <string name="ferias_concessivo_ate">Concessivo até %1$s</string>
+    <string name="ferias_cartao_descricao">Ciclo %1$d, %2$s a %3$s, %4$s, gozados %5$d, vendidos %6$d, restam %7$d dias. %8$s</string>
+    <string name="ferias_cartao_titulo">Ciclo %1$d · %2$s a %3$s</string>
+    <string name="ferias_gozados">Gozados</string>
+    <string name="ferias_vendidos">Vendidos</string>
+    <string name="ferias_restante">Restante</string>
+    <string name="ferias_erro_carregar">Não foi possível carregar as férias.</string>
+
+    <!-- Ajustes -->
+    <string name="ferias_controlar_todos">Controlar todos os ciclos</string>
+    <string name="ferias_texto_corte">Ciclos anteriores ao escolhido ficam fora dos alertas e do saldo. Você pode mudar isso depois.</string>
+    <string name="ferias_ciclo_com_inicio">Ciclo %1$d · início %2$s</string>
+    <string name="ferias_ignorar_especifico">Ignorar um ciclo específico</string>
+    <string name="ferias_ignorar_explicacao">Um ciclo ignorado não entra nos alertas nem no saldo. Você pode reativá-lo quando quiser.</string>
+    <string name="ferias_nenhum_ciclo">Nenhum ciclo ainda. Informe a data de admissão no emprego para o app calcular os ciclos.</string>
+    <string name="ferias_a_partir_de">A partir de %1$s</string>
+    <string name="ferias_controlar_a_partir_de">Controlar a partir de</string>
+    <string name="ferias_inicio_do_controle">Início do controle</string>
+    <string name="ferias_ignorado_pelo_corte">Ignorado pelo ponto de corte</string>
+    <string name="ferias_ignorado_motivo">Ignorado: %1$s</string>
+    <string name="ferias_ignorar">Ignorar</string>
+    <string name="ferias_ignorar_ciclo">Ignorar ciclo</string>
+    <string name="ferias_ignorar_pergunta">%1$s deixa de entrar nos alertas e no saldo. Informar um motivo é opcional.</string>
+    <string name="ferias_motivo_opcional">Motivo (opcional)</string>
+    <string name="ferias_motivo_dica">Ex.: quitado fora do app</string>
+    <string name="ferias_avisos">Avisos de férias</string>
+    <string name="ferias_em_breve">Em breve</string>
+    <string name="ferias_erro_carregar_ajustes">Não foi possível carregar os ajustes de férias.</string>
+    <string name="ferias_todos_controlados">Todos os ciclos voltaram a ser controlados</string>
+    <string name="ferias_corte_atualizado">Ponto de corte atualizado</string>
+    <string name="ferias_erro_salvar_corte">Não foi possível salvar o ponto de corte.</string>
+    <string name="ferias_ciclo_ignorado_ok">Ciclo %1$d ignorado</string>
+    <string name="ferias_erro_ignorar">Não foi possível ignorar o ciclo.</string>
+    <string name="ferias_antes_do_corte">Este ciclo está antes do ponto de corte. Mude o ponto de corte para controlá-lo.</string>
+    <string name="ferias_ciclo_reativado">Ciclo %1$d reativado</string>
+    <string name="ferias_erro_reativar">Não foi possível reativar o ciclo.</string>
+    <string name="ferias_erro_abrir_ajustes">Não foi possível abrir os ajustes de férias.</string>
+
+    <!-- Detalhe do ciclo -->
+    <string name="ferias_prazos_informativos">Prazos e saldos são estimativas informativas (CLT).</string>
+    <string name="ferias_ciclo_nao_encontrado">Este ciclo de férias não foi encontrado.</string>
+    <string name="ferias_periodos_de_gozo">Períodos de gozo</string>
+    <string name="ferias_nenhum_periodo">Nenhum período registrado neste ciclo.</string>
+    <string name="ferias_fracionamento">Até 3 períodos; com mais de um, um deles precisa ter 14 dias ou mais e os outros 5 ou mais.</string>
+    <string name="ferias_inicio_perto_descanso">Início perto de descanso ou feriado</string>
+    <string name="ferias_registrar_mesmo_assim">Registrar mesmo assim</string>
+    <string name="ferias_resumo_estimativa">Resumo (estimativa informativa)</string>
+    <string name="ferias_direito">Direito</string>
+    <string name="ferias_quantidade_dias">%1$d dias</string>
+    <string name="ferias_marcados_futuros">Marcados (futuros)</string>
+    <string name="ferias_periodo_aquisitivo">Período aquisitivo</string>
+    <string name="ferias_periodo_concessivo">Período concessivo</string>
+    <string name="ferias_concessivo_vencido">Prazo concessivo vencido: as férias não gozadas podem ser pagas em dobro (informativo).</string>
+    <string name="ferias_sem_direito_faltas">Com mais de 32 faltas injustificadas no período aquisitivo não há direito a férias (art. 130 da CLT).</string>
+    <string name="ferias_ciclo_esta_ignorado">Este ciclo está ignorado e não entra em alertas nem no saldo.</string>
+    <string name="ferias_ajustar_faltas">Ajustar faltas</string>
+    <string name="ferias_faltas_ajustadas">Faltas consideradas: %1$d (ajustadas manualmente)</string>
+    <string name="ferias_faltas_automaticas">Faltas consideradas: %1$d (contagem automática)</string>
+    <string name="ferias_ver_faltas_contadas">Ver quais faltas foram contadas</string>
+    <string name="ferias_ajustar_faltas_explicacao">Faltas injustificadas no período aquisitivo. Elas definem os dias de direito (art. 130).</string>
+    <string name="ferias_faltas">Faltas</string>
+    <string name="ferias_usar_contagem_automatica">Usar contagem automática</string>
+    <string name="ferias_periodo_descricao">Período de férias, %1$s, %2$s. Toque para abrir.</string>
+    <string name="ferias_salvando_reticencias">Salvando...</string>
+    <string name="ferias_adicionar_periodo">Adicionar período</string>
+    <string name="ferias_periodo_salvo">Período salvo</string>
+    <string name="ferias_erro_carregar_ciclo">Não foi possível carregar o ciclo de férias.</string>
+    <string name="ferias_erro_salvar_periodo">Não foi possível salvar o período.</string>
+    <string name="ferias_erro_atualizar_venda">Não foi possível atualizar a venda de dias.</string>
+    <string name="ferias_erro_ajustar_faltas">Não foi possível ajustar as faltas.</string>
+    <string name="ferias_erro_abrir_ciclo">Não foi possível abrir este ciclo de férias.</string>
+
+    <!-- Venda de dias -->
+    <string name="ferias_texto_venda">Você pode vender até 1/3 das férias (art. 143). O pedido deve ser feito até 15 dias antes do fim do período aquisitivo.</string>
+    <string name="ferias_venda_titulo">Venda de dias (abono pecuniário)</string>
+    <string name="ferias_vender_menos">Vender um dia a menos</string>
+    <string name="ferias_dias_vendidos">Dias vendidos: %1$d (máximo %2$d)</string>
+    <string name="ferias_vender_mais">Vender um dia a mais</string>
+    <string name="ferias_pedido_feito_em">Pedido feito em (opcional)</string>
+    <string name="ferias_limpar_data_pedido">Limpar data do pedido</string>
+    <string name="ferias_venda_inconsistente">Os dias de direito mudaram (agora %1$d, com até %2$d vendidos), mas o ciclo tem %3$d vendidos, %4$d gozados e %5$d marcados. Revise a venda ou os períodos (informativo).</string>
+    <string name="ferias_ajustar_para">Ajustar para %1$d</string>
+
+    <!-- Descanso no ciclo -->
+    <string name="ferias_descanso_indisponivel">Descanso indisponível no momento.</string>
+    <string name="ferias_descanso_linha">%1$s · %2$d de férias · ganho %3$d · descanso %4$d</string>
+    <string name="ferias_descanso_previsto">" · previsto"</string>
+    <string name="ferias_descanso_antes_depois">antes %1$d · depois %2$d</string>
+    <string name="ferias_descanso_resumo">Descanso no ciclo: ganho %1$d · total %2$d</string>
+    <string name="ferias_descanso_previstas">, previstas</string>
+    <string name="ferias_descanso_descricao">"Férias de %1$s%2$s. %3$s de férias, ganho de %4$s de descanso, %5$s de descanso no total. %6$s antes e %7$d depois. %8$sToque para abrir."</string>
+    <string name="ferias_descanso_dias_do_tipo">"%1$s: %2$s. "</string>
+    <string name="ferias_lista_e">%1$s e %2$s</string>
+    <string name="ferias_lista_de_mes">%1$s de %2$s</string>
+    <string name="ferias_tipo_outras_ferias">Outras férias</string>
+    <string name="ferias_tipo_fim_de_semana">Fim de semana</string>
+    <string name="ferias_tipo_feriado">Feriado</string>
+    <string name="ferias_tipo_banco_de_horas">Banco de horas</string>
+    <string name="ferias_tipo_folga">Folga</string>
+    <string name="ferias_tipo_falta_ou_atestado">Falta justificada ou atestado</string>
+    <string name="ferias_legenda_fim_de_semana">Fim de semana / sem expediente</string>
+    <string name="ferias_legenda_feriado">Feriado / ponte</string>
+    <string name="ferias_legenda_folga">Folga / day off</string>
+    <string name="ferias_legenda_falta">Falta justificada / atestado</string>
+    <string name="ferias_codigo_ferias">FÉ</string>
+    <string name="ferias_codigo_fim_de_semana">FS</string>
+    <string name="ferias_codigo_feriado">FR</string>
+    <string name="ferias_codigo_banco_de_horas">BH</string>
+    <string name="ferias_codigo_folga">FO</string>
+    <string name="ferias_codigo_falta">FJ</string>
+
+    <!-- Faltas do período aquisitivo -->
+    <string name="ferias_faltas_titulo">Faltas do período aquisitivo</string>
+    <string name="ferias_faltas_abrir_dia">abrir o dia ›</string>
+    <string name="ferias_faltas_ver_quais">ver quais ›</string>
+    <string name="ferias_faltas_subtitulo">%1$s a %2$s · só faltas injustificadas contam</string>
+    <string name="ferias_faltas_intervalo">%1$s a %2$s · %3$d dias</string>
+    <string name="ferias_faltas_descricao_abrir">Abrir o dia %1$s</string>
+    <plurals name="ferias_faltas_total">
+        <item quantity="one">Total: %1$d dia</item>
+        <item quantity="other">Total: %1$d dias</item>
+    </plurals>
+    <string name="ferias_faltas_aviso_ajuste">Você ajustou a contagem manualmente para %1$d; esse número vale no lugar da lista.</string>
+
+    <!-- Documentos das férias -->
+    <string name="ferias_docs_titulo">Documentos das férias</string>
+    <string name="ferias_docs_formato_imagem">Imagem</string>
+    <string name="ferias_docs_formato_imagem_leitor">imagem</string>
+    <string name="ferias_docs_descricao">%1$s, %2$s, incluído em %3$s. Toque para abrir.</string>
+    <string name="ferias_docs_vazio">Nenhum documento ainda. Adicione o aviso ou o recibo de férias.</string>
+    <string name="ferias_docs_confirmar_excluir">Excluir \"%1$s\"? Esta ação não pode ser desfeita.</string>
+    <string name="ferias_docs_excluir_ferias">Esta férias será excluída permanentemente e não poderá ser recuperada.</string>
+    <plurals name="ferias_docs_excluir_ferias_anexos">
+        <item quantity="one">%1$s %2$d documento anexado também será excluído.</item>
+        <item quantity="other">%1$s %2$d documentos anexados também serão excluídos.</item>
+    </plurals>
+    <string name="ferias_docs_salvando">Salvando…</string>
+    <string name="ferias_docs_excluir_documento">Excluir documento</string>
+    <string name="ferias_docs_excluir_rotulo">Excluir %1$s</string>
+    <string name="ferias_docs_adicionar">Adicionar documento</string>
+    <string name="ferias_docs_digitalizar">Digitalizar documento</string>
+    <string name="ferias_docs_tirar_foto">Tirar foto</string>
+    <string name="ferias_docs_importar">Importar imagem ou PDF</string>
+    <string name="ferias_docs_que_documento">Que documento é este?</string>
+    <string name="ferias_docs_nome_opcional">Nome (opcional)</string>
+    <string name="ferias_docs_erro_camera">Não foi possível abrir a câmera.</string>
+    <string name="ferias_docs_permissao_camera">Permissão de câmera necessária para tirar fotos.</string>
+    <string name="ferias_docs_arquivo_nao_encontrado">O arquivo deste documento não foi encontrado.</string>
+    <string name="ferias_docs_incluido_em">Incluído em %1$s</string>
+    <string name="ferias_docs_compartilhar">Compartilhar documento</string>
+    <string name="ferias_docs_erro_compartilhar">Não foi possível compartilhar o documento.</string>
+    <string name="ferias_docs_sem_leitor_pdf">Nenhum aplicativo de PDF encontrado.</string>
+    <string name="ferias_docs_sem_memoria">Sem memória para exibir esta página. Abra o PDF no leitor.</string>
+    <string name="ferias_docs_pagina_indisponivel">Página indisponível.</string>
+    <string name="ferias_docs_erro_pagina">Não foi possível exibir esta página.</string>
+    <string name="ferias_docs_erro_pdf">Não foi possível exibir este PDF. Tente abri-lo no leitor.</string>
+    <string name="ferias_docs_abrir_no_leitor">Abrir no leitor</string>
+    <string name="ferias_docs_pagina">Página %1$d de %2$d</string>
+</resources>

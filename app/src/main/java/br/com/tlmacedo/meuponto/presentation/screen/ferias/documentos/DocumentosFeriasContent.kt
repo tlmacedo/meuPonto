@@ -45,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.TipoDocumentoFerias
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -107,7 +110,7 @@ fun DocumentosFeriasContent(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = TextosDocumentosFerias.tituloJanela(),
+                text = stringResource(TextosDocumentosFerias.TITULO_JANELA),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(end = 12.dp).align(Alignment.CenterVertically).semantics { heading() }
@@ -123,7 +126,7 @@ fun DocumentosFeriasContent(
                     Icon(IconesApp.Adicionar, contentDescription = null, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(if (uiState.adicionando) "Salvando…" else "Adicionar")
+                Text(stringResource(if (uiState.adicionando) R.string.ferias_docs_salvando else R.string.btn_adicionar))
             }
         }
 
@@ -178,8 +181,8 @@ fun DocumentosFeriasContent(
     excluindo?.let { doc ->
         ThemedAlertDialog(
             onDismissRequest = { excluindo = null },
-            title = { Text("Excluir documento") },
-            text = { Text(TextosDocumentosFerias.confirmacaoExcluir(doc)) },
+            title = { Text(stringResource(R.string.ferias_docs_excluir_documento)) },
+            text = { Text(TextosDocumentosFerias.confirmacaoExcluir(LocalContext.current.resources, doc)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -187,11 +190,11 @@ fun DocumentosFeriasContent(
                         aoExcluirDocumento(doc)
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                ) { Text(stringResource(R.string.btn_excluir), color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { excluindo = null }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.btn_cancelar))
                 }
             }
         )
@@ -212,7 +215,7 @@ private fun EstadoVazio() {
             modifier = Modifier.size(40.dp)
         )
         Text(
-            text = TextosDocumentosFerias.mensagemVazia(),
+            text = stringResource(TextosDocumentosFerias.MENSAGEM_VAZIA),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -227,6 +230,8 @@ private fun LinhaDocumento(
     aoAbrir: () -> Unit,
     aoExcluir: () -> Unit
 ) {
+    val res = LocalContext.current.resources
+    val descricaoAcessivel = TextosDocumentosFerias.descricaoAcessivel(res, doc)
     Surface(
         shape = MaterialTheme.shapes.small,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -243,7 +248,7 @@ private fun LinhaDocumento(
                     .heightIn(min = 72.dp)
                     .clickable(role = Role.Button, onClick = aoAbrir)
                     .semantics(mergeDescendants = true) {
-                        contentDescription = TextosDocumentosFerias.descricaoAcessivel(doc)
+                        contentDescription = descricaoAcessivel
                     }
                     .padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -269,7 +274,7 @@ private fun LinhaDocumento(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             // Sem limite de linhas: a data (no fim) nunca pode ser cortada com fonte grande.
-                            text = TextosDocumentosFerias.detalhesDocumento(doc),
+                            text = TextosDocumentosFerias.detalhesDocumento(res, doc),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -279,7 +284,7 @@ private fun LinhaDocumento(
             IconButton(onClick = aoExcluir, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = IconesApp.Lixeira,
-                    contentDescription = "Excluir ${doc.rotulo}",
+                    contentDescription = stringResource(R.string.ferias_docs_excluir_rotulo, doc.rotulo),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -346,21 +351,21 @@ internal fun decodificarMiniatura(arquivo: File, ladoPx: Int): Bitmap? = try {
 private fun DialogoOrigem(aoEscolher: (OrigemDocumento) -> Unit, aoCancelar: () -> Unit) {
     ThemedAlertDialog(
         onDismissRequest = aoCancelar,
-        title = { Text("Adicionar documento") },
+        title = { Text(stringResource(R.string.ferias_docs_adicionar)) },
         text = {
             Column {
-                OpcaoOrigem(IconesApp.Escanear, "Digitalizar documento") {
+                OpcaoOrigem(IconesApp.Escanear, stringResource(R.string.ferias_docs_digitalizar)) {
                     aoEscolher(OrigemDocumento.DIGITALIZAR)
                 }
-                OpcaoOrigem(IconesApp.Camera, "Tirar foto") { aoEscolher(OrigemDocumento.FOTO) }
-                OpcaoOrigem(IconesApp.ImportarArquivo, "Importar imagem ou PDF") {
+                OpcaoOrigem(IconesApp.Camera, stringResource(R.string.ferias_docs_tirar_foto)) { aoEscolher(OrigemDocumento.FOTO) }
+                OpcaoOrigem(IconesApp.ImportarArquivo, stringResource(R.string.ferias_docs_importar)) {
                     aoEscolher(OrigemDocumento.IMPORTAR)
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = aoCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+            TextButton(onClick = aoCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.btn_cancelar)) }
         }
     )
 }
@@ -392,7 +397,7 @@ private fun DialogoTipoENome(
 
     ThemedAlertDialog(
         onDismissRequest = aoCancelar,
-        title = { Text("Que documento é este?") },
+        title = { Text(stringResource(R.string.ferias_docs_que_documento)) },
         text = {
             Column {
                 Column(modifier = Modifier.selectableGroup()) {
@@ -420,7 +425,7 @@ private fun DialogoTipoENome(
                 OutlinedTextField(
                     value = nome,
                     onValueChange = { nome = it.take(LIMITE_NOME) },
-                    label = { Text("Nome (opcional)") },
+                    label = { Text(stringResource(R.string.ferias_docs_nome_opcional)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -430,10 +435,10 @@ private fun DialogoTipoENome(
             TextButton(
                 onClick = { aoConfirmar(tipo, nome.trim().ifEmpty { null }) },
                 modifier = Modifier.heightIn(min = 48.dp)
-            ) { Text("Salvar") }
+            ) { Text(stringResource(R.string.btn_salvar)) }
         },
         dismissButton = {
-            TextButton(onClick = aoCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text("Cancelar") }
+            TextButton(onClick = aoCancelar, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.btn_cancelar)) }
         }
     )
 }

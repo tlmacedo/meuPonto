@@ -10,8 +10,10 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.CalendarLegend
 import br.com.tlmacedo.meuponto.presentation.components.CalendarView
 import br.com.tlmacedo.meuponto.presentation.components.ModoLegenda
@@ -49,7 +51,7 @@ internal fun LazyListScope.itensCalendarioAusencias(
             diasHistorico = diasHistorico,
             highlightOnlySpecials = true,
             showLegend = false,
-            rotuloAcao = "Nova ausência",
+            rotuloAcao = stringResource(R.string.ausencia_nova),
             onDateClick = onNovaAusencia,
             // O ThemedScaffold já dá a margem da tela; a grade avança sobre ela como no Histórico
             // (48dp por dia a 360dp, antes a margem era somada duas vezes).

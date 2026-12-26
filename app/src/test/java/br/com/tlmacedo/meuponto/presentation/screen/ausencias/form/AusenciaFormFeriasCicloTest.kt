@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import io.mockk.every
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -51,6 +54,9 @@ import java.time.LocalDate
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AusenciaFormFeriasCicloTest {
+
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
+
 
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
@@ -111,6 +117,7 @@ class AusenciaFormFeriasCicloTest {
             if (tipo != null) put("tipo", tipo)
             put("data", "2026-12-01")
         }),
+        context = context,
         ausenciaRepository = ausenciaRepository,
         criarAusenciaUseCase = criarAusencia,
         atualizarAusenciaUseCase = atualizarAusencia,
@@ -183,8 +190,8 @@ class AusenciaFormFeriasCicloTest {
 
     @Test
     fun `rotulo do ciclo mostra numero, aquisitivo e dias restantes`() {
-        assertEquals("Ciclo 4 · 10/11/2024 a 09/11/2025 · restam 20 dias", rotuloCicloFerias(c4))
-        assertEquals("Ciclo 1 · 10/11/2021 a 09/11/2022 · restam 0 dias", rotuloCicloFerias(c1))
+        assertEquals("Ciclo 4 · 10/11/2024 a 09/11/2025 · restam 20 dias", rotuloCicloFerias(context.resources, c4))
+        assertEquals("Ciclo 1 · 10/11/2021 a 09/11/2022 · restam 0 dias", rotuloCicloFerias(context.resources, c1))
     }
 
     // ------------------------------------------------------------------

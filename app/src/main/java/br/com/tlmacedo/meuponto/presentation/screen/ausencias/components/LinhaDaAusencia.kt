@@ -122,7 +122,7 @@ fun LinhaDaAusencia(
                     if (!ausencia.imagemUri.isNullOrBlank()) {
                         Icon(
                             imageVector = IconesApp.Anexo,
-                            contentDescription = "Com comprovante",
+                            contentDescription = stringResource(R.string.ausencia_com_comprovante),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(16.dp)
                         )
@@ -149,30 +149,30 @@ fun LinhaDaAusencia(
 
         // Só um acionador compacto; as operações ficam no menu ⋮.
         BotaoMaisAcoes(
-            nome = "ausência",
+            nome = stringResource(R.string.ausencia_nome_item),
             aberto = showMenu,
             onAbrir = { showMenu = true },
             onFechar = { showMenu = false }
         ) {
             if (ausencia.imagemUri.isNullOrBlank()) {
                 if (onAdicionarImagem != null) {
-                    ItemMenuAcao("Adicionar imagem", IconesApp.Camera) {
+                    ItemMenuAcao(stringResource(R.string.ausencia_adicionar_imagem), IconesApp.Camera) {
                         showMenu = false
                         onAdicionarImagem()
                     }
                 }
             } else if (onVisualizarImagem != null) {
-                ItemMenuAcao("Ver imagem", IconesApp.VerImagem) {
+                ItemMenuAcao(stringResource(R.string.ausencia_ver_imagem), IconesApp.VerImagem) {
                     showMenu = false
                     onVisualizarImagem()
                 }
             }
-            ItemMenuAcao("Editar ausência", IconesApp.Editar) {
+            ItemMenuAcao(stringResource(R.string.ausencia_menu_editar), IconesApp.Editar) {
                 showMenu = false
                 onEditar()
             }
             if (onExcluir != null) {
-                ItemMenuAcao("Excluir ausência", IconesApp.Lixeira, erro = true) {
+                ItemMenuAcao(stringResource(R.string.ausencia_menu_excluir), IconesApp.Lixeira, erro = true) {
                     showMenu = false
                     onExcluir()
                 }
@@ -204,7 +204,7 @@ private fun EtiquetaNeutra(texto: String) {
 @Composable
 private fun tituloDoTipo(ausencia: Ausencia): String =
     if (ausencia.tipo == TipoAusencia.Abono) {
-        "Abono"
+        stringResource(R.string.ausencia_abono)
     } else {
         stringResource(
             when (ausencia.tipo) {

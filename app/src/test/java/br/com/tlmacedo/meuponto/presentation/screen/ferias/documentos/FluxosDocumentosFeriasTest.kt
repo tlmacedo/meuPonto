@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import com.google.common.truth.Truth.assertThat
@@ -52,7 +53,7 @@ class FluxosDocumentosFeriasTest {
 
     @Test
     fun `sem aplicativo de PDF avisa em vez de quebrar`() {
-        var aviso: String? = null
+        var aviso: Int? = null
 
         FluxosDocumentosFerias.abrirNoLeitor(
             iniciar = { throw ActivityNotFoundException() },
@@ -60,13 +61,13 @@ class FluxosDocumentosFeriasTest {
             aoFalhar = { aviso = it }
         )
 
-        assertThat(aviso).isEqualTo("Nenhum aplicativo de PDF encontrado.")
+        assertThat(recursosDeArquivo().getString(aviso!!)).isEqualTo("Nenhum aplicativo de PDF encontrado.")
     }
 
     @Test
     fun `com aplicativo de PDF inicia a intent e nao avisa`() {
         var iniciada: Intent? = null
-        var aviso: String? = null
+        var aviso: Int? = null
         val intent = Intent(Intent.ACTION_VIEW)
 
         FluxosDocumentosFerias.abrirNoLeitor(

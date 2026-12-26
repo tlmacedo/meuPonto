@@ -712,7 +712,7 @@ internal fun HomeContent(
             text = {
                 if (ausencia.tipo == TipoAusencia.Ferias) {
                     // Férias: avisa quantos documentos anexados vão junto.
-                    Text(TextosDocumentosFerias.confirmacaoExcluirFerias(uiState.documentosDaAusenciaParaExcluir))
+                    Text(TextosDocumentosFerias.confirmacaoExcluirFerias(LocalContext.current.resources, uiState.documentosDaAusenciaParaExcluir))
                 } else {
                     Text(stringResource(R.string.home_este_registro_de_sera_excluido_permanentemente, rotuloExclusao))
                 }

@@ -1,8 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.hub
 
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
@@ -15,9 +17,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import dagger.hilt.android.qualifiers.ApplicationContext
 
 @HiltViewModel
 class FeriasHubViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     savedStateHandle: SavedStateHandle,
     private val obterCiclos: ObterCiclosFeriasUseCase
 ) : ViewModel() {
@@ -55,7 +59,7 @@ class FeriasHubViewModel @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _uiState.update { it.copy(carregando = false, erro = "Não foi possível carregar as férias.") }
+                _uiState.update { it.copy(carregando = false, erro = context.resources.getString(R.string.ferias_erro_carregar)) }
             }
         }
     }

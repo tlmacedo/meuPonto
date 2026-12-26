@@ -19,7 +19,9 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -27,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import java.time.LocalDate
@@ -45,7 +48,8 @@ internal fun FaltasDoCicloSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val faltas = ciclo.faltasAutomaticas
     val fonteGrande = LocalDensity.current.fontScale > 1.3f
-    val aviso = TextosFaltasCiclo.avisoAjuste(ciclo.ciclo.faltasAjuste)
+    val res = LocalContext.current.resources
+    val aviso = TextosFaltasCiclo.avisoAjuste(res, ciclo.ciclo.faltasAjuste)
 
     ThemedModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -57,13 +61,13 @@ internal fun FaltasDoCicloSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = TextosFaltasCiclo.TITULO,
+                text = stringResource(R.string.ferias_faltas_titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
-                text = TextosFaltasCiclo.subtitulo(ciclo.ciclo),
+                text = TextosFaltasCiclo.subtitulo(res, ciclo.ciclo),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -72,14 +76,15 @@ internal fun FaltasDoCicloSheet(
             }
             HorizontalDivider()
             faltas.forEach { falta ->
+                val descricaoAbrir = TextosFaltasCiclo.descricaoAbrir(res, falta)
                 val modifierLinha = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clickable(role = Role.Button, onClick = { onAbrirDia(falta.primeiroDia) })
-                    .semantics { contentDescription = TextosFaltasCiclo.descricaoAbrir(falta) }
+                    .semantics { contentDescription = descricaoAbrir }
                 val textoDaFalta: @Composable (Modifier) -> Unit = { m ->
                     Column(modifier = m.padding(vertical = 8.dp)) {
-                        Text(TextosFaltasCiclo.rotulo(falta), style = MaterialTheme.typography.bodyMedium)
+                        Text(TextosFaltasCiclo.rotulo(res, falta), style = MaterialTheme.typography.bodyMedium)
                         if (falta.motivo != null) {
                             Text(
                                 text = falta.motivo,
@@ -91,7 +96,7 @@ internal fun FaltasDoCicloSheet(
                 }
                 val link: @Composable () -> Unit = {
                     Text(
-                        text = TextosFaltasCiclo.ACAO_ABRIR_DIA,
+                        text = stringResource(R.string.ferias_faltas_abrir_dia),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         textDecoration = TextDecoration.Underline
@@ -117,7 +122,7 @@ internal fun FaltasDoCicloSheet(
                 HorizontalDivider()
             }
             Text(
-                text = TextosFaltasCiclo.total(faltas.sumOf { it.dias }),
+                text = TextosFaltasCiclo.total(res, faltas.sumOf { it.dias }),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 4.dp)

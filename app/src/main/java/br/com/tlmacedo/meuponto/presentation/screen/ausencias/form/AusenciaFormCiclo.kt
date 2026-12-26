@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -49,11 +50,12 @@ internal data class PeriodoAquisitivoNoBancoUiText(
  */
 internal fun montarPeriodoAquisitivoNoBancoUiText(
     dataInicioFormatada: String,
-    dataFimFormatada: String
+    dataFimFormatada: String,
+    separador: String
 ): PeriodoAquisitivoNoBancoUiText {
     return PeriodoAquisitivoNoBancoUiText(
         dataInicio = dataInicioFormatada.trim(),
-        separador = "até",
+        separador = separador,
         dataFim = dataFimFormatada.trim()
     )
 }
@@ -73,16 +75,17 @@ internal fun CicloFeriasFormSection(
 ) {
     val vinculada = uiState.feriasVinculadaAoCiclo
     val anterior = uiState.anterior(CampoAusencia.PERIODO_AQUISITIVO)
+    val res = LocalContext.current.resources
     val rotulo = "${stringResource(R.string.ausencia_periodo_aquisitivo)} *"
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (uiState.ciclosDisponiveis.isNotEmpty()) {
             CampoSelecao(
-                valorExibido = uiState.cicloSelecionado?.let { rotuloCicloFerias(it) },
+                valorExibido = uiState.cicloSelecionado?.let { rotuloCicloFerias(res, it) },
                 opcoes = uiState.ciclosDisponiveis,
-                rotuloDaOpcao = { rotuloCicloFerias(it) },
+                rotuloDaOpcao = { rotuloCicloFerias(res, it) },
                 onSelecionar = { onAction(AusenciaFormAction.SelecionarCicloFerias(it)) },
                 rotulo = rotulo,
-                dica = "Selecione um ciclo",
+                dica = stringResource(R.string.ausencia_selecione_ciclo),
                 habilitado = !vinculada && !uiState.isVinculando && !uiState.isSalvando,
                 valorAnterior = anterior,
                 modifier = Modifier.fillMaxWidth(),
@@ -91,7 +94,7 @@ internal fun CicloFeriasFormSection(
             if (vinculada) {
                 AvisoNeutro(
                     icone = IconesApp.Informacao,
-                    texto = "Estas férias já estão ligadas ao ciclo; o vínculo é mantido ao salvar.",
+                    texto = stringResource(R.string.ausencia_ciclo_vinculado),
                 )
             }
         }
@@ -99,11 +102,11 @@ internal fun CicloFeriasFormSection(
         if (uiState.podeVincular) {
             AvisoNeutro(
                 icone = IconesApp.Informacao,
-                texto = "Estas férias ainda não estão ligadas a um ciclo. Escolha o ciclo acima e vincule.",
+                texto = stringResource(R.string.ausencia_ciclo_nao_vinculado),
             )
             val alvo = uiState.cicloSelecionado
             BotaoSecundario(
-                texto = if (uiState.isVinculando) "Vinculando…" else "Vincular a um ciclo",
+                texto = stringResource(if (uiState.isVinculando) R.string.ausencia_vinculando else R.string.ausencia_vincular),
                 onClick = { alvo?.let { onAction(AusenciaFormAction.VincularAoCiclo(it)) } },
                 enabled = alvo != null && !uiState.isVinculando && !uiState.isSalvando,
                 modifier = Modifier.fillMaxWidth(),
@@ -111,7 +114,7 @@ internal fun CicloFeriasFormSection(
         }
 
         if (uiState.mostrarDicaAdmissao) {
-            AvisoNeutro(icone = IconesApp.Informacao, texto = "Informe a data de admissão para usar os ciclos")
+            AvisoNeutro(icone = IconesApp.Informacao, texto = stringResource(R.string.ausencia_informe_admissao))
         }
 
         if (uiState.mostrarDatasManuaisPA) {
@@ -130,10 +133,11 @@ internal fun CicloFeriasFormSection(
             // Vínculo com ciclo que não está na lista (ex.: ignorado): mostra o que está gravado.
             val periodoNoBanco = montarPeriodoAquisitivoNoBancoUiText(
                 dataInicioFormatada = uiState.dataInicioPeriodoAquisitivoFormatada,
-                dataFimFormatada = uiState.dataFimPeriodoAquisitivoFormatada
+                dataFimFormatada = uiState.dataFimPeriodoAquisitivoFormatada,
+                separador = stringResource(R.string.ausencia_ate)
             )
             Text(
-                text = "No banco: ${periodoNoBanco.dataInicio} ${periodoNoBanco.separador} ${periodoNoBanco.dataFim}",
+                text = stringResource(R.string.ausencia_no_banco, periodoNoBanco.dataInicio, periodoNoBanco.separador, periodoNoBanco.dataFim),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
@@ -163,12 +167,23 @@ internal fun CicloFeriasFormSection(
 @Composable
 private fun SaldoCicloResumo(ciclo: CicloComSaldo) {
     val saldo = ciclo.saldo
-    val texto = "Direito ${saldo.diasDeDireito} · já usados ${saldo.gozados + saldo.marcados} · " +
-        "vendidos ${saldo.vendidos} · restam ${saldo.restante}"
+    val texto = stringResource(
+        R.string.ausencia_saldo_ciclo,
+        saldo.diasDeDireito,
+        saldo.gozados + saldo.marcados,
+        saldo.vendidos,
+        saldo.restante
+    )
     AvisoNeutro(
         icone = IconesApp.BancoHoras,
         texto = texto,
-        descricaoAcessivel = "Saldo do ciclo ${ciclo.ciclo.numero}: direito de ${saldo.diasDeDireito} dias, " +
-            "${saldo.gozados + saldo.marcados} já usados, ${saldo.vendidos} vendidos, restam ${saldo.restante} dias",
+        descricaoAcessivel = stringResource(
+            R.string.ausencia_saldo_ciclo_descricao,
+            ciclo.ciclo.numero,
+            saldo.diasDeDireito,
+            saldo.gozados + saldo.marcados,
+            saldo.vendidos,
+            saldo.restante
+        ),
     )
 }

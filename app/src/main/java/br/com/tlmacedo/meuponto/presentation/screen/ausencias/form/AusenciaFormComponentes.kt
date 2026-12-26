@@ -24,11 +24,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoNumero
 import br.com.tlmacedo.meuponto.presentation.components.campos.localeDosCampos
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
@@ -44,7 +47,8 @@ private const val MAXIMO_DIAS = 365
 
 /** Valor GRAVADO do [campo] como o campo padrão o exibe ("antes X"); nulo se não foi alterado. */
 @Composable
-internal fun AusenciaFormUiState.anterior(campo: CampoAusencia): String? = valorAnterior(campo, localeDosCampos())
+internal fun AusenciaFormUiState.anterior(campo: CampoAusencia): String? =
+    valorAnterior(LocalContext.current.resources, campo, localeDosCampos())
 
 /** Cartão do formulário: um assunto por cartão, no mesmo estilo das seções de Editar emprego. */
 @Composable
@@ -174,8 +178,8 @@ internal fun CampoQuantidadeDias(
         },
         rotulo = rotulo,
         maxDigitos = 3,
-        ajuda = "1 a $MAXIMO_DIAS",
-        erro = if (dias == null || dias < 1) "Informe de 1 a $MAXIMO_DIAS dias" else null,
+        ajuda = stringResource(R.string.ausencia_dias_intervalo, MAXIMO_DIAS),
+        erro = if (dias == null || dias < 1) stringResource(R.string.ausencia_informe_dias, MAXIMO_DIAS) else null,
         valorAnterior = valorAnterior,
         modifier = modifier,
     )

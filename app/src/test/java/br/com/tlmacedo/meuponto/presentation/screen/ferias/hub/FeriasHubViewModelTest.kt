@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.hub
 
+import io.mockk.every
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.EstadoCiclo
@@ -25,12 +28,16 @@ import java.time.LocalDate
 @OptIn(ExperimentalCoroutinesApi::class)
 class FeriasHubViewModelTest {
 
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
+
+
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
     private val obterCiclos = mockk<ObterCiclosFeriasUseCase>()
 
     private fun criar() = FeriasHubViewModel(
+        context,
         SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 7L)),
         obterCiclos
     )

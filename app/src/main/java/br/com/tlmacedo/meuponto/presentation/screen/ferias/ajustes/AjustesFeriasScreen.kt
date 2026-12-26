@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ajustes
 
+import android.content.res.Resources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,10 +28,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.MensagemErroAnunciada
@@ -49,13 +53,8 @@ import java.time.format.DateTimeFormatter
 
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-private const val ROTULO_TODOS = "Controlar todos os ciclos"
-
-private const val TEXTO_CORTE =
-    "Ciclos anteriores ao escolhido ficam fora dos alertas e do saldo. Você pode mudar isso depois."
-
-private fun CicloComSaldo.rotulo(): String =
-    "Ciclo ${ciclo.numero} · início ${ciclo.inicioAquisitivo.format(FORMATO_DATA)}"
+private fun CicloComSaldo.rotulo(res: Resources): String =
+    res.getString(R.string.ferias_ciclo_com_inicio, ciclo.numero, ciclo.inicioAquisitivo.format(FORMATO_DATA))
 
 /** Tela de ajustes de férias: carrega o estado via ViewModel e delega a [AjustesFeriasContent]. */
 @Composable
@@ -108,7 +107,7 @@ fun AjustesFeriasContent(
         modifier = modifier,
         tipo = TipoConteudo.Lista,
         topBar = {
-            MeuPontoTopBar(logo = logoEmprego, title = "Ajustes de férias", showBackButton = true, onBackClick = onNavigateBack)
+            MeuPontoTopBar(logo = logoEmprego, title = stringResource(R.string.ferias_ajustes_titulo), showBackButton = true, onBackClick = onNavigateBack)
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) {
@@ -125,7 +124,7 @@ fun AjustesFeriasContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(uiState.erro, style = MaterialTheme.typography.bodyMedium)
-                BotaoPrincipal(texto = "Tentar de novo", onClick = onTentarNovamente)
+                BotaoPrincipal(texto = stringResource(R.string.ferias_tentar_de_novo), onClick = onTentarNovamente)
             }
 
             else -> LazyColumn(
@@ -146,12 +145,12 @@ fun AjustesFeriasContent(
                 item(key = "ignorar_titulo") {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "Ignorar um ciclo específico",
+                            text = stringResource(R.string.ferias_ignorar_especifico),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Um ciclo ignorado não entra nos alertas nem no saldo. Você pode reativá-lo quando quiser.",
+                            text = stringResource(R.string.ferias_ignorar_explicacao),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -162,7 +161,7 @@ fun AjustesFeriasContent(
                 if (uiState.ciclos.isEmpty()) {
                     item(key = "ciclos_vazio") {
                         Text(
-                            text = "Nenhum ciclo ainda. Informe a data de admissão no emprego para o app calcular os ciclos.",
+                            text = stringResource(R.string.ferias_nenhum_ciclo),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -217,10 +216,12 @@ private fun SecaoCorte(
     mensagem: String?,
     onDefinirCorte: (LocalDate?) -> Unit
 ) {
+    val res = LocalContext.current.resources
+    val rotuloTodos = stringResource(R.string.ferias_controlar_todos)
     val atual = when {
-        controlarAPartirDe == null -> ROTULO_TODOS
-        else -> ciclos.firstOrNull { it.ciclo.inicioAquisitivo == controlarAPartirDe }?.rotulo()
-            ?: "A partir de ${controlarAPartirDe.format(FORMATO_DATA)}"
+        controlarAPartirDe == null -> rotuloTodos
+        else -> ciclos.firstOrNull { it.ciclo.inicioAquisitivo == controlarAPartirDe }?.rotulo(res)
+            ?: stringResource(R.string.ferias_a_partir_de, controlarAPartirDe.format(FORMATO_DATA))
     }
     // Opções: null = controlar todos os ciclos; senão, o início aquisitivo do ciclo escolhido.
     val opcoes: List<CicloComSaldo?> = listOf<CicloComSaldo?>(null) + ciclos
@@ -228,21 +229,21 @@ private fun SecaoCorte(
     CartaoNeutroFerias {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = "Controlar a partir de",
+                text = stringResource(R.string.ferias_controlar_a_partir_de),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
             CampoSelecao(
                 valorExibido = atual,
                 opcoes = opcoes,
-                rotuloDaOpcao = { it?.rotulo() ?: ROTULO_TODOS },
+                rotuloDaOpcao = { it?.rotulo(res) ?: rotuloTodos },
                 onSelecionar = { onDefinirCorte(it?.ciclo?.inicioAquisitivo) },
-                rotulo = "Início do controle",
+                rotulo = stringResource(R.string.ferias_inicio_do_controle),
                 habilitado = habilitado,
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                text = TEXTO_CORTE,
+                text = stringResource(R.string.ferias_texto_corte),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -261,12 +262,13 @@ private fun LinhaCiclo(
     var pedindoMotivo by rememberSaveable { mutableStateOf(false) }
     val porCorte = ciclo.ignoradoPorCorte
     val ligado = ciclo.ciclo.estaIgnorado
-    val rotulo = ciclo.rotulo()
+    val rotulo = ciclo.rotulo(LocalContext.current.resources)
 
     val apoio = when {
-        porCorte -> "Ignorado pelo ponto de corte"
-        ciclo.ciclo.ignorado -> ciclo.ciclo.motivoIgnorado?.let { "Ignorado: $it" } ?: "Ignorado"
-        else -> "Ignorar"
+        porCorte -> stringResource(R.string.ferias_ignorado_pelo_corte)
+        ciclo.ciclo.ignorado -> ciclo.ciclo.motivoIgnorado?.let { stringResource(R.string.ferias_ignorado_motivo, it) }
+            ?: stringResource(R.string.ferias_estado_ignorado)
+        else -> stringResource(R.string.ferias_ignorar)
     }
 
     // A linha inteira é o alvo de toque (LinhaSwitch): desabilitada com corte; ligar pede motivo, desligar reativa.
@@ -293,27 +295,27 @@ private fun DialogoMotivo(rotuloCiclo: String, onConfirmar: (String?) -> Unit, o
     var motivo by rememberSaveable { mutableStateOf("") }
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Ignorar ciclo") },
+        title = { Text(stringResource(R.string.ferias_ignorar_ciclo)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "$rotuloCiclo deixa de entrar nos alertas e no saldo. Informar um motivo é opcional.",
+                    stringResource(R.string.ferias_ignorar_pergunta, rotuloCiclo),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 CampoTexto(
                     valor = motivo,
                     onValorChange = { if (it.length <= 120) motivo = it },
-                    rotulo = "Motivo (opcional)",
-                    dica = "Ex.: quitado fora do app",
+                    rotulo = stringResource(R.string.ferias_motivo_opcional),
+                    dica = stringResource(R.string.ferias_motivo_dica),
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
-            BotaoPrincipal(texto = "Ignorar", onClick = { onConfirmar(motivo.trim().ifEmpty { null }) })
+            BotaoPrincipal(texto = stringResource(R.string.ferias_ignorar), onClick = { onConfirmar(motivo.trim().ifEmpty { null }) })
         },
         dismissButton = {
-            BotaoTexto(texto = "Cancelar", onClick = onDismiss)
+            BotaoTexto(texto = stringResource(R.string.btn_cancelar), onClick = onDismiss)
         }
     )
 }
@@ -322,13 +324,13 @@ private fun DialogoMotivo(rotuloCiclo: String, onConfirmar: (String?) -> Unit, o
 private fun SecaoAvisosEmBreve() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = "Avisos de férias",
+            text = stringResource(R.string.ferias_avisos),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = "Em breve",
+            text = stringResource(R.string.ferias_em_breve),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

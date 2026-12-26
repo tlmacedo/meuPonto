@@ -40,10 +40,10 @@ internal fun DialogosDaAusencia(uiState: AusenciaFormUiState, onAction: (Ausenci
     if (uiState.showImagePicker && uiState.imagemUri != null) {
         ThemedAlertDialog(
             onDismissRequest = { onAction(AusenciaFormAction.FecharImagePicker) },
-            title = { Text("Atualizar comprovante") },
+            title = { Text(stringResource(R.string.ausencia_atualizar_comprovante)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Selecione de onde virá a nova imagem do comprovante:")
+                    Text(stringResource(R.string.ausencia_origem_nova_imagem))
                     BotaoSecundario(
                         texto = stringResource(R.string.ausencia_camera),
                         onClick = {
@@ -77,11 +77,11 @@ internal fun DialogosDaAusencia(uiState: AusenciaFormUiState, onAction: (Ausenci
     uiState.confirmacaoInicioProximoDescanso?.let { pergunta ->
         ThemedAlertDialog(
             onDismissRequest = { onAction(AusenciaFormAction.CancelarConfirmacaoInicio) },
-            title = { Text("Início perto de descanso ou feriado") },
+            title = { Text(stringResource(R.string.ausencia_inicio_perto_descanso)) },
             text = { Text(pergunta) },
             confirmButton = {
                 TextButton(onClick = { onAction(AusenciaFormAction.ConfirmarInicioProximoDescanso) }) {
-                    Text("Registrar mesmo assim")
+                    Text(stringResource(R.string.ausencia_registrar_mesmo_assim))
                 }
             },
             dismissButton = {
@@ -95,11 +95,11 @@ internal fun DialogosDaAusencia(uiState: AusenciaFormUiState, onAction: (Ausenci
     if (uiState.showDeleteImagemDialog) {
         ThemedAlertDialog(
             onDismissRequest = { onAction(AusenciaFormAction.FecharDeleteImagemDialog) },
-            title = { Text("Remover imagem do comprovante") },
-            text = { Text("A imagem será removida desta ausência. Você pode anexar outra depois.") },
+            title = { Text(stringResource(R.string.ausencia_remover_imagem_titulo)) },
+            text = { Text(stringResource(R.string.ausencia_remover_imagem_texto)) },
             confirmButton = {
                 TextButton(onClick = { onAction(AusenciaFormAction.ConfirmarDeleteImagem) }) {
-                    Text("Remover imagem", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.ausencia_remover_imagem), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -114,14 +114,14 @@ internal fun DialogosDaAusencia(uiState: AusenciaFormUiState, onAction: (Ausenci
         if (uiState.showImagemFullScreen) {
             ThemedAlertDialog(
                 onDismissRequest = { onAction(AusenciaFormAction.FecharImagemFullScreen) },
-                title = { Text("Comprovante") },
+                title = { Text(stringResource(R.string.ausencia_comprovante)) },
                 text = {
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(modeloDoComprovante(context, uri))
                             .crossfade(true)
                             .build(),
-                        contentDescription = "Comprovante em tela cheia",
+                        contentDescription = stringResource(R.string.ausencia_comprovante_tela_cheia),
                         modifier = Modifier.fillMaxWidth(),
                         contentScale = ContentScale.Fit
                     )

@@ -6,6 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
@@ -31,8 +33,8 @@ fun AusenciaFilterBottomSheet(
     val temFiltrosAtivos = draftTipos.isNotEmpty() || draftAno != null
 
     AppFilterBottomSheet(
-        title = "Filtros de Ausências",
-        subtitle = "Refine a listagem por tipo, ano ou ordenação.",
+        title = stringResource(R.string.ausencia_filtros_titulo),
+        subtitle = stringResource(R.string.ausencia_filtros_subtitulo),
         clearEnabled = temFiltrosAtivos || draftOrdem != OrdemData.DECRESCENTE,
         onDismissRequest = onDismissRequest,
         onClear = {
@@ -45,18 +47,18 @@ fun AusenciaFilterBottomSheet(
     ) {
         // Seção: Ordenação
         AppFilterSection(
-            title = "Ordenação",
-            subtitle = "Como deseja visualizar a lista"
+            title = stringResource(R.string.ausencia_filtros_ordenacao),
+            subtitle = stringResource(R.string.ausencia_filtros_ordenacao_desc)
         ) {
             AppFilterChipFlow {
                 AppFilterChip(
                     selected = draftOrdem == OrdemData.DECRESCENTE,
-                    label = "Datas decrescentes",
+                    label = stringResource(R.string.ausencia_filtros_datas_decrescentes),
                     onClick = { draftOrdem = OrdemData.DECRESCENTE }
                 )
                 AppFilterChip(
                     selected = draftOrdem == OrdemData.CRESCENTE,
-                    label = "Datas crescentes",
+                    label = stringResource(R.string.ausencia_filtros_datas_crescentes),
                     onClick = { draftOrdem = OrdemData.CRESCENTE }
                 )
             }
@@ -64,8 +66,8 @@ fun AusenciaFilterBottomSheet(
 
         // Seção: Tipo de Ausência
         AppFilterSection(
-            title = "Tipo de Ausência",
-            subtitle = "Selecione um ou mais tipos"
+            title = stringResource(R.string.ausencia_tipo),
+            subtitle = stringResource(R.string.ausencia_filtros_tipo_desc)
         ) {
             AppFilterChipFlow {
                 TipoAusencia.todos.forEach { tipo ->
@@ -87,8 +89,8 @@ fun AusenciaFilterBottomSheet(
         // Seção: Ano
         if (anosDisponiveis.isNotEmpty()) {
             AppFilterSection(
-                title = "Ano",
-                subtitle = "Filtrar por ano específico"
+                title = stringResource(R.string.ausencia_filtros_ano),
+                subtitle = stringResource(R.string.ausencia_filtros_ano_desc)
             ) {
                 AppFilterChipFlow {
                     anosDisponiveis.forEach { ano ->

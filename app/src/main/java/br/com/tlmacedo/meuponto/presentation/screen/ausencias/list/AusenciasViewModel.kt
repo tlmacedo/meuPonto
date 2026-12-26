@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.ausencias.list
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.extensions.entraComoTipoPrincipalDoDia
 import br.com.tlmacedo.meuponto.domain.extensions.prioridade
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
@@ -151,7 +152,7 @@ class AusenciasViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = "Erro ao carregar ausências: ${e.message}"
+                        erro = context.resources.getString(R.string.ausencia_erro_carregar, e.message)
                     )
                 }
             }
@@ -251,14 +252,12 @@ class AusenciasViewModel @Inject constructor(
                 }
                 reagendarLembretesDeHoje()
 
-                val mensagem = if (ausenciaAtualizada.ativo) {
-                    "Ausência ativada"
-                } else {
-                    "Ausência desativada"
-                }
+                val mensagem = context.resources.getString(
+                    if (ausenciaAtualizada.ativo) R.string.ausencia_ativada else R.string.ausencia_desativada
+                )
                 _uiEvent.emit(AusenciasUiEvent.MostrarMensagem(mensagem))
             } catch (e: Exception) {
-                _uiEvent.emit(AusenciasUiEvent.MostrarErro("Erro ao atualizar: ${e.message}"))
+                _uiEvent.emit(AusenciasUiEvent.MostrarErro(context.resources.getString(R.string.ausencia_erro_atualizar, e.message)))
             }
         }
     }
@@ -288,7 +287,7 @@ class AusenciasViewModel @Inject constructor(
             when (val resultado = excluirAusenciaUseCase(ausencia)) {
                 is ResultadoExcluirAusencia.Sucesso -> {
                     reagendarLembretesDeHoje()
-                    _uiEvent.emit(AusenciasUiEvent.MostrarMensagem("Ausência excluída"))
+                    _uiEvent.emit(AusenciasUiEvent.MostrarMensagem(context.resources.getString(R.string.ausencia_excluida)))
                 }
 
                 is ResultadoExcluirAusencia.Erro -> {
