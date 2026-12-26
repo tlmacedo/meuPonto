@@ -537,34 +537,30 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 FileOutputStream(tempZip).use { out -> resp.body!!.byteStream().copyTo(out) }
 
                 val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-                val backupSeg = File(dbFile.path + ".pre_restore")
-                try { dbFile.copyTo(backupSeg, overwrite = true) } catch (_: Exception) {}
-
-                try {
-                    database.close()
-                    ZipInputStream(FileInputStream(tempZip)).use { zis ->
-                        var entry = zis.nextEntry
-                        while (entry != null) {
-                            if (entry.name == MeuPontoDatabase.DATABASE_NAME) {
-                                File(dbFile.path + "-wal").delete()
-                                File(dbFile.path + "-shm").delete()
-                                FileOutputStream(dbFile).use { out -> zis.copyTo(out) }
+                substituirBancoComSeguranca(
+                    context = context,
+                    dbFile = dbFile,
+                    fecharBanco = { database.close() },
+                    gravarNovoBanco = {
+                        ZipInputStream(FileInputStream(tempZip)).use { zis ->
+                            var entry = zis.nextEntry
+                            while (entry != null) {
+                                if (entry.name == MeuPontoDatabase.DATABASE_NAME) {
+                                    File(dbFile.path + "-wal").delete()
+                                    File(dbFile.path + "-shm").delete()
+                                    FileOutputStream(dbFile).use { out -> zis.copyTo(out) }
+                                }
+                                zis.closeEntry()
+                                entry = zis.nextEntry
                             }
-                            zis.closeEntry()
-                            entry = zis.nextEntry
                         }
                     }
-                    tempZip.delete()
-                    if (backupSeg.exists()) backupSeg.delete()
-                    restaurarFotos(token)
-                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                        .i("evento=backup_nuvem_download_sucesso provider=DROPBOX")
-                    Result.success(Unit)
-                } catch (e: Exception) {
-                    if (backupSeg.exists()) backupSeg.copyTo(dbFile, overwrite = true)
-                    backupSeg.delete()
-                    throw e
-                }
+                )
+                tempZip.delete()
+                restaurarFotos(token)
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i("evento=backup_nuvem_download_sucesso provider=DROPBOX")
+                Result.success(Unit)
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .e(
