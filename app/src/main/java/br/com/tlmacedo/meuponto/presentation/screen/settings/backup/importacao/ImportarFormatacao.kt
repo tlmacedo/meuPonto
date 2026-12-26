@@ -1,14 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
 import android.content.res.Resources
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -170,18 +162,6 @@ internal fun formatarMinutosAusencia(
 
         else ->
             "${minutos}min"
-    }
-}
-
-@Composable
-internal fun InfoRow(label: String, valor: String) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(valor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 

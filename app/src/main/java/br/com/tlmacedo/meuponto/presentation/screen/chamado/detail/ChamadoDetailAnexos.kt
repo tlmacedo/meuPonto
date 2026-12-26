@@ -38,19 +38,6 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-@Composable
-fun AttachmentItem(fileName: String, onClick: () -> Unit = {}) {
-    val file = File(fileName)
-    LinhaAnexo(
-        info = buildChamadoAttachmentInfo(LocalContext.current.resources, fileName),
-        onClick = {
-            if (file.exists()) {
-                onClick()
-            }
-        }
-    )
-}
-
 /** Cartão neutro "Anexos": uma linha por arquivo, com miniatura de 44dp e ícone de abrir. */
 @Composable
 internal fun ChamadoAttachmentsSection(

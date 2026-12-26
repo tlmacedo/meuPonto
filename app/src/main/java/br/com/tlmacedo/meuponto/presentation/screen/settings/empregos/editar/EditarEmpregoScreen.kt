@@ -9,7 +9,6 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
-import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -78,7 +77,6 @@ import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
-import br.com.tlmacedo.meuponto.presentation.components.LocationPickerDialog
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.UnitStepperSlider
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold

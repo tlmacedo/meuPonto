@@ -3,8 +3,6 @@
 <resources>
     <string name="data_hoje_hora">Hoje, %1$s</string>
     <string name="data_ontem_hora">Ontem, %1$s</string>
-    <string name="foto_imagem_invalida">Imagem inválida</string>
-    <string name="foto_erro_excluir">Erro ao excluir foto</string>
     <string name="foto_erro_scanner">Google Play Services não disponível ou desatualizado.</string>
     <string name="documento_tipo_nao_aceito">Tipo de arquivo não aceito. Escolha uma imagem ou PDF.</string>
     <string name="documento_acima_limite">O arquivo tem mais de 25 MB. Escolha um arquivo menor.</string>

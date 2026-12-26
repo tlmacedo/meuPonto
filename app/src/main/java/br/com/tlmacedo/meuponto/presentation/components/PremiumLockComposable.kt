@@ -1,9 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -21,41 +18,6 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
-
-/**
- * Envolve conteúdo com um overlay de cadeado quando o recurso está bloqueado (Premium).
- * Toque no overlay navega para AssinaturaScreen.
- *
- * Uso:
- * ```
- * PremiumLockComposable(isLocked = !isPremium, onNavigateToAssinatura = { ... }) {
- *     MeuConteudo()
- * }
- * ```
- */
-@Composable
-fun PremiumLockComposable(
-    isLocked: Boolean,
-    onNavigateToAssinatura: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    Box(modifier = modifier) {
-        content()
-
-        if (isLocked) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.45f))
-                    .clickable(onClick = onNavigateToAssinatura, role = Role.Button),
-                contentAlignment = Alignment.Center
-            ) {
-                PremiumBadge()
-            }
-        }
-    }
-}
 
 /**
  * Badge inline "🔒 Premium" — use como alternativa ao overlay quando o conteúdo é pequeno.

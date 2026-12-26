@@ -16,7 +16,6 @@ import androidx.compose.animation.AnimatedVisibility
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlinx.coroutines.delay
 import br.com.tlmacedo.meuponto.presentation.components.relogio.RelogioDigitos
-import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.rotate
@@ -131,7 +130,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-
 
 private const val TOTAL_PAGES = 7
 private const val PAGINA_PRIVACIDADE = 3
@@ -416,7 +414,6 @@ private fun OnboardingContent(
     }
 }
 
-
 @Composable
 private fun OnboardingImportBackupTopButton(
     isImportando: Boolean,
@@ -462,7 +459,6 @@ private fun OnboardingImportBackupTopButton(
         )
     )
 }
-
 
 @Composable
 private fun OnboardingProgressHeader(currentPage: Int) {
@@ -752,47 +748,6 @@ private fun OnboardingIconTile(
     val adaptive = LocalAdaptiveInfo.current
     val fator = if (adaptive.isLargeFont) 0.78f else 1f
     ThemedIconTile(icon = icon, modifier = modifier, tint = tint, size = size * fator, iconSize = iconSize * fator)
-}
-
-@Composable
-private fun OnboardingInfoPanel(
-    icon: ImageVector,
-    title: String,
-    body: String,
-    modifier: Modifier = Modifier,
-    trailingIcon: ImageVector? = null,
-    accentColor: Color = MaterialTheme.colorScheme.primary
-) {
-    OnboardingGlassCard(
-        modifier = modifier.fillMaxWidth(),
-        accentColor = accentColor.copy(alpha = 0.8f)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OnboardingIconTile(icon = icon, tint = accentColor, size = 58.dp, iconSize = 30.dp)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            trailingIcon?.let {
-                OnboardingIconTile(
-                    icon = it,
-                    tint = accentColor,
-                    size = 46.dp,
-                    iconSize = 24.dp
-                )
-            }
-        }
-    }
 }
 
 @Composable
@@ -2198,7 +2153,6 @@ private fun FechamentoBancoPage(
         }
     }
 }
-
 
 @Composable
 private fun SaldoInicialStepperField(

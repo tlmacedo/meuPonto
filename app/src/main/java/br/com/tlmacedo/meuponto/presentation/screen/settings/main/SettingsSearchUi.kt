@@ -33,37 +33,6 @@ import androidx.compose.ui.res.pluralStringResource
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 @Composable
-private fun SettingsSearchStartState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            imageVector = IconesApp.Buscar,
-            contentDescription = null,
-            tint = acentoSecundario(),
-            modifier = Modifier.size(36.dp),
-        )
-        Text(
-            text = stringResource(R.string.config_digite_para_buscar_uma_configuracao),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(R.string.config_voce_pode_procurar_por_uma_tela),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@Composable
 internal fun SettingsSearchSuggestionsSection(
     results: List<SettingsSearchResult>,
     modifier: Modifier = Modifier

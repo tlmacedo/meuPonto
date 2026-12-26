@@ -33,7 +33,6 @@
     <string name="btn_sim">Sim</string>
     <string name="btn_nao">Não</string>
     <string name="btn_voltar">Voltar</string>
-    <string name="btn_alterar">Alterar</string>
     <string name="btn_continuar">Continuar</string>
     <string name="btn_concluir">Concluir</string>
     <string name="btn_limpar">Limpar</string>
@@ -408,7 +407,6 @@
     <string name="ausencia_vazia_filtros_desc">Tente ajustar os filtros selecionados</string>
     <string name="ausencia_filtros_limpar">Limpar filtros</string>
     <string name="ausencia_selecionar_tipo">Selecionar %1$s</string>
-    <string name="ausencia_alterar_tipo">Alterar tipo de ausência</string>
     <string name="ausencia_confirmar_exclusao_pergunta">Deseja excluir %1$s de %2$s?</string>
     <string name="ausencia_periodo_dias_singular">%1$d dia</string>
     <string name="ausencia_periodo_dias_plural">%1$d dias</string>

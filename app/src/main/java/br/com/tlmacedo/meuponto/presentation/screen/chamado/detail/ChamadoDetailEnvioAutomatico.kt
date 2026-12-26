@@ -277,21 +277,3 @@ private fun SecaoOpcoesZip(conteudo: @Composable () -> Unit) {
 /** Formata datas do backend (Instant ISO com zona ou LocalDateTime cru) no fuso do aparelho. */
 private fun formatarDataRemota(valor: String): String =
     UserDateTimeFormatter.formatRemote(valor)
-
-/**
- * Expansor autônomo (mantido por compatibilidade): esconde o fluxo manual de ZIP quando o envio é
- * automático. Prefira passar o conteúdo em `EnvioAutomaticoCard(conteudoZip = …)` para ficar no mesmo cartão.
- */
-@Composable
-fun OpcoesAvancadasZip(content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            SecaoOpcoesZip(content)
-        }
-    }
-}
