@@ -330,15 +330,19 @@ class AuthRepositoryImpl @Inject constructor(
     private suspend fun concluirExclusao(estado: EstadoExclusaoConta): ResultadoExclusaoConta {
         val anterior = estado.resultado
         val falhasAgendamento = limpezaDados.cancelarAgendamentos()
-        // A conferência só olha usuário e emprego: as outras tabelas podem não ter sido apagadas.
-        val falhouBanco = !estado.bancoApagado && try {
+        /*
+         * A conferência só olha usuário e emprego: as outras tabelas podem não ter sido apagadas.
+         * Apaga de novo em qualquer fase (é idempotente) e só registra o banco como apagado se der
+         * certo, para a próxima partida tentar outra vez.
+         */
+        val falhouBanco = try {
             database.clearAllTables()
             false
         } catch (e: Exception) {
             Timber.e(e, "Exclusão de conta: falha ao apagar o banco na retomada")
             true
         }
-        gravarNoMarcador { if (anterior == null) registrarBancoApagado() }
+        gravarNoMarcador { if (anterior == null && !falhouBanco) registrarBancoApagado() }
         val falhouLimpeza = apagarForaDoBanco()
         encerrarSessaoRemota()
         logout()

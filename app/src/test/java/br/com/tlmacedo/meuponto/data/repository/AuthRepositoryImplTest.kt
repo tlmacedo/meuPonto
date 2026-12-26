@@ -675,6 +675,35 @@ class AuthRepositoryImplTest {
     }
 
     @Test
+    fun `retomada com banco ja apagado apaga as tabelas de novo e so entao limpa o resto`() = runTest {
+        marcador.registrarBancoApagado()
+        bancoVazio()
+
+        authRepository.retomarExclusaoPendente()
+
+        coVerifyOrder {
+            database.clearAllTables()
+            limpezaDados.apagarDados()
+        }
+    }
+
+    @Test
+    fun `falha ao apagar o banco na retomada nao o registra como apagado`() = runTest {
+        marcador.marcarInicio()
+        bancoVazio()
+        coEvery { database.clearAllTables() } throws IllegalStateException("disco")
+        val estados = mutableListOf<EstadoExclusaoConta?>()
+        coEvery { limpezaDados.apagarDados() } answers {
+            estados += marcador.ler()
+            emptyList()
+        }
+
+        authRepository.retomarExclusaoPendente()
+
+        assertThat(estados).containsExactly(EstadoExclusaoConta(bancoApagado = false))
+    }
+
+    @Test
     fun `banco apagado com dados novos nao apaga nada e encerra o marcador`() = runTest {
         // Backup restaurado com o marcador ainda presente: os dados são novos.
         marcador.registrarBancoApagado()
