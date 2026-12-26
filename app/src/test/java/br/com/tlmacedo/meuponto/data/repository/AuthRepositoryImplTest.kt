@@ -4,7 +4,9 @@ import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
+import br.com.tlmacedo.meuponto.data.service.EstadoExclusaoConta
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
+import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
 import br.com.tlmacedo.meuponto.worker.AgendadorTarefasApp
@@ -12,6 +14,7 @@ import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
@@ -23,9 +26,17 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.IOException
 
 class AuthRepositoryImplTest {
+
+    @get:Rule
+    val pasta = TemporaryFolder()
+
+    private lateinit var marcador: MarcadorExclusaoConta
 
     private lateinit var usuarioDao: UsuarioDao
     private lateinit var firebaseAuthBridge: FirebaseAuthBridge
@@ -52,14 +63,8 @@ class AuthRepositoryImplTest {
         coEvery { firebaseAuthBridge.enviarEmailRecuperacaoSenha(any()) } returns Result.success(Unit)
         coEvery { firebaseAuthBridge.excluirUsuarioAtual() } returns Result.success(Unit)
 
-        authRepository = AuthRepositoryImpl(
-            usuarioDao,
-            firebaseAuthBridge,
-            database,
-            limpezaDados,
-            agendador,
-            Dispatchers.Unconfined
-        )
+        marcador = MarcadorExclusaoConta(mockk { every { noBackupFilesDir } returns pasta.root })
+        authRepository = comDispatcher(Dispatchers.Unconfined)
     }
 
     // ── Testes de login com hash (fluxo novo) ─────────────────────────────
@@ -486,7 +491,7 @@ class AuthRepositoryImplTest {
     }
 
     @Test
-    fun `navegacao fica segura durante a exclusao e liberada sem avisos`() = runTest {
+    fun `navegacao fica segura durante a exclusao e sem avisos vai ao inicio`() = runTest {
         var duranteExclusao = false
         coEvery { limpezaDados.apagarDados() } coAnswers {
             duranteExclusao = authRepository.exclusaoSegurandoNavegacao.value
@@ -497,32 +502,208 @@ class AuthRepositoryImplTest {
 
         assertThat(duranteExclusao).isTrue()
         assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+        assertThat(authRepository.avisoExclusao.value).isNull()
+        assertThat(authRepository.idaAoInicioPendente.value).isTrue()
+        assertThat(marcador.existe()).isFalse()
+
+        authRepository.consumirIdaAoInicio()
+        assertThat(authRepository.idaAoInicioPendente.value).isFalse()
     }
 
     @Test
-    fun `com aviso a navegacao so e liberada pela tela`() = runTest {
+    fun `com aviso o marcador e a navegacao so sao liberados no Entendi`() = runTest {
         coEvery { limpezaDados.apagarDados() } returns listOf("cache")
 
         authRepository.excluirConta()
-        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isTrue()
 
-        authRepository.liberarNavegacaoAposExclusao()
+        val esperado = ResultadoExclusaoConta(limpezaIncompleta = true)
+        assertThat(authRepository.avisoExclusao.value).isEqualTo(esperado)
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isTrue()
+        assertThat(authRepository.idaAoInicioPendente.value).isFalse()
+        assertThat(marcador.ler()).isEqualTo(EstadoExclusaoConta(true, esperado))
+
+        authRepository.confirmarAvisoExclusao()
+
+        assertThat(authRepository.avisoExclusao.value).isNull()
         assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+        assertThat(authRepository.idaAoInicioPendente.value).isTrue()
+        assertThat(marcador.existe()).isFalse()
     }
 
     @Test
-    fun `tela descartada no meio da exclusao nao deixa a navegacao presa`() = runTest {
-        coEvery { limpezaDados.apagarDados() } coAnswers {
-            authRepository.liberarNavegacaoAposExclusao()
-            listOf("cache")
-        }
+    fun `marcador ja existe quando o banco e apagado`() = runTest {
+        var noApagar: EstadoExclusaoConta? = null
+        coEvery { database.clearAllTables() } answers { noApagar = marcador.ler() }
 
         authRepository.excluirConta()
 
+        assertThat(noApagar).isEqualTo(EstadoExclusaoConta(bancoApagado = false))
+    }
+
+    @Test
+    fun `sem gravar o marcador nada e apagado`() = runTest {
+        val falho = mockk<MarcadorExclusaoConta>(relaxUnitFun = true) {
+            every { existe() } returns false
+            every { marcarInicio() } throws IOException("x")
+        }
+        val repository = comDispatcher(Dispatchers.Unconfined, falho)
+
+        assertThat(repository.excluirConta().isFailure).isTrue()
+        coVerify(exactly = 0) { database.clearAllTables() }
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+    }
+
+    @Test
+    fun `falha com os dados preservados remove o marcador`() = runTest {
+        coEvery { database.clearAllTables() } throws IllegalStateException("disco")
+        coEvery { usuarioDao.buscarPrimeiro() } returns mockk()
+
+        authRepository.excluirConta()
+
+        assertThat(marcador.existe()).isFalse()
+    }
+
+    @Test
+    fun `conferencia que falha uma vez e repetida`() = runTest {
+        coEvery { database.clearAllTables() } throws IllegalStateException("vacuum")
+        coEvery { usuarioDao.buscarPrimeiro() } throws IllegalStateException("x") andThen null
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.isSuccess).isTrue()
+        coVerify { limpezaDados.apagarDados() }
+    }
+
+    @Test
+    fun `banco incerto duas vezes repoe o geofence e mantem o marcador`() = runTest {
+        coEvery { database.clearAllTables() } throws IllegalStateException("disco")
+        coEvery { usuarioDao.buscarPrimeiro() } throws IllegalStateException("disco")
+
+        authRepository.excluirConta()
+
+        coVerify(exactly = 2) { usuarioDao.buscarPrimeiro() }
+        coVerify { limpezaDados.reporGeofence() }
+        assertThat(marcador.ler()).isEqualTo(EstadoExclusaoConta(bancoApagado = false))
         assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
     }
 
-    private fun comDispatcher(dispatcher: CoroutineDispatcher) = AuthRepositoryImpl(
-        usuarioDao, firebaseAuthBridge, database, limpezaDados, agendador, dispatcher
+    // ── Retomada depois da morte do processo ─────────────────────────────
+
+    @Test
+    fun `sem marcador a partida nao faz nada`() = runTest {
+        authRepository.retomarExclusaoPendente()
+
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+        coVerify(exactly = 0) { agendador.agendar(any()) }
+        assertThat(authRepository.idaAoInicioPendente.value).isFalse()
+    }
+
+    @Test
+    fun `banco apagado sem resultado repete a limpeza e avisa a conta pendente`() = runTest {
+        marcador.registrarBancoApagado()
+        val repository = comDispatcher(Dispatchers.Unconfined)
+        assertThat(repository.exclusaoSegurandoNavegacao.value).isTrue()
+
+        repository.retomarExclusaoPendente()
+
+        coVerifyOrder {
+            limpezaDados.cancelarAgendamentos()
+            limpezaDados.apagarDados()
+            firebaseAuthBridge.sair()
+            agendador.agendar(dadosPreservados = false)
+        }
+        val esperado = ResultadoExclusaoConta(contaOnlinePendente = true)
+        assertThat(repository.avisoExclusao.value).isEqualTo(esperado)
+        assertThat(repository.exclusaoSegurandoNavegacao.value).isTrue()
+        assertThat(marcador.ler()).isEqualTo(EstadoExclusaoConta(true, esperado))
+
+        repository.confirmarAvisoExclusao()
+
+        assertThat(marcador.existe()).isFalse()
+        assertThat(repository.idaAoInicioPendente.value).isTrue()
+    }
+
+    @Test
+    fun `retomada sem resultado e com nova falha na limpeza informa as duas pendencias`() = runTest {
+        marcador.registrarBancoApagado()
+        coEvery { limpezaDados.apagarDados() } returns listOf("cache")
+
+        authRepository.retomarExclusaoPendente()
+
+        assertThat(authRepository.avisoExclusao.value)
+            .isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true, limpezaIncompleta = true))
+    }
+
+    @Test
+    fun `retomada com resultado sem pendencias vai ao inicio e remove o marcador`() = runTest {
+        marcador.registrarResultado(ResultadoExclusaoConta())
+
+        authRepository.retomarExclusaoPendente()
+
+        coVerify { limpezaDados.apagarDados() }
+        assertThat(authRepository.avisoExclusao.value).isNull()
+        assertThat(authRepository.idaAoInicioPendente.value).isTrue()
+        assertThat(marcador.existe()).isFalse()
+    }
+
+    @Test
+    fun `aviso nao confirmado volta na proxima partida com as mesmas pendencias`() = runTest {
+        marcador.registrarResultado(ResultadoExclusaoConta(limpezaIncompleta = true))
+
+        authRepository.retomarExclusaoPendente()
+        authRepository.retomarExclusaoPendente()
+
+        coVerify(exactly = 1) { limpezaDados.apagarDados() }
+        assertThat(authRepository.avisoExclusao.value)
+            .isEqualTo(ResultadoExclusaoConta(limpezaIncompleta = true))
+    }
+
+    @Test
+    fun `iniciada com o banco cheio nao apaga nada`() = runTest {
+        marcador.marcarInicio()
+        coEvery { usuarioDao.buscarPrimeiro() } returns mockk()
+
+        authRepository.retomarExclusaoPendente()
+
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+        coVerify(exactly = 0) { database.clearAllTables() }
+        coVerify { limpezaDados.reporGeofence() }
+        coVerify { agendador.agendar(dadosPreservados = true) }
+        assertThat(marcador.existe()).isFalse()
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+        assertThat(authRepository.idaAoInicioPendente.value).isFalse()
+    }
+
+    @Test
+    fun `iniciada com o banco vazio conclui a exclusao`() = runTest {
+        marcador.marcarInicio()
+        coEvery { usuarioDao.buscarPrimeiro() } returns null
+        coEvery { database.empregoDao().contarTodos() } returns 0
+
+        authRepository.retomarExclusaoPendente()
+
+        coVerify { limpezaDados.apagarDados() }
+        assertThat(authRepository.avisoExclusao.value)
+            .isEqualTo(ResultadoExclusaoConta(contaOnlinePendente = true))
+    }
+
+    @Test
+    fun `iniciada sem conseguir conferir o banco nao apaga e mantem o marcador`() = runTest {
+        marcador.marcarInicio()
+        coEvery { usuarioDao.buscarPrimeiro() } throws IllegalStateException("disco")
+
+        authRepository.retomarExclusaoPendente()
+
+        coVerify(exactly = 0) { limpezaDados.apagarDados() }
+        coVerify { agendador.agendar(dadosPreservados = false) }
+        assertThat(marcador.existe()).isTrue()
+        assertThat(authRepository.exclusaoSegurandoNavegacao.value).isFalse()
+    }
+
+    private fun comDispatcher(
+        dispatcher: CoroutineDispatcher,
+        marcadorExclusao: MarcadorExclusaoConta = marcador
+    ) = AuthRepositoryImpl(
+        usuarioDao, firebaseAuthBridge, database, limpezaDados, agendador, marcadorExclusao, dispatcher
     )
 }

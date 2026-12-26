@@ -39,7 +39,9 @@ import javax.inject.Singleton
 /**
  * Remove, na exclusão de conta, tudo do usuário que vive fora do banco.
  *
- * Cada passo é isolado e tem limite de tempo: uma falha é registrada no log e não impede os demais.
+ * Cada passo é isolado: uma falha é registrada no log e não impede os demais. O limite de tempo só
+ * vale para as esperas que suspendem (WorkManager, DataStore, Play Services, widgets). Código
+ * bloqueante (apagar arquivos, alarmes, abrir as preferências cifradas) não é interrompido por ele.
  * Só as essenciais (tarefas, geofence, preferências, credenciais, pastas do usuário e cache) são
  * devolvidas pelo nome; as de melhor esforço (alarmes, notificações, widgets e relógio) ficam apenas
  * no log.
@@ -106,8 +108,8 @@ class LimpezaDadosUsuario @Inject constructor(
         passo("preferencias.legadas", falhas) { preferenciasLegadas.limparTudo() }
         passo("preferencias.notificacoes_dia", falhas) { notificacaoDiaRepository.limparTudo() }
         passo("preferencias.widgets", falhas) { WidgetConfigDefaults.limpar(context) }
-        passo("credenciais.tokens", falhas) { secureTokenStorage.clearAll() }
-        passo("credenciais.chamados", falhas) { chamadoSyncPreferences.resetarEstadoSync() }
+        passo("credenciais.tokens", falhas) { secureTokenStorage.limparParaExclusaoConta() }
+        passo("credenciais.chamados", falhas) { chamadoSyncPreferences.limparParaExclusaoConta() }
         passo("permissoes.pastas", falhas) { liberarPermissoesDePastas() }
 
         PASTAS_DO_USUARIO.forEach { nome ->
@@ -133,6 +135,7 @@ class LimpezaDadosUsuario @Inject constructor(
     ) {
         try {
             // Uma resposta que nunca chega não pode prender a exclusão, que não é cancelável.
+            // Só alcança pontos de suspensão: chamada bloqueante roda até terminar.
             withTimeoutOrNull(LIMITE_ESPERA_MS) { bloco() } ?: throw IOException("tempo_esgotado")
         } catch (e: Exception) {
             // Só o cancelamento de quem chamou interrompe; o resto é falha deste passo.

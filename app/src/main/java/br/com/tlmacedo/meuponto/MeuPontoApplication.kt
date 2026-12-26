@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
+import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
 import br.com.tlmacedo.meuponto.util.logging.AppFileLoggingTree
@@ -64,6 +65,9 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
 
     @Inject
     lateinit var agendadorTarefas: AgendadorTarefasApp
+
+    @Inject
+    lateinit var marcadorExclusao: MarcadorExclusaoConta
 
     /**
      * Escopo de coroutine vinculado ao ciclo de vida da aplicação.
@@ -189,7 +193,8 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
                     assinaturaSyncManager.sincronizarAgora(
                         motivo = "app_foreground"
                     )
-                    chamadoSyncScheduler.agendarSyncImediato()
+                    // Com exclusão de conta pendente, o sync registraria o aparelho de novo.
+                    if (!marcadorExclusao.existe()) chamadoSyncScheduler.agendarSyncImediato()
                 }
 
                 activitiesStarted++
@@ -213,6 +218,8 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
 
     /** Agenda as tarefas permanentes do app em background (ver [AgendadorTarefasApp]). */
     private fun agendarWorkers() {
-        applicationScope.launch { agendadorTarefas.agendar() }
+        // Com exclusão de conta pendente, não agenda backup nem sync: a retomada repõe o que couber.
+        val dadosPreservados = !marcadorExclusao.existe()
+        applicationScope.launch { agendadorTarefas.agendar(dadosPreservados = dadosPreservados) }
     }
 }

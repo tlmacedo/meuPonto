@@ -26,8 +26,9 @@ class AgendadorTarefasAppTest {
     private val lembretes = mockk<AgendarLembretesUseCase>(relaxed = true)
     private val chamados = mockk<ChamadoSyncScheduler>(relaxed = true)
     private val backups = mockk<BackupScheduler>(relaxed = true)
+    private val fotos = mockk<CloudImageSyncScheduler>(relaxed = true)
     private val workManager = mockk<WorkManagerImpl>(relaxed = true)
-    private val agendador = AgendadorTarefasApp(context, lembretes, chamados, backups)
+    private val agendador = AgendadorTarefasApp(context, lembretes, chamados, backups, fotos)
 
     @Before
     fun preparar() {
@@ -59,6 +60,7 @@ class AgendadorTarefasAppTest {
         verify { chamados.agendarSyncImediato() }
         coVerify { chamados.ajustarAgendamentoPeriodico() }
         coVerify { backups.reagendarTodosAtivos() }
+        coVerify { fotos.enqueueIfAutomaticBackupEnabled() }
     }
 
     @Test
@@ -69,6 +71,7 @@ class AgendadorTarefasAppTest {
         coVerify(exactly = 0) { backups.reagendarTodosAtivos() }
         verify(exactly = 0) { chamados.agendarSyncImediato() }
         coVerify(exactly = 0) { chamados.ajustarAgendamentoPeriodico() }
+        coVerify(exactly = 0) { fotos.enqueueIfAutomaticBackupEnabled() }
     }
 
     @Test

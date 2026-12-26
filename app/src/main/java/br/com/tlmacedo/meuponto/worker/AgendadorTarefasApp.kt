@@ -28,7 +28,8 @@ class AgendadorTarefasApp @Inject constructor(
     @ApplicationContext private val context: Context,
     private val agendarLembretesUseCase: AgendarLembretesUseCase,
     private val chamadoSyncScheduler: ChamadoSyncScheduler,
-    private val backupScheduler: BackupScheduler
+    private val backupScheduler: BackupScheduler,
+    private val cloudImageSyncScheduler: CloudImageSyncScheduler
 ) {
 
     /**
@@ -53,6 +54,8 @@ class AgendadorTarefasApp @Inject constructor(
              * agendamento, que mora no banco interno do WorkManager.
              */
             passo("backup") { backupScheduler.reagendarTodosAtivos() }
+            // A fila de envio de fotos não é periódica: quem cancelou tudo precisa recolocá-la.
+            passo("fotos.fila") { cloudImageSyncScheduler.enqueueIfAutomaticBackupEnabled() }
         }
     }
 

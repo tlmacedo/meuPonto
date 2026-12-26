@@ -43,6 +43,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
@@ -233,8 +234,16 @@ class LimpezaDadosUsuarioTest {
         coVerify { preferencias.limparTudo() }
         coVerify { globais.limparTudo() }
         coVerify { notificacoes.limparTudo() }
-        verify { tokens.clearAll() }
-        verify { chamados.resetarEstadoSync() }
+        verify { tokens.limparParaExclusaoConta() }
+        verify { chamados.limparParaExclusaoConta() }
+    }
+
+    @Test
+    fun `falha ao gravar a limpeza das credenciais entra no resultado`() = runBlocking<Unit> {
+        every { tokens.limparParaExclusaoConta() } throws IOException("tokens_nao_apagados")
+        every { chamados.limparParaExclusaoConta() } throws IOException("estado_chamados_nao_apagado")
+
+        assertThat(limpeza.apagarDados()).containsExactly("credenciais.tokens", "credenciais.chamados")
     }
 
     @Test

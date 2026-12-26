@@ -1,11 +1,16 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import androidx.lifecycle.ViewModelStore
+import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
+import br.com.tlmacedo.meuponto.data.repository.AuthRepositoryImpl
+import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
+import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
-import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,10 +19,15 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PrivacidadeViewModelTest {
+
+    @get:Rule
+    val pasta = TemporaryFolder()
 
     @Before
     fun preparar() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -40,7 +50,7 @@ class PrivacidadeViewModelTest {
         val resultado = CompletableDeferred<Result<ResultadoExclusaoConta>>()
         val auth = mockk<AuthRepository> { coEvery { excluirConta() } coAnswers { resultado.await() } }
         val viewModel = viewModelCom(auth)
-        viewModel.excluirConta {}
+        viewModel.excluirConta()
 
         viewModel.fecharDialogExclusao()
 
@@ -50,57 +60,38 @@ class PrivacidadeViewModelTest {
     }
 
     @Test
-    fun `sem pendencias vai direto ao inicio`() {
-        val viewModel = viewModelCom(authQueDevolve(Result.success(ResultadoExclusaoConta())))
-        var saidas = 0
+    fun `aviso pendente sobrevive ao descarte da tela`() {
+        val marcador = MarcadorExclusaoConta(mockk { every { noBackupFilesDir } returns pasta.root })
+        val limpeza = mockk<LimpezaDadosUsuario>(relaxed = true) {
+            coEvery { cancelarAgendamentos() } returns emptyList()
+            coEvery { apagarDados() } returns listOf("cache")
+        }
+        val firebase = mockk<FirebaseAuthBridge>(relaxed = true) {
+            coEvery { excluirUsuarioAtual() } returns Result.success(Unit)
+        }
+        val repository = AuthRepositoryImpl(
+            mockk(relaxed = true), firebase, mockk(relaxed = true), limpeza,
+            mockk(relaxed = true), marcador, UnconfinedTestDispatcher()
+        )
+        val tela = ViewModelStore()
+        val viewModel = viewModelCom(repository)
+        tela.put("privacidade", viewModel)
 
-        viewModel.excluirConta { saidas++ }
+        viewModel.excluirConta()
+        tela.clear()
 
-        assertThat(saidas).isEqualTo(1)
-        assertThat(viewModel.uiState.value.avisoExclusao).isNull()
+        assertThat(repository.avisoExclusao.value)
+            .isEqualTo(ResultadoExclusaoConta(limpezaIncompleta = true))
+        assertThat(repository.exclusaoSegurandoNavegacao.value).isTrue()
+        assertThat(marcador.existe()).isTrue()
     }
-
-    private fun verificarAvisoAntesDeSair(esperado: ResultadoExclusaoConta) {
-        val auth = authQueDevolve(Result.success(esperado))
-        val viewModel = viewModelCom(auth)
-        var saidas = 0
-
-        viewModel.excluirConta { saidas++ }
-
-        assertThat(saidas).isEqualTo(0)
-        assertThat(viewModel.uiState.value.avisoExclusao).isEqualTo(esperado)
-        assertThat(viewModel.uiState.value.mostrarDialogExclusao).isFalse()
-        verify(exactly = 0) { auth.liberarNavegacaoAposExclusao() }
-
-        viewModel.confirmarAvisoExclusao { saidas++ }
-        viewModel.confirmarAvisoExclusao { saidas++ }
-
-        assertThat(saidas).isEqualTo(1)
-        assertThat(viewModel.uiState.value.avisoExclusao).isNull()
-        verify(exactly = 1) { auth.liberarNavegacaoAposExclusao() }
-    }
-
-    @Test
-    fun `conta online pendente avisa antes de sair`() =
-        verificarAvisoAntesDeSair(ResultadoExclusaoConta(contaOnlinePendente = true))
-
-    @Test
-    fun `limpeza incompleta avisa antes de sair`() =
-        verificarAvisoAntesDeSair(ResultadoExclusaoConta(limpezaIncompleta = true))
-
-    @Test
-    fun `as duas pendencias aparecem no mesmo aviso`() = verificarAvisoAntesDeSair(
-        ResultadoExclusaoConta(contaOnlinePendente = true, limpezaIncompleta = true)
-    )
 
     @Test
     fun `erro antes de apagar o banco mantem a pessoa na tela`() {
         val viewModel = viewModelCom(authQueDevolve(Result.failure(IllegalStateException("x"))))
-        var saidas = 0
 
-        viewModel.excluirConta { saidas++ }
+        viewModel.excluirConta()
 
-        assertThat(saidas).isEqualTo(0)
         assertThat(viewModel.uiState.value.mostrarDialogExclusao).isTrue()
         assertThat(viewModel.uiState.value.erroExclusao).isNotNull()
         assertThat(viewModel.uiState.value.isExcluindo).isFalse()

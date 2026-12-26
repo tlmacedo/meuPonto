@@ -52,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun PrivacidadeScreen(
     onNavigateBack: () -> Unit,
-    onContaExcluida: () -> Unit = {},
     initialSearchTarget: String? = null,
     modifier: Modifier = Modifier,
     viewModel: PrivacidadeViewModel = hiltViewModel()
@@ -93,15 +92,8 @@ fun PrivacidadeScreen(
         DialogoExclusaoConta(
             uiState = uiState,
             onTextoChange = viewModel::atualizarTextoConfirmacao,
-            onConfirmar = { viewModel.excluirConta(onContaExcluida) },
+            onConfirmar = viewModel::excluirConta,
             onFechar = viewModel::fecharDialogExclusao,
-        )
-    }
-
-    uiState.avisoExclusao?.let { aviso ->
-        DialogoAvisoExclusao(
-            aviso = aviso,
-            onEntendi = { viewModel.confirmarAvisoExclusao(onContaExcluida) },
         )
     }
 }
@@ -347,7 +339,10 @@ internal fun DialogoExclusaoConta(
     )
 }
 
-/** Exclusão concluída com pendências. Só o botão fecha: depois dele o app vai ao início. */
+/**
+ * Exclusão concluída com pendências, exibido pela raiz da navegação. Só o botão fecha: depois dele
+ * o app vai ao início.
+ */
 @Composable
 internal fun DialogoAvisoExclusao(aviso: ResultadoExclusaoConta, onEntendi: () -> Unit) {
     ThemedAlertDialog(

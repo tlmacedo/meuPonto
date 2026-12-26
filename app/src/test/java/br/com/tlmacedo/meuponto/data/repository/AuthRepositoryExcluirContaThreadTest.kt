@@ -6,6 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
+import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -33,6 +34,7 @@ class AuthRepositoryExcluirContaThreadTest {
             db,
             mockk(relaxed = true),
             mockk(relaxed = true),
+            MarcadorExclusaoConta(context),
             Dispatchers.IO
         )
 

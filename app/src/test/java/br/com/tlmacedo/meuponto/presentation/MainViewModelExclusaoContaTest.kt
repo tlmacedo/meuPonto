@@ -5,8 +5,10 @@ import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,6 +64,11 @@ class MainViewModelExclusaoContaTest {
 
         segurando.value = false
         assertThat(viewModel.isPrimeiraExecucao.value).isTrue()
+        coVerify(exactly = 1) { auth.retomarExclusaoPendente() }
+        viewModel.confirmarAvisoExclusao()
+        viewModel.onIdaAoInicioConsumida()
+        verify { auth.confirmarAvisoExclusao() }
+        verify { auth.consumirIdaAoInicio() }
         coleta.cancel()
     }
 }

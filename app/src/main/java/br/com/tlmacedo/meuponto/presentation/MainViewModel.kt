@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
+import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
@@ -91,7 +92,16 @@ class MainViewModel @Inject constructor(
      */
     private var ignorarSplashPorImportacaoResposta: Boolean = false
 
+    /* Exclusão de conta: o aviso e a ida ao início são exibidos e feitos pela raiz da navegação. */
+    val avisoExclusao: StateFlow<ResultadoExclusaoConta?> get() = authRepository.avisoExclusao
+    val idaAoInicioAposExclusao: StateFlow<Boolean> get() = authRepository.idaAoInicioPendente
+
+    fun confirmarAvisoExclusao() = authRepository.confirmarAvisoExclusao()
+
+    fun onIdaAoInicioConsumida() = authRepository.consumirIdaAoInicio()
+
     init {
+        viewModelScope.launch { authRepository.retomarExclusaoPendente() }
         viewModelScope.launch {
             _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
         }
