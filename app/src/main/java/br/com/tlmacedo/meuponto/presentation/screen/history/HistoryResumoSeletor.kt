@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoSeletor.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,9 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
-internal const val ROTULO_MES_RH = "Mês de RH"
-internal const val ROTULO_CICLO_BANCO = "Ciclo do banco"
-
 /** O seletor só existe para quem tem banco de horas habilitado; sem banco o resumo é sempre o do mês de RH. */
 internal fun seletorResumoVisivel(bancoHorasHabilitado: Boolean): Boolean = bancoHorasHabilitado
 
@@ -35,20 +35,24 @@ internal data class RotulosResumo(val nome: String, val intervalo: String, val p
  * Rótulos do cartão para o modo efetivo. A previsão vale só quando o período ainda não começou: um
  * ciclo que começou no passado e termina no futuro é o ciclo em andamento, não previsão.
  */
-internal fun HistoryUiState.rotulosDoResumo(): RotulosResumo {
+internal fun HistoryUiState.rotulosDoResumo(res: Resources): RotulosResumo {
     val periodo = periodoResumoVisivel
-    val nome = if (modoResumoEfetivo == ModoResumo.CICLO) ROTULO_CICLO_BANCO else periodo.nomeDoMes()
-    return RotulosResumo(nome = nome, intervalo = periodo.rotuloIntervalo(), previsao = periodo.isFuturo)
+    val nome = if (modoResumoEfetivo == ModoResumo.CICLO) res.getString(R.string.historico_ciclo_do_banco) else periodo.nomeDoMes()
+    return RotulosResumo(nome = nome, intervalo = periodo.rotuloIntervalo(res), previsao = periodo.isFuturo)
 }
 
 /** Nome do período na frase da folha de filtros e no CSV: "mês de RH" ou "ciclo do banco". */
-internal fun HistoryUiState.nomeDoPeriodoEmFrase(): String =
-    if (modoResumoEfetivo == ModoResumo.CICLO) "ciclo do banco" else "mês de RH"
+internal fun HistoryUiState.nomeDoPeriodoEmFrase(res: Resources): String = res.getString(
+    if (modoResumoEfetivo == ModoResumo.CICLO) R.string.historico_ciclo_do_banco_na_frase
+    else R.string.historico_mes_de_rh_na_frase
+)
 
 /** Linha sob o título da folha de detalhes: "Mês de RH · dd/MM a dd/MM" ou "Ciclo do banco · dd/MM/yy a dd/MM/yy". */
-internal fun HistoryUiState.rotuloFolhaDetalhes(): String {
-    val tipo = if (modoResumoEfetivo == ModoResumo.CICLO) ROTULO_CICLO_BANCO else ROTULO_MES_RH
-    return "$tipo · ${periodoResumoVisivel.rotuloIntervalo()}"
+internal fun HistoryUiState.rotuloFolhaDetalhes(res: Resources): String {
+    val tipo = res.getString(
+        if (modoResumoEfetivo == ModoResumo.CICLO) R.string.historico_ciclo_do_banco else R.string.historico_mes_de_rh
+    )
+    return "$tipo · ${periodoResumoVisivel.rotuloIntervalo(res)}"
 }
 
 /** Cores do seletor discreto: selecionado em superfície elevada com borda e texto forte; sem preenchimento de acento. */
@@ -79,7 +83,10 @@ internal fun HistoryResumoSeletor(
     mostrarCiclo: Boolean = true
 ) {
     if (!visivel) return
-    val opcoes = listOf(ROTULO_MES_RH to false, ROTULO_CICLO_BANCO to true).filter { mostrarCiclo || !it.second }
+    val opcoes = listOf(
+        stringResource(R.string.historico_mes_de_rh) to false,
+        stringResource(R.string.historico_ciclo_do_banco) to true
+    ).filter { mostrarCiclo || !it.second }
     SingleChoiceSegmentedButtonRow(
         modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(top = 8.dp)
     ) {

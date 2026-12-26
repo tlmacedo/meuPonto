@@ -50,8 +50,8 @@ internal fun rotuloDoTipoDaCategoria(res: Resources, categoria: CategoriaDia): S
  */
 internal fun descricaoDaCategoria(res: Resources, data: LocalDate, infoDia: InfoDiaHistorico, categoria: CategoriaDia): String? =
     when (categoria) {
-        CategoriaDia.FERIADO -> infoDia.feriado?.nome?.let { nomeCurtoDoFeriado(it) }
-        CategoriaDia.FERIAS -> ausenciaDaCategoria(infoDia, categoria)?.let { descricaoDiasDeFerias(data, it.dataInicio, it.dataFim) }
+        CategoriaDia.FERIADO -> infoDia.feriado?.nome?.let { nomeCurtoDoFeriado(res, it) }
+        CategoriaDia.FERIAS -> ausenciaDaCategoria(infoDia, categoria)?.let { descricaoDiasDeFerias(res, data, it.dataInicio, it.dataFim) }
         CategoriaDia.FALTA ->
             if (ausenciaDaCategoria(infoDia, categoria)?.tipo == TipoAusencia.Falta.Justificada) res.getString(R.string.comp_just) else null
     }

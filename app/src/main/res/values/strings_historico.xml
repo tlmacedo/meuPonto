@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da tela Histórico (C-88). -->
+<resources>
+
+    <!-- Filtros (chips, faixa do filtro e folha) -->
+    <string name="historico_filtro_todos">Todos</string>
+    <string name="historico_filtro_uteis">Úteis</string>
+    <string name="historico_filtro_completos">Completos</string>
+    <string name="historico_filtro_incompletos">Incompletos</string>
+    <string name="historico_filtro_ajustes_pendentes">Ajustes pendentes</string>
+    <string name="historico_filtro_feriados">Feriados</string>
+    <string name="historico_filtro_ausencias">Ausências</string>
+    <string name="historico_filtro_futuros">Futuros</string>
+    <string name="historico_filtro_folga_semanal">Folga semanal</string>
+    <string name="historico_filtro_ferias">Férias</string>
+    <string name="historico_filtro_folgas">Folgas</string>
+    <string name="historico_filtro_day_off">Day-off</string>
+    <string name="historico_filtro_atestados">Atestados</string>
+    <string name="historico_filtro_declaracoes">Declarações</string>
+    <string name="historico_filtro_faltas">Faltas</string>
+    <string name="historico_filtro_lista">Lista</string>
+    <string name="historico_filtro_calendario">Calendário</string>
+    <string name="historico_filtros_titulo">Filtros do histórico</string>
+    <string name="historico_filtros_subtitulo">Refine os dias por status, ausências e exceções.</string>
+    <string name="historico_filtros_secao_visao_geral">Visão geral</string>
+    <string name="historico_filtros_secao_ausencias">Ausências e exceções</string>
+    <string name="historico_filtros_secao_especiais">Especiais</string>
+    <string name="historico_filtros_contagens">Números do %1$s à vista (%2$s); o filtro vale para todos os meses. \"Ajustes pendentes\" conta saldo negativo e falta.</string>
+    <string name="historico_filtro_ativo">Filtro: %1$s</string>
+    <string name="historico_filtros_ativos">%1$d filtros ativos</string>
+    <plurals name="historico_dias_carregados">
+        <item quantity="one">%1$d dia carregado</item>
+        <item quantity="other">%1$d dias carregados</item>
+    </plurals>
+    <string name="historico_limpar_filtros">Limpar filtros</string>
+
+    <!-- Barra superior, menu e botão flutuante -->
+    <string name="historico_ir_para_hoje">Ir para hoje</string>
+    <string name="historico_calendario_indisponivel">Calendário indisponível nesta tela</string>
+    <string name="historico_ver_lista">Ver Lista</string>
+    <string name="historico_ver_calendario">Ver Calendário</string>
+    <string name="historico_filtrar_dias">Filtrar dias</string>
+    <string name="historico_filtrar_dias_um">Filtrar dias, 1 filtro ativo</string>
+    <string name="historico_filtrar_dias_varios">Filtrar dias, %1$d filtros ativos</string>
+    <string name="historico_registrar_ausencia">Registrar ausência</string>
+    <string name="historico_registrar_feriado">Registrar feriado</string>
+    <string name="historico_adicionar">Adicionar</string>
+    <string name="historico_legenda_do_calendario">Legenda do calendário</string>
+    <string name="historico_importar_feriados">Importar feriados</string>
+    <string name="historico_exportar_csv">Exportar CSV</string>
+    <string name="historico_graficos">Gráficos</string>
+    <string name="historico_de_ciclos">Histórico de Ciclos</string>
+
+    <!-- Célula, cartão e categoria do dia -->
+    <string name="historico_sigla_nacional">Nac.</string>
+    <string name="historico_sigla_estadual">Est.</string>
+    <string name="historico_sigla_municipal">Mun.</string>
+    <string name="historico_sigla_facultativo">Facult.</string>
+    <string name="historico_sigla_ponte">Ponte</string>
+    <string name="historico_feriado">Feriado</string>
+    <plurals name="historico_dia_do_periodo">
+        <item quantity="one">%1$d/%2$d dia</item>
+        <item quantity="other">%1$d/%2$d dias</item>
+    </plurals>
+    <string name="historico_fala_dia_de_ferias">dia %1$d de %2$d de férias</string>
+    <string name="historico_falta_justificada_sufixo">%1$s justificada</string>
+    <string name="historico_dentro_do_periodo">dentro do período do resumo</string>
+    <plurals name="historico_turnos">
+        <item quantity="one">%1$d turno</item>
+        <item quantity="other">%1$d turnos</item>
+    </plurals>
+    <string name="historico_meta_do_dia">meta %1$s</string>
+    <string name="historico_abrir_detalhes_do_dia">Abrir detalhes do dia</string>
+    <string name="historico_ponto_automatico">Ponto automático</string>
+    <string name="historico_descanso_semanal">Descanso semanal</string>
+    <string name="historico_sem_registro">Sem registro</string>
+    <string name="historico_com_abono">com abono</string>
+    <string name="historico_com_declaracao">com declaração</string>
+    <string name="historico_com_declaracao_abono">com declaração/abono</string>
+    <string name="historico_sufixo_abono">Abono</string>
+    <string name="historico_sufixo_declaracao">Decla</string>
+    <string name="historico_sufixo_abono_declaracao">Abono/Decla</string>
+    <string name="historico_sem_turno">sem turno</string>
+    <string name="historico_composicao_jornada">%1$s (%2$s) + %3$s (%4$s)</string>
+    <string name="historico_falta_injustificada">Falta injustificada</string>
+    <string name="historico_jornada_incompleta">Jornada incompleta</string>
+    <string name="historico_contar_como_feriado">Contar como feriado</string>
+    <string name="historico_desativado">Desativado</string>
+
+    <!-- Detalhes e painel do dia -->
+    <string name="historico_inconsistencias">Inconsistências</string>
+    <string name="historico_abonos_n">Abonos (%1$d)</string>
+    <string name="historico_declaracoes_n">Declarações (%1$d)</string>
+    <string name="historico_declaracoes_abonos_n">Declarações/Abonos (%1$d)</string>
+    <string name="historico_alem_da_jornada">+%1$s Além da jornada</string>
+    <string name="historico_abono_adicionado">+%1$s</string>
+    <string name="historico_zero_minutos">0min</string>
+    <string name="historico_abono">abono</string>
+    <string name="historico_turno_n">Turno %1$d</string>
+    <string name="historico_intervalo_real">Intervalo real</string>
+    <string name="historico_intervalo_considerado">Intervalo considerado</string>
+    <string name="historico_tolerancia_aplicada">Tolerância aplicada</string>
+    <string name="historico_saldo_do_dia">Saldo do dia</string>
+    <string name="historico_corrigir_ponto">Corrigir ponto</string>
+    <string name="historico_editar_feriado">Editar feriado</string>
+    <string name="historico_editar_ausencia">Editar ausência</string>
+    <string name="historico_registrar_ponto_neste_dia">Registrar ponto neste dia</string>
+    <string name="historico_previsto">Previsto</string>
+    <string name="historico_sem_registros_neste_dia">Sem registros neste dia</string>
+    <string name="historico_jornada_completa">Jornada completa · %1$s</string>
+    <string name="historico_em_andamento">Em andamento · %1$s</string>
+    <plurals name="historico_turnos_registrados">
+        <item quantity="one">%1$d turno registrado</item>
+        <item quantity="other">%1$d turnos registrados</item>
+    </plurals>
+    <string name="historico_dia_futuro">Dia futuro</string>
+
+    <!-- Estados da tela -->
+    <string name="historico_nenhum_emprego_ativo">Nenhum emprego ativo</string>
+    <string name="historico_nenhum_emprego_mensagem">O histórico mostra os dias do emprego ativo. Cadastre ou ative um emprego em Configurações › Gestão de Empregos e volte aqui.</string>
+    <string name="historico_falha_ao_carregar">Não deu para carregar o histórico</string>
+    <string name="historico_tentar_de_novo">Tentar de novo</string>
+    <string name="historico_nenhum_ponto_em">Nenhum ponto em %1$s</string>
+    <string name="historico_toque_num_dia">Toque num dia para registrar o ponto.</string>
+    <string name="historico_nenhum_dia_nos_meses">Nenhum dia neste filtro nos meses carregados</string>
+    <string name="historico_nenhum_dia_anterior">Nenhum dia anterior neste filtro até %1$s</string>
+    <string name="historico_carregar_mais">Carregar mais</string>
+    <string name="historico_inicio">Início do seu histórico</string>
+    <string name="historico_inicio_com_admissao">Início do seu histórico · admissão em %1$s</string>
+    <string name="historico_nenhum_resultado">Nenhum resultado</string>
+    <string name="historico_sem_registros_titulo">Sem registros</string>
+    <string name="historico_sem_dias_no_filtro">Não há dias com os filtros selecionados</string>
+    <string name="historico_sem_ponto_no_periodo">Nenhum ponto registrado neste período</string>
+
+    <!-- Mensagens (snackbar, erros e compartilhamento) -->
+    <string name="historico_erro_carga">Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.</string>
+    <string name="historico_erro_resumo">Não foi possível carregar o resumo deste mês.</string>
+    <string name="historico_erro_csv">Não foi possível gerar o CSV. Tente novamente.</string>
+    <string name="historico_csv_indisponivel">Não foi possível gerar o CSV neste momento.</string>
+    <string name="historico_erro_compartilhar_csv">Não foi possível compartilhar o CSV. Tente novamente.</string>
+    <string name="historico_erro_preferencia">Não foi possível salvar a preferência. Tente novamente.</string>
+    <string name="historico_erro_feriado">Não foi possível atualizar o feriado. Tente novamente.</string>
+    <string name="historico_manter_um_indicador">Mantenha ao menos um indicador visível.</string>
+    <string name="historico_feriados_importados">%1$d feriados importados</string>
+    <string name="historico_nenhum_feriado_novo">Nenhum novo feriado para importar</string>
+    <string name="historico_sem_conexao">Sem conexão com a internet</string>
+    <string name="historico_compartilhar_relatorio">Compartilhar Relatório</string>
+    <string name="historico_assunto_relatorio">Relatório de Ponto - %1$s</string>
+
+    <!-- Períodos e cabeçalho do resumo -->
+    <string name="historico_intervalo_de_datas">%1$s a %2$s</string>
+    <string name="historico_mes_de_rh">Mês de RH</string>
+    <string name="historico_ciclo_do_banco">Ciclo do banco</string>
+    <string name="historico_mes_de_rh_na_frase">mês de RH</string>
+    <string name="historico_ciclo_do_banco_na_frase">ciclo do banco</string>
+    <string name="historico_intervalo_previsao">%1$s · previsão</string>
+    <string name="historico_periodo_anterior">Período anterior</string>
+    <string name="historico_periodo_seguinte">Período seguinte</string>
+    <string name="historico_dias">Dias</string>
+    <string name="historico_pendencias">Pendências</string>
+    <string name="historico_pendencias_explicacao">Pendências: dias com saldo negativo ou falta. Divergências (batidas, comprovante, local) marcam o dia no calendário.</string>
+    <string name="historico_atualizando_resumo">Atualizando o resumo deste mês…</string>
+    <string name="historico_saldo_indisponivel">Saldo indisponível</string>
+    <string name="historico_aviso_saldo_inicial">Não foi possível calcular o saldo inicial.</string>
+
+    <!-- Resumo do período -->
+    <string name="historico_item_dias_uteis">Dias úteis</string>
+    <string name="historico_item_trabalhado">Trabalhado</string>
+    <string name="historico_item_meta">Meta</string>
+    <string name="historico_item_saldo">Saldo</string>
+    <string name="historico_item_ausencias">Ausências</string>
+    <string name="historico_item_descanso">Descanso</string>
+    <string name="historico_item_tolerancias">Tolerâncias</string>
+    <string name="historico_item_saldo_inicial">Saldo inicial</string>
+    <string name="historico_item_banco_horas">Banco de horas</string>
+    <string name="historico_preset_essencial">Essencial</string>
+    <string name="historico_preset_completo">Completo</string>
+    <string name="historico_preset_financeiro">Financeiro</string>
+    <string name="historico_preset_personalizado">Personalizado</string>
+    <string name="historico_entendido">Entendido</string>
+    <string name="historico_entendi">Entendi</string>
+    <string name="historico_personalizar_resumo_titulo">Personalizar Resumo</string>
+    <string name="historico_personalizar_resumo_ajuda">Você pode personalizar quais informações aparecem no resumo clicando no ícone de engrenagem.\n\nAlém disso, pode pressionar e arrastar os cards para reorganizá-los na ordem que preferir!</string>
+    <string name="historico_previsao_do_periodo">Previsão do Período</string>
+    <string name="historico_resumo_do_periodo">Resumo do Período</string>
+    <string name="historico_ajuda">Ajuda</string>
+    <string name="historico_personalizar_resumo">Personalizar resumo</string>
+    <string name="historico_total_de_dias">%1$d dias</string>
+    <string name="historico_recolher">Recolher</string>
+    <string name="historico_expandir">Expandir</string>
+    <string name="historico_dica_titulo">Dica de personalização</string>
+    <string name="historico_dica_mensagem">Pressione e arraste os cards para reorganizá-los como preferir!</string>
+    <string name="historico_atingido">Atingido</string>
+    <string name="historico_feito">Feito</string>
+    <string name="historico_personalizar_resumo_periodo">Personalizar resumo do período</string>
+    <string name="historico_aplicar_ao_concluir">As alterações só serão aplicadas ao tocar em Concluir.</string>
+    <string name="historico_arrastar_item">Arrastar %1$s</string>
+    <string name="historico_concluir">Concluir</string>
+    <string name="historico_arrastar_card">Arrastar card</string>
+    <string name="historico_detalhes_de">Detalhes de %1$s</string>
+    <string name="historico_resumo_de_ausencias">Resumo de ausências</string>
+    <string name="historico_day_off">Day off</string>
+    <string name="historico_falta_justificada">Falta justificada</string>
+    <string name="historico_nenhuma_ausencia">Nenhuma ausência abonada no período.</string>
+    <string name="historico_resumo_de_descanso">Resumo de descanso</string>
+    <string name="historico_folgas_semanais">Folgas semanais</string>
+    <string name="historico_nenhum_descanso">Nenhum dia de descanso no período.</string>
+    <string name="historico_eventos_de_saldo">Eventos de saldo</string>
+    <string name="historico_eventos_de_saldo_explicacao">Ajustes que alteraram o banco de horas neste período.</string>
+    <plurals name="historico_mais_eventos">
+        <item quantity="one">+%1$d evento de saldo no período</item>
+        <item quantity="other">+%1$d eventos de saldo no período</item>
+    </plurals>
+    <string name="historico_reinicio">Reinício</string>
+</resources>

@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryCelulaDescricao.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -32,9 +35,9 @@ private val PREFIXO_DIA_DE = Regex("^dia\\s+(d[aeo]s?)\\s+", RegexOption.IGNORE_
  * Nome curto do feriado para a célula: tira "Dia de/da/do", abrevia termos comuns ("Nossa Senhora" vira "Nsra")
  * e nunca devolve vazio (cai no nome original e, em último caso, em "Feriado").
  */
-fun nomeCurtoDoFeriado(nome: String?): String {
+fun nomeCurtoDoFeriado(res: Resources, nome: String?): String {
     val original = nome?.trim().orEmpty()
-    if (original.isEmpty()) return "Feriado"
+    if (original.isEmpty()) return res.getString(R.string.historico_feriado)
     var curto = PREFIXO_DIA_DE.replace(original, "")
     ABREVIACOES_FERIADO.forEach { (longo, abrev) ->
         curto = curto.replace(Regex("\\b${Regex.escape(longo)}(?=\\s|$)", RegexOption.IGNORE_CASE), abrev)
@@ -55,9 +58,13 @@ private fun posicaoNoPeriodo(data: LocalDate, inicio: LocalDate, fim: LocalDate)
  * Descrição das férias na célula: dia atual do período sobre o total, em dias corridos ("3/20 dias",
  * "1/1 dia"). `null` quando [data] não está no período.
  */
-fun descricaoDiasDeFerias(data: LocalDate, inicio: LocalDate, fim: LocalDate): String? =
-    posicaoNoPeriodo(data, inicio, fim)?.let { (atual, total) -> "$atual/$total ${if (total == 1) "dia" else "dias"}" }
+fun descricaoDiasDeFerias(res: Resources, data: LocalDate, inicio: LocalDate, fim: LocalDate): String? =
+    posicaoNoPeriodo(data, inicio, fim)?.let { (atual, total) ->
+        res.getQuantityString(R.plurals.historico_dia_do_periodo, formaPlural(total), atual, total)
+    }
 
 /** Frase do leitor de tela para as férias ("dia 3 de 20 de férias"); `null` fora do período. */
-fun falaDiasDeFerias(data: LocalDate, inicio: LocalDate, fim: LocalDate): String? =
-    posicaoNoPeriodo(data, inicio, fim)?.let { (atual, total) -> "dia $atual de $total de férias" }
+fun falaDiasDeFerias(res: Resources, data: LocalDate, inicio: LocalDate, fim: LocalDate): String? =
+    posicaoNoPeriodo(data, inicio, fim)?.let { (atual, total) ->
+        res.getString(R.string.historico_fala_dia_de_ferias, atual, total)
+    }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.R
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -106,8 +107,8 @@ class HistoryViewModelFalhaResumoTest {
         coVerify(exactly = 0) { h.gerarResumoPeriodoUseCase(any(), any(), any(), any()) }
         verify(exactly = 0) { h.exportarRelatorioCsvUseCase(any<GerarResumoPeriodoUseCase.ResumoPeriodo>()) }
         // O canal ainda guarda o aviso da falha do resumo; o do CSV vem depois dele.
-        assertEquals(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV), mensagens.last())
-        assertEquals(1, mensagens.count { it == HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV) })
+        assertEquals(HistoryUiEvent.MostrarMensagem(recursosHistorico.getString(R.string.historico_erro_csv)), mensagens.last())
+        assertEquals(1, mensagens.count { it == HistoryUiEvent.MostrarMensagem(recursosHistorico.getString(R.string.historico_erro_csv)) })
         assertFalse(viewModel.uiState.value.isExporting)
         assertEquals(null, viewModel.uiState.value.csvParaExportar)
     }
@@ -148,7 +149,7 @@ class HistoryViewModelFalhaResumoTest {
 
         coVerify(exactly = 0) { h.gerarResumoPeriodoUseCase(any(), any(), any(), any()) }
         verify(exactly = 0) { h.exportarRelatorioCsvUseCase(any<GerarResumoPeriodoUseCase.ResumoPeriodo>()) }
-        assertEquals(1, mensagens.count { it == HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV) })
+        assertEquals(1, mensagens.count { it == HistoryUiEvent.MostrarMensagem(recursosHistorico.getString(R.string.historico_erro_csv)) })
         assertEquals(null, viewModel.uiState.value.csvParaExportar)
         comporta.complete(Unit)
     }

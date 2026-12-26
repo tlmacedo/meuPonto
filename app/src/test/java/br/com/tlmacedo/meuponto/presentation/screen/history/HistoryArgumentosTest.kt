@@ -19,7 +19,7 @@ class HistoryArgumentosTest {
 
     @Test
     fun `mensagem de erro de carga nao promete que os registros estao salvos`() {
-        val texto = mensagemDeErroDeCarga(IllegalStateException("x"))
+        val texto = mensagemDeErroDeCarga(recursosHistorico, IllegalStateException("x"))
         assertEquals("Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app.", texto)
     }
 }

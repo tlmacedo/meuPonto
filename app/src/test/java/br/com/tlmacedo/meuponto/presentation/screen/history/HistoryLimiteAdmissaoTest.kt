@@ -55,8 +55,8 @@ class HistoryLimiteAdmissaoTest {
     fun `rotulo do inicio do historico mostra a admissao quando conhecida`() {
         assertEquals(
             "Início do seu histórico · admissão em 11/2021",
-            rotuloInicioHistorico(LocalDate.of(2021, 11, 10))
+            rotuloInicioHistorico(recursosHistorico, LocalDate.of(2021, 11, 10))
         )
-        assertEquals("Início do seu histórico", rotuloInicioHistorico(null))
+        assertEquals("Início do seu histórico", rotuloInicioHistorico(recursosHistorico, null))
     }
 }

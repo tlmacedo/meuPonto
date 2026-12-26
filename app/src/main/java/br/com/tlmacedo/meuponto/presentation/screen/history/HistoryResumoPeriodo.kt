@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoPeriodo.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -76,15 +78,14 @@ internal fun ResumoMes(
             onDismissRequest = { showHelpDialog = false },
             confirmButton = {
                 TextButton(onClick = { showHelpDialog = false }) {
-                    Text("Entendido")
+                    Text(stringResource(R.string.historico_entendido))
                 }
             },
             icon = { Icon(IconesApp.Ajuda, null) },
-            title = { Text("Personalizar Resumo") },
+            title = { Text(stringResource(R.string.historico_personalizar_resumo_titulo)) },
             text = {
                 Text(
-                    "Você pode personalizar quais informações aparecem no resumo clicando no ícone de engrenagem.\n\n" +
-                            "Além disso, pode pressionar e arrastar os cards para reorganizá-los na ordem que preferir!"
+                    stringResource(R.string.historico_personalizar_resumo_ajuda)
                 )
             }
         )
@@ -158,7 +159,9 @@ internal fun ResumoMes(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        text = if (isPeriodoFuturo) "Previsão do Período" else "Resumo do Período",
+                        text = stringResource(
+                            if (isPeriodoFuturo) R.string.historico_previsao_do_periodo else R.string.historico_resumo_do_periodo
+                        ),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Black,
                         color = if (isPeriodoFuturo) PurpleFeriado else MaterialTheme.colorScheme.primary
@@ -171,7 +174,7 @@ internal fun ResumoMes(
                     ) {
                         Icon(
                             imageVector = IconesApp.Informacao,
-                            contentDescription = "Ajuda",
+                            contentDescription = stringResource(R.string.historico_ajuda),
                             tint = if (isPeriodoFuturo) PurpleFeriado.copy(alpha = 0.7f) else MaterialTheme.colorScheme.primary.copy(
                                 alpha = 0.7f
                             ),
@@ -184,7 +187,7 @@ internal fun ResumoMes(
                     IconButton(onClick = { showConfigResumoDialog = true }) {
                         Icon(
                             imageVector = IconesApp.Ajustes,
-                            contentDescription = "Personalizar resumo"
+                            contentDescription = stringResource(R.string.historico_personalizar_resumo)
                         )
                     }
                     Surface(
@@ -204,7 +207,7 @@ internal fun ResumoMes(
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                "${resumoPeriodo.totalDiasPeriodo} dias",
+                                stringResource(R.string.historico_total_de_dias, resumoPeriodo.totalDiasPeriodo),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -213,7 +216,9 @@ internal fun ResumoMes(
                     if (mostrarAlternador) {
                         Icon(
                             imageVector = if (isExpandido) IconesApp.Recolher else IconesApp.Expandir,
-                            contentDescription = if (isExpandido) "Recolher" else "Expandir",
+                            contentDescription = stringResource(
+                                if (isExpandido) R.string.historico_recolher else R.string.historico_expandir
+                            ),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )
                     }
@@ -237,7 +242,7 @@ internal fun ResumoMes(
                         if (ResumoPeriodoCardItem.SALDO_INICIAL in itensSaldo) {
                             SaldoCardInfo(
                                 modifier = Modifier.weight(1f),
-                                label = "Saldo inicial",
+                                label = stringResource(R.string.historico_item_saldo_inicial),
                                 valor = saldoInicialPeriodo,
                                 icon = IconesApp.BancoHoras,
                                 color = saldoColor(1),
@@ -247,7 +252,7 @@ internal fun ResumoMes(
                         if (ResumoPeriodoCardItem.BANCO_HORAS in itensSaldo) {
                             SaldoCardInfo(
                                 modifier = Modifier.weight(1f),
-                                label = "Banco de horas",
+                                label = stringResource(R.string.historico_item_banco_horas),
                                 valor = saldoAcumuladoTotal,
                                 icon = IconesApp.BancoHoras,
                                 color = saldoColor(saldoAcumuladoTotal),
@@ -269,8 +274,8 @@ internal fun ResumoMes(
                         Spacer(modifier = Modifier.height(12.dp))
                         AlertaInlineCard(
                             tipo = TipoAlertaInline.INFO,
-                            titulo = "Dica de personalização",
-                            mensagem = "Pressione e arraste os cards para reorganizá-los como preferir!",
+                            titulo = stringResource(R.string.historico_dica_titulo),
+                            mensagem = stringResource(R.string.historico_dica_mensagem),
                             onDismiss = onDismissDragTip
                         )
                     }
@@ -291,7 +296,7 @@ internal fun ResumoMes(
                             when (item) {
                                 ResumoPeriodoCardItem.DIAS_UTEIS -> {
                                     ResumoPrincipalItemV2(
-                                        label = "Dias úteis",
+                                        label = stringResource(R.string.historico_item_dias_uteis),
                                         valor = "${resumoPeriodo.diasUteis}d",
                                         sublabel = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                                         icon = IconesApp.Calendario,
@@ -303,7 +308,7 @@ internal fun ResumoMes(
 
                                 ResumoPeriodoCardItem.TRABALHADO -> {
                                     ResumoPrincipalItemV2(
-                                        label = "Trabalhado",
+                                        label = stringResource(R.string.historico_item_trabalhado),
                                         valor = "${resumoPeriodo.diasTrabalhados}d",
                                         sublabel = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                                         icon = IconesApp.Salvar,
@@ -317,7 +322,7 @@ internal fun ResumoMes(
                                     ProgressoMeta(
                                         progresso = resumoPeriodo.progressoMeta,
                                         percentualTexto = resumoPeriodo.porcentagemMeta,
-                                        descricao = "Atingido",
+                                        descricao = stringResource(R.string.historico_atingido),
                                         realizado = resumoPeriodo.totalMinutosTrabalhados.minutosParaDuracaoCompacta(),
                                         meta = resumoPeriodo.totalHorasUteisMinutos.minutosParaDuracaoCompacta(),
                                         tipoInicial = TipoProgresso.CIRCULAR,
@@ -327,7 +332,7 @@ internal fun ResumoMes(
 
                                 ResumoPeriodoCardItem.SALDO -> {
                                     ResumoSecundarioItem(
-                                        label = "Saldo",
+                                        label = stringResource(R.string.historico_item_saldo),
                                         valor = resumoPeriodo.saldoPeriodoMinutos.toLong()
                                             .minutosParaSaldoFormatado(),
                                         icon = IconesApp.Conciliacao,
@@ -338,7 +343,7 @@ internal fun ResumoMes(
 
                                 ResumoPeriodoCardItem.AUSENCIAS -> {
                                     ResumoSecundarioItem(
-                                        label = "Ausências",
+                                        label = stringResource(R.string.historico_item_ausencias),
                                         valor = resumoPeriodo.totalMinutosAusenciasTotal.minutosParaDuracaoCompacta(),
                                         icon = IconesApp.Saude,
                                         color = PurpleFeriado,
@@ -349,7 +354,7 @@ internal fun ResumoMes(
 
                                 ResumoPeriodoCardItem.DESCANSO -> {
                                     ResumoSecundarioItem(
-                                        label = "Descanso",
+                                        label = stringResource(R.string.historico_item_descanso),
                                         valor = "${resumoPeriodo.totalDiasDescanso}d",
                                         icon = IconesApp.Ferias,
                                         color = Teal,
@@ -360,7 +365,7 @@ internal fun ResumoMes(
 
                                 ResumoPeriodoCardItem.TOLERANCIAS -> {
                                     ResumoSecundarioItem(
-                                        label = "Tolerâncias",
+                                        label = stringResource(R.string.historico_item_tolerancias),
                                         valor = resumoPeriodo.totalMinutosTolerancia.minutosParaDuracaoCompacta(),
                                         icon = IconesApp.Historico,
                                         color = Amber,
@@ -371,7 +376,7 @@ internal fun ResumoMes(
                                 ResumoPeriodoCardItem.SALDO_INICIAL -> {
                                     SaldoCardInfo(
                                         modifier = modifierCard,
-                                        label = "Saldo inicial",
+                                        label = stringResource(R.string.historico_item_saldo_inicial),
                                         valor = saldoInicialPeriodo,
                                         icon = IconesApp.BancoHoras,
                                         color = saldoColor(1),
@@ -382,7 +387,7 @@ internal fun ResumoMes(
                                 ResumoPeriodoCardItem.BANCO_HORAS -> {
                                     SaldoCardInfo(
                                         modifier = modifierCard,
-                                        label = "Banco de horas",
+                                        label = stringResource(R.string.historico_item_banco_horas),
                                         valor = saldoAcumuladoTotal,
                                         icon = IconesApp.BancoHoras,
                                         color = saldoColor(saldoAcumuladoTotal),

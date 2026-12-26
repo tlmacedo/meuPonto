@@ -48,13 +48,13 @@ class HistoryResumoEmDiaTest {
         val opcoes = buildHistoryFilterOptions(resumoDeOutubro, emptySet(), comContagem = false)
 
         assertTrue(opcoes.all { it.count == 0 })
-        assertTrue(opcoes.none { "•" in it.sheetLabel })
+        assertTrue(opcoes.none { "•" in it.sheetLabel(recursosHistorico.getString(it.labelRes)) })
     }
 
     @Test
     fun `chips com contagem quando o resumo e do mes a vista`() {
         val opcoes = buildHistoryFilterOptions(resumoDeOutubro, emptySet())
 
-        assertTrue(opcoes.first { it.filtro == FiltroHistorico.UTEIS }.sheetLabel.endsWith("• 22"))
+        assertTrue(opcoes.first { it.filtro == FiltroHistorico.UTEIS }.let { it.sheetLabel(recursosHistorico.getString(it.labelRes)) }.endsWith("• 22"))
     }
 }

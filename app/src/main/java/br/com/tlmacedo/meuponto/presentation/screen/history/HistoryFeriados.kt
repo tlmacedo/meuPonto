@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryFeriados.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,7 +35,8 @@ import java.time.LocalDate
  */
 internal class HistoryFeriadosGestor(
     private val feriadoRepository: FeriadoRepository,
-    private val importarFeriadosNacionaisUseCase: ImportarFeriadosNacionaisUseCase
+    private val importarFeriadosNacionaisUseCase: ImportarFeriadosNacionaisUseCase,
+    private val res: Resources
 ) {
 
     /**
@@ -43,13 +47,13 @@ internal class HistoryFeriadosGestor(
         when (val resultado = importarFeriadosNacionaisUseCase(forcarReimportacao = true)) {
             is ImportarFeriadosNacionaisUseCase.Resultado.Sucesso ->
                 if (resultado.feriadosImportados > 0) {
-                    "${resultado.feriadosImportados} feriados importados"
+                    res.getString(R.string.historico_feriados_importados, resultado.feriadosImportados)
                 } else {
-                    "Nenhum novo feriado para importar"
+                    res.getString(R.string.historico_nenhum_feriado_novo)
                 }
 
             is ImportarFeriadosNacionaisUseCase.Resultado.Erro -> resultado.mensagem
-            ImportarFeriadosNacionaisUseCase.Resultado.SemConexao -> "Sem conexão com a internet"
+            ImportarFeriadosNacionaisUseCase.Resultado.SemConexao -> res.getString(R.string.historico_sem_conexao)
         }
 
     /** Ativa/desativa um feriado (mesmo padrão do antigo FeriadosListViewModel.toggleAtivo). */
@@ -61,7 +65,7 @@ internal class HistoryFeriadosGestor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Erro ao atualizar feriado")
-            MENSAGEM_ERRO_FERIADO
+            res.getString(R.string.historico_erro_feriado)
         }
 }
 
@@ -107,7 +111,7 @@ internal fun DiaListaComFeriado(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Contar como feriado",
+                    text = stringResource(R.string.historico_contar_como_feriado),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -203,7 +207,7 @@ internal fun FeriadoInativoItem(
             shape = MaterialTheme.shapes.small
         ) {
             Text(
-                text = "Desativado",
+                text = stringResource(R.string.historico_desativado),
                 style = MaterialTheme.typography.labelMedium,
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
             )

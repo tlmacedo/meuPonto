@@ -1,6 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryFiltros.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,7 +31,6 @@ import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChipFlow
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterSection
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.util.pluralizar
 
 @Composable
 internal fun HistoryFilterBottomSheet(
@@ -38,13 +42,13 @@ internal fun HistoryFilterBottomSheet(
     /** Intervalo do período do resumo à vista (`dd/MM a dd/MM`): as contagens dos chips são dele. */
     intervaloMesRh: String? = null,
     /** Como o período do resumo é chamado na frase: "mês de RH" ou "ciclo do banco". */
-    nomePeriodo: String = "mês de RH",
+    nomePeriodo: String = stringResource(R.string.historico_mes_de_rh_na_frase),
 ) {
     var draft by remember(filtrosAtivos) { mutableStateOf(filtrosAtivos) }
 
     AppFilterBottomSheet(
-        title = "Filtros do histórico",
-        subtitle = "Refine os dias por status, ausências e exceções.",
+        title = stringResource(R.string.historico_filtros_titulo),
+        subtitle = stringResource(R.string.historico_filtros_subtitulo),
         clearEnabled = draft.isNotEmpty(),
         onDismissRequest = onDismiss,
         onClear = onClear,
@@ -56,12 +60,11 @@ internal fun HistoryFilterBottomSheet(
 
             // As contagens vêm do resumo do mês de RH; o filtro vale para todos os meses carregados.
             val subtitulo = if (section == HistoryFilterSection.PRINCIPAIS && intervaloMesRh != null) {
-                "Números do $nomePeriodo à vista ($intervaloMesRh); o filtro vale para todos os meses. " +
-                    "\"Ajustes pendentes\" conta saldo negativo e falta."
+                stringResource(R.string.historico_filtros_contagens, nomePeriodo, intervaloMesRh)
             } else {
                 null
             }
-            AppFilterSection(title = section.title, subtitle = subtitulo) {
+            AppFilterSection(title = stringResource(section.titleRes), subtitle = subtitulo) {
                 AppFilterChipFlow {
                     sectionOptions.forEach { option ->
                         AppFilterChip(
@@ -70,7 +73,7 @@ internal fun HistoryFilterBottomSheet(
                             } else {
                                 option.filtro in draft
                             },
-                            label = option.sheetLabel,
+                            label = option.sheetLabel(stringResource(option.labelRes)),
                             onClick = {
                                 draft = when (option.filtro) {
                                     FiltroHistorico.TODOS -> emptySet()
@@ -112,13 +115,19 @@ internal fun FiltroAtivoIndicator(
         ) {
             Column(modifier = Modifier.weight(1f).padding(vertical = 8.dp)) {
                 Text(
-                    text = if (filtros.size == 1) "Filtro: ${filtros.first().descricao}" else "${filtros.size} filtros ativos",
+                    text = if (filtros.size == 1) {
+                        stringResource(R.string.historico_filtro_ativo, stringResource(filtros.first().descricaoRes))
+                    } else {
+                        stringResource(R.string.historico_filtros_ativos, filtros.size)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = pluralizar(quantidadeResultados, "dia carregado", "dias carregados"),
+                    text = pluralStringResource(
+                        R.plurals.historico_dias_carregados, formaPlural(quantidadeResultados), quantidadeResultados
+                    ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -126,7 +135,7 @@ internal fun FiltroAtivoIndicator(
             IconButton(onClick = onLimparFiltro) {
                 Icon(
                     imageVector = IconesApp.Fechar,
-                    contentDescription = "Limpar filtros",
+                    contentDescription = stringResource(R.string.historico_limpar_filtros),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
@@ -134,23 +143,23 @@ internal fun FiltroAtivoIndicator(
     }
 }
 
-internal enum class HistoryFilterSection(val title: String) {
-    PRINCIPAIS("Visão geral"),
-    AUSENCIAS("Ausências e exceções"),
-    ESPECIAIS("Especiais")
+internal enum class HistoryFilterSection(@StringRes val titleRes: Int) {
+    PRINCIPAIS(R.string.historico_filtros_secao_visao_geral),
+    AUSENCIAS(R.string.historico_filtros_secao_ausencias),
+    ESPECIAIS(R.string.historico_filtros_secao_especiais)
 }
 
 internal data class HistoryFilterOption(
     val filtro: FiltroHistorico,
-    val label: String,
+    @StringRes val labelRes: Int,
     val emoji: String,
     val count: Int,
     val isSelected: Boolean,
     val section: HistoryFilterSection,
     val backgroundColor: Color? = null,
 ) {
-    val sheetLabel: String
-        get() = if (count > 0) "$emoji $label • $count" else "$emoji $label"
+    fun sheetLabel(label: String): String =
+        if (count > 0) "$emoji $label • $count" else "$emoji $label"
 }
 
 private val historyFilterSections = listOf(
@@ -177,7 +186,7 @@ private fun opcoesFiltro(
 ): List<HistoryFilterOption> = listOf(
     HistoryFilterOption(
         filtro = FiltroHistorico.TODOS,
-        label = "Todos",
+        labelRes = R.string.historico_filtro_todos,
         emoji = "✨",
         count = resumoPeriodo.totalDiasPeriodo,
         isSelected = filtrosAtivos.isEmpty(),
@@ -185,7 +194,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.UTEIS,
-        "Úteis",
+        R.string.historico_filtro_uteis,
         "📅",
         resumoPeriodo.diasUteis,
         FiltroHistorico.UTEIS in filtrosAtivos,
@@ -193,7 +202,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.COMPLETOS,
-        "Completos",
+        R.string.historico_filtro_completos,
         "✅",
         resumoPeriodo.diasCompletos,
         FiltroHistorico.COMPLETOS in filtrosAtivos,
@@ -201,7 +210,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.INCOMPLETOS,
-        "Incompletos",
+        R.string.historico_filtro_incompletos,
         "🔄",
         resumoPeriodo.diasIncompletos,
         FiltroHistorico.INCOMPLETOS in filtrosAtivos,
@@ -209,7 +218,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.FERIADOS,
-        "Feriados",
+        R.string.historico_filtro_feriados,
         "🎉",
         resumoPeriodo.diasFeriado,
         FiltroHistorico.FERIADOS in filtrosAtivos,
@@ -217,7 +226,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.QUALQUER_AUSENCIA,
-        "Ausências",
+        R.string.historico_filtro_ausencias,
         "📋",
         resumoPeriodo.diasAusenciaTotal,
         FiltroHistorico.QUALQUER_AUSENCIA in filtrosAtivos,
@@ -225,7 +234,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         filtro = FiltroHistorico.COM_PROBLEMAS,
-        label = "Ajustes pendentes",
+        labelRes = R.string.historico_filtro_ajustes_pendentes,
         emoji = "⚠️",
         count = resumoPeriodo.diasComProblemas,
         isSelected = FiltroHistorico.COM_PROBLEMAS in filtrosAtivos,
@@ -233,7 +242,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.DECLARACOES,
-        "Declarações",
+        R.string.historico_filtro_declaracoes,
         "📄",
         resumoPeriodo.quantidadeDeclaracoes,
         FiltroHistorico.DECLARACOES in filtrosAtivos,
@@ -241,7 +250,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.ATESTADOS,
-        "Atestados",
+        R.string.historico_filtro_atestados,
         "🏥",
         resumoPeriodo.quantidadeAtestados,
         FiltroHistorico.ATESTADOS in filtrosAtivos,
@@ -249,7 +258,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         filtro = FiltroHistorico.FALTAS,
-        label = "Faltas",
+        labelRes = R.string.historico_filtro_faltas,
         emoji = "❌",
         count = resumoPeriodo.diasFaltas,
         isSelected = FiltroHistorico.FALTAS in filtrosAtivos,
@@ -257,7 +266,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.FERIAS,
-        "Férias",
+        R.string.historico_filtro_ferias,
         "🏖️",
         resumoPeriodo.diasFerias,
         FiltroHistorico.FERIAS in filtrosAtivos,
@@ -265,7 +274,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.FOLGAS,
-        "Folgas",
+        R.string.historico_filtro_folgas,
         "😴",
         resumoPeriodo.diasFolga,
         FiltroHistorico.FOLGAS in filtrosAtivos,
@@ -273,7 +282,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.DESCANSO,
-        "Folga semanal",
+        R.string.historico_filtro_folga_semanal,
         "🛋️",
         resumoPeriodo.diasDescanso,
         FiltroHistorico.DESCANSO in filtrosAtivos,
@@ -281,7 +290,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         FiltroHistorico.DAY_OFF,
-        "Day-off",
+        R.string.historico_filtro_day_off,
         "🎁",
         resumoPeriodo.diasFolgaDayOff,
         FiltroHistorico.DAY_OFF in filtrosAtivos,
@@ -289,7 +298,7 @@ private fun opcoesFiltro(
     ),
     HistoryFilterOption(
         filtro = FiltroHistorico.FUTUROS,
-        label = "Futuros",
+        labelRes = R.string.historico_filtro_futuros,
         emoji = "🔮",
         count = resumoPeriodo.diasFuturos,
         isSelected = FiltroHistorico.FUTUROS in filtrosAtivos,

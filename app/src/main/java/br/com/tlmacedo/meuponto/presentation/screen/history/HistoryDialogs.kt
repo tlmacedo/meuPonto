@@ -1,6 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDialogs.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +53,6 @@ import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
-import br.com.tlmacedo.meuponto.util.pluralizar
 
 @Composable
 internal fun AusenciasDetalheDialog(
@@ -62,14 +65,14 @@ internal fun AusenciasDetalheDialog(
             Icon(IconesApp.Saude, null, tint = PurpleFeriado)
         },
         title = {
-            Text("Resumo de ausências", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.historico_resumo_de_ausencias), fontWeight = FontWeight.Bold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (resumoPeriodo.quantidadeDeclaracoes > 0) {
                     DetalheDialogLinha(
                         emoji = "📄",
-                        label = "Declarações",
+                        label = stringResource(R.string.historico_filtro_declaracoes),
                         quantidade = "${resumoPeriodo.quantidadeDeclaracoes}",
                         valor = resumoPeriodo.totalMinutosDeclaracoes.minutosParaDuracaoCompacta(),
                         color = Info
@@ -78,7 +81,7 @@ internal fun AusenciasDetalheDialog(
                 if (resumoPeriodo.diasAtestado > 0) {
                     DetalheDialogLinha(
                         emoji = "🏥",
-                        label = "Atestados",
+                        label = stringResource(R.string.historico_filtro_atestados),
                         quantidade = "${resumoPeriodo.diasAtestado}d",
                         valor = resumoPeriodo.totalMinutosAtestado.minutosParaDuracaoCompacta(),
                         color = Rose
@@ -87,7 +90,7 @@ internal fun AusenciasDetalheDialog(
                 if (resumoPeriodo.diasFolgaDayOff > 0) {
                     DetalheDialogLinha(
                         emoji = "🎁",
-                        label = "Day off",
+                        label = stringResource(R.string.historico_day_off),
                         quantidade = "${resumoPeriodo.diasFolgaDayOff}d",
                         valor = resumoPeriodo.totalMinutosDayOff.minutosParaDuracaoCompacta(),
                         color = Amber
@@ -96,7 +99,7 @@ internal fun AusenciasDetalheDialog(
                 if (resumoPeriodo.diasFaltaJustificada > 0) {
                     DetalheDialogLinha(
                         emoji = "📝",
-                        label = "Falta justificada",
+                        label = stringResource(R.string.historico_falta_justificada),
                         quantidade = "${resumoPeriodo.diasFaltaJustificada}d",
                         valor = resumoPeriodo.totalMinutosFaltaJustificada.minutosParaDuracaoCompacta(),
                         color = saldoColor(1)
@@ -104,7 +107,7 @@ internal fun AusenciasDetalheDialog(
                 }
                 if (resumoPeriodo.totalMinutosAusenciasTotal == 0) {
                     Text(
-                        "Nenhuma ausência abonada no período.",
+                        stringResource(R.string.historico_nenhuma_ausencia),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -112,7 +115,7 @@ internal fun AusenciasDetalheDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Entendi") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.historico_entendi)) }
         }
     )
 }
@@ -128,14 +131,14 @@ internal fun DescansoDetalheDialog(
             Icon(IconesApp.Ferias, null, tint = Teal)
         },
         title = {
-            Text("Resumo de descanso", fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.historico_resumo_de_descanso), fontWeight = FontWeight.Bold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (resumoPeriodo.diasFerias > 0) {
                     DetalheDialogLinha(
                         emoji = "🏖️",
-                        label = "Férias",
+                        label = stringResource(R.string.historico_filtro_ferias),
                         quantidade = "${resumoPeriodo.diasFerias}d",
                         valor = null,
                         color = Cyan
@@ -144,7 +147,7 @@ internal fun DescansoDetalheDialog(
                 if (resumoPeriodo.diasFeriado > 0) {
                     DetalheDialogLinha(
                         emoji = "🎉",
-                        label = "Feriados",
+                        label = stringResource(R.string.historico_filtro_feriados),
                         quantidade = "${resumoPeriodo.diasFeriado}d",
                         valor = null,
                         color = PurpleFeriado
@@ -153,7 +156,7 @@ internal fun DescansoDetalheDialog(
                 if (resumoPeriodo.diasDescanso > 0) {
                     DetalheDialogLinha(
                         emoji = "🛋️",
-                        label = "Folgas semanais",
+                        label = stringResource(R.string.historico_folgas_semanais),
                         quantidade = "${resumoPeriodo.diasDescanso}d",
                         valor = null,
                         color = Teal
@@ -161,7 +164,7 @@ internal fun DescansoDetalheDialog(
                 }
                 if (resumoPeriodo.totalDiasDescanso == 0) {
                     Text(
-                        "Nenhum dia de descanso no período.",
+                        stringResource(R.string.historico_nenhum_descanso),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -169,7 +172,7 @@ internal fun DescansoDetalheDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Entendi") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.historico_entendi)) }
         }
     )
 }
@@ -251,13 +254,13 @@ internal fun EventosSaldoBancoCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Eventos de saldo",
+                        text = stringResource(R.string.historico_eventos_de_saldo),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "Ajustes que alteraram o banco de horas neste período.",
+                        text = stringResource(R.string.historico_eventos_de_saldo_explicacao),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -272,7 +275,7 @@ internal fun EventosSaldoBancoCard(
 
             if (restantes > 0) {
                 Text(
-                    text = "+${pluralizar(restantes, "evento", "eventos")} de saldo no período",
+                    text = pluralStringResource(R.plurals.historico_mais_eventos, formaPlural(restantes), restantes),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold
@@ -294,7 +297,7 @@ internal fun EventoSaldoLinha(
         saldoColor(evento.minutos)
     }
     val valorTexto = if (isMarcadorZeramento) {
-        "Reinício"
+        stringResource(R.string.historico_reinicio)
     } else {
         evento.minutos.toLong().minutosParaSaldoFormatado()
     }
@@ -368,9 +371,10 @@ internal fun SaldoCardInfo(
     val premium = LocalPremiumTokens.current
     // Indisponível: traço em cor neutra (nunca verde/vermelho) e descrição própria para leitor de tela.
     val corValor = if (indisponivel) MaterialTheme.colorScheme.onSurfaceVariant else color
+    val descricaoIndisponivel = stringResource(R.string.historico_saldo_indisponivel)
     Surface(
         modifier = if (indisponivel) {
-            modifier.semantics(mergeDescendants = true) { contentDescription = DESCRICAO_SALDO_INDISPONIVEL }
+            modifier.semantics(mergeDescendants = true) { contentDescription = descricaoIndisponivel }
         } else modifier,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,

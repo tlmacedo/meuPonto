@@ -107,6 +107,7 @@ class HistoryViewModelLimiteAdmissaoTest {
     private fun criarViewModel(admissao: LocalDate?): HistoryViewModel {
         empregoAtivo.value = emprego(admissao)
         val viewModel = HistoryViewModel(
+        contextoDeTeste(),
             pontoRepository, ausenciaRepository, feriadoRepository, versaoJornadaRepository,
             configuracaoEmpregoRepository, montarDiasMock, calcularBancoHorasUseCase, obterEmpregoAtivoUseCase,
             ajusteSaldoRepository, preferenciasRepository, gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase,

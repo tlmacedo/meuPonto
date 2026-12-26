@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryProgressoMeta.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.theme.temaEscuro1
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
@@ -273,7 +275,7 @@ fun ProgressoMeta(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Meta",
+                    text = stringResource(R.string.historico_item_meta),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -296,7 +298,7 @@ fun ProgressoMeta(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Feito",
+                    text = stringResource(R.string.historico_feito),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

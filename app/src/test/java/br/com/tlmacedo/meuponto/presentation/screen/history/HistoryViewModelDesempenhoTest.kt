@@ -119,6 +119,7 @@ class HistoryViewModelDesempenhoTest {
 
     private fun criarViewModel(montarDias: MontarDiasHistoricoUseCase = montarDiasMock): HistoryViewModel {
         val viewModel = HistoryViewModel(
+        contextoDeTeste(),
             pontoRepository,
             ausenciaRepository,
             feriadoRepository,

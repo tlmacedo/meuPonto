@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoCabecalho.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -90,37 +93,37 @@ internal fun HistoryResumoCabecalho(
                         modifier = Modifier.semantics { heading() }
                     )
                     Text(
-                        text = if (previsao) "$intervalo · previsão" else intervalo,
+                        text = if (previsao) stringResource(R.string.historico_intervalo_previsao, intervalo) else intervalo,
                         style = MaterialTheme.typography.labelMedium.tabular(),
                         color = cores.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                SetaDePeriodo(IconesApp.Anterior, "Período anterior", onPeriodoAnterior)
-                SetaDePeriodo(IconesApp.Avancar, "Período seguinte", onPeriodoSeguinte)
+                SetaDePeriodo(IconesApp.Anterior, stringResource(R.string.historico_periodo_anterior), onPeriodoAnterior)
+                SetaDePeriodo(IconesApp.Avancar, stringResource(R.string.historico_periodo_seguinte), onPeriodoSeguinte)
             }
             Spacer(Modifier.height(10.dp))
             // Mês de RH ainda não começado: o saldo seria só a projeção da meta; mostra a meta prevista.
             val semValor = "—"
             val metricas = if (previsao) {
                 listOf(
-                    Triple("Previsto", if (numerosEmDia) metaMinutos.minutosParaDuracaoCompacta() else semValor, cores.onSurface),
-                    Triple("Dias úteis", if (numerosEmDia) diasUteis.toString() else semValor, cores.onSurface),
+                    Triple(stringResource(R.string.historico_previsto), if (numerosEmDia) metaMinutos.minutosParaDuracaoCompacta() else semValor, cores.onSurface),
+                    Triple(stringResource(R.string.historico_item_dias_uteis), if (numerosEmDia) diasUteis.toString() else semValor, cores.onSurface),
                     // Três números também na previsão: o cabeçalho não muda de altura entre os meses.
-                    Triple("Dias", if (numerosEmDia) totalDias.toString() else semValor, cores.onSurface)
+                    Triple(stringResource(R.string.historico_dias), if (numerosEmDia) totalDias.toString() else semValor, cores.onSurface)
                 )
             } else {
                 listOf(
-                    Triple("Trabalhado", if (numerosEmDia) trabalhadoMinutos.minutosParaDuracaoCompacta() else semValor, cores.onSurface),
+                    Triple(stringResource(R.string.historico_item_trabalhado), if (numerosEmDia) trabalhadoMinutos.minutosParaDuracaoCompacta() else semValor, cores.onSurface),
                     Triple(
-                        "Saldo",
+                        stringResource(R.string.historico_item_saldo),
                         if (numerosEmDia) saldoMinutos.minutosParaSaldoFormatado() else semValor,
                         if (numerosEmDia) saldoColor(saldoMinutos) else cores.onSurfaceVariant
                     ),
                     // Conta só saldo negativo e falta; divergências de integridade marcam o dia na grade.
                     Triple(
-                        "Pendências",
+                        stringResource(R.string.historico_pendencias),
                         if (numerosEmDia) pendencias.toString() else semValor,
                         if (numerosEmDia && pendencias > 0) corDePendencia() else cores.onSurfaceVariant
                     )
@@ -170,11 +173,11 @@ internal fun SetaDePeriodo(icone: ImageVector, descricao: String, onClick: () ->
 internal fun HistoryResumoErro(onTentarDeNovo: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Não foi possível carregar o resumo deste mês.",
+            text = stringResource(R.string.historico_erro_resumo),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.error
         )
-        TextButton(onClick = onTentarDeNovo, modifier = Modifier.align(Alignment.End)) { Text("Tentar de novo") }
+        TextButton(onClick = onTentarDeNovo, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.historico_tentar_de_novo)) }
     }
 }
 
@@ -239,7 +242,7 @@ internal fun HistoryResumoDetalhesFolha(
     onTentarResumoDeNovo: () -> Unit = {}
 ) {
     val periodo = uiState.periodoResumoVisivel
-    val rotulos = uiState.rotulosDoResumo()
+    val rotulos = uiState.rotulosDoResumo(LocalContext.current.resources)
     ThemedModalBottomSheet(onDismissRequest = onFechar) {
         Column(
             modifier = Modifier
@@ -254,13 +257,12 @@ internal fun HistoryResumoDetalhesFolha(
                     modifier = Modifier.semantics { heading() }
                 )
                 Text(
-                    text = uiState.rotuloFolhaDetalhes(),
+                    text = uiState.rotuloFolhaDetalhes(LocalContext.current.resources),
                     style = MaterialTheme.typography.bodyMedium.tabular(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Pendências: dias com saldo negativo ou falta. Divergências (batidas, " +
-                        "comprovante, local) marcam o dia no calendário.",
+                    text = stringResource(R.string.historico_pendencias_explicacao),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp)
@@ -277,7 +279,7 @@ internal fun HistoryResumoDetalhesFolha(
             }
             if (!uiState.resumoEmDia) {
                 Text(
-                    text = "Atualizando o resumo deste mês…",
+                    text = stringResource(R.string.historico_atualizando_resumo),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
@@ -286,7 +288,7 @@ internal fun HistoryResumoDetalhesFolha(
             }
             if (uiState.saldoInicialIndisponivel) {
                 Text(
-                    text = AVISO_SALDO_INICIAL_INDISPONIVEL,
+                    text = stringResource(R.string.historico_aviso_saldo_inicial),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)

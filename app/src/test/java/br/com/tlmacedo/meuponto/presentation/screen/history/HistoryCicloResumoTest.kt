@@ -240,7 +240,7 @@ class HistoryCicloResumoTest {
     fun `rotulo do ciclo sempre sai como intervalo`() {
         val ciclo = PeriodoHistorico(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 12, 31), DIA_FECHAMENTO_CICLO)
 
-        assertTrue(" a " in ciclo.descricaoFormatada)
-        assertTrue(" a " in ciclo.rotuloIntervalo())
+        assertTrue(" a " in ciclo.descricaoFormatada(recursosHistorico))
+        assertTrue(" a " in ciclo.rotuloIntervalo(recursosHistorico))
     }
 }

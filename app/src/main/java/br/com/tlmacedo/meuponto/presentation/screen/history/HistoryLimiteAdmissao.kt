@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryLimiteAdmissao.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -26,6 +28,6 @@ fun mesMaisAntigoPermitido(admissao: LocalDate?, hoje: LocalDate): YearMonth {
 }
 
 /** Texto do aviso de início do histórico; cita o mês de admissão quando ele é conhecido. */
-fun rotuloInicioHistorico(admissao: LocalDate?): String =
-    if (admissao == null) "Início do seu histórico"
-    else "Início do seu histórico · admissão em ${admissao.format(MES_ANO_ADMISSAO)}"
+fun rotuloInicioHistorico(res: Resources, admissao: LocalDate?): String =
+    if (admissao == null) res.getString(R.string.historico_inicio)
+    else res.getString(R.string.historico_inicio_com_admissao, admissao.format(MES_ANO_ADMISSAO))

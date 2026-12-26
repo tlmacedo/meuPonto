@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 
@@ -30,14 +32,16 @@ fun categoriaDoDia(info: InfoDiaHistorico?): CategoriaDia? {
 }
 
 /** Sigla curta do tipo de feriado para a célula; `null` vira "Feriado". */
-fun siglaDoFeriado(tipo: TipoFeriado?): String = when (tipo) {
-    TipoFeriado.NACIONAL -> "Nac."
-    TipoFeriado.ESTADUAL -> "Est."
-    TipoFeriado.MUNICIPAL -> "Mun."
-    TipoFeriado.FACULTATIVO -> "Facult."
-    TipoFeriado.PONTE -> "Ponte"
-    null -> "Feriado"
-}
+fun siglaDoFeriado(res: Resources, tipo: TipoFeriado?): String = res.getString(
+    when (tipo) {
+        TipoFeriado.NACIONAL -> R.string.historico_sigla_nacional
+        TipoFeriado.ESTADUAL -> R.string.historico_sigla_estadual
+        TipoFeriado.MUNICIPAL -> R.string.historico_sigla_municipal
+        TipoFeriado.FACULTATIVO -> R.string.historico_sigla_facultativo
+        TipoFeriado.PONTE -> R.string.historico_sigla_ponte
+        null -> R.string.historico_feriado
+    }
+)
 
 /** Estado da linha do banco de horas dentro da célula do dia. */
 sealed interface LinhaBanco {

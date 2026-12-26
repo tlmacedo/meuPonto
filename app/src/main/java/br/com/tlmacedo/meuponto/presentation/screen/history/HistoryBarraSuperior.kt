@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryBarraSuperior.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -34,7 +36,7 @@ internal fun HistoryBarraSuperior(
         }
     }
     MeuPontoTopBar(
-        title = "Histórico",
+        title = stringResource(R.string.historico_titulo),
         subtitle = (uiState.apelidoEmprego ?: uiState.nomeEmprego)?.uppercase(),
         logo = uiState.logoEmprego,
         // Raiz de aba (barra inferior): sem seta de voltar. O voltar do sistema volta à tela anterior da pilha
@@ -57,16 +59,16 @@ internal data class AtalhosBarraHistory(
 private fun BotoesAtalho(atalhos: AtalhosBarraHistory) {
     IconButton(onClick = atalhos.onIrParaHoje) {
         // Alvo (e não calendário) para não confundir com o ícone de "Ver Calendário" ao lado.
-        Icon(IconesApp.MinhaPosicao, contentDescription = "Ir para hoje")
+        Icon(IconesApp.MinhaPosicao, contentDescription = stringResource(R.string.historico_ir_para_hoje))
     }
     // Com a Lista forçada pela fonte/largura o atalho fica desabilitado (Ruling 12), sem gravar preferência.
     IconButton(onClick = atalhos.onToggleVisualizacao, enabled = !atalhos.listaForcada) {
         Icon(
             imageVector = if (atalhos.visualizacaoCalendario) IconesApp.Lista else IconesApp.Grade,
             contentDescription = when {
-                atalhos.listaForcada -> "Calendário indisponível nesta tela"
-                atalhos.visualizacaoCalendario -> "Ver Lista"
-                else -> "Ver Calendário"
+                atalhos.listaForcada -> stringResource(R.string.historico_calendario_indisponivel)
+                atalhos.visualizacaoCalendario -> stringResource(R.string.historico_ver_lista)
+                else -> stringResource(R.string.historico_ver_calendario)
             }
         )
     }
@@ -84,9 +86,9 @@ private fun BotaoFiltros(quantidadeFiltros: Int, onAbrirFiltros: () -> Unit) {
             Icon(
                 imageVector = IconesApp.Filtro,
                 contentDescription = when (quantidadeFiltros) {
-                    0 -> "Filtrar dias"
-                    1 -> "Filtrar dias, 1 filtro ativo"
-                    else -> "Filtrar dias, $quantidadeFiltros filtros ativos"
+                    0 -> stringResource(R.string.historico_filtrar_dias)
+                    1 -> stringResource(R.string.historico_filtrar_dias_um)
+                    else -> stringResource(R.string.historico_filtrar_dias_varios, quantidadeFiltros)
                 }
             )
         }

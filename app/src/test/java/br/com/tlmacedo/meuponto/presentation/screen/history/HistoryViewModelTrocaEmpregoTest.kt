@@ -117,6 +117,7 @@ class HistoryViewModelTrocaEmpregoTest {
     private fun criarViewModel(primeiro: Emprego): HistoryViewModel {
         empregoAtivo.value = primeiro
         val viewModel = HistoryViewModel(
+        contextoDeTeste(),
             pontoRepository, ausenciaRepository, feriadoRepository, versaoJornadaRepository,
             configuracaoEmpregoRepository, montarDiasMock, calcularBancoHorasUseCase, obterEmpregoAtivoUseCase,
             ajusteSaldoRepository, preferenciasRepository, gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase,

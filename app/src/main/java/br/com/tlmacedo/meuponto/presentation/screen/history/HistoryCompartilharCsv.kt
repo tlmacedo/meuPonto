@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryCompartilharCsv.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -38,19 +39,19 @@ internal fun compartilharCsv(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
-        context.startActivity(Intent.createChooser(shareIntent, "Compartilhar Relatório"))
+        context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.historico_compartilhar_relatorio)))
     } catch (e: IOException) {
         Timber.e(e, "Erro ao gravar o CSV para compartilhar")
-        onErro(MENSAGEM_ERRO_COMPARTILHAR_CSV)
+        onErro(context.getString(R.string.historico_erro_compartilhar_csv))
     } catch (e: ActivityNotFoundException) {
         Timber.e(e, "Nenhum app para compartilhar o CSV")
-        onErro(MENSAGEM_ERRO_COMPARTILHAR_CSV)
+        onErro(context.getString(R.string.historico_erro_compartilhar_csv))
     } catch (e: IllegalArgumentException) {
         // FileProvider.getUriForFile: arquivo fora das pastas declaradas em file_paths ou provider ausente.
         Timber.e(e, "FileProvider não cobre o CSV a compartilhar")
-        onErro(MENSAGEM_ERRO_COMPARTILHAR_CSV)
+        onErro(context.getString(R.string.historico_erro_compartilhar_csv))
     } catch (e: SecurityException) {
         Timber.e(e, "Permissão negada ao abrir o compartilhamento do CSV")
-        onErro(MENSAGEM_ERRO_COMPARTILHAR_CSV)
+        onErro(context.getString(R.string.historico_erro_compartilhar_csv))
     }
 }

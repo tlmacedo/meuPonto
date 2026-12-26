@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
+import android.content.res.Resources
+import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
@@ -29,6 +32,12 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+
+/** Textos reais de `res/values` para os testes do Histórico. */
+internal val recursosHistorico: Resources by lazy { recursosDeArquivo() }
+
+/** [Context] que só entrega os recursos: é o que o ViewModel usa. */
+internal fun contextoDeTeste(): Context = mockk { every { resources } returns recursosHistorico }
 
 /** Relógio fixo dos testes do Histórico (sem depender da data real); `hoje` = 2026-10-25. */
 internal fun relogioFixoEm(dia: LocalDate): Clock =
@@ -109,6 +118,7 @@ internal class HistoryVmHarness {
 
     fun criarViewModel(): HistoryViewModel {
         val viewModel = HistoryViewModel(
+        contextoDeTeste(),
             pontoRepository, ausenciaRepository, feriadoRepository, versaoJornadaRepository,
             configuracaoEmpregoRepository, montarDias, calcularBancoHorasUseCase, obterEmpregoAtivoUseCase,
             ajusteSaldoRepository, preferenciasRepository, gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase,

@@ -16,6 +16,7 @@ class HistoryMenusTest {
         hasRegistros: Boolean = true,
         isExporting: Boolean = false
     ) = acoesMenuHistory(
+        res = recursosHistorico,
         visualizacaoCalendario = visualizacaoCalendario,
         listaForcada = listaForcada,
         hasRegistros = hasRegistros,
@@ -80,6 +81,7 @@ class HistoryMenusTest {
 
     private fun rotulosComLegenda(visualizacaoCalendario: Boolean, listaForcada: Boolean = false) =
         acoesMenuHistory(
+            res = recursosHistorico,
             visualizacaoCalendario = visualizacaoCalendario,
             listaForcada = listaForcada,
             hasRegistros = true,
@@ -104,6 +106,7 @@ class HistoryMenusTest {
     fun `historico de ciclos aparece no menu quando ha destino e dispara a navegacao`() {
         var abriu = false
         val itens = acoesMenuHistory(
+            res = recursosHistorico,
             visualizacaoCalendario = false,
             listaForcada = false,
             hasRegistros = true,

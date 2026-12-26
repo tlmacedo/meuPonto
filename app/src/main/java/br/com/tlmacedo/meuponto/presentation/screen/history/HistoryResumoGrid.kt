@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoGrid.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -191,7 +193,7 @@ internal fun ResumoPeriodoMasonryGrid(
                     ) {
                         Icon(
                             imageVector = IconesApp.Arrastar,
-                            contentDescription = "Arrastar card",
+                            contentDescription = stringResource(R.string.historico_arrastar_card),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 0.9f else 0.3f),
                             modifier = Modifier.size(16.dp)
                         )

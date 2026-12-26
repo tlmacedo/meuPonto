@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDiaSecoes.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +29,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.Info
 import br.com.tlmacedo.meuponto.presentation.theme.PurpleFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.Rose
 
-internal fun textoHistoricoSemRegistro(infoDia: InfoDiaHistorico): String {
+internal fun textoHistoricoSemRegistro(res: Resources, infoDia: InfoDiaHistorico): String {
     /*
      * Regras visuais do Histórico:
      * - futuro sem registro não mostra nada;
@@ -36,8 +38,8 @@ internal fun textoHistoricoSemRegistro(infoDia: InfoDiaHistorico): String {
      */
     return when {
         infoDia.resumoCompleto.isFuturo -> ""
-        infoDia.isFolgaSemanal -> "Descanso semanal"
-        else -> "Sem registro"
+        infoDia.isFolgaSemanal -> res.getString(R.string.historico_descanso_semanal)
+        else -> res.getString(R.string.historico_sem_registro)
     }
 }
 

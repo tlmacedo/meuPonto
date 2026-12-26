@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoItens.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -214,7 +216,7 @@ internal fun ResumoSecundarioItem(
                     ) {
                         Icon(
                             IconesApp.Informacao,
-                            contentDescription = "Detalhes de $label",
+                            contentDescription = stringResource(R.string.historico_detalhes_de, label),
                             tint = color.copy(alpha = 0.6f),
                             modifier = Modifier.size(13.dp)
                         )

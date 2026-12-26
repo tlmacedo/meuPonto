@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryArgumentos.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
 import timber.log.Timber
 
@@ -33,32 +35,17 @@ internal fun interpretarArgumentoFiltro(valor: String?): ArgumentoFiltroHistory?
 }
 
 /**
- * Texto do estado de erro de carga (pt-BR, voltado ao usuário). A mensagem técnica da exceção vai só
+ * Texto do estado de erro de carga (voltado ao usuário). A mensagem técnica da exceção vai só
  * para o log: ela não ajuda quem está na tela.
  */
 @Suppress("UNUSED_PARAMETER")
-internal fun mensagemDeErroDeCarga(erro: Throwable): String =
-    "Não foi possível carregar o histórico. Tente novamente; se continuar, reinicie o app."
-
-/** Texto fixo quando a exportação do CSV falha (a causa técnica vai só para o log). */
-internal const val MENSAGEM_ERRO_CSV = "Não foi possível gerar o CSV. Tente novamente."
-
-/** Texto fixo quando não há emprego ou janela que cubra o mês para gerar o CSV. */
-internal const val MENSAGEM_CSV_INDISPONIVEL = "Não foi possível gerar o CSV neste momento."
-
-/** Texto fixo quando gravar ou abrir o compartilhamento do CSV falha (a causa técnica vai só para o log). */
-internal const val MENSAGEM_ERRO_COMPARTILHAR_CSV = "Não foi possível compartilhar o CSV. Tente novamente."
-
-/** Texto fixo quando o feriado não pôde ser ativado/desativado (a causa técnica vai só para o log). */
-/** Aviso quando a gravação de uma preferência do Histórico falha. */
-internal const val MENSAGEM_ERRO_PREFERENCIA = "Não foi possível salvar a preferência. Tente novamente."
-
-internal const val MENSAGEM_ERRO_FERIADO = "Não foi possível atualizar o feriado. Tente novamente."
+internal fun mensagemDeErroDeCarga(res: Resources, erro: Throwable): String =
+    res.getString(R.string.historico_erro_carga)
 
 /** Texto do erro ao calcular o resumo do mês de RH; a mensagem técnica da exceção vai só para o log. */
 @Suppress("UNUSED_PARAMETER")
-internal fun mensagemDeErroDoResumo(erro: Throwable): String =
-    "Não foi possível carregar o resumo deste mês."
+internal fun mensagemDeErroDoResumo(res: Resources, erro: Throwable): String =
+    res.getString(R.string.historico_erro_resumo)
 
 /** Itens do resumo salvos nas preferências (nomes); vazio ou inválido volta a "todos". */
 internal fun itensResumoDasPreferencias(chaves: Collection<String>): Set<ResumoPeriodoCardItem> =
