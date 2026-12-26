@@ -16,9 +16,7 @@
     <string name="audit_buscar_dica">Buscar...</string>
     <string name="audit_tipo_acao">TIPO DE AÇÃO</string>
     <string name="audit_tipo_registro">TIPO DE REGISTRO</string>
-    <string name="audit_periodo">PERÍODO</string>
-    <string name="audit_de">De</string>
-    <string name="audit_ate">Até</string>
+    <string name="audit_periodo_campo">Período</string>
     <string name="audit_vazia">Nenhum registro encontrado</string>
     <string name="audit_vazia_msg">O histórico de alterações aparecerá aqui</string>
     <string name="audit_ver_detalhes">Ver detalhes</string>

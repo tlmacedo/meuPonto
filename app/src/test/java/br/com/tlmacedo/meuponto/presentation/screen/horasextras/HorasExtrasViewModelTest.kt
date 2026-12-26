@@ -86,8 +86,7 @@ class HorasExtrasViewModelTest {
         coEvery { listarDiasComHoraExtraUseCase(1L, dataInicio, dataFim) } returns diasEsperados
         val viewModel = criarViewModel()
 
-        viewModel.onAction(HorasExtrasAction.AlterarDataInicio(dataInicio))
-        viewModel.onAction(HorasExtrasAction.AlterarDataFim(dataFim))
+        viewModel.onAction(HorasExtrasAction.AlterarPeriodo(dataInicio, dataFim))
 
         assertEquals(diasEsperados, viewModel.uiState.value.dias)
         assertTrue(!viewModel.uiState.value.isLoading)
@@ -96,10 +95,9 @@ class HorasExtrasViewModelTest {
     @Test
     fun `data final anterior a data inicial deve emitir mensagem de erro e nao buscar`() = runTest {
         val viewModel = criarViewModel()
-        viewModel.onAction(HorasExtrasAction.AlterarDataInicio(LocalDate.of(2026, 12, 10)))
 
         viewModel.eventos.test {
-            viewModel.onAction(HorasExtrasAction.AlterarDataFim(LocalDate.of(2026, 12, 1)))
+            viewModel.onAction(HorasExtrasAction.AlterarPeriodo(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1)))
             assertTrue(awaitItem() is HorasExtrasEvent.MostrarMensagem)
         }
         coVerify(exactly = 0) {
@@ -182,7 +180,7 @@ class HorasExtrasViewModelTest {
         coEvery { versaoJornadaRepository.buscarPorEmpregoEData(1L, any()) } returns versao(fechamentoRh = 1)
         val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
 
-        viewModel.onAction(HorasExtrasAction.AlterarDataFim(LocalDate.of(2026, 11, 15)))
+        viewModel.onAction(HorasExtrasAction.AlterarPeriodo(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 15)))
         assertEquals(PeriodoHorasExtras.PERSONALIZADO, viewModel.uiState.value.periodoSelecionado)
 
         viewModel.onAction(HorasExtrasAction.SelecionarPeriodo(PeriodoHorasExtras.MES_RH))
@@ -308,8 +306,7 @@ class HorasExtrasViewModelTest {
     @Test
     fun `periodo personalizado desloca o intervalo pelo mesmo numero de dias`() = runTest {
         val viewModel = criarViewModel(LocalDate.of(2026, 11, 10))
-        viewModel.onAction(HorasExtrasAction.AlterarDataInicio(LocalDate.of(2026, 10, 1)))
-        viewModel.onAction(HorasExtrasAction.AlterarDataFim(LocalDate.of(2026, 10, 10))) // 10 dias
+        viewModel.onAction(HorasExtrasAction.AlterarPeriodo(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 10))) // 10 dias
 
         viewModel.onAction(HorasExtrasAction.PeriodoAnterior)
 

@@ -128,8 +128,7 @@
     <string name="chamado_direcao">Direção</string>
     <string name="chamado_selecione_status">Selecione um ou mais status.</string>
     <string name="chamado_periodo">Período</string>
-    <string name="chamado_inicial">Inicial</string>
-    <string name="chamado_final">Final</string>
+    <string name="chamado_datas">Datas</string>
     <string name="chamado_selecione_categorias">Selecione uma ou mais categorias.</string>
     <string name="chamado_todas_categorias">Todas categorias</string>
     <string name="chamado_selecione_prioridades">Selecione uma ou mais prioridades.</string>

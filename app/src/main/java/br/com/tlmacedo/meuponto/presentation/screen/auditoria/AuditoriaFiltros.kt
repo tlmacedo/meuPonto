@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.AcaoAuditoria
-import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoPeriodo
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.ui.res.stringResource
@@ -91,29 +90,17 @@ internal fun FiltrosPanel(
                 }
             }
 
-            RotuloDoGrupo(stringResource(R.string.audit_periodo))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                CampoData(
-                    data = filtro.dataInicio,
-                    onDataChange = { onFiltroChanged(filtro.copy(dataInicio = it)) },
-                    rotulo = stringResource(R.string.audit_de),
-                    maximo = filtro.dataFim,
-                    onLimpar = if (filtro.dataInicio != null) {
-                        { onFiltroChanged(filtro.copy(dataInicio = null)) }
-                    } else null,
-                    modifier = Modifier.weight(1f)
-                )
-                CampoData(
-                    data = filtro.dataFim,
-                    onDataChange = { onFiltroChanged(filtro.copy(dataFim = it)) },
-                    rotulo = stringResource(R.string.audit_ate),
-                    minimo = filtro.dataInicio,
-                    onLimpar = if (filtro.dataFim != null) {
-                        { onFiltroChanged(filtro.copy(dataFim = null)) }
-                    } else null,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            // Intervalo de datas usa um campo só (regra do dono, 2026-12-26); Limpar tira as duas pontas.
+            CampoPeriodo(
+                inicio = filtro.dataInicio,
+                fim = filtro.dataFim,
+                onPeriodoChange = { inicio, fim -> onFiltroChanged(filtro.copy(dataInicio = inicio, dataFim = fim)) },
+                rotulo = stringResource(R.string.audit_periodo_campo),
+                onLimpar = if (filtro.dataInicio != null || filtro.dataFim != null) {
+                    { onFiltroChanged(filtro.copy(dataInicio = null, dataFim = null)) }
+                } else null,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }

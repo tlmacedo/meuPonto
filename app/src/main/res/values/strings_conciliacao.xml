@@ -117,8 +117,7 @@
 
     <!-- Reprocessamento -->
     <string name="conc_reproc_consulta">Só consulta: nada é alterado aqui. Para ajustar um dia, abra-o e confirme a conciliação.</string>
-    <string name="conc_reproc_de">De</string>
-    <string name="conc_reproc_ate">Até</string>
+    <string name="conc_reproc_periodo">Período</string>
     <string name="conc_reproc_ver_dias">Ver dias afetados</string>
     <string name="conc_reproc_fim_antes">O fim vem antes do início.</string>
     <string name="conc_reproc_nada_titulo">Nada a reprocessar</string>
