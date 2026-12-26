@@ -25,4 +25,7 @@ interface FirebaseAuthBridge {
 
     /** Exclui o usuário atualmente autenticado no Firebase (best-effort, usado na exclusão de conta). */
     suspend fun excluirUsuarioAtual(): Result<Unit>
+
+    /** Encerra a sessão local do Firebase, sem excluir a conta remota. */
+    fun sair()
 }

@@ -59,11 +59,16 @@ class FirebaseAuthBridgeImpl @Inject constructor(
 
     override suspend fun excluirUsuarioAtual(): Result<Unit> {
         return try {
-            firebaseAuth.currentUser?.delete()?.await()
+            val usuario = firebaseAuth.currentUser
+            // Sem sessão não há como excluir a conta remota: ela permanece no Firebase.
+            if (usuario == null) Timber.w("Sem sessão Firebase: conta remota não foi excluída")
+            usuario?.delete()?.await()
             Result.success(Unit)
         } catch (e: Exception) {
             Timber.w(e, "Não foi possível deletar conta Firebase; sessão encerrada localmente")
             Result.failure(e)
         }
     }
+
+    override fun sair() = firebaseAuth.signOut()
 }

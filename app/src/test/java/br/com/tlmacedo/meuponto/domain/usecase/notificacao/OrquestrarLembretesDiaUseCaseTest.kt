@@ -953,6 +953,8 @@ class OrquestrarLembretesDiaUseCaseTest {
     }
 
     private class FakeNotificacaoDiaRepository : NotificacaoDiaRepository {
+        override suspend fun limparTudo() = Unit
+
         var salvas: List<NotificacaoDia> = emptyList()
 
         override fun observar(data: LocalDate): Flow<List<NotificacaoDia>> = flowOf(salvas)
