@@ -96,7 +96,7 @@ class ReprocessamentoViewModelTest {
         val vm = criar()
         vm.onAction(ReprocessamentoAction.Calcular)
 
-        vm.onAction(ReprocessamentoAction.AlterarDe(d(10)))
+        vm.onAction(ReprocessamentoAction.AlterarPeriodo(d(10), vm.uiState.value.ate))
 
         val s = vm.uiState.value
         assertEquals(d(10), s.de)
@@ -107,7 +107,7 @@ class ReprocessamentoViewModelTest {
     @Test
     fun `periodo invertido recusa o calculo com mensagem`() = runTest {
         val vm = criar()
-        vm.onAction(ReprocessamentoAction.AlterarDe(d(25)))
+        vm.onAction(ReprocessamentoAction.AlterarPeriodo(d(25), vm.uiState.value.ate))
 
         assertTrue(vm.uiState.value.periodoInvalido)
         vm.onAction(ReprocessamentoAction.Calcular)
@@ -188,7 +188,7 @@ class ReprocessamentoViewModelTest {
 
         vm.onAction(ReprocessamentoAction.Calcular) // período A (01 a 20), suspensa no dia 15
         assertTrue(vm.uiState.value.carregando)
-        vm.onAction(ReprocessamentoAction.AlterarDe(d(10))) // trocar para B cancela A
+        vm.onAction(ReprocessamentoAction.AlterarPeriodo(d(10), vm.uiState.value.ate)) // trocar para B cancela A
         vm.onAction(ReprocessamentoAction.Calcular) // período B (10 a 20)
         portaoA.completeExceptionally(IllegalStateException("falha tardia de A"))
 
@@ -226,7 +226,7 @@ class ReprocessamentoViewModelTest {
         vm.onAction(ReprocessamentoAction.Calcular)
         assertTrue(vm.uiState.value.carregando)
 
-        vm.onAction(ReprocessamentoAction.AlterarDe(d(10)))
+        vm.onAction(ReprocessamentoAction.AlterarPeriodo(d(10), vm.uiState.value.ate))
 
         val s = vm.uiState.value
         assertFalse(s.carregando)

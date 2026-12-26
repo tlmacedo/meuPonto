@@ -54,8 +54,8 @@ data class HorasExtrasUiState(
 }
 
 sealed interface HorasExtrasAction {
-    data class AlterarDataInicio(val data: LocalDate) : HorasExtrasAction
-    data class AlterarDataFim(val data: LocalDate) : HorasExtrasAction
+    /** As duas pontas chegam juntas (campo de período), para não buscar com um intervalo pela metade. */
+    data class AlterarPeriodo(val inicio: LocalDate, val fim: LocalDate) : HorasExtrasAction
     data class SelecionarPeriodo(val periodo: PeriodoHorasExtras) : HorasExtrasAction
     data object PeriodoAnterior : HorasExtrasAction
     data object PeriodoProximo : HorasExtrasAction
@@ -93,14 +93,15 @@ class HorasExtrasViewModel @Inject constructor(
 
     fun onAction(action: HorasExtrasAction) {
         when (action) {
-            is HorasExtrasAction.AlterarDataInicio -> {
+            is HorasExtrasAction.AlterarPeriodo -> {
                 // Edição manual desmarca o atalho: o período deixa de ser o calculado pelo app.
-                _uiState.update { it.copy(dataInicio = action.data, periodoSelecionado = PeriodoHorasExtras.PERSONALIZADO) }
-                buscarSePeriodoCompleto()
-            }
-
-            is HorasExtrasAction.AlterarDataFim -> {
-                _uiState.update { it.copy(dataFim = action.data, periodoSelecionado = PeriodoHorasExtras.PERSONALIZADO) }
+                _uiState.update {
+                    it.copy(
+                        dataInicio = action.inicio,
+                        dataFim = action.fim,
+                        periodoSelecionado = PeriodoHorasExtras.PERSONALIZADO
+                    )
+                }
                 buscarSePeriodoCompleto()
             }
 
