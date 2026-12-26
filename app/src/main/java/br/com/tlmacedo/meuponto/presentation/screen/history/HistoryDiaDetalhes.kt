@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDiaDetalhes.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,7 +51,7 @@ internal fun AvisoDeInconsistencias(descricoes: List<String>, bloqueante: Boolea
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Text(
-                "Inconsistências",
+                stringResource(R.string.historico_inconsistencias),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = cor
@@ -72,9 +74,9 @@ internal fun DeclaracoesSection(
     val temAbono = declaracoes.any { it.tipo == TipoAusencia.Abono }
     val temDeclaracao = declaracoes.any { it.tipo == TipoAusencia.Declaracao }
     val titulo = when {
-        temAbono && !temDeclaracao -> "Abonos (${declaracoes.size})"
-        temDeclaracao && !temAbono -> "Declarações (${declaracoes.size})"
-        else -> "Declarações/Abonos (${declaracoes.size})"
+        temAbono && !temDeclaracao -> stringResource(R.string.historico_abonos_n, declaracoes.size)
+        temDeclaracao && !temAbono -> stringResource(R.string.historico_declaracoes_n, declaracoes.size)
+        else -> stringResource(R.string.historico_declaracoes_abonos_n, declaracoes.size)
     }
     val icone = if (temAbono && !temDeclaracao) "🧾" else "📄"
 
@@ -104,7 +106,7 @@ internal fun DeclaracoesSection(
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
                     ) {
                         Text(
-                            "+${minutosAlemJornada.minutosParaDuracaoCompacta()} Além da jornada",
+                            stringResource(R.string.historico_alem_da_jornada, minutosAlemJornada.minutosParaDuracaoCompacta()),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = saldoColor(1),
@@ -142,13 +144,16 @@ internal fun DeclaracoesSection(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            "+${decl.duracaoAbonoMinutos?.minutosParaDuracaoCompacta() ?: "0min"}",
+                            stringResource(
+                                R.string.historico_abono_adicionado,
+                                decl.duracaoAbonoMinutos?.minutosParaDuracaoCompacta() ?: stringResource(R.string.historico_zero_minutos)
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold,
                             color = saldoColor(1)
                         )
                         Text(
-                            "abono",
+                            stringResource(R.string.historico_abono),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -183,7 +188,7 @@ internal fun TurnosSection(intervalos: List<IntervaloPonto>) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "Turno ${index + 1}",
+                        stringResource(R.string.historico_turno_n, index + 1),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -226,7 +231,7 @@ internal fun IntervaloSection(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Intervalo real", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.historico_intervalo_real), style = MaterialTheme.typography.bodySmall)
                 Text(
                     resumo.minutosIntervaloReal.minutosParaDuracaoCompacta(),
                     style = MaterialTheme.typography.bodySmall,
@@ -239,7 +244,7 @@ internal fun IntervaloSection(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Intervalo considerado", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.historico_intervalo_considerado), style = MaterialTheme.typography.bodySmall)
                     Text(
                         resumo.minutosIntervaloConsiderado.minutosParaDuracaoCompacta(),
                         style = MaterialTheme.typography.bodySmall,
@@ -254,7 +259,7 @@ internal fun IntervaloSection(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Tolerância aplicada", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.historico_tolerancia_aplicada), style = MaterialTheme.typography.bodySmall)
                     Text(
                         (resumo.minutosIntervaloReal - resumo.minutosIntervaloConsiderado)
                             .coerceAtLeast(0)
@@ -279,12 +284,12 @@ internal fun SaldosSection(
     // Linhas finas com divisor, no mesmo padrão dos turnos (sem fundo de cartão).
     Column(modifier = Modifier.fillMaxWidth()) {
         if (mostrarSaldoDoDia) {
-            LinhaDeSaldo("Saldo do dia", resumoCompleto.saldoDiaFormatado, saldoColor(resumoCompleto.saldoDiaMinutos))
+            LinhaDeSaldo(stringResource(R.string.historico_saldo_do_dia), resumoCompleto.saldoDiaFormatado, saldoColor(resumoCompleto.saldoDiaMinutos))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
         if (saldoBancoAcumulado != null) {
             LinhaDeSaldo(
-                "Banco de horas",
+                stringResource(R.string.historico_item_banco_horas),
                 saldoBancoAcumulado.toLong().minutosParaSaldoFormatado(),
                 saldoColor(saldoBancoAcumulado)
             )

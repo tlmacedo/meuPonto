@@ -64,7 +64,7 @@ class MesRhTest {
     }
 
     // Rótulo do cabeçalho fixo (Task 11b): sempre "dd/MM a dd/MM" do mês de RH.
-    private fun rotulo(data: String, diaInicio: Int) = mesRhDoDia(LocalDate.parse(data), diaInicio).rotuloIntervalo()
+    private fun rotulo(data: String, diaInicio: Int) = mesRhDoDia(LocalDate.parse(data), diaInicio).rotuloIntervalo(recursosHistorico)
 
     @Test
     fun `rotulo do intervalo com inicio no dia 1 e o mes civil`() {

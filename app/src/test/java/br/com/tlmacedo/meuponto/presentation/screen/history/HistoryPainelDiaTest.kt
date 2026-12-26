@@ -82,7 +82,7 @@ class HistoryPainelDiaTest {
 
     @Test
     fun `dia util completo com pontos nao diz Sem registros`() {
-        val subtitulo = subtituloDoPainel(diaUtilCompleto())
+        val subtitulo = subtituloDoPainel(recursosHistorico, diaUtilCompleto())
 
         assertNotEquals("Sem registros neste dia", subtitulo)
         assertEquals("Jornada completa · 2 turnos", subtitulo)
@@ -90,7 +90,7 @@ class HistoryPainelDiaTest {
 
     @Test
     fun `dia sem pontos continua dizendo Sem registros`() {
-        assertEquals("Sem registros neste dia", subtituloDoPainel(null))
+        assertEquals("Sem registros neste dia", subtituloDoPainel(recursosHistorico, null))
     }
 
     @Test
@@ -144,31 +144,31 @@ class HistoryPainelDiaTest {
 
     @Test
     fun `hoje com pontos impares diz Em andamento`() {
-        assertEquals("Em andamento · 1 turno", subtituloDoPainel(diaComUmPonto(hoje)))
+        assertEquals("Em andamento · 1 turno", subtituloDoPainel(recursosHistorico, diaComUmPonto(hoje)))
     }
 
     @Test
     fun `dia futuro sem ausencia diz Dia futuro`() {
-        assertEquals("Dia futuro", subtituloDoPainel(diaUtilFuturo()))
+        assertEquals("Dia futuro", subtituloDoPainel(recursosHistorico, diaUtilFuturo()))
     }
 
     @Test
     fun `ausencia com pontos prevalece no subtitulo`() {
         val info = diaComUmPonto(passado, ausenciaEm(passado))
-        assertEquals(info.descricaoCurta, subtituloDoPainel(info))
-        assertNotEquals("Em andamento · 1 turno", subtituloDoPainel(info))
+        assertEquals(info.descricaoCurta(recursosHistorico), subtituloDoPainel(recursosHistorico, info))
+        assertNotEquals("Em andamento · 1 turno", subtituloDoPainel(recursosHistorico, info))
     }
 
     @Test
     fun `futuro com ausencia mostra a ausencia e nao Dia futuro`() {
         val info = diaFuturoCom(ausencia = ausenciaEm(futuro))
-        assertEquals(info.descricaoCurta, subtituloDoPainel(info))
-        assertNotEquals("Dia futuro", subtituloDoPainel(info))
+        assertEquals(info.descricaoCurta(recursosHistorico), subtituloDoPainel(recursosHistorico, info))
+        assertNotEquals("Dia futuro", subtituloDoPainel(recursosHistorico, info))
     }
 
     @Test
     fun `dia passado incompleto sem inconsistencia usa texto neutro e nao Em andamento`() {
-        val subtitulo = subtituloDoPainel(diaComUmPonto(passado))
+        val subtitulo = subtituloDoPainel(recursosHistorico, diaComUmPonto(passado))
         assertNotEquals("Em andamento · 1 turno", subtitulo)
         assertEquals("1 turno registrado", subtitulo)
     }

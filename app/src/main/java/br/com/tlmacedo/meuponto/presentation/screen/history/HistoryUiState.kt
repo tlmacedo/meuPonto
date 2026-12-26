@@ -1,6 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.annotation.StringRes
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -34,35 +38,35 @@ fun diaRepresentativo(mes: YearMonth, hoje: LocalDate): LocalDate =
  * @updated 7.8.0 - Adicionado filtro FUTUROS
  */
 enum class FiltroHistorico(
-    val descricao: String,
+    @StringRes val descricaoRes: Int,
     val emoji: String? = null,
     val isSecundario: Boolean = false
 ) {
     // Filtros principais (chips visíveis)
-    TODOS("Todos"),
-    UTEIS("Úteis"),
-    COMPLETOS("Completos"),
-    INCOMPLETOS("Incompletos"),
-    COM_PROBLEMAS("Ajustes pendentes"),
+    TODOS(R.string.historico_filtro_todos),
+    UTEIS(R.string.historico_filtro_uteis),
+    COMPLETOS(R.string.historico_filtro_completos),
+    INCOMPLETOS(R.string.historico_filtro_incompletos),
+    COM_PROBLEMAS(R.string.historico_filtro_ajustes_pendentes),
 
     // Antigas camadas do Calendário: agora chips da mesma barra de filtros
-    FERIADOS("Feriados", "🎉"),
+    FERIADOS(R.string.historico_filtro_feriados, "🎉"),
     // Qualquer ausência, sem discriminar subtipo
-    QUALQUER_AUSENCIA("Ausências", "📋"),
+    QUALQUER_AUSENCIA(R.string.historico_filtro_ausencias, "📋"),
 
     // Filtros secundários (acionados pelo resumo)
-    FUTUROS("Futuros", "🔮", true),
-    DESCANSO("Folga semanal", "🛋️", true),
-    FERIAS("Férias", "🏖️", true),
-    FOLGAS("Folgas", "😴", true),
-    DAY_OFF("Day-off", "🎁", true),
-    ATESTADOS("Atestados", "🏥", true),
-    DECLARACOES("Declarações", "📄", true),
-    FALTAS("Faltas", "❌", true),
+    FUTUROS(R.string.historico_filtro_futuros, "🔮", true),
+    DESCANSO(R.string.historico_filtro_folga_semanal, "🛋️", true),
+    FERIAS(R.string.historico_filtro_ferias, "🏖️", true),
+    FOLGAS(R.string.historico_filtro_folgas, "😴", true),
+    DAY_OFF(R.string.historico_filtro_day_off, "🎁", true),
+    ATESTADOS(R.string.historico_filtro_atestados, "🏥", true),
+    DECLARACOES(R.string.historico_filtro_declaracoes, "📄", true),
+    FALTAS(R.string.historico_filtro_faltas, "❌", true),
 
     // Modos de visualização (mantidos para compatibilidade se usados como filtro)
-    LISTA("Lista", "📝"),
-    CALENDARIO("Calendário", "📅");
+    LISTA(R.string.historico_filtro_lista, "📝"),
+    CALENDARIO(R.string.historico_filtro_calendario, "📅");
 
     companion object {
         /** Retorna apenas os filtros principais (para exibir nos chips) */
@@ -230,38 +234,42 @@ data class InfoDiaHistorico(
     val quantidadeTurnos: Int
         get() = intervalos.size
 
-    val labelComAusenciaParcial: String
-        get() = when {
-            abonos.isNotEmpty() && declaracoesMedicas.isEmpty() -> "com abono"
-            declaracoesMedicas.isNotEmpty() && abonos.isEmpty() -> "com declaração"
-            else -> "com declaração/abono"
+    fun labelComAusenciaParcial(res: Resources): String = res.getString(
+        when {
+            abonos.isNotEmpty() && declaracoesMedicas.isEmpty() -> R.string.historico_com_abono
+            declaracoesMedicas.isNotEmpty() && abonos.isEmpty() -> R.string.historico_com_declaracao
+            else -> R.string.historico_com_declaracao_abono
+        }
+    )
+
+    fun sufixoComposicaoAusenciaParcial(res: Resources): String = res.getString(
+        when {
+            abonos.isNotEmpty() && declaracoesMedicas.isEmpty() -> R.string.historico_sufixo_abono
+            declaracoesMedicas.isNotEmpty() && abonos.isEmpty() -> R.string.historico_sufixo_declaracao
+            else -> R.string.historico_sufixo_abono_declaracao
+        }
+    )
+
+    fun descricaoJornadaComDeclaracao(res: Resources): String? {
+        if (!temDeclaracaoAbonada) return null
+
+        /*
+         * Quando uma declaração/ausência abonada completa a jornada, o
+         * Histórico deve mostrar a composição do dia em vez de marcar como
+         * jornada incompleta. O tempo trabalhado continua separado do abono.
+         */
+        val turnos = if (quantidadeTurnos == 0) {
+            res.getString(R.string.historico_sem_turno)
+        } else {
+            res.getQuantityString(R.plurals.historico_turnos, formaPlural(quantidadeTurnos), quantidadeTurnos)
         }
 
-    val sufixoComposicaoAusenciaParcial: String
-        get() = when {
-            abonos.isNotEmpty() && declaracoesMedicas.isEmpty() -> "Abono"
-            declaracoesMedicas.isNotEmpty() && abonos.isEmpty() -> "Decla"
-            else -> "Abono/Decla"
-        }
-
-    val descricaoJornadaComDeclaracao: String?
-        get() {
-            if (!temDeclaracaoAbonada) return null
-
-            /*
-             * Quando uma declaração/ausência abonada completa a jornada, o
-             * Histórico deve mostrar a composição do dia em vez de marcar como
-             * jornada incompleta. O tempo trabalhado continua separado do abono.
-             */
-            val turnos = when (quantidadeTurnos) {
-                0 -> "sem turno"
-                1 -> "1 turno"
-                else -> "$quantidadeTurnos turnos"
-            }
-
-            return "${formatarMinutosHistorico(horasTrabalhadasMinutos)} ($turnos) + " +
-                    "${formatarMinutosHistorico(totalMinutosDeclaracoes)} ($sufixoComposicaoAusenciaParcial)"
-        }
+        return res.getString(
+            R.string.historico_composicao_jornada,
+            formatarMinutosHistorico(horasTrabalhadasMinutos), turnos,
+            formatarMinutosHistorico(totalMinutosDeclaracoes), sufixoComposicaoAusenciaParcial(res)
+        )
+    }
 
     val isSemJornada: Boolean
         get() = isFolgaSemanal
@@ -309,27 +317,27 @@ data class InfoDiaHistorico(
         }
     }
 
-    val descricaoCurta: String?
-        get() = when {
-            temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: "Feriado"
+    fun descricaoCurta(res: Resources): String? = when {
+            temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: res.getString(R.string.historico_feriado)
             ausenciaPrincipal != null && !temDeclaracaoAbonada -> ausenciaPrincipal?.tipoDescricaoCompleta
-            isFolgaSemanal -> "Folga semanal"
+            isFolgaSemanal -> res.getString(R.string.historico_filtro_folga_semanal)
 
             /*
              * Se declaração/ausência abonada completou a jornada, não é uma
              * jornada incompleta para o usuário. Mostramos a composição visual.
              */
-            temDeclaracaoAbonada && jornadaCompletaComAbono -> descricaoJornadaComDeclaracao
+            temDeclaracaoAbonada && jornadaCompletaComAbono -> descricaoJornadaComDeclaracao(res)
 
             temProblemas || pendenciaDia != null -> {
                 pendenciaDia?.inconsistencias?.firstOrNull()?.inconsistencia?.descricao
                     ?: resumoDia.listaInconsistencias
                         .firstOrNull { it != "Jornada incompleta" || !jornadaCompletaComAbono }
-                    ?: if (resumoCompleto.isFalta) "Falta injustificada"
-                    else if (!jornadaCompletaComAbono) "Jornada incompleta" else descricaoJornadaComDeclaracao
+                    ?: if (resumoCompleto.isFalta) res.getString(R.string.historico_falta_injustificada)
+                    else if (!jornadaCompletaComAbono) res.getString(R.string.historico_jornada_incompleta)
+                    else descricaoJornadaComDeclaracao(res)
             }
 
-            else -> descricaoJornadaComDeclaracao
+            else -> descricaoJornadaComDeclaracao(res)
         }
 }
 

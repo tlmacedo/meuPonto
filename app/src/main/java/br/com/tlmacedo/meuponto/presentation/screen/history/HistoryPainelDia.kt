@@ -1,6 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryPainelDia.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,7 +35,6 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.util.DateFormatters
-import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.util.helper.minutosParaDuracaoCompacta
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -65,11 +69,12 @@ fun acoesDoDia(
     return acoes
 }
 
+@Composable
 private fun AcaoDoDia.rotulo(): String = when (this) {
-    is AcaoDoDia.CorrigirPonto -> "Corrigir ponto"
-    is AcaoDoDia.EditarFeriado -> "Editar feriado"
-    is AcaoDoDia.EditarAusencia -> "Editar ausência"
-    is AcaoDoDia.Registrar -> "Registrar ponto neste dia"
+    is AcaoDoDia.CorrigirPonto -> stringResource(R.string.historico_corrigir_ponto)
+    is AcaoDoDia.EditarFeriado -> stringResource(R.string.historico_editar_feriado)
+    is AcaoDoDia.EditarAusencia -> stringResource(R.string.historico_editar_ausencia)
+    is AcaoDoDia.Registrar -> stringResource(R.string.historico_registrar_ponto_neste_dia)
 }
 
 /**
@@ -103,7 +108,7 @@ internal fun HistoryPainelDia(
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.semantics { heading() }
             )
-            val status = subtituloDoPainel(info)
+            val status = subtituloDoPainel(LocalContext.current.resources, info)
             // O subtítulo só some quando o aviso de inconsistências logo abaixo realmente aparece (mesma condição de
             // DiaDetalhesCorpo); falta ou saldo negativo sem aviso continuam com o subtítulo, senão a tela ficaria muda.
             val avisoVisivel = info != null &&
@@ -140,17 +145,17 @@ private fun NumerosDoDia(info: InfoDiaHistorico) {
     // Sem jornada a prever (feriado, ausência, folga), não mostra número algum: o subtítulo já explica.
     if (info.resumoCompleto.isFuturo && info.pontos.isEmpty()) {
         previstoDoPainel(info)?.let { previsto ->
-            NumeroDoDia("Previsto", previsto.minutosParaDuracaoCompacta(),
+            NumeroDoDia(stringResource(R.string.historico_previsto), previsto.minutosParaDuracaoCompacta(),
                 MaterialTheme.colorScheme.onSurface, Modifier)
         }
         return
     }
     val numeros: @Composable (Modifier) -> Unit = { modificador ->
-        NumeroDoDia("Trabalhado", info.horasTrabalhadasMinutos.minutosParaDuracaoCompacta(),
+        NumeroDoDia(stringResource(R.string.historico_item_trabalhado), info.horasTrabalhadasMinutos.minutosParaDuracaoCompacta(),
             MaterialTheme.colorScheme.onSurface, modificador)
     }
     val saldo: @Composable (Modifier) -> Unit = { modificador ->
-        NumeroDoDia("Saldo do dia", info.saldoDiaMinutos.minutosParaSaldoFormatado(),
+        NumeroDoDia(stringResource(R.string.historico_saldo_do_dia), info.saldoDiaMinutos.minutosParaSaldoFormatado(),
             saldoColor(info.saldoDiaMinutos), modificador)
     }
     // Dia passado útil sem registro não tem saldo a mostrar: só o "Trabalhado".
@@ -225,22 +230,25 @@ internal fun HistoryPainelDiaHost(
  * feriado, ausência, folga ou pendência), então o dia com pontos ganha a própria descrição; só o dia
  * sem nenhum ponto diz "Sem registros neste dia" (o futuro diz "Dia futuro").
  */
-internal fun subtituloDoPainel(info: InfoDiaHistorico?): String {
-    info?.descricaoCurta?.let { return it }
+internal fun subtituloDoPainel(res: Resources, info: InfoDiaHistorico?): String {
+    info?.descricaoCurta(res)?.let { return it }
     return when {
-        info == null -> "Sem registros neste dia"
+        info == null -> res.getString(R.string.historico_sem_registros_neste_dia)
         info.pontos.isNotEmpty() -> {
-            val turnos = pluralizar(info.intervalos.size.coerceAtLeast(1), "turno", "turnos")
+            val quantidade = info.intervalos.size.coerceAtLeast(1)
+            val turnos = res.getQuantityString(R.plurals.historico_turnos, formaPlural(quantidade), quantidade)
             when {
-                info.jornadaCompleta -> "Jornada completa · $turnos"
+                info.jornadaCompleta -> res.getString(R.string.historico_jornada_completa, turnos)
                 // "Em andamento" só vale para hoje; dia passado incompleto sem inconsistência marcada
                 // fica com o texto neutro, sem afirmar nada além do que foi registrado.
-                info.resumoCompleto.isHoje -> "Em andamento · $turnos"
-                else -> "$turnos ${if (info.intervalos.size.coerceAtLeast(1) == 1) "registrado" else "registrados"}"
+                info.resumoCompleto.isHoje -> res.getString(R.string.historico_em_andamento, turnos)
+                else -> res.getQuantityString(
+                    R.plurals.historico_turnos_registrados, formaPlural(quantidade), quantidade
+                )
             }
         }
-        info.resumoCompleto.isFuturo -> "Dia futuro"
-        else -> "Sem registros neste dia"
+        info.resumoCompleto.isFuturo -> res.getString(R.string.historico_dia_futuro)
+        else -> res.getString(R.string.historico_sem_registros_neste_dia)
     }
 }
 

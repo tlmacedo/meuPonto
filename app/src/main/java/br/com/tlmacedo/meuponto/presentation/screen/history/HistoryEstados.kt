@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryEstados.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,9 +45,8 @@ internal fun HistoryEstadoSemEmprego(modifier: Modifier = Modifier) {
     EstadoDaTela(
         icone = IconesApp.Emprego,
         corIcone = MaterialTheme.colorScheme.onSurfaceVariant,
-        titulo = "Nenhum emprego ativo",
-        mensagem = "O histórico mostra os dias do emprego ativo. Cadastre ou ative um emprego em " +
-            "Configurações › Gestão de Empregos e volte aqui.",
+        titulo = stringResource(R.string.historico_nenhum_emprego_ativo),
+        mensagem = stringResource(R.string.historico_nenhum_emprego_mensagem),
         modifier = modifier
     )
 }
@@ -59,12 +61,12 @@ internal fun HistoryEstadoErro(
     EstadoDaTela(
         icone = IconesApp.NuvemDesligada,
         corIcone = MaterialTheme.colorScheme.error,
-        titulo = "Não deu para carregar o histórico",
+        titulo = stringResource(R.string.historico_falha_ao_carregar),
         mensagem = mensagem,
         modifier = modifier
     ) {
         Button(onClick = onTentarDeNovo) {
-            Text("Tentar de novo")
+            Text(stringResource(R.string.historico_tentar_de_novo))
         }
     }
 }
@@ -105,7 +107,7 @@ internal fun HistoryErroCargaParcial(
                 )
             }
             TextButton(onClick = onTentarDeNovo, modifier = Modifier.align(Alignment.End)) {
-                Text("Tentar de novo")
+                Text(stringResource(R.string.historico_tentar_de_novo))
             }
         }
     }
@@ -116,8 +118,11 @@ internal fun HistoryErroCargaParcial(
 internal fun HistoryAvisoMesSemPontos(mes: YearMonth, modifier: Modifier = Modifier) {
     AlertaInlineCard(
         tipo = TipoAlertaInline.INFO,
-        titulo = "Nenhum ponto em " + mes.atDay(1).format(DateFormatters.MES_ANO).replaceFirstChar { it.lowercase() },
-        mensagem = "Toque num dia para registrar o ponto.",
+        titulo = stringResource(
+            R.string.historico_nenhum_ponto_em,
+            mes.atDay(1).format(DateFormatters.MES_ANO).replaceFirstChar { it.lowercase() }
+        ),
+        mensagem = stringResource(R.string.historico_toque_num_dia),
         modifier = modifier.padding(bottom = 8.dp)
     )
 }
@@ -146,16 +151,18 @@ internal fun HistoryRodapeFiltroEsgotado(
     ) {
         Text(
             text = if (semNenhumDia) {
-                "Nenhum dia neste filtro nos meses carregados"
+                stringResource(R.string.historico_nenhum_dia_nos_meses)
             } else {
-                "Nenhum dia anterior neste filtro até " +
+                stringResource(
+                    R.string.historico_nenhum_dia_anterior,
                     mesMaisAntigo.atDay(1).format(DateFormatters.MES_ANO).replaceFirstChar { it.lowercase() }
+                )
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        TextButton(onClick = onCarregarMais) { Text("Carregar mais") }
+        TextButton(onClick = onCarregarMais) { Text(stringResource(R.string.historico_carregar_mais)) }
     }
 }
 
@@ -166,7 +173,7 @@ internal fun HistoryRodapeFiltroEsgotado(
 @Composable
 internal fun HistoryInicioDoHistorico(admissao: LocalDate?, modifier: Modifier = Modifier) {
     Text(
-        text = rotuloInicioHistorico(admissao),
+        text = rotuloInicioHistorico(LocalContext.current.resources, admissao),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

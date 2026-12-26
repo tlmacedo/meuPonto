@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.history.captura
 
+import br.com.tlmacedo.meuponto.presentation.screen.history.recursosHistorico
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
@@ -141,7 +142,7 @@ class HistoricoCapturaTest {
             onDismiss = {},
             onApply = {},
             onClear = {},
-            intervaloMesRh = estado.mesRhVisivel.rotuloIntervalo()
+            intervaloMesRh = estado.mesRhVisivel.rotuloIntervalo(recursosHistorico)
         )
     }
 

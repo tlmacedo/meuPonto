@@ -103,6 +103,7 @@ class HistoryActionTest {
 
     private fun criarViewModel(): HistoryViewModel {
         val viewModel = HistoryViewModel(
+        contextoDeTeste(),
             pontoRepository,
             ausenciaRepository,
             feriadoRepository,

@@ -437,7 +437,7 @@ internal fun descreverDia(
         }
         // Férias: "dia 3 de 20 de férias" já diz o tipo (não repete "Férias"); mesma busca da célula (principal + lista).
         val falaFerias = if (descreverTipoFeriado) {
-            ausenciaDaCategoria(infoDia, CategoriaDia.FERIAS)?.let { falaDiasDeFerias(date, it.dataInicio, it.dataFim) }
+            ausenciaDaCategoria(infoDia, CategoriaDia.FERIAS)?.let { falaDiasDeFerias(res, date, it.dataInicio, it.dataFim) }
         } else null
         infoDia.ausenciaPrincipal?.let {
             if (!(falaFerias != null && it.tipo is TipoAusencia.Ferias)) add(it.tipo.descricao)

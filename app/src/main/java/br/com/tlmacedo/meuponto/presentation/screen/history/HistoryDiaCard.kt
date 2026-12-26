@@ -1,6 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDiaCard.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +46,6 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.tabular
-import br.com.tlmacedo.meuponto.util.pluralizar
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -83,7 +86,8 @@ internal fun DiaCard(
     }
     val adaptive = LocalAdaptiveInfo.current
     val corApoio = MaterialTheme.colorScheme.onSurfaceVariant
-    val fraseDoLeitor = descreverDiaDaLista(LocalContext.current.resources, infoDia, categoria, marcaPeriodo)
+    val recursos = LocalContext.current.resources
+    val fraseDoLeitor = descreverDiaDaLista(recursos, infoDia, categoria, marcaPeriodo)
     val temPontos = infoDia.pontos.isNotEmpty()
 
     CartaoNeutro(
@@ -128,9 +132,11 @@ internal fun DiaCard(
                     if (temPontos) {
                         Text(
                             text = if (infoDia.temDeclaracaoAbonada) {
-                                infoDia.labelComAusenciaParcial
+                                infoDia.labelComAusenciaParcial(recursos)
                             } else {
-                                pluralizar(infoDia.intervalos.size, "turno", "turnos")
+                                pluralStringResource(
+                                    R.plurals.historico_turnos, formaPlural(infoDia.intervalos.size), infoDia.intervalos.size
+                                )
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
@@ -138,13 +144,13 @@ internal fun DiaCard(
                         )
                         if (resumo.jornadaPrevistaMinutos > 0) {
                             Text(
-                                text = "meta ${horaCurta(resumo.jornadaPrevistaMinutos)}",
+                                text = stringResource(R.string.historico_meta_do_dia, horaCurta(resumo.jornadaPrevistaMinutos)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = corApoio
                             )
                         }
                     } else {
-                        textoHistoricoSemRegistro(infoDia).takeIf { it.isNotBlank() }?.let {
+                        textoHistoricoSemRegistro(recursos, infoDia).takeIf { it.isNotBlank() }?.let {
                             Text(
                                 text = it,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -158,7 +164,7 @@ internal fun DiaCard(
                 LinhaDeEtiquetas {
                     if (categoria != null) {
                         EtiquetaDoDia(
-                            texto = textoDaCategoriaNaLista(LocalContext.current.resources, infoDia, categoria),
+                            texto = textoDaCategoriaNaLista(recursos, infoDia, categoria),
                             cor = corTextoDaCategoria(categoria),
                             icone = if (categoria == CategoriaDia.FERIADO) IconesApp.Feriado else null,
                             // A frase do leitor já diz a categoria; a etiqueta é só visual.
@@ -166,7 +172,7 @@ internal fun DiaCard(
                         )
                     }
                     // Descrição curta: a pendência vira etiqueta de aviso; o resto (declaração abonada) fica neutro.
-                    infoDia.descricaoCurta
+                    infoDia.descricaoCurta(recursos)
                         ?.takeUnless { descricaoCurtaRepetePorCategoria(infoDia, categoria) }
                         ?.takeUnless { infoDia.isFolgaSemanal && !temPontos }
                         ?.let { texto ->
@@ -187,7 +193,7 @@ internal fun DiaCard(
             // O toque abre o painel do dia (não expande o cartão): seta para o lado.
             Icon(
                 IconesApp.Avancar,
-                contentDescription = "Abrir detalhes do dia",
+                contentDescription = stringResource(R.string.historico_abrir_detalhes_do_dia),
                 tint = corApoio,
                 modifier = Modifier.padding(horizontal = 8.dp).size(20.dp)
             )
@@ -223,7 +229,7 @@ private fun ValoresDoDia(infoDia: InfoDiaHistorico, alinhamento: Alignment.Horiz
             if (infoDia.isAutoFilled) {
                 Icon(
                     imageVector = IconesApp.Historico,
-                    contentDescription = "Ponto automático",
+                    contentDescription = stringResource(R.string.historico_ponto_automatico),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(14.dp)
                 )

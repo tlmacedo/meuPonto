@@ -1,33 +1,35 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoModelos.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import java.util.Locale
 
-enum class ResumoPeriodoCardItem(val titulo: String) {
-    DIAS_UTEIS("Dias úteis"),
-    TRABALHADO("Trabalhado"),
-    META("Meta"),
-    SALDO("Saldo"),
-    AUSENCIAS("Ausências"),
-    DESCANSO("Descanso"),
-    TOLERANCIAS("Tolerâncias"),
-    SALDO_INICIAL("Saldo inicial"),
-    BANCO_HORAS("Banco de horas")
+enum class ResumoPeriodoCardItem(@StringRes val tituloRes: Int) {
+    DIAS_UTEIS(R.string.historico_item_dias_uteis),
+    TRABALHADO(R.string.historico_item_trabalhado),
+    META(R.string.historico_item_meta),
+    SALDO(R.string.historico_item_saldo),
+    AUSENCIAS(R.string.historico_item_ausencias),
+    DESCANSO(R.string.historico_item_descanso),
+    TOLERANCIAS(R.string.historico_item_tolerancias),
+    SALDO_INICIAL(R.string.historico_item_saldo_inicial),
+    BANCO_HORAS(R.string.historico_item_banco_horas)
 }
 
-enum class ResumoPeriodoPreset(val titulo: String, val itens: Set<ResumoPeriodoCardItem>) {
+enum class ResumoPeriodoPreset(@StringRes val tituloRes: Int, val itens: Set<ResumoPeriodoCardItem>) {
     ESSENCIAL(
-        "Essencial",
+        R.string.historico_preset_essencial,
         setOf(
             ResumoPeriodoCardItem.TRABALHADO,
             ResumoPeriodoCardItem.SALDO,
             ResumoPeriodoCardItem.BANCO_HORAS
         )
     ),
-    COMPLETO("Completo", ResumoPeriodoCardItem.entries.toSet()),
+    COMPLETO(R.string.historico_preset_completo, ResumoPeriodoCardItem.entries.toSet()),
     FINANCEIRO(
-        "Financeiro",
+        R.string.historico_preset_financeiro,
         setOf(
             ResumoPeriodoCardItem.SALDO,
             ResumoPeriodoCardItem.TOLERANCIAS,
@@ -112,24 +114,6 @@ data class ResumoPeriodo(
     val temDeclaracoes: Boolean get() = quantidadeDeclaracoes > 0
     val temAtestados: Boolean get() = quantidadeAtestados > 0
     val temDiasFuturos: Boolean get() = diasFuturos > 0
-
-    /** Total de faltas e atestados formatado */
-    val ausenciasDescricao: String
-        get() = buildString {
-            val parts = mutableListOf<String>()
-            if (quantidadeFaltas > 0) parts.add("$quantidadeFaltas Faltas")
-            if (quantidadeAtestados > 0) parts.add("$quantidadeAtestados Atestados")
-            append(parts.joinToString("/ "))
-        }
-
-    /** Descanso (Férias + Feriados) formatado */
-    val descansoDescricao: String
-        get() = buildString {
-            val parts = mutableListOf<String>()
-            if (quantidadeFerias > 0) parts.add("$quantidadeFerias Férias")
-            if (quantidadeFeriados > 0) parts.add("$quantidadeFeriados Feriado")
-            append(parts.joinToString("/ "))
-        }
 
     /** Progresso da meta do período em porcentagem */
     val progressoMeta: Float

@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.SnackbarHost
@@ -62,8 +63,10 @@ fun HistoryScreen(
                             compartilharCsv(
                                 context = context,
                                 evento = evento,
-                                assunto = "Relatório de Ponto - " +
-                                    viewModel.uiState.value.periodoResumoVisivel.descricaoFormatada,
+                                assunto = context.getString(
+                                    R.string.historico_assunto_relatorio,
+                                    viewModel.uiState.value.periodoResumoVisivel.descricaoFormatada(context.resources)
+                                ),
                                 onErro = { texto -> launch { snackbarHostState.showSnackbar(texto) } }
                             )
                         } finally {
@@ -244,6 +247,7 @@ private fun HistoryContentEfetivo(
     detalhesResumoIniciais: Boolean,
     filtroEsgotadoInicial: Boolean
 ) {
+    val recursos = LocalContext.current.resources
     var showHistoryFilters by rememberSaveable { mutableStateOf(false) }
     var mostrarLegenda by rememberSaveable { mutableStateOf(false) }
     var detalhesResumoAbertos by rememberSaveable { mutableStateOf(detalhesResumoIniciais) }
@@ -292,8 +296,8 @@ private fun HistoryContentEfetivo(
                 onLimparFiltros()
                 showHistoryFilters = false
             },
-            intervaloMesRh = uiState.periodoResumoVisivel.rotuloIntervalo(),
-            nomePeriodo = uiState.nomeDoPeriodoEmFrase(),
+            intervaloMesRh = uiState.periodoResumoVisivel.rotuloIntervalo(recursos),
+            nomePeriodo = uiState.nomeDoPeriodoEmFrase(recursos),
         )
     }
 
@@ -335,6 +339,7 @@ private fun HistoryContentEfetivo(
                     null
                 },
                 overflowActions = acoesMenuHistory(
+                    res = recursos,
                     visualizacaoCalendario = uiState.visualizacaoCalendario,
                     listaForcada = listaForcada,
                     hasRegistros = uiState.hasRegistros,

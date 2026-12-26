@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryResumoConfig.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
@@ -100,11 +102,11 @@ internal fun ResumoPeriodoConfigDialog(
     val isPersonalizado = presetSelecionado == null
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Personalizar resumo do período") },
+        title = { Text(stringResource(R.string.historico_personalizar_resumo_periodo)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "As alterações só serão aplicadas ao tocar em Concluir.",
+                    text = stringResource(R.string.historico_aplicar_ao_concluir),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -116,7 +118,7 @@ internal fun ResumoPeriodoConfigDialog(
                     ResumoPeriodoPreset.entries.forEach { preset ->
                         AssistChip(
                             onClick = { itensRascunho = preset.itens },
-                            label = { Text(preset.titulo) },
+                            label = { Text(stringResource(preset.tituloRes)) },
                             colors = AssistChipDefaults.assistChipColors(
                                 containerColor = if (presetSelecionado == preset) {
                                     MaterialTheme.colorScheme.primaryContainer
@@ -129,7 +131,7 @@ internal fun ResumoPeriodoConfigDialog(
                     AssistChip(
                         onClick = {},
                         enabled = false,
-                        label = { Text("Personalizado") },
+                        label = { Text(stringResource(R.string.historico_preset_personalizado)) },
                         colors = AssistChipDefaults.assistChipColors(
                             disabledContainerColor = if (isPersonalizado) {
                                 MaterialTheme.colorScheme.tertiaryContainer
@@ -165,14 +167,14 @@ internal fun ResumoPeriodoConfigDialog(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = item.titulo,
+                                text = stringResource(item.tituloRes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (selecionado) FontWeight.SemiBold else FontWeight.Normal,
                                 modifier = Modifier.weight(1f)
                             )
                             Icon(
                                 imageVector = IconesApp.Arrastar,
-                                contentDescription = "Arrastar ${item.titulo}",
+                                contentDescription = stringResource(R.string.historico_arrastar_item, stringResource(item.tituloRes)),
                                 tint = if (dragIndex == index) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -226,8 +228,8 @@ internal fun ResumoPeriodoConfigDialog(
                     onSaveItems(itensRascunho, ordemRascunho)
                     onDismiss()
                 }
-            ) { Text("Concluir") }
+            ) { Text(stringResource(R.string.historico_concluir)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.btn_cancelar)) } }
     )
 }

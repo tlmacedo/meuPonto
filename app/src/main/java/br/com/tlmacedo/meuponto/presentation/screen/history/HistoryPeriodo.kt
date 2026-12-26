@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryPeriodo.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -14,11 +16,14 @@ data class PeriodoHistorico(
     val dataFim: LocalDate,
     val diaInicioFechamento: Int = 1
 ) {
-    val descricaoFormatada: String
-        get() = if (diaInicioFechamento == 1) {
+    fun descricaoFormatada(res: Resources): String =
+        if (diaInicioFechamento == 1) {
             dataInicio.format(DateFormatters.MES_ANO).replaceFirstChar { it.uppercase() }
         } else {
-            "${dataInicio.format(DateFormatters.DATA)} a ${dataFim.format(DateFormatters.DATA)}"
+            res.getString(
+                R.string.historico_intervalo_de_datas,
+                dataInicio.format(DateFormatters.DATA), dataFim.format(DateFormatters.DATA)
+            )
         }
 
     val descricaoCurta: String

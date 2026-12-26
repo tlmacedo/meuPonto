@@ -77,12 +77,12 @@ class HistoryCelulaCategoriaTest {
 
     @Test
     fun `siglas dos tipos de feriado`() {
-        assertEquals("Nac.", siglaDoFeriado(TipoFeriado.NACIONAL))
-        assertEquals("Est.", siglaDoFeriado(TipoFeriado.ESTADUAL))
-        assertEquals("Mun.", siglaDoFeriado(TipoFeriado.MUNICIPAL))
-        assertEquals("Facult.", siglaDoFeriado(TipoFeriado.FACULTATIVO))
-        assertEquals("Ponte", siglaDoFeriado(TipoFeriado.PONTE))
-        assertEquals("Feriado", siglaDoFeriado(null))
+        assertEquals("Nac.", siglaDoFeriado(recursosHistorico, TipoFeriado.NACIONAL))
+        assertEquals("Est.", siglaDoFeriado(recursosHistorico, TipoFeriado.ESTADUAL))
+        assertEquals("Mun.", siglaDoFeriado(recursosHistorico, TipoFeriado.MUNICIPAL))
+        assertEquals("Facult.", siglaDoFeriado(recursosHistorico, TipoFeriado.FACULTATIVO))
+        assertEquals("Ponte", siglaDoFeriado(recursosHistorico, TipoFeriado.PONTE))
+        assertEquals("Feriado", siglaDoFeriado(recursosHistorico, null))
     }
 
     // --- linhaBancoDoDia ---

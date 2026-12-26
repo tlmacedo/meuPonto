@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryCorpo.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -85,7 +88,7 @@ internal fun HistoryCorpo(
             // Área fixa (fora da rolagem): resumo do mês de RH do dia à vista e filtro ativo.
             // O aviso de mês sem pontos fica dentro do bloco de cada mês, na rolagem.
             if (mostrarResumo) {
-                val rotulos = uiState.rotulosDoResumo()
+                val rotulos = uiState.rotulosDoResumo(LocalContext.current.resources)
                 HistoryResumoSeletor(
                     modoCiclo = uiState.modoResumoEfetivo == ModoResumo.CICLO,
                     visivel = seletorResumoVisivel(uiState),
@@ -184,15 +187,19 @@ internal fun HistoryCorpo(
                         // Com falha de carga o banner de erro (com retry) é o único aviso: "Nenhum resultado" seria falso.
                         if (uiState.erroCarga == null) item {
                             EmptyState(
-                                title = if (uiState.filtrosAtivos.isNotEmpty()) "Nenhum resultado" else "Sem registros",
-                                message = if (uiState.filtrosAtivos.isNotEmpty()) "Não há dias com os filtros selecionados" else "Nenhum ponto registrado neste período",
+                                title = stringResource(
+                                    if (uiState.filtrosAtivos.isNotEmpty()) R.string.historico_nenhum_resultado else R.string.historico_sem_registros_titulo
+                                ),
+                                message = stringResource(
+                                    if (uiState.filtrosAtivos.isNotEmpty()) R.string.historico_sem_dias_no_filtro else R.string.historico_sem_ponto_no_periodo
+                                ),
                                 icon = IconesApp.Calendario
                             )
                         }
                         if (uiState.filtrosAtivos.isNotEmpty() && uiState.erroCarga == null) {
                             item(key = "limpar-filtros") {
                                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    TextButton(onClick = onLimparFiltros) { Text("Limpar filtros") }
+                                    TextButton(onClick = onLimparFiltros) { Text(stringResource(R.string.historico_limpar_filtros)) }
                                 }
                             }
                         }

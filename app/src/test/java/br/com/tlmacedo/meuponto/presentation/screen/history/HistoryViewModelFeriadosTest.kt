@@ -88,6 +88,7 @@ class HistoryViewModelFeriadosTest {
     }
 
     private fun criarViewModel() = HistoryViewModel(
+        contextoDeTeste(),
         pontoRepository,
         ausenciaRepository,
         feriadoRepository,
@@ -222,13 +223,14 @@ class HistoryViewModelFeriadosTest {
         assertEquals(
             // Mesmos nomes do speed dial da Home: a tarefa é a mesma, o rótulo não muda por tela.
             setOf("Registrar feriado", "Registrar ausência"),
-            OpcaoFabHistory.entries.map { it.rotulo }.toSet()
+            OpcaoFabHistory.entries.map { recursosHistorico.getString(it.rotuloRes) }.toSet()
         )
     }
 
     @Test
     fun `menu da tela oferece Importar feriados, Exportar CSV e Graficos`() {
         val rotulos = acoesMenuHistory(
+            res = recursosHistorico,
             visualizacaoCalendario = false, listaForcada = false, hasRegistros = true,
             isExporting = false, onToggleVisualizacao = {}, onIrParaHoje = {},
             onImportarFeriados = {}, onExportar = {}, onNavigateToGraficos = {}

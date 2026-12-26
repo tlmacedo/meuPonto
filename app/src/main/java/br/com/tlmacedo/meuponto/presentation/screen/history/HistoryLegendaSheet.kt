@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryLegendaSheet.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +37,7 @@ internal fun HistoryLegendaSheet(onDismiss: () -> Unit) {
                 .padding(bottom = 24.dp)
         ) {
             Text(
-                text = "Legenda do calendário",
+                text = stringResource(R.string.historico_legenda_do_calendario),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
                     .padding(horizontal = 24.dp, vertical = 8.dp)

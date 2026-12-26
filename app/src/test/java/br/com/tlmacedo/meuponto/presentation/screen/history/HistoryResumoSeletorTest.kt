@@ -54,7 +54,7 @@ class HistoryResumoSeletorTest {
 
     @Test
     fun `rotulos do cartao no modo Mes de RH seguem o mes de RH`() {
-        val rotulos = estado(ciclo = false).rotulosDoResumo()
+        val rotulos = estado(ciclo = false).rotulosDoResumo(recursosHistorico)
 
         assertEquals("Outubro de 2026", rotulos.nome)
         assertEquals("11/10 a 10/11", rotulos.intervalo)
@@ -62,7 +62,7 @@ class HistoryResumoSeletorTest {
 
     @Test
     fun `rotulos do cartao no modo Ciclo mostram Ciclo do banco e o intervalo do ciclo`() {
-        val rotulos = estado(ciclo = true).rotulosDoResumo()
+        val rotulos = estado(ciclo = true).rotulosDoResumo(recursosHistorico)
 
         assertEquals("Ciclo do banco", rotulos.nome)
         assertEquals("01/10/26 a 31/12/26", rotulos.intervalo)
@@ -70,15 +70,15 @@ class HistoryResumoSeletorTest {
 
     @Test
     fun `preferencia Ciclo sem banco cai no Mes de RH nos rotulos`() {
-        val rotulos = estado(ciclo = true, banco = false).rotulosDoResumo()
+        val rotulos = estado(ciclo = true, banco = false).rotulosDoResumo(recursosHistorico)
 
         assertEquals("Outubro de 2026", rotulos.nome)
     }
 
     @Test
     fun `rotulo da folha de detalhes por modo`() {
-        assertEquals("Mês de RH · 11/10 a 10/11", estado(ciclo = false).rotuloFolhaDetalhes())
-        assertEquals("Ciclo do banco · 01/10/26 a 31/12/26", estado(ciclo = true).rotuloFolhaDetalhes())
+        assertEquals("Mês de RH · 11/10 a 10/11", estado(ciclo = false).rotuloFolhaDetalhes(recursosHistorico))
+        assertEquals("Ciclo do banco · 01/10/26 a 31/12/26", estado(ciclo = true).rotuloFolhaDetalhes(recursosHistorico))
     }
 
     @Test
@@ -88,7 +88,7 @@ class HistoryResumoSeletorTest {
         val estado = estado(ciclo = true, dia = hoje).copy(versaoCiclo = versao)
 
         assertTrue(estado.periodoResumoVisivel.dataFim.isAfter(hoje))
-        assertFalse(estado.rotulosDoResumo().previsao)
+        assertFalse(estado.rotulosDoResumo(recursosHistorico).previsao)
     }
 
     @Test
@@ -97,7 +97,7 @@ class HistoryResumoSeletorTest {
         val versao = versaoComBanco.copy(dataInicioCicloBancoAtual = hoje.minusDays(10), periodoBancoMeses = 0, periodoBancoDias = 30)
         val estado = estado(ciclo = true, dia = hoje.plusDays(60)).copy(versaoCiclo = versao)
 
-        assertTrue(estado.rotulosDoResumo().previsao)
+        assertTrue(estado.rotulosDoResumo(recursosHistorico).previsao)
     }
 
     @Test

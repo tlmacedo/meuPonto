@@ -1,6 +1,10 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.annotation.StringRes
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -39,15 +43,12 @@ import java.time.YearMonth
 import javax.inject.Inject
 
 /**
- * ViewModel da tela de Histórico.
- */
-@HiltViewModel
-/**
- * Observação:
- * esta tela deve consumir o banco histórico na data,
+ * ViewModel da tela de Histórico. Observação: esta tela deve consumir o banco histórico na data,
  * respeitando eventos de zeramento sem apagar o histórico anterior.
  */
+@HiltViewModel
 class HistoryViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val pontoRepository: PontoRepository,
     private val ausenciaRepository: AusenciaRepository,
     private val feriadoRepository: FeriadoRepository,
@@ -71,7 +72,7 @@ class HistoryViewModel @Inject constructor(
 
     private val saldoCalculador = HistorySaldoCalculador(calcularBancoHorasUseCase, hoje)
     private val exportador = HistoryExportador(gerarResumoPeriodoUseCase, exportarRelatorioCsvUseCase, ajusteSaldoRepository)
-    private val gestorFeriados = HistoryFeriadosGestor(feriadoRepository, importarFeriadosNacionaisUseCase)
+    private val gestorFeriados = HistoryFeriadosGestor(feriadoRepository, importarFeriadosNacionaisUseCase, context.resources)
     private val carga = HistoryCarga(
         pontoRepository, ausenciaRepository, feriadoRepository, ajusteSaldoRepository,
         resolverFotoPontoUseCase, montarDiasHistoricoUseCase, saldoCalculador,
@@ -192,7 +193,7 @@ class HistoryViewModel @Inject constructor(
                 resumoJob?.cancel()
                 // Sem configuração lida, "Tentar de novo" precisa refazer este fluxo, não só a janela.
                 empregoIdAtual = null
-                val mensagem = mensagemDeErroDeCarga(e)
+                val mensagem = mensagemDeErroDeCarga(context.resources, e)
                 publicarErroDeCarga(mensagem) { it.comErroDaJanela(mensagem) }
             }
         }
@@ -261,7 +262,7 @@ class HistoryViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar histórico")
                 // Falha encerra a carga em voo: sem isso a rolagem ficaria esperando para sempre.
-                val mensagem = mensagemDeErroDeCarga(e)
+                val mensagem = mensagemDeErroDeCarga(context.resources, e)
                 publicarErroDeCarga(mensagem) { it.comErroDaJanela(mensagem) }
             }
         }
@@ -291,8 +292,9 @@ class HistoryViewModel @Inject constructor(
                 Timber.e(e, "Erro ao calcular o resumo do período")
                 // Sem números velhos: o resumo de outro mês não pode alimentar a tela nem a exportação.
                 diasDoMesRh = emptyList()
-                _uiState.update { it.comErroDoResumo(mensagemDeErroDoResumo(e)) }
-                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagemDeErroDoResumo(e)))
+                val mensagem = mensagemDeErroDoResumo(context.resources, e)
+                _uiState.update { it.comErroDoResumo(mensagem) }
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagem))
             }
         }
     }
@@ -376,8 +378,9 @@ class HistoryViewModel @Inject constructor(
         ordem: List<ResumoPeriodoCardItem>
     ) {
         if (itens.isEmpty()) {
-            _uiState.update { it.copy(errorMessage = "Mantenha ao menos um indicador visível.") }
-            _uiEvent.trySend(HistoryUiEvent.MostrarMensagem("Mantenha ao menos um indicador visível."))
+            val mensagem = texto(R.string.historico_manter_um_indicador)
+            _uiState.update { it.copy(errorMessage = mensagem) }
+            _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagem))
             return
         }
         val ordemNormalizada = normalizarOrdemResumo(ordem)
@@ -402,17 +405,19 @@ class HistoryViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar preferência do Histórico")
-                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_PREFERENCIA))
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(texto(R.string.historico_erro_preferencia)))
             }
         }
     }
+
+    private fun texto(@StringRes id: Int): String = context.resources.getString(id)
 
     fun limparErro() = _uiState.update { it.copy(errorMessage = null) }
 
     fun exportarParaCsv() {
         if (_uiState.value.erroResumo || (empregoIdAtual != null && !_uiState.value.resumoEmDia)) {
             // Resumo com erro ou pendente (retry em voo; sem emprego o exportador avisa à parte): nada é exportado e o usuário é avisado.
-            _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV))
+            _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(texto(R.string.historico_erro_csv)))
             return
         }
         viewModelScope.launch {
@@ -423,7 +428,7 @@ class HistoryViewModel @Inject constructor(
                     // Sem emprego para consultar o resumo: nada a exportar. O botão não pode ficar preso
                     // e o usuário precisa saber que nada foi gerado.
                     _uiState.update { it.copy(isExporting = false) }
-                    _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_CSV_INDISPONIVEL))
+                    _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(texto(R.string.historico_csv_indisponivel)))
                     return@launch
                 }
                 _uiState.update { it.copy(csvParaExportar = csv, isExporting = false) }
@@ -435,8 +440,9 @@ class HistoryViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao exportar CSV")
-                _uiState.update { it.copy(errorMessage = MENSAGEM_ERRO_CSV, isExporting = false) }
-                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(MENSAGEM_ERRO_CSV))
+                val mensagem = texto(R.string.historico_erro_csv)
+                _uiState.update { it.copy(errorMessage = mensagem, isExporting = false) }
+                _uiEvent.trySend(HistoryUiEvent.MostrarMensagem(mensagem))
             }
         }
     }

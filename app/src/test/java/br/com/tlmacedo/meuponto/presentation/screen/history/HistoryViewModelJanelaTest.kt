@@ -130,6 +130,7 @@ class HistoryViewModelJanelaTest(private val hoje: LocalDate) {
 
     private fun criarViewModel(montarDias: MontarDiasHistoricoUseCase = montarDiasMock): HistoryViewModel {
         val viewModel = HistoryViewModel(
+        contextoDeTeste(),
             pontoRepository,
             ausenciaRepository,
             feriadoRepository,

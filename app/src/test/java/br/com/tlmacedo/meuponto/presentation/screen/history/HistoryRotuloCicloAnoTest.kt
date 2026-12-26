@@ -41,24 +41,24 @@ class HistoryRotuloCicloAnoTest {
 
     @Test
     fun `intervalo do ciclo sai com ano de 2 digitos`() {
-        assertEquals("11/08/26 a 10/02/27", ciclo.rotuloIntervaloCiclo())
-        assertEquals("11/08/26 a 10/02/27", ciclo.rotuloIntervalo())
+        assertEquals("11/08/26 a 10/02/27", ciclo.rotuloIntervaloCiclo(recursosHistorico))
+        assertEquals("11/08/26 a 10/02/27", ciclo.rotuloIntervalo(recursosHistorico))
     }
 
     @Test
     fun `cartao e folha de detalhes no modo Ciclo mostram o ano`() {
         val estado = estadoCiclo(ciclo = true)
 
-        assertEquals("11/08/26 a 10/02/27", estado.rotulosDoResumo().intervalo)
-        assertEquals("Ciclo do banco · 11/08/26 a 10/02/27", estado.rotuloFolhaDetalhes())
-        assertEquals("11/08/26 a 10/02/27", estado.periodoResumoVisivel.rotuloIntervalo())
+        assertEquals("11/08/26 a 10/02/27", estado.rotulosDoResumo(recursosHistorico).intervalo)
+        assertEquals("Ciclo do banco · 11/08/26 a 10/02/27", estado.rotuloFolhaDetalhes(recursosHistorico))
+        assertEquals("11/08/26 a 10/02/27", estado.periodoResumoVisivel.rotuloIntervalo(recursosHistorico))
     }
 
     @Test
     fun `Mes de RH segue sem ano no rotulo e no nome do arquivo`() {
-        assertEquals("11/10 a 10/11", mesRh.rotuloIntervalo())
-        assertEquals("11/10 a 10/11", estadoCiclo(ciclo = false).rotulosDoResumo().intervalo)
-        assertEquals("Mês de RH · 11/10 a 10/11", estadoCiclo(ciclo = false).rotuloFolhaDetalhes())
+        assertEquals("11/10 a 10/11", mesRh.rotuloIntervalo(recursosHistorico))
+        assertEquals("11/10 a 10/11", estadoCiclo(ciclo = false).rotulosDoResumo(recursosHistorico).intervalo)
+        assertEquals("Mês de RH · 11/10 a 10/11", estadoCiclo(ciclo = false).rotuloFolhaDetalhes(recursosHistorico))
         assertEquals("meuponto_relatorio_11_10-10_11.csv", nomeArquivoCsv(mesRh))
     }
 
