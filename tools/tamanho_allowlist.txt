@@ -7,7 +7,7 @@ components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:1000
 screen/ausencias/form/AusenciaFormViewModel.kt:847
 screen/camera/CameraCaptureScreen.kt:588
-screen/chamado/detail/ChamadoDetailViewModel.kt:589
+screen/chamado/detail/ChamadoDetailViewModel.kt:556
 screen/graficos/GraficosViewModel.kt:595
 screen/home/HomeScreen.kt:831
 screen/home/HomeUiState.kt:925

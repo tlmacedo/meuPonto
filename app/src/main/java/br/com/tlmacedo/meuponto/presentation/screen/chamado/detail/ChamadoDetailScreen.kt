@@ -21,8 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
@@ -192,7 +194,7 @@ fun ChamadoDetailContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Detalhes",
+                title = stringResource(R.string.chamado_detalhes),
                 subtitle = topBarState.subtitle,
                 logo = topBarState.logo,
                 showBackButton = true,

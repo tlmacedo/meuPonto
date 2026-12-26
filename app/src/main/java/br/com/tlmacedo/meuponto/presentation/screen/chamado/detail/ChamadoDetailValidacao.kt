@@ -17,8 +17,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -80,7 +82,7 @@ internal fun LazyListScope.itemCabecalhoChamado(
             }
 
             Text(
-                text = "Aberto em ${chamado.criadoEm.format(dateFormatter)}",
+                text = stringResource(R.string.chamado_aberto_em, chamado.criadoEm.format(dateFormatter)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -107,9 +109,9 @@ internal fun LazyListScope.itemValidacaoChamado(
                 if (fechamentoBloqueadoPorVersao) {
                     FaixaVersaoBloqueada(descricaoVersaoMinimaSolucao, versaoAtualInstalada)
                 } else {
-                    TituloCartao(IconesApp.UsarItem, "Solução instalada")
+                    TituloCartao(IconesApp.UsarItem, stringResource(R.string.chamado_solucao_instalada))
                     Text(
-                        text = "A versão atual do app já contém a correção informada pela equipe. Teste novamente. Se estiver tudo certo, feche como resolvido. Se não resolveu, use a ação “Não resolveu” para gerar uma nova revisão com logs, relato e evidências.",
+                        text = stringResource(R.string.chamado_solucao_instrucao),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -118,7 +120,7 @@ internal fun LazyListScope.itemValidacaoChamado(
                 val resolvido: @Composable (Modifier) -> Unit = { mod ->
                     if (fechamentoBloqueadoPorVersao) {
                         BotaoSecundario(
-                            texto = "Aguarde",
+                            texto = stringResource(R.string.chamado_aguarde),
                             onClick = onFecharChamadoResolvido,
                             enabled = false,
                             icone = IconesApp.UsarItem,
@@ -126,7 +128,7 @@ internal fun LazyListScope.itemValidacaoChamado(
                         )
                     } else {
                         BotaoPrincipal(
-                            texto = "Resolvido",
+                            texto = stringResource(R.string.chamado_resolvido),
                             onClick = onFecharChamadoResolvido,
                             enabled = !importState.processando,
                             icone = IconesApp.UsarItem,
@@ -136,7 +138,7 @@ internal fun LazyListScope.itemValidacaoChamado(
                 }
                 val naoResolveu: @Composable (Modifier) -> Unit = { mod ->
                     BotaoSecundario(
-                        texto = "Não resolveu",
+                        texto = stringResource(R.string.chamado_nao_resolveu),
                         onClick = onMarcarNaoResolveu,
                         enabled = !importState.processando,
                         icone = IconesApp.Fechar,
@@ -175,16 +177,19 @@ private fun FaixaVersaoBloqueada(descricaoVersaoMinimaSolucao: String?, versaoAt
             Icon(IconesApp.Alerta, contentDescription = null, tint = MaterialTheme.appColors.warning, modifier = Modifier.size(20.dp))
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Atualização necessária para validar a correção",
+                    text = stringResource(R.string.chamado_atualizacao_necessaria),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "A solução deste chamado está prevista para a versão ${descricaoVersaoMinimaSolucao ?: "informada pela equipe"}. Sua versão atual ainda não contém essa correção. Atualize o aplicativo antes de testar.",
+                    text = stringResource(
+                        R.string.chamado_versao_prevista,
+                        descricaoVersaoMinimaSolucao ?: stringResource(R.string.chamado_versao_informada),
+                    ),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "Versão atual instalada: code $versaoAtualInstalada",
+                    text = stringResource(R.string.chamado_versao_instalada, versaoAtualInstalada),
                     style = MaterialTheme.typography.labelMedium
                 )
             }

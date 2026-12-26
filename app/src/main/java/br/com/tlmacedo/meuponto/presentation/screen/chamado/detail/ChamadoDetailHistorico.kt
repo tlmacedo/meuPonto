@@ -31,9 +31,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.formatarDuracaoMetricaChamado
@@ -41,6 +45,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.chamado.icone
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.metricasPrincipais
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
@@ -72,26 +77,34 @@ internal fun ChamadoMetricasIndicator(chamado: Chamado, modifier: Modifier = Mod
 
     val metricasPrincipais = metricasPrincipais(chamado.status, metricas, tempoAbertoMillis)
 
+    val resources = LocalContext.current.resources
+
     TooltipBox(
         positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
         tooltip = {
             PlainTooltip {
                 Column(modifier = Modifier.padding(4.dp)) {
-                    Text("Tempo aberto: ${formatarDuracaoMetricaChamado(tempoAbertoMillis)}")
+                    Text(stringResource(R.string.chamado_tempo_aberto, formatarDuracaoMetricaChamado(resources, tempoAbertoMillis)))
                     Text(
-                        "Tempo até resolvido: " + (metricas.tempoResolucaoSegundos?.let {
-                            formatarDuracaoMetricaChamado(it * 1000)
-                        } ?: "ainda não resolvido")
+                        stringResource(
+                            R.string.chamado_tempo_resolvido,
+                            metricas.tempoResolucaoSegundos?.let { formatarDuracaoMetricaChamado(resources, it * 1000) }
+                                ?: stringResource(R.string.chamado_ainda_nao_resolvido),
+                        )
                     )
                     Text(
-                        "Tempo até a versão de correção: " + (metricas.tempoParaVersaoSegundos?.let {
-                            formatarDuracaoMetricaChamado(it * 1000)
-                        } ?: "não se aplica")
+                        stringResource(
+                            R.string.chamado_tempo_versao,
+                            metricas.tempoParaVersaoSegundos?.let { formatarDuracaoMetricaChamado(resources, it * 1000) }
+                                ?: stringResource(R.string.chamado_nao_se_aplica),
+                        )
                     )
                     Text(
-                        "Tempo até o usuário fechar: " + (metricas.tempoParaFecharSegundos?.let {
-                            formatarDuracaoMetricaChamado(it * 1000)
-                        } ?: "ainda não fechado")
+                        stringResource(
+                            R.string.chamado_tempo_fechar,
+                            metricas.tempoParaFecharSegundos?.let { formatarDuracaoMetricaChamado(resources, it * 1000) }
+                                ?: stringResource(R.string.chamado_ainda_nao_fechado),
+                        )
                     )
                 }
             }
@@ -105,13 +118,13 @@ internal fun ChamadoMetricasIndicator(chamado: Chamado, modifier: Modifier = Mod
         ) {
             Icon(
                 imageVector = IconesApp.Informacao,
-                contentDescription = "Métricas de andamento do chamado",
+                contentDescription = stringResource(R.string.chamado_metricas_descricao),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(14.dp)
             )
             metricasPrincipais.forEach { (rotulo, valorMillis) ->
                 Text(
-                    text = "$rotulo ${formatarDuracaoMetricaChamado(valorMillis)}",
+                    text = "${stringResource(rotulo)} ${formatarDuracaoMetricaChamado(resources, valorMillis)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -128,9 +141,13 @@ internal fun ChamadoHistoricoSecao(
 ) {
     val maisRecente = historico.maxByOrNull { it.criadoEm }
     CartaoLeitura {
-        TituloCartao(IconesApp.Historico, "Histórico de atualizações")
+        TituloCartao(IconesApp.Historico, stringResource(R.string.chamado_historico_titulo))
         Text(
-            text = "${historico.size} ${if (historico.size == 1) "atualização" else "atualizações"}",
+            text = pluralStringResource(
+                R.plurals.chamado_historico_contagem,
+                formaPlural(historico.size),
+                historico.size,
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -232,7 +249,7 @@ fun TimelineItem(
 
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "Atualizado por: ${item.autor}",
+                text = stringResource(R.string.chamado_historico_autor, item.autor),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

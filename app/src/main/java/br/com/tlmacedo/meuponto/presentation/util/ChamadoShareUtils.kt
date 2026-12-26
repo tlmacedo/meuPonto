@@ -4,12 +4,14 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import br.com.tlmacedo.meuponto.R
 
 private const val SUPORTE_EMAIL = "tl.macedo@hotmail.com"
 
+// Assunto e corpo seguem para a equipe de suporte e ficam literais; só os títulos dos seletores são de tela.
 fun compartilharPacoteChamado(context: Context, uri: Uri, fileName: String) {
     val intent = criarIntentCompartilhamentoChamado(context, uri, fileName)
-    context.startActivity(Intent.createChooser(intent, "Compartilhar pacote do chamado"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.chamado_compartilhar_pacote)))
 }
 
 fun compartilharPacoteChamadoPorEmail(context: Context, uri: Uri, fileName: String) {
@@ -21,7 +23,7 @@ fun compartilharPacoteChamadoPorEmail(context: Context, uri: Uri, fileName: Stri
             "Olá, segue em anexo o pacote do chamado gerado pelo app Meu Ponto."
         )
     }
-    context.startActivity(Intent.createChooser(intent, "Enviar chamado por e-mail"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.chamado_enviar_por_email)))
 }
 
 fun compartilharPacoteChamadoPorWhatsApp(context: Context, uri: Uri, fileName: String) {
@@ -36,7 +38,7 @@ fun compartilharPacoteChamadoPorWhatsApp(context: Context, uri: Uri, fileName: S
     }
 
     if (!enviado) {
-        context.startActivity(Intent.createChooser(baseIntent, "Compartilhar pacote do chamado"))
+        context.startActivity(Intent.createChooser(baseIntent, context.getString(R.string.chamado_compartilhar_pacote)))
     }
 }
 

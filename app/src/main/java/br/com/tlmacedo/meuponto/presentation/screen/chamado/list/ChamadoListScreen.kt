@@ -31,8 +31,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
@@ -69,12 +71,9 @@ fun ChamadoListScreen(
     if (mostrarLimite) {
         AlertDialog(
             onDismissRequest = { mostrarLimite = false },
-            title = { Text("Valide seus chamados pendentes") },
+            title = { Text(stringResource(R.string.chamado_limite_titulo)) },
             text = {
-                Text(
-                    "Você já tem 2 chamados aguardando sua validação. " +
-                            "Teste as soluções e feche esses chamados antes de abrir outro."
-                )
+                Text(stringResource(R.string.chamado_limite_mensagem))
             },
             confirmButton = {
                 TextButton(
@@ -82,10 +81,10 @@ fun ChamadoListScreen(
                         mostrarLimite = false
                         viewModel.mostrarAguardandoValidacao()
                     }
-                ) { Text("Ver chamados aguardando validação") }
+                ) { Text(stringResource(R.string.chamado_ver_aguardando_validacao)) }
             },
             dismissButton = {
-                TextButton(onClick = { mostrarLimite = false }) { Text("Agora não") }
+                TextButton(onClick = { mostrarLimite = false }) { Text(stringResource(R.string.chamado_agora_nao)) }
             }
         )
     }
@@ -198,7 +197,7 @@ fun ChamadoListContent(
                     )
                 } else {
                     MeuPontoTopBar(
-                        title = "Suporte",
+                        title = stringResource(R.string.chamado_suporte),
                         subtitle = topBarState.subtitle,
                         logo = topBarState.logo,
                         showBackButton = true,
@@ -207,7 +206,7 @@ fun ChamadoListContent(
                             IconButton(onClick = onOpenSearch) {
                                 Icon(
                                     imageVector = IconesApp.Buscar,
-                                    contentDescription = "Buscar chamados",
+                                    contentDescription = stringResource(R.string.chamado_buscar),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -224,7 +223,7 @@ fun ChamadoListContent(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     icon = { Icon(imageVector = IconesApp.Adicionar, contentDescription = null) },
-                    text = { Text("Novo chamado") }
+                    text = { Text(stringResource(R.string.chamado_novo)) }
                 )
             }
         }

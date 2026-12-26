@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
@@ -138,7 +140,7 @@ fun ChamadoCreateContent(
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
-                title = "Novo Chamado",
+                title = stringResource(R.string.chamado_criar_titulo),
                 subtitle = topBarState.subtitle,
                 logo = topBarState.logo,
                 showBackButton = true,
@@ -211,11 +213,10 @@ internal fun ChamadoCreateCorpo(
 ) {
     // Com fonte grande a nota sai da barra fixa e vai para o fim da rolagem, para a barra não ocupar a tela.
     val fonteGrande = LocalDensity.current.fontScale > 1.3f
-    val nota = if (uiState.envioAutomatico) {
-        "Seu chamado será enviado automaticamente à equipe de suporte. Coletaremos informações do dispositivo para ajudar na análise técnica."
-    } else {
-        "Ao enviar, coletaremos automaticamente informações do dispositivo e logs do sistema para ajudar na análise técnica."
-    }
+    val nota = stringResource(
+        if (uiState.envioAutomatico) R.string.chamado_nota_envio_automatico
+        else R.string.chamado_nota_envio_pacote
+    )
     Column(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -226,33 +227,33 @@ internal fun ChamadoCreateCorpo(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             CartaoChamado {
-                TituloCartaoChamado(IconesApp.Documento, "O problema")
+                TituloCartaoChamado(IconesApp.Documento, stringResource(R.string.chamado_secao_problema))
                 CampoTexto(
                     valor = titulo,
                     onValorChange = onTituloChange,
-                    rotulo = "Resumo do problema",
-                    dica = "Ex: Não consigo editar um ponto antigo",
+                    rotulo = stringResource(R.string.chamado_campo_resumo),
+                    dica = stringResource(R.string.chamado_dica_resumo),
                 )
                 CampoTexto(
                     valor = descricao,
                     onValorChange = onDescricaoChange,
-                    rotulo = "O que aconteceu?",
-                    dica = "Descreva detalhadamente o problema...",
+                    rotulo = stringResource(R.string.chamado_campo_descricao),
+                    dica = stringResource(R.string.chamado_dica_descricao),
                     maxLinhas = 6,
                 )
                 CampoTexto(
                     valor = passos,
                     onValorChange = onPassosChange,
-                    rotulo = "Passos para reproduzir",
-                    dica = "1. Abri o histórico\n2. Tentei clicar em...",
+                    rotulo = stringResource(R.string.chamado_passos),
+                    dica = stringResource(R.string.chamado_dica_passos),
                     maxLinhas = 5,
                 )
             }
 
             CartaoChamado {
-                TituloCartaoChamado(IconesApp.Pasta, "Classificação")
+                TituloCartaoChamado(IconesApp.Pasta, stringResource(R.string.chamado_secao_classificacao))
                 CategoriaCampo(selecionada = categoria, onSelecionada = onCategoriaChange)
-                Text("Prioridade", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.chamado_prioridade), style = MaterialTheme.typography.labelLarge)
                 SeletorPrioridade(selecionada = prioridade, onSelecionada = onPrioridadeChange)
             }
 
@@ -289,7 +290,9 @@ internal fun ChamadoCreateCorpo(
         }
 
         BarraChamado(
-            textoBotao = if (uiState.envioAutomatico) "Criar chamado" else "Gerar pacote do chamado",
+            textoBotao = stringResource(
+                if (uiState.envioAutomatico) R.string.chamado_botao_criar else R.string.chamado_botao_gerar_pacote
+            ),
             enviando = uiState.isLoading,
             // Regra de habilitar inalterada; em sucesso (pacote ou chamado criado) a barra fica desabilitada.
             habilitado = titulo.isNotBlank() &&
@@ -335,7 +338,7 @@ private fun BarraChamado(
             }
             // Decisão: sem spinner no botão padrão; durante o envio o texto vira "Enviando…".
             BotaoPrincipal(
-                texto = if (enviando) "Enviando…" else textoBotao,
+                texto = if (enviando) stringResource(R.string.chamado_enviando) else textoBotao,
                 onClick = onClick,
                 enabled = habilitado,
                 modifier = Modifier.fillMaxWidth(),
@@ -359,7 +362,7 @@ private fun AvisoErroChamado(mensagem: String, onVerAguardando: (() -> Unit)?) {
                 Icon(IconesApp.Alerta, contentDescription = null, tint = cor, modifier = Modifier.size(22.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "Não foi possível criar",
+                        stringResource(R.string.chamado_nao_foi_possivel_criar),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -372,7 +375,7 @@ private fun AvisoErroChamado(mensagem: String, onVerAguardando: (() -> Unit)?) {
             }
             if (onVerAguardando != null) {
                 BotaoSecundario(
-                    texto = "Ver chamados aguardando validação",
+                    texto = stringResource(R.string.chamado_ver_aguardando_validacao),
                     onClick = onVerAguardando,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -392,7 +395,7 @@ internal fun CategoriaCampo(
         CampoSelecao(
             valorExibido = selecionada.label,
             onClick = { expandido = true },
-            rotulo = "Categoria",
+            rotulo = stringResource(R.string.chamado_categoria),
         )
         DropdownMenu(expanded = expandido, onDismissRequest = { expandido = false }) {
             CategoriaChamado.entries.forEach { cat ->

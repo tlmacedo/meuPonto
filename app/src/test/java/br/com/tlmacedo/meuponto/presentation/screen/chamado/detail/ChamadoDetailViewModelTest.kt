@@ -13,6 +13,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarPacoteChamadoUseC
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.presentation.navigation.MeuPontoDestinations
+import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
@@ -208,6 +209,7 @@ class ChamadoDetailViewModelTest {
         chamadoSyncScheduler = chamadoSyncScheduler,
         savedStateHandle = SavedStateHandle(
             mapOf(MeuPontoDestinations.ARG_CHAMADO_ID to chamado.id)
-        )
+        ),
+        context = mockk { every { resources } returns recursosDeArquivo() },
     )
 }

@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -10,8 +13,8 @@ import java.time.format.DateTimeParseException
  * Manter essa regra isolada facilita testes unitários e evita regressões visuais
  * em telas com filtros aplicados.
  */
-internal fun formatarResumoChamados(totalFiltrado: Int, total: Int): String {
-    return "$totalFiltrado de $total ${pluralChamado(total)}"
+internal fun formatarResumoChamados(resources: Resources, totalFiltrado: Int, total: Int): String {
+    return resources.getQuantityString(R.plurals.chamado_resumo_contagem, formaPlural(total), totalFiltrado, total)
 }
 
 
@@ -23,15 +26,15 @@ internal fun formatarResumoChamados(totalFiltrado: Int, total: Int): String {
  * combo de status e modal completo.
  */
 
-internal fun formatarResumoFiltrosChamado(filtros: ChamadoListFiltros): String {
+internal fun formatarResumoFiltrosChamado(resources: Resources, filtros: ChamadoListFiltros): String {
     val partes = mutableListOf<String>()
 
     val statusNormalizado = normalizarStatusChamadoFiltro(filtros.status)
     if (!statusNormalizado.contains(ChamadoStatusFiltro.TODOS)) {
         partes += if (statusNormalizado.size == 1) {
-            statusNormalizado.first().label
+            resources.getString(statusNormalizado.first().labelRes)
         } else {
-            "Status: ${statusNormalizado.size}"
+            resources.getString(R.string.chamado_resumo_status, statusNormalizado.size)
         }
     }
 
@@ -43,13 +46,13 @@ internal fun formatarResumoFiltrosChamado(filtros: ChamadoListFiltros): String {
 
                 when {
                     inicial != null && final != null -> "$inicial–$final"
-                    inicial != null -> "Desde $inicial"
-                    final != null -> "Até $final"
-                    else -> "Personalizado"
+                    inicial != null -> resources.getString(R.string.chamado_resumo_desde, inicial)
+                    final != null -> resources.getString(R.string.chamado_resumo_ate, final)
+                    else -> resources.getString(R.string.chamado_personalizado)
                 }
             }
 
-            else -> filtros.periodo.label
+            else -> resources.getString(filtros.periodo.labelRes)
         }
     }
 
@@ -57,7 +60,7 @@ internal fun formatarResumoFiltrosChamado(filtros: ChamadoListFiltros): String {
         partes += if (filtros.categorias.size == 1) {
             filtros.categorias.first().label
         } else {
-            "Cat.: ${filtros.categorias.size}"
+            resources.getString(R.string.chamado_resumo_categorias, filtros.categorias.size)
         }
     }
 
@@ -65,16 +68,20 @@ internal fun formatarResumoFiltrosChamado(filtros: ChamadoListFiltros): String {
         partes += if (filtros.prioridades.size == 1) {
             filtros.prioridades.first().label
         } else {
-            "Prio.: ${filtros.prioridades.size}"
+            resources.getString(R.string.chamado_resumo_prioridades, filtros.prioridades.size)
         }
     }
 
     if (filtros.ordenacao != OrdenacaoChamado.CRIACAO_DESC) {
-        partes += "Ordem: ${filtros.ordenacao.campo.label} • ${filtros.ordenacao.direcao.label}"
+        partes += resources.getString(
+            R.string.chamado_resumo_ordem,
+            resources.getString(filtros.ordenacao.campo.labelRes),
+            resources.getString(filtros.ordenacao.direcao.labelRes),
+        )
     }
 
     return if (partes.isEmpty()) {
-        "Sem filtros ativos"
+        resources.getString(R.string.chamado_resumo_sem_filtros)
     } else {
         partes.joinToString(separator = " • ")
     }
@@ -84,22 +91,14 @@ internal fun formatarResumoFiltrosChamado(filtros: ChamadoListFiltros): String {
 /**
  * Formata a mensagem do card de filtros ativos com singular/plural correto.
  */
-internal fun formatarMensagemFiltrosAtivos(total: Int, totalFiltrado: Int): String {
+internal fun formatarMensagemFiltrosAtivos(resources: Resources, total: Int, totalFiltrado: Int): String {
     val ocultos = (total - totalFiltrado).coerceAtLeast(0)
 
     return if (ocultos > 0) {
-        "$ocultos ${pluralChamado(ocultos)} ${pluralOculto(ocultos)} pelos filtros aplicados."
+        resources.getQuantityString(R.plurals.chamado_ocultos_pelos_filtros, formaPlural(ocultos), ocultos)
     } else {
-        "Filtros aplicados. Todos os chamados continuam visíveis."
+        resources.getString(R.string.chamado_filtros_todos_visiveis)
     }
-}
-
-internal fun pluralChamado(quantidade: Int): String {
-    return if (quantidade == 1) "chamado" else "chamados"
-}
-
-private fun pluralOculto(quantidade: Int): String {
-    return if (quantidade == 1) "oculto" else "ocultos"
 }
 
 internal val INPUT_DATE_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")

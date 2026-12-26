@@ -1,9 +1,12 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
@@ -24,6 +27,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -35,6 +39,7 @@ class ChamadoListViewModel @Inject constructor(
     private val chamadoRepository: ChamadoRepository,
     private val chamadoSyncRepository: ChamadoSyncRepository,
     private val chamadoSyncScheduler: ChamadoSyncScheduler,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ChamadoListUiState>(ChamadoListUiState.Loading)
@@ -139,7 +144,9 @@ class ChamadoListViewModel @Inject constructor(
             .catch { e ->
                 Timber.e(e, "Erro ao carregar chamados")
                 _uiState.value =
-                    ChamadoListUiState.Error("Erro ao carregar chamados: ${e.localizedMessage}")
+                    ChamadoListUiState.Error(
+                        context.resources.getString(R.string.chamado_erro_carregar_lista, e.localizedMessage)
+                    )
             }
             .onEach { state ->
                 _uiState.value = state
@@ -261,21 +268,21 @@ data class ChamadoListFiltros(
         get() = possuiFiltrosAtivos || ordenacao != OrdenacaoChamado.CRIACAO_DESC
 }
 
-enum class OrdenacaoChamado(val label: String) {
-    ATUALIZACAO_DESC("Atualização decrescente"),
-    ATUALIZACAO_ASC("Atualização crescente"),
-    CRIACAO_DESC("Criação decrescente"),
-    CRIACAO_ASC("Criação crescente"),
+enum class OrdenacaoChamado(@StringRes val labelRes: Int) {
+    ATUALIZACAO_DESC(R.string.chamado_ordenacao_atualizacao_desc),
+    ATUALIZACAO_ASC(R.string.chamado_ordenacao_atualizacao_asc),
+    CRIACAO_DESC(R.string.chamado_ordenacao_criacao_desc),
+    CRIACAO_ASC(R.string.chamado_ordenacao_criacao_asc),
 }
 
-enum class OrdenacaoCampoChamado(val label: String) {
-    CRIACAO("Criação"),
-    ATUALIZACAO("Atualização")
+enum class OrdenacaoCampoChamado(@StringRes val labelRes: Int) {
+    CRIACAO(R.string.chamado_campo_criacao),
+    ATUALIZACAO(R.string.chamado_campo_atualizacao)
 }
 
-enum class OrdenacaoDirecaoChamado(val label: String) {
-    CRESCENTE("Crescente"),
-    DECRESCENTE("Decrescente")
+enum class OrdenacaoDirecaoChamado(@StringRes val labelRes: Int) {
+    CRESCENTE(R.string.chamado_direcao_crescente),
+    DECRESCENTE(R.string.chamado_direcao_decrescente)
 }
 
 val OrdenacaoChamado.campo: OrdenacaoCampoChamado
@@ -326,23 +333,23 @@ fun ordenarChamados(chamados: List<Chamado>, ordenacao: OrdenacaoChamado): List<
         OrdenacaoChamado.CRIACAO_ASC -> chamados.sortedBy { it.criadoEm }
     }
 
-enum class ChamadoStatusFiltro(val label: String) {
-    TODOS("Todos"),
-    ABERTOS("Abertos"),
-    AGUARDANDO_USUARIO("Aguardando usuário"),
-    RESPONDIDOS("Respondidos"),
-    AGUARDANDO_VERSAO("Aguardando versão"),
-    AGUARDANDO_TESTE("Aguardando teste"),
-    REABERTOS("Reabertos"),
-    FECHADOS("Fechados"),
-    CANCELADOS("Cancelados")
+enum class ChamadoStatusFiltro(@StringRes val labelRes: Int) {
+    TODOS(R.string.chamado_filtro_status_todos),
+    ABERTOS(R.string.chamado_filtro_status_abertos),
+    AGUARDANDO_USUARIO(R.string.chamado_filtro_status_aguardando_usuario),
+    RESPONDIDOS(R.string.chamado_filtro_status_respondidos),
+    AGUARDANDO_VERSAO(R.string.chamado_filtro_status_aguardando_versao),
+    AGUARDANDO_TESTE(R.string.chamado_filtro_status_aguardando_teste),
+    REABERTOS(R.string.chamado_filtro_status_reabertos),
+    FECHADOS(R.string.chamado_filtro_status_fechados),
+    CANCELADOS(R.string.chamado_filtro_status_cancelados)
 }
 
-enum class ChamadoPeriodoFiltro(val label: String) {
-    TODOS("Todas as datas"),
-    ULTIMOS_7_DIAS("7 dias"),
-    ULTIMOS_30_DIAS("30 dias"),
-    PERSONALIZADO("Personalizado")
+enum class ChamadoPeriodoFiltro(@StringRes val labelRes: Int) {
+    TODOS(R.string.chamado_periodo_todos),
+    ULTIMOS_7_DIAS(R.string.chamado_periodo_7_dias),
+    ULTIMOS_30_DIAS(R.string.chamado_periodo_30_dias),
+    PERSONALIZADO(R.string.chamado_personalizado)
 }
 
 internal fun alternarStatusChamadoFiltro(

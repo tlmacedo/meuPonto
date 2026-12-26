@@ -31,16 +31,20 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.icone
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,7 +81,7 @@ internal fun ChamadoSearchTopBar(
             }) {
                 Icon(
                     imageVector = IconesApp.Voltar,
-                    contentDescription = "Fechar busca",
+                    contentDescription = stringResource(R.string.chamado_fechar_busca),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -109,7 +113,7 @@ internal fun ChamadoSearchTopBar(
                         Box(modifier = Modifier.weight(1f)) {
                             if (query.isBlank()) {
                                 Text(
-                                    text = "Buscar em seus chamados",
+                                    text = stringResource(R.string.chamado_buscar_dica),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -124,7 +128,7 @@ internal fun ChamadoSearchTopBar(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = IconesApp.Fechar,
-                        contentDescription = "Limpar busca",
+                        contentDescription = stringResource(R.string.chamado_limpar_busca),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -176,16 +180,20 @@ internal fun ChamadoSearchContent(
         item(key = "search-summary") {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = if (state.resultadosBusca.size == 1) {
-                        "1 chamado encontrado"
-                    } else {
-                        "${state.resultadosBusca.size} chamados encontrados"
-                    },
+                    text = pluralStringResource(
+                        R.plurals.chamado_busca_encontrados,
+                        formaPlural(state.resultadosBusca.size),
+                        state.resultadosBusca.size,
+                    ),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = "Pesquisa em ${state.totalFiltrado} ${pluralChamado(state.totalFiltrado)} disponíveis após os filtros.",
+                    text = pluralStringResource(
+                        R.plurals.chamado_busca_disponiveis,
+                        formaPlural(state.totalFiltrado),
+                        state.totalFiltrado,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -235,8 +243,8 @@ internal fun ChamadoSearchContent(
 internal fun ChamadoSearchStartState(modifier: Modifier = Modifier) {
     EstadoPadraoChamado(
         icone = IconesApp.Buscar,
-        titulo = "Digite para buscar em seus chamados",
-        mensagem = "Pesquise por código, título, descrição, resposta, histórico, anexo, versão ou status.",
+        titulo = stringResource(R.string.chamado_busca_inicio_titulo),
+        mensagem = stringResource(R.string.chamado_busca_inicio_mensagem),
         modifier = modifier.fillMaxWidth().padding(vertical = 24.dp),
     )
 }
@@ -269,18 +277,22 @@ internal fun ChamadoSearchResultCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${chamado.categoria.label} · ${chamado.prioridade.label} · Atualizado em ${
-                    UserDateTimeFormatter.formatDateTime(
-                        chamado.atualizadoEm
-                    )
-                }",
+                text = stringResource(
+                    R.string.chamado_busca_resumo_item,
+                    chamado.categoria.label,
+                    chamado.prioridade.label,
+                    UserDateTimeFormatter.formatDateTime(chamado.atualizadoEm),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Encontrado em: ${resultado.camposEncontrados.joinToString(", ")}",
+                text = stringResource(
+                    R.string.chamado_busca_encontrado_em,
+                    resultado.camposEncontrados.map { stringResource(it) }.joinToString(", "),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
@@ -298,13 +310,15 @@ internal fun ChamadoSearchEmptyState(
 ) {
     EstadoPadraoChamado(
         icone = IconesApp.Buscar,
-        titulo = "Nenhum chamado encontrado",
-        mensagem = if (hasFilters) "Não houve resultado nos filtros atuais." else "Tente usar outros termos.",
+        titulo = stringResource(R.string.chamado_nenhum_encontrado),
+        mensagem = stringResource(
+            if (hasFilters) R.string.chamado_busca_sem_resultado_filtros else R.string.chamado_busca_outros_termos
+        ),
         modifier = Modifier.fillMaxWidth(),
         acao = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                BotaoTexto(texto = "Limpar busca", onClick = onClearQuery)
-                if (hasFilters) BotaoTexto(texto = "Limpar filtros", onClick = onClearFilters)
+                BotaoTexto(texto = stringResource(R.string.chamado_limpar_busca), onClick = onClearQuery)
+                if (hasFilters) BotaoTexto(texto = stringResource(R.string.chamado_limpar_filtros), onClick = onClearFilters)
             }
         },
     )

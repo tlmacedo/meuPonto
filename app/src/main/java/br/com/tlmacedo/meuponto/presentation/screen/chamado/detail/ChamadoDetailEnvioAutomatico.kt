@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,14 +26,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.warningColor
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
 
 /**
@@ -72,7 +77,7 @@ fun EnvioAutomaticoCard(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Envio automático",
+                    text = stringResource(R.string.chamado_envio_titulo),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
@@ -85,12 +90,14 @@ fun EnvioAutomaticoCard(
             }
 
             Text(
-                text = when (chamado.syncStatus) {
-                    "PENDING" -> "Seu chamado foi salvo neste aparelho e será enviado à equipe assim que houver conexão com o servidor. Você não precisa fazer nada."
-                    "ERROR" -> "O último envio falhou, mas o aplicativo continuará tentando automaticamente. Você também pode tentar agora."
-                    "CONFLICT" -> "O aplicativo está reconfirmando automaticamente o vínculo deste chamado com o backend."
-                    else -> "Este chamado é acompanhado automaticamente: mudanças de status e respostas da equipe aparecem aqui sem necessidade de trocar arquivos."
-                },
+                text = stringResource(
+                    when (chamado.syncStatus) {
+                        "PENDING" -> R.string.chamado_envio_pendente
+                        "ERROR" -> R.string.chamado_envio_erro
+                        "CONFLICT" -> R.string.chamado_envio_conflito
+                        else -> R.string.chamado_envio_acompanhado
+                    }
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -100,7 +107,7 @@ fun EnvioAutomaticoCard(
                 chamado.estadoVerificacaoIntegridade == "DIVERGENTE"
             ) {
                 Text(
-                    text = "O suporte já recebeu o chamado. O aplicativo está reconferindo diagnóstico e anexos automaticamente.",
+                    text = stringResource(R.string.chamado_envio_reconferindo),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -110,21 +117,21 @@ fun EnvioAutomaticoCard(
             val linhas = buildList {
                 if (pendenciasSync > 0) {
                     add(
-                        "Pendências" to if (pendenciasSync == 1) {
-                            "1 operação aguardando envio"
-                        } else {
-                            "$pendenciasSync operações aguardando envio"
-                        }
+                        stringResource(R.string.chamado_envio_pendencias) to pluralStringResource(
+                            R.plurals.chamado_envio_operacoes,
+                            formaPlural(pendenciasSync),
+                            pendenciasSync,
+                        )
                     )
                 }
                 chamado.codigoPublico?.takeIf { it != chamado.identificador }?.let {
-                    add("Código no suporte" to it)
+                    add(stringResource(R.string.chamado_envio_codigo) to it)
                 }
                 chamado.recebidoEmRemoto?.let {
-                    add("Recebido pelo suporte" to formatarDataRemota(it))
+                    add(stringResource(R.string.chamado_envio_recebido) to formatarDataRemota(it))
                 }
                 chamado.atualizadoEmRemoto?.let {
-                    add("Última atualização no suporte" to formatarDataRemota(it))
+                    add(stringResource(R.string.chamado_envio_atualizacao) to formatarDataRemota(it))
                 }
             }
             if (linhas.isNotEmpty()) {
@@ -137,7 +144,9 @@ fun EnvioAutomaticoCard(
             }
 
             BotaoSecundario(
-                texto = if (sincronizando) "Sincronizando..." else "Sincronizar agora",
+                texto = stringResource(
+                    if (sincronizando) R.string.chamado_envio_sincronizando else R.string.chamado_envio_sincronizar
+                ),
                 onClick = onSincronizarAgora,
                 enabled = !sincronizando,
                 icone = IconesApp.Reiniciar,
@@ -153,24 +162,24 @@ fun EnvioAutomaticoCard(
 }
 
 /** Estado do envio já decidido para exibição: ícone + texto + cor (neutra; aviso só no erro). */
-private data class EstadoEnvioUi(val texto: String, val icone: ImageVector, val aviso: Boolean)
+private data class EstadoEnvioUi(@StringRes val textoRes: Int, val icone: ImageVector, val aviso: Boolean)
 
 /** Mesmas regras de texto do rótulo de sincronização da lista, sem cor de status (null = só local). */
 private fun estadoDoEnvio(chamado: Chamado): EstadoEnvioUi? = when {
     chamado.syncStatus == "CONFLICT" ->
-        EstadoEnvioUi("Reconfirmando vínculo do chamado automaticamente", IconesApp.Reiniciar, false)
+        EstadoEnvioUi(R.string.chamado_sync_reconfirmando_vinculo, IconesApp.Reiniciar, false)
 
     chamado.syncStatus == "PENDING" && chamado.estadoVerificacaoIntegridade == "DIVERGENTE" ->
-        EstadoEnvioUi("Reconfirmando conteúdo e anexos automaticamente", IconesApp.Reiniciar, false)
+        EstadoEnvioUi(R.string.chamado_sync_reconfirmando_conteudo, IconesApp.Reiniciar, false)
 
     chamado.syncStatus == "PENDING" ->
-        EstadoEnvioUi("Aguardando envio automático", IconesApp.Pausar, false)
+        EstadoEnvioUi(R.string.chamado_sync_aguardando_envio, IconesApp.Pausar, false)
 
     chamado.syncStatus == "SYNCED" ->
-        EstadoEnvioUi("Enviado — com a equipe de suporte", IconesApp.NuvemSincronizada, false)
+        EstadoEnvioUi(R.string.chamado_sync_enviado, IconesApp.NuvemSincronizada, false)
 
     chamado.syncStatus == "ERROR" ->
-        EstadoEnvioUi("Falha no envio — nova tentativa automática", IconesApp.Alerta, true)
+        EstadoEnvioUi(R.string.chamado_sync_falha, IconesApp.Alerta, true)
 
     else -> null
 }
@@ -187,7 +196,7 @@ private fun LinhaEstadoEnvio(estado: EstadoEnvioUi) {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = estado.texto,
+            text = stringResource(estado.textoRes),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = cor,
@@ -247,7 +256,9 @@ private fun SecaoOpcoesZip(conteudo: @Composable () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (expandido) "Ocultar opções avançadas (pacote ZIP)" else "Opções avançadas (pacote ZIP)",
+                text = stringResource(
+                    if (expandido) R.string.chamado_zip_ocultar else R.string.chamado_zip_opcoes
+                ),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)

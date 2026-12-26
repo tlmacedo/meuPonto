@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
+import android.content.res.Resources
 import android.media.MediaMetadataRetriever
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,14 +19,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.FotoFormato
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import java.io.File
 import java.net.URLConnection
 import java.time.Instant
@@ -36,7 +42,7 @@ import java.time.format.DateTimeFormatter
 fun AttachmentItem(fileName: String, onClick: () -> Unit = {}) {
     val file = File(fileName)
     LinhaAnexo(
-        info = buildChamadoAttachmentInfo(fileName),
+        info = buildChamadoAttachmentInfo(LocalContext.current.resources, fileName),
         onClick = {
             if (file.exists()) {
                 onClick()
@@ -51,13 +57,19 @@ internal fun ChamadoAttachmentsSection(
     anexos: List<String>,
     onAbrirAnexo: (File) -> Unit
 ) {
-    val infos = anexos.map { buildChamadoAttachmentInfo(it) }
+    val resources = LocalContext.current.resources
+    val infos = anexos.map { buildChamadoAttachmentInfo(resources, it) }
     val tamanhoTotal = infos.sumOf { it.tamanhoBytes.coerceAtLeast(0L) }
 
     CartaoLeitura {
-        TituloCartao(IconesApp.Anexo, "Anexos")
+        TituloCartao(IconesApp.Anexo, stringResource(R.string.chamado_busca_campo_anexos))
         Text(
-            text = "${infos.size} ${pluralAnexo(infos.size)} • ${formatarTamanhoArquivoChamado(tamanhoTotal)} no total",
+            text = pluralStringResource(
+                R.plurals.chamado_anexos_total,
+                formaPlural(infos.size),
+                infos.size,
+                formatarTamanhoArquivoChamado(resources, tamanhoTotal),
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -96,7 +108,7 @@ private fun LinhaAnexo(
             if (info.isImage && info.exists) {
                 LocalImage(
                     imagePath = info.path,
-                    contentDescription = "Preview do anexo ${info.nome}",
+                    contentDescription = stringResource(R.string.chamado_preview_anexo, info.nome),
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
@@ -141,7 +153,7 @@ private fun LinhaAnexo(
         if (info.exists) {
             Icon(
                 imageVector = IconesApp.AbrirExterno,
-                contentDescription = "Abrir ${info.nome}",
+                contentDescription = stringResource(R.string.chamado_abrir_anexo, info.nome),
                 tint = acentoSecundario(),
                 modifier = Modifier.size(20.dp)
             )
@@ -164,11 +176,12 @@ internal data class ChamadoAttachmentInfo(
     val statusLocal: String
 )
 
-internal fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
+internal fun buildChamadoAttachmentInfo(resources: Resources, path: String): ChamadoAttachmentInfo {
     val file = File(path)
     val exists = file.exists()
-    val nome = file.name.ifBlank { path.substringAfterLast('/').ifBlank { "arquivo" } }
-    val extensao = file.extension.ifBlank { "arquivo" }.uppercase()
+    val arquivo = resources.getString(R.string.chamado_anexo_arquivo)
+    val nome = file.name.ifBlank { path.substringAfterLast('/').ifBlank { arquivo } }
+    val extensao = file.extension.ifBlank { arquivo }.uppercase()
     val mimeType = URLConnection.guessContentTypeFromName(file.name)
     val isImage = FotoFormato.fromExtensao(file.extension) != null
     val isVideo = mimeType?.startsWith("video/") == true ||
@@ -186,13 +199,14 @@ internal fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
     }
 
     val tipo = when {
-        isImage -> "Imagem $extensao"
-        isVideo -> "Vídeo $extensao"
-        else -> "Arquivo $extensao"
+        isImage -> resources.getString(R.string.chamado_anexo_tipo_imagem, extensao)
+        isVideo -> resources.getString(R.string.chamado_anexo_tipo_video, extensao)
+        else -> resources.getString(R.string.chamado_anexo_tipo_arquivo, extensao)
     }
-    val tamanhoTexto = formatarTamanhoArquivoChamado(tamanho)
+    val tamanhoTexto = formatarTamanhoArquivoChamado(resources, tamanho)
     val duracaoTexto = duracaoVideo?.let { " • $it" }.orEmpty()
-    val dataTexto = data?.let { "Criado/alterado em $it" } ?: "Data indisponível"
+    val dataTexto = data?.let { resources.getString(R.string.chamado_anexo_data, it) }
+        ?: resources.getString(R.string.chamado_anexo_data_indisponivel)
 
     return ChamadoAttachmentInfo(
         path = path,
@@ -206,7 +220,9 @@ internal fun buildChamadoAttachmentInfo(path: String): ChamadoAttachmentInfo {
         duracaoVideo = duracaoVideo,
         criadoOuModificadoEm = data,
         resumo = "$tipo • $tamanhoTexto$duracaoTexto • $dataTexto",
-        statusLocal = if (exists) "Disponível neste aparelho" else "Arquivo não encontrado neste aparelho"
+        statusLocal = resources.getString(
+            if (exists) R.string.chamado_anexo_disponivel else R.string.chamado_anexo_ausente
+        )
     )
 }
 
@@ -239,23 +255,20 @@ private fun formatarDuracaoVideoChamado(duracaoMs: Long): String {
     }
 }
 
-private fun formatarTamanhoArquivoChamado(bytes: Long): String {
-    if (bytes <= 0L) return "0 B"
+private fun formatarTamanhoArquivoChamado(resources: Resources, bytes: Long): String {
+    if (bytes <= 0L) return resources.getString(R.string.chamado_tamanho_b, 0L)
 
     val kb = bytes / 1024.0
     val mb = kb / 1024.0
     val gb = mb / 1024.0
 
     return when {
-        bytes < 1024L -> "$bytes B"
-        kb < 1024.0 -> "${formatarUmaCasaChamado(kb)} KB"
-        mb < 1024.0 -> "${formatarUmaCasaChamado(mb)} MB"
-        else -> "${formatarUmaCasaChamado(gb)} GB"
+        bytes < 1024L -> resources.getString(R.string.chamado_tamanho_b, bytes)
+        kb < 1024.0 -> resources.getString(R.string.chamado_tamanho_kb, formatarUmaCasaChamado(kb))
+        mb < 1024.0 -> resources.getString(R.string.chamado_tamanho_mb, formatarUmaCasaChamado(mb))
+        else -> resources.getString(R.string.chamado_tamanho_gb, formatarUmaCasaChamado(gb))
     }
 }
 
 private fun formatarUmaCasaChamado(valor: Double): String =
     java.lang.String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f", valor)
-
-private fun pluralAnexo(quantidade: Int): String =
-    if (quantidade == 1) "anexo" else "anexos"

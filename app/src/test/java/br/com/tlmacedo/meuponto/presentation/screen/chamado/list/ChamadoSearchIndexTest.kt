@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
@@ -24,7 +25,7 @@ class ChamadoSearchIndexTest {
         val resultado = pesquisarChamados(listOf(chamado), emptyMap(), "ausen hist mens")
 
         assertThat(resultado.map { it.chamado.id }).containsExactly(1L)
-        assertThat(resultado.single().camposEncontrados).containsAtLeast("Título", "Descrição")
+        assertThat(resultado.single().camposEncontrados).containsAtLeast(R.string.chamado_busca_campo_titulo, R.string.chamado_busca_campo_descricao)
     }
 
     @Test
@@ -83,7 +84,7 @@ class ChamadoSearchIndexTest {
         val resultado = pesquisarChamados(listOf(chamado), emptyMap(), "cache inconsistente")
 
         assertThat(resultado).hasSize(1)
-        assertThat(resultado.single().camposEncontrados).contains("Análise técnica")
+        assertThat(resultado.single().camposEncontrados).contains(R.string.chamado_busca_campo_analise)
     }
 
     @Test

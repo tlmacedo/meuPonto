@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoMetricas
@@ -107,7 +108,7 @@ class ChamadoListCapturaTest {
     @Composable
     private fun Busca() = Column(modifier = Modifier.padding(16.dp)) {
         ChamadoSearchResultCard(
-            ChamadoSearchResult(chamados[0], score = 10, camposEncontrados = listOf("Título", "Descrição")),
+            ChamadoSearchResult(chamados[0], score = 10, camposEncontrados = listOf(R.string.chamado_busca_campo_titulo, R.string.chamado_busca_campo_descricao)),
             onItemClick = {},
         )
     }
