@@ -243,7 +243,7 @@ class AparenciaViewModel @Inject constructor(
             preferenciasRepository.definirEstiloVisualizacaoTurno(estiloVisualizacao.key)
             _eventos.emit(
                 AparenciaEvent.MostrarMensagem(
-                    context.getString(R.string.config_visualizacao_de_turnos_alterada_para, estiloVisualizacao.titulo)
+                    context.getString(R.string.config_visualizacao_de_turnos_alterada_para, context.getString(estiloVisualizacao.titulo))
                 )
             )
         }
