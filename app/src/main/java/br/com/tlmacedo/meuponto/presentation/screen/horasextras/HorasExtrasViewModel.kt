@@ -30,7 +30,7 @@ import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
-/** Origem das datas De/Até: atalhos calculados pelo app ou escolha manual do usuário. */
+/** Origem do período: atalhos calculados pelo app ou escolha manual do usuário. */
 enum class PeriodoHorasExtras { MES_RH, CICLO_BANCO, PERSONALIZADO }
 
 data class HorasExtrasUiState(
@@ -169,7 +169,7 @@ class HorasExtrasViewModel @Inject constructor(
     private fun intervaloCicloBanco(referencia: LocalDate): Pair<LocalDate, LocalDate>? =
         versaoVigente?.let { periodoDoCicloBanco(referencia, it) }?.let { it.dataInicio to it.dataFim }
 
-    /** Preenche De/Até com o período calculado e refaz a busca. PERSONALIZADO não é um atalho. */
+    /** Preenche o período com o intervalo calculado e refaz a busca. PERSONALIZADO não é um atalho. */
     private fun aplicarPeriodo(periodo: PeriodoHorasExtras) {
         val intervalo: Pair<LocalDate, LocalDate>? = when (periodo) {
             PeriodoHorasExtras.MES_RH -> intervaloMesRh(hoje)
