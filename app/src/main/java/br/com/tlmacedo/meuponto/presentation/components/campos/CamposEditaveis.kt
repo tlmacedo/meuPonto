@@ -27,6 +27,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
 import java.util.Locale
 import kotlin.math.roundToInt
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Estilo do valor digitado: cor do tema e alinhamento do tipo de campo. */
 @Composable
@@ -88,8 +90,8 @@ fun CampoTexto(
         acessorio = if (valor.isNotEmpty() && habilitado) {
             {
                 Box(
-                    modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Limpar") { onValorChange("") },
-                ) { IconeDoCampo(IconesApp.Limpar, descricao = "Limpar") }
+                    modifier = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.comp_limpar)) { onValorChange("") },
+                ) { IconeDoCampo(IconesApp.Limpar, descricao = stringResource(R.string.comp_limpar)) }
             }
         } else null,
     ) {

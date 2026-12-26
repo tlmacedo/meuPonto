@@ -33,6 +33,8 @@ import br.com.tlmacedo.meuponto.presentation.viewmodel.ImageInfo
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Diálogo de preview da foto antes de salvar.
@@ -70,7 +72,7 @@ fun FotoPreviewDialog(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Preview do Comprovante",
+                    text = stringResource(R.string.comp_preview_do_comprovante),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -83,7 +85,7 @@ fun FotoPreviewDialog(
                         .data(uri)
                         .allowHardware(true)
                         .build(),
-                    contentDescription = "Preview do comprovante",
+                    contentDescription = stringResource(R.string.comp_preview_do_comprovante_2),
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(4f / 3f)
@@ -121,7 +123,7 @@ fun FotoPreviewDialog(
                     CircularProgressIndicator()
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Processando...",
+                        text = stringResource(R.string.comp_processando),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -136,7 +138,7 @@ fun FotoPreviewDialog(
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 4.dp)
                             )
-                            Text("Cancelar")
+                            Text(stringResource(R.string.comp_cancelar))
                         }
 
                         Spacer(modifier = Modifier.width(12.dp))
@@ -147,7 +149,7 @@ fun FotoPreviewDialog(
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 4.dp)
                             )
-                            Text("Salvar")
+                            Text(stringResource(R.string.comp_salvar))
                         }
                     }
                 }

@@ -27,6 +27,9 @@ import br.com.tlmacedo.meuponto.presentation.screen.history.InfoDiaHistorico
 import br.com.tlmacedo.meuponto.presentation.screen.history.descricaoDiasDeFerias
 import br.com.tlmacedo.meuponto.presentation.screen.history.nomeCurtoDoFeriado
 import java.time.LocalDate
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.R
 
 /** Tamanho do rótulo do tipo ("Feriado", "Férias", "Falta") na célula. */
 internal val TAMANHO_ROTULO_TIPO = 10.sp
@@ -35,22 +38,22 @@ internal val TAMANHO_ROTULO_TIPO = 10.sp
 internal val TAMANHOS_DESCRICAO = listOf(10.sp, 9.sp, 8.sp)
 
 /** Texto do tipo da categoria na célula. */
-internal fun rotuloDoTipoDaCategoria(categoria: CategoriaDia): String = when (categoria) {
-    CategoriaDia.FERIADO -> "Feriado"
-    CategoriaDia.FERIAS -> "Férias"
-    CategoriaDia.FALTA -> "Falta"
+internal fun rotuloDoTipoDaCategoria(res: Resources, categoria: CategoriaDia): String = when (categoria) {
+    CategoriaDia.FERIADO -> res.getString(R.string.comp_feriado)
+    CategoriaDia.FERIAS -> res.getString(R.string.comp_ferias)
+    CategoriaDia.FALTA -> res.getString(R.string.comp_falta)
 }
 
 /**
  * Descrição curta da categoria (2ª linha da célula): nome curto do feriado, "3/20 dias" nas férias e "just." na
  * falta justificada; `null` quando não há o que dizer (falta injustificada, feriado sem nome).
  */
-internal fun descricaoDaCategoria(data: LocalDate, infoDia: InfoDiaHistorico, categoria: CategoriaDia): String? =
+internal fun descricaoDaCategoria(res: Resources, data: LocalDate, infoDia: InfoDiaHistorico, categoria: CategoriaDia): String? =
     when (categoria) {
         CategoriaDia.FERIADO -> infoDia.feriado?.nome?.let { nomeCurtoDoFeriado(it) }
         CategoriaDia.FERIAS -> ausenciaDaCategoria(infoDia, categoria)?.let { descricaoDiasDeFerias(data, it.dataInicio, it.dataFim) }
         CategoriaDia.FALTA ->
-            if (ausenciaDaCategoria(infoDia, categoria)?.tipo == TipoAusencia.Falta.Justificada) "just." else null
+            if (ausenciaDaCategoria(infoDia, categoria)?.tipo == TipoAusencia.Falta.Justificada) res.getString(R.string.comp_just) else null
     }
 
 /** Ausência da categoria (férias ou falta) que cobre o dia, ou a primeira encontrada. */
@@ -74,7 +77,8 @@ internal fun TipoEDescricaoDaCategoria(
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         RotuloTipoCategoria(categoria, sobreFundoDaCategoria)
-        if (comDescricao) descricaoDaCategoria(data, infoDia, categoria)?.let { DescricaoCategoria(it, categoria, sobreFundoDaCategoria) }
+        val recursos = LocalContext.current.resources
+        if (comDescricao) descricaoDaCategoria(recursos, data, infoDia, categoria)?.let { DescricaoCategoria(it, categoria, sobreFundoDaCategoria) }
     }
 }
 
@@ -87,7 +91,7 @@ internal fun RotuloTipoCategoria(categoria: CategoriaDia, sobreFundoDaCategoria:
     val densidade = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(densidade.density, 1f)) {
         Text(
-            text = rotuloDoTipoDaCategoria(categoria),
+            text = rotuloDoTipoDaCategoria(LocalContext.current.resources, categoria),
             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp, fontSize = TAMANHO_ROTULO_TIPO),
             fontWeight = FontWeight.Bold,
             color = corTextoDaCategoria(categoria, sobreFundoDaCategoria),

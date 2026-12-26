@@ -22,6 +22,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.time.LocalDate
 import javax.inject.Inject
+import br.com.tlmacedo.meuponto.R
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
 
 internal data class HomeDaySearchContentState(
     val isLoading: Boolean = false,
@@ -32,6 +35,7 @@ internal data class HomeDaySearchContentState(
 /** Estado e carregamento da pesquisa isolados do fluxo crítico de registro de ponto. */
 @HiltViewModel
 internal class HomeDaySearchViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val savedStateHandle: SavedStateHandle,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val pontoRepository: PontoRepository,
@@ -88,7 +92,7 @@ internal class HomeDaySearchViewModel @Inject constructor(
                     is ObterEmpregoAtivoUseCase.Resultado.Sucesso -> result.emprego
                     is ObterEmpregoAtivoUseCase.Resultado.Erro -> error(result.mensagem)
                     ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado ->
-                        error("Nenhum emprego ativo para pesquisar")
+                        error(context.getString(R.string.home_nenhum_emprego_ativo_para_pesquisar))
                 }
                 val employmentId = emprego.id
                 val points = pontoRepository.listarPorEmprego(employmentId).first()
@@ -119,6 +123,7 @@ internal class HomeDaySearchViewModel @Inject constructor(
 
                 documents = withContext(Dispatchers.Default) {
                     buildDiaSearchDocuments(
+                        res = context.resources,
                         emprego = emprego,
                         pontos = points,
                         ausencias = absences,
@@ -143,7 +148,7 @@ internal class HomeDaySearchViewModel @Inject constructor(
                 Timber.e(exception, "evento=home_busca_index_erro func=loadIndex")
                 documents = emptyList()
                 _contentState.value = HomeDaySearchContentState(
-                    error = exception.message ?: "Não foi possível carregar a pesquisa"
+                    error = exception.message ?: context.getString(R.string.home_nao_foi_possivel_carregar_a_pesquisa)
                 )
             }
         }

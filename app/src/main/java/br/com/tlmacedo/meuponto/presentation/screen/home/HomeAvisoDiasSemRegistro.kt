@@ -16,6 +16,11 @@ import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 
 /**
  * Dias úteis (até ontem) com falta ainda sem justificativa, vindos das pendências
@@ -30,8 +35,8 @@ val HomeUiState.diasSemRegistro: List<PendenciaDia>
         }
     }
 
-internal fun textoAvisoDiasSemRegistro(quantidade: Int): String =
-    if (quantidade == 1) "1 dia útil sem registro" else "$quantidade dias úteis sem registro"
+internal fun textoAvisoDiasSemRegistro(res: Resources, quantidade: Int): String =
+    res.getQuantityString(R.plurals.home_dias_uteis_sem_registro, formaPlural(quantidade), quantidade)
 
 /** Aviso discreto e agregado de dias úteis sem registro, com ação "Resolver". */
 @Composable
@@ -54,14 +59,14 @@ fun AvisoDiasSemRegistro(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = textoAvisoDiasSemRegistro(quantidade),
+                text = textoAvisoDiasSemRegistro(LocalContext.current.resources, quantidade),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = cor,
                 modifier = Modifier.weight(1f)
             )
             TextButton(onClick = onVerPendencias) {
-                Text(text = "Resolver", maxLines = 1, color = cor)
+                Text(text = stringResource(R.string.home_resolver), maxLines = 1, color = cor)
             }
         }
     }

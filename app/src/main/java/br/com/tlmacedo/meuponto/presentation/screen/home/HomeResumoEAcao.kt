@@ -21,6 +21,7 @@ import br.com.tlmacedo.meuponto.presentation.components.aparecer
 import br.com.tlmacedo.meuponto.presentation.screen.home.components.CompartilharDiaSheet
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 import java.time.LocalDate
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Resumo do dia dentro da lista; com o telefone deitado leva junto o botão de registro.
@@ -52,7 +53,7 @@ internal fun HomeResumoEAcaoRolavel(
             },
             modifier = m,
             habilitado = uiState.podeRegistrarPonto,
-            noDia = textoNoDia(uiState.dataSelecionada, LocalDate.now())
+            noDia = textoNoDia(LocalContext.current.resources, uiState.dataSelecionada, LocalDate.now())
         )
     }
     if (adaptive.screenWidthDp >= 560) {
@@ -123,7 +124,7 @@ private fun ResumoDoDia(
         bancoHorasCalculadoMinutos = uiState.bancoHorasVisualMinutos,
         isResumoDiaCalculando = uiState.isResumoDiaCalculando,
         isBancoHorasCalculando = uiState.isBancoHorasCalculando,
-        classificacaoDia = uiState.classificacaoResumoDia,
+        classificacaoDia = uiState.classificacaoResumoDia(LocalContext.current.resources),
         retidoMinutos = uiState.resumoDiaCompleto?.retidoMinutos ?: 0,
         estilo = uiState.estiloResumoDia,
         onCompartilhar = onCompartilhar,

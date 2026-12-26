@@ -23,6 +23,8 @@ import coil.request.ImageRequest
 import coil.size.Scale
 import java.io.File
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Miniatura de comprovante para exibição em listas e cards.
@@ -79,7 +81,7 @@ fun ComprovanteThumbnail(
                 .scale(Scale.FILL)
                 .allowHardware(true)
                 .build(),
-            contentDescription = "Comprovante",
+            contentDescription = stringResource(R.string.comp_comprovante),
             modifier = Modifier.matchParentSize(),
             contentScale = ContentScale.Crop,
             loading = {
@@ -104,7 +106,7 @@ fun ComprovanteThumbnail(
                 ) {
                     Icon(
                         imageVector = IconesApp.ImagemIndisponivel,
-                        contentDescription = "Erro ao carregar",
+                        contentDescription = stringResource(R.string.comp_erro_ao_carregar),
                         modifier = Modifier.size(size / 2),
                         tint = MaterialTheme.colorScheme.onErrorContainer
                     )

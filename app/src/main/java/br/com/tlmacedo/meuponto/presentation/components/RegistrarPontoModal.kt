@@ -56,6 +56,9 @@ import br.com.tlmacedo.meuponto.presentation.components.relogio.rotuloConfirmar
 import java.time.LocalDate
 import androidx.compose.ui.text.style.TextAlign
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Modal unificado para registro de ponto.
@@ -102,7 +105,8 @@ fun RegistrarPontoModal(
     val temDadosLocalizacao =
         state.latitude != null || state.longitude != null || state.isCapturingLocation || state.erroLocalizacao != null
 
-    val marcador = marcadorOutroDia(state.dataCompetencia, hoje)
+    val recursos = LocalContext.current.resources
+    val marcador = marcadorOutroDia(recursos, state.dataCompetencia, hoje)
 
     val gap = if (adaptive.isShortHeight) 8.dp else 12.dp
 
@@ -113,7 +117,7 @@ fun RegistrarPontoModal(
 
     if (state.showTimePicker) {
         TimePickerDialog(
-            titulo = "Ajustar horário",
+            titulo = stringResource(R.string.comp_ajustar_horario),
             horaInicial = state.dataHora.toLocalTime(),
             onConfirm = onHoraSelecionada,
             onDismiss = onFecharTimePicker
@@ -134,8 +138,8 @@ fun RegistrarPontoModal(
         FolhaInferiorContainer(
             header = {
                 RegistrarModalHeader(
-                    title = "Registrar ${proximoTipo.descricao}",
-                    date = diaPorExtenso(state.dataCompetencia, hoje),
+                    title = stringResource(R.string.comp_registrar, proximoTipo.descricao),
+                    date = diaPorExtenso(recursos, state.dataCompetencia, hoje),
                     accentColor = corPrincipal,
                     iconContainerColor = corContainer,
                     iconContentColor = corOnContainer,
@@ -145,7 +149,7 @@ fun RegistrarPontoModal(
             },
             footer = {
                 BotaoConfirmarRegistro(
-                    rotulo = rotuloConfirmar(proximoTipo.descricao, marcador),
+                    rotulo = rotuloConfirmar(recursos, proximoTipo.descricao, marcador),
                     confirmEnabled = podeConfirmar,
                     isSaving = state.isSaving,
                     accentColor = corPrincipal,
@@ -179,7 +183,7 @@ fun RegistrarPontoModal(
 
             DiaSeguinteRegistroCard(
                 checked = state.isDiaSeguinte,
-                detalheMarcado = dataReal(state.dataHora, hoje),
+                detalheMarcado = dataReal(recursos, state.dataHora, hoje),
                 enabled = !state.isSaving,
                 onCheckedChange = onDiaSeguinteChange
             )
@@ -204,13 +208,13 @@ fun RegistrarPontoModal(
 
             if (nsrHabilitado) {
                 // NSR numérico usa o campo de dígitos (preserva zeros à esquerda); alfanumérico, o de texto.
-                val ajudaNsr = if (state.nsrAutoFilled) "Extraído do comprovante. Confira antes de confirmar." else null
+                val ajudaNsr = if (state.nsrAutoFilled) stringResource(R.string.comp_extraido_do_comprovante_confira_antes_de) else null
                 if (tipoNsr == TipoNsr.NUMERICO) {
                     CampoNumero(
                         valor = state.nsr,
                         onValorChange = onNsrChange,
-                        rotulo = "NSR",
-                        dica = "Obrigatório, só números",
+                        rotulo = stringResource(R.string.comp_nsr),
+                        dica = stringResource(R.string.comp_obrigatorio_so_numeros),
                         ajuda = ajudaNsr,
                         habilitado = !state.isSaving,
                         modifier = Modifier.fillMaxWidth()
@@ -219,8 +223,8 @@ fun RegistrarPontoModal(
                     CampoTexto(
                         valor = state.nsr,
                         onValorChange = onNsrChange,
-                        rotulo = "NSR",
-                        dica = "Obrigatório",
+                        rotulo = stringResource(R.string.comp_nsr),
+                        dica = stringResource(R.string.comp_obrigatorio),
                         ajuda = ajudaNsr,
                         habilitado = !state.isSaving,
                         modifier = Modifier.fillMaxWidth()
@@ -233,8 +237,8 @@ fun RegistrarPontoModal(
                 CampoTexto(
                     valor = state.observacao,
                     onValorChange = onObservacaoChange,
-                    rotulo = "Observação",
-                    dica = if (comentarioObrigatorio) "Obrigatória" else "Opcional",
+                    rotulo = stringResource(R.string.comp_observacao),
+                    dica = if (comentarioObrigatorio) stringResource(R.string.comp_obrigatoria) else stringResource(R.string.comp_opcional),
                     habilitado = !state.isSaving,
                     maxLinhas = 6,
                     // Campo de várias linhas: o Enter quebra a linha (como antes), não avança o foco.
@@ -317,7 +321,7 @@ private fun RegistrarModalHeader(
                 IconButton(onClick = onDismiss, modifier = Modifier.size(54.dp)) {
                     Icon(
                         IconesApp.Fechar,
-                        contentDescription = "Fechar",
+                        contentDescription = stringResource(R.string.comp_fechar),
                         modifier = Modifier.size(30.dp)
                     )
                 }

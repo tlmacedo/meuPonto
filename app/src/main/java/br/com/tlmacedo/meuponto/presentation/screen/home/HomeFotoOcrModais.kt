@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Foto e OCR dos modais de registro e de edição de ponto: bloqueio de duplicidade por hash,
@@ -27,6 +29,7 @@ import kotlinx.coroutines.launch
  * Extraído do [HomeViewModel] sem alterar a lógica: o corpo das funções é o original.
  */
 internal class HomeFotoOcrModais(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -109,12 +112,12 @@ internal class HomeFotoOcrModais(
                             )
                         )
                     }
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Dados extraídos com sucesso!"))
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_dados_extraidos_com_sucesso)))
                 } else {
                     _uiState.update { state ->
                         state.copy(edicaoModal = state.edicaoModal?.copy(isProcessingOcr = false))
                     }
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Não foi possível extrair dados automaticamente."))
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_nao_foi_possivel_extrair_dados_automaticamente)))
                 }
             }
         }
@@ -175,7 +178,9 @@ internal class HomeFotoOcrModais(
                         limparFotoOcrInvalida()
                         val dataFormatada =
                             fotoExistente.data.format(DateFormatters.DATA)
-                        _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE DUPLICADO\n\nEste comprovante já foi registrado no dia $dataFormatada e não pode ser reutilizado."))
+                        _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(
+                            R.string.home_comprovante_duplicado_este_comprovante_ja_foi, dataFormatada
+                        )))
                         return@launch
                     }
                 }
@@ -219,7 +224,9 @@ internal class HomeFotoOcrModais(
 
                             if (!nomeValido) {
                                 limparFotoOcrInvalida()
-                                _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nEste comprovante pertence a outro trabalhador (${resultado.nomeTrabalhador})."))
+                                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(
+                                    R.string.home_comprovante_invalido_este_comprovante_pertence_a, resultado.nomeTrabalhador
+                                )))
                                 return@launch
                             }
 
@@ -232,8 +239,10 @@ internal class HomeFotoOcrModais(
                                     limparFotoOcrInvalida()
                                     val empresaNome = resultado.razaoSocial
                                         ?: resultado.nomeEmpresaOcr
-                                        ?: "outra empresa"
-                                    _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nEste comprovante pertence a $empresaNome (CNPJ: ${resultado.cnpj})."))
+                                        ?: context.getString(R.string.home_outra_empresa)
+                                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(
+                                        R.string.home_comprovante_invalido_este_comprovante_pertence_a_2, empresaNome, resultado.cnpj
+                                    )))
                                     return@launch
                                 }
                             }
@@ -254,7 +263,9 @@ internal class HomeFotoOcrModais(
 
                                 if (!empresaValida) {
                                     limparFotoOcrInvalida()
-                                    _uiEvent.emit(HomeUiEvent.MostrarErro("COMPROVANTE INVÁLIDO\n\nEste comprovante é da empresa \"${resultado.nomeEmpresaOcr}\", mas o emprego atual é \"${empregoAtivo.nomeExibicao}\"."))
+                                    _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(
+                                        R.string.home_comprovante_invalido_este_comprovante_e_da, resultado.nomeEmpresaOcr, empregoAtivo.nomeExibicao
+                                    )))
                                     return@launch
                                 }
                             }
@@ -326,7 +337,7 @@ internal class HomeFotoOcrModais(
                             )
                         )
                     }
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Não foi possível extrair dados automaticamente."))
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_nao_foi_possivel_extrair_dados_automaticamente)))
                 }
             }
         }
@@ -345,15 +356,15 @@ internal class HomeFotoOcrModais(
 
     private fun construirResumoOcr(resultado: br.com.tlmacedo.meuponto.domain.model.PontoOcrResult): String {
         val partes = mutableListOf<String>()
-        resultado.hora?.let { partes.add("Hora: ${it.format(DateFormatters.HORA)}") }
-        resultado.data?.let { partes.add("Data: ${it.format(DateFormatters.DATA)}") }
-        resultado.nsr?.let { partes.add("NSR: $it") }
-        resultado.nomeTrabalhador?.let { partes.add("Trabalhador: $it") }
+        resultado.hora?.let { partes.add(context.getString(R.string.home_hora, it.format(DateFormatters.HORA))) }
+        resultado.data?.let { partes.add(context.getString(R.string.home_data, it.format(DateFormatters.DATA))) }
+        resultado.nsr?.let { partes.add(context.getString(R.string.home_nsr, it)) }
+        resultado.nomeTrabalhador?.let { partes.add(context.getString(R.string.home_trabalhador, it)) }
         val empresa = resultado.razaoSocial ?: resultado.nomeEmpresaOcr
-        empresa?.let { partes.add("Empresa: $it") }
+        empresa?.let { partes.add(context.getString(R.string.home_empresa, it)) }
 
         return if (partes.isEmpty()) {
-            "Dados extraídos com sucesso!"
+            context.getString(R.string.home_dados_extraidos_com_sucesso)
         } else {
             partes.joinToString(" • ")
         }

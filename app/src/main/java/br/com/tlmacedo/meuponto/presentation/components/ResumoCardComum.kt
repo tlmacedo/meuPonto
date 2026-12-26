@@ -28,6 +28,8 @@ import br.com.tlmacedo.meuponto.domain.util.formatarDuracao
 import br.com.tlmacedo.meuponto.domain.util.formatarSaldoComSinal
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Barra de progresso única com múltiplos segmentos para mostrar tempo trabalhado,
@@ -139,7 +141,7 @@ internal fun ResumoProgressBar(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "0h",
+                    text = stringResource(R.string.comp_0h),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                 )
@@ -148,7 +150,7 @@ internal fun ResumoProgressBar(
                 val passo = if (horasParaMostrar > 10) 2 else 1
                 (passo until horasParaMostrar step passo).forEach { hora ->
                     Text(
-                        text = "${hora}h",
+                        text = stringResource(R.string.comp_h, hora),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center
@@ -156,7 +158,7 @@ internal fun ResumoProgressBar(
                 }
 
                 Text(
-                    text = if (totalMinutosBarra % 60 == 0) "${horasParaMostrar}h" else formatarMinutosSimplificado(
+                    text = if (totalMinutosBarra % 60 == 0) stringResource(R.string.comp_h, horasParaMostrar) else formatarMinutosSimplificado(
                         totalMinutosBarra
                     ),
                     style = MaterialTheme.typography.labelSmall,

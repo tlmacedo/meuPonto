@@ -22,12 +22,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import timber.log.Timber
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /**
  * Registro de vários comprovantes lidos numa mesma imagem. Cada um entra na data que foi
  * lida nele; se alguma não é a da tela, o usuário confirma uma vez antes (C-60).
  */
 internal class HomeMultiplosComprovantes(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val registrarPontoUseCase: RegistrarPontoUseCase,
@@ -55,15 +59,15 @@ internal class HomeMultiplosComprovantes(
         var erros = 0
         var outros = 0
 
-        fun texto(): String = listOf(
-            divergencia to "ignorados por divergência de dados",
-            proximos to "a menos de 5 min de outro",
-            futuros to "com data no futuro",
-            diaSemRegistro to "em dia sem registro (férias ou falta)",
-            semHora to "sem hora legível",
-            erros to "com erro ao registrar",
-            outros to "recusados por outra regra do ponto"
-        ).filter { it.first > 0 }.joinToString("") { " ${it.first} ${it.second}." }
+        fun texto(context: Context): String = listOf(
+            divergencia to R.string.home_ignorados_por_divergencia_de_dados,
+            proximos to R.string.home_a_menos_de_5_min_de_outro,
+            futuros to R.string.home_com_data_no_futuro,
+            diaSemRegistro to R.string.home_em_dia_sem_registro,
+            semHora to R.string.home_sem_hora_legivel,
+            erros to R.string.home_com_erro_ao_registrar,
+            outros to R.string.home_recusados_por_outra_regra_do_ponto
+        ).filter { it.first > 0 }.joinToString("") { " ${it.first} ${context.getString(it.second)}." }
     }
 
     /** Registra direto quando todas as datas são a da tela; senão pergunta uma vez. */
@@ -168,20 +172,22 @@ internal class HomeMultiplosComprovantes(
 
     private suspend fun avisarResumo(registrados: List<LocalDateTime>, tela: LocalDate, recusas: Recusas) {
         if (registrados.isEmpty()) {
-            val soDivergencia = recusas.texto() == " ${recusas.divergencia} ignorados por divergência de dados."
+            val soDivergencia = recusas.texto(context) == " ${recusas.divergencia} ${context.getString(R.string.home_ignorados_por_divergencia_de_dados)}."
             _uiEvent.emit(
                 HomeUiEvent.MostrarErro(
-                    if (soDivergencia) "Nenhum comprovante válido encontrado na imagem."
-                    else "Nenhum ponto registrado." + recusas.texto()
+                    if (soDivergencia) context.getString(R.string.home_nenhum_comprovante_valido_encontrado_na_imagem)
+                    else context.getString(R.string.home_nenhum_ponto_registrado) + recusas.texto(context)
                 )
             )
             return
         }
         val datas = registrados.map { it.toLocalDate() }.distinct().sorted()
         // Registrou fora do dia aberto: o resumo diz em quais dias.
-        val emQuais = if (datas.all { it == tela }) "" else datas.joinToString(prefix = " em ") { diaMes(it, LocalDate.now()) }
-        val quantos = if (registrados.size == 1) "Registrado 1 ponto" else "Registrados ${registrados.size} pontos"
-        _uiEvent.emit(HomeUiEvent.MostrarMensagem("$quantos$emQuais.${recusas.texto()}"))
+        val emQuais = if (datas.all { it == tela }) "" else datas.joinToString(prefix = context.getString(R.string.home_prefixo_em)) { diaMes(it, LocalDate.now()) }
+        val quantos = context.resources.getQuantityString(
+            R.plurals.home_registrados_pontos, formaPlural(registrados.size), registrados.size
+        )
+        _uiEvent.emit(HomeUiEvent.MostrarMensagem("$quantos$emQuais.${recusas.texto(context)}"))
     }
 
     private suspend fun jaUsado(resultado: PontoOcrResult): Boolean {

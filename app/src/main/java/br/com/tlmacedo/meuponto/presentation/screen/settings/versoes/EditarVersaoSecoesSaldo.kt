@@ -104,10 +104,11 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
         AnimatedVisibility(visible = uiState.bancoHorasHabilitado) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 // Mesmas 21 opções do antigo slider (1 a 6 dias, 1 a 3 semanas, 1 a 11 meses, 1 ano).
+                val recursos = LocalContext.current.resources
                 CampoSelecao(
                     valorExibido = uiState.labelCicloBanco(LocalContext.current.resources),
                     opcoes = OPCOES_CICLO_BANCO,
-                    rotuloDaOpcao = ::rotuloDoCicloBanco,
+                    rotuloDaOpcao = { rotuloDoCicloBanco(recursos, it) },
                     onSelecionar = { onAction(EditarVersaoAction.AlterarProgressoCicloBanco(it.toFloat())) },
                     rotulo = stringResource(R.string.config_ciclo_do_banco),
                     valorAnterior = uiState.anterior(CampoVersao.CICLO_BANCO),

@@ -31,6 +31,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Superfície neutra comum das listas com cartões (Empregos, Cargos, Versões de jornada): fundo
@@ -73,7 +75,7 @@ fun BotaoMaisAcoes(
         IconButton(onClick = onAbrir, modifier = Modifier.heightIn(min = 48.dp)) {
             Icon(
                 imageVector = IconesApp.MaisAcoes,
-                contentDescription = "Mais ações de $nome",
+                contentDescription = stringResource(R.string.comp_mais_acoes_de, nome),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp)
             )

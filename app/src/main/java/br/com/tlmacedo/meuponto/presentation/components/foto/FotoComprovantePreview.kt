@@ -29,6 +29,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Preview da foto de comprovante com opções de selecionar/remover.
@@ -57,7 +59,7 @@ fun FotoComprovantePreview(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Foto do Comprovante",
+                    text = stringResource(R.string.comp_foto_do_comprovante),
                     style = MaterialTheme.typography.titleSmall
                 )
                 if (isObrigatorio) {
@@ -82,7 +84,7 @@ fun FotoComprovantePreview(
                 ) {
                     AsyncImage(
                         model = fotoUri,
-                        contentDescription = "Foto do comprovante",
+                        contentDescription = stringResource(R.string.comp_foto_do_comprovante_2),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
@@ -99,7 +101,7 @@ fun FotoComprovantePreview(
                     ) {
                         Icon(
                             imageVector = IconesApp.Fechar,
-                            contentDescription = "Remover foto",
+                            contentDescription = stringResource(R.string.comp_remover_foto),
                             tint = MaterialTheme.colorScheme.onErrorContainer
                         )
                     }
@@ -127,9 +129,9 @@ fun FotoComprovantePreview(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isObrigatorio)
-                            "Adicionar foto (obrigatório)"
+                            stringResource(R.string.comp_adicionar_foto_obrigatorio)
                         else
-                            "Adicionar foto"
+                            stringResource(R.string.comp_adicionar_foto)
                     )
                 }
             }

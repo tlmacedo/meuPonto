@@ -9,8 +9,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDate
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
 /** Descrição da 2ª linha da célula por categoria. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class DescricaoDaCategoriaTest {
 
     private val data = LocalDate.of(2026, 10, 20)
@@ -23,20 +33,20 @@ class DescricaoDaCategoriaTest {
     @Test
     fun `ferias no periodo mostram dia sobre total`() = assertEquals(
         "3/20 dias",
-        descricaoDaCategoria(data, info(ausencia(TipoAusencia.Ferias, LocalDate.of(2026, 10, 18), LocalDate.of(2026, 11, 6))), CategoriaDia.FERIAS)
+        descricaoDaCategoria(recursos, data, info(ausencia(TipoAusencia.Ferias, LocalDate.of(2026, 10, 18), LocalDate.of(2026, 11, 6))), CategoriaDia.FERIAS)
     )
 
     @Test
     fun `ferias fora do periodo informado ficam sem descricao`() = assertNull(
-        descricaoDaCategoria(data, info(ausencia(TipoAusencia.Ferias, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 6))), CategoriaDia.FERIAS)
+        descricaoDaCategoria(recursos, data, info(ausencia(TipoAusencia.Ferias, LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 6))), CategoriaDia.FERIAS)
     )
 
     @Test
-    fun `ferias sem ausencia de ferias ficam sem descricao`() = assertNull(descricaoDaCategoria(data, info(), CategoriaDia.FERIAS))
+    fun `ferias sem ausencia de ferias ficam sem descricao`() = assertNull(descricaoDaCategoria(recursos, data, info(), CategoriaDia.FERIAS))
 
     @Test
     fun `falta justificada diz just e injustificada nao tem descricao`() {
-        assertEquals("just.", descricaoDaCategoria(data, info(ausencia(TipoAusencia.Falta.Justificada, data, data)), CategoriaDia.FALTA))
-        assertNull(descricaoDaCategoria(data, info(ausencia(TipoAusencia.Falta.Injustificada, data, data)), CategoriaDia.FALTA))
+        assertEquals("just.", descricaoDaCategoria(recursos, data, info(ausencia(TipoAusencia.Falta.Justificada, data, data)), CategoriaDia.FALTA))
+        assertNull(descricaoDaCategoria(recursos, data, info(ausencia(TipoAusencia.Falta.Injustificada, data, data)), CategoriaDia.FALTA))
     }
 }

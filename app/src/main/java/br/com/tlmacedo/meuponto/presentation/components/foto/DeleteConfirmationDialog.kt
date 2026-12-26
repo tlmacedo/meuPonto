@@ -10,6 +10,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Diálogo de confirmação para exclusão de foto.
@@ -32,12 +34,11 @@ fun DeleteConfirmationDialog(
             )
         },
         title = {
-            Text("Excluir Comprovante?")
+            Text(stringResource(R.string.comp_excluir_comprovante))
         },
         text = {
             Text(
-                "Esta ação não pode ser desfeita. " +
-                        "A foto do comprovante será permanentemente excluída."
+                stringResource(R.string.comp_esta_acao_nao_pode_ser_desfeita)
             )
         },
         confirmButton = {
@@ -50,12 +51,12 @@ fun DeleteConfirmationDialog(
                     containerColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Text("Excluir")
+                Text(stringResource(R.string.comp_excluir_2))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.comp_cancelar))
             }
         }
     )

@@ -5,26 +5,36 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class HomeDiaSemRegistroTest {
 
     @Test
     fun `hoje com registro liberado orienta o proximo passo`() {
-        val t = textosDiaSemRegistro(isHoje = true, podeRegistrarPonto = true)
+        val t = textosDiaSemRegistro(recursos, isHoje = true, podeRegistrarPonto = true)
         assertEquals("Nenhum registro hoje.", t.titulo)
         assertEquals("Toque em Registrar entrada para começar.", t.orientacao)
     }
 
     @Test
     fun `hoje sem permissao de registrar so constata o vazio`() {
-        val t = textosDiaSemRegistro(isHoje = true, podeRegistrarPonto = false)
+        val t = textosDiaSemRegistro(recursos, isHoje = true, podeRegistrarPonto = false)
         assertEquals("Nenhum registro hoje.", t.titulo)
         assertNull(t.orientacao)
     }
 
     @Test
     fun `outros dias usam a frase neutra`() {
-        val t = textosDiaSemRegistro(isHoje = false, podeRegistrarPonto = true)
+        val t = textosDiaSemRegistro(recursos, isHoje = false, podeRegistrarPonto = true)
         assertEquals("Nenhum registro neste dia.", t.titulo)
         assertNull(t.orientacao)
     }

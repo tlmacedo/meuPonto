@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /**
  * Ciclo do banco de horas na Home: estado do ciclo, fechamento (manual e garantia dos
@@ -29,6 +32,7 @@ import timber.log.Timber
  * Extraído do [HomeViewModel] sem alterar a lógica: o corpo das funções é o original.
  */
 internal class HomeCicloBancoHoras(
+    private val context: Context,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -162,15 +166,9 @@ internal class HomeCicloBancoHoras(
 
                     _uiEvent.emit(
                         HomeUiEvent.MostrarMensagem(
-                            if (qtd == 1) {
-                                "Ciclo fechado. Saldo zerado: ${formatarMinutos(saldoTotal)}"
-                            } else {
-                                "$qtd ciclos fechados. Saldo total zerado: ${
-                                    formatarMinutos(
-                                        saldoTotal
-                                    )
-                                }"
-                            }
+                            context.resources.getQuantityString(
+                                R.plurals.home_ciclos_fechados, formaPlural(qtd), qtd, formatarMinutos(saldoTotal)
+                            )
                         )
                     )
 
@@ -194,8 +192,10 @@ internal class HomeCicloBancoHoras(
                     // este clique só reconhece/confirma, fazendo o banner sumir da Home.
                     _uiEvent.emit(
                         HomeUiEvent.MostrarMensagem(
-                            "Ciclo fechado. Saldo zerado: " +
-                                    formatarMinutos(resultado.cicloReconhecido.saldoAtualMinutos)
+                            context.getString(
+                                R.string.home_ciclo_fechado_saldo_zerado,
+                                formatarMinutos(resultado.cicloReconhecido.saldoAtualMinutos)
+                            )
                         )
                     )
                     Timber.d("evento=home_ciclo_reconhecido_manualmente empregoId=$empregoId")
@@ -204,7 +204,7 @@ internal class HomeCicloBancoHoras(
                 }
 
                 is FecharCicloUseCase.ResultadoMultiplo.NenhumPendente -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Nenhum ciclo pendente"))
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_nenhum_ciclo_pendente)))
                 }
 
                 is FecharCicloUseCase.ResultadoMultiplo.Erro -> {

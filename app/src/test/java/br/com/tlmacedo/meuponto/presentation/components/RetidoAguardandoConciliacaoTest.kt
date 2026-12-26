@@ -18,6 +18,11 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
 /** Linha "Retido ... aguardando conciliação": aparece só com retido > 0 e não corta com fonte 2.0x a 360dp. */
 @RunWith(RobolectricTestRunner::class)
@@ -28,9 +33,9 @@ class RetidoAguardandoConciliacaoTest {
 
     @Test
     fun `texto puro formata 310 minutos e some com zero`() {
-        assertEquals("Retido 05h 10min · aguardando conciliação", textoRetidoAguardandoConciliacao(310))
-        assertNull(textoRetidoAguardandoConciliacao(0))
-        assertNull(textoRetidoAguardandoConciliacao(-5))
+        assertEquals("Retido 05h 10min · aguardando conciliação", textoRetidoAguardandoConciliacao(recursos, 310))
+        assertNull(textoRetidoAguardandoConciliacao(recursos, 0))
+        assertNull(textoRetidoAguardandoConciliacao(recursos, -5))
     }
 
     @Test

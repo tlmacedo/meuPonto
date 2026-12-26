@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Ícone visual para sinalizar que determinado campo foi preenchido por OCR.
@@ -12,7 +14,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 @Composable
 fun OcrSparkleIcon(
     modifier: Modifier = Modifier,
-    contentDescription: String = "Preenchido por OCR"
+    contentDescription: String = stringResource(R.string.comp_preenchido_por_ocr)
 ) {
     Icon(
         imageVector = IconesApp.Sugestao,

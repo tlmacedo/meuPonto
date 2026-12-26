@@ -30,6 +30,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 private val localeBR = Locale.forLanguageTag("pt-BR")
 private val formatterData = DateTimeFormatter.ofPattern("dd/MM/yyyy", localeBR)
@@ -84,13 +86,13 @@ fun FechamentoCicloBanner(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Início de Novo Ciclo",
+                        text = stringResource(R.string.comp_inicio_de_novo_ciclo),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = contentColor
                     )
                     Text(
-                        text = "Ciclo anterior encerrado",
+                        text = stringResource(R.string.comp_ciclo_anterior_encerrado),
                         style = MaterialTheme.typography.bodySmall,
                         color = contentColor.copy(alpha = 0.7f)
                     )
@@ -113,7 +115,7 @@ fun FechamentoCicloBanner(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Saldo zerado",
+                            text = stringResource(R.string.comp_saldo_zerado),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = contentColor
@@ -131,19 +133,17 @@ fun FechamentoCicloBanner(
             ) {
                 // Período do ciclo fechado
                 InfoChipFechamento(
-                    label = "Período",
-                    value = "${fechamento.dataInicioPeriodo.format(formatterDataCurta)} a ${
-                        fechamento.dataFimPeriodo.format(
-                            formatterDataCurta
-                        )
-                    }",
+                    label = stringResource(R.string.comp_periodo),
+                    value = stringResource(
+                        R.string.comp_a, fechamento.dataInicioPeriodo.format(formatterDataCurta), fechamento.dataFimPeriodo.format( formatterDataCurta )
+                    ),
                     contentColor = contentColor,
                     modifier = Modifier.weight(1f)
                 )
 
                 // Saldo que foi ajustado
                 InfoChipFechamento(
-                    label = "Ajuste",
+                    label = stringResource(R.string.comp_ajuste),
                     value = fechamento.saldoAnteriorFormatado,
                     contentColor = contentColor,
                     isHighlight = fechamento.saldoAnteriorMinutos != 0

@@ -42,6 +42,9 @@ import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Estilo "Blocos" (PR 6 do redesenho da Home): um cartão por turno, com o número e a duração no
@@ -65,8 +68,9 @@ internal fun IntervaloCardBloco(
     onVerFoto: (Ponto) -> Unit,
     onVerLocalizacao: (Ponto) -> Unit
 ) {
+    val recursos = LocalContext.current.resources
     val desligado = rememberAnimacoesDesligadas()
-    val textoIntervalo = textoDoIntervalo(intervalo)
+    val textoIntervalo = textoDoIntervalo(recursos, intervalo)
 
     Column(
         // Saída registrada / intervalo aberto mudam a altura do turno: cresce com spring padrão.
@@ -118,7 +122,7 @@ internal fun IntervaloCardBloco(
                     )
                 } else {
                     ParPrevistoDoBloco(
-                        titulo = "Saída prevista",
+                        titulo = stringResource(R.string.comp_saida_prevista),
                         hora = horaPrevisaoSaida?.format(DateFormatters.HORA),
                         modifier = m
                     )
@@ -160,7 +164,7 @@ internal fun CartaoDoTurno(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Turno $numeroTurno",
+                    text = stringResource(R.string.comp_turno, numeroTurno),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -252,7 +256,7 @@ private fun ParDoBloco(
                 .padding(top = 4.dp)
         ) {
             Text(
-                text = tipo.label,
+                text = stringResource(tipo.label),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = tipo.color
@@ -278,7 +282,7 @@ private fun ParDoBloco(
             IconButton(onClick = { menuAberto = true }) {
                 Icon(
                     imageVector = IconesApp.MaisAcoes,
-                    contentDescription = "Opções do ponto",
+                    contentDescription = stringResource(R.string.comp_opcoes_do_ponto),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -323,6 +327,7 @@ internal fun ParPrevistoDoBloco(titulo: String, hora: String?, modifier: Modifie
 /** Linha fina de intervalo entre dois turnos: "Almoço · 01h 12min → 01h 00min · tolerância". */
 @Composable
 private fun LinhaDeIntervaloDoBloco(texto: TextoIntervalo, tipo: TipoPausa) {
+    val recursos = LocalContext.current.resources
     val cor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
         modifier = Modifier
@@ -333,7 +338,7 @@ private fun LinhaDeIntervaloDoBloco(texto: TextoIntervalo, tipo: TipoPausa) {
     ) {
         Icon(imageVector = iconeDaPausa(tipo), contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         Text(
-            text = textoAnotadoDoIntervalo(texto),
+            text = textoAnotadoDoIntervalo(recursos, texto),
             style = MaterialTheme.typography.labelLarge,
             color = cor,
             textAlign = TextAlign.Center,
@@ -345,6 +350,7 @@ private fun LinhaDeIntervaloDoBloco(texto: TextoIntervalo, tipo: TipoPausa) {
 /** Intervalo em curso (saiu e ainda não voltou): contador com segundos, no relógio do resumo. */
 @Composable
 private fun LinhaDeIntervaloAbertoDoBloco(inicio: LocalDateTime) {
+    val recursos = LocalContext.current.resources
     val cor = MaterialTheme.colorScheme.onSurfaceVariant
     val agora = agoraSegundoASegundo()
     Row(
@@ -356,7 +362,7 @@ private fun LinhaDeIntervaloAbertoDoBloco(inicio: LocalDateTime) {
     ) {
         Icon(imageVector = IconesApp.HorasExtras, contentDescription = null, tint = cor, modifier = Modifier.size(16.dp))
         Text(
-            text = textoIntervaloEmAndamento(Duration.between(inicio, agora)),
+            text = textoIntervaloEmAndamento(recursos, Duration.between(inicio, agora)),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = cor

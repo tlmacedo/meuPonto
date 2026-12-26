@@ -16,6 +16,8 @@ import br.com.tlmacedo.meuponto.domain.model.assinatura.RecursoPremium
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Card usado quando o usuário tenta acessar um recurso premium.
@@ -37,7 +39,7 @@ fun PremiumGateCard(
             ThemedIconTile(icon = IconesApp.Privacidade)
 
             Text(
-                text = "Recurso Premium",
+                text = stringResource(R.string.comp_recurso_premium),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -53,7 +55,7 @@ fun PremiumGateCard(
                 onClick = onVerPlanosClick
             ) {
                 Icon(IconesApp.Sugestao, contentDescription = null)
-                Text(" Ver planos")
+                Text(stringResource(R.string.comp_ver_planos))
             }
         }
     }

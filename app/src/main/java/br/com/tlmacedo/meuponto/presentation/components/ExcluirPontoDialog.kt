@@ -31,6 +31,8 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Dialog de confirmação para exclusão de registro de ponto.
@@ -74,7 +76,7 @@ fun ExclusaoModal(
         },
         title = {
             Text(
-                text = "Mover para a Lixeira",
+                text = stringResource(R.string.comp_mover_para_a_lixeira),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -117,7 +119,7 @@ fun ExclusaoModal(
                 }
 
                 Text(
-                    text = "Você pode restaurar este registro pela Lixeira, em Configurações, por 30 dias.",
+                    text = stringResource(R.string.comp_voce_pode_restaurar_este_registro_pela),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -127,15 +129,15 @@ fun ExclusaoModal(
                 CleanOutlinedTextField(
                     value = motivo,
                     onValueChange = { motivo = it },
-                    label = "Motivo da exclusão",
-                    placeholder = "Descreva o motivo (mín. 5 caracteres)",
+                    label = stringResource(R.string.comp_motivo_da_exclusao),
+                    placeholder = stringResource(R.string.comp_descreva_o_motivo_min_5_caracteres),
                     required = true,
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 2,
                     maxLines = 4,
                     isError = motivo.isNotEmpty() && !motivoValido,
                     supportingText = {
-                        Text("Mínimo de 5 caracteres (${motivo.length}/5)")
+                        Text(stringResource(R.string.comp_minimo_de_5_caracteres_5, motivo.length))
                     },
                     enabled = !isDeleting
                 )
@@ -163,7 +165,7 @@ fun ExclusaoModal(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Mover")
+                Text(stringResource(R.string.comp_mover))
             }
         },
         dismissButton = {
@@ -171,7 +173,7 @@ fun ExclusaoModal(
                 onClick = onDismiss,
                 enabled = !isDeleting
             ) {
-                Text("Cancelar")
+                Text(stringResource(R.string.comp_cancelar))
             }
         }
     )

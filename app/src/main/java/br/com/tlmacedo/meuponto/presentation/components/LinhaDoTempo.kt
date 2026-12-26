@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Peças da linha do tempo do dia (PR 5 do redesenho da Home): uma linha por batida, marcador pequeno
@@ -203,7 +205,7 @@ internal fun LinhaDaBatida(
                 corDestaque = tipo.color
             )
             Text(
-                text = tipo.label,
+                text = stringResource(tipo.label),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = tipo.color,
@@ -222,7 +224,7 @@ internal fun LinhaDaBatida(
             IconButton(onClick = { menuAberto = true }) {
                 Icon(
                     imageVector = IconesApp.MaisAcoes,
-                    contentDescription = "Opções do ponto",
+                    contentDescription = stringResource(R.string.comp_opcoes_do_ponto),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -311,16 +313,16 @@ internal fun IndicadoresDaBatida(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (ponto.temFotoComprovante) {
-            Indicador(IconesApp.Camera, "Ver comprovante do ponto", acentoSecundario(), onVerFoto)
+            Indicador(IconesApp.Camera, stringResource(R.string.comp_ver_comprovante_do_ponto), acentoSecundario(), onVerFoto)
         }
         if (ponto.temLocalizacao) {
-            Indicador(IconesApp.Local, "Ver localização do ponto", MaterialTheme.colorScheme.tertiary, onVerLocalizacao)
+            Indicador(IconesApp.Local, stringResource(R.string.comp_ver_localizacao_do_ponto), MaterialTheme.colorScheme.tertiary, onVerLocalizacao)
         }
         if (ponto.temObservacao) {
-            Indicador(IconesApp.Observacao, "Ver observação do ponto", MaterialTheme.colorScheme.onSurfaceVariant, onVerObservacao)
+            Indicador(IconesApp.Observacao, stringResource(R.string.comp_ver_observacao_do_ponto), MaterialTheme.colorScheme.onSurfaceVariant, onVerObservacao)
         }
         if (ponto.isEditadoManualmente) {
-            Indicador(IconesApp.Editar, "Registro editado manualmente", MaterialTheme.colorScheme.secondary, null)
+            Indicador(IconesApp.Editar, stringResource(R.string.comp_registro_editado_manualmente), MaterialTheme.colorScheme.secondary, null)
         }
     }
 }
@@ -350,16 +352,16 @@ internal fun MenuDaBatida(
     onVerObservacao: () -> Unit
 ) {
     DropdownMenu(expanded = aberto, onDismissRequest = onFechar) {
-        ItemDoMenu("Editar", IconesApp.Editar) { onFechar(); onEditar(ponto) }
-        ItemDoMenu("Excluir", IconesApp.Lixeira) { onFechar(); onExcluir(ponto) }
+        ItemDoMenu(stringResource(R.string.comp_editar_2), IconesApp.Editar) { onFechar(); onEditar(ponto) }
+        ItemDoMenu(stringResource(R.string.comp_excluir_2), IconesApp.Lixeira) { onFechar(); onExcluir(ponto) }
         if (ponto.temFotoComprovante) {
-            ItemDoMenu("Ver comprovante", IconesApp.Imagem) { onFechar(); onVerFoto(ponto) }
+            ItemDoMenu(stringResource(R.string.comp_ver_comprovante), IconesApp.Imagem) { onFechar(); onVerFoto(ponto) }
         }
         if (ponto.temLocalizacao) {
-            ItemDoMenu("Ver localização", IconesApp.Local) { onFechar(); onVerLocalizacao(ponto) }
+            ItemDoMenu(stringResource(R.string.comp_ver_localizacao), IconesApp.Local) { onFechar(); onVerLocalizacao(ponto) }
         }
         if (ponto.temObservacao) {
-            ItemDoMenu("Ver observação", IconesApp.Observacao) { onFechar(); onVerObservacao() }
+            ItemDoMenu(stringResource(R.string.comp_ver_observacao), IconesApp.Observacao) { onFechar(); onVerObservacao() }
         }
     }
 }
@@ -378,8 +380,8 @@ private fun ItemDoMenu(texto: String, icone: ImageVector, aoTocar: () -> Unit) {
 internal fun DialogoObservacao(texto: String, onFechar: () -> Unit) {
     AlertDialog(
         onDismissRequest = onFechar,
-        title = { Text("Observação") },
+        title = { Text(stringResource(R.string.comp_observacao)) },
         text = { Text(texto) },
-        confirmButton = { TextButton(onClick = onFechar) { Text("Fechar") } }
+        confirmButton = { TextButton(onClick = onFechar) { Text(stringResource(R.string.comp_fechar)) } }
     )
 }

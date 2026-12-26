@@ -7,7 +7,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class HomeAvisoDiasSemRegistroTest {
 
     private fun pendencia(
@@ -61,8 +71,8 @@ class HomeAvisoDiasSemRegistroTest {
 
     @Test
     fun `texto do aviso usa singular e plural`() {
-        assertEquals("1 dia útil sem registro", textoAvisoDiasSemRegistro(1))
-        assertEquals("3 dias úteis sem registro", textoAvisoDiasSemRegistro(3))
+        assertEquals("1 dia útil sem registro", textoAvisoDiasSemRegistro(recursos, 1))
+        assertEquals("3 dias úteis sem registro", textoAvisoDiasSemRegistro(recursos, 3))
     }
 
     @Test

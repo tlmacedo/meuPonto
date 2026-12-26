@@ -34,6 +34,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTarget
 import br.com.tlmacedo.meuponto.presentation.theme.AdaptiveInfo
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.LocalDate
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Lista rolável do dia (resumo rolável, avisos, ausências, inconsistências, ajustes, intervalos
@@ -301,7 +302,7 @@ LazyColumn(
         item(key = "empty") {
             EntradaDoItem(i, animarEntrada) {
                 HomeDiaSemRegistro(
-                    textos = textosDiaSemRegistro(uiState.isHoje, uiState.podeRegistrarPonto),
+                    textos = textosDiaSemRegistro(LocalContext.current.resources, uiState.isHoje, uiState.podeRegistrarPonto),
                     comAtalhoAusencia = mostrarAtalhoAusencia(
                         podeRegistrarPonto = uiState.podeRegistrarPonto,
                         isFolga = uiState.isFolga,

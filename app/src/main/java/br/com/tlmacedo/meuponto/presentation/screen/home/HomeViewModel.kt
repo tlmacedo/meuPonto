@@ -149,6 +149,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val ajustes: HomeAjustesSaldo = HomeAjustesSaldo(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -160,6 +161,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val ciclo: HomeCicloBancoHoras = HomeCicloBancoHoras(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -228,6 +230,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val empregos: HomeEmpregosENavegacao = HomeEmpregosENavegacao(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -237,6 +240,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val modaisPonto: HomeModaisPonto = HomeModaisPonto(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -267,6 +271,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val multiplosComprovantes: HomeMultiplosComprovantes = HomeMultiplosComprovantes(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         registrarPontoUseCase = registrarPontoUseCase,
@@ -281,6 +286,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val fotoOcr: HomeFotoOcrModais = HomeFotoOcrModais(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -293,6 +299,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val registroPonto: HomeRegistroPontoModal = HomeRegistroPontoModal(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -312,6 +319,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val avisoRegistro: HomeAvisoRegistro = HomeAvisoRegistro(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -338,6 +346,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val compartilharDia: HomeCompartilharDia = HomeCompartilharDia(
+        context = context,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,

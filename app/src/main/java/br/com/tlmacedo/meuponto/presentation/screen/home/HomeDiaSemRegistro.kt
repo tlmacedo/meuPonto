@@ -22,6 +22,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
 
 /** Frases do dia sem registro: título e, só hoje com registro liberado, a orientação do próximo passo. */
 internal data class TextosDiaSemRegistro(val titulo: String, val orientacao: String?)
@@ -30,14 +33,14 @@ internal data class TextosDiaSemRegistro(val titulo: String, val orientacao: Str
  * Hoje: "Nenhum registro hoje." + "Toque em Registrar entrada para começar." (só quando dá para
  * registrar). Outros dias, ou sem permissão de registrar: apenas "Nenhum registro neste dia.".
  */
-internal fun textosDiaSemRegistro(isHoje: Boolean, podeRegistrarPonto: Boolean): TextosDiaSemRegistro =
+internal fun textosDiaSemRegistro(res: Resources, isHoje: Boolean, podeRegistrarPonto: Boolean): TextosDiaSemRegistro =
     if (isHoje) {
         TextosDiaSemRegistro(
-            titulo = "Nenhum registro hoje.",
-            orientacao = if (podeRegistrarPonto) "Toque em Registrar entrada para começar." else null
+            titulo = res.getString(R.string.home_nenhum_registro_hoje),
+            orientacao = if (podeRegistrarPonto) res.getString(R.string.home_toque_em_registrar_entrada_para_comecar) else null
         )
     } else {
-        TextosDiaSemRegistro(titulo = "Nenhum registro neste dia.", orientacao = null)
+        TextosDiaSemRegistro(titulo = res.getString(R.string.home_nenhum_registro_neste_dia), orientacao = null)
     }
 
 /**
@@ -93,7 +96,7 @@ internal fun HomeDiaSemRegistro(
             ) {
                 Icon(IconesApp.Ausencia, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.size(8.dp))
-                Text("Registrar ausência", fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.home_registrar_ausencia), fontWeight = FontWeight.Bold)
             }
         }
     }

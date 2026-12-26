@@ -26,6 +26,9 @@ import br.com.tlmacedo.meuponto.presentation.theme.SaidaBg
 import java.time.Duration
 import java.util.Locale
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 
 @Composable
 internal fun HoraRegistroLinha(
@@ -72,7 +75,7 @@ internal fun HoraRegistroLinha(
         if (ocr) {
             Icon(
                 imageVector = IconesApp.Sugestao,
-                contentDescription = "Hora preenchida por OCR",
+                contentDescription = stringResource(R.string.comp_hora_preenchida_por_ocr),
                 tint = acentoSecundario(),
                 modifier = Modifier.size(16.dp)
             )
@@ -102,7 +105,7 @@ internal fun NsrLinha(
         if (ocr) {
             Icon(
                 imageVector = IconesApp.Sugestao,
-                contentDescription = "NSR preenchido por OCR",
+                contentDescription = stringResource(R.string.comp_nsr_preenchido_por_ocr),
                 tint = acentoSecundario(),
                 modifier = Modifier.size(13.dp)
             )
@@ -149,17 +152,17 @@ internal fun normalizarTempoHomeHHMM(valor: String): String {
 }
 
 internal enum class TipoRegistroTimeline(
-    val label: String,
+    @StringRes val label: Int,
     val icon: ImageVector,
     val backgroundColor: Color
 ) {
     Entrada(
-        label = "Entrada",
+        label = R.string.comp_entrada,
         icon = IconesApp.Entrada,
         backgroundColor = EntradaBg
     ),
     Saida(
-        label = "Saída",
+        label = R.string.comp_saida,
         icon = IconesApp.Saida,
         backgroundColor = SaidaBg
     );

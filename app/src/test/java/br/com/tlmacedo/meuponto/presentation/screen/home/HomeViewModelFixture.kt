@@ -86,6 +86,18 @@ internal class HomeViewModelFixture(
     val testDispatcher = StandardTestDispatcher()
 
     val context = mockk<Context>(relaxed = true)
+
+    /** Entrega os textos reais dos recursos ao contexto simulado. */
+    private fun usarTextosReais() {
+        val recursos = recursosDeArquivo()
+        every { context.resources } returns recursos
+        every { context.getString(any()) } answers { recursos.getString(firstArg()) }
+        every { context.getString(any(), *anyVararg()) } answers {
+            @Suppress("UNCHECKED_CAST")
+            recursos.getString(firstArg(), *(args[1] as Array<Any?>))
+        }
+    }
+
     val registrarPontoUseCase = mockk<RegistrarPontoUseCase>(relaxed = true)
     val obterPontosDoDiaUseCase = mockk<ObterPontosDoDiaUseCase>(relaxed = true)
     val calcularResumoDiaUseCase = mockk<CalcularResumoDiaUseCase>(relaxed = true)
@@ -153,6 +165,7 @@ internal class HomeViewModelFixture(
     /** Cria o ViewModel; [antes] permite ajustar os mocks antes do `init` rodar. */
     fun iniciar(antes: HomeViewModelFixture.() -> Unit = {}) {
         Dispatchers.setMain(testDispatcher)
+        usarTextosReais()
         // O WorkManager real não é inicializado na JVM; a atualização do widget usa só o enqueue.
         mockkStatic(WorkManagerImpl::class)
         every { WorkManagerImpl.getInstance(any<Context>()) } returns mockk(relaxed = true)

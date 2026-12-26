@@ -29,6 +29,8 @@ import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.LoadAdError
 import kotlin.math.roundToInt
 import timber.log.Timber
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 object AdMobIds {
     /**
@@ -69,7 +71,7 @@ fun AdBannerComposable(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Publicidade",
+            text = stringResource(R.string.comp_publicidade),
             color = MaterialTheme.colorScheme.onSecondaryContainer,
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,

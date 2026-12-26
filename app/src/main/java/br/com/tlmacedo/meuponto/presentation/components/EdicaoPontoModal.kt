@@ -4,7 +4,6 @@ package br.com.tlmacedo.meuponto.presentation.components
 
 import br.com.tlmacedo.meuponto.presentation.theme.corSaida
 import br.com.tlmacedo.meuponto.presentation.theme.corEntrada
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import br.com.tlmacedo.meuponto.presentation.components.ocr.VarreduraOcr
@@ -26,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -70,6 +68,8 @@ import java.io.File
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Modal/Popup para edição de um registro de ponto.
@@ -143,7 +143,7 @@ fun EdicaoModal(
     // Dialog do TimePicker
     if (mostrarTimePicker) {
         TimePickerDialog(
-            titulo = "Alterar Horário",
+            titulo = stringResource(R.string.comp_alterar_horario),
             horaInicial = hora,
             onConfirm = { novaHora ->
                 if (novaHora != hora) {
@@ -223,7 +223,7 @@ fun EdicaoModal(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Editar $tipoDescricao",
+                                text = stringResource(R.string.comp_editar, tipoDescricao),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -236,7 +236,7 @@ fun EdicaoModal(
                             if (dataAutoFilled) {
                                 Icon(
                                     imageVector = IconesApp.Sugestao,
-                                    contentDescription = "Extraído do comprovante",
+                                    contentDescription = stringResource(R.string.comp_extraido_do_comprovante),
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -246,7 +246,7 @@ fun EdicaoModal(
 
                     if (!isSaving) {
                         IconButton(onClick = ::pedirParaFechar) {
-                            Icon(IconesApp.Fechar, contentDescription = "Fechar")
+                            Icon(IconesApp.Fechar, contentDescription = stringResource(R.string.comp_fechar))
                         }
                     }
                 }
@@ -275,7 +275,7 @@ fun EdicaoModal(
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
                             IconesApp.Editar,
-                            contentDescription = "Editar horário",
+                            contentDescription = stringResource(R.string.comp_editar_horario),
                             tint = corPrincipal.copy(alpha = 0.6f),
                             modifier = Modifier.size(24.dp)
                         )
@@ -283,14 +283,14 @@ fun EdicaoModal(
                             Spacer(modifier = Modifier.width(4.dp))
                             Icon(
                                 imageVector = IconesApp.Sugestao,
-                                contentDescription = "Extraído do comprovante",
+                                contentDescription = stringResource(R.string.comp_extraido_do_comprovante),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                     }
                     Text(
-                        text = "Toque para ajustar o horário",
+                        text = stringResource(R.string.comp_toque_para_ajustar_o_horario),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -301,7 +301,7 @@ fun EdicaoModal(
                 // FOTO (Igual ao RegistrarPontoModal)
                 if (fotoHabilitada) {
                     Text(
-                        text = "Foto do Comprovante",
+                        text = stringResource(R.string.comp_foto_do_comprovante),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 8.dp)
@@ -333,7 +333,7 @@ fun EdicaoModal(
                                         .allowHardware(true)
                                         .build()
                                 },
-                                contentDescription = "Comprovante",
+                                contentDescription = stringResource(R.string.comp_comprovante),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
@@ -348,7 +348,7 @@ fun EdicaoModal(
                             ) {
                                 Icon(
                                     IconesApp.Lixeira,
-                                    contentDescription = "Remover foto",
+                                    contentDescription = stringResource(R.string.comp_remover_foto),
                                     tint = MaterialTheme.colorScheme.onErrorContainer,
                                     modifier = Modifier.padding(6.dp)
                                 )
@@ -366,7 +366,7 @@ fun EdicaoModal(
                             ) {
                                 Icon(
                                     IconesApp.AdicionarFoto,
-                                    contentDescription = "Substituir foto",
+                                    contentDescription = stringResource(R.string.comp_substituir_foto),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.padding(6.dp)
                                 )
@@ -384,7 +384,7 @@ fun EdicaoModal(
                             ) {
                                 Icon(
                                     IconesApp.Reiniciar,
-                                    contentDescription = "Reprocessar OCR",
+                                    contentDescription = stringResource(R.string.comp_reprocessar_ocr),
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.padding(6.dp)
                                 )
@@ -417,7 +417,7 @@ fun EdicaoModal(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Tirar ou selecionar foto",
+                                    text = stringResource(R.string.comp_tirar_ou_selecionar_foto),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = corPrincipal
                                 )
@@ -435,8 +435,8 @@ fun EdicaoModal(
                             nsr = it
                             nsrAutoFilled = false
                         },
-                        label = "NSR",
-                        placeholder = "Número Sequencial de Registro",
+                        label = stringResource(R.string.comp_nsr),
+                        placeholder = stringResource(R.string.comp_numero_sequencial_de_registro),
                         required = true,
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
@@ -448,7 +448,7 @@ fun EdicaoModal(
                             {
                                 Icon(
                                     imageVector = IconesApp.Sugestao,
-                                    contentDescription = "Extraído do comprovante",
+                                    contentDescription = stringResource(R.string.comp_extraido_do_comprovante),
                                     tint = MaterialTheme.colorScheme.primary
                                 )
                             }
@@ -463,15 +463,15 @@ fun EdicaoModal(
                     CleanOutlinedTextField(
                         value = observacao,
                         onValueChange = { observacao = it },
-                        label = "Observação",
-                        placeholder = "Adicione um comentário opcional",
+                        label = stringResource(R.string.comp_observacao),
+                        placeholder = stringResource(R.string.comp_adicione_um_comentario_opcional),
                         modifier = Modifier.fillMaxWidth(),
                         minLines = 2,
                         maxLines = 4,
                         leadingIcon = {
                             Icon(
                                 IconesApp.Observacao,
-                                contentDescription = "Campo Observação"
+                                contentDescription = stringResource(R.string.comp_campo_observacao)
                             )
                         },
                         enabled = !isSaving
@@ -481,7 +481,7 @@ fun EdicaoModal(
 
                 // MOTIVO (Essencial para edição)
                 Text(
-                    text = "Motivo da Alteração *",
+                    text = stringResource(R.string.comp_motivo_da_alteracao),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 8.dp)
@@ -497,12 +497,12 @@ fun EdicaoModal(
                         readOnly = true,
                         singleLine = true,
                         label = if (expandedDropdown || motivoSelecionado != MotivoEdicao.NENHUM) {
-                            { Text("Motivo *", maxLines = 1) }
+                            { Text(stringResource(R.string.comp_motivo), maxLines = 1) }
                         } else {
                             null
                         },
                         placeholder = if (!expandedDropdown && motivoSelecionado == MotivoEdicao.NENHUM) {
-                            { Text("Motivo *", maxLines = 1) }
+                            { Text(stringResource(R.string.comp_motivo), maxLines = 1) }
                         } else {
                             null
                         },
@@ -533,7 +533,7 @@ fun EdicaoModal(
                                             )
                                             if (motivo.requerDetalhes) {
                                                 Text(
-                                                    text = "Requer detalhamento",
+                                                    text = stringResource(R.string.comp_requer_detalhamento),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
@@ -555,8 +555,8 @@ fun EdicaoModal(
                     CleanOutlinedTextField(
                         value = detalhes,
                         onValueChange = { detalhes = it },
-                        label = "Detalhes",
-                        placeholder = "Descreva o motivo (mín. 5 caracteres)",
+                        label = stringResource(R.string.comp_detalhes),
+                        placeholder = stringResource(R.string.comp_descreva_o_motivo_min_5_caracteres),
                         required = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -564,7 +564,7 @@ fun EdicaoModal(
                         maxLines = 4,
                         isError = detalhes.isNotEmpty() && detalhes.trim().length < 5,
                         supportingText = {
-                            Text("Mínimo de 5 caracteres (${detalhes.length}/5)")
+                            Text(stringResource(R.string.comp_minimo_de_5_caracteres_5, detalhes.length))
                         },
                         enabled = !isSaving
                     )
@@ -577,9 +577,9 @@ fun EdicaoModal(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
                 ) {
-                    BotaoTexto(texto = "Cancelar", onClick = ::pedirParaFechar, enabled = !isSaving)
+                    BotaoTexto(texto = stringResource(R.string.comp_cancelar), onClick = ::pedirParaFechar, enabled = !isSaving)
                     BotaoPrincipal(
-                        texto = if (isSaving) "Salvando…" else "Salvar",
+                        texto = if (isSaving) stringResource(R.string.comp_salvando) else stringResource(R.string.comp_salvar),
                         onClick = ::salvar,
                         enabled = podeSalvar
                     )

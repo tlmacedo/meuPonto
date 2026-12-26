@@ -10,10 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /** Texto do aviso: "Há 1 alteração não salva nesta tela." ou "Há N alterações não salvas nesta tela.". */
-fun textoAvisoSairSemSalvar(quantidade: Int): String =
-    if (quantidade == 1) "Há 1 alteração não salva nesta tela." else "Há $quantidade alterações não salvas nesta tela."
+fun textoAvisoSairSemSalvar(res: Resources, quantidade: Int): String =
+    res.getQuantityString(R.plurals.comp_alteracoes_nao_salvas_nesta_tela, formaPlural(quantidade), quantidade)
 
 /**
  * Aviso ao sair de uma tela de edição com alterações não salvas (padrão de salvar, C-92). Disparado pelo voltar do
@@ -39,27 +44,27 @@ fun DialogoSairSemSalvar(
         onDismissRequest = onContinuar,
         // Os botões ficam no corpo, empilhados em largura cheia; os slots padrão do diálogo ficam vazios.
         confirmButton = {},
-        title = { Text("Sair sem salvar?") },
+        title = { Text(stringResource(R.string.comp_sair_sem_salvar)) },
         text = {
             Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = textoAvisoSairSemSalvar(quantidade),
+                    text = textoAvisoSairSemSalvar(LocalContext.current.resources, quantidade),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
                 BotaoPrincipal(
-                    texto = "Salvar e sair",
+                    texto = stringResource(R.string.comp_salvar_e_sair),
                     onClick = onSalvarESair,
                     enabled = podeSalvar,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 BotaoSecundario(
-                    texto = "Continuar editando",
+                    texto = stringResource(R.string.comp_continuar_editando),
                     onClick = onContinuar,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 BotaoPerigo(
-                    texto = "Descartar alterações",
+                    texto = stringResource(R.string.comp_descartar_alteracoes),
                     onClick = onDescartar,
                     modifier = Modifier.fillMaxWidth(),
                 )

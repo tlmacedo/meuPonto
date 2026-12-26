@@ -8,8 +8,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
 /** O rótulo da célula do calendário (~44dp) nunca pode ter uma palavra que force quebra no meio. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class RotuloCurtoAusenciaTest {
 
     private fun ausencia(tipo: TipoAusencia) = Ausencia(
@@ -29,13 +39,13 @@ class RotuloCurtoAusenciaTest {
 
     @Test
     fun `compensacao usa rotulo abreviado`() {
-        assertEquals("Comp.", rotuloCurtoAusencia(ausencia(TipoAusencia.CompensacaoBanco)))
+        assertEquals("Comp.", rotuloCurtoAusencia(recursos, ausencia(TipoAusencia.CompensacaoBanco)))
     }
 
     @Test
     fun `nenhuma palavra do rotulo passa do limite da celula`() {
         tipos.forEach { tipo ->
-            rotuloCurtoAusencia(ausencia(tipo)).split(' ').forEach { palavra ->
+            rotuloCurtoAusencia(recursos, ausencia(tipo)).split(' ').forEach { palavra ->
                 assertTrue("'$palavra' ($tipo) passa de $MAX_CHARS_PALAVRA_ROTULO", palavra.length <= MAX_CHARS_PALAVRA_ROTULO)
             }
         }

@@ -38,6 +38,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.SaidaColor
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Botão único para abrir o modal de registro de ponto.
@@ -55,7 +57,7 @@ fun RegistrarPontoButton(
     val isEntrada = proximoTipo.isEntrada
     val corPrincipal = if (isEntrada) EntradaColor else SaidaColor
     val icone = if (isEntrada) IconesApp.Entrada else IconesApp.Saida
-    val texto = "Registrar ${proximoTipo.descricao}"
+    val texto = stringResource(R.string.comp_registrar, proximoTipo.descricao)
     val formatadorHora = DateTimeFormatter.ofPattern("HH:mm:ss")
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -174,7 +176,7 @@ fun RegistrarPontoManualButton(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Registrar ${proximoTipo.descricao}",
+                text = stringResource(R.string.comp_registrar, proximoTipo.descricao),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimary

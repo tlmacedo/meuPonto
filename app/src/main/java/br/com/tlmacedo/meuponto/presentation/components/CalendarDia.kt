@@ -58,6 +58,10 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalContext
 
 /**
  * Teto da escala de fonte dentro da célula da grade (1.15f): a fonte maior que isso não cresce na célula.
@@ -88,7 +92,7 @@ internal fun CalendarDay(
     /** O dia está no período destacado (o do cabeçalho): só ele recebe a linha de topo; a fronteira vale para todos. */
     periodoDestacadoNoDia: Boolean = marcaPeriodo != MarcaPeriodo.NENHUMA,
     periodoEhCiclo: Boolean = false,
-    rotuloAcao: String = "Abrir dia",
+    rotuloAcao: String = stringResource(R.string.comp_abrir_dia),
     /** Banco de horas habilitado no emprego; só vale no Histórico (3ª linha da célula). */
     bancoHabilitado: Boolean = false,
     /** Saldo acumulado do banco ao fim do dia, em minutos; `null` = indisponível. */
@@ -138,7 +142,7 @@ internal fun CalendarDay(
     val espessuraBorda = espessuraBordaDaCelula(hoje, sobreFundoDaCategoria)
     val forma = MaterialTheme.shapes.extraSmall
     val descricao = if (isCurrentMonth) descreverDia(
-        date, infoDia, hoje, pendente, mostrarConteudo, marcaPeriodo,
+        LocalContext.current.resources, date, infoDia, hoje, pendente, mostrarConteudo, marcaPeriodo,
         periodoEhCiclo = periodoEhCiclo,
         periodoDestacadoNoDia = periodoDestacadoNoDia,
         bancoAcumuladoMinutos = bancoAcumuladoMinutos,
@@ -260,17 +264,17 @@ private fun ConteudoDoDia(infoDia: InfoDiaHistorico, highlightOnlySpecials: Bool
 
         // Em Ausências a cor do tipo já está no fundo: o rótulo fica em onSurface para ter contraste.
         infoDia.ausenciaPrincipal != null -> RotuloDoDia(
-            texto = rotuloCurtoAusencia(infoDia.ausenciaPrincipal!!),
+            texto = rotuloCurtoAusencia(LocalContext.current.resources, infoDia.ausenciaPrincipal!!),
             cor = if (highlightOnlySpecials) cores.onSurface else corDaAusencia(infoDia.ausenciaPrincipal!!)
         )
 
         // Em Ausências o nome do feriado importa (é a tela de gerenciá-los); no Histórico basta "Feriado".
         infoDia.temFeriado -> RotuloDoDia(
-            texto = if (highlightOnlySpecials) infoDia.feriado?.nome ?: "Feriado" else "Feriado",
+            texto = if (highlightOnlySpecials) infoDia.feriado?.nome ?: stringResource(R.string.comp_feriado) else stringResource(R.string.comp_feriado),
             cor = if (highlightOnlySpecials) cores.onSurface else cores.onSurfaceVariant
         )
 
-        infoDia.isDescanso && !highlightOnlySpecials -> RotuloDoDia(texto = "Folga", cor = cores.onSurfaceVariant)
+        infoDia.isDescanso && !highlightOnlySpecials -> RotuloDoDia(texto = stringResource(R.string.comp_folga), cor = cores.onSurfaceVariant)
     }
 }
 
@@ -346,20 +350,20 @@ internal fun corDePendencia(): Color = MaterialTheme.appColors.warningAccent
 internal const val MAX_CHARS_PALAVRA_ROTULO = 8
 
 /** Rótulo curto da ausência para caber na célula; o texto completo fica no painel e no leitor de tela. */
-internal fun rotuloCurtoAusencia(ausencia: Ausencia): String = when (ausencia.tipo) {
-    TipoAusencia.Ferias -> "Férias"
+internal fun rotuloCurtoAusencia(res: Resources, ausencia: Ausencia): String = when (ausencia.tipo) {
+    TipoAusencia.Ferias -> res.getString(R.string.comp_ferias)
     TipoAusencia.Feriado.Oficial,
     TipoAusencia.Feriado.DiaPonte,
-    TipoAusencia.Feriado.Facultativo -> "Feriado"
-    TipoAusencia.Atestado -> "Atestado"
-    TipoAusencia.Falta.Justificada -> "Falta just."
-    TipoAusencia.Falta.Injustificada -> "Falta"
-    TipoAusencia.DayOff -> if (ausencia.tipoFolga == TipoFolga.DAY_OFF) "Day-off" else "Folga"
-    TipoAusencia.Declaracao -> "Declar."
-    TipoAusencia.Abono -> "Abono"
-    TipoAusencia.CompensacaoBanco -> "Comp."
-    TipoAusencia.Treinamento -> "Treino"
-    TipoAusencia.Folga -> "Folga"
+    TipoAusencia.Feriado.Facultativo -> res.getString(R.string.comp_feriado)
+    TipoAusencia.Atestado -> res.getString(R.string.comp_atestado)
+    TipoAusencia.Falta.Justificada -> res.getString(R.string.comp_falta_just)
+    TipoAusencia.Falta.Injustificada -> res.getString(R.string.comp_falta)
+    TipoAusencia.DayOff -> if (ausencia.tipoFolga == TipoFolga.DAY_OFF) res.getString(R.string.comp_day_off) else res.getString(R.string.comp_folga)
+    TipoAusencia.Declaracao -> res.getString(R.string.comp_declar)
+    TipoAusencia.Abono -> res.getString(R.string.comp_abono)
+    TipoAusencia.CompensacaoBanco -> res.getString(R.string.comp_comp)
+    TipoAusencia.Treinamento -> res.getString(R.string.comp_treino)
+    TipoAusencia.Folga -> res.getString(R.string.comp_folga)
 }
 
 /** Cor do rótulo da ausência: falta injustificada em erro, as que pedem atenção em aviso; o resto neutro. */
@@ -402,6 +406,7 @@ private val FORMATO_DIA_FALADO = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM"
 
 /** Frase lida pelo leitor de tela para a célula (ex.: "segunda-feira, 5 de outubro, 3h55 trabalhadas…"). */
 internal fun descreverDia(
+    res: Resources,
     date: LocalDate,
     infoDia: InfoDiaHistorico?,
     hoje: Boolean,
@@ -415,20 +420,20 @@ internal fun descreverDia(
     periodoDestacadoNoDia: Boolean = marcaPeriodo != MarcaPeriodo.NENHUMA
 ): String = buildList {
     add(date.format(FORMATO_DIA_FALADO))
-    if (hoje) add("hoje")
+    if (hoje) add(res.getString(R.string.comp_hoje_falado))
     if (mostrarConteudo && infoDia != null) {
         if (infoDia.pontos.isNotEmpty()) {
-            add("${infoDia.horasTrabalhadasFormatadas} trabalhadas")
-            if (infoDia.saldoDiaMinutos != 0) add("saldo ${infoDia.saldoDiaFormatado}")
+            add(res.getString(R.string.comp_trabalhadas, infoDia.horasTrabalhadasFormatadas))
+            if (infoDia.saldoDiaMinutos != 0) add(res.getString(R.string.comp_saldo_2, infoDia.saldoDiaFormatado))
             if (bancoHabilitado) {
                 add(
-                    bancoAcumuladoMinutos?.let { "banco acumulado ${formatarBancoMinutos(it)}" }
-                        ?: "banco indisponível"
+                    bancoAcumuladoMinutos?.let { res.getString(R.string.comp_banco_acumulado, formatarBancoMinutos(it)) }
+                        ?: res.getString(R.string.comp_banco_indisponivel)
                 )
             }
         }
         infoDia.feriado?.let {
-            add(if (descreverTipoFeriado) "feriado ${it.nome}, ${it.tipo.descricao}" else "feriado ${it.nome}")
+            add(if (descreverTipoFeriado) res.getString(R.string.comp_feriado_2, it.nome, it.tipo.descricao) else res.getString(R.string.comp_feriado_3, it.nome))
         }
         // Férias: "dia 3 de 20 de férias" já diz o tipo (não repete "Férias"); mesma busca da célula (principal + lista).
         val falaFerias = if (descreverTipoFeriado) {
@@ -440,9 +445,9 @@ internal fun descreverDia(
         falaFerias?.let(::add)
     }
     if (marcaPeriodo != MarcaPeriodo.NENHUMA) {
-        if (periodoDestacadoNoDia) add("dentro do período do resumo")
+        if (periodoDestacadoNoDia) add(res.getString(R.string.comp_dentro_do_periodo_do_resumo))
         // C-22: a fronteira diz de qual período é ("início do mês de RH", "fim do ciclo do banco").
-        frasesDasFronteiras(marcaPeriodo, periodoEhCiclo).forEach(::add)
+        frasesDasFronteiras(res, marcaPeriodo, periodoEhCiclo).forEach(::add)
     }
-    if (pendente) add("com pendência")
+    if (pendente) add(res.getString(R.string.comp_com_pendencia))
 }.joinToString(", ")

@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryDiaCard.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -82,7 +83,7 @@ internal fun DiaCard(
     }
     val adaptive = LocalAdaptiveInfo.current
     val corApoio = MaterialTheme.colorScheme.onSurfaceVariant
-    val fraseDoLeitor = descreverDiaDaLista(infoDia, categoria, marcaPeriodo)
+    val fraseDoLeitor = descreverDiaDaLista(LocalContext.current.resources, infoDia, categoria, marcaPeriodo)
     val temPontos = infoDia.pontos.isNotEmpty()
 
     CartaoNeutro(
@@ -157,7 +158,7 @@ internal fun DiaCard(
                 LinhaDeEtiquetas {
                     if (categoria != null) {
                         EtiquetaDoDia(
-                            texto = textoDaCategoriaNaLista(infoDia, categoria),
+                            texto = textoDaCategoriaNaLista(LocalContext.current.resources, infoDia, categoria),
                             cor = corTextoDaCategoria(categoria),
                             icone = if (categoria == CategoriaDia.FERIADO) IconesApp.Feriado else null,
                             // A frase do leitor já diz a categoria; a etiqueta é só visual.

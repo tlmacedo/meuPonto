@@ -3,14 +3,12 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.R
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.presentation.util.lista
 
 /** Espaço que não quebra linha: com fonte grande a data só quebra entre o nome e o resto. */
 private const val COLADO = " "
-
-// Abreviações fixas: o padrão "EEE"/"MMM" varia entre aparelhos (com e sem ponto).
-private val DIAS = listOf("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
-private val MESES =
-    listOf("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 
 /** Data do cabeçalho da Home em uma linha (C-57) e a versão por extenso para o leitor de tela. */
 internal data class RotuloData(
@@ -22,16 +20,17 @@ internal data class RotuloData(
     val texto: String get() = "$nome$separador $complemento"
 }
 
-internal fun rotuloData(data: LocalDate, hoje: LocalDate): RotuloData {
+internal fun rotuloData(res: Resources, data: LocalDate, hoje: LocalDate): RotuloData {
     val apelido = when (data) {
-        hoje -> "Hoje"
-        hoje.minusDays(1) -> "Ontem"
-        hoje.plusDays(1) -> "Amanhã"
+        hoje -> res.getString(R.string.home_hoje)
+        hoje.minusDays(1) -> res.getString(R.string.home_ontem)
+        hoje.plusDays(1) -> res.getString(R.string.home_amanha)
         else -> null
     }
-    val diaSemana = DIAS[data.dayOfWeek.value - 1]
+    // Abreviações fixas: o padrão "EEE"/"MMM" varia entre aparelhos (com e sem ponto).
+    val diaSemana = res.lista(R.array.home_dias_abreviados)[data.dayOfWeek.value - 1]
     val ano = if (data.year != hoje.year) "$COLADO${data.year}" else ""
-    val diaMes = "${data.dayOfMonth}$COLADO${MESES[data.monthValue - 1]}$ano"
+    val diaMes = "${data.dayOfMonth}$COLADO${res.lista(R.array.home_meses_abreviados)[data.monthValue - 1]}$ano"
     val extenso = data.format(DateFormatters.DATA_COMPLETA)
     return RotuloData(
         nome = apelido ?: diaSemana.replaceFirstChar { it.uppercase() },

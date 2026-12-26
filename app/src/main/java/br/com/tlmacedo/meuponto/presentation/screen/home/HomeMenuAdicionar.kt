@@ -43,13 +43,16 @@ import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesliga
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.*
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 
-private class OpcaoAdicionar(val rotulo: String, val icone: ImageVector, val acao: HomeAction)
+private class OpcaoAdicionar(@StringRes val rotulo: Int, val icone: ImageVector, val acao: HomeAction)
 
 private val opcoes = listOf(
-    OpcaoAdicionar("Registrar ausência", IconesApp.Ausencia, HomeAction.AdicionarAusencia),
-    OpcaoAdicionar("Registrar feriado", IconesApp.Calendario, HomeAction.AdicionarFeriado),
-    OpcaoAdicionar("Ajuste de saldo", IconesApp.Inverter, HomeAction.AbrirNovoAjusteSaldo),
+    OpcaoAdicionar(R.string.home_registrar_ausencia, IconesApp.Ausencia, HomeAction.AdicionarAusencia),
+    OpcaoAdicionar(R.string.home_registrar_feriado, IconesApp.Calendario, HomeAction.AdicionarFeriado),
+    OpcaoAdicionar(R.string.home_menu_ajuste_de_saldo, IconesApp.Inverter, HomeAction.AbrirNovoAjusteSaldo),
 )
 
 /**
@@ -86,7 +89,7 @@ internal fun HomeBotoesFlutuantes(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.padding(start = recuo)
             ) {
-                opcoes.forEach { ItemDoMenu(it.rotulo, it.icone) { escolher(it.acao) } }
+                opcoes.forEach { ItemDoMenu(stringResource(it.rotulo), it.icone) { escolher(it.acao) } }
             }
         }
         return
@@ -112,13 +115,13 @@ internal fun HomeBotoesFlutuantes(
                 shape = FloatingActionButtonDefaults.smallShape,
                 elevation = FloatingActionButtonDefaults.elevation(4.dp)
             ) {
-                Icon(IconesApp.Ponto, contentDescription = "Registrar ponto")
+                Icon(IconesApp.Ponto, contentDescription = stringResource(R.string.home_registrar_ponto))
             }
         }
 
         AnimatedVisibility(visible = menuAberto, enter = entrada, exit = saida) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                opcoes.forEach { SpeedDialItem(it.rotulo, it.icone) { escolher(it.acao) } }
+                opcoes.forEach { SpeedDialItem(stringResource(it.rotulo), it.icone) { escolher(it.acao) } }
             }
         }
 
@@ -132,7 +135,7 @@ internal fun HomeBotoesFlutuantes(
         ) {
             Icon(
                 imageVector = IconesApp.Adicionar,
-                contentDescription = if (menuAberto) "Fechar menu" else "Adicionar",
+                contentDescription = if (menuAberto) stringResource(R.string.home_fechar_menu) else stringResource(R.string.home_adicionar),
                 modifier = Modifier.graphicsLayer { rotationZ = rotacao }
             )
         }

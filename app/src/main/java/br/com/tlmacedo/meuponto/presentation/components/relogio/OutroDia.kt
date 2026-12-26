@@ -26,6 +26,8 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import android.content.res.Resources
+import br.com.tlmacedo.meuponto.R
 
 /** Textos do aviso de que o registro não é de hoje. */
 internal data class MarcadorOutroDia(val titulo: String, val detalhe: String, val dataCurta: String)
@@ -39,32 +41,34 @@ private fun diaDaSemana(data: LocalDate): String =
     data.format(DIA_SEMANA).removeSuffix("-feira")
 
 /** "segunda, 12 de outubro"; fora do ano corrente, com o ano. */
-internal fun diaPorExtenso(data: LocalDate, hoje: LocalDate): String {
-    val ano = if (data.year == hoje.year) "" else " de ${data.year}"
+internal fun diaPorExtenso(res: Resources, data: LocalDate, hoje: LocalDate): String {
+    val ano = if (data.year == hoje.year) "" else res.getString(R.string.comp_de, data.year)
     return "${diaDaSemana(data)}, ${data.format(DIA_E_MES)}$ano"
 }
 
 /** Data em que a batida cai de fato, quando é "do dia seguinte". */
-internal fun dataReal(dataHora: LocalDateTime, hoje: LocalDate): String {
+internal fun dataReal(res: Resources, dataHora: LocalDateTime, hoje: LocalDate): String {
     val data = dataHora.toLocalDate()
-    return "Data real: ${diaDaSemana(data)}, ${diaMes(data, hoje)}, ${dataHora.format(DateFormatters.HORA)}"
+    return res.getString(
+        R.string.comp_data_real, diaDaSemana(data), diaMes(data, hoje), dataHora.format(DateFormatters.HORA)
+    )
 }
 
 /** Vale o dia da jornada, não a data real da batida. Nulo quando a jornada é a de hoje. */
-internal fun marcadorOutroDia(dataCompetencia: LocalDate, hoje: LocalDate): MarcadorOutroDia? {
+internal fun marcadorOutroDia(res: Resources, dataCompetencia: LocalDate, hoje: LocalDate): MarcadorOutroDia? {
     if (dataCompetencia == hoje) return null
     val curta = diaMes(dataCompetencia, hoje)
     return MarcadorOutroDia(
-        titulo = if (dataCompetencia == hoje.minusDays(1)) "Registro do dia anterior" else "Registro de outro dia",
-        detalhe = "Jornada de ${diaDaSemana(dataCompetencia)}, $curta · não é de hoje",
+        titulo = if (dataCompetencia == hoje.minusDays(1)) res.getString(R.string.comp_registro_do_dia_anterior) else res.getString(R.string.comp_registro_de_outro_dia),
+        detalhe = res.getString(R.string.comp_jornada_de_nao_e_de_hoje, diaDaSemana(dataCompetencia), curta),
         dataCurta = curta
     )
 }
 
 /** Fora de hoje, o botão de confirmar leva a data da jornada. */
-internal fun rotuloConfirmar(tipo: String, marcador: MarcadorOutroDia?): String {
-    val base = "Confirmar ${tipo.lowercase()}"
-    return if (marcador == null) base else "$base de ${marcador.dataCurta}"
+internal fun rotuloConfirmar(res: Resources, tipo: String, marcador: MarcadorOutroDia?): String {
+    val base = res.getString(R.string.comp_confirmar_2, tipo.lowercase())
+    return if (marcador == null) base else res.getString(R.string.comp_de_2, base, marcador.dataCurta)
 }
 
 /** Faixa em cor de aviso no alto do registro. */

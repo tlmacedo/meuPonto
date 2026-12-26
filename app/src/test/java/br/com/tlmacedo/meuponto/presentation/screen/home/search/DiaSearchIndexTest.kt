@@ -14,7 +14,17 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
 class DiaSearchIndexTest {
 
     private val emprego = Emprego(
@@ -25,7 +35,7 @@ class DiaSearchIndexTest {
 
     @Test
     fun `normaliza acentos datas e exige todos os termos no mesmo campo`() {
-        val documents = buildDiaSearchDocuments(
+        val documents = buildDiaSearchDocuments(recursos, 
             emprego = emprego,
             pontos = emptyList(),
             ausencias = emptyList(),
@@ -73,7 +83,7 @@ class DiaSearchIndexTest {
             quantidadePontos = 2
         )
 
-        val documents = buildDiaSearchDocuments(
+        val documents = buildDiaSearchDocuments(recursos, 
             emprego = emprego,
             pontos = listOf(
                 point,
@@ -123,7 +133,7 @@ class DiaSearchIndexTest {
             dataInicio = LocalDate.of(2027, 1, 2),
             dataFim = LocalDate.of(2027, 1, 4)
         )
-        val documents = buildDiaSearchDocuments(
+        val documents = buildDiaSearchDocuments(recursos, 
             emprego = emprego.copy(dataInicioTrabalho = LocalDate.of(2025, 12, 1)),
             pontos = emptyList(),
             ausencias = listOf(absence),
@@ -151,7 +161,7 @@ class DiaSearchIndexTest {
         val employmentWithoutStart = emprego.copy(dataInicioTrabalho = null)
         val oldPoint = point(31, LocalDate.of(2025, 12, 30))
         val recentPoint = point(32, LocalDate.of(2026, 1, 2))
-        val documents = buildDiaSearchDocuments(
+        val documents = buildDiaSearchDocuments(recursos, 
             emprego = employmentWithoutStart,
             pontos = listOf(oldPoint, recentPoint),
             ausencias = emptyList(),

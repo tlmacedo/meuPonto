@@ -42,6 +42,8 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Modal para visualização da localização de um registro de ponto.
@@ -123,7 +125,7 @@ fun LocalizacaoModal(
 
                         Column {
                             Text(
-                                text = "Localização - $tipoDescricao",
+                                text = stringResource(R.string.comp_localizacao, tipoDescricao),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -143,7 +145,7 @@ fun LocalizacaoModal(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             imageVector = IconesApp.Fechar,
-                            contentDescription = "Fechar",
+                            contentDescription = stringResource(R.string.comp_fechar),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -186,7 +188,7 @@ fun LocalizacaoModal(
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
-                                    text = "Coordenadas",
+                                    text = stringResource(R.string.comp_coordenadas),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -235,7 +237,7 @@ fun LocalizacaoModal(
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Abrir no Google Maps")
+                        Text(stringResource(R.string.comp_abrir_no_google_maps))
                     }
                 } else {
                     // Sem localização
@@ -253,13 +255,13 @@ fun LocalizacaoModal(
                             modifier = Modifier.size(64.dp)
                         )
                         Text(
-                            text = "Localização não disponível",
+                            text = stringResource(R.string.comp_localizacao_nao_disponivel),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "Este registro não possui dados de localização.",
+                            text = stringResource(R.string.comp_este_registro_nao_possui_dados_de),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             textAlign = TextAlign.Center
@@ -277,7 +279,7 @@ fun LocalizacaoModal(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Fechar")
+                        Text(stringResource(R.string.comp_fechar))
                     }
                 }
             }

@@ -46,6 +46,8 @@ import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDateTime
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Contador em tempo real que exibe a duração desde um horário inicial.
@@ -117,7 +119,7 @@ fun LiveCounter(
             if (showIcon) {
                 Icon(
                     imageVector = IconesApp.Iniciar,
-                    contentDescription = "Contador ativo",
+                    contentDescription = stringResource(R.string.comp_contador_ativo),
                     tint = corTexto,
                     modifier = Modifier
                         .size(if (fontSize > 18.sp) 24.dp else 16.dp)

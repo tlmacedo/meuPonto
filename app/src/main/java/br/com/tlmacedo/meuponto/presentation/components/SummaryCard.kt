@@ -17,6 +17,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.SaldoHoras
 import br.com.tlmacedo.meuponto.domain.model.StatusDia
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Card que exibe o resumo do dia de trabalho.
@@ -52,7 +54,7 @@ fun SummaryCard(
         ) {
             // Título
             Text(
-                text = "Resumo do Dia",
+                text = stringResource(R.string.comp_resumo_do_dia),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -66,13 +68,13 @@ fun SummaryCard(
             ) {
                 // Horas trabalhadas
                 SummaryItem(
-                    label = "Trabalhado no dia",
+                    label = stringResource(R.string.comp_trabalhado_no_dia),
                     value = horasTrabalhadas?.let { formatarMinutosHHmm(it) } ?: "--:--"
                 )
 
                 // Saldo
                 SummaryItem(
-                    label = "Saldo do dia",
+                    label = stringResource(R.string.comp_saldo_do_dia),
                     value = saldo?.formatado ?: "--:--",
                     valueColor = when {
                         saldo == null -> MaterialTheme.colorScheme.onSecondaryContainer
@@ -83,7 +85,7 @@ fun SummaryCard(
 
                 // Status
                 SummaryItem(
-                    label = "Status",
+                    label = stringResource(R.string.comp_status),
                     value = statusDia.descricao,
                     valueColor = if (statusDia.isConsistente) {
                         MaterialTheme.colorScheme.primary

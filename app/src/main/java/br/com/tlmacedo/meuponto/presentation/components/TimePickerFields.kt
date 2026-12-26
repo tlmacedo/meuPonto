@@ -20,6 +20,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun TimePickerField(
@@ -118,7 +120,7 @@ private fun PickerFieldShell(
                 IconButton(onClick = onClear) {
                     Icon(
                         imageVector = IconesApp.Limpar,
-                        contentDescription = "Limpar",
+                        contentDescription = stringResource(R.string.comp_limpar),
                     )
                 }
             } else {

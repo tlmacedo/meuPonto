@@ -35,6 +35,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.AjusteHora
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Cartão "Horário do ponto" do registro: dígitos grandes (toque para digitar) e ajuste direto.
@@ -57,10 +59,10 @@ internal fun CartaoHorarioPonto(
     val podeDiminuir = enabled && hora != "00:00"
     val podeAumentar = enabled && hora != "23:59"
     val menosUm: @Composable () -> Unit = {
-        BotaoMinuto(IconesApp.Remover, "Diminuir 1 minuto", podeDiminuir) { onAjustar(AjusteHora.Minutos(-1)) }
+        BotaoMinuto(IconesApp.Remover, stringResource(R.string.comp_diminuir_1_minuto), podeDiminuir) { onAjustar(AjusteHora.Minutos(-1)) }
     }
     val maisUm: @Composable () -> Unit = {
-        BotaoMinuto(IconesApp.Adicionar, "Aumentar 1 minuto", podeAumentar) { onAjustar(AjusteHora.Minutos(1)) }
+        BotaoMinuto(IconesApp.Adicionar, stringResource(R.string.comp_aumentar_1_minuto), podeAumentar) { onAjustar(AjusteHora.Minutos(1)) }
     }
 
     Surface(
@@ -75,7 +77,7 @@ internal fun CartaoHorarioPonto(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Horário do ponto",
+                text = stringResource(R.string.comp_horario_do_ponto),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -131,8 +133,8 @@ internal fun CartaoHorarioPonto(
             )
 
             val limite = when {
-                !agoraDisponivel -> "“Agora” é de outro dia. Depois da meia-noite, marque “Do dia seguinte”."
-                hora == "00:00" || hora == "23:59" -> "Para passar da meia-noite, use “Do dia seguinte”."
+                !agoraDisponivel -> stringResource(R.string.comp_agora_e_de_outro_dia_depois)
+                hora == "00:00" || hora == "23:59" -> stringResource(R.string.comp_para_passar_da_meia_noite_use)
                 else -> null
             }
             if (limite != null) {
@@ -145,7 +147,7 @@ internal fun CartaoHorarioPonto(
             }
 
             Text(
-                text = "Toque no horário para digitar",
+                text = stringResource(R.string.comp_toque_no_horario_para_digitar),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -197,11 +199,11 @@ private fun BotoesDeAjuste(
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        botao("−5 min", AjusteHora.Minutos(-5), Modifier.weight(1f))
-        if (!fonteMuitoGrande) botao("Agora", AjusteHora.Agora, Modifier.weight(1f))
-        botao("+5 min", AjusteHora.Minutos(5), Modifier.weight(1f))
+        botao(stringResource(R.string.comp_5_min), AjusteHora.Minutos(-5), Modifier.weight(1f))
+        if (!fonteMuitoGrande) botao(stringResource(R.string.comp_agora), AjusteHora.Agora, Modifier.weight(1f))
+        botao(stringResource(R.string.comp_5_min_2), AjusteHora.Minutos(5), Modifier.weight(1f))
     }
-    if (fonteMuitoGrande) botao("Agora", AjusteHora.Agora, Modifier.fillMaxWidth())
+    if (fonteMuitoGrande) botao(stringResource(R.string.comp_agora), AjusteHora.Agora, Modifier.fillMaxWidth())
 }
 
 /** Marca de hora lida por OCR, com a confiança quando houver. Some quando a hora é ajustada à mão. */
@@ -224,7 +226,7 @@ private fun MarcaDoComprovante(ocrSucesso: Boolean, confianca: Float) {
             tint = cor,
             modifier = Modifier.size(16.dp).align(Alignment.CenterVertically)
         )
-        Text("Lido do comprovante", style = MaterialTheme.typography.labelMedium, color = cor)
+        Text(stringResource(R.string.comp_lido_do_comprovante), style = MaterialTheme.typography.labelMedium, color = cor)
         if (ocrSucesso) {
             LinearProgressIndicator(
                 progress = { confianca },

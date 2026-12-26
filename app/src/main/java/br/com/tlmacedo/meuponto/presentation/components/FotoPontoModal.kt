@@ -1,4 +1,3 @@
-// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/FotoPontoModal.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
 import android.content.Intent
@@ -69,6 +68,8 @@ import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun FotoPontoModal(
@@ -146,12 +147,11 @@ fun FotoPontoModal(
 
                 val intent =
                     criarIntentCompartilhamento(context, arquivoParaCompartilhar, tipoDescricao)
-                context.startActivity(Intent.createChooser(intent, "Compartilhar Comprovante"))
+                context.startActivity(Intent.createChooser(intent, context.getString(R.string.comp_compartilhar_comprovante)))
                 Timber.i("evento=foto_comprovante_compartilhar_sucesso path=$path hasChanges=$hasChanges")
             } catch (e: Exception) {
                 Timber.e(e, "evento=foto_comprovante_compartilhar_falha path=$path")
-                Toast.makeText(context, "Erro ao compartilhar: ${e.message}", Toast.LENGTH_SHORT)
-                    .show()
+                Toast.makeText(context, context.getString(R.string.comp_erro_ao_compartilhar, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -232,7 +232,7 @@ fun FotoPontoModal(
                         bitmapAtual?.let { bitmap ->
                             Image(
                                 bitmap = bitmap.asImageBitmap(),
-                                contentDescription = "Imagem",
+                                contentDescription = stringResource(R.string.comp_imagem),
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -381,7 +381,7 @@ private fun FotoModalHeader(
         ) {
             Icon(
                 imageVector = IconesApp.Compartilhar,
-                contentDescription = "Compartilhar"
+                contentDescription = stringResource(R.string.comp_compartilhar)
             )
         }
 
@@ -391,7 +391,7 @@ private fun FotoModalHeader(
         ) {
             Icon(
                 imageVector = IconesApp.Fechar,
-                contentDescription = "Fechar"
+                contentDescription = stringResource(R.string.comp_fechar)
             )
         }
     }
@@ -416,14 +416,14 @@ private fun FotoModalToolbar(
         IconButton(onClick = onZoomOut) {
             Icon(
                 imageVector = IconesApp.ZoomMenos,
-                contentDescription = "Diminuir zoom"
+                contentDescription = stringResource(R.string.comp_diminuir_zoom)
             )
         }
 
         IconButton(onClick = onZoomIn) {
             Icon(
                 imageVector = IconesApp.ZoomMais,
-                contentDescription = "Aumentar zoom"
+                contentDescription = stringResource(R.string.comp_aumentar_zoom)
             )
         }
 
@@ -438,14 +438,14 @@ private fun FotoModalToolbar(
         ) {
             Icon(
                 imageVector = IconesApp.GirarEsquerda,
-                contentDescription = "Girar imagem"
+                contentDescription = stringResource(R.string.comp_girar_imagem)
             )
         }
 
         IconButton(onClick = onReset) {
             Icon(
                 imageVector = IconesApp.Reiniciar,
-                contentDescription = "Resetar visualização"
+                contentDescription = stringResource(R.string.comp_resetar_visualizacao)
             )
         }
     }
@@ -471,14 +471,14 @@ private fun ColumnScope.FotoIndisponivelContent() {
             )
 
             Text(
-                text = "Imagem não disponível",
+                text = stringResource(R.string.comp_imagem_nao_disponivel),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Text(
-                text = "O arquivo não foi encontrado ou foi removido.",
+                text = stringResource(R.string.comp_o_arquivo_nao_foi_encontrado_ou),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center
@@ -506,7 +506,7 @@ private fun FotoModalFooter(
             onClick = onDismiss,
             enabled = !isSaving
         ) {
-            Text(if (hasChanges) "Cancelar" else "Fechar")
+            Text(if (hasChanges) stringResource(R.string.comp_cancelar) else stringResource(R.string.comp_fechar))
         }
 
         if (hasChanges) {
@@ -516,7 +516,7 @@ private fun FotoModalFooter(
                 onClick = onSalvar,
                 enabled = !isSaving && temFoto
             ) {
-                Text(if (isSaving) "Salvando..." else "Salvar")
+                Text(if (isSaving) stringResource(R.string.comp_salvando_2) else stringResource(R.string.comp_salvar))
             }
         }
     }

@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Banner que exibe informações sobre feriados do dia.
@@ -70,12 +72,12 @@ fun FeriadoBanner(
             onDismissRequest = { feriadoParaExcluir = null },
             title = {
                 Text(
-                    text = "Excluir feriado?",
+                    text = stringResource(R.string.comp_excluir_feriado),
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
-                Text("O feriado ${feriado.nome} será removido e o resumo do dia será recalculado.")
+                Text(stringResource(R.string.comp_o_feriado_sera_removido_e_o, feriado.nome))
             },
             confirmButton = {
                 TextButton(
@@ -85,7 +87,7 @@ fun FeriadoBanner(
                     }
                 ) {
                     Text(
-                        text = "Excluir",
+                        text = stringResource(R.string.comp_excluir_2),
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold
                     )
@@ -93,7 +95,7 @@ fun FeriadoBanner(
             },
             dismissButton = {
                 TextButton(onClick = { feriadoParaExcluir = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.comp_cancelar))
                 }
             }
         )
@@ -180,7 +182,7 @@ fun FeriadoBanner(
                     ) {
                         Icon(
                             imageVector = IconesApp.MaisAcoes,
-                            contentDescription = "Opções do feriado",
+                            contentDescription = stringResource(R.string.comp_opcoes_do_feriado),
                             tint = contentColor.copy(alpha = 0.78f)
                         )
                     }
@@ -191,7 +193,7 @@ fun FeriadoBanner(
                     ) {
                         onEditar?.let {
                             DropdownMenuItem(
-                                text = { Text("Editar") },
+                                text = { Text(stringResource(R.string.comp_editar_2)) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = IconesApp.Editar,
@@ -209,7 +211,7 @@ fun FeriadoBanner(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        text = "Excluir",
+                                        text = stringResource(R.string.comp_excluir_2),
                                         color = MaterialTheme.colorScheme.error
                                     )
                                 },
@@ -250,7 +252,7 @@ fun FeriadoBanner(
 
                         Icon(
                             imageVector = if (expanded) IconesApp.Recolher else IconesApp.Expandir,
-                            contentDescription = if (expanded) "Recolher" else "Expandir",
+                            contentDescription = if (expanded) stringResource(R.string.comp_recolher) else stringResource(R.string.comp_expandir),
                             tint = contentColor,
                             modifier = Modifier.size(20.dp)
                         )
@@ -357,7 +359,7 @@ private fun FeriadoItemCompacto(
             ) {
                 Icon(
                     imageVector = IconesApp.MaisAcoes,
-                    contentDescription = "Opções do feriado",
+                    contentDescription = stringResource(R.string.comp_opcoes_do_feriado),
                     tint = contentColor.copy(alpha = 0.78f)
                 )
             }
@@ -368,7 +370,7 @@ private fun FeriadoItemCompacto(
             ) {
                 onEditar?.let {
                     DropdownMenuItem(
-                        text = { Text("Editar") },
+                        text = { Text(stringResource(R.string.comp_editar_2)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = IconesApp.Editar,
@@ -386,7 +388,7 @@ private fun FeriadoItemCompacto(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                text = "Excluir",
+                                text = stringResource(R.string.comp_excluir_2),
                                 color = MaterialTheme.colorScheme.error
                             )
                         },

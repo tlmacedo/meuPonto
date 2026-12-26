@@ -30,6 +30,8 @@ import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 private val DIA = DateTimeFormatter.ofPattern("EEE, dd/MM", Locale.forLanguageTag("pt-BR"))
 
@@ -87,19 +89,19 @@ private fun ConteudoIntervaloMinimo(
 ) {
     val existente = aviso.conflito.ponto.dataHora
     val distancia = if (aviso.conflito.minutos == 0L) {
-        "no mesmo minuto dele"
+        stringResource(R.string.comp_no_mesmo_minuto_dele)
     } else {
-        "a ${aviso.conflito.minutos} min dele"
+        stringResource(R.string.comp_a_min_dele, aviso.conflito.minutos)
     }
-    Cabecalho("Ponto não registrado", MaterialTheme.colorScheme.error)
+    Cabecalho(stringResource(R.string.comp_ponto_nao_registrado), MaterialTheme.colorScheme.error)
     Texto(
-        "Já existe ${aviso.conflito.descricao} às ${existente.format(DateFormatters.HORA)} em " +
-                "${existente.format(DIA).replace(".", "")}. O novo horário, " +
-                "${aviso.tentativa.format(DateFormatters.HORA)}, fica $distancia."
+        stringResource(
+            R.string.comp_ja_existe_as_em_o_novo, aviso.conflito.descricao, existente.format(DateFormatters.HORA), existente.format(DIA).replace(".", ""), aviso.tentativa.format(DateFormatters.HORA), distancia
+        )
     )
-    Texto("São necessários pelo menos 5 minutos entre dois pontos.", secundario = true)
-    Button(onClick = onMudar, modifier = Modifier.fillMaxWidth()) { Text("Mudar o horário") }
-    TextButton(onClick = onCancelar) { Text("Cancelar") }
+    Texto(stringResource(R.string.comp_sao_necessarios_pelo_menos_5_minutos), secundario = true)
+    Button(onClick = onMudar, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.comp_mudar_o_horario)) }
+    TextButton(onClick = onCancelar) { Text(stringResource(R.string.comp_cancelar)) }
 }
 
 @Composable
@@ -108,17 +110,17 @@ private fun ConteudoDataDivergente(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
-    Cabecalho("Data diferente no comprovante", MaterialTheme.appColors.warning)
+    Cabecalho(stringResource(R.string.comp_data_diferente_no_comprovante), MaterialTheme.appColors.warning)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        CaixaData("Tela", aviso.dataTela, aviso.dataTela, destaque = false, modifier = Modifier.weight(1f))
-        CaixaData("Comprovante", aviso.dataComprovante, aviso.dataTela, destaque = true, modifier = Modifier.weight(1f))
+        CaixaData(stringResource(R.string.comp_tela), aviso.dataTela, aviso.dataTela, destaque = false, modifier = Modifier.weight(1f))
+        CaixaData(stringResource(R.string.comp_comprovante), aviso.dataComprovante, aviso.dataTela, destaque = true, modifier = Modifier.weight(1f))
     }
-    val hora = aviso.hora?.let { "Hora lida: ${it.format(DateFormatters.HORA)}. " }.orEmpty()
-    Texto(hora + "Confira a foto antes de confirmar.", secundario = true)
+    val hora = aviso.hora?.let { stringResource(R.string.comp_hora_lida, it.format(DateFormatters.HORA)) }.orEmpty()
+    Texto(hora + stringResource(R.string.comp_confira_a_foto_antes_de_confirmar), secundario = true)
     Button(onClick = onConfirmar, modifier = Modifier.fillMaxWidth()) {
-        Text("Registrar em ${diaMes(aviso.dataComprovante, aviso.dataTela)}", textAlign = TextAlign.Center)
+        Text(stringResource(R.string.comp_registrar_em, diaMes(aviso.dataComprovante, aviso.dataTela)), textAlign = TextAlign.Center)
     }
-    TextButton(onClick = onCancelar) { Text("Cancelar") }
+    TextButton(onClick = onCancelar) { Text(stringResource(R.string.comp_cancelar)) }
 }
 
 @Composable
@@ -128,19 +130,22 @@ private fun ConteudoDiaSeguinte(
     onPontoDoDia: () -> Unit,
     onCancelar: () -> Unit
 ) {
-    Cabecalho("Comprovante do dia seguinte", MaterialTheme.appColors.warning)
+    Cabecalho(stringResource(R.string.comp_comprovante_do_dia_seguinte), MaterialTheme.appColors.warning)
     val hora = aviso.hora?.let { ", ${it.format(DateFormatters.HORA)}" }.orEmpty()
     Texto(
-        "O comprovante é de ${aviso.dataComprovante.format(DIA).replace(".", "")}$hora e a tela " +
-                "está em ${aviso.dataTela.format(DIA).replace(".", "")}."
+        stringResource(
+            R.string.comp_o_comprovante_e_de_e_a, aviso.dataComprovante.format(DIA).replace(".", ""), hora, aviso.dataTela.format(DIA).replace(".", "")
+        )
     )
     Button(onClick = onSaida, modifier = Modifier.fillMaxWidth()) {
-        Text("Saída da jornada de ${diaMes(aviso.dataTela, aviso.dataComprovante)}", textAlign = TextAlign.Center)
+        Text(stringResource(
+            R.string.comp_saida_da_jornada_de, diaMes(aviso.dataTela, aviso.dataComprovante)
+        ), textAlign = TextAlign.Center)
     }
     OutlinedButton(onClick = onPontoDoDia, modifier = Modifier.fillMaxWidth()) {
-        Text("Ponto do dia ${diaMes(aviso.dataComprovante, aviso.dataTela)}", textAlign = TextAlign.Center)
+        Text(stringResource(R.string.comp_ponto_do_dia, diaMes(aviso.dataComprovante, aviso.dataTela)), textAlign = TextAlign.Center)
     }
-    TextButton(onClick = onCancelar) { Text("Cancelar") }
+    TextButton(onClick = onCancelar) { Text(stringResource(R.string.comp_cancelar)) }
 }
 
 @Composable
@@ -149,24 +154,25 @@ private fun ConteudoDatasNoLote(
     onConfirmar: () -> Unit,
     onCancelar: () -> Unit
 ) {
-    Cabecalho("Datas diferentes nos comprovantes", MaterialTheme.appColors.warning)
-    Texto("Estas datas não são a do dia aberto na tela:")
+    Cabecalho(stringResource(R.string.comp_datas_diferentes_nos_comprovantes), MaterialTheme.appColors.warning)
+    Texto(stringResource(R.string.comp_estas_datas_nao_sao_a_do))
     Texto(aviso.datas.joinToString("\n") { diaCompleto(it, aviso.dataTela) })
-    Texto("Cada ponto entra na data lida no seu comprovante.", secundario = true)
+    Texto(stringResource(R.string.comp_cada_ponto_entra_na_data_lida), secundario = true)
     Button(onClick = onConfirmar, modifier = Modifier.fillMaxWidth()) {
-        Text("Registrar nas datas lidas", textAlign = TextAlign.Center)
+        Text(stringResource(R.string.comp_registrar_nas_datas_lidas), textAlign = TextAlign.Center)
     }
-    TextButton(onClick = onCancelar) { Text("Cancelar") }
+    TextButton(onClick = onCancelar) { Text(stringResource(R.string.comp_cancelar)) }
 }
 
 @Composable
 private fun ConteudoDataFutura(aviso: AvisoRegistro.DataFutura, onEntendi: () -> Unit) {
-    Cabecalho("Data no futuro", MaterialTheme.appColors.warning)
+    Cabecalho(stringResource(R.string.comp_data_no_futuro), MaterialTheme.appColors.warning)
     Texto(
-        "O comprovante informa ${aviso.dataComprovante.format(DateFormatters.DATA)}, que ainda não " +
-                "chegou. A leitura da data parece errada."
+        stringResource(
+            R.string.comp_o_comprovante_informa_que_ainda_nao, aviso.dataComprovante.format(DateFormatters.DATA)
+        )
     )
-    Button(onClick = onEntendi, modifier = Modifier.fillMaxWidth()) { Text("Entendi") }
+    Button(onClick = onEntendi, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.comp_entendi)) }
 }
 
 /** "sáb, 13/12", com o ano quando ele não é o de [referencia]. */

@@ -43,6 +43,8 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Chip seletor de emprego para exibição no header.
@@ -124,7 +126,7 @@ fun EmpregoSelectorChip(
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = empregoAtivo?.nome ?: "Sem emprego",
+                text = empregoAtivo?.nome ?: stringResource(R.string.comp_sem_emprego),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Medium,
                 color = contentColor,
@@ -137,7 +139,7 @@ fun EmpregoSelectorChip(
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     imageVector = IconesApp.Expandir,
-                    contentDescription = "Trocar emprego",
+                    contentDescription = stringResource(R.string.comp_trocar_emprego),
                     tint = contentColor,
                     modifier = Modifier.size(18.dp)
                 )
@@ -188,7 +190,7 @@ private fun EmpregoDropdownMenu(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("Novo emprego")
+                    Text(stringResource(R.string.comp_novo_emprego))
                 }
             },
             onClick = onNovoEmprego
@@ -211,7 +213,7 @@ private fun EmpregoDropdownMenu(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
-                            Text("Editar emprego")
+                            Text(stringResource(R.string.comp_editar_emprego))
                             Text(
                                 text = nomeEmprego,
                                 style = MaterialTheme.typography.bodySmall,
@@ -260,7 +262,7 @@ fun EmpregoSelectorBottomSheet(
                 .padding(bottom = 32.dp)
         ) {
             Text(
-                text = "Selecionar Emprego",
+                text = stringResource(R.string.comp_selecionar_emprego),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -269,7 +271,7 @@ fun EmpregoSelectorBottomSheet(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Escolha o emprego para visualizar e registrar pontos",
+                text = stringResource(R.string.comp_escolha_o_emprego_para_visualizar_e),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -381,7 +383,7 @@ private fun EmpregoSelectorItem(
                 ) {
                     Icon(
                         imageVector = IconesApp.Salvar,
-                        contentDescription = "Selecionado",
+                        contentDescription = stringResource(R.string.comp_selecionado),
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(16.dp)
                     )

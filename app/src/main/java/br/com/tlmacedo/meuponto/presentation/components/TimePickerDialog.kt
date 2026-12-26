@@ -36,8 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +51,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import timber.log.Timber
 import java.time.LocalTime
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 private enum class TimePickerTipo {
     HORARIO,
@@ -92,8 +92,8 @@ fun TimePickerDialog(
         tipo = TimePickerTipo.HORARIO,
         maxHoras = 23,
         maxDigitosHora = 2,
-        helperText = "Formato HH:mm",
-        errorText = "Use valores de 00:00 até 23:59",
+        helperText = stringResource(R.string.comp_formato_hh_mm),
+        errorText = stringResource(R.string.comp_use_valores_de_00_00_ate),
         onConfirmText = { texto ->
             parseHoraDigitada(texto)?.let(onConfirm)
         },
@@ -129,9 +129,9 @@ fun TimePickerDialog(
         tipo = TimePickerTipo.DURACAO,
         maxHoras = maxHoras,
         maxDigitosHora = maxHoras.toString().length.coerceAtLeast(2),
-        helperText = if (emSegundos) "Formato minutos:segundos" else "Formato horas:minutos",
-        errorText = if (emSegundos) "Use minutos de 0 até $maxHoras e segundos de 00 até 59"
-        else "Use horas de 0 até $maxHoras e minutos de 00 até 59",
+        helperText = if (emSegundos) stringResource(R.string.comp_formato_minutos_segundos) else stringResource(R.string.comp_formato_horas_minutos),
+        errorText = if (emSegundos) stringResource(R.string.comp_use_minutos_de_0_ate_e, maxHoras)
+        else stringResource(R.string.comp_use_horas_de_0_ate_e, maxHoras),
         unidadeAjuste = if (emSegundos) "s" else "min",
         onConfirmText = { texto ->
             parseDuracaoDigitada(texto, maxHoras)?.let {
@@ -223,7 +223,7 @@ private fun TimePickerDialogContent(
                 ) {
                     Icon(
                         imageVector = IconesApp.Fechar,
-                        contentDescription = "Fechar",
+                        contentDescription = stringResource(R.string.comp_fechar),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -275,9 +275,9 @@ private fun TimePickerDialogContent(
                         TimeSideButton(
                             icon = IconesApp.Remover,
                             contentDescription = when (campoTempoFocado) {
-                                CampoTempoFocado.HORA -> if (unidadeAjuste == "s") "Diminuir minutos" else "Diminuir horas"
-                                CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") "Diminuir segundos" else "Diminuir minutos"
-                                CampoTempoFocado.NENHUM -> if (unidadeAjuste == "s") "Diminuir 1 segundo" else "Diminuir 1 minuto"
+                                CampoTempoFocado.HORA -> if (unidadeAjuste == "s") stringResource(R.string.comp_diminuir_minutos) else stringResource(R.string.comp_diminuir_horas)
+                                CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") stringResource(R.string.comp_diminuir_segundos) else stringResource(R.string.comp_diminuir_minutos)
+                                CampoTempoFocado.NENHUM -> if (unidadeAjuste == "s") stringResource(R.string.comp_diminuir_1_segundo) else stringResource(R.string.comp_diminuir_1_minuto)
                             },
                             onClick = {
                                 horaTexto = ajustarCampo(
@@ -308,9 +308,9 @@ private fun TimePickerDialogContent(
                         TimeSideButton(
                             icon = IconesApp.Adicionar,
                             contentDescription = when (campoTempoFocado) {
-                                CampoTempoFocado.HORA -> if (unidadeAjuste == "s") "Aumentar minutos" else "Aumentar horas"
-                                CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") "Aumentar segundos" else "Aumentar minutos"
-                                CampoTempoFocado.NENHUM -> if (unidadeAjuste == "s") "Aumentar 1 segundo" else "Aumentar 1 minuto"
+                                CampoTempoFocado.HORA -> if (unidadeAjuste == "s") stringResource(R.string.comp_aumentar_minutos) else stringResource(R.string.comp_aumentar_horas)
+                                CampoTempoFocado.MINUTO -> if (unidadeAjuste == "s") stringResource(R.string.comp_aumentar_segundos) else stringResource(R.string.comp_aumentar_minutos)
+                                CampoTempoFocado.NENHUM -> if (unidadeAjuste == "s") stringResource(R.string.comp_aumentar_1_segundo) else stringResource(R.string.comp_aumentar_1_minuto)
                             },
                             onClick = {
                                 horaTexto = ajustarCampo(
@@ -364,7 +364,7 @@ private fun TimePickerDialogContent(
 
                         QuickAdjustButton(
                             modifier = Modifier.weight(1f),
-                            label = if (tipo == TimePickerTipo.HORARIO) "Agora" else "Zerar",
+                            label = if (tipo == TimePickerTipo.HORARIO) stringResource(R.string.comp_agora) else stringResource(R.string.comp_zerar),
                             icon = IconesApp.Ponto,
                             onClick = {
                                 horaTexto = if (tipo == TimePickerTipo.HORARIO) {
@@ -451,7 +451,7 @@ private fun ConfirmButton(
         )
     ) {
         Text(
-            text = "Confirmar",
+            text = stringResource(R.string.comp_confirmar),
             style = MaterialTheme.typography.titleSmall.copy(
                 fontWeight = FontWeight.Bold
             )
@@ -474,7 +474,7 @@ private fun CancelButton(
         )
     ) {
         Text(
-            text = "Cancelar",
+            text = stringResource(R.string.comp_cancelar),
             style = MaterialTheme.typography.titleSmall.copy(
                 fontWeight = FontWeight.SemiBold
             )
@@ -503,7 +503,7 @@ private fun TimeDialogIcon(
                 if (clicavel) {
                     Modifier.clickable(
                         role = Role.Button,
-                        onClickLabel = "Usar hora atual",
+                        onClickLabel = stringResource(R.string.comp_usar_hora_atual),
                         onClick = onClick
                     )
                 } else {
@@ -514,7 +514,7 @@ private fun TimeDialogIcon(
     ) {
         Icon(
             imageVector = IconesApp.Ponto,
-            contentDescription = if (clicavel) "Usar hora atual" else null,
+            contentDescription = if (clicavel) stringResource(R.string.comp_usar_hora_atual) else null,
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(26.dp)
         )

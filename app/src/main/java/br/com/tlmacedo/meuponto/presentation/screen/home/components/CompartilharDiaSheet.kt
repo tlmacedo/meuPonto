@@ -31,6 +31,10 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.HomeUiState
 import br.com.tlmacedo.meuponto.presentation.screen.home.paraCompartilhamento
 import br.com.tlmacedo.meuponto.presentation.screen.home.quantidadeFotosDoDia
 import br.com.tlmacedo.meuponto.util.DateFormatters
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 
 /**
  * Folha "Compartilhar o dia" (CHM-20261110-DED31C20). Stateful: lembra as caixas escolhidas
@@ -77,7 +81,7 @@ internal fun CompartilharDiaContent(
     aoCompartilhar: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-        Text("Compartilhar o dia", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.home_compartilhar_o_dia), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(dataTitulo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
         // Rolável: com fonte 2.0× / 360dp a lista não pode empurrar o botão para fora da tela.
@@ -89,18 +93,18 @@ internal fun CompartilharDiaContent(
                 .padding(top = 12.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            LinhaOpcao("Horários batidos", opcoes.horarios) { aoAlterarOpcoes(opcoes.copy(horarios = it)) }
-            LinhaOpcao("Trabalhado", opcoes.trabalhado) { aoAlterarOpcoes(opcoes.copy(trabalhado = it)) }
-            LinhaOpcao("Saldo do dia", opcoes.saldoDia) { aoAlterarOpcoes(opcoes.copy(saldoDia = it)) }
-            LinhaOpcao("Banco de horas", opcoes.bancoHoras) { aoAlterarOpcoes(opcoes.copy(bancoHoras = it)) }
+            LinhaOpcao(stringResource(R.string.home_horarios_batidos), opcoes.horarios) { aoAlterarOpcoes(opcoes.copy(horarios = it)) }
+            LinhaOpcao(stringResource(R.string.home_trabalhado_2), opcoes.trabalhado) { aoAlterarOpcoes(opcoes.copy(trabalhado = it)) }
+            LinhaOpcao(stringResource(R.string.home_saldo_do_dia), opcoes.saldoDia) { aoAlterarOpcoes(opcoes.copy(saldoDia = it)) }
+            LinhaOpcao(stringResource(R.string.home_banco_de_horas), opcoes.bancoHoras) { aoAlterarOpcoes(opcoes.copy(bancoHoras = it)) }
             LinhaOpcao(
-                rotulo = "Comprovantes (${rotuloFotos(quantidadeFotos)})",
+                rotulo = stringResource(R.string.home_comprovantes, rotuloFotos(quantidadeFotos)),
                 marcada = opcoes.comprovantes && quantidadeFotos > 0,
                 habilitada = quantidadeFotos > 0
             ) { aoAlterarOpcoes(opcoes.copy(comprovantes = it)) }
 
             Text(
-                "Prévia",
+                stringResource(R.string.home_previa),
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
             )
@@ -116,14 +120,14 @@ internal fun CompartilharDiaContent(
         Button(
             onClick = aoCompartilhar,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)
-        ) { Text("Compartilhar") }
+        ) { Text(stringResource(R.string.home_compartilhar)) }
     }
 }
 
+@Composable
 private fun rotuloFotos(quantidade: Int) = when (quantidade) {
-    0 -> "sem fotos"
-    1 -> "1 foto"
-    else -> "$quantidade fotos"
+    0 -> stringResource(R.string.home_sem_fotos)
+    else -> pluralStringResource(R.plurals.home_fotos, formaPlural(quantidade), quantidade)
 }
 
 @Composable

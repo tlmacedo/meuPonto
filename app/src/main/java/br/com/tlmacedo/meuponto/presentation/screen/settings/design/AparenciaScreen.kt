@@ -210,7 +210,9 @@ internal fun AparenciaConteudo(
                     SecaoRecolhivelPrivacidade(
                         titulo = stringResource(R.string.config_visualizacao_de_turnos),
                         icone = IconesApp.LinhaDoTempo,
-                        resumo = EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurnoSelecionado).titulo,
+                        resumo = stringResource(
+                            EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurnoSelecionado).titulo
+                        ),
                         expandido = turnosAberta,
                         onAlternar = { turnosAberta = !turnosAberta },
                         modifier = Modifier

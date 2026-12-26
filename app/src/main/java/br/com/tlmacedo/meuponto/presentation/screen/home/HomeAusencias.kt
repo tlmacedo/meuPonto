@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import br.com.tlmacedo.meuponto.R
 
 /**
  * Ausências, feriados e comprovantes de ausência na Home: anexos de imagem (câmera, galeria,
@@ -64,13 +65,13 @@ internal class HomeAusencias(
                 carregarBancoHoras()
                 atualizarWidget()
 
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Feriado excluído"))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_feriado_excluido)))
             }.onFailure { erro ->
                 _uiState.update {
                     it.copy(
                         isResumoDiaCalculando = false,
                         isBancoHorasCalculando = false,
-                        erro = erro.message ?: "Erro ao excluir feriado"
+                        erro = erro.message ?: context.getString(R.string.home_erro_ao_excluir_feriado)
                     )
                 }
             }
@@ -119,12 +120,12 @@ internal class HomeAusencias(
                     fotoOrigem = br.com.tlmacedo.meuponto.domain.model.FotoOrigem.EDITADA
                 )
 
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Imagem atualizada"))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_imagem_atualizada)))
             }.onFailure { erro ->
                 Timber.e(erro, "Erro ao salvar imagem editada da ausência")
                 _uiEvent.emit(
                     HomeUiEvent.MostrarErro(
-                        erro.message ?: "Erro ao salvar imagem editada"
+                        erro.message ?: context.getString(R.string.home_erro_ao_salvar_imagem_editada)
                     )
                 )
             }
@@ -154,9 +155,9 @@ internal class HomeAusencias(
                     relativePath = relativePath
                 )
                 carregarPontosDoDia()
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Comprovante salvo com sucesso."))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_comprovante_salvo_com_sucesso)))
             } else {
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao salvar comprovante."))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_erro_ao_salvar_comprovante)))
             }
         }
     }
@@ -165,7 +166,7 @@ internal class HomeAusencias(
         val imagemUri = ausencia.imagemUri
         if (imagemUri.isNullOrBlank()) {
             viewModelScope.launch {
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Esta ausência não possui comprovante."))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_esta_ausencia_nao_possui_comprovante)))
             }
             return
         }
@@ -213,10 +214,10 @@ internal class HomeAusencias(
                     it.copy(ausenciaParaRemoverImagem = null)
                 }
 
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Comprovante removido com sucesso."))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_comprovante_removido_com_sucesso)))
                 carregarPontosDoDia()
             } catch (e: Exception) {
-                _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao remover comprovante."))
+                _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_erro_ao_remover_comprovante)))
             }
         }
     }
@@ -271,12 +272,12 @@ internal class HomeAusencias(
                     _uiState.update {
                         it.copy(ausenciaParaExcluir = null, documentosDaAusenciaParaExcluir = 0)
                     }
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Ausência excluída com sucesso."))
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_ausencia_excluida_com_sucesso)))
                     carregarPontosDoDia()
                 }
 
                 is ResultadoExcluirAusencia.Erro -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarMensagem("Erro ao excluir ausência."))
+                    _uiEvent.emit(HomeUiEvent.MostrarMensagem(context.getString(R.string.home_erro_ao_excluir_ausencia)))
                 }
             }
         }

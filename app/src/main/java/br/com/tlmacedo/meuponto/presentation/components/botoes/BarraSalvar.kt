@@ -25,6 +25,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /** Acima desta escala de fonte o texto e os botões deixam de caber lado a lado em 360dp: a barra empilha. */
 internal const val LIMITE_FONTE_BARRA = 1.3f
@@ -33,8 +38,8 @@ internal const val LIMITE_FONTE_BARRA = 1.3f
  * Texto da contagem de alterações: "1 alteração não salva" ou "N alterações não salvas".
  * Função pura, usada pela barra e pelos testes.
  */
-fun textoAlteracoesNaoSalvas(quantidade: Int): String =
-    if (quantidade == 1) "1 alteração não salva" else "$quantidade alterações não salvas"
+fun textoAlteracoesNaoSalvas(res: Resources, quantidade: Int): String =
+    res.getQuantityString(R.plurals.comp_alteracoes_nao_salvas, formaPlural(quantidade), quantidade)
 
 /**
  * Barra fixa de salvar no rodapé de uma tela de edição (padrão de salvar do app, C-92). Use no `bottomBar` do
@@ -67,7 +72,7 @@ fun BarraSalvar(
             ConteudoDaBarra(
                 texto = { TextoDaContagem(quantidade) },
                 acoes = {
-                    BotaoTexto(texto = "Descartar", onClick = onDescartar, enabled = !salvando)
+                    BotaoTexto(texto = stringResource(R.string.comp_descartar), onClick = onDescartar, enabled = !salvando)
                     BotaoSalvarComProgresso(salvando = salvando, habilitado = podeSalvar, onClick = onSalvar)
                 },
             )
@@ -89,7 +94,7 @@ fun BarraCriar(
 ) {
     BarraDeAcoes(modifier = modifier) {
         BotaoPrincipal(
-            texto = if (salvando) "Salvando…" else texto,
+            texto = if (salvando) stringResource(R.string.comp_salvando) else texto,
             onClick = onClick,
             enabled = habilitado && !salvando,
             modifier = Modifier.fillMaxWidth(),
@@ -139,7 +144,7 @@ private fun ConteudoDaBarra(texto: @Composable () -> Unit, acoes: @Composable ()
 /** "**N alterações** não salvas": a contagem em destaque e o resto em texto apagado, como região viva. */
 @Composable
 private fun TextoDaContagem(quantidade: Int) {
-    val completo = textoAlteracoesNaoSalvas(quantidade)
+    val completo = textoAlteracoesNaoSalvas(LocalContext.current.resources, quantidade)
     // A contagem ("1 alteração" / "N alterações") é o trecho em negrito; "não salva(s)" completa a frase.
     val negrito = completo.substringBefore(" não ")
     val resto = completo.removePrefix(negrito)
@@ -160,8 +165,8 @@ private fun TextoDaContagem(quantidade: Int) {
 @Composable
 private fun BotaoSalvarComProgresso(salvando: Boolean, habilitado: Boolean, onClick: () -> Unit) {
     if (salvando) {
-        BotaoPrincipal(texto = "Salvando…", onClick = {}, enabled = false)
+        BotaoPrincipal(texto = stringResource(R.string.comp_salvando), onClick = {}, enabled = false)
     } else {
-        BotaoPrincipal(texto = "Salvar", onClick = onClick, enabled = habilitado)
+        BotaoPrincipal(texto = stringResource(R.string.comp_salvar), onClick = onClick, enabled = habilitado)
     }
 }

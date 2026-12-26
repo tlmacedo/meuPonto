@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Linha de varredura sobre a foto enquanto o OCR lê o comprovante; estática se as animações estão desligadas. */
 @Composable
@@ -43,12 +45,13 @@ fun VarreduraOcr(accentColor: Color, modifier: Modifier = Modifier) {
         label = "posicaoLinha"
     )
     val posicao = if (desligadas) 0.5f else animada
+    val descricaoDaVarredura = stringResource(R.string.comp_lendo_o_comprovante)
     BoxWithConstraints(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.40f))
             .semantics {
                 liveRegion = LiveRegionMode.Polite
-                contentDescription = "Lendo o comprovante"
+                contentDescription = descricaoDaVarredura
             }
     ) {
         Box(
@@ -66,7 +69,7 @@ fun VarreduraOcr(accentColor: Color, modifier: Modifier = Modifier) {
                 .padding(bottom = 10.dp)
         ) {
             Text(
-                text = "Lendo o comprovante…",
+                text = stringResource(R.string.comp_lendo_o_comprovante_2),
                 style = MaterialTheme.typography.labelMedium,
                 color = accentColor,
                 fontWeight = FontWeight.Bold,

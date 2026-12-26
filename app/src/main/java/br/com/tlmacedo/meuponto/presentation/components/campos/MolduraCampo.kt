@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import java.util.Locale
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Idioma atual do app, lido da configuração; as funções puras recebem este [Locale]. */
 @Composable
@@ -70,7 +72,7 @@ internal fun MolduraCampo(
     }
     val larguraDaBorda = if (erro != null || focado || valorAnterior != null) 2.dp else 1.dp
     // Leitor de tela: o estado "alterado, antes X" vai junto do rótulo e do valor.
-    val descricaoDoEstado = valorAnterior?.let { "alterado, antes $it" }
+    val descricaoDoEstado = valorAnterior?.let { stringResource(R.string.comp_alterado_antes, it) }
 
     val comportamento = if (aoClicar != null) {
         Modifier
@@ -125,7 +127,7 @@ internal fun MolduraCampo(
         }
         if (valorAnterior != null) {
             Text(
-                text = "antes $valorAnterior",
+                text = stringResource(R.string.comp_antes, valorAnterior),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),

@@ -28,16 +28,20 @@ import br.com.tlmacedo.meuponto.presentation.theme.*
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalContext
 
 private val diaMes = DateTimeFormatter.ofPattern("dd/MM")
 private val diaMesAno = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val horaCompleta = DateTimeFormatter.ofPattern("HH:mm:ss")
 
 /** Em dia passado o registro é manual: o botão diz o dia no lugar do relógio. */
-internal fun textoNoDia(data: LocalDate, hoje: LocalDate): String? = when {
+internal fun textoNoDia(res: Resources, data: LocalDate, hoje: LocalDate): String? = when {
     !data.isBefore(hoje) -> null
-    data.year == hoje.year -> "no dia ${data.format(diaMes)}"
-    else -> "no dia ${data.format(diaMesAno)}"
+    data.year == hoje.year -> res.getString(R.string.home_no_dia, data.format(diaMes))
+    else -> res.getString(R.string.home_no_dia, data.format(diaMesAno))
 }
 
 /**
@@ -88,7 +92,8 @@ private fun Acoes(
     modifier: Modifier,
 ) {
     val hora = rememberHoraAtualSegundoASegundo()
-    val noDia = textoNoDia(uiState.dataSelecionada, LocalDate.now())
+    val noDia = textoNoDia(LocalContext.current.resources, uiState.dataSelecionada, LocalDate.now())
+    val indisponivel = stringResource(R.string.home_indisponivel)
     // IntrinsicSize: o "+" acompanha a altura do botão quando o texto quebra.
     Row(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -104,7 +109,7 @@ private fun Acoes(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = if (menuAberto) IconesApp.Fechar else IconesApp.Adicionar,
-                    contentDescription = if (menuAberto) "Fechar menu" else "Adicionar"
+                    contentDescription = if (menuAberto) stringResource(R.string.home_fechar_menu) else stringResource(R.string.home_adicionar)
                 )
             }
         }
@@ -112,7 +117,7 @@ private fun Acoes(
             proximo = uiState.proximoTipo,
             valor = {
                 when {
-                    !uiState.podeRegistrarPonto -> "Indisponível"
+                    !uiState.podeRegistrarPonto -> indisponivel
                     else -> noDia ?: hora.value.format(horaCompleta)
                 }
             },

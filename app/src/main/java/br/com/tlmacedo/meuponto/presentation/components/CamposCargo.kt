@@ -21,6 +21,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
@@ -124,7 +126,7 @@ fun CampoData(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clickable(role = Role.Button, onClickLabel = "Selecionar data", onClick = onClick)
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.comp_selecionar_data), onClick = onClick)
         )
     }
 }

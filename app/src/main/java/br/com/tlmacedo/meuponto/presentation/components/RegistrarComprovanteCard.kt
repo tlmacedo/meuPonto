@@ -41,6 +41,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Cartão "Comprovante" do modal de registro. Sem foto: texto de apoio e o botão "Adicionar comprovante" (abre a
@@ -65,7 +67,7 @@ internal fun RegistrarPhotoPickerCard(
     CartaoNeutro {
         Column(modifier = Modifier.weight(1f).padding(16.dp)) {
             Text(
-                text = "Comprovante",
+                text = stringResource(R.string.comp_comprovante),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -74,16 +76,18 @@ internal fun RegistrarPhotoPickerCard(
             if (fotoUri == null) {
                 Text(
                     text = if (ocrHabilitado) {
-                        "Lemos o horário${if (nsrHabilitado) " e o NSR" else ""} da foto para você"
+                        stringResource(
+                            R.string.comp_lemos_o_horario_da_foto_para, if (nsrHabilitado) stringResource(R.string.comp_e_o_nsr) else ""
+                        )
                     } else {
-                        "Toque para adicionar"
+                        stringResource(R.string.comp_toque_para_adicionar)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 BotaoSecundario(
-                    texto = "Adicionar comprovante",
+                    texto = stringResource(R.string.comp_adicionar_comprovante),
                     icone = IconesApp.AdicionarFoto,
                     onClick = onCapturarFoto,
                     modifier = Modifier.fillMaxWidth()
@@ -103,7 +107,7 @@ internal fun RegistrarPhotoPickerCard(
                             .data(fotoUri)
                             .allowHardware(true)
                             .build(),
-                        contentDescription = "Comprovante",
+                        contentDescription = stringResource(R.string.comp_comprovante),
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Fit
                     )
@@ -130,19 +134,19 @@ internal fun RegistrarPhotoPickerCard(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     BotaoSecundario(
-                        texto = "Trocar foto",
+                        texto = stringResource(R.string.comp_trocar_foto),
                         icone = IconesApp.AdicionarFoto,
                         enabled = !isProcessingOcr,
                         onClick = onCapturarFoto
                     )
                     BotaoSecundario(
-                        texto = "Ler de novo",
+                        texto = stringResource(R.string.comp_ler_de_novo),
                         icone = IconesApp.Reiniciar,
                         enabled = !isProcessingOcr,
                         onClick = onReprocessarOcr
                     )
                     BotaoPerigo(
-                        texto = "Remover",
+                        texto = stringResource(R.string.comp_remover),
                         icone = IconesApp.Lixeira,
                         enabled = !isProcessingOcr,
                         onClick = onRemoverFoto
@@ -173,7 +177,7 @@ private fun AvisoLeituraFalhou() {
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = "Não deu para ler a foto. Confira os campos e digite se precisar, ou tente outra foto mais nítida.",
+                text = stringResource(R.string.comp_nao_deu_para_ler_a_foto),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.appColors.onWarningContainer
             )

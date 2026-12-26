@@ -118,8 +118,8 @@ internal fun SelecaoEstiloTurno(
         EstiloVisualizacaoTurno.entries.forEachIndexed { indice, estilo ->
             if (indice > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LinhaSelecaoAparencia(
-                titulo = estilo.titulo,
-                subtitulo = estilo.subtitulo,
+                titulo = stringResource(estilo.titulo),
+                subtitulo = stringResource(estilo.subtitulo),
                 selecionado = estiloSelecionado == estilo.key,
                 onClick = { onSelecionar(estilo.key) },
             ) {

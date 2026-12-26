@@ -46,6 +46,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Estados possíveis do swipe para um registro de ponto.
@@ -158,7 +160,7 @@ fun SwipeablePontoRow(
                 // Excluir (primeiro, mais à esquerda)
                 SwipePontoActionButton(
                     icon = IconesApp.Lixeira,
-                    contentDescription = "Excluir",
+                    contentDescription = stringResource(R.string.comp_excluir_2),
                     iconColor = MaterialTheme.colorScheme.onError,
                     backgroundColor = MaterialTheme.colorScheme.error,
                     revealed = currentOffset >= rightSwipeRevealPx * 0.5f,
@@ -169,7 +171,7 @@ fun SwipeablePontoRow(
                 // Editar (segundo)
                 SwipePontoActionButton(
                     icon = IconesApp.Editar,
-                    contentDescription = "Editar",
+                    contentDescription = stringResource(R.string.comp_editar_2),
                     iconColor = MaterialTheme.colorScheme.onPrimary,
                     backgroundColor = MaterialTheme.colorScheme.primary,
                     revealed = currentOffset >= rightSwipeRevealPx * 0.5f,
@@ -194,7 +196,7 @@ fun SwipeablePontoRow(
                 if (temFoto) {
                     SwipePontoActionButton(
                         icon = IconesApp.Imagem,
-                        contentDescription = "Ver Foto",
+                        contentDescription = stringResource(R.string.comp_ver_foto),
                         iconColor = MaterialTheme.colorScheme.onSecondary,
                         backgroundColor = MaterialTheme.colorScheme.secondary,
                         revealed = currentOffset.absoluteValue >= leftSwipeRevealPx * 0.5f,
@@ -207,7 +209,7 @@ fun SwipeablePontoRow(
                 if (temLocalizacao) {
                     SwipePontoActionButton(
                         icon = IconesApp.Local,
-                        contentDescription = "Ver Localização",
+                        contentDescription = stringResource(R.string.comp_ver_localizacao_2),
                         iconColor = MaterialTheme.colorScheme.onTertiary,
                         backgroundColor = MaterialTheme.colorScheme.tertiary,
                         revealed = currentOffset.absoluteValue >= leftSwipeRevealPx * 0.5f,

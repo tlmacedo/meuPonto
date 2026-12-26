@@ -31,6 +31,8 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /** Cores neutras do seletor: selecionado em `surfaceContainerHighest` com texto `onSurface`; sem verde. */
 @Composable
@@ -66,12 +68,13 @@ fun <T> SeletorNeutro(
         SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier, marcada, descricaoDaMarca)
         return
     }
-    Column(modifier = modifier.fillMaxWidth().semantics { stateDescription = "alterado, antes $valorAnterior" }) {
+    val descricaoDaAlteracao = stringResource(R.string.comp_alterado_antes, valorAnterior)
+    Column(modifier = modifier.fillMaxWidth().semantics { stateDescription = descricaoDaAlteracao }) {
         SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, Modifier, marcada, descricaoDaMarca)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
             PontoDeNaoSalvo()
             Text(
-                text = "antes $valorAnterior",
+                text = stringResource(R.string.comp_antes, valorAnterior),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

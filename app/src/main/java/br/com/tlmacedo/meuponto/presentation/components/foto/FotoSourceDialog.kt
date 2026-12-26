@@ -26,6 +26,8 @@ import br.com.tlmacedo.meuponto.presentation.components.IconeEmCirculo
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Folha "Adicionar comprovante" com as duas formas de obter a foto: escanear o documento (câmera do aparelho,
@@ -70,13 +72,13 @@ internal fun FotoSourceConteudo(
 ) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp)) {
         Text(
-            text = "Adicionar comprovante",
+            text = stringResource(R.string.comp_adicionar_comprovante),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "Escolha de onde vem a foto",
+            text = stringResource(R.string.comp_escolha_de_onde_vem_a_foto),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -87,16 +89,16 @@ internal fun FotoSourceConteudo(
             Column(modifier = Modifier.weight(1f)) {
                 OpcaoDeFoto(
                     icone = IconesApp.Escanear,
-                    titulo = "Escanear documento",
-                    subtitulo = "Recorta e endireita o comprovante",
-                    etiqueta = if (ocrHabilitado) "lê horário e NSR" else null,
+                    titulo = stringResource(R.string.comp_escanear_documento),
+                    subtitulo = stringResource(R.string.comp_recorta_e_endireita_o_comprovante),
+                    etiqueta = if (ocrHabilitado) stringResource(R.string.comp_le_horario_e_nsr) else null,
                     onClick = onCameraSelected
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 OpcaoDeFoto(
                     icone = IconesApp.Imagem,
-                    titulo = "Galeria",
-                    subtitulo = "Escolher uma foto já salva",
+                    titulo = stringResource(R.string.comp_galeria),
+                    subtitulo = stringResource(R.string.comp_escolher_uma_foto_ja_salva),
                     etiqueta = null,
                     onClick = onGallerySelected
                 )
@@ -106,7 +108,7 @@ internal fun FotoSourceConteudo(
         Spacer(modifier = Modifier.height(8.dp))
 
         BotaoTexto(
-            texto = "Cancelar",
+            texto = stringResource(R.string.comp_cancelar),
             onClick = onDismiss,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         )

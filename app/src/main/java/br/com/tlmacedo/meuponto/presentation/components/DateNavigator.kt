@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * Componente compacto para navegação entre datas.
@@ -73,7 +75,7 @@ fun DateNavigator(
             ) {
                 Icon(
                     imageVector = IconesApp.Anterior,
-                    contentDescription = "Dia anterior",
+                    contentDescription = stringResource(R.string.comp_dia_anterior),
                     tint = if (podeNavegarAnterior) {
                         MaterialTheme.colorScheme.primary
                     } else {
@@ -129,7 +131,7 @@ fun DateNavigator(
             ) {
                 Icon(
                     imageVector = IconesApp.Avancar,
-                    contentDescription = "Próximo dia",
+                    contentDescription = stringResource(R.string.comp_proximo_dia),
                     tint = if (podeNavegarProximo) {
                         MaterialTheme.colorScheme.primary
                     } else {

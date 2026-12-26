@@ -32,6 +32,11 @@ import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import android.content.Context
+import android.content.res.Resources
+import androidx.test.core.app.ApplicationProvider
+
+private val recursos: Resources get() = ApplicationProvider.getApplicationContext<Context>().resources
 
 /** Cartão da Lista do Histórico: texto da categoria, frase do leitor, barra do período e contraste. */
 @RunWith(RobolectricTestRunner::class)
@@ -72,33 +77,33 @@ class HistoryDiaCardCategoriaTest {
     @Test
     fun `feriado nacional mostra nome completo e sigla`() {
         val info = dia(feriado = feriado())
-        assertEquals("Feriado · Tiradentes (Nac.)", textoDaCategoriaNaLista(info, CategoriaDia.FERIADO))
+        assertEquals("Feriado · Tiradentes (Nac.)", textoDaCategoriaNaLista(recursos, info, CategoriaDia.FERIADO))
     }
 
     @Test
     fun `feriado municipal usa a sigla municipal`() {
         val info = dia(feriado = feriado("Aniversário da Cidade", TipoFeriado.MUNICIPAL))
-        assertEquals("Feriado · Aniversário da Cidade (Mun.)", textoDaCategoriaNaLista(info, CategoriaDia.FERIADO))
+        assertEquals("Feriado · Aniversário da Cidade (Mun.)", textoDaCategoriaNaLista(recursos, info, CategoriaDia.FERIADO))
     }
 
     @Test
     fun `feriado sem objeto Feriado mostra so o tipo`() {
         val info = dia(ausencias = listOf(ausencia(TipoAusencia.Feriado.Oficial)))
-        assertEquals("Feriado", textoDaCategoriaNaLista(info, CategoriaDia.FERIADO))
+        assertEquals("Feriado", textoDaCategoriaNaLista(recursos, info, CategoriaDia.FERIADO))
     }
 
     @Test
     fun `ferias no dia do meio mostra posicao sobre o total`() {
         val info = dia(ausencias = listOf(ausencia(TipoAusencia.Ferias, data.minusDays(2), data.plusDays(17))))
-        assertEquals("Férias · 3/20 dias", textoDaCategoriaNaLista(info, CategoriaDia.FERIAS))
+        assertEquals("Férias · 3/20 dias", textoDaCategoriaNaLista(recursos, info, CategoriaDia.FERIAS))
     }
 
     @Test
     fun `falta injustificada e justificada`() {
-        assertEquals("Falta", textoDaCategoriaNaLista(dia(ausencias = listOf(ausencia(TipoAusencia.Falta.Injustificada))), CategoriaDia.FALTA))
+        assertEquals("Falta", textoDaCategoriaNaLista(recursos, dia(ausencias = listOf(ausencia(TipoAusencia.Falta.Injustificada))), CategoriaDia.FALTA))
         assertEquals(
             "Falta justificada",
-            textoDaCategoriaNaLista(dia(ausencias = listOf(ausencia(TipoAusencia.Falta.Justificada))), CategoriaDia.FALTA)
+            textoDaCategoriaNaLista(recursos, dia(ausencias = listOf(ausencia(TipoAusencia.Falta.Justificada))), CategoriaDia.FALTA)
         )
     }
 
@@ -107,7 +112,7 @@ class HistoryDiaCardCategoriaTest {
     @Test
     fun `frase de ferias nao duplica a palavra Ferias`() {
         val info = dia(ausencias = listOf(ausencia(TipoAusencia.Ferias, data.minusDays(2), data.plusDays(17))))
-        val frase = descreverDiaDaLista(info, CategoriaDia.FERIAS, MarcaPeriodo.NENHUMA)
+        val frase = descreverDiaDaLista(recursos, info, CategoriaDia.FERIAS, MarcaPeriodo.NENHUMA)
         assertEquals("dia 3 de 20 de férias", frase)
         assertEquals(1, Regex("férias", RegexOption.IGNORE_CASE).findAll(frase).count())
     }
@@ -117,14 +122,14 @@ class HistoryDiaCardCategoriaTest {
         val info = dia(feriado = feriado())
         assertEquals(
             "Feriado, Tiradentes, dentro do período do resumo",
-            descreverDiaDaLista(info, CategoriaDia.FERIADO, MarcaPeriodo.DENTRO)
+            descreverDiaDaLista(recursos, info, CategoriaDia.FERIADO, MarcaPeriodo.DENTRO)
         )
     }
 
     @Test
     fun `frase sem categoria e sem periodo e vazia`() {
-        assertEquals("", descreverDiaDaLista(dia(), null, MarcaPeriodo.NENHUMA))
-        assertEquals("dentro do período do resumo", descreverDiaDaLista(dia(), null, MarcaPeriodo.ULTIMO))
+        assertEquals("", descreverDiaDaLista(recursos, dia(), null, MarcaPeriodo.NENHUMA))
+        assertEquals("dentro do período do resumo", descreverDiaDaLista(recursos, dia(), null, MarcaPeriodo.ULTIMO))
     }
 
     // --- DiaCard ---
