@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.AppTheme
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -49,8 +50,8 @@ internal fun SeletorTema(
             if (indice > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val bloqueado = tema.isPremium && !isPremiumAtivo
             LinhaSelecaoAparencia(
-                titulo = tema.titulo,
-                subtitulo = tema.subtitulo,
+                titulo = stringResource(tema.titulo),
+                subtitulo = stringResource(tema.subtitulo),
                 selecionado = temaSelecionado == tema.key,
                 onClick = { onPrevisualizar(tema.key) },
                 selo = if (bloqueado) ({ SeloPremiumNeutro() }) else null,

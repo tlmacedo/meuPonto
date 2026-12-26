@@ -12,6 +12,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.extensions.prioridade
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -306,10 +307,10 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
                         state[KEY_WIDGET_THEME] = widgetTheme
                         state[KEY_FERIAS_TITULO] =
-                            feriasCountdown?.titulo ?: "Sem férias no contador"
+                            feriasCountdown?.titulo ?: applicationContext.getString(R.string.widget_sem_ferias_contador)
                         state[KEY_FERIAS_DIAS] = feriasCountdown?.diasRestantes?.toString() ?: ""
                         state[KEY_FERIAS_PERIODO] =
-                            feriasCountdown?.periodo ?: "Ative o contador em uma férias futura."
+                            feriasCountdown?.periodo ?: applicationContext.getString(R.string.widget_ative_contador)
                         state[KEY_FERIAS_DETALHE] = feriasCountdown?.detalhe ?: ""
                         state[KEY_FERIAS_AUSENCIA_ID] =
                             feriasCountdown?.ausencia?.id?.toString() ?: ""
@@ -380,7 +381,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
             glanceManager.getGlanceIds(clazz).forEach { glanceId ->
                 possuiWidgetInstalado = true
                 updateAppWidgetState(applicationContext, glanceId) { state ->
-                    state[KEY_APELIDO_EMPREGO] = "Sem emprego ativo"
+                    state[KEY_APELIDO_EMPREGO] = applicationContext.getString(R.string.widget_sem_emprego_ativo)
                     state[MeuPontoWidget.Keys.KEY_LOGO_PATH] = ""
                     state[MeuPontoWidget.Keys.KEY_DIA_ESPECIAL] = ""
                     state[KEY_HORAS_HOJE] = "--h --min"

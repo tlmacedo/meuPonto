@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.horasextras
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.PeriodoRH
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -10,6 +12,9 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.DiaComHoraExtra
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ListarDiasComHoraExtraUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -17,8 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.Clock
@@ -64,6 +67,7 @@ sealed interface HorasExtrasEvent {
 
 @HiltViewModel
 class HorasExtrasViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val listarDiasComHoraExtraUseCase: ListarDiasComHoraExtraUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository,
@@ -230,7 +234,7 @@ class HorasExtrasViewModel @Inject constructor(
         if (dataFim.isBefore(dataInicio)) {
             viewModelScope.launch {
                 _eventos.emit(
-                    HorasExtrasEvent.MostrarMensagem("Data final não pode ser anterior à data inicial.")
+                    HorasExtrasEvent.MostrarMensagem(context.resources.getString(R.string.horasextras_data_final_invalida))
                 )
             }
             return
@@ -252,14 +256,14 @@ class HorasExtrasViewModel @Inject constructor(
                     } catch (e: Exception) {
                         _uiState.update { it.copy(isLoading = false, mensagemErro = e.message) }
                         _eventos.emit(
-                            HorasExtrasEvent.MostrarMensagem("Erro ao gerar relatório: ${e.message}")
+                            HorasExtrasEvent.MostrarMensagem(context.resources.getString(R.string.horasextras_erro_relatorio, e.message))
                         )
                     }
                 }
 
                 is ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado -> {
                     _uiState.update { it.copy(isLoading = false) }
-                    _eventos.emit(HorasExtrasEvent.MostrarMensagem("Nenhum emprego cadastrado."))
+                    _eventos.emit(HorasExtrasEvent.MostrarMensagem(context.resources.getString(R.string.horasextras_nenhum_emprego)))
                 }
 
                 is ObterEmpregoAtivoUseCase.Resultado.Erro -> {

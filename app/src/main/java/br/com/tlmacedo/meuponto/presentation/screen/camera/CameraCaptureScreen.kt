@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -71,9 +72,10 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialGreen
 import br.com.tlmacedo.meuponto.presentation.theme.MaterialRed
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.util.ImageProcessor
 import br.com.tlmacedo.meuponto.util.findActivity
 import com.google.mlkit.vision.common.InputImage
@@ -224,7 +226,7 @@ fun CameraCaptureScreen(
             IconButton(onClick = onBack) {
                 Icon(
                     IconesApp.Voltar,
-                    contentDescription = "Voltar",
+                    contentDescription = stringResource(R.string.camera_voltar),
                     tint = Color.White
                 )
             }
@@ -235,7 +237,7 @@ fun CameraCaptureScreen(
             }) {
                 Icon(
                     if (flashMode == ImageCapture.FLASH_MODE_ON) IconesApp.Flash else IconesApp.FlashDesligado,
-                    contentDescription = "Flash",
+                    contentDescription = stringResource(R.string.camera_flash),
                     tint = Color.White
                 )
             }
@@ -260,9 +262,9 @@ fun CameraCaptureScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = if (autoCaptureTriggered) "Capturando..."
-                    else if (isDetected) "Comprovante detectado! Mantenha firme..."
-                    else "Alinhe o comprovante no quadro",
+                    text = if (autoCaptureTriggered) stringResource(R.string.camera_capturando)
+                    else if (isDetected) stringResource(R.string.camera_detectado)
+                    else stringResource(R.string.camera_alinhe),
                     color = Color.White,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
@@ -340,7 +342,7 @@ fun CameraCaptureScreen(
                 ) {
                     Icon(
                         IconesApp.VirarCamera,
-                        contentDescription = "Alternar Câmera",
+                        contentDescription = stringResource(R.string.camera_alternar),
                         tint = Color.White
                     )
                 }
@@ -563,7 +565,6 @@ private fun takePhoto(
 
                 onImageCaptured(Uri.fromFile(photoFile))
             }
-
             override fun onError(exception: ImageCaptureException) {
                 onError(exception)
             }
@@ -581,7 +582,6 @@ private suspend fun Context.getCameraProvider(): ProcessCameraProvider =
                 continuation.resumeWithException(e)
             }
         }, ContextCompat.getMainExecutor(this))
-
         continuation.invokeOnCancellation {
             providerFuture.cancel(true)
         }

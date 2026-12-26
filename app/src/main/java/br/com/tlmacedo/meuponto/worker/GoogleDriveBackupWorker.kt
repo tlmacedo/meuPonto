@@ -7,6 +7,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
@@ -74,7 +75,7 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
                 e.message
             )
             if (runAttemptCount >= 2) {
-                sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup Google Drive: ${e.message}")
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "Google Drive", e.message))
             }
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
@@ -97,7 +98,7 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
                     "evento=google_drive_backup_worker_nao_autenticado tentativa=%d",
                     runAttemptCount
                 )
-                sistemaNotificacaoService.notificarErroBackup("Backup Google Drive cancelado: não autenticado.")
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_nao_autenticado, "Google Drive"))
                 return Result.failure()
             }
 
@@ -123,12 +124,12 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
                         runAttemptCount,
                         e.message
                     )
-                    val msg = e.message ?: "Erro desconhecido"
+                    val msg = e.message ?: applicationContext.getString(R.string.backup_nuvem_erro_desconhecido)
                     if (msg.contains("401") || msg.contains("unauthorized", ignoreCase = true)) {
                         return@fold Result.failure()
                     }
                     if (runAttemptCount >= 2) {
-                        sistemaNotificacaoService.notificarErroBackup("Falha no backup Google Drive: $msg")
+                        sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha, "Google Drive", msg))
                     }
                     if (runAttemptCount < 3) Result.retry() else Result.failure()
                 }
@@ -141,7 +142,7 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
                 e.message
             )
             if (runAttemptCount >= 2) {
-                sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup Google Drive: ${e.message}")
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "Google Drive", e.message))
             }
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
@@ -149,7 +150,7 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
 
     private fun criarForegroundInfo(): ForegroundInfo {
         val notification = sistemaNotificacaoService
-            .criarNotificacaoBackupProgresso("Enviando backup para o Google Drive…")
+            .criarNotificacaoBackupProgresso(applicationContext.getString(R.string.backup_nuvem_enviando, "Google Drive"))
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(
                 SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO,

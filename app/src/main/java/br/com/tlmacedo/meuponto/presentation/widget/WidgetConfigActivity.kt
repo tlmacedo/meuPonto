@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,6 +56,7 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
@@ -130,25 +132,25 @@ class WidgetConfigActivity : ComponentActivity() {
 
         return when (provider.className) {
             "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetReceiver" ->
-                MeuPontoWidget() to "Resumo do dia"
+                MeuPontoWidget() to getString(R.string.widget_resumo_do_dia)
 
             "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetRegistrosReceiver" ->
-                MeuPontoWidgetRegistros() to "Últimos registros"
+                MeuPontoWidgetRegistros() to getString(R.string.widget_ultimos_registros)
 
             "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetDetalhadoReceiver" ->
-                MeuPontoWidgetDetalhado() to "Resumo detalhado"
+                MeuPontoWidgetDetalhado() to getString(R.string.widget_resumo_detalhado)
 
             "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetSaldoTotalReceiver" ->
-                MeuPontoWidgetSaldoTotal() to "Banco de horas"
+                MeuPontoWidgetSaldoTotal() to getString(R.string.widget_banco_de_horas)
 
             "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetSaldoDiaReceiver" ->
-                MeuPontoWidgetSaldoDia() to "Saldo do dia"
+                MeuPontoWidgetSaldoDia() to getString(R.string.widget_saldo_do_dia)
 
             "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetTrabDiaReceiver" ->
-                MeuPontoWidgetTrabDia() to "Trabalhado no dia"
+                MeuPontoWidgetTrabDia() to getString(R.string.widget_trabalhado_no_dia)
 
             "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetFeriasCountdownReceiver" ->
-                MeuPontoWidgetFeriasCountdown() to "Contador de férias"
+                MeuPontoWidgetFeriasCountdown() to getString(R.string.widget_contador_de_ferias)
 
             else -> null
         }
@@ -275,7 +277,7 @@ private fun WidgetConfigScreen(
             .verticalScroll(rememberScrollState())
             .padding(20.dp)
     ) {
-        Text(text = "Configurar widget", style = MaterialTheme.typography.headlineSmall)
+        Text(text = stringResource(R.string.widget_configurar), style = MaterialTheme.typography.headlineSmall)
         Text(
             text = titulo,
             style = MaterialTheme.typography.bodyMedium,
@@ -285,9 +287,9 @@ private fun WidgetConfigScreen(
         val corInicioEfetiva = corInicio ?: corPadraoTema
         val corFimEfetiva = corFim ?: corInicioEfetiva
 
-        Text(text = "Tamanho da fonte", style = MaterialTheme.typography.bodyLarge)
+        Text(text = stringResource(R.string.widget_tamanho_da_fonte), style = MaterialTheme.typography.bodyLarge)
         Text(
-            text = "Ajuste fino, só para este widget. A prévia abaixo mostra o tamanho e o fundo reais.",
+            text = stringResource(R.string.widget_ajuste_fino),
             style = MaterialTheme.typography.bodySmall
         )
 
@@ -336,9 +338,9 @@ private fun WidgetConfigScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = "Fundo ativado", style = MaterialTheme.typography.bodyLarge)
+                Text(text = stringResource(R.string.widget_fundo_ativado), style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    text = "Desligado, o widget fica transparente sobre o papel de parede.",
+                    text = stringResource(R.string.widget_fundo_desligado),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -354,14 +356,14 @@ private fun WidgetConfigScreen(
 
             Row(modifier = Modifier.fillMaxWidth()) {
                 SeletorModo(
-                    texto = "Cor sólida",
+                    texto = stringResource(R.string.widget_cor_solida),
                     selecionado = modo == "solido",
                     onClick = { modo = "solido" },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 SeletorModo(
-                    texto = "Gradiente",
+                    texto = stringResource(R.string.widget_gradiente),
                     selecionado = modo == "gradiente",
                     onClick = { modo = "gradiente" },
                     modifier = Modifier.weight(1f)
@@ -371,7 +373,7 @@ private fun WidgetConfigScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = if (modo == "gradiente") "Cor inicial" else "Cor de fundo",
+                text = stringResource(if (modo == "gradiente") R.string.widget_cor_inicial else R.string.widget_cor_de_fundo),
                 style = MaterialTheme.typography.labelLarge
             )
             ColorPickerHsv(
@@ -381,7 +383,7 @@ private fun WidgetConfigScreen(
 
             if (modo == "gradiente") {
                 Spacer(modifier = Modifier.height(16.dp))
-                Text(text = "Cor final", style = MaterialTheme.typography.labelLarge)
+                Text(text = stringResource(R.string.widget_cor_final), style = MaterialTheme.typography.labelLarge)
                 ColorPickerHsv(
                     corInicial = corFimEfetiva,
                     onCorChange = { corFim = it }
@@ -394,7 +396,7 @@ private fun WidgetConfigScreen(
                 corInicio = null
                 corFim = null
             }) {
-                Text("Usar cor do tema do app")
+                Text(stringResource(R.string.widget_usar_cor_do_tema))
             }
         }
 
@@ -404,7 +406,7 @@ private fun WidgetConfigScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
         ) {
-            OutlinedButton(onClick = onCancelar) { Text("Cancelar") }
+            OutlinedButton(onClick = onCancelar) { Text(stringResource(R.string.widget_cancelar)) }
             Spacer(modifier = Modifier.width(8.dp))
             Button(
                 enabled = carregado,
@@ -414,7 +416,7 @@ private fun WidgetConfigScreen(
                         onConcluido()
                     }
                 }
-            ) { Text("Salvar") }
+            ) { Text(stringResource(R.string.widget_salvar)) }
         }
     }
 }
@@ -437,9 +439,9 @@ private fun PromptPersonalizarWidget(
     ) {
         Text(
             text = if (!nomeUsuario.isNullOrBlank()) {
-                "$nomeUsuario, deseja personalizar esse widget?"
+                stringResource(R.string.widget_personalizar_nome, nomeUsuario)
             } else {
-                "Deseja personalizar esse widget?"
+                stringResource(R.string.widget_personalizar)
             },
             style = MaterialTheme.typography.headlineSmall
         )
@@ -450,7 +452,7 @@ private fun PromptPersonalizarWidget(
             onClick = onPersonalizar,
             enabled = carregado,
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Sim, personalizar") }
+        ) { Text(stringResource(R.string.widget_sim_personalizar)) }
 
         if (temOutraPersonalizacao) {
             Spacer(modifier = Modifier.height(12.dp))
@@ -458,7 +460,7 @@ private fun PromptPersonalizarWidget(
                 onClick = onUsarOutraPersonalizacao,
                 enabled = carregado,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Usar a personalização de outro widget") }
+            ) { Text(stringResource(R.string.widget_usar_outra)) }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -467,7 +469,7 @@ private fun PromptPersonalizarWidget(
             onClick = onManterPadrao,
             enabled = carregado,
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Não, manter padrão") }
+        ) { Text(stringResource(R.string.widget_manter_padrao)) }
     }
 }
 
@@ -531,7 +533,7 @@ private fun PreviaWidget(
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "◴ Trab hoje",
+                text = stringResource(R.string.widget_previa_trab_hoje),
                 fontSize = tituloSp.sp,
                 fontWeight = FontWeight.Bold,
                 color = corTitulo
@@ -611,7 +613,6 @@ private fun ColorPickerHsv(
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -630,7 +631,6 @@ private fun ColorPickerHsv(
                     Color(android.graphics.Color.HSVToColor(floatArrayOf(it.toFloat(), 1f, 1f)))
                 }
                 drawRect(brush = Brush.horizontalGradient(cores))
-
                 val x = (hue / 360f) * size.width
                 drawCircle(
                     color = Color.White,

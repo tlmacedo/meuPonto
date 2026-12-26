@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import br.com.tlmacedo.meuponto.R
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,17 +84,6 @@ class DocumentoFeriasStorage @Inject constructor(
         private const val MIME_JPEG = "image/jpeg"
         private const val MIME_PDF = "application/pdf"
         private const val SUFIXO_TEMPORARIO = ".tmp"
-
-        private const val MSG_TIPO_NAO_ACEITO =
-            "Tipo de arquivo não aceito. Escolha uma imagem ou PDF."
-        private const val MSG_ACIMA_LIMITE =
-            "O arquivo tem mais de 25 MB. Escolha um arquivo menor."
-        private const val MSG_IMAGEM_INVALIDA =
-            "Não foi possível abrir a imagem. O arquivo pode estar corrompido."
-        private const val MSG_PDF_INVALIDO =
-            "Não foi possível abrir o PDF. O arquivo pode estar corrompido ou protegido por senha."
-        private const val MSG_INACESSIVEL =
-            "Não foi possível ler o arquivo. Verifique se ele ainda existe e tente de novo."
     }
 
     private val formatoNome = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmssSSS")
@@ -116,11 +106,11 @@ class DocumentoFeriasStorage @Inject constructor(
                 temporarios += entrada
                 val copiado = copiarLimitado(uri, entrada)
                 if (copiado == null) return@withContext erroInacessivel()
-                if (copiado < 0) return@withContext ResultadoArmazenamento.Recusado(MSG_ACIMA_LIMITE)
+                if (copiado < 0) return@withContext ResultadoArmazenamento.Recusado(context.getString(R.string.documento_acima_limite))
 
                 // 2) Decide o tipo pelo conteúdo, com o MIME informado como apoio.
                 val tipo = detectarTipo(entrada, context.contentResolver.getType(uri))
-                    ?: return@withContext ResultadoArmazenamento.Recusado(MSG_TIPO_NAO_ACEITO)
+                    ?: return@withContext ResultadoArmazenamento.Recusado(context.getString(R.string.documento_tipo_nao_aceito))
 
                 when (tipo) {
                     Tipo.IMAGEM -> salvarImagem(entrada, diretorio, empregoId, ausenciaId, temporarios)
@@ -168,7 +158,7 @@ class DocumentoFeriasStorage @Inject constructor(
         temporarios: MutableList<File>
     ): ResultadoArmazenamento {
         val bitmap = imageResizer.loadAndResize(entrada, LADO_MAXIMO)
-            ?: return ResultadoArmazenamento.Erro(MSG_IMAGEM_INVALIDA)
+            ?: return ResultadoArmazenamento.Erro(context.getString(R.string.documento_imagem_invalida))
         val bytes = try {
             imageCompressor.compressToJpeg(bitmap, QUALIDADE_JPEG)
         } finally {
@@ -186,7 +176,7 @@ class DocumentoFeriasStorage @Inject constructor(
         empregoId: Long,
         ausenciaId: Long
     ): ResultadoArmazenamento {
-        if (!pdfValido(entrada)) return ResultadoArmazenamento.Erro(MSG_PDF_INVALIDO)
+        if (!pdfValido(entrada)) return ResultadoArmazenamento.Erro(context.getString(R.string.documento_pdf_invalido))
         // O temporário de entrada já é a cópia byte a byte; basta promovê-lo.
         return promover(entrada, diretorio, empregoId, ausenciaId, "pdf", MIME_PDF)
     }
@@ -258,7 +248,7 @@ class DocumentoFeriasStorage @Inject constructor(
     /** O PDF é válido se abre e tem pelo menos uma página. */
     private fun pdfValido(arquivo: File): Boolean = leitorPdf.contarPaginas(arquivo) >= 1
 
-    private fun erroInacessivel() = ResultadoArmazenamento.Erro(MSG_INACESSIVEL)
+    private fun erroInacessivel() = ResultadoArmazenamento.Erro(context.getString(R.string.documento_inacessivel))
 
     private fun raiz(): File = File(context.filesDir, ROOT_DIR).apply { if (!exists()) mkdirs() }
 }

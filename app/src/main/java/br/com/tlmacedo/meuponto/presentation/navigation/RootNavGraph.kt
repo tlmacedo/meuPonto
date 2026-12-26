@@ -1,11 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.navigation
 
-import br.com.tlmacedo.meuponto.util.pluralizar
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,22 +24,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingScreen
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateAlertUiState
 import br.com.tlmacedo.meuponto.presentation.startup.AppUpdateViewModel
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.util.abrirPlayStore
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import br.com.tlmacedo.meuponto.util.pluralizar
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -183,11 +187,11 @@ fun RootNavGraph(
     erroImportacaoRespostaExterna?.let { erro ->
         ThemedAlertDialog(
             onDismissRequest = viewModel::onErroImportacaoRespostaExternaLido,
-            title = { Text("Retorno não importado") },
-            text = { Text("$erro\n\nRevise o arquivo e tente importar novamente.") },
+            title = { Text(stringResource(R.string.nav_retorno_nao_importado)) },
+            text = { Text(stringResource(R.string.nav_revise_o_arquivo, erro)) },
             confirmButton = {
                 Button(onClick = viewModel::onErroImportacaoRespostaExternaLido) {
-                    Text("Ok, revisar arquivo")
+                    Text(stringResource(R.string.nav_ok_revisar_arquivo))
                 }
             }
         )
@@ -226,7 +230,7 @@ private fun ChamadosIntegradosNaVersaoDialog(
         },
         title = {
             Text(
-                text = "Correções integradas na versão $versionName",
+                text = stringResource(R.string.nav_correcoes_integradas, versionName),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -234,11 +238,7 @@ private fun ChamadosIntegradosNaVersaoDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = if (chamados.size == 1) {
-                        "Um chamado que você abriu foi resolvido pela equipe técnica e já está disponível nesta versão do app."
-                    } else {
-                        "${chamados.size} chamados que você abriu foram resolvidos pela equipe técnica e já estão disponíveis nesta versão do app."
-                    },
+                    text = pluralStringResource(R.plurals.nav_chamados_resolvidos, formaPlural(chamados.size), chamados.size),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -289,7 +289,11 @@ private fun ChamadosIntegradosNaVersaoDialog(
 
                         if (chamados.size > 5) {
                             Text(
-                                text = "E mais ${pluralizar(chamados.size - 5, "chamado", "chamados")}.",
+                                text = stringResource(
+                                    R.string.nav_e_mais_chamados,
+                                    chamados.size - 5,
+                                    pluralStringResource(R.plurals.nav_palavra_chamado, formaPlural(chamados.size - 5))
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -298,7 +302,7 @@ private fun ChamadosIntegradosNaVersaoDialog(
                 }
 
                 Text(
-                    text = "Teste novamente o comportamento reportado. Se estiver tudo certo, entre no chamado e feche o atendimento para confirmar que a correção resolveu o problema.",
+                    text = stringResource(R.string.nav_teste_novamente),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -309,13 +313,13 @@ private fun ChamadosIntegradosNaVersaoDialog(
                 OutlinedButton(
                     onClick = { onOpenChamado(chamados.first().id) }
                 ) {
-                    Text("Ir para chamado")
+                    Text(stringResource(R.string.nav_ir_para_chamado))
                 }
             }
         },
         confirmButton = {
             Button(onClick = onDismiss) {
-                Text("Entendi, vou testar")
+                Text(stringResource(R.string.nav_entendi_vou_testar))
             }
         }
     )
@@ -346,7 +350,7 @@ private fun NovaVersaoDisponivelDialog(
         },
         title = {
             Text(
-                text = "Nova versão disponível",
+                text = stringResource(R.string.nav_nova_versao),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -354,18 +358,18 @@ private fun NovaVersaoDisponivelDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Existe uma atualização disponível na Play Store.",
+                    text = stringResource(R.string.nav_atualizacao_play),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "Versão detectada: ${alerta.versionName}",
+                    text = stringResource(R.string.nav_versao_detectada, alerta.versionName),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
-                    text = "Atualizar mantém o app com as correções mais recentes, melhorias de estabilidade e ajustes enviados pela equipe.",
+                    text = stringResource(R.string.nav_atualizar_mantem),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -373,12 +377,12 @@ private fun NovaVersaoDisponivelDialog(
         },
         dismissButton = {
             OutlinedButton(onClick = onDismiss) {
-                Text("Mais tarde")
+                Text(stringResource(R.string.nav_mais_tarde))
             }
         },
         confirmButton = {
             Button(onClick = onAtualizarAgora) {
-                Text("Atualizar agora")
+                Text(stringResource(R.string.nav_atualizar_agora))
             }
         }
     )

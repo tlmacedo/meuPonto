@@ -333,4 +333,5 @@
     <!-- Seletores de compartilhamento -->
     <string name="chamado_compartilhar_pacote">Compartilhar pacote do chamado</string>
     <string name="chamado_enviar_por_email">Enviar chamado por e-mail</string>
+    <string name="chamado_erro_identificador_unico">Não foi possível gerar um identificador único para o chamado.</string>
 </resources>

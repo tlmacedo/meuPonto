@@ -7,6 +7,7 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
@@ -74,7 +75,7 @@ class DropboxBackupWorker @AssistedInject constructor(
                 e.message
             )
             if (runAttemptCount >= 2) {
-                sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup Dropbox: ${e.message}")
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "Dropbox", e.message))
             }
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
@@ -93,7 +94,7 @@ class DropboxBackupWorker @AssistedInject constructor(
                     "evento=dropbox_backup_worker_nao_autenticado tentativa=%d",
                     runAttemptCount
                 )
-                sistemaNotificacaoService.notificarErroBackup("Backup Dropbox cancelado: não autenticado.")
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_nao_autenticado, "Dropbox"))
                 return Result.failure()
             }
 
@@ -119,12 +120,12 @@ class DropboxBackupWorker @AssistedInject constructor(
                         runAttemptCount,
                         e.message
                     )
-                    val msg = e.message ?: "Erro desconhecido"
+                    val msg = e.message ?: applicationContext.getString(R.string.backup_nuvem_erro_desconhecido)
                     if (msg.contains("401") || msg.contains("unauthorized", ignoreCase = true)) {
                         return@fold Result.failure()
                     }
                     if (runAttemptCount >= 2) {
-                        sistemaNotificacaoService.notificarErroBackup("Falha no backup Dropbox: $msg")
+                        sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha, "Dropbox", msg))
                     }
                     if (runAttemptCount < 3) Result.retry() else Result.failure()
                 }
@@ -137,7 +138,7 @@ class DropboxBackupWorker @AssistedInject constructor(
                 e.message
             )
             if (runAttemptCount >= 2) {
-                sistemaNotificacaoService.notificarErroBackup("Falha crítica no backup Dropbox: ${e.message}")
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "Dropbox", e.message))
             }
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
@@ -145,7 +146,7 @@ class DropboxBackupWorker @AssistedInject constructor(
 
     private fun criarForegroundInfo(): ForegroundInfo {
         val notification = sistemaNotificacaoService
-            .criarNotificacaoBackupProgresso("Enviando backup para o Dropbox…")
+            .criarNotificacaoBackupProgresso(applicationContext.getString(R.string.backup_nuvem_enviando, "Dropbox"))
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(
                 SistemaNotificacaoService.NOTIFICATION_ID_BACKUP_PROGRESSO,

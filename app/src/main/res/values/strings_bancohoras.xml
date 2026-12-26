@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Explicação do saldo do banco de horas (C-88). -->
+<resources>
+    <string name="explicacaosaldo_erro_calculo">Não foi possível calcular o saldo.</string>
+    <string name="explicacaosaldo_titulo">Como foi calculado?</string>
+    <string name="explicacaosaldo_tentar_novamente">Tentar novamente</string>
+    <string name="explicacaosaldo_saldo_acumulado">Saldo acumulado do período</string>
+    <string name="explicacaosaldo_trabalhado_de_previsto">%1$s de %2$s</string>
+    <string name="explicacaosaldo_de_previsto">de %1$s</string>
+    <string name="explicacaosaldo_hoje">• hoje</string>
+    <string name="explicacaosaldo_nenhum_emprego">Nenhum emprego ativo.</string>
+</resources>

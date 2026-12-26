@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Calculadora de salário (C-88). -->
+<resources>
+    <string name="calculadora_titulo">Calculadora de Salário</string>
+    <string name="calculadora_salario_bruto">Salário bruto mensal (R$)</string>
+    <string name="calculadora_carga_mensal">Carga horária mensal contratada (h)</string>
+    <string name="calculadora_clt_padrao">CLT padrão: 220h/mês (8h/dia × 5 dias × 5,5 semanas)</string>
+    <string name="calculadora_calcular">Calcular</string>
+    <string name="calculadora_banco_atual">Seu banco de horas atual</string>
+    <string name="calculadora_resultado">Resultado do cálculo</string>
+    <string name="calculadora_hora_normal">Valor da hora normal</string>
+    <string name="calculadora_hora_extra" formatted="false">Valor da hora extra (50%)</string>
+    <string name="calculadora_banco_reais">Banco de horas em R$</string>
+    <string name="calculadora_projecao">Projeção do mês atual</string>
+    <string name="calculadora_salario_invalido">Informe um salário bruto válido.</string>
+    <string name="calculadora_carga_invalida">Informe a carga horária mensal válida.</string>
+</resources>

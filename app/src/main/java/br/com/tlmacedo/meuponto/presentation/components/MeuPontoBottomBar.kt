@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/components/MeuPontoBottomBar.kt
 package br.com.tlmacedo.meuponto.presentation.components
 
-import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -10,12 +9,14 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.Modifier
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedBottomBarSurface
 import br.com.tlmacedo.meuponto.presentation.navigation.BottomNavItem
+import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 
 /** Escala de fonte máxima aplicada aos rótulos da barra inferior. */
 private const val FONT_SCALE_MAXIMA_DA_BARRA = 1.15f
@@ -66,7 +67,7 @@ fun MeuPontoBottomBar(
                             )
                         },
                         label = {
-                            Text(text = item.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(text = stringResource(item.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = acentoSecundario(),

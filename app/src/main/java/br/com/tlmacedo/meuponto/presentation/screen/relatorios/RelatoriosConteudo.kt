@@ -29,10 +29,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarRelatorioMensalUseCase.TipoRelatorio
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -65,23 +67,25 @@ internal fun RelatoriosConteudo(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         CartaoRelatorio {
-            CabecalhoCartao(IconesApp.Documento, "Tipo de relatório")
+            CabecalhoCartao(IconesApp.Documento, stringResource(R.string.relatorios_tipo))
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                val rotuloPeriodoRh = stringResource(R.string.relatorios_periodo_rh)
+                val rotuloCiclo = stringResource(R.string.relatorios_ciclo)
                 SeletorNeutro(
                     opcoes = listOf(TipoRelatorio.PERIODO_RH, TipoRelatorio.CICLO_BANCO_HORAS),
                     selecionada = uiState.tipoRelatorio,
-                    rotuloDaOpcao = { if (it == TipoRelatorio.PERIODO_RH) "Período RH" else "Ciclo" },
+                    rotuloDaOpcao = { if (it == TipoRelatorio.PERIODO_RH) rotuloPeriodoRh else rotuloCiclo },
                     onSelecionar = onTipoSelecionado,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(
                     text = if (uiState.isPeriodoRhSelecionado) {
-                        "Gera por competência usando a data de fechamento do RH."
+                        stringResource(R.string.relatorios_gera_por_competencia)
                     } else {
-                        "Gera pelo ciclo atual do banco de horas."
+                        stringResource(R.string.relatorios_gera_pelo_ciclo)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -91,12 +95,12 @@ internal fun RelatoriosConteudo(
             if (uiState.isPeriodoRhSelecionado) {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Text(
-                        text = "Competência",
+                        text = stringResource(R.string.relatorios_competencia),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        SetaMes(IconesApp.Anterior, "Mês anterior", onMesAnterior)
+                        SetaMes(IconesApp.Anterior, stringResource(R.string.relatorios_mes_anterior), onMesAnterior)
                         Text(
                             text = uiState.mesSelecionado.format(FormatoMes).replaceFirstChar { it.uppercase() },
                             style = MaterialTheme.typography.titleMedium,
@@ -104,7 +108,7 @@ internal fun RelatoriosConteudo(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f)
                         )
-                        SetaMes(IconesApp.Avancar, "Próximo mês", onMesSeguinte)
+                        SetaMes(IconesApp.Avancar, stringResource(R.string.relatorios_proximo_mes), onMesSeguinte)
                     }
                 }
             } else {
@@ -119,12 +123,12 @@ internal fun RelatoriosConteudo(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            "Ciclo atual do banco de horas",
+                            stringResource(R.string.relatorios_ciclo_atual),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            "O período será calculado pela configuração vigente do emprego. O relatório vai até hoje quando o ciclo ainda estiver aberto.",
+                            stringResource(R.string.relatorios_periodo_calculado),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -134,12 +138,12 @@ internal fun RelatoriosConteudo(
         }
 
         CartaoRelatorio {
-            CabecalhoCartao(IconesApp.ExportarArquivo, "Formatos disponíveis")
+            CabecalhoCartao(IconesApp.ExportarArquivo, stringResource(R.string.relatorios_formatos))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LinhaFormato(
                 icone = IconesApp.EspelhoPonto,
-                titulo = "Espelho de Ponto (PDF)",
-                descricao = "Inclui real, considerado, abono, total considerado e saldo.",
+                titulo = stringResource(R.string.relatorios_espelho_pdf),
+                descricao = stringResource(R.string.relatorios_espelho_pdf_desc),
                 exportando = uiState.isExportandoPdf,
                 // A outra linha fica a 40% e sem toque enquanto uma exportação roda.
                 desabilitada = uiState.isExportando && !uiState.isExportandoPdf,
@@ -148,8 +152,8 @@ internal fun RelatoriosConteudo(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LinhaFormato(
                 icone = IconesApp.Documento,
-                titulo = "Exportar CSV",
-                descricao = "Ideal para conferir a contabilidade no Excel ou Planilhas Google.",
+                titulo = stringResource(R.string.relatorios_exportar_csv),
+                descricao = stringResource(R.string.relatorios_exportar_csv_desc),
                 exportando = uiState.isExportandoCsv,
                 desabilitada = uiState.isExportando && !uiState.isExportandoCsv,
                 onClick = onExportarCsv

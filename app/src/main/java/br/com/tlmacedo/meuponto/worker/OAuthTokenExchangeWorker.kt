@@ -8,6 +8,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
@@ -86,7 +87,7 @@ class OAuthTokenExchangeWorker @AssistedInject constructor(
             else -> provider
         }
         val notification = sistemaNotificacaoService
-            .criarNotificacaoBackupProgresso("Conectando com o $nomeAmigavel…")
+            .criarNotificacaoBackupProgresso(applicationContext.getString(R.string.backup_nuvem_conectando, nomeAmigavel))
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(
                 SistemaNotificacaoService.NOTIFICATION_ID_OAUTH_LOGIN,

@@ -1,9 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/viewmodel/FotoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.viewmodel
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.usecase.foto.CreateTempImageFileUseCase
@@ -14,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.foto.SaveComprovanteImageUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.foto.ValidateImageUseCase
 import br.com.tlmacedo.meuponto.util.foto.SavePhotoResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -34,6 +37,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class FotoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val saveImageUseCase: SaveComprovanteImageUseCase,
     private val loadImageUseCase: LoadComprovanteImageUseCase,
     private val deleteImageUseCase: DeleteComprovanteImageUseCase,
@@ -127,7 +131,7 @@ class FotoViewModel @Inject constructor(
                     _uiState.update { it.copy(isLoading = false) }
                     emitEvent(
                         FotoEvent.ValidationError(
-                            validation.getErrorMessage() ?: "Imagem inválida"
+                            validation.getErrorMessage() ?: context.resources.getString(R.string.foto_imagem_invalida)
                         )
                     )
                     currentTempUri = null
@@ -209,7 +213,7 @@ class FotoViewModel @Inject constructor(
             if (success) {
                 emitEvent(FotoEvent.DeleteSuccess)
             } else {
-                emitEvent(FotoEvent.Error("Erro ao excluir foto"))
+                emitEvent(FotoEvent.Error(context.resources.getString(R.string.foto_erro_excluir)))
             }
         }
     }

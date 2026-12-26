@@ -28,12 +28,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
@@ -49,9 +51,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private val FMT_DATA = DateTimeFormatter.ofPattern("dd/MM")
-
-/** Mensagem usada quando o cálculo falha sem texto de erro (decisão 10 do G4). */
-private const val ERRO_PADRAO = "Não foi possível calcular o saldo."
 
 /** Menos tipográfico: o saldo negativo precisa de sinal além da cor (decisão 5 do G4). */
 private const val MENOS = "\u2212"
@@ -83,7 +82,7 @@ internal fun ExplicacaoSaldoContent(
         topBar = {
             MeuPontoTopBar(
                 logo = logo,
-                title = "Como foi calculado?",
+                title = stringResource(R.string.explicacaosaldo_titulo),
                 subtitle = uiState.nomeEmprego.takeIf { it.isNotBlank() },
                 showBackButton = true,
                 onBackClick = onNavigateBack
@@ -99,7 +98,8 @@ internal fun ExplicacaoSaldoContent(
             ) { CircularProgressIndicator(color = acentoSecundario()) }
 
             uiState.erro != null || semResultado -> EstadoErro(
-                mensagem = uiState.erro ?: ERRO_PADRAO,
+                // Sem texto de erro, usa a mensagem padrão (decisão 10 do G4).
+                mensagem = uiState.erro ?: stringResource(R.string.explicacaosaldo_erro_calculo),
                 onTentarNovamente = onTentarNovamente,
                 modifier = Modifier.padding(padding)
             )
@@ -135,7 +135,7 @@ private fun EstadoErro(mensagem: String, onTentarNovamente: () -> Unit, modifier
         Spacer(Modifier.height(12.dp))
         Text(mensagem, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface)
         Spacer(Modifier.height(16.dp))
-        BotaoSecundario(texto = "Tentar novamente", onClick = onTentarNovamente, icone = IconesApp.Reiniciar)
+        BotaoSecundario(texto = stringResource(R.string.explicacaosaldo_tentar_novamente), onClick = onTentarNovamente, icone = IconesApp.Reiniciar)
     }
 }
 
@@ -149,7 +149,7 @@ private fun SaldoTotalHeader(saldoTotalMinutos: Int) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Saldo acumulado do período",
+                text = stringResource(R.string.explicacaosaldo_saldo_acumulado),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -209,7 +209,7 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI, ehHoje: Boolean) {
                     DataEMotivo(dia, ehHoje, quebra = true)
                     if (mostrarHoras) {
                         Text(
-                            text = "${formatarMinutos(dia.minutosTrabalhados)} de ${formatarMinutos(dia.minutosPrevistos)}",
+                            text = stringResource(R.string.explicacaosaldo_trabalhado_de_previsto, formatarMinutos(dia.minutosTrabalhados), formatarMinutos(dia.minutosPrevistos)),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -241,7 +241,7 @@ private fun ExplicacaoDiaRow(dia: ExplicacaoDiaUI, ehHoje: Boolean) {
                             softWrap = false
                         )
                         Text(
-                            text = "de ${formatarMinutos(dia.minutosPrevistos)}",
+                            text = stringResource(R.string.explicacaosaldo_de_previsto, formatarMinutos(dia.minutosPrevistos)),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             maxLines = 1,
@@ -278,7 +278,7 @@ private fun DataEMotivo(dia: ExplicacaoDiaUI, ehHoje: Boolean, quebra: Boolean) 
         if (ehHoje) {
             Spacer(Modifier.width(4.dp))
             Text(
-                "\u2022 hoje",
+                stringResource(R.string.explicacaosaldo_hoje),
                 style = MaterialTheme.typography.labelSmall,
                 color = acentoSecundario(),
                 maxLines = 1

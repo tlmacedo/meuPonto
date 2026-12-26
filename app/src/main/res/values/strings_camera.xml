@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Câmera de comprovante (C-88). -->
+<resources>
+    <string name="camera_voltar">Voltar</string>
+    <string name="camera_flash">Flash</string>
+    <string name="camera_capturando">Capturando...</string>
+    <string name="camera_detectado">Comprovante detectado! Mantenha firme...</string>
+    <string name="camera_alinhe">Alinhe o comprovante no quadro</string>
+    <string name="camera_alternar">Alternar Câmera</string>
+</resources>

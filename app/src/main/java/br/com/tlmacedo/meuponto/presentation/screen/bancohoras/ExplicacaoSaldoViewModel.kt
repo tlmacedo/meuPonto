@@ -1,12 +1,15 @@
 package br.com.tlmacedo.meuponto.presentation.screen.bancohoras
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,6 +40,7 @@ data class ExplicacaoSaldoUiState(
 
 @HiltViewModel
 class ExplicacaoSaldoViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
@@ -55,7 +59,7 @@ class ExplicacaoSaldoViewModel @Inject constructor(
             try {
                 val emprego = obterEmpregoAtivoUseCase.observar().first()
                     ?: run {
-                        _uiState.update { it.copy(carregando = false, erro = "Nenhum emprego ativo.") }
+                        _uiState.update { it.copy(carregando = false, erro = context.resources.getString(R.string.explicacaosaldo_nenhum_emprego)) }
                         return@launch
                     }
 

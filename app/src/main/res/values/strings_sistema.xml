@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fotos, datas e notificações de backup (C-88). -->
+<resources>
+    <string name="data_hoje_hora">Hoje, %1$s</string>
+    <string name="data_ontem_hora">Ontem, %1$s</string>
+    <string name="foto_imagem_invalida">Imagem inválida</string>
+    <string name="foto_erro_excluir">Erro ao excluir foto</string>
+    <string name="foto_erro_scanner">Google Play Services não disponível ou desatualizado.</string>
+    <string name="documento_tipo_nao_aceito">Tipo de arquivo não aceito. Escolha uma imagem ou PDF.</string>
+    <string name="documento_acima_limite">O arquivo tem mais de 25 MB. Escolha um arquivo menor.</string>
+    <string name="documento_imagem_invalida">Não foi possível abrir a imagem. O arquivo pode estar corrompido.</string>
+    <string name="documento_pdf_invalido">Não foi possível abrir o PDF. O arquivo pode estar corrompido ou protegido por senha.</string>
+    <string name="documento_inacessivel">Não foi possível ler o arquivo. Verifique se ele ainda existe e tente de novo.</string>
+    <string name="foto_erro_salvar_detalhe">Erro ao salvar foto: %1$s</string>
+    <string name="foto_falha_carregar_uri">Falha ao carregar imagem do URI: %1$s</string>
+    <string name="foto_falha_carregar_arquivo">Falha ao carregar imagem do arquivo: %1$s</string>
+    <string name="foto_erro_processamento">Erro no processamento: %1$s</string>
+    <string name="foto_falha_compressao">Falha na compressão da imagem</string>
+    <string name="foto_falha_hash">Falha ao calcular hash MD5</string>
+    <string name="foto_erro_mover_lixeira">Erro ao mover para lixeira: %1$s</string>
+    <string name="foto_erro_restaurar">Erro ao restaurar: %1$s</string>
+    <string name="foto_erro_ler_lixeira">Não foi possível ler a lixeira de fotos</string>
+    <string name="foto_erro_preparar_camera">Erro ao preparar câmera: %1$s</string>
+    <string name="foto_temporario_nao_encontrado">Arquivo temporário não encontrado</string>
+    <string name="foto_captura_vazia">Arquivo de captura vazio ou inexistente</string>
+    <string name="foto_nenhuma_capturada">Nenhuma foto capturada para processar</string>
+    <string name="foto_temporario_camera_indisponivel">Arquivo temporário da câmera não disponível</string>
+    <string name="foto_origem_invalida">Origem da foto inválida: %1$s</string>
+    <string name="foto_erro_processar_detalhe">Erro ao processar foto: %1$s</string>
+    <string name="backup_nuvem_falha_critica">Falha crítica no backup %1$s: %2$s</string>
+    <string name="backup_nuvem_nao_autenticado">Backup %1$s cancelado: não autenticado.</string>
+    <string name="backup_nuvem_erro_desconhecido">Erro desconhecido</string>
+    <string name="backup_nuvem_falha">Falha no backup %1$s: %2$s</string>
+    <string name="backup_nuvem_enviando">Enviando backup para o %1$s…</string>
+    <string name="backup_nuvem_enviando_comprovantes">Enviando comprovantes para a nuvem…</string>
+    <string name="backup_nuvem_conectando">Conectando com o %1$s…</string>
+</resources>

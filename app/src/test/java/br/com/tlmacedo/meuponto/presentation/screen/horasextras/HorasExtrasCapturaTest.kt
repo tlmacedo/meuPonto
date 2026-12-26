@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.horasextras
 
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -90,11 +92,12 @@ class HorasExtrasCapturaTest {
     @Test fun claro_fonte2x() = gravar("claro_fonte2x", 2f, "light", estado(umDia, ciclo = false))
 
     @Test fun rotulos_do_periodo() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
         val inicio = LocalDate.of(2026, 12, 11)
         val fim = LocalDate.of(2027, 1, 10)
-        assertEquals("Dezembro de 2026", tituloDoPeriodo(PeriodoHorasExtras.MES_RH, inicio))
-        assertEquals("11/12 a 10/01", intervaloDoPeriodo(PeriodoHorasExtras.MES_RH, inicio, fim))
-        assertEquals("11/12/26 a 10/01/27", intervaloDoPeriodo(PeriodoHorasExtras.CICLO_BANCO, inicio, fim))
+        assertEquals("Dezembro de 2026", tituloDoPeriodo(context, PeriodoHorasExtras.MES_RH, inicio))
+        assertEquals("11/12 a 10/01", intervaloDoPeriodo(context, PeriodoHorasExtras.MES_RH, inicio, fim))
+        assertEquals("11/12/26 a 10/01/27", intervaloDoPeriodo(context, PeriodoHorasExtras.CICLO_BANCO, inicio, fim))
         assertEquals("SEX", diaSemanaAbreviado(inicio))
     }
 }

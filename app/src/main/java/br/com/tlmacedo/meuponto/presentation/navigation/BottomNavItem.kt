@@ -1,7 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/navigation/BottomNavItem.kt
 package br.com.tlmacedo.meuponto.presentation.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.ui.graphics.vector.ImageVector
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
@@ -11,7 +13,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
  * e navegação: rota, label, e ícones para estados selecionado/não selecionado.
  *
  * @property route Rota de navegação associada ao item
- * @property label Texto exibido abaixo do ícone (em português)
+ * @property label Recurso do texto exibido abaixo do ícone
  * @property selectedIcon Ícone quando o item está selecionado
  * @property unselectedIcon Ícone quando o item não está selecionado
  *
@@ -20,7 +22,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
  */
 sealed class BottomNavItem(
     val route: String,
-    val label: String,
+    @StringRes val label: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
@@ -29,7 +31,7 @@ sealed class BottomNavItem(
      */
     data object Home : BottomNavItem(
         route = MeuPontoDestinations.HOME_BASE,
-        label = "Início",
+        label = R.string.nav_home,
         selectedIcon = IconesApp.Inicio,
         unselectedIcon = IconesApp.Inicio
     )
@@ -39,7 +41,7 @@ sealed class BottomNavItem(
      */
     data object History : BottomNavItem(
         route = MeuPontoDestinations.HISTORY_BASE,
-        label = "Histórico",
+        label = R.string.nav_historico,
         selectedIcon = IconesApp.Historico,
         unselectedIcon = IconesApp.Historico
     )
@@ -49,7 +51,7 @@ sealed class BottomNavItem(
      */
     data object Settings : BottomNavItem(
         route = MeuPontoDestinations.SETTINGS,
-        label = "Configurações",
+        label = R.string.nav_configuracoes,
         selectedIcon = IconesApp.Ajustes,
         unselectedIcon = IconesApp.Ajustes
     )

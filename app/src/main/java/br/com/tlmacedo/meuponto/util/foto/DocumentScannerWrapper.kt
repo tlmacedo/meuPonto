@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
+import br.com.tlmacedo.meuponto.R
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
@@ -43,7 +44,7 @@ class DocumentScannerWrapper @Inject constructor(
         onFailure: (Exception) -> Unit = {}
     ) {
         if (!isScannerAvailable()) {
-            onFailure(Exception("Google Play Services não disponível ou desatualizado."))
+            onFailure(Exception(context.getString(R.string.foto_erro_scanner)))
             return
         }
 

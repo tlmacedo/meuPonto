@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Navegação, abertura, atualização e temas (C-88). -->
+<resources>
+    <string name="nav_retorno_nao_importado">Retorno não importado</string>
+    <string name="nav_revise_o_arquivo">%1$s\n\nRevise o arquivo e tente importar novamente.</string>
+    <string name="nav_ok_revisar_arquivo">Ok, revisar arquivo</string>
+    <string name="nav_correcoes_integradas">Correções integradas na versão %1$s</string>
+    <string name="nav_e_mais_chamados">E mais %1$d %2$s.</string>
+    <string name="nav_teste_novamente">Teste novamente o comportamento reportado. Se estiver tudo certo, entre no chamado e feche o atendimento para confirmar que a correção resolveu o problema.</string>
+    <string name="nav_ir_para_chamado">Ir para chamado</string>
+    <string name="nav_entendi_vou_testar">Entendi, vou testar</string>
+    <string name="nav_nova_versao">Nova versão disponível</string>
+    <string name="nav_atualizacao_play">Existe uma atualização disponível na Play Store.</string>
+    <string name="nav_versao_detectada">Versão detectada: %1$s</string>
+    <string name="nav_atualizar_mantem">Atualizar mantém o app com as correções mais recentes, melhorias de estabilidade e ajustes enviados pela equipe.</string>
+    <string name="nav_mais_tarde">Mais tarde</string>
+    <string name="nav_atualizar_agora">Atualizar agora</string>
+    <string name="abertura_quer_continuar">Quer continuar vendo a tela splash?</string>
+    <string name="abertura_voce_viu">Você acabou de ver a tela splash de abertura. Quer que ela continue aparecendo todas as vezes que abrir o app?\n\nSua escolha será salva agora. Se mudar de ideia, acesse:\n\n1. Abra Configurações Gerais.\n2. Entre em Aparência.\n3. Na seção Telas splash, ative ou desative Exibir telas splash.</string>
+    <string name="abertura_continuar_exibindo">Continuar exibindo</string>
+    <string name="abertura_nao_mostrar_mais">Não mostrar mais</string>
+    <string name="abertura_ativar_registro_pergunta">Ativar registro rápido para este widget?</string>
+    <string name="abertura_registro_rapido_explicacao">Seu emprego exige NSR e/ou foto do comprovante para registrar o ponto, mas isso não dá pra fazer com um único toque no widget.\n\nSe ativar o registro rápido, este widget específico vai registrar direto, sem pedir NSR nem foto. Os outros registros feitos pelo app continuam exigindo normalmente.</string>
+    <string name="abertura_ativar_registro">Ativar registro rápido</string>
+    <string name="abertura_manter_abrindo">Manter abrindo o app</string>
+    <string name="abertura_erro_ler_retorno">Não foi possível ler o arquivo de resposta do suporte. Verifique o arquivo e tente novamente.</string>
+    <string name="abertura_retorno_sem_chamado">Este arquivo de retorno não pertence a nenhum chamado registrado neste dispositivo. Você pode ignorar este arquivo com segurança.</string>
+    <string name="atualizacao_versao_numero">versão %1$d</string>
+    <string name="atualizacao_ja_na_recente">Você já está usando a versão mais recente disponível.%1$s</string>
+    <string name="atualizacao_nao_foi_possivel">Não foi possível verificar atualizações agora. Verifique sua conexão e tente novamente.</string>
+    <string name="tema_claro">Claro</string>
+    <string name="tema_claro_desc">Tema claro padrão</string>
+    <string name="tema_escuro">Escuro</string>
+    <string name="tema_escuro_desc">Tema escuro padrão</string>
+    <string name="tema_claro_premium">Claro Premium</string>
+    <string name="tema_claro_premium_desc">Visual claro refinado, elegante e com mais contraste</string>
+    <string name="tema_escuro_premium">Escuro Premium</string>
+    <string name="tema_escuro_premium_desc">Visual escuro profundo, moderno e confortável</string>
+    <string name="tema_darkula">Darkula</string>
+    <string name="tema_darkula_desc">Tema inspirado em IDEs: escuro, técnico e confortável</string>
+    <string name="tema_amoled">AMOLED Dark</string>
+    <string name="tema_amoled_desc">Preto puro para telas OLED — economia máxima de bateria</string>
+    <string name="tema_sistema">Sistema</string>
+    <string name="tema_sistema_desc">Segue o tema do Android</string>
+    <plurals name="nav_chamados_resolvidos">
+        <item quantity="one">Um chamado que você abriu foi resolvido pela equipe técnica e já está disponível nesta versão do app.</item>
+        <item quantity="other">%1$d chamados que você abriu foram resolvidos pela equipe técnica e já estão disponíveis nesta versão do app.</item>
+    </plurals>
+    <plurals name="nav_palavra_chamado">
+        <item quantity="one">chamado</item>
+        <item quantity="other">chamados</item>
+    </plurals>
+</resources>

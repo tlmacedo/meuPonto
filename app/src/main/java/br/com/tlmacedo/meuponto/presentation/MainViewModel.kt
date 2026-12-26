@@ -8,6 +8,7 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
@@ -339,7 +340,7 @@ class MainViewModel @Inject constructor(
                 importarRespostaChamadoUseCase.parsear(uri)
             }.getOrElse { erro ->
                 _erroImportacaoRespostaExterna.value =
-                    erro.message ?: "Não foi possível ler o arquivo de resposta do suporte. Verifique o arquivo e tente novamente."
+                    erro.message ?: context.getString(R.string.abertura_erro_ler_retorno)
                 return@launch
             }
 
@@ -349,8 +350,7 @@ class MainViewModel @Inject constructor(
 
             if (chamado == null) {
                 _erroImportacaoRespostaExterna.value =
-                    "Este arquivo de retorno não pertence a nenhum chamado registrado neste dispositivo. " +
-                    "Você pode ignorar este arquivo com segurança."
+                    context.getString(R.string.abertura_retorno_sem_chamado)
                 return@launch
             }
 

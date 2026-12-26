@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.assinatura
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.domain.model.assinatura.EstadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
@@ -11,6 +13,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.assinatura.ObservarAssinaturaUseC
 import br.com.tlmacedo.meuponto.domain.usecase.assinatura.ObservarProdutosAssinaturaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.assinatura.RestaurarComprasUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -22,6 +25,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class AssinaturaViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val observarAssinaturaUseCase: ObservarAssinaturaUseCase,
     private val observarProdutosAssinaturaUseCase: ObservarProdutosAssinaturaUseCase,
     private val carregarProdutosAssinaturaUseCase: CarregarProdutosAssinaturaUseCase,
@@ -74,7 +78,7 @@ class AssinaturaViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         estadoCompra = EstadoCompraAssinatura.Erro(
-                            erro.message ?: "Não foi possível carregar os planos."
+                            erro.message ?: context.getString(R.string.assinatura_erro_planos)
                         )
                     )
                 }
@@ -101,7 +105,7 @@ class AssinaturaViewModel @Inject constructor(
                             ResultadoCompraAssinatura.Cancelada -> EstadoCompraAssinatura.Idle
                             else -> EstadoCompraAssinatura.Erro(
                                 resultado.mensagemUsuario
-                                    ?: "Não foi possível iniciar a compra."
+                                    ?: context.getString(R.string.assinatura_erro_compra)
                             )
                         }
                     )
@@ -110,7 +114,7 @@ class AssinaturaViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         estadoCompra = EstadoCompraAssinatura.Erro(
-                            erro.message ?: "Não foi possível iniciar a compra."
+                            erro.message ?: context.getString(R.string.assinatura_erro_compra)
                         )
                     )
                 }
@@ -130,7 +134,7 @@ class AssinaturaViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         estadoCompra = EstadoCompraAssinatura.Erro(
-                            erro.message ?: "Não foi possível restaurar compras."
+                            erro.message ?: context.getString(R.string.assinatura_erro_restaurar)
                         )
                     )
                 }

@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/util/helper/DateTimeExtensions.kt
 package br.com.tlmacedo.meuponto.util.helper
 
+import android.content.Context
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.Instant
 import java.time.LocalDate
@@ -180,10 +182,10 @@ fun LocalDateTime.formatarData(): String = this.toLocalDate().formatarCurto()
  *
  * @return String formatada (ex: "Hoje, 08:30", "Ontem, 19:15" ou "12/02/2026 08:30")
  */
-fun LocalDateTime.toRelativeDateTime(): String {
+fun LocalDateTime.toRelativeDateTime(context: Context): String {
     return when {
-        this.toLocalDate().isHoje() -> "Hoje, ${this.formatarHora()}"
-        this.toLocalDate().isOntem() -> "Ontem, ${this.formatarHora()}"
+        this.toLocalDate().isHoje() -> context.getString(R.string.data_hoje_hora, this.formatarHora())
+        this.toLocalDate().isOntem() -> context.getString(R.string.data_ontem_hora, this.formatarHora())
         else -> this.formatarDataHora()
     }
 }
