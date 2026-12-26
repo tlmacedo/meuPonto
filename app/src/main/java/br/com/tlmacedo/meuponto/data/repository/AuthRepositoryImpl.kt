@@ -1,21 +1,23 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/data/repository/AuthRepositoryImpl.kt
 package br.com.tlmacedo.meuponto.data.repository
 
-import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
+import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
+import br.com.tlmacedo.meuponto.di.IoDispatcher
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
-import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
+import java.io.IOException
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,8 +27,8 @@ class AuthRepositoryImpl @Inject constructor(
     private val usuarioDao: UsuarioDao,
     private val firebaseAuthBridge: FirebaseAuthBridge,
     private val database: MeuPontoDatabase,
-    private val preferenciasRepository: PreferenciasRepository,
-    @ApplicationContext private val context: Context
+    private val limpezaDados: LimpezaDadosUsuario,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : AuthRepository {
 
     private val _usuarioLogado = MutableStateFlow<Usuario?>(null)
@@ -161,32 +163,36 @@ class AuthRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun excluirConta(): Result<Unit> {
-        return try {
+    // Chamado da thread principal pela tela: o Room recusa clearAllTables() nela.
+    override suspend fun excluirConta(): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            // Agendamentos primeiro: um backup automático não pode enviar o banco já vazio.
+            val falhas = limpezaDados.cancelarAgendamentos().toMutableList()
+            // Se o banco não for apagado, aborta antes de remover o que ele referencia.
             database.clearAllTables()
-            preferenciasRepository.limparTudo()
-            deletarArquivosLocais()
-            // Best-effort: não bloqueia a exclusão local se falhar (ex.: requer login recente).
-            firebaseAuthBridge.excluirUsuarioAtual()
+            falhas += limpezaDados.apagarDados()
+            if (falhas.isNotEmpty()) {
+                // Repetir a exclusão é seguro: todos os passos aceitam dados já apagados.
+                throw IOException(falhas.joinToString(prefix = "exclusao_incompleta:"))
+            }
+            excluirContaRemota()
             logout()
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Erro ao excluir conta")
             Result.failure(e)
         }
     }
 
-    private fun deletarArquivosLocais() {
-        try {
-            val comprovantesDir = File(context.filesDir, "comprovantes")
-            if (comprovantesDir.exists()) {
-                comprovantesDir.deleteRecursively()
-            }
-            // Fotos de pontos na Lixeira também são dados do usuário.
-            File(context.filesDir, ".trash").deleteRecursively()
-        } catch (e: Exception) {
-            Timber.e(e, "Erro ao deletar arquivos locais")
+    /** Best-effort: falha remota (ex.: exige login recente) não bloqueia a exclusão local. */
+    private suspend fun excluirContaRemota() {
+        firebaseAuthBridge.excluirUsuarioAtual().onFailure {
+            Timber.w(it, "Exclusão de conta: a conta no Firebase NÃO foi excluída. Motivo: %s", it.message)
         }
+        // A sessão do Firebase guarda o e-mail no aparelho, mesmo quando a exclusão remota falha.
+        firebaseAuthBridge.sair()
     }
 
     override suspend fun logout() {

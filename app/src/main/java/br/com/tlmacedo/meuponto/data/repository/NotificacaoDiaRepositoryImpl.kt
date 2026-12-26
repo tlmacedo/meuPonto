@@ -44,6 +44,10 @@ class NotificacaoDiaRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun limparTudo() {
+        context.notificacoesDiaDataStore.edit { it.clear() }
+    }
+
     private fun key(data: LocalDate) = stringPreferencesKey("notificacoes_${data}")
 
     private fun encode(notificacoes: List<NotificacaoDia>): String =

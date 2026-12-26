@@ -1,17 +1,18 @@
 package br.com.tlmacedo.meuponto.data.repository
 
-import android.content.Context
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.UsuarioEntity
 import br.com.tlmacedo.meuponto.data.remote.firebase.FirebaseAuthBridge
-import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -21,18 +22,18 @@ class AuthRepositoryImplTest {
     private lateinit var usuarioDao: UsuarioDao
     private lateinit var firebaseAuthBridge: FirebaseAuthBridge
     private lateinit var database: MeuPontoDatabase
-    private lateinit var preferenciasRepository: PreferenciasRepository
-    private lateinit var context: Context
+    private lateinit var limpezaDados: LimpezaDadosUsuario
     private lateinit var authRepository: AuthRepositoryImpl
 
     @Before
     fun setup() {
         usuarioDao = mockk(relaxed = true)
         database = mockk(relaxed = true)
-        preferenciasRepository = mockk(relaxed = true)
-        context = mockk(relaxed = true)
+        limpezaDados = mockk()
+        coEvery { limpezaDados.cancelarAgendamentos() } returns emptyList()
+        coEvery { limpezaDados.apagarDados() } returns emptyList()
 
-        firebaseAuthBridge = mockk()
+        firebaseAuthBridge = mockk(relaxUnitFun = true)
         coEvery { firebaseAuthBridge.registrar(any(), any()) } returns Result.success(Unit)
         coEvery { firebaseAuthBridge.autenticar(any(), any()) } returns
             Result.failure(Exception("Credenciais inválidas"))
@@ -44,8 +45,8 @@ class AuthRepositoryImplTest {
             usuarioDao,
             firebaseAuthBridge,
             database,
-            preferenciasRepository,
-            context
+            limpezaDados,
+            Dispatchers.Unconfined
         )
     }
 
@@ -262,14 +263,28 @@ class AuthRepositoryImplTest {
     // ── Exclusão de conta ──────────────────────────────────────────────────
 
     @Test
-    fun `excluirConta deve limpar banco, preferencias e sessao local`() = runTest {
+    fun `excluirConta cancela agendamentos, apaga banco e dados e encerra a sessao`() = runTest {
         val resultado = authRepository.excluirConta()
 
         assertThat(resultado.isSuccess).isTrue()
-        coVerify { database.clearAllTables() }
-        coVerify { preferenciasRepository.limparTudo() }
-        coVerify { firebaseAuthBridge.excluirUsuarioAtual() }
+        coVerifyOrder {
+            limpezaDados.cancelarAgendamentos()
+            database.clearAllTables()
+            limpezaDados.apagarDados()
+            firebaseAuthBridge.excluirUsuarioAtual()
+            firebaseAuthBridge.sair()
+        }
         assertThat(authRepository.isUsuarioLogado()).isFalse()
+    }
+
+    @Test
+    fun `excluirConta deve falhar quando algum dado nao pode ser apagado`() = runTest {
+        coEvery { limpezaDados.apagarDados() } returns listOf("pasta:comprovantes")
+
+        val resultado = authRepository.excluirConta()
+
+        assertThat(resultado.exceptionOrNull()?.message).contains("pasta:comprovantes")
+        coVerify(exactly = 0) { firebaseAuthBridge.excluirUsuarioAtual() }
     }
 
     @Test

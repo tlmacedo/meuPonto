@@ -489,6 +489,11 @@ class PreferenciasGlobaisDataStore @Inject constructor(
         }
     }
 
+    /** Apaga todas as preferências deste arquivo (exclusão de conta). */
+    suspend fun limparTudo() {
+        context.prefsGlobaisDataStore.edit { it.clear() }
+    }
+
     // ── Importação pendente (resultado a exibir após reinício) ───────────────
 
     private object ImportacaoKeys {
