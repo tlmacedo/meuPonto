@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoBloqueio
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.bloqueio.AutenticadorDoAparelho
@@ -208,6 +209,41 @@ class PrivacidadeViewModelTest {
         viewModel.alternarBloqueioAutomatico(true)
 
         coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
+    }
+
+    private fun preferenciasComBloqueio(bloqueio: ConfiguracaoBloqueio) =
+        preferenciasCom(ConfiguracaoVisibilidade()).apply {
+            every { observarConfiguracaoBloqueio() } returns MutableStateFlow(bloqueio)
+        }
+
+    @Test
+    fun escolherTempoGrava() {
+        val preferencias = preferenciasComBloqueio(
+            ConfiguracaoBloqueio(biometria = true, automatico = true, tempo = TempoParaBloquear.CINCO_MINUTOS)
+        )
+        val viewModel = viewModelDeVisibilidade(preferencias)
+        assertThat(viewModel.uiState.value.tempoParaBloquear).isEqualTo(TempoParaBloquear.CINCO_MINUTOS)
+        assertThat(viewModel.uiState.value.tempoHabilitado).isTrue()
+
+        viewModel.escolherTempo(TempoParaBloquear.IMEDIATAMENTE)
+
+        coVerify(exactly = 1) { preferencias.definirTempoParaBloquear(TempoParaBloquear.IMEDIATAMENTE) }
+    }
+
+    @Test
+    fun linhaDesabilitadaSemAutomatico() {
+        listOf(
+            ConfiguracaoBloqueio(biometria = true, automatico = false),
+            ConfiguracaoBloqueio(biometria = false, automatico = true),
+        ).forEach { bloqueio ->
+            val preferencias = preferenciasComBloqueio(bloqueio)
+            val viewModel = viewModelDeVisibilidade(preferencias)
+
+            viewModel.escolherTempo(TempoParaBloquear.QUINZE_MINUTOS)
+
+            assertThat(viewModel.uiState.value.tempoHabilitado).isFalse()
+            coVerify(exactly = 0) { preferencias.definirTempoParaBloquear(any()) }
+        }
     }
 
     @Test

@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.domain.usecase.privacidade.RegraDeVisibilidade
 import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
@@ -105,6 +106,7 @@ fun PrivacidadeScreen(
             alvoDestacado = highlightedTarget,
             onBiometria = viewModel::pedirAlternarBiometria,
             onBloqueioAutomatico = viewModel::alternarBloqueioAutomatico,
+            onEscolherTempo = viewModel::escolherTempo,
             onOcultarRecentes = viewModel::toggleOcultarRecentes,
             onBloquearCaptura = viewModel::toggleBloquearCaptura,
             onExportar = { exportarLauncher.launch("meuponto_dados.json") },
@@ -136,6 +138,7 @@ internal fun PrivacidadeCorpo(
     alvoDestacado: String?,
     onBiometria: (Boolean) -> Unit,
     onBloqueioAutomatico: (Boolean) -> Unit,
+    onEscolherTempo: (TempoParaBloquear) -> Unit,
     onOcultarRecentes: (Boolean) -> Unit,
     onBloquearCaptura: (Boolean) -> Unit,
     onExportar: () -> Unit,
@@ -183,11 +186,7 @@ internal fun PrivacidadeCorpo(
             GrupoRecolhivel(
                 titulo = stringResource(R.string.config_protecao_do_app),
                 icone = IconesApp.Seguranca,
-                resumo = stringResource(
-                    R.string.config_biometria_bloqueio_automatico,
-                    stringResource(if (uiState.biometriaHabilitada) R.string.config_estado_ligada else R.string.config_estado_desligada),
-                    stringResource(if (uiState.bloqueioAutomatico) R.string.config_estado_ligado else R.string.config_estado_desligado),
-                ),
+                resumo = resumoDaProtecao(uiState),
                 expandido = protecaoAberta,
                 onAlternar = { protecaoAberta = !protecaoAberta },
                 modifier = Modifier
@@ -197,32 +196,7 @@ internal fun PrivacidadeCorpo(
                         MaterialTheme.colorScheme.primary,
                     ),
             ) {
-                Column {
-                    ItemDeChave(
-                        titulo = stringResource(R.string.config_bloqueio_por_biometria),
-                        icone = IconesApp.Biometria,
-                        descricao = stringResource(
-                            when {
-                                uiState.semBloqueioDeTela -> R.string.privacidade_sem_bloqueio_de_tela
-                                // Sem o Android 13, só a chave de recentes esconde a miniatura.
-                                sdk < Build.VERSION_CODES.TIRAMISU -> R.string.privacidade_biometria_e_recentes
-                                else -> R.string.config_solicita_biometria_para_abrir_o_aplicativo
-                            },
-                        ),
-                        checked = uiState.biometriaHabilitada,
-                        onCheckedChange = onBiometria,
-                        enabled = !uiState.semBloqueioDeTela,
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    ItemDeChave(
-                        titulo = stringResource(R.string.config_bloqueio_automatico),
-                        icone = IconesApp.Privacidade,
-                        descricao = stringResource(R.string.config_bloqueia_o_app_quando_ele_vai),
-                        checked = uiState.bloqueioAutomatico,
-                        onCheckedChange = onBloqueioAutomatico,
-                        enabled = uiState.biometriaHabilitada,
-                    )
-                }
+                ProtecaoDoApp(uiState, sdk, onBiometria, onBloqueioAutomatico, onEscolherTempo)
             }
             GrupoRecolhivel(
                 titulo = stringResource(R.string.config_visibilidade),

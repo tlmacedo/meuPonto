@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -40,6 +41,7 @@ class PrivacidadeCapturaTest {
         sdk: Int = 35,
         recolher: List<String> = emptyList(),
         mostrar: String? = null,
+        tocar: String? = null,
     ) {
         RuntimeEnvironment.setFontScale(fonte)
         composeRule.setContent {
@@ -47,7 +49,7 @@ class PrivacidadeCapturaTest {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     PrivacidadeCorpo(
                         uiState = estado, alvoBusca = null, alvoDestacado = null,
-                        onBiometria = {}, onBloqueioAutomatico = {}, onOcultarRecentes = {}, onBloquearCaptura = {},
+                        onBiometria = {}, onBloqueioAutomatico = {}, onEscolherTempo = {}, onOcultarRecentes = {}, onBloquearCaptura = {},
                         onExportar = {}, onExcluir = {}, sdk = sdk,
                     )
                 }
@@ -57,6 +59,7 @@ class PrivacidadeCapturaTest {
         recolher.forEach { composeRule.onNodeWithText(it).performScrollTo().performClick() }
         // Recolher um grupo rola a tela: volta para a linha que se quer ver.
         mostrar?.let { composeRule.onNodeWithText(it).performScrollTo() }
+        tocar?.let { composeRule.onNodeWithText(it).performScrollTo().performClick() }
         composeRule.onRoot().captureRoboImage("src/test/snapshots/privacidade/$nome.png")
     }
 
@@ -113,5 +116,39 @@ class PrivacidadeCapturaTest {
         "biometria_android12_fonte2x", 2f, "dark",
         PrivacidadeUiState(biometriaHabilitada = true), sdk = 32, recolher = meusDados,
         mostrar = "Bloqueio por biometria",
+    )
+
+    private val comAutomatico =
+        PrivacidadeUiState(biometriaHabilitada = true, bloqueioAutomatico = true)
+    private val soAProtecao = listOf("Visibilidade", "Meus Dados")
+
+    @Test fun automatico_escuro() =
+        gravarTela("automatico_escuro", 1f, "dark", comAutomatico, recolher = soAProtecao)
+
+    @Test fun automatico_escuro_fonte2x() = gravarTela(
+        "automatico_escuro_fonte2x", 2f, "dark", comAutomatico, recolher = soAProtecao,
+        mostrar = "Bloquear depois de",
+    )
+
+    @Test fun automatico_escolha_aberta() = gravarTela(
+        "automatico_escolha_aberta", 1f, "dark", comAutomatico, recolher = soAProtecao,
+        tocar = "Bloquear depois de",
+    )
+
+    @Test fun automatico_escolha_aberta_fonte2x() = gravarTela(
+        "automatico_escolha_aberta_fonte2x", 2f, "dark", comAutomatico, recolher = soAProtecao,
+        tocar = "Bloquear depois de",
+    )
+
+    /** O valor mais longo à direita é o caso que mais aperta o título. */
+    @Test fun automatico_imediatamente_claro() = gravarTela(
+        "automatico_imediatamente_claro", 1f, "light",
+        comAutomatico.copy(tempoParaBloquear = TempoParaBloquear.IMEDIATAMENTE), recolher = soAProtecao,
+    )
+
+    /** Grupo fechado: o resumo diz quando o app bloqueia. */
+    @Test fun protecao_fechada_fonte2x() = gravarTela(
+        "protecao_fechada_fonte2x", 2f, "dark", comAutomatico,
+        recolher = soAProtecao + "Proteção do App",
     )
 }

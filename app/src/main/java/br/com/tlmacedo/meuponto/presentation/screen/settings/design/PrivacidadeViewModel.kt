@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
@@ -32,6 +33,7 @@ import br.com.tlmacedo.meuponto.R
 data class PrivacidadeUiState(
     val biometriaHabilitada: Boolean = false,
     val bloqueioAutomatico: Boolean = false,
+    val tempoParaBloquear: TempoParaBloquear = TempoParaBloquear.PADRAO,
     val ocultarRecentes: Boolean = false,
     val bloquearCaptura: Boolean = false,
     /** Sem PIN, padrão nem senha o bloqueio não tem como ser confirmado. */
@@ -45,6 +47,8 @@ data class PrivacidadeUiState(
     val empregoNome: String? = null,
     val empregoLogo: String? = null
 ) {
+    /** "Bloquear depois de" só vale com a biometria e o bloqueio automático ligados. */
+    val tempoHabilitado: Boolean get() = biometriaHabilitada && bloqueioAutomatico
     val confirmacaoValida: Boolean get() = textoConfirmacao.trim().uppercase() == "EXCLUIR"
 }
 
@@ -74,7 +78,8 @@ class PrivacidadeViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         biometriaHabilitada = bloqueio.biometria,
-                        bloqueioAutomatico = bloqueio.automatico
+                        bloqueioAutomatico = bloqueio.automatico,
+                        tempoParaBloquear = bloqueio.tempo
                     )
                 }
             }
@@ -148,6 +153,17 @@ class PrivacidadeViewModel @Inject constructor(
                 preferenciasRepository.definirBloqueioAutomatico(ligar)
             } catch (erro: IOException) {
                 Timber.e(erro, "evento=privacidade_automatico_nao_gravado esperado=%s", ligar.toString())
+            }
+        }
+    }
+
+    fun escolherTempo(tempo: TempoParaBloquear) {
+        if (!_uiState.value.tempoHabilitado) return
+        viewModelScope.launch {
+            try {
+                preferenciasRepository.definirTempoParaBloquear(tempo)
+            } catch (erro: IOException) {
+                Timber.e(erro, "evento=privacidade_tempo_nao_gravado esperado=%s", tempo.name)
             }
         }
     }

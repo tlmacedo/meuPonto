@@ -19,4 +19,20 @@
     <string name="privacidade_aviso_chaves_agora_nao">Agora não</string>
     <string name="privacidade_aviso_desligado_texto">O bloqueio do app foi desligado porque o aparelho está sem bloqueio de tela.</string>
     <string name="privacidade_aviso_entendi">Entendi</string>
+    <!-- Bloquear depois de (PrivacidadeProtecao.kt) -->
+    <string name="privacidade_bloquear_depois_de">Bloquear depois de</string>
+    <string name="privacidade_bloquear_depois_descricao">Tempo fora do app até pedir de novo</string>
+    <string name="privacidade_tempo_imediatamente">Imediatamente</string>
+    <string name="privacidade_tempo_um_minuto">1 minuto</string>
+    <string name="privacidade_tempo_cinco_minutos">5 minutos</string>
+    <string name="privacidade_tempo_quinze_minutos">15 minutos</string>
+    <string name="privacidade_resumo_biometria_desligada">Biometria desligada</string>
+    <string name="privacidade_resumo_sem_automatico">Biometria ligada · Sem bloqueio automático</string>
+    <string name="privacidade_resumo_bloqueia_imediatamente">Biometria ligada · Bloqueia imediatamente</string>
+    <string name="privacidade_resumo_bloqueia_depois">Biometria ligada · Bloqueia depois de %1$s</string>
+    <string-array name="privacidade_busca_bloquear_depois">
+        <item>bloquear depois</item>
+        <item>tempo</item>
+        <item>minuto</item>
+    </string-array>
 </resources>
