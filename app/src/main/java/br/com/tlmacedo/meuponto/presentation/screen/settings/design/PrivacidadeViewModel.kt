@@ -56,15 +56,14 @@ class PrivacidadeViewModel @Inject constructor(
 
     private fun carregarPreferencias() {
         viewModelScope.launch {
-            preferenciasRepository.observarBiometriaHabilitada().collectLatest { habilitada ->
-                _uiState.update { it.copy(biometriaHabilitada = habilitada) }
-            }
-        }
-        viewModelScope.launch {
-            preferenciasRepository.observarBloqueioAutomaticoHabilitado()
-                .collectLatest { habilitada ->
-                    _uiState.update { it.copy(bloqueioAutomatico = habilitada) }
+            preferenciasRepository.observarConfiguracaoBloqueio().collectLatest { bloqueio ->
+                _uiState.update {
+                    it.copy(
+                        biometriaHabilitada = bloqueio.biometria,
+                        bloqueioAutomatico = bloqueio.automatico
+                    )
                 }
+            }
         }
         viewModelScope.launch {
             preferenciasRepository.observarConfiguracaoVisibilidade().collectLatest { visibilidade ->
@@ -92,20 +91,13 @@ class PrivacidadeViewModel @Inject constructor(
         }
     }
 
-    fun toggleBiometria(habilitado: Boolean) {
-        viewModelScope.launch {
-            preferenciasRepository.definirBiometriaHabilitada(habilitado)
-            if (!habilitado) {
-                preferenciasRepository.definirBloqueioAutomaticoHabilitado(false)
-            }
-        }
-    }
+    // As duas chaves do bloqueio ainda não gravam nada: ligar ou desligar sem confirmar a credencial
+    // trancaria o app (ou tiraria a proteção). A gravação com confirmação entra na tarefa 8 da C-100.
+    @Suppress("UNUSED_PARAMETER")
+    fun toggleBiometria(habilitado: Boolean) = Unit
 
-    fun toggleBloqueioAutomatico(habilitado: Boolean) {
-        viewModelScope.launch {
-            preferenciasRepository.definirBloqueioAutomaticoHabilitado(habilitado)
-        }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun toggleBloqueioAutomatico(habilitado: Boolean) = Unit
 
     fun toggleOcultarRecentes(habilitado: Boolean) {
         viewModelScope.launch {

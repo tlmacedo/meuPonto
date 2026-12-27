@@ -15,7 +15,9 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoBloqueio
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -55,8 +57,10 @@ class PreferenciasRepositoryImpl @Inject constructor(
         // Fase 1
         val LEMBRAR_ME = booleanPreferencesKey("lembrar_me")
         val ULTIMO_EMAIL_LOGADO = stringPreferencesKey("ultimo_email_logado")
-        val BIOMETRIA_HABILITADA = booleanPreferencesKey("biometria_habilitada")
-        val BLOQUEIO_AUTOMATICO_HABILITADO = booleanPreferencesKey("bloqueio_automatico_habilitada")
+        val BLOQUEIO_BIOMETRIA = booleanPreferencesKey("privacidade_bloqueio_biometria")
+        val BLOQUEIO_AUTOMATICO = booleanPreferencesKey("privacidade_bloqueio_automatico")
+        val TEMPO_PARA_BLOQUEAR = stringPreferencesKey("privacidade_tempo_para_bloquear")
+        val AVISO_BLOQUEIO_DESLIGADO = booleanPreferencesKey("privacidade_aviso_bloqueio_desligado")
 
         // Visibilidade (C-100)
         val OCULTAR_RECENTES = booleanPreferencesKey("privacidade_ocultar_recentes")
@@ -147,7 +151,9 @@ class PreferenciasRepositoryImpl @Inject constructor(
      * Chaves antigas de privacidade que nunca tiveram efeito: só a migração as conhece, para apagá-las.
      */
     private val chavesAntigasDePrivacidade = listOf(
-        booleanPreferencesKey("ocultar_preview_habilitada")
+        booleanPreferencesKey("ocultar_preview_habilitada"),
+        booleanPreferencesKey("biometria_habilitada"),
+        booleanPreferencesKey("bloqueio_automatico_habilitada")
     )
 
     /** Acesso ao DataStore só para os testes gravarem chaves antigas, que o app já não escreve. */
@@ -160,8 +166,6 @@ class PreferenciasRepositoryImpl @Inject constructor(
         const val NOTIFICACOES_HABILITADAS = true
         const val PRIMEIRA_EXECUCAO = true
         const val LEMBRAR_ME = false
-        const val BIOMETRIA_HABILITADA = false
-        const val BLOQUEIO_AUTOMATICO_HABILITADA = false
 
         const val LEMBRETE_ENTRADA = true
         const val LEMBRETE_SAIDA = true
@@ -263,38 +267,52 @@ class PreferenciasRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun isBiometriaHabilitada(): Boolean {
-        return context.dataStore.data.first()[PreferencesKeys.BIOMETRIA_HABILITADA]
-            ?: Defaults.BIOMETRIA_HABILITADA
-    }
+    // ========================================================================
+    // Bloqueio do app (C-100)
+    // ========================================================================
 
-    override suspend fun definirBiometriaHabilitada(habilitado: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.BIOMETRIA_HABILITADA] = habilitado
-        }
-    }
-
-    override fun observarBiometriaHabilitada(): Flow<Boolean> {
+    override fun observarConfiguracaoBloqueio(): Flow<ConfiguracaoBloqueio> {
         return context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.BIOMETRIA_HABILITADA] ?: Defaults.BIOMETRIA_HABILITADA
+            val tempoGravado = preferences[PreferencesKeys.TEMPO_PARA_BLOQUEAR]
+            ConfiguracaoBloqueio(
+                biometria = preferences[PreferencesKeys.BLOQUEIO_BIOMETRIA] ?: false,
+                automatico = preferences[PreferencesKeys.BLOQUEIO_AUTOMATICO] ?: false,
+                // Valor desconhecido (backup de outra versão) volta ao padrão em vez de falhar.
+                tempo = TempoParaBloquear.entries.firstOrNull { it.name == tempoGravado }
+                    ?: TempoParaBloquear.PADRAO
+            )
         }
     }
 
-    override suspend fun isBloqueioAutomaticoHabilitado(): Boolean {
-        return context.dataStore.data.first()[PreferencesKeys.BLOQUEIO_AUTOMATICO_HABILITADO]
-            ?: Defaults.BLOQUEIO_AUTOMATICO_HABILITADA
-    }
-
-    override suspend fun definirBloqueioAutomaticoHabilitado(habilitado: Boolean) {
+    override suspend fun definirBloqueioPorBiometria(habilitado: Boolean) {
         context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.BLOQUEIO_AUTOMATICO_HABILITADO] = habilitado
+            preferences[PreferencesKeys.BLOQUEIO_BIOMETRIA] = habilitado
+            // Na mesma transação: sem biometria o bloqueio automático não existe.
+            if (!habilitado) preferences[PreferencesKeys.BLOQUEIO_AUTOMATICO] = false
         }
     }
 
-    override fun observarBloqueioAutomaticoHabilitado(): Flow<Boolean> {
+    override suspend fun definirBloqueioAutomatico(habilitado: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BLOQUEIO_AUTOMATICO] = habilitado
+        }
+    }
+
+    override suspend fun definirTempoParaBloquear(tempo: TempoParaBloquear) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.TEMPO_PARA_BLOQUEAR] = tempo.name
+        }
+    }
+
+    override fun observarAvisoBloqueioDesligadoPendente(): Flow<Boolean> {
         return context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.BLOQUEIO_AUTOMATICO_HABILITADO]
-                ?: Defaults.BLOQUEIO_AUTOMATICO_HABILITADA
+            preferences[PreferencesKeys.AVISO_BLOQUEIO_DESLIGADO] ?: false
+        }
+    }
+
+    override suspend fun definirAvisoBloqueioDesligadoPendente(pendente: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.AVISO_BLOQUEIO_DESLIGADO] = pendente
         }
     }
 

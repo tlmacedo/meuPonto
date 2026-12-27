@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.data.repository.AuthRepositoryImpl
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoBloqueio
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -57,6 +58,7 @@ class PrivacidadeViewModelTest {
     private fun preferenciasCom(visibilidade: ConfiguracaoVisibilidade) =
         mockk<PreferenciasRepository>(relaxed = true) {
             every { observarConfiguracaoVisibilidade() } returns MutableStateFlow(visibilidade)
+            every { observarConfiguracaoBloqueio() } returns MutableStateFlow(ConfiguracaoBloqueio())
         }
 
     @Test
@@ -83,6 +85,32 @@ class PrivacidadeViewModelTest {
 
         coVerify(exactly = 1) { preferencias.definirBloquearCaptura(false) }
         coVerify(exactly = 0) { preferencias.definirOcultarRecentes(any()) }
+    }
+
+    @Test
+    fun `le a configuracao do bloqueio das chaves novas`() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade()).apply {
+            every { observarConfiguracaoBloqueio() } returns
+                MutableStateFlow(ConfiguracaoBloqueio(biometria = true, automatico = true))
+        }
+
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        assertThat(viewModel.uiState.value.biometriaHabilitada).isTrue()
+        assertThat(viewModel.uiState.value.bloqueioAutomatico).isTrue()
+    }
+
+    @Test
+    fun `chaves do bloqueio nao gravam sem confirmacao`() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade())
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.toggleBiometria(true)
+        viewModel.toggleBiometria(false)
+        viewModel.toggleBloqueioAutomatico(true)
+
+        coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
     }
 
     @Test

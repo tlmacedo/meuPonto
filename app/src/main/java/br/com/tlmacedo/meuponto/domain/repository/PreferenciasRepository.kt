@@ -1,7 +1,9 @@
 // file: app/src/main/java/br/com/tlmacedo/meuponto/domain/repository/PreferenciasRepository.kt
 package br.com.tlmacedo.meuponto.domain.repository
 
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoBloqueio
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import kotlinx.coroutines.flow.Flow
@@ -59,47 +61,30 @@ interface PreferenciasRepository {
      */
     suspend fun definirUltimoEmailLogado(email: String)
 
-    /**
-     * Verifica se o uso de biometria está habilitado para o app.
-     *
-     * @return true se habilitado
-     */
-    suspend fun isBiometriaHabilitada(): Boolean
+    // ------------------------------------------------------------------------
+    // Bloqueio do app (C-100)
+    // ------------------------------------------------------------------------
+
+    /** Observa biometria, bloqueio automático e tempo; as duas chaves começam desligadas. */
+    fun observarConfiguracaoBloqueio(): Flow<ConfiguracaoBloqueio>
 
     /**
-     * Define se o uso de biometria está habilitado.
-     *
-     * @param habilitado Novo status
+     * Liga ou desliga o bloqueio por biometria; desligar também desliga o bloqueio automático.
+     * Quem liga precisa antes ter confirmado a credencial do aparelho.
      */
-    suspend fun definirBiometriaHabilitada(habilitado: Boolean)
+    suspend fun definirBloqueioPorBiometria(habilitado: Boolean)
 
-    /**
-     * Observa o status da biometria de forma reativa.
-     *
-     * @return Flow com o status
-     */
-    fun observarBiometriaHabilitada(): Flow<Boolean>
+    /** Liga ou desliga o bloqueio automático. */
+    suspend fun definirBloqueioAutomatico(habilitado: Boolean)
 
-    /**
-     * Verifica se o bloqueio automático está habilitado.
-     *
-     * @return true se habilitado
-     */
-    suspend fun isBloqueioAutomaticoHabilitado(): Boolean
+    /** Define depois de quanto tempo fora do app ele volta a bloquear. */
+    suspend fun definirTempoParaBloquear(tempo: TempoParaBloquear)
 
-    /**
-     * Define se o bloqueio automático está habilitado.
-     *
-     * @param habilitado Novo status
-     */
-    suspend fun definirBloqueioAutomaticoHabilitado(habilitado: Boolean)
+    /** Indica se falta avisar que o bloqueio foi desligado por o aparelho não ter bloqueio de tela. */
+    fun observarAvisoBloqueioDesligadoPendente(): Flow<Boolean>
 
-    /**
-     * Observa o status do bloqueio automático de forma reativa.
-     *
-     * @return Flow com o status
-     */
-    fun observarBloqueioAutomaticoHabilitado(): Flow<Boolean>
+    /** Marca ou limpa o aviso de bloqueio desligado. */
+    suspend fun definirAvisoBloqueioDesligadoPendente(pendente: Boolean)
 
     // ------------------------------------------------------------------------
     // Visibilidade (C-100)
