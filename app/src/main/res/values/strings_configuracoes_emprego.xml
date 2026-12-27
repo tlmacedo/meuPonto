@@ -46,9 +46,7 @@
     <string name="config_gerenciar_empregos_2">Gerenciar Empregos</string>
     <string name="config_novo_emprego">Novo emprego</string>
     <string name="config_empregos_ativos">Empregos ativos</string>
-    <string name="config_arquivados">Arquivados (%1$s)</string>
-    <string name="config_ocultar">Ocultar</string>
-    <string name="config_mostrar">Mostrar</string>
+    <string name="config_arquivados">Arquivados</string>
     <string name="config_nenhum_emprego_cadastrado">Nenhum emprego cadastrado</string>
     <string name="config_toque_em_novo_emprego_para_adicionar">Toque em \"Novo emprego\" para adicionar</string>
     <string name="config_excluir_emprego">Excluir Emprego</string>
@@ -109,10 +107,7 @@
     <string name="config_cargo_atual_2">Cargo atual: %1$s</string>
     <string name="config_atual_2">Atual</string>
     <string name="config_salario_inicial">Salário inicial: %1$s</string>
-    <string name="config_recolher_registros_salariais">Recolher registros salariais</string>
-    <string name="config_expandir_registros_salariais">Expandir registros salariais</string>
     <string name="config_ha_divergencia_de_cascata">Há divergência de cascata</string>
-    <string name="config_salario_atual">Salário atual:</string>
     <string name="config_nenhum_cargo_registrado">Nenhum cargo registrado</string>
     <string name="config_adicione_o_historico_de_cargos_e_salarios">Adicione o histórico de cargos e salários para acompanhar sua evolução profissional. Toque em \"Novo cargo\" para começar.</string>
 
@@ -509,9 +504,15 @@
         <item quantity="one">%1$d selecionada</item>
         <item quantity="other">%1$d selecionadas</item>
     </plurals>
-    <plurals name="config_registros_salariais">
-        <item quantity="one">%1$d registro salarial</item>
-        <item quantity="other">%1$d registros salariais</item>
+    <string name="config_registros_salariais_titulo">Registros salariais</string>
+    <string name="config_registros_resumo_atual">%1$s · atual %2$s</string>
+    <plurals name="config_registros_resumo">
+        <item quantity="one">%1$d registro</item>
+        <item quantity="other">%1$d registros</item>
+    </plurals>
+    <plurals name="config_empregos_arquivados">
+        <item quantity="one">%1$d emprego</item>
+        <item quantity="other">%1$d empregos</item>
     </plurals>
     <plurals name="config_ajustes_com_divergencia">
         <item quantity="one">%1$d ajuste com divergência</item>

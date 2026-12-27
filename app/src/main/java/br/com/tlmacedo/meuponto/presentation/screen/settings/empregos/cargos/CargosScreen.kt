@@ -1,24 +1,17 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
-import androidx.compose.ui.platform.LocalContext
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,11 +21,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,16 +53,12 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
-import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
-import br.com.tlmacedo.meuponto.util.pluralizar
 import kotlinx.coroutines.flow.collectLatest
 import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToInt
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
@@ -266,7 +253,6 @@ private fun ResumoCargos(
  * confirmação da tela). O cargo atual leva a etiqueta "Atual" em `acentoSecundario()`; o verde fica só no botão
  * "Novo cargo". Os registros salariais continuam expansíveis.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CargoCard(
     cargo: HistoricoCargo,
@@ -284,10 +270,11 @@ private fun CargoCard(
     var menuAberto by rememberSaveable(cargo.id) { mutableStateOf(false) }
 
     CartaoNeutro(modifier = modifier) {
-        Column(modifier = Modifier.weight(1f).padding(start = 16.dp, bottom = 8.dp)) {
+        // Sem margem na coluna: o grupo dos registros traz a própria e usa a largura inteira do cartão.
+        Column(modifier = Modifier.weight(1f).padding(bottom = if (ajustes.isEmpty()) 8.dp else 0.dp)) {
             // Cabeçalho: o toque (Role.Button) cobre ícone e textos; o ⋮ fica fora, no canto, com seu alvo de 48dp.
             // Os registros salariais abaixo usam a largura inteira do cartão (importante com fonte 2.0×).
-            Row(verticalAlignment = Alignment.Top) {
+            Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(start = 16.dp)) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -367,179 +354,19 @@ private fun CargoCard(
                 }
             }
 
-            // Ajustes e dissídios (só mostra se houver); recuo à direita para alinhar com o corpo do cartão.
             if (ajustes.isNotEmpty()) {
-              Column(modifier = Modifier.padding(end = 16.dp)) {
-                Spacer(modifier = Modifier.height(4.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-                // Linha inteira expande/recolhe os registros (alvo de toque de 48dp).
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = if (expandido) stringResource(R.string.config_recolher_registros_salariais) else stringResource(R.string.config_expandir_registros_salariais)
-                        ) { expandido = !expandido }
-                ) {
-                    Text(
-                        text = pluralStringResource(R.plurals.config_registros_salariais, formaPlural(ajustes.size), ajustes.size),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (ajustes.any { divergencias.containsKey(it.id) }) {
-                        Icon(
-                            imageVector = IconesApp.Alerta,
-                            contentDescription = stringResource(R.string.config_ha_divergencia_de_cascata),
-                            tint = MaterialTheme.appColors.warning,
-                            modifier = Modifier
-                                .size(18.dp)
-                        )
-                    }
-                    Icon(
-                        imageVector = if (expandido) IconesApp.Recolher else IconesApp.Expandir,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .size(18.dp)
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = expandido,
-                    enter = expandVertically(),
-                    exit = shrinkVertically()
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    ) {
-                        ajustes.sortedWith(compareBy({ it.dataAjuste }, { it.id })).forEach { ajuste ->
-                            AjusteRow(
-                                ajuste = ajuste,
-                                divergencia = divergencias[ajuste.id],
-                                dateFormatter = dateFormatter,
-                                currencyFormat = currencyFormat
-                            )
-                        }
-                        // Salário atual (ignora premiações, que são pontuais)
-                        if (ajustes.any { it.alteraSalario }) {
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                shape = MaterialTheme.shapes.small
-                            ) {
-                                // FlowRow: com fonte grande o valor desce para a linha de baixo em vez de espremer o rótulo.
-                                FlowRow(
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.config_salario_atual),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = currencyFormat.format(salarioAtual),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                    }
-              }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AjusteRow(
-    ajuste: AjusteSalarial,
-    divergencia: CalculosSalariais.DivergenciaCascata?,
-    dateFormatter: DateTimeFormatter,
-    currencyFormat: NumberFormat,
-    modifier: Modifier = Modifier
-) {
-    var mostrarDetalhe by remember { mutableStateOf(false) }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        // FlowRow: com fonte 2.0× o valor desce para a linha de baixo e a data não quebra no meio.
-        FlowRow(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                color = MaterialTheme.colorScheme.outline,
-                shape = MaterialTheme.shapes.extraSmall,
-                modifier = Modifier.size(6.dp)
-            ) {}
-            Spacer(modifier = Modifier.width(8.dp))
-            Column {
-                Text(
-                    text = ajuste.dataAjuste.format(dateFormatter),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 )
-                val rotuloPontual = stringResource(R.string.config_pontual)
-                Text(
-                    text = buildString {
-                        append(ajuste.tipo.rotulo)
-                        if (!ajuste.alteraSalario) append(rotuloPontual)
-                        ajuste.percentual?.let {
-                            append(" · ${MascaraCampo.formatarPercentual((it * 100).roundToInt())}%")
-                        }
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                GrupoRegistrosSalariais(
+                    ajustes = ajustes,
+                    salarioAtual = salarioAtual,
+                    divergencias = divergencias,
+                    expandido = expandido,
+                    onAlternar = { expandido = !expandido }
                 )
             }
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-            if (divergencia != null) {
-                IconButton(
-                    onClick = { mostrarDetalhe = !mostrarDetalhe },
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = IconesApp.Alerta,
-                        contentDescription = divergencia.texto(LocalContext.current.resources),
-                        tint = MaterialTheme.appColors.warning,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-            Text(
-                text = currencyFormat.format(ajuste.novoSalario),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium
-            )
-            }
-        }
-        if (divergencia != null && mostrarDetalhe) {
-            Text(
-                text = divergencia.texto(LocalContext.current.resources),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.appColors.warning,
-                modifier = Modifier.padding(start = 22.dp, top = 2.dp)
-            )
         }
     }
 }
