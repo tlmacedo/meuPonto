@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
@@ -21,7 +22,10 @@ private val CENTRO_DO_ICONE = 11.dp
 /** Recuo reduzido com fonte grande, o mesmo degrau dos subitens da tela de Configurações. */
 private val RECUO_COM_FONTE_GRANDE = 16.dp
 
-/** Com o recuo reduzido a linha não cabe sob o ícone sem atravessar o conteúdo: fica no meio do recuo. */
+/**
+ * Com o recuo reduzido a linha fica no meio dele, contada da borda do contêiner: à esquerda de tudo o que os
+ * filhos desenham (fundos de seleção e divisórias começam no recuo), para não ser coberta nem cruzada.
+ */
 private val LINHA_COM_FONTE_GRANDE = 8.dp
 
 /**
@@ -64,11 +68,11 @@ internal fun Modifier.linhaGuiaDosSubitens(
     folga: Dp = 0.dp,
     recuoReduzido: Boolean = LocalAdaptiveInfo.current.isVeryLargeFont,
 ): Modifier {
-    val deslocamento = if (recuoReduzido) LINHA_COM_FONTE_GRANDE else CENTRO_DO_ICONE
-    val posicaoDaLinha = margemDoCabecalho + deslocamento
+    val posicaoDaLinha = if (recuoReduzido) LINHA_COM_FONTE_GRANDE else margemDoCabecalho + CENTRO_DO_ICONE
     val corDaGuia = MaterialTheme.colorScheme.outlineVariant
     return drawBehind {
-        val x = posicaoDaLinha.toPx()
+        // O recuo espelha em idiomas da direita para a esquerda; a linha acompanha.
+        val x = posicaoDaLinha.toPx().let { if (layoutDirection == LayoutDirection.Rtl) size.width - it else it }
         drawLine(
             color = corDaGuia,
             start = Offset(x, folga.toPx()),
