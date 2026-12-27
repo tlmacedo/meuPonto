@@ -150,6 +150,16 @@ MAPA = [
     ("Toque", "hand-pointing", "Toque / interação"),
     ("Caminhada", "person-simple-walk", "Caminhada / deslocamento"),
     ("Inativo", "prohibit-inset", "Inativo / desativado"),
+    ("Obrigatorio", "asterisk", "Opção obrigatória"),
+    ("SomDeNotificacao", "music-note", "Som de notificação"),
+    ("NaoPerturbe", "bell-slash", "Ignorar o modo Não Perturbe"),
+    ("BackupLocal", "floppy-disk", "Backup local no aparelho"),
+    ("Cofrinho", "piggy-bank", "Habilitar o banco de horas (guardar saldo)"),
+    ("CapturaAutomatica", "navigation-arrow", "Captura automática de localização"),
+    ("EstiloSerio", "smiley-meh", "Estilo de mensagem sério"),
+    ("EstiloMisturado", "shuffle", "Estilo de mensagem misturado"),
+    ("EstiloEngracado", "smiley", "Estilo de mensagem engraçado"),
+    ("EstiloSarcastico", "mask-happy", "Estilo de mensagem sarcástico"),
 ]
 # Conceitos direcionais: espelham em idiomas da direita para a esquerda (equivalente ao AutoMirrored do Material).
 ESPELHAR = {"Avancar", "Anterior", "Voltar", "Seguir", "Enviar", "AbrirExterno", "Entrada", "Saida", "Observacao", "Lista"}
