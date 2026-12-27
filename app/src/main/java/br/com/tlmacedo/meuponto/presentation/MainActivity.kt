@@ -220,13 +220,25 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    /** Há uma abertura da tela de bloqueio na fila da thread principal. */
+    private var aberturaDoBloqueioAgendada = false
+
     private fun abrirBloqueioSeBloqueado() {
-        if (controleDeBloqueio.estado.value != EstadoBloqueio.BLOQUEADO) return
-        // SINGLE_TOP: o coletor e o onNewIntent não empilham duas telas de bloqueio.
-        startActivity(
-            Intent(this, BloqueioActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        )
+        if (controleDeBloqueio.estado.value != EstadoBloqueio.BLOQUEADO || aberturaDoBloqueioAgendada) return
+        /*
+         * Um intent novo chama aqui duas vezes seguidas (onNewIntent e o coletor, que recomeça no
+         * onStart) e o SINGLE_TOP não junta as duas, porque a primeira ainda não está no topo. Juntar
+         * numa única abertura adiada evita duas telas de bloqueio empilhadas.
+         */
+        aberturaDoBloqueioAgendada = true
+        window.decorView.post {
+            aberturaDoBloqueioAgendada = false
+            if (isFinishing || controleDeBloqueio.estado.value != EstadoBloqueio.BLOQUEADO) return@post
+            startActivity(
+                Intent(this, BloqueioActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            )
+        }
     }
 
     /*
