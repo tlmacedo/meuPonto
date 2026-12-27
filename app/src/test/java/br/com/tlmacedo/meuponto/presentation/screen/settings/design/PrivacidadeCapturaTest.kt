@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,8 +60,15 @@ class PrivacidadeCapturaTest {
         recolher.forEach { composeRule.onNodeWithText(it).performScrollTo().performClick() }
         // Recolher um grupo rola a tela: volta para a linha que se quer ver.
         mostrar?.let { composeRule.onNodeWithText(it).performScrollTo() }
-        tocar?.let { composeRule.onNodeWithText(it).performScrollTo().performClick() }
-        composeRule.onRoot().captureRoboImage("src/test/snapshots/privacidade/$nome.png")
+        val arquivo = "src/test/snapshots/privacidade/$nome.png"
+        if (tocar == null) {
+            composeRule.onRoot().captureRoboImage(arquivo)
+            return
+        }
+        // O toque abre o menu do campo, que é uma janela à parte: a captura é da tela inteira.
+        composeRule.onNodeWithText(tocar).performScrollTo().performClick()
+        composeRule.waitForIdle()
+        captureScreenRoboImage(arquivo)
     }
 
     private val comBiometria = PrivacidadeUiState(biometriaHabilitada = true, ocultarRecentes = true)

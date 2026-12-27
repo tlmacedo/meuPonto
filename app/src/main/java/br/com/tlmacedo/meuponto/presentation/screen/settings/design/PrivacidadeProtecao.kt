@@ -2,33 +2,20 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
 import android.os.Build
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
-import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
-import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Resumo do grupo "Proteção do App" fechado: diz se há bloqueio e quando ele volta (C-100). */
@@ -78,58 +65,31 @@ internal fun ProtecaoDoApp(
             onCheckedChange = onBloqueioAutomatico,
             enabled = uiState.biometriaHabilitada,
         )
-        LinhaBloquearDepoisDe(uiState, onEscolherTempo)
+        CampoBloquearDepoisDe(uiState, onEscolherTempo)
     }
 }
 
 /**
- * Item dependente do bloqueio automático: o valor à direita e, ao tocar, as quatro opções em lista de
- * rádio logo abaixo (o mesmo seletor de "Repetir", em Backup).
+ * Campo dependente do bloqueio automático: o mesmo campo de seleção do app (valor e seta; as quatro
+ * opções num menu ao tocar), recuado sob a chave. Decisão do dono em 2026-12-27, no lugar da lista de
+ * rádio aberta na tela.
  */
 @Composable
-private fun LinhaBloquearDepoisDe(uiState: PrivacidadeUiState, onEscolherTempo: (TempoParaBloquear) -> Unit) {
-    var tocada by rememberSaveable { mutableStateOf(false) }
-    val habilitada = uiState.tempoHabilitado
-    val aberta = tocada && habilitada
-    // Fonte grande: o valor desce para baixo do texto em vez de espremer o título.
-    val empilhar = LocalAdaptiveInfo.current.isLargeFont
+private fun CampoBloquearDepoisDe(uiState: PrivacidadeUiState, onEscolherTempo: (TempoParaBloquear) -> Unit) {
     val rotulos = TempoParaBloquear.entries.associateWith { stringResource(it.rotulo()) }
-    val estado = stringResource(if (aberta) R.string.config_expandido else R.string.config_recolhido)
-    val valor: @Composable () -> Unit = {
-        Text(
-            text = rotulos.getValue(uiState.tempoParaBloquear),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (habilitada) 1f else 0.38f),
-        )
-    }
-    ItemDeGrupo(
-        titulo = stringResource(R.string.privacidade_bloquear_depois_de),
-        modifier = Modifier.semantics { if (habilitada) stateDescription = estado },
-        descricao = stringResource(R.string.privacidade_bloquear_depois_descricao),
-        icone = IconesApp.Temporizador,
-        onClick = if (habilitada) ({ tocada = !tocada }) else null,
-        recuo = RECUO_OPCAO_DEPENDENTE,
-        enabled = habilitada,
-        abaixo = if (empilhar) valor else null,
-        fim = if (empilhar) null else ({ valor() }),
+    CampoSelecao(
+        valorExibido = rotulos.getValue(uiState.tempoParaBloquear),
+        opcoes = TempoParaBloquear.entries,
+        rotuloDaOpcao = { rotulos.getValue(it) },
+        onSelecionar = onEscolherTempo,
+        rotulo = stringResource(R.string.privacidade_bloquear_depois_de),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp + RECUO_OPCAO_DEPENDENTE, end = 16.dp, top = 4.dp, bottom = 12.dp),
+        ajuda = stringResource(R.string.privacidade_bloquear_depois_descricao),
+        // Sem biometria ou sem bloqueio automático o tempo não vale nada: o campo fica desabilitado.
+        habilitado = uiState.tempoHabilitado,
     )
-    AnimatedVisibility(
-        visible = aberta,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(),
-    ) {
-        SeletorNeutro(
-            opcoes = TempoParaBloquear.entries,
-            selecionada = uiState.tempoParaBloquear,
-            rotuloDaOpcao = { rotulos.getValue(it) },
-            onSelecionar = {
-                onEscolherTempo(it)
-                tocada = false
-            },
-            modifier = Modifier.padding(start = 16.dp + RECUO_OPCAO_DEPENDENTE, end = 16.dp, bottom = 12.dp),
-            empilhado = true,
-        )
-    }
 }
 
 @StringRes

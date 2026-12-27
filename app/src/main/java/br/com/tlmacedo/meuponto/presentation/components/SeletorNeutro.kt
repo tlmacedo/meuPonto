@@ -62,22 +62,15 @@ fun <T> SeletorNeutro(
     // (ex.: provedores conectados); o selecionado continua destacado pelo fundo.
     marcada: ((T) -> Boolean)? = null,
     descricaoDaMarca: String? = null,
-    // Uma opção por linha (lista de rádio) mesmo com fonte normal: para rótulos longos ou muitas opções,
-    // que lado a lado quebrariam no meio da palavra.
-    empilhado: Boolean = false,
 ) {
     // Padrão de salvar (C-92): com alteração não salva, mostra "• antes <valor>" abaixo do seletor.
     if (valorAnterior == null) {
-        SeletorNeutroSemMarca(
-            opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier, marcada, descricaoDaMarca, empilhado,
-        )
+        SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier, marcada, descricaoDaMarca)
         return
     }
     val descricaoDaAlteracao = stringResource(R.string.comp_alterado_antes, valorAnterior)
     Column(modifier = modifier.fillMaxWidth().semantics { stateDescription = descricaoDaAlteracao }) {
-        SeletorNeutroSemMarca(
-            opcoes, selecionada, rotuloDaOpcao, onSelecionar, Modifier, marcada, descricaoDaMarca, empilhado,
-        )
+        SeletorNeutroSemMarca(opcoes, selecionada, rotuloDaOpcao, onSelecionar, Modifier, marcada, descricaoDaMarca)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) {
             PontoDeNaoSalvo()
             Text(
@@ -99,10 +92,9 @@ private fun <T> SeletorNeutroSemMarca(
     modifier: Modifier,
     marcada: ((T) -> Boolean)?,
     descricaoDaMarca: String?,
-    empilhado: Boolean,
 ) {
     // Com fonte grande os rótulos lado a lado quebram no meio da palavra ("catego|ria"): empilha as opções.
-    if (empilhado || LocalDensity.current.fontScale > LIMITE_FONTE_LADO_A_LADO) {
+    if (LocalDensity.current.fontScale > LIMITE_FONTE_LADO_A_LADO) {
         SeletorNeutroEmpilhado(opcoes, selecionada, rotuloDaOpcao, onSelecionar, modifier, marcada, descricaoDaMarca)
         return
     }
