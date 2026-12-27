@@ -15,6 +15,11 @@ import timber.log.Timber
 /** Como terminou o pedido de confirmação. */
 enum class ResultadoAutenticacao { CONFIRMADO, CANCELADO, FALHOU }
 
+/** Pedido já ligado a uma Activity; [pedir] abre a janela do Android (sem efeito se já estiver aberta). */
+fun interface PedidoDeConfirmacao {
+    fun pedir(titulo: String, subtitulo: String)
+}
+
 /** Confirmação com a credencial do próprio aparelho: digital, rosto, PIN, padrão ou senha (C-100). */
 interface AutenticadorDoAparelho {
     /** true se o aparelho tem digital, rosto ou bloqueio de tela que o BiometricPrompt aceite. */
@@ -27,13 +32,14 @@ interface AutenticadorDoAparelho {
      */
     fun semBloqueioDeTela(): Boolean
 
-    /** Abre a janela do Android; [aoTerminar] é chamado na thread principal. */
-    fun pedir(
+    /**
+     * Chamar no `onCreate` de toda instância da Activity: é isso que leva o resultado à tela atual
+     * depois de girar o aparelho. Não abre janela nenhuma; [aoTerminar] é chamado na thread principal.
+     */
+    fun registrar(
         activity: FragmentActivity,
-        titulo: String,
-        subtitulo: String,
         aoTerminar: (ResultadoAutenticacao) -> Unit,
-    )
+    ): PedidoDeConfirmacao
 }
 
 class AutenticadorDoAparelhoImpl @Inject constructor(
@@ -57,12 +63,10 @@ class AutenticadorDoAparelhoImpl @Inject constructor(
         return !keyguard.isDeviceSecure
     }
 
-    override fun pedir(
+    override fun registrar(
         activity: FragmentActivity,
-        titulo: String,
-        subtitulo: String,
         aoTerminar: (ResultadoAutenticacao) -> Unit,
-    ) {
+    ): PedidoDeConfirmacao {
         val retorno = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 aoTerminar(ResultadoAutenticacao.CONFIRMADO)
@@ -81,13 +85,18 @@ class AutenticadorDoAparelhoImpl @Inject constructor(
             }
             // onAuthenticationFailed (digital não reconhecida) não encerra: a janela segue aberta.
         }
-        // Sem botão negativo: o Android não permite junto com a credencial do aparelho.
-        val pedido = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(titulo)
-            .setSubtitle(subtitulo)
-            .setAllowedAuthenticators(AUTENTICADORES)
-            .build()
-        BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), retorno).authenticate(pedido)
+        // Construir já religa o retorno ao BiometricViewModel da Activity, mesmo sem pedir nada.
+        val janela = BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), retorno)
+        return PedidoDeConfirmacao { titulo, subtitulo ->
+            // Sem botão negativo: o Android não permite junto com a credencial do aparelho.
+            janela.authenticate(
+                BiometricPrompt.PromptInfo.Builder()
+                    .setTitle(titulo)
+                    .setSubtitle(subtitulo)
+                    .setAllowedAuthenticators(AUTENTICADORES)
+                    .build()
+            )
+        }
     }
 
     private companion object {

@@ -51,7 +51,9 @@ import kotlinx.coroutines.flow.first
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun RootNavGraph(
-    viewModel: MainViewModel = hiltViewModel()
+    viewModel: MainViewModel = hiltViewModel(),
+    /** C-100: com o app bloqueado o grafo segue composto, mas nenhum diálogo da raiz abre. */
+    aberto: Boolean = true
 ) {
     val navController = rememberNavController()
     val isPrimeiraExecucao by viewModel.isPrimeiraExecucao.collectAsState()
@@ -82,6 +84,8 @@ fun RootNavGraph(
 
     LaunchedEffect(Unit) {
         viewModel.widgetRegistrarPonto.collect {
+            // O evento pode estar na fila desde antes de o NavHost montar o grafo.
+            navController.currentBackStackEntryFlow.first()
             navController.navigate(MeuPontoDestinations.HOME_BASE) {
                 popUpTo(MeuPontoDestinations.HOME_BASE) { inclusive = false }
                 launchSingleTop = true
@@ -91,6 +95,7 @@ fun RootNavGraph(
 
     LaunchedEffect(Unit) {
         viewModel.widgetEditarAusencia.collect { ausenciaId ->
+            navController.currentBackStackEntryFlow.first()
             /*
              * O widget de contador de férias abre diretamente a edição da ausência
              * elegível, mantendo o comportamento do card da Home.
@@ -104,6 +109,7 @@ fun RootNavGraph(
     LaunchedEffect(Unit) {
         viewModel.respostaChamadoExterna.collect { resposta ->
             if (resposta != null) {
+                navController.currentBackStackEntryFlow.first()
                 navController.navigate(
                     MeuPontoDestinations.chamadoDetail(
                         chamadoId = resposta.chamadoId,
@@ -119,6 +125,7 @@ fun RootNavGraph(
 
     LaunchedEffect(Unit) {
         viewModel.temImportacaoPendente.filter { it }.first()
+        navController.currentBackStackEntryFlow.first()
         navController.navigate(MeuPontoDestinations.IMPORTAR_PONTO_FACIL) {
             launchSingleTop = true
         }
@@ -166,54 +173,56 @@ fun RootNavGraph(
     }
     }
 
-    avisoExclusao?.let { aviso ->
-        DialogoAvisoExclusao(aviso = aviso, onEntendi = viewModel::confirmarAvisoExclusao)
-    }
+    if (aberto) {
+        avisoExclusao?.let { aviso ->
+            DialogoAvisoExclusao(aviso = aviso, onEntendi = viewModel::confirmarAvisoExclusao)
+        }
 
-    alertaUpdateChamados?.let { alerta ->
-        ChamadosIntegradosNaVersaoDialog(
-            versionName = alerta.versionName,
-            chamados = alerta.chamados.map { chamado ->
-                ChamadoIntegradoDialogItem(
-                    id = chamado.id,
-                    identificador = chamado.identificador,
-                    titulo = chamado.titulo
-                )
-            },
-            onDismiss = viewModel::confirmarAlertaUpdateChamados,
-            onOpenChamado = { chamadoId ->
-                viewModel.confirmarAlertaUpdateChamados()
-                navController.navigate(MeuPontoDestinations.chamadoDetail(chamadoId = chamadoId)) {
-                    launchSingleTop = true
+        alertaUpdateChamados?.let { alerta ->
+            ChamadosIntegradosNaVersaoDialog(
+                versionName = alerta.versionName,
+                chamados = alerta.chamados.map { chamado ->
+                    ChamadoIntegradoDialogItem(
+                        id = chamado.id,
+                        identificador = chamado.identificador,
+                        titulo = chamado.titulo
+                    )
+                },
+                onDismiss = viewModel::confirmarAlertaUpdateChamados,
+                onOpenChamado = { chamadoId ->
+                    viewModel.confirmarAlertaUpdateChamados()
+                    navController.navigate(MeuPontoDestinations.chamadoDetail(chamadoId = chamadoId)) {
+                        launchSingleTop = true
+                    }
                 }
-            }
-        )
-    }
+            )
+        }
 
-    updateAlert?.let { alerta ->
-        NovaVersaoDisponivelDialog(
-            alerta = alerta,
-            onDismiss = {
-                appUpdateViewModel.marcarAlertaAtualizacaoExibido(alerta.versionCode)
-            },
-            onAtualizarAgora = {
-                appUpdateViewModel.marcarAlertaAtualizacaoExibido(alerta.versionCode)
-                abrirPlayStore(context)
-            }
-        )
-    }
-
-    erroImportacaoRespostaExterna?.let { erro ->
-        ThemedAlertDialog(
-            onDismissRequest = viewModel::onErroImportacaoRespostaExternaLido,
-            title = { Text(stringResource(R.string.nav_retorno_nao_importado)) },
-            text = { Text(stringResource(R.string.nav_revise_o_arquivo, erro)) },
-            confirmButton = {
-                Button(onClick = viewModel::onErroImportacaoRespostaExternaLido) {
-                    Text(stringResource(R.string.nav_ok_revisar_arquivo))
+        updateAlert?.let { alerta ->
+            NovaVersaoDisponivelDialog(
+                alerta = alerta,
+                onDismiss = {
+                    appUpdateViewModel.marcarAlertaAtualizacaoExibido(alerta.versionCode)
+                },
+                onAtualizarAgora = {
+                    appUpdateViewModel.marcarAlertaAtualizacaoExibido(alerta.versionCode)
+                    abrirPlayStore(context)
                 }
-            }
-        )
+            )
+        }
+
+        erroImportacaoRespostaExterna?.let { erro ->
+            ThemedAlertDialog(
+                onDismissRequest = viewModel::onErroImportacaoRespostaExternaLido,
+                title = { Text(stringResource(R.string.nav_retorno_nao_importado)) },
+                text = { Text(stringResource(R.string.nav_revise_o_arquivo, erro)) },
+                confirmButton = {
+                    Button(onClick = viewModel::onErroImportacaoRespostaExternaLido) {
+                        Text(stringResource(R.string.nav_ok_revisar_arquivo))
+                    }
+                }
+            )
+        }
     }
 }
 

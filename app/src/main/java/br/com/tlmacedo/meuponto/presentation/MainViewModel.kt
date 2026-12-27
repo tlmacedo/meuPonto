@@ -29,6 +29,8 @@ import br.com.tlmacedo.meuponto.util.device.DeviceSerialProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -221,18 +224,22 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { _oauthDeepLink.emit(uri) }
     }
 
-    private val _widgetRegistrarPonto = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val widgetRegistrarPonto: SharedFlow<Unit> = _widgetRegistrarPonto.asSharedFlow()
+    /*
+     * C-100: fila, e não SharedFlow sem repetição. Na abertura do zero (e com o app bloqueado) o grafo
+     * ainda não está composto quando o intent chega; o evento espera o coletor em vez de se perder.
+     */
+    private val _widgetRegistrarPonto = Channel<Unit>(Channel.BUFFERED)
+    val widgetRegistrarPonto: Flow<Unit> = _widgetRegistrarPonto.receiveAsFlow()
 
-    private val _widgetEditarAusencia = MutableSharedFlow<Long>(extraBufferCapacity = 1)
-    val widgetEditarAusencia: SharedFlow<Long> = _widgetEditarAusencia.asSharedFlow()
+    private val _widgetEditarAusencia = Channel<Long>(Channel.BUFFERED)
+    val widgetEditarAusencia: Flow<Long> = _widgetEditarAusencia.receiveAsFlow()
 
     fun onWidgetRegistrarPonto() {
-        viewModelScope.launch { _widgetRegistrarPonto.emit(Unit) }
+        _widgetRegistrarPonto.trySend(Unit)
     }
 
     fun onWidgetEditarAusencia(ausenciaId: Long) {
-        viewModelScope.launch { _widgetEditarAusencia.emit(ausenciaId) }
+        _widgetEditarAusencia.trySend(ausenciaId)
     }
 
     /*

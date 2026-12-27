@@ -92,19 +92,28 @@ class ControleDeBloqueio @Inject constructor(
     fun aoVoltarAoPrimeiroPlano() {
         val esperandoResultado = saiuEsperandoResultado
         saiuEsperandoResultado = false
-        if (configuracao.biometria && autenticador.semBloqueioDeTela()) {
-            // O bloqueio de tela foi removido com o app vivo: não há como confirmar. Abre, desliga e avisa.
-            saiuEm = null
-            escopo.launch { desligarPorFaltaDeCredencial() }
-            if (_estado.value == EstadoBloqueio.BLOQUEADO) _estado.value = EstadoBloqueio.ABERTO
-            return
-        }
+        if (liberarSeSemBloqueioDeTela()) return
         // Sem saída registrada não há o que avaliar (ex.: confirmação entregue antes do ON_START).
         val saida = saiuEm ?: return
         saiuEm = null
         if (PoliticaDeBloqueio.bloquearAoVoltar(configuracao, saida, relogio.agora(), esperandoResultado)) {
             _estado.value = EstadoBloqueio.BLOQUEADO
         }
+    }
+
+    /**
+     * O bloqueio de tela foi removido com o app vivo: não há como confirmar. Abre, desliga e avisa.
+     * Não decide nada enquanto a preferência não foi lida.
+     *
+     * @return true se liberou
+     */
+    fun liberarSeSemBloqueioDeTela(): Boolean {
+        if (_estado.value == EstadoBloqueio.CARREGANDO) return false
+        if (!configuracao.biometria || !autenticador.semBloqueioDeTela()) return false
+        saiuEm = null
+        escopo.launch { desligarPorFaltaDeCredencial() }
+        if (_estado.value == EstadoBloqueio.BLOQUEADO) _estado.value = EstadoBloqueio.ABERTO
+        return true
     }
 
     /**

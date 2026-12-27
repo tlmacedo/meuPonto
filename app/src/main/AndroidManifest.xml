@@ -140,6 +140,12 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Tela de bloqueio do app (C-100), aberta por cima da MainActivity na mesma tarefa -->
+        <activity
+            android:name=".presentation.bloqueio.BloqueioActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MeuPonto" />
+
         <!-- Tela de configuração por instância dos widgets (Resumo do dia, Últimos registros, Resumo detalhado) -->
         <activity
             android:name=".presentation.widget.WidgetConfigActivity"

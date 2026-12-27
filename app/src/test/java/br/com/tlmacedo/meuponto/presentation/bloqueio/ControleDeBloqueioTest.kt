@@ -46,10 +46,8 @@ class ControleDeBloqueioTest {
     private val autenticador = object : AutenticadorDoAparelho {
         override fun temCredencial() = this@ControleDeBloqueioTest.temCredencial
         override fun semBloqueioDeTela() = this@ControleDeBloqueioTest.semBloqueioDeTela
-        override fun pedir(
+        override fun registrar(
             activity: FragmentActivity,
-            titulo: String,
-            subtitulo: String,
             aoTerminar: (ResultadoAutenticacao) -> Unit,
         ) = error("o controle não abre a janela do Android")
     }
@@ -346,5 +344,46 @@ class ControleDeBloqueioTest {
 
         assertThat(controle.estado.value).isEqualTo(ABERTO)
         coVerify { preferencias.definirBloqueioPorBiometria(false) }
+    }
+
+    @Test
+    fun liberarSemBloqueioDeTelaAbreDesligaEDevolveVerdadeiro() = runTest {
+        ligar()
+        val controle = controle()
+        controle.iniciar()
+        runCurrent()
+        semBloqueioDeTela = true
+
+        assertThat(controle.liberarSeSemBloqueioDeTela()).isTrue()
+        runCurrent()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+        coVerify { preferencias.definirAvisoBloqueioDesligadoPendente(true) }
+        coVerify { preferencias.definirBloqueioPorBiometria(false) }
+    }
+
+    @Test
+    fun liberarComBloqueioDeTelaNaoMudaNada() = runTest {
+        ligar()
+        val controle = controle()
+        controle.iniciar()
+        runCurrent()
+
+        assertThat(controle.liberarSeSemBloqueioDeTela()).isFalse()
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+        coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
+    }
+
+    @Test
+    fun liberarCarregandoNaoDecideNada() = runTest {
+        ligar()
+        semBloqueioDeTela = true
+        val controle = controle()
+
+        assertThat(controle.liberarSeSemBloqueioDeTela()).isFalse()
+
+        assertThat(controle.estado.value).isEqualTo(CARREGANDO)
+        coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
     }
 }

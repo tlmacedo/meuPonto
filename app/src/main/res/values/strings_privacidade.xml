@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tela de bloqueio do app (C-100) -->
+    <string name="privacidade_bloqueio_titulo">MeuPonto bloqueado</string>
+    <string name="privacidade_bloqueio_orientacao">Use sua digital, o rosto ou a senha do aparelho para abrir.</string>
+    <string name="privacidade_bloqueio_erro">Não foi possível confirmar. Tente de novo.</string>
+    <string name="privacidade_bloqueio_desbloquear">Desbloquear</string>
+    <string name="privacidade_bloqueio_tentar_de_novo">Tentar de novo</string>
+    <!-- Janela de confirmação do Android -->
+    <string name="privacidade_janela_titulo">Desbloquear o MeuPonto</string>
+    <string name="privacidade_janela_subtitulo">Confirme que é você</string>
+</resources>
