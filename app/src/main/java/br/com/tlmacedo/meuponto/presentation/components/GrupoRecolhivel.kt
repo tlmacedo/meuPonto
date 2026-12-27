@@ -232,7 +232,7 @@ internal fun CamposDoGrupo(conteudo: @Composable ColumnScope.() -> Unit) {
 }
 
 /**
- * Linha de item de um grupo, a única do app: [icone] opcional (some com fonte de 1,6× ou mais), título,
+ * Linha de item de um grupo, a única do app: [icone] opcional (some com fonte de 1,3× ou mais), título,
  * [descricao] e, em [fim], o que vai à direita (seta, contador, chave, rádio).
  *
  * Quando a linha inteira é o alvo sem ser um botão (chave ou escolha), o `toggleable`/`selectable` vai em
@@ -261,7 +261,9 @@ internal fun ItemDeGrupo(
             .padding(LocalMargemDoItem.current)
             .padding(start = recuo),
     ) {
-        if (icone != null && !LocalAdaptiveInfo.current.isVeryLargeFont) {
+        // O ícone do item some já a 1,3×, junto com a redução do recuo: entre 1,3× e 1,6× ele tirava largura do
+        // título e as palavras quebravam no meio.
+        if (icone != null && !LocalAdaptiveInfo.current.isLargeFont) {
             IconeDeGrupo(icone)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
