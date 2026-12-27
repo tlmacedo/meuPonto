@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.os.Environment
 import androidx.documentfile.provider.DocumentFile
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.migration.ChamadoStatusLegacyNormalizer
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager
@@ -524,7 +525,15 @@ class BackupRepositoryImpl @Inject constructor(
             }
 
             normalizarStatusLegadosChamados(stagedDb)
-            validarBancoSQLite(stagedDb)
+            try {
+                validarBancoSQLite(stagedDb)
+            } catch (e: BancoDeVersaoMaisNovaException) {
+                // Mensagem própria: tentar de novo não resolve, é preciso atualizar o app.
+                Timber.w("Backup recusado: banco na versão %d, app na versão %d", e.versao, e.maxima)
+                throw IllegalStateException(
+                    context.getString(R.string.backup_restauracao_versao_mais_nova), e
+                )
+            }
 
             /*
              * Consolida WAL/SHM antes de criar o snapshot de segurança.
@@ -760,42 +769,6 @@ class BackupRepositoryImpl @Inject constructor(
             values["database"] == MeuPontoDatabase.DATABASE_NAME
         ) {
             "Banco declarado no manifesto é incompatível"
-        }
-    }
-
-    /**
-     * Abre o banco em modo somente leitura e executa verificação nativa.
-     */
-    private fun validarBancoSQLite(databaseFile: File) {
-        require(databaseFile.exists() && databaseFile.length() > 0L) {
-            "Banco de dados ausente ou vazio"
-        }
-
-        var sqliteDatabase: SQLiteDatabase? = null
-
-        try {
-            sqliteDatabase = SQLiteDatabase.openDatabase(
-                databaseFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READONLY
-            )
-
-            sqliteDatabase.rawQuery(
-                "PRAGMA integrity_check(1)",
-                null
-            ).use { cursor ->
-                require(cursor.moveToFirst()) {
-                    "Não foi possível verificar a integridade do banco"
-                }
-
-                val status = cursor.getString(0)
-
-                require(status.equals("ok", ignoreCase = true)) {
-                    "Banco de dados corrompido: $status"
-                }
-            }
-        } finally {
-            sqliteDatabase?.close()
         }
     }
 
@@ -1091,5 +1064,53 @@ class BackupRepositoryImpl @Inject constructor(
         }
 
         return targetFolder
+    }
+}
+
+/**
+ * Abre o banco em modo somente leitura e executa verificação nativa.
+ * Usada pela restauração local e pela restauração da nuvem.
+ */
+/** O banco do pacote foi gravado por um app mais novo: abri-lo aqui faria o Room apagar as tabelas. */
+internal class BancoDeVersaoMaisNovaException(val versao: Int, val maxima: Int) :
+    IllegalArgumentException()
+
+internal fun validarBancoSQLite(databaseFile: File) {
+    require(databaseFile.exists() && databaseFile.length() > 0L) {
+        "Banco de dados ausente ou vazio"
+    }
+
+    var sqliteDatabase: SQLiteDatabase? = null
+
+    try {
+        sqliteDatabase = SQLiteDatabase.openDatabase(
+            databaseFile.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READONLY
+        )
+
+        // O Room está configurado para apagar tudo ao abrir um banco de versão maior que a dele
+        // (downgrade destrutivo). Um banco sem versão (0) não foi criado pelo app.
+        val versao = sqliteDatabase.version
+        val maxima = MeuPontoDatabase.MIGRATIONS.maxOf { it.endVersion }
+        if (versao > maxima) throw BancoDeVersaoMaisNovaException(versao, maxima)
+        require(versao >= 1) { "user_version=$versao" }
+
+        sqliteDatabase.rawQuery(
+            "PRAGMA integrity_check(1)",
+            null
+        ).use { cursor ->
+            require(cursor.moveToFirst()) {
+                "Não foi possível verificar a integridade do banco"
+            }
+
+            val status = cursor.getString(0)
+
+            require(status.equals("ok", ignoreCase = true)) {
+                "Banco de dados corrompido: $status"
+            }
+        }
+    } finally {
+        sqliteDatabase?.close()
     }
 }

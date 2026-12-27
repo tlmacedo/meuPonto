@@ -1,5 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import br.com.tlmacedo.meuponto.util.RestauracaoNuvemException
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -746,17 +751,16 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-
     private fun solicitarReinicioAposRestauracao(
         mensagem: String = context.getString(R.string.backup_backup_restaurado_com_sucesso_reabrindo)
     ) {
         if (reinicioPosRestauracaoSolicitado) return
         reinicioPosRestauracaoSolicitado = true
-
-        viewModelScope.launch {
+        // O reinício não depende da tela nem do escopo (o evento sem coletor se perderia): sem ele o banco fica fechado.
+        viewModelScope.launch(NonCancellable) {
             _eventos.emit(BackupEvent.MostrarMensagem(mensagem))
             delay(700)
-            _eventos.emit(BackupEvent.ReiniciarApp)
+            context.reiniciarAplicativoAposRestauracao()
         }
     }
 
@@ -966,16 +970,26 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    private fun restaurarBackupNuvem(fileId: String) {
+    // Sair da tela não pode interromper a restauração: ela fecha e troca o banco e exige reiniciar o app.
+    private fun restaurarDaNuvem(operacao: String, @StringRes erro: Int, baixar: suspend () -> Result<Unit>) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_nuvem") }
-            when (val res = restaurarBackupComIntegridadeUseCase(fileId = fileId)) {
-                is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso ->
-                    solicitarReinicioAposRestauracao()
-                is RestaurarBackupComIntegridadeUseCase.Resultado.Erro ->
-                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao, res.mensagem)))
+            _uiState.update { it.copy(isProcessando = true, operacaoAtual = operacao) }
+            withContext(NonCancellable) {
+                baixar()
+                    .onSuccess { solicitarReinicioAposRestauracao() }
+                    .onFailure { e ->
+                        val tratada = reiniciarSeFalhouComBancoFechadoSemTela(context, e, _eventos.subscriptionCount.value > 0)
+                        if (!tratada) _eventos.emit(BackupEvent.MostrarMensagem(context.getString(erro, e.message)))
+                    }
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
+        }
+    }
+
+    private fun restaurarBackupNuvem(fileId: String) = restaurarDaNuvem("restaurar_nuvem", R.string.backup_erro_na_restauracao) {
+        when (val res = restaurarBackupComIntegridadeUseCase(fileId = fileId)) {
+            is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso -> Result.success(Unit)
+            is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> Result.failure(RestauracaoNuvemException(res.mensagem, bancoFechado = res.exigeReinicio))
         }
     }
 
@@ -1050,15 +1064,8 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    private fun restaurarBackupDropbox(fileId: String) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_dropbox") }
-            dropboxBackupRepository.downloadERestaurarBackup(fileId)
-                .onSuccess { solicitarReinicioAposRestauracao() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao_dropbox, e.message))) }
-            _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-        }
-    }
+    private fun restaurarBackupDropbox(fileId: String) =
+        restaurarDaNuvem("restaurar_dropbox", R.string.backup_erro_na_restauracao_dropbox) { dropboxBackupRepository.downloadERestaurarBackup(fileId) }
 
     private fun excluirBackupDropbox(fileId: String) {
         viewModelScope.launch {
@@ -1131,15 +1138,8 @@ class BackupViewModel @Inject constructor(
         }
     }
 
-    private fun restaurarBackupOneDrive(fileId: String) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isProcessando = true, operacaoAtual = "restaurar_onedrive") }
-            oneDriveBackupRepository.downloadERestaurarBackup(fileId)
-                .onSuccess { solicitarReinicioAposRestauracao() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao_onedrive, e.message))) }
-            _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-        }
-    }
+    private fun restaurarBackupOneDrive(fileId: String) =
+        restaurarDaNuvem("restaurar_onedrive", R.string.backup_erro_na_restauracao_onedrive) { oneDriveBackupRepository.downloadERestaurarBackup(fileId) }
 
     private fun excluirBackupOneDrive(fileId: String) {
         viewModelScope.launch {

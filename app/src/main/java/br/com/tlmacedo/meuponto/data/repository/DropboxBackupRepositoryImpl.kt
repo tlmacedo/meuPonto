@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
 import br.com.tlmacedo.meuponto.util.oauth.DropboxInvalidGrantException
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -27,7 +28,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -534,37 +534,26 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 }
 
                 val tempZip = File(context.cacheDir, "dropbox_restore.zip")
-                FileOutputStream(tempZip).use { out -> resp.body!!.byteStream().copyTo(out) }
-
-                val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-                val backupSeg = File(dbFile.path + ".pre_restore")
-                try { dbFile.copyTo(backupSeg, overwrite = true) } catch (_: Exception) {}
-
                 try {
-                    database.close()
-                    ZipInputStream(FileInputStream(tempZip)).use { zis ->
-                        var entry = zis.nextEntry
-                        while (entry != null) {
-                            if (entry.name == MeuPontoDatabase.DATABASE_NAME) {
-                                File(dbFile.path + "-wal").delete()
-                                File(dbFile.path + "-shm").delete()
-                                FileOutputStream(dbFile).use { out -> zis.copyTo(out) }
-                            }
-                            zis.closeEntry()
-                            entry = zis.nextEntry
-                        }
-                    }
+                    FileOutputStream(tempZip).use { out -> resp.body!!.byteStream().copyTo(out) }
+                    restaurarBancoDoZip(
+                        context = context,
+                        zip = tempZip,
+                        dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME),
+                        checkpoint = {
+                            checkpointManager.checkpointWithStats(
+                                DatabaseCheckpointManager.CheckpointMode.TRUNCATE
+                            )
+                        },
+                        fecharBanco = { database.close() }
+                    )
+                } finally {
                     tempZip.delete()
-                    if (backupSeg.exists()) backupSeg.delete()
-                    restaurarFotos(token)
-                    Timber.tag(LOG_TAG_BACKUP_NUVEM)
-                        .i("evento=backup_nuvem_download_sucesso provider=DROPBOX")
-                    Result.success(Unit)
-                } catch (e: Exception) {
-                    if (backupSeg.exists()) backupSeg.copyTo(dbFile, overwrite = true)
-                    backupSeg.delete()
-                    throw e
                 }
+                restaurarFotos(token)
+                Timber.tag(LOG_TAG_BACKUP_NUVEM)
+                    .i("evento=backup_nuvem_download_sucesso provider=DROPBOX")
+                Result.success(Unit)
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
                     .e(
@@ -572,21 +561,27 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                         "evento=backup_nuvem_download_falha provider=DROPBOX motivo=%s",
                         e.message
                     )
-                Result.failure(e)
+                Result.failure(falhaDeRestauracaoNuvem(context, e))
             }
         }
 
     private suspend fun restaurarFotos(token: String) {
         try {
             val empregoId = preferencesRepository.obterEmpregoAtivoId() ?: return
-            val emprego = database.empregoDao().buscarPorId(empregoId) ?: return
-            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+            // O Room está fechado depois da troca do banco: lê direto do arquivo restaurado.
+            val restaurado = lerFotosDoBancoRestaurado(
+                context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME), empregoId
+            ) ?: return
+            val hash = restaurado.nomeEmprego.hashCode().toString(16).take(10)
             val photosPath = "$ROOT_FOLDER/$hash/photos"
 
-            val todasFotos = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+            val todasFotos = restaurado.fotos
             todasFotos.forEach { foto ->
                 try {
-                    val localFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
+                    // O caminho vem do banco restaurado: recusa o que sairia da pasta de comprovantes.
+                    val localFile = destinoSeguroDaFoto(
+                        File(context.filesDir, "comprovantes"), foto.fotoPath
+                    ) ?: return@forEach
                     if (localFile.exists()) return@forEach
 
                     val data = foto.data
@@ -604,9 +599,11 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
                     val resp = okHttpClient.newCall(req).execute()
                     if (resp.isSuccessful) {
-                        localFile.parentFile?.mkdirs()
-                        FileOutputStream(localFile).use { out -> resp.body!!.byteStream().copyTo(out) }
+                        gravarFotoBaixada(localFile, resp.body!!.byteStream())
                     }
+                } catch (e: CancellationException) {
+                    // Cancelamento não é falha: sobe para a restauração não ser dada como concluída.
+                    throw e
                 } catch (e: Exception) {
                     Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
                         e,
@@ -616,6 +613,9 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     )
                 }
             }
+        } catch (e: CancellationException) {
+            // Cancelamento não é falha: sobe para a restauração não ser dada como concluída.
+            throw e
         } catch (e: Exception) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
                 .e(

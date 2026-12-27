@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.backup
 
+import br.com.tlmacedo.meuponto.util.RestauracaoNuvemException
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import timber.log.Timber
@@ -19,7 +20,8 @@ class RestaurarBackupComIntegridadeUseCase @Inject constructor(
 
     sealed class Resultado {
         object Sucesso : Resultado()
-        data class Erro(val mensagem: String) : Resultado()
+        /** [exigeReinicio]: a falha veio com o banco já fechado, e o app só volta a funcionar reiniciando. */
+        data class Erro(val mensagem: String, val exigeReinicio: Boolean = false) : Resultado()
     }
 
     /**
@@ -37,7 +39,8 @@ class RestaurarBackupComIntegridadeUseCase @Inject constructor(
                 // Restauração da nuvem
                 val res = googleDriveBackupRepository.downloadERestaurarBackup(fileId)
                 if (res.isSuccess) Resultado.Sucesso else Resultado.Erro(
-                    res.exceptionOrNull()?.message ?: "Erro desconhecido"
+                    res.exceptionOrNull()?.message ?: "Erro desconhecido",
+                    (res.exceptionOrNull() as? RestauracaoNuvemException)?.bancoFechado == true
                 )
             } else if (localFileName != null) {
                 // Restauração local
