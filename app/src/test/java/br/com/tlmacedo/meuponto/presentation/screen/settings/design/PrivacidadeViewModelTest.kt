@@ -6,14 +6,18 @@ import br.com.tlmacedo.meuponto.data.repository.AuthRepositoryImpl
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -44,6 +48,23 @@ class PrivacidadeViewModelTest {
 
     private fun authQueDevolve(resultado: Result<ResultadoExclusaoConta>) =
         mockk<AuthRepository>(relaxUnitFun = true) { coEvery { excluirConta() } returns resultado }
+
+    @Test
+    fun `chave ocultar le e grava a preferencia nova de recentes`() {
+        val visibilidade = MutableStateFlow(ConfiguracaoVisibilidade(ocultarRecentes = true))
+        val preferencias = mockk<PreferenciasRepository>(relaxed = true) {
+            every { observarConfiguracaoVisibilidade() } returns visibilidade
+        }
+        val viewModel = PrivacidadeViewModel(
+            mockk(relaxed = true), preferencias, mockk(relaxed = true), mockk(relaxed = true),
+            mockk(relaxed = true)
+        )
+        assertThat(viewModel.uiState.value.ocultarPreview).isTrue()
+
+        viewModel.toggleOcultarPreview(false)
+
+        coVerify(exactly = 1) { preferencias.definirOcultarRecentes(false) }
+    }
 
     @Test
     fun `dialogo de exclusao nao fecha enquanto exclui`() {

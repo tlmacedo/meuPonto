@@ -1,6 +1,7 @@
 // file: app/src/main/java/br/com/tlmacedo/meuponto/domain/repository/PreferenciasRepository.kt
 package br.com.tlmacedo.meuponto.domain.repository
 
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
 import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import kotlinx.coroutines.flow.Flow
@@ -100,26 +101,32 @@ interface PreferenciasRepository {
      */
     fun observarBloqueioAutomaticoHabilitado(): Flow<Boolean>
 
-    /**
-     * Verifica se o preview na tela de recentes deve ser ocultado.
-     *
-     * @return true se deve ocultar
-     */
-    suspend fun isOcultarPreviewHabilitado(): Boolean
+    // ------------------------------------------------------------------------
+    // Visibilidade (C-100)
+    // ------------------------------------------------------------------------
+
+    /** Observa as duas chaves de visibilidade; ambas começam desligadas. */
+    fun observarConfiguracaoVisibilidade(): Flow<ConfiguracaoVisibilidade>
+
+    /** Liga ou desliga "Ocultar na tela de recentes". */
+    suspend fun definirOcultarRecentes(habilitado: Boolean)
+
+    /** Liga ou desliga "Bloquear captura de tela". */
+    suspend fun definirBloquearCaptura(habilitado: Boolean)
 
     /**
-     * Define se o preview na tela de recentes deve ser ocultado.
+     * Apaga as chaves antigas já substituídas; se alguma estava ligada, deixa o aviso pendente.
+     * Idempotente.
      *
-     * @param habilitado Novo status
+     * @return true se alguma chave antiga apagada agora estava ligada
      */
-    suspend fun definirOcultarPreviewHabilitado(habilitado: Boolean)
+    suspend fun migrarChavesAntigasDePrivacidade(): Boolean
 
-    /**
-     * Observa o status de ocultar preview de forma reativa.
-     *
-     * @return Flow com o status
-     */
-    fun observarOcultarPreviewHabilitado(): Flow<Boolean>
+    /** Indica se ainda falta avisar que as opções antigas de privacidade voltaram desligadas. */
+    fun observarAvisoChavesAntigasPendente(): Flow<Boolean>
+
+    /** Registra que o aviso das chaves antigas já foi mostrado. */
+    suspend fun marcarAvisoChavesAntigasVisto()
 
     // ========================================================================
     // Emprego Ativo

@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -102,6 +103,17 @@ class MainViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { authRepository.retomarExclusaoPendente() }
+        viewModelScope.launch {
+            /*
+             * C-100: apaga as chaves antigas de privacidade, que nunca tiveram efeito. Roda à parte
+             * para não travar a abertura; se falhar, tenta de novo na próxima.
+             */
+            try {
+                preferenciasRepository.migrarChavesAntigasDePrivacidade()
+            } catch (e: IOException) {
+                Timber.e(e, "evento=privacidade_migracao_chaves_antigas_falhou")
+            }
+        }
         viewModelScope.launch {
             _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
         }

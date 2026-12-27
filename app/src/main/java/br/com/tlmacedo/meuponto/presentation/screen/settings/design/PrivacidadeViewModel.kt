@@ -66,8 +66,8 @@ class PrivacidadeViewModel @Inject constructor(
                 }
         }
         viewModelScope.launch {
-            preferenciasRepository.observarOcultarPreviewHabilitado().collectLatest { habilitada ->
-                _uiState.update { it.copy(ocultarPreview = habilitada) }
+            preferenciasRepository.observarConfiguracaoVisibilidade().collectLatest { visibilidade ->
+                _uiState.update { it.copy(ocultarPreview = visibilidade.ocultarRecentes) }
             }
         }
     }
@@ -103,7 +103,7 @@ class PrivacidadeViewModel @Inject constructor(
 
     fun toggleOcultarPreview(habilitado: Boolean) {
         viewModelScope.launch {
-            preferenciasRepository.definirOcultarPreviewHabilitado(habilitado)
+            preferenciasRepository.definirOcultarRecentes(habilitado)
         }
     }
 
