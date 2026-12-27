@@ -44,7 +44,7 @@ val RECUO_OPCAO_DEPENDENTE = 12.dp
  * decorativo (regra 60/30/10); seta neutra de 20dp; com a seção fechada mostra o [subtitulo] como resumo. Não há
  * salvar por seção: o salvar é um só por tela (`BarraSalvar`); com [alteracoesPendentes] > 0 o cabeçalho mostra
  * "• N alterações", aberta ou fechada. O conteúdo aberto usa [SubitensComLinhaGuia], o ponto único de recuo e
- * linha guia dos grupos recolhíveis (recuo até o início do título; reduzido com fonte muito grande); opção
+ * linha guia dos grupos recolhíveis (recuo até o início do título; reduzido com fonte grande, 1,3× ou mais); opção
  * dependente de outra ganha mais [RECUO_OPCAO_DEPENDENTE].
  */
 @Composable

@@ -18,7 +18,7 @@ private val RECUO_DOS_SUBITENS = 34.dp
 /** Centro horizontal do ícone do grupo (22dp), onde passa a linha guia. */
 private val CENTRO_DO_ICONE = 11.dp
 
-/** Recuo reduzido com fonte muito grande, o mesmo degrau dos subitens da tela de Configurações. */
+/** Recuo reduzido com fonte grande, o mesmo degrau dos subitens da tela de Configurações. */
 private val RECUO_COM_FONTE_GRANDE = 16.dp
 
 /** Com o recuo reduzido a linha não cabe sob o ícone sem atravessar o conteúdo: fica no meio do recuo. */
@@ -26,8 +26,8 @@ private val LINHA_COM_FONTE_GRANDE = 8.dp
 
 /**
  * Filhos de um grupo recolhível (padrão único do app): recuados até o início do título do cabeçalho, com uma
- * linha guia vertical de 1dp na altura do centro do ícone do grupo. Com fonte muito grande o recuo cai para
- * 16dp e a linha acompanha, à esquerda do conteúdo.
+ * linha guia vertical de 1dp na altura do centro do ícone do grupo. Com fonte grande (1,3× ou mais) o recuo cai
+ * para 16dp e a linha acompanha, à esquerda do conteúdo.
  *
  * @param margemDoCabecalho padding horizontal que o cabeçalho aplica por conta própria, quando este contêiner
  * não o tem. Nesse caso os filhos precisam aplicar a mesma margem para o texto alinhar ao título.
@@ -40,11 +40,13 @@ internal fun SubitensComLinhaGuia(
     folga: Dp = 0.dp,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
-    val recuo = if (LocalAdaptiveInfo.current.isVeryLargeFont) RECUO_COM_FONTE_GRANDE else RECUO_DOS_SUBITENS
+    // A partir de 1,3× o recuo cheio já aperta o conteúdo a 360dp (seletores quebravam no meio da palavra).
+    val reduzido = LocalAdaptiveInfo.current.isLargeFont
+    val recuo = if (reduzido) RECUO_COM_FONTE_GRANDE else RECUO_DOS_SUBITENS
     Column(
         // A linha vem antes do padding: a posição é medida a partir da borda do contêiner, não do conteúdo.
         modifier = modifier
-            .linhaGuiaDosSubitens(margemDoCabecalho = margemDoCabecalho, folga = folga)
+            .linhaGuiaDosSubitens(margemDoCabecalho = margemDoCabecalho, folga = folga, recuoReduzido = reduzido)
             .padding(start = recuo),
         content = conteudo,
     )
@@ -57,8 +59,12 @@ internal fun SubitensComLinhaGuia(
  * Desenhada por drawBehind (sem medidas intrínsecas, que sliders e campos não suportam).
  */
 @Composable
-internal fun Modifier.linhaGuiaDosSubitens(margemDoCabecalho: Dp = 0.dp, folga: Dp = 0.dp): Modifier {
-    val deslocamento = if (LocalAdaptiveInfo.current.isVeryLargeFont) LINHA_COM_FONTE_GRANDE else CENTRO_DO_ICONE
+internal fun Modifier.linhaGuiaDosSubitens(
+    margemDoCabecalho: Dp = 0.dp,
+    folga: Dp = 0.dp,
+    recuoReduzido: Boolean = LocalAdaptiveInfo.current.isVeryLargeFont,
+): Modifier {
+    val deslocamento = if (recuoReduzido) LINHA_COM_FONTE_GRANDE else CENTRO_DO_ICONE
     val posicaoDaLinha = margemDoCabecalho + deslocamento
     val corDaGuia = MaterialTheme.colorScheme.outlineVariant
     return drawBehind {
