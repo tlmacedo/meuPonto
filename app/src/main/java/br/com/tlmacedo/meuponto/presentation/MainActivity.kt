@@ -105,7 +105,13 @@ class MainActivity : FragmentActivity() {
                                 contentAlignment = Alignment.TopCenter
                             ) {
                                 Box(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-                                    RootNavGraph(viewModel = viewModel, aberto = aberto)
+                                    RootNavGraph(
+                                        viewModel = viewModel,
+                                        aberto = aberto,
+                                        dialogoDaActivityAberto =
+                                            conditionalSplashState.showPreferenceDialog ||
+                                                perguntaRegistroRapidoWidget != null
+                                    )
                                 }
                             }
                         }

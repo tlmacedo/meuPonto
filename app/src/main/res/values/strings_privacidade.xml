@@ -9,4 +9,14 @@
     <!-- Janela de confirmação do Android -->
     <string name="privacidade_janela_titulo">Desbloquear o MeuPonto</string>
     <string name="privacidade_janela_subtitulo">Confirme que é você</string>
+    <!-- Tela Privacidade -->
+    <string name="privacidade_sem_bloqueio_de_tela">Configure um bloqueio de tela no aparelho para usar</string>
+    <string name="privacidade_biometria_e_recentes">Solicita biometria para abrir o aplicativo. Ligue também Ocultar na tela de recentes para esconder a miniatura</string>
+    <!-- Avisos mostrados uma vez -->
+    <string name="privacidade_aviso_chaves_titulo">Bloqueio do app agora funciona</string>
+    <string name="privacidade_aviso_chaves_texto">As opções de Privacidade passaram a valer de verdade e começam desligadas. Ligue as que quiser.</string>
+    <string name="privacidade_aviso_chaves_abrir">Abrir Privacidade</string>
+    <string name="privacidade_aviso_chaves_agora_nao">Agora não</string>
+    <string name="privacidade_aviso_desligado_texto">O bloqueio do app foi desligado porque o aparelho está sem bloqueio de tela.</string>
+    <string name="privacidade_aviso_entendi">Entendi</string>
 </resources>

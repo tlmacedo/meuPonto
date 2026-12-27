@@ -35,6 +35,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
+import br.com.tlmacedo.meuponto.presentation.bloqueio.AvisosDePrivacidade
 import br.com.tlmacedo.meuponto.presentation.components.rememberAnimacoesDesligadas
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingScreen
@@ -53,7 +54,9 @@ import kotlinx.coroutines.flow.first
 fun RootNavGraph(
     viewModel: MainViewModel = hiltViewModel(),
     /** C-100: com o app bloqueado o grafo segue composto, mas nenhum diálogo da raiz abre. */
-    aberto: Boolean = true
+    aberto: Boolean = true,
+    /** Há um diálogo da Activity na tela: o aviso das chaves antigas, último da fila, espera. */
+    dialogoDaActivityAberto: Boolean = false
 ) {
     val navController = rememberNavController()
     val isPrimeiraExecucao by viewModel.isPrimeiraExecucao.collectAsState()
@@ -61,6 +64,8 @@ fun RootNavGraph(
     val erroImportacaoRespostaExterna by viewModel.erroImportacaoRespostaExterna.collectAsState()
 
     val avisoExclusao by viewModel.avisoExclusao.collectAsState()
+    val avisoBloqueioDesligado by viewModel.avisoBloqueioDesligadoPendente.collectAsState()
+    val avisoChavesAntigas by viewModel.avisoChavesAntigasPendente.collectAsState()
 
     // Conta excluída = app zerado: volta ao primeiro uso, esteja a pessoa em que tela estiver.
     LaunchedEffect(Unit) {
@@ -86,6 +91,8 @@ fun RootNavGraph(
         viewModel.widgetRegistrarPonto.collect {
             // O evento pode estar na fila desde antes de o NavHost montar o grafo.
             navController.currentBackStackEntryFlow.first()
+            // Na primeira execução ainda não há o que registrar: não passa por cima do onboarding.
+            if (navController.currentDestination?.route == MeuPontoDestinations.ONBOARDING) return@collect
             navController.navigate(MeuPontoDestinations.HOME_BASE) {
                 popUpTo(MeuPontoDestinations.HOME_BASE) { inclusive = false }
                 launchSingleTop = true
@@ -174,6 +181,19 @@ fun RootNavGraph(
     }
 
     if (aberto) {
+        AvisosDePrivacidade(
+            bloqueioDesligado = avisoBloqueioDesligado,
+            chavesAntigas = avisoChavesAntigas,
+            outroDialogoAberto = dialogoDaActivityAberto || avisoExclusao != null ||
+                alertaUpdateChamados != null || updateAlert != null || erroImportacaoRespostaExterna != null,
+            onEntendi = viewModel::confirmarAvisoBloqueioDesligado,
+            onAbrirPrivacidade = {
+                viewModel.marcarAvisoChavesAntigasVisto()
+                navController.navigate(MeuPontoDestinations.privacidade()) { launchSingleTop = true }
+            },
+            onAgoraNao = viewModel::marcarAvisoChavesAntigasVisto
+        )
+
         avisoExclusao?.let { aviso ->
             DialogoAvisoExclusao(aviso = aviso, onEntendi = viewModel::confirmarAvisoExclusao)
         }
