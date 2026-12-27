@@ -24,7 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
@@ -47,7 +47,7 @@ internal fun RestaurarImportarConteudo(
         LinhaAcaoBackup(
             titulo = stringResource(R.string.backup_importar_do_ponto_facil),
             descricao = stringResource(R.string.backup_importe_pontos_e_ausencias_de),
-            icone = IconesApp.ImportarArquivo,
+            icone = IconesApp.Documento,
             onClick = onImportarPontoFacil,
         )
     }
@@ -93,29 +93,24 @@ internal fun ManutencaoConteudo(
     onAlterarMeses: (Int) -> Unit,
     onLimpar: () -> Unit,
 ) {
-    val rotulo: @Composable (Modifier) -> Unit = { modificador ->
-        Text(stringResource(R.string.backup_manter_ultimos), style = MaterialTheme.typography.bodyLarge, modifier = modificador)
-    }
     val passo: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
             BotaoPasso("−", stringResource(R.string.backup_diminuir_meses), habilitado = meses > 1) { onAlterarMeses(meses - 1) }
             Text(stringResource(R.string.backup_meses, meses), style = MaterialTheme.typography.bodyLarge)
             BotaoPasso("+", stringResource(R.string.backup_aumentar_meses)) { onAlterarMeses(meses + 1) }
         }
     }
     Column {
-        val margem = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-        if (LocalAdaptiveInfo.current.isLargeFont) {
-            Column(modifier = margem, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                rotulo(Modifier)
-                passo()
-            }
-        } else {
-            Row(modifier = margem, verticalAlignment = Alignment.CenterVertically) {
-                rotulo(Modifier.weight(1f))
-                passo()
-            }
-        }
+        // O passo fica sempre abaixo do título: ao lado do ícone os dois não cabem em 360dp.
+        ItemDeGrupo(
+            titulo = stringResource(R.string.backup_manter_ultimos),
+            icone = IconesApp.Calendario,
+            abaixo = passo,
+        )
         DivisorBackup()
         BlocoBackup {
             BotaoContornadoBackup(

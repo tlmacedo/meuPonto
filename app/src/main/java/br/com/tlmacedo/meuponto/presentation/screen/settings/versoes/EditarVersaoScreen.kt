@@ -11,7 +11,7 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSal
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -303,8 +303,9 @@ private fun EditarVersaoForm(
             alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.VALIDACAO)
         ) {
             CamposDoGrupo {
-                LinhaSwitch(
+                ItemDeChave(
                     titulo = stringResource(R.string.config_exigir_justificativa_em_inconsistencias),
+                    icone = IconesApp.Observacao,
                     checked = uiState.exigeJustificativaInconsistencia,
                     valorAnterior = uiState.anterior(CampoVersao.EXIGE_JUSTIFICATIVA),
                     onCheckedChange = {

@@ -39,7 +39,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
@@ -181,12 +181,12 @@ internal fun AparenciaConteudo(
                         .bringIntoViewRequester(rolagemSplash)
                         .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_SPLASH, destaque),
                 ) {
-                    LinhaSwitch(
+                    ItemDeChave(
                         titulo = stringResource(R.string.config_exibir_telas_splash),
-                        subtitulo = stringResource(R.string.config_mostra_a_animacao_de_abertura_do),
+                        icone = IconesApp.App,
+                        descricao = stringResource(R.string.config_mostra_a_animacao_de_abertura_do),
                         checked = uiState.exibirTelaSplash,
                         onCheckedChange = { onAction(AparenciaAction.ToggleExibirTelaSplash(it)) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
                 GrupoRecolhivel(
@@ -241,12 +241,12 @@ internal fun AparenciaConteudo(
                             .bringIntoViewRequester(rolagemMaterialYou)
                             .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_MATERIAL_YOU, destaque),
                     ) {
-                        LinhaSwitch(
+                        ItemDeChave(
                             titulo = stringResource(R.string.config_cores_dinamicas),
-                            subtitulo = stringResource(R.string.config_adapta_as_cores_ao_papel_de),
+                            icone = IconesApp.Imagem,
+                            descricao = stringResource(R.string.config_adapta_as_cores_ao_papel_de),
                             checked = uiState.corDinamicaAtiva,
                             onCheckedChange = { onAction(AparenciaAction.ToggleCorDinamica(it)) },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
                 }

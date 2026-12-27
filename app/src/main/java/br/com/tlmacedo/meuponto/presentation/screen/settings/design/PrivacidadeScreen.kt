@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
-import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
@@ -165,22 +165,22 @@ internal fun PrivacidadeCorpo(
                     ),
             ) {
                 Column {
-                    LinhaSwitch(
+                    ItemDeChave(
                         titulo = stringResource(R.string.config_bloqueio_por_biometria),
-                        subtitulo = stringResource(R.string.config_solicita_biometria_para_abrir_o_aplicativo),
+                        icone = IconesApp.Biometria,
+                        descricao = stringResource(R.string.config_solicita_biometria_para_abrir_o_aplicativo),
                         checked = uiState.biometriaHabilitada,
                         onCheckedChange = onBiometria,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     // Sem biometria o bloqueio automático não tem o que bloquear: segue desabilitado.
-                    LinhaSwitch(
+                    ItemDeChave(
                         titulo = stringResource(R.string.config_bloqueio_automatico),
-                        subtitulo = stringResource(R.string.config_bloqueia_o_app_quando_ele_vai),
+                        icone = IconesApp.Privacidade,
+                        descricao = stringResource(R.string.config_bloqueia_o_app_quando_ele_vai),
                         checked = uiState.bloqueioAutomatico,
                         onCheckedChange = onBloqueioAutomatico,
                         enabled = uiState.biometriaHabilitada,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
             }
@@ -200,12 +200,12 @@ internal fun PrivacidadeCorpo(
                         MaterialTheme.colorScheme.primary,
                     ),
             ) {
-                LinhaSwitch(
+                ItemDeChave(
                     titulo = stringResource(R.string.config_ocultar_na_tela_de_recentes_2),
-                    subtitulo = stringResource(R.string.config_oculta_o_conteudo_do_app_na),
+                    icone = IconesApp.Ocultar,
+                    descricao = stringResource(R.string.config_oculta_o_conteudo_do_app_na),
                     checked = uiState.ocultarPreview,
                     onCheckedChange = onOcultarPreview,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
             GrupoRecolhivel(

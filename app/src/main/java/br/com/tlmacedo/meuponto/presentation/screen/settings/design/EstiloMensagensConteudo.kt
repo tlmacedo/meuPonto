@@ -1,12 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -14,12 +8,14 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
@@ -36,6 +32,7 @@ internal fun EstiloMensagensConteudo(
         titulo = stringResource(R.string.config_serias),
         descricao = stringResource(R.string.config_mensagens_diretas_sem_brincadeiras),
         selecionada = tomSelecionado == TomMensagensNotificacao.SERIAS,
+        icone = IconesApp.EstiloSerio,
         onClick = { onSelecionar(TomMensagensNotificacao.SERIAS) }
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -43,6 +40,7 @@ internal fun EstiloMensagensConteudo(
         titulo = stringResource(R.string.config_misturar),
         descricao = stringResource(R.string.config_um_pouco_de_cada_tom),
         selecionada = tomSelecionado == TomMensagensNotificacao.MISTURAR,
+        icone = IconesApp.EstiloMisturado,
         onClick = { onSelecionar(TomMensagensNotificacao.MISTURAR) }
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -50,6 +48,7 @@ internal fun EstiloMensagensConteudo(
         titulo = stringResource(R.string.config_engracadas),
         descricao = stringResource(R.string.config_mais_humor_nos_lembretes),
         selecionada = tomSelecionado == TomMensagensNotificacao.ENGRACADAS,
+        icone = IconesApp.EstiloEngracado,
         onClick = { onSelecionar(TomMensagensNotificacao.ENGRACADAS) }
     )
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -57,6 +56,7 @@ internal fun EstiloMensagensConteudo(
         titulo = stringResource(R.string.config_sarcasticas),
         descricao = stringResource(R.string.config_padrao_ironia_e_critica_na_lata),
         selecionada = tomSelecionado == TomMensagensNotificacao.SARCASTICAS,
+        icone = IconesApp.EstiloSarcastico,
         onClick = { onSelecionar(TomMensagensNotificacao.SARCASTICAS) }
     )
     Text(
@@ -81,15 +81,14 @@ internal fun OpcaoTomMensagens(
     titulo: String,
     descricao: String,
     selecionada: Boolean,
+    icone: ImageVector,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selecionada, onClick = onClick, role = Role.RadioButton)
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+    ItemDeGrupo(
+        titulo = titulo,
+        modifier = Modifier.selectable(selected = selecionada, onClick = onClick, role = Role.RadioButton),
+        descricao = descricao,
+        icone = icone,
     ) {
         // Rádio neutro: cor de acento secundário (Pergaminho no Escuro 1), sem o verde do botão principal.
         RadioButton(
@@ -97,14 +96,5 @@ internal fun OpcaoTomMensagens(
             onClick = null,
             colors = RadioButtonDefaults.colors(selectedColor = acentoSecundario())
         )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = descricao,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }

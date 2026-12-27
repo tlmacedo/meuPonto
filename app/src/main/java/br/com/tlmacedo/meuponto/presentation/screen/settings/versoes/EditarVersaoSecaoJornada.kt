@@ -22,7 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -91,9 +91,10 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
                         minimo = 0, maximo = 40,
                         onChange = { onAction(EditarVersaoAction.AlterarToleranciaRetornoIntervalo(it)) }
                     )
-                    LinhaSwitch(
+                    ItemDeChave(
                         titulo = stringResource(R.string.config_tolerancia_so_no_primeiro_intervalo),
-                        subtitulo = stringResource(R.string.config_aplicada_no_primeiro_intervalo_que_for_aplicavel),
+                        icone = IconesApp.Cafe,
+                        descricao = stringResource(R.string.config_aplicada_no_primeiro_intervalo_que_for_aplicavel),
                         checked = uiState.toleranciaAplicadaPrimeiroIntervalo,
                         valorAnterior = uiState.anterior(CampoVersao.TOLERANCIA_SO_PRIMEIRO),
                         onCheckedChange = { onAction(EditarVersaoAction.AlterarToleranciaAplicadaPrimeiroIntervalo(it)) }
@@ -108,9 +109,10 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
                         minimo = 15, maximo = 720,
                         onChange = { onAction(EditarVersaoAction.AlterarJornadaMaxima(it)) }
                     )
-                    LinhaSwitch(
+                    ItemDeChave(
                         titulo = stringResource(R.string.config_excedente_pago_no_contracheque),
-                        subtitulo = stringResource(R.string.config_nao_entra_no_banco_de_horas),
+                        icone = IconesApp.Dinheiro,
+                        descricao = stringResource(R.string.config_nao_entra_no_banco_de_horas),
                         checked = uiState.excedenteJornadaNaoContabilizaBanco,
                         valorAnterior = uiState.anterior(CampoVersao.EXCEDENTE_PAGO),
                         onCheckedChange = { onAction(EditarVersaoAction.AlterarExcedenteJornadaNaoContabilizaBanco(it)) }
@@ -142,7 +144,7 @@ internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVe
                     ListItem(
                         headlineContent = { Text(stringResource(R.string.config_escala_e_horarios_padrao), fontWeight = FontWeight.Bold) },
                         supportingContent = { Text(stringResource(R.string.config_configure_os_horarios_para_cada_dia_da)) },
-                        leadingContent = { Icon(IconesApp.Jornada, contentDescription = null, tint = acentoSecundario()) },
+                        leadingContent = { Icon(IconesApp.Calendario, contentDescription = null, tint = acentoSecundario()) },
                         trailingContent = {
                             Icon(
                                 IconesApp.Avancar,

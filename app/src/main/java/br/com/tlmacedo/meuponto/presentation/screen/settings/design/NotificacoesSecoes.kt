@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
 import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
 import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -234,6 +235,7 @@ private fun SecaoPermissoes(
         Column {
             LinhaPermissaoNotificacoes(
                 titulo = stringResource(R.string.config_autorizar_alertas_em_horario_exato),
+                icone = IconesApp.Alarme,
                 subtitulo = if (uiState.podeAgendarExato) {
                     stringResource(R.string.config_permissao_ativa_o_app_pode_disparar)
                 } else {
@@ -243,15 +245,17 @@ private fun SecaoPermissoes(
                 onClick = acoes.onAbrirAlarmeExato,
             )
             Divisor()
-            LinhaSwitchNotificacoes(
+            ItemDeChave(
                 titulo = stringResource(R.string.config_permitir_ver_notificacoes_agendadas),
-                subtitulo = stringResource(R.string.config_veja_e_acompanhe_as_notificacoes_programadas),
+                icone = IconesApp.Calendario,
+                descricao = stringResource(R.string.config_veja_e_acompanhe_as_notificacoes_programadas),
                 checked = uiState.permitirVerAgendadas,
                 onCheckedChange = acoes.onPermitirVerAgendadas,
             )
             SubitensAnimados(uiState.permitirVerAgendadas) {
                 LinhaPermissaoNotificacoes(
                     titulo = stringResource(R.string.config_visualizar_notificacoes_do_dia),
+                    icone = IconesApp.Lista,
                     subtitulo = stringResource(R.string.config_abra_a_lista_de_notificacoes_programadas),
                     valor = stringResource(R.string.config_abrir),
                     onClick = acoes.onAbrirNotificacoesDoDia,
@@ -259,22 +263,25 @@ private fun SecaoPermissoes(
                 )
             }
             Divisor()
-            LinhaSwitchNotificacoes(
+            ItemDeChave(
                 titulo = stringResource(R.string.config_vibracao),
-                subtitulo = stringResource(R.string.config_defina_se_os_alertas_devem_vibrar),
+                icone = IconesApp.Vibracao,
+                descricao = stringResource(R.string.config_defina_se_os_alertas_devem_vibrar),
                 checked = uiState.vibracaoHabilitada,
                 onCheckedChange = { acoes.onVibracao() },
             )
             Divisor()
-            LinhaSwitchNotificacoes(
+            ItemDeChave(
                 titulo = stringResource(R.string.config_som),
-                subtitulo = stringResource(R.string.config_defina_se_os_alertas_devem_tocar),
+                icone = IconesApp.Som,
+                descricao = stringResource(R.string.config_defina_se_os_alertas_devem_tocar),
                 checked = uiState.somHabilitado,
                 onCheckedChange = { acoes.onSom() },
             )
             SubitensAnimados(uiState.somHabilitado) {
                 LinhaPermissaoNotificacoes(
                     titulo = stringResource(R.string.config_som_de_notificacao),
+                    icone = IconesApp.SomDeNotificacao,
                     subtitulo = stringResource(R.string.config_escolha_o_som_nas_configuracoes_do),
                     valor = stringResource(R.string.config_abrir),
                     onClick = acoes.onAbrirConfiguracoesNotificacao,
@@ -282,15 +289,17 @@ private fun SecaoPermissoes(
                 )
             }
             Divisor()
-            LinhaSwitchNotificacoes(
+            ItemDeChave(
                 titulo = stringResource(R.string.config_tocar_incessantemente),
-                subtitulo = stringResource(R.string.config_mantem_toque_e_vibracao_ate_voce),
+                icone = IconesApp.Recorrente,
+                descricao = stringResource(R.string.config_mantem_toque_e_vibracao_ate_voce),
                 checked = uiState.config.tocarIncessantemente,
                 onCheckedChange = acoes.onTocarIncessantemente,
             )
             Divisor()
             LinhaPermissaoNotificacoes(
                 titulo = stringResource(R.string.config_ignorar_modo_nao_perturbe),
+                icone = IconesApp.NaoPerturbe,
                 subtitulo = if (uiState.podeIgnorarNaoPerturbe) {
                     stringResource(R.string.config_permissao_ativa_o_app_pode_alertar)
                 } else {
@@ -326,6 +335,7 @@ private fun SecaoLembretes(
         Column {
             LinhaLembreteNotificacoes(
                 titulo = stringResource(R.string.config_hora_de_comecar),
+                icone = IconesApp.Entrada,
                 subtitulo = stringResource(R.string.config_avise_me_quando_chegar_a_hora),
                 ativo = c.horaComecaAtivo,
                 minutosAntes = c.entradaAntesMinutos,
@@ -337,6 +347,7 @@ private fun SecaoLembretes(
             Divisor()
             LinhaLembreteNotificacoes(
                 titulo = stringResource(R.string.config_hora_do_intervalo),
+                icone = IconesApp.Cafe,
                 subtitulo = stringResource(R.string.config_avise_me_quando_chegar_a_hora_2),
                 ativo = c.horaIntervaloAtivo,
                 minutosAntes = c.intervaloAntesMinutos,
@@ -348,6 +359,7 @@ private fun SecaoLembretes(
             Divisor()
             LinhaLembreteNotificacoes(
                 titulo = stringResource(R.string.config_hora_de_retornar),
+                icone = IconesApp.Restaurar,
                 subtitulo = stringResource(R.string.config_avise_me_quando_o_tempo_de),
                 ativo = c.horaRetornarAtivo,
                 minutosAntes = c.retornoAntesMinutos,
@@ -359,6 +371,7 @@ private fun SecaoLembretes(
             Divisor()
             LinhaLembreteNotificacoes(
                 titulo = stringResource(R.string.config_hora_de_saida),
+                icone = IconesApp.Saida,
                 subtitulo = stringResource(R.string.config_avise_me_quando_estiver_perto_do),
                 ativo = c.horaIrCasaAtivo,
                 minutosAntes = c.saidaAntesMinutos,
@@ -392,6 +405,7 @@ private fun SecaoAlertas(
         Column {
             LinhaAlertaNotificacoes(
                 titulo = stringResource(R.string.config_turno_maximo_permitido),
+                icone = IconesApp.HorasExtras,
                 subtitulo = stringResource(R.string.config_avise_me_quando_o_turno_maximo),
                 ativo = c.turnoMaximoExcedidoAtivo,
                 minutos = c.turnoMaximoAntecedenciaMinutos,
@@ -402,6 +416,7 @@ private fun SecaoAlertas(
             Divisor()
             LinhaAlertaNotificacoes(
                 titulo = stringResource(R.string.config_jornada_maxima_permitida),
+                icone = IconesApp.CargaHoraria,
                 subtitulo = stringResource(R.string.config_avise_me_quando_a_jornada_maxima),
                 ativo = c.jornadaMaximaExcedidaAtivo,
                 minutos = c.jornadaMaximaAntecedenciaMinutos,
@@ -410,9 +425,10 @@ private fun SecaoAlertas(
                 onMinutosChange = acoes.onJornadaMaximaAntecedencia,
             )
             Divisor()
-            LinhaSwitchNotificacoes(
+            ItemDeChave(
                 titulo = stringResource(R.string.config_saldo_positivo),
-                subtitulo = if (uiState.bancoHorasDisponivel) {
+                icone = IconesApp.TendenciaAlta,
+                descricao = if (uiState.bancoHorasDisponivel) {
                     stringResource(R.string.config_avise_me_quando_o_banco_sair)
                 } else {
                     stringResource(R.string.config_disponivel_apenas_quando_o_banco_de)
