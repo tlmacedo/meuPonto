@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /** Um item navegável de uma seção de Configurações (linha fina, sem cartão próprio). */
@@ -51,6 +52,7 @@ internal fun SecoesDeMenu(
     onAlternar: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val muitoGrande = LocalAdaptiveInfo.current.isVeryLargeFont
     CartaoDeGrupos(modifier) {
         secoes.forEach { secao ->
             GrupoRecolhivel(
@@ -58,7 +60,9 @@ internal fun SecoesDeMenu(
                 icone = secao.icone,
                 expandido = secao.chave in expandidas,
                 onAlternar = { onAlternar(secao.chave) },
-                resumo = secao.itens.joinToString(" · ") { it.titulo },
+                // Aqui o resumo só lista os itens: some com fonte muito grande e tem no máximo 3 linhas.
+                resumo = if (muitoGrande) null else secao.itens.joinToString(" · ") { it.titulo },
+                linhasDoResumo = 3,
             ) {
                 secao.itens.forEachIndexed { indice, item ->
                     if (indice > 0) DivisorDeGrupo()

@@ -93,7 +93,9 @@ internal fun CartaoDeGrupos(modifier: Modifier = Modifier, conteudo: @Composable
             val espessura = ESPESSURA_DO_DIVISOR.roundToPx().coerceAtLeast(1)
             val grupos = medidas.map { it.measure(restricoes.copy(minHeight = 0)) }.filter { it.height > 0 }
             val altura = grupos.sumOf { it.height } + espessura * (grupos.size - 1).coerceAtLeast(0)
-            layout(restricoes.maxWidth, altura) {
+            // Dentro de rolagem horizontal a largura vem sem limite: usa a do filho mais largo em vez de falhar.
+            val largura = if (restricoes.hasBoundedWidth) restricoes.maxWidth else grupos.maxOfOrNull { it.width } ?: 0
+            layout(largura, altura) {
                 var y = 0
                 val posicoes = mutableListOf<Int>()
                 grupos.forEachIndexed { indice, grupo ->
@@ -115,10 +117,17 @@ internal fun CartaoDeGrupos(modifier: Modifier = Modifier, conteudo: @Composable
  *
  * Cabeçalho: ícone em `acentoSecundario()`, título, [resumo] (só fechado), "• N alterações" quando
  * [alteracoesPendentes] > 0 (aberto ou fechado; o salvar é um só por tela) e seta. Com fonte de 1,6× ou mais o
- * ícone e o resumo somem para o texto respirar.
+ * ícone some para o texto respirar; o [resumo] continua, porque em formulários e em Backup ele traz o estado do
+ * grupo (quem só lista os itens, como o menu de Configurações, passa `null` nessa fonte). [linhasDoResumo] limita
+ * o resumo quando ele é só uma lista.
+ *
+ * Leitor de tela: o cabeçalho é um botão só, com o estado (expandido ou recolhido) e a ação no rótulo do toque; a
+ * seta não tem descrição própria, para o título não ser lido duas vezes.
  *
  * O conteúdo aberto usa [SubitensComLinhaGuia] e cada filho aplica os próprios 16dp horizontais, para o texto
- * alinhar ao título: [ItemDeGrupo] já os aplica, campos e textos soltos vão em [CamposDoGrupo].
+ * alinhar ao título com fonte normal: [ItemDeGrupo] já os aplica, campos e textos soltos vão em [CamposDoGrupo].
+ * Entre 1,3× e 1,6× o recuo já está reduzido e o ícone do cabeçalho ainda aparece, então o conteúdo começa antes
+ * do título.
  */
 @Composable
 internal fun GrupoRecolhivel(
@@ -129,8 +138,10 @@ internal fun GrupoRecolhivel(
     modifier: Modifier = Modifier,
     resumo: String? = null,
     alteracoesPendentes: Int = 0,
+    linhasDoResumo: Int = Int.MAX_VALUE,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
+    val acao = stringResource(if (expandido) R.string.config_recolher else R.string.config_expandir, titulo)
     val muitoGrande = LocalAdaptiveInfo.current.isVeryLargeFont
     val estado = stringResource(if (expandido) R.string.config_expandido else R.string.config_recolhido)
     Column(modifier = modifier.fillMaxWidth()) {
@@ -139,7 +150,7 @@ internal fun GrupoRecolhivel(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClick = onAlternar)
+                .clickable(role = Role.Button, onClickLabel = acao, onClick = onAlternar)
                 .semantics { stateDescription = estado }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
@@ -153,12 +164,12 @@ internal fun GrupoRecolhivel(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                if (!expandido && !muitoGrande && !resumo.isNullOrBlank()) {
+                if (!expandido && !resumo.isNullOrBlank()) {
                     Text(
                         text = resumo,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 3,
+                        maxLines = linhasDoResumo,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -176,10 +187,7 @@ internal fun GrupoRecolhivel(
             Spacer(modifier = Modifier.width(8.dp))
             Icon(
                 imageVector = if (expandido) IconesApp.Recolher else IconesApp.Expandir,
-                contentDescription = stringResource(
-                    if (expandido) R.string.config_recolher else R.string.config_expandir,
-                    titulo,
-                ),
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
