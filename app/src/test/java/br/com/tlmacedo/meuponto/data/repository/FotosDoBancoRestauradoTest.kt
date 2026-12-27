@@ -92,4 +92,42 @@ class FotosDoBancoRestauradoTest {
         assertThat(destinoSeguroDaFoto(raiz, "../comprovantes_x/a.jpg")).isNull()
         assertThat(destinoSeguroDaFoto(raiz, "")).isNull()
     }
+
+    @Test
+    fun `banco antigo sem coluna de apelido usa o nome e linha com data ilegivel e pulada`() {
+        val arquivo = banco {
+            execSQL("CREATE TABLE empregos (id INTEGER PRIMARY KEY, nome TEXT NOT NULL)")
+            execSQL("CREATE TABLE pontos (id INTEGER PRIMARY KEY, is_deleted INTEGER NOT NULL)")
+            execSQL(
+                "CREATE TABLE fotos_comprovante (id INTEGER PRIMARY KEY, pontoId INTEGER, " +
+                    "empregoId INTEGER, data TEXT, hora TEXT, fotoPath TEXT)"
+            )
+            execSQL("INSERT INTO empregos VALUES (1, 'Empresa')")
+            execSQL("INSERT INTO pontos VALUES (10, 0), (11, 0)")
+            execSQL("INSERT INTO fotos_comprovante VALUES (1, 10, 1, 'ontem', '08:00', 'ruim.jpg')")
+            execSQL("INSERT INTO fotos_comprovante VALUES (2, 11, 1, '2026-12-01', '08:00', 'boa.jpg')")
+        }
+
+        assertThat(lerFotosDoBancoRestaurado(arquivo, empregoId = 1)).isEqualTo(
+            FotosDoBancoRestaurado("Empresa", listOf(FotoRestauravel("boa.jpg", LocalDate.of(2026, 12, 1))))
+        )
+    }
+
+    @Test
+    fun `foto baixada pela metade nao fica no destino`() {
+        val destino = File(pasta.newFolder(), "2026/12/a.jpg")
+        val interrompido = object : java.io.InputStream() {
+            private var lidos = 0
+            override fun read(): Int = if (lidos++ < 10) 1 else throw java.io.IOException("rede")
+        }
+
+        runCatching { gravarFotoBaixada(destino, interrompido) }
+
+        assertThat(destino.exists()).isFalse()
+        assertThat(destino.parentFile!!.listFiles()).isEmpty()
+
+        gravarFotoBaixada(destino, "inteira".byteInputStream())
+        assertThat(destino.readText()).isEqualTo("inteira")
+        assertThat(destino.parentFile!!.listFiles()).hasLength(1)
+    }
 }

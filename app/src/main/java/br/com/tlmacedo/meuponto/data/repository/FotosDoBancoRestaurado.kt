@@ -4,6 +4,8 @@ import android.database.sqlite.SQLiteDatabase
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.time.LocalDate
 
 /** Foto de comprovante referenciada pelo banco restaurado. */
@@ -24,8 +26,14 @@ internal data class FotosDoBancoRestaurado(val nomeEmprego: String, val fotos: L
  */
 internal fun lerFotosDoBancoRestaurado(dbFile: File, empregoId: Long): FotosDoBancoRestaurado? = try {
     SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { banco ->
+        // Backup de esquema antigo (antes da versão 28) não tem a coluna de apelido.
+        val temApelido = banco.rawQuery("PRAGMA table_info(empregos)", null).use { cursor ->
+            val coluna = cursor.getColumnIndexOrThrow("name")
+            generateSequence { if (cursor.moveToNext()) cursor.getString(coluna) else null }
+                .any { it == "apelido" }
+        }
         val nome = banco.rawQuery(
-            "SELECT COALESCE(apelido, nome) FROM empregos WHERE id = ?",
+            "SELECT ${if (temApelido) "COALESCE(apelido, nome)" else "nome"} FROM empregos WHERE id = ?",
             arrayOf(empregoId.toString())
         ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
 
@@ -40,7 +48,14 @@ internal fun lerFotosDoBancoRestaurado(dbFile: File, empregoId: Long): FotosDoBa
             ).use { cursor ->
                 buildList {
                     while (cursor.moveToNext()) {
-                        add(FotoRestauravel(cursor.getString(0), LocalDate.parse(cursor.getString(1))))
+                        // Uma linha com caminho ou data ilegível não pode derrubar as outras fotos.
+                        val caminho = cursor.getString(0)
+                        val data = runCatching { LocalDate.parse(cursor.getString(1)) }.getOrNull()
+                        if (caminho.isNullOrBlank() || data == null) {
+                            Timber.tag(LOG_TAG_BACKUP_NUVEM).w("evento=backup_nuvem_foto_restaurada_ilegivel")
+                        } else {
+                            add(FotoRestauravel(caminho, data))
+                        }
                     }
                 }
             }
@@ -64,4 +79,21 @@ internal fun destinoSeguroDaFoto(raizComprovantes: File, fotoPath: String): File
     if (destino.path.startsWith(raiz.path + File.separator)) return destino
     Timber.tag(LOG_TAG_BACKUP_NUVEM).w("evento=backup_nuvem_restaurar_foto_caminho_recusado")
     return null
+}
+
+/**
+ * Grava a foto baixada no destino só depois de recebê-la inteira.
+ *
+ * Baixar direto no destino deixaria um arquivo pela metade se a rede caísse: a próxima restauração
+ * o pularia (já existe) e a próxima sincronização poderia enviá-lo por cima da cópia boa da nuvem.
+ */
+internal fun gravarFotoBaixada(destino: File, conteudo: InputStream) {
+    destino.parentFile?.mkdirs()
+    val temporario = File(destino.parentFile, "${destino.name}.baixando")
+    try {
+        conteudo.use { entrada -> temporario.outputStream().use { saida -> entrada.copyTo(saida) } }
+        if (!temporario.renameTo(destino)) throw IOException("renomear:${destino.name}")
+    } finally {
+        temporario.delete()
+    }
 }

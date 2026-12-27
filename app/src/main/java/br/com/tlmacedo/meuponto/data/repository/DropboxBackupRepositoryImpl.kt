@@ -599,8 +599,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
                     val resp = okHttpClient.newCall(req).execute()
                     if (resp.isSuccessful) {
-                        localFile.parentFile?.mkdirs()
-                        FileOutputStream(localFile).use { out -> resp.body!!.byteStream().copyTo(out) }
+                        gravarFotoBaixada(localFile, resp.body!!.byteStream())
                     }
                 } catch (e: CancellationException) {
                     // Cancelamento não é falha: sobe para a restauração não ser dada como concluída.

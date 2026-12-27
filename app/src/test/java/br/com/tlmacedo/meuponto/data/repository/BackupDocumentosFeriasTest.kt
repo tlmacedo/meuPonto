@@ -57,7 +57,10 @@ class BackupDocumentosFeriasTest {
         File(context.filesDir.parentFile, "fora.txt").delete()
         File(context.cacheDir, "fora.txt").delete()
         File(context.filesDir, "comprovantes_x").deleteRecursively()
-        context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME).delete()
+        val banco = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
+        banco.delete()
+        File(banco.path + "-wal").delete()
+        File(banco.path + "-shm").delete()
     }
 
     /** Cria um banco SQLite real (vazio de tabelas do app) no caminho oficial do banco. */
@@ -69,8 +72,9 @@ class BackupDocumentosFeriasTest {
             it.execSQL("INSERT INTO t VALUES (1)")
             // A restauração recusa banco sem versão de esquema ou de versão mais nova que a do app.
             it.version = MeuPontoDatabase.MIGRATIONS.maxOf { m -> m.endVersion }
-            // Os testes comparam o arquivo byte a byte: sem isto, parte do conteúdo fica no WAL
-            // e a restauração (que consolida o WAL) mudaria o arquivo sem mudar os dados.
+            // Os testes comparam o arquivo byte a byte: sem isto, parte do conteúdo pode ficar no
+            // WAL e ser consolidada depois, mudando o arquivo sem mudar os dados (o resultado
+            // dependia da ordem dos testes).
             it.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { c -> c.moveToFirst() }
         }
     }
