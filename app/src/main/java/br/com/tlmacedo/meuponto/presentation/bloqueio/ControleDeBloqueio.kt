@@ -135,6 +135,11 @@ class ControleDeBloqueio @Inject constructor(
         marcadaEm = relogio.agora()
     }
 
+    /** O resultado chegou sem o app ter saído da frente: a marca deixa de valer. */
+    fun cancelarMarcaDeSaida() {
+        marcadaEm = null
+    }
+
     /**
      * Sem bloqueio de tela não há como confirmar: abrir é melhor que trancar o dono fora. Só é
      * chamado com a ausência confirmada pelo Android ([AutenticadorDoAparelho.semBloqueioDeTela]).

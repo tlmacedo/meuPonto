@@ -202,6 +202,27 @@ class PrivacidadeViewModelTest {
     }
 
     @Test
+    fun desligarBloqueioAutomaticoSoGravaDepoisDeConfirmar() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade()).apply {
+            every { observarConfiguracaoBloqueio() } returns
+                MutableStateFlow(ConfiguracaoBloqueio(biometria = true, automatico = true))
+        }
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.alternarBloqueioAutomatico(false)
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
+
+        viewModel.aoConfirmar(ResultadoAutenticacao.CANCELADO)
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
+
+        viewModel.alternarBloqueioAutomatico(false)
+        viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
+        coVerify(exactly = 1) { preferencias.definirBloqueioAutomatico(false) }
+        // Toda confirmação encerrada limpa a marca de saída.
+        verify(exactly = 2) { controle.cancelarMarcaDeSaida() }
+    }
+
+    @Test
     fun bloqueioAutomaticoSemBiometriaNaoGrava() {
         val preferencias = preferenciasCom(ConfiguracaoVisibilidade())
         val viewModel = viewModelDeVisibilidade(preferencias)

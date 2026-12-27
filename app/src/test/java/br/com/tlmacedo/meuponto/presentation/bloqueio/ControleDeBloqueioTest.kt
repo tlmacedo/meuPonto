@@ -320,6 +320,18 @@ class ControleDeBloqueioTest {
     }
 
     @Test
+    fun marcaCanceladaNaoValeParaASaidaSeguinte() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.cancelarMarcaDeSaida()
+        controle.sairEVoltar(1_000)
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+    }
+
+    @Test
     fun marcaVelhaNaoValeParaSaidaPosterior() = runTest {
         ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
         val controle = controleAberto()

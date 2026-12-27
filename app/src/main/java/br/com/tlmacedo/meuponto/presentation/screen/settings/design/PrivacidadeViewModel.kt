@@ -111,7 +111,7 @@ class PrivacidadeViewModel @Inject constructor(
     }
 
     /** O que a confirmação em aberto vai gravar; nulo = nenhuma. Sobrevive à rotação junto com a tela. */
-    private var biometriaPendente: Boolean? = null
+    private var gravacaoPendente: (suspend () -> Unit)? = null
 
     private val pedidos = Channel<Unit>(Channel.CONFLATED)
 
@@ -120,9 +120,32 @@ class PrivacidadeViewModel @Inject constructor(
 
     /** Ligar e desligar passam pela confirmação (C-100): nada é gravado aqui. */
     fun pedirAlternarBiometria(ligar: Boolean) {
+        pedirConfirmacaoPara { preferenciasRepository.definirBloqueioPorBiometria(ligar) }
+    }
+
+    /**
+     * Ligar grava direto, porque só aumenta a proteção. Desligar enfraquece e passa pela mesma
+     * confirmação que desligar a biometria (C-100).
+     */
+    fun alternarBloqueioAutomatico(ligar: Boolean) {
+        if (!_uiState.value.biometriaHabilitada) return
+        if (!ligar) {
+            pedirConfirmacaoPara { preferenciasRepository.definirBloqueioAutomatico(false) }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                preferenciasRepository.definirBloqueioAutomatico(true)
+            } catch (erro: IOException) {
+                Timber.e(erro, "evento=privacidade_automatico_nao_gravado")
+            }
+        }
+    }
+
+    private fun pedirConfirmacaoPara(gravacao: suspend () -> Unit) {
         reavaliarBloqueioDeTela()
         if (_uiState.value.semBloqueioDeTela) return
-        biometriaPendente = ligar
+        gravacaoPendente = gravacao
         // Em Android antigo a tela de senha do sistema para o app: não é uma saída.
         controleDeBloqueio.marcarSaidaEsperandoResultado()
         pedidos.trySend(Unit)
@@ -133,26 +156,16 @@ class PrivacidadeViewModel @Inject constructor(
         autenticador.registrar(activity, ::aoConfirmar)
 
     fun aoConfirmar(resultado: ResultadoAutenticacao) {
-        val ligar = biometriaPendente ?: return
-        biometriaPendente = null
+        // A janela fechou: a marca não pode sobrar para uma saída de verdade logo depois.
+        controleDeBloqueio.cancelarMarcaDeSaida()
+        val gravacao = gravacaoPendente ?: return
+        gravacaoPendente = null
         if (resultado != ResultadoAutenticacao.CONFIRMADO) return
         viewModelScope.launch {
             try {
-                preferenciasRepository.definirBloqueioPorBiometria(ligar)
+                gravacao()
             } catch (erro: IOException) {
-                Timber.e(erro, "evento=privacidade_biometria_nao_gravada esperado=%s", ligar.toString())
-            }
-        }
-    }
-
-    /** Grava direto, sem confirmação: só muda quando pedir a senha de novo (C-100). */
-    fun alternarBloqueioAutomatico(ligar: Boolean) {
-        if (!_uiState.value.biometriaHabilitada) return
-        viewModelScope.launch {
-            try {
-                preferenciasRepository.definirBloqueioAutomatico(ligar)
-            } catch (erro: IOException) {
-                Timber.e(erro, "evento=privacidade_automatico_nao_gravado esperado=%s", ligar.toString())
+                Timber.e(erro, "evento=privacidade_protecao_nao_gravada")
             }
         }
     }
