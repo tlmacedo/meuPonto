@@ -33,7 +33,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -43,6 +42,7 @@ import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
 import br.com.tlmacedo.meuponto.presentation.components.SwitchPadrao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
+import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -148,7 +148,7 @@ internal fun LinhaPermissaoNotificacoes(
     subitem: Boolean = false,
 ) {
     // Fonte grande: o valor desce para baixo do texto em vez de espremer o título palavra por palavra.
-    val empilhar = LocalDensity.current.fontScale > 1.3f
+    val empilhar = LocalAdaptiveInfo.current.isLargeFont
     val textoDoValor: @Composable () -> Unit = {
         Text(
             text = valor,

@@ -238,7 +238,8 @@ internal fun CamposDoGrupo(conteudo: @Composable ColumnScope.() -> Unit) {
  * Quando a linha inteira é o alvo sem ser um botão (chave ou escolha), o `toggleable`/`selectable` vai em
  * [modifier], que envolve a linha toda; a chave usa [ItemDeChave]. [recuo] é o degrau extra do item dependente
  * (dentro do alvo de toque de [onClick]). [valorAnterior] marca a alteração não salva (C-92) com o ponto antes do
- * título e "antes ..." abaixo. [abaixo] recebe o que desce para baixo do texto quando não cabe à direita.
+ * título e "antes ..." abaixo. Com [enabled] falso, ícone, título e descrição ficam apagados junto com o
+ * controle, para a linha não parecer ativa. [abaixo] recebe o que desce para baixo do texto quando não cabe à direita.
  */
 @Composable
 internal fun ItemDeGrupo(
@@ -248,6 +249,7 @@ internal fun ItemDeGrupo(
     icone: ImageVector? = null,
     onClick: (() -> Unit)? = null,
     recuo: Dp = 0.dp,
+    enabled: Boolean = true,
     valorAnterior: String? = null,
     abaixo: (@Composable () -> Unit)? = null,
     fim: @Composable (RowScope.() -> Unit)? = null,
@@ -264,7 +266,7 @@ internal fun ItemDeGrupo(
         // O ícone do item some já a 1,3×, junto com a redução do recuo: entre 1,3× e 1,6× ele tirava largura do
         // título e as palavras quebravam no meio.
         if (icone != null && !LocalAdaptiveInfo.current.isLargeFont) {
-            IconeDeGrupo(icone)
+            IconeDeGrupo(icone, enabled)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -273,14 +275,14 @@ internal fun ItemDeGrupo(
                     text = titulo,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = alfaDoItem(enabled)),
                 )
             }
             if (descricao != null) {
                 Text(
                     text = descricao,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alfaDoItem(enabled)),
                 )
             }
             if (valorAnterior != null) {
@@ -301,7 +303,15 @@ internal fun ItemDeGrupo(
 
 /** Ícone de 22dp seguido de 12dp: o título começa no mesmo ponto do recuo de [SubitensComLinhaGuia]. */
 @Composable
-private fun IconeDeGrupo(icone: ImageVector) {
-    Icon(imageVector = icone, contentDescription = null, tint = acentoSecundario(), modifier = Modifier.size(22.dp))
+private fun IconeDeGrupo(icone: ImageVector, enabled: Boolean = true) {
+    Icon(
+        imageVector = icone,
+        contentDescription = null,
+        tint = acentoSecundario().copy(alpha = alfaDoItem(enabled)),
+        modifier = Modifier.size(22.dp),
+    )
     Spacer(modifier = Modifier.width(12.dp))
 }
+
+/** Opacidade do conteúdo de uma linha desabilitada (a mesma do Material 3 para conteúdo desabilitado). */
+private fun alfaDoItem(enabled: Boolean): Float = if (enabled) 1f else 0.38f

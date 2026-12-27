@@ -126,6 +126,7 @@ internal fun ItemDeChave(
             .semantics { descricaoDaAlteracao?.let { stateDescription = it } },
         descricao = descricao,
         icone = icone,
+        enabled = enabled,
         valorAnterior = valorAnterior,
     ) {
         SwitchPadrao(checked = checked, onCheckedChange = null, enabled = enabled)
