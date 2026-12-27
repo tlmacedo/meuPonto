@@ -97,7 +97,7 @@ internal fun HistoricoAlteracoesConteudo(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        CartaoDeGrupos {
+        CartaoDeGrupos(entreCartoesNeutros = true) {
             versoes.forEach { versao ->
                 val aberta = versao.versionName in abertas
                 SecaoVersao(

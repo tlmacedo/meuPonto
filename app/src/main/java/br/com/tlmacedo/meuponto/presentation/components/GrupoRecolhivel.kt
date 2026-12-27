@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,16 +76,39 @@ internal fun DivisorDeGrupo(modifier: Modifier = Modifier) {
     HorizontalDivider(thickness = ESPESSURA_DO_DIVISOR, color = corDoDivisor(), modifier = modifier.fillMaxWidth())
 }
 
+/** Moldura do [CartaoDeGrupos]: a dos grupos de Configurações ou a dos cartões neutros das telas de lista. */
+@Composable
+private fun MolduraDoCartao(modifier: Modifier, neutra: Boolean, conteudo: @Composable () -> Unit) {
+    if (neutra) {
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = modifier,
+            content = conteudo,
+        )
+    } else {
+        ThemedOutlinedSurface(modifier = modifier) { conteudo() }
+    }
+}
+
 /**
  * Um só cartão para vários [GrupoRecolhivel], com a divisória fina entre eles posta automaticamente. Filho que
  * não desenha nada (grupo condicional ausente) não gera divisória.
+ *
+ * [entreCartoesNeutros]: em telas de lista, onde o grupo fica ao lado de cartões neutros ([CartaoNeutro]), o cartão
+ * usa o mesmo fundo e a mesma borda deles, para a tela não ter dois estilos de cartão.
  */
 @Composable
-internal fun CartaoDeGrupos(modifier: Modifier = Modifier, conteudo: @Composable () -> Unit) {
+internal fun CartaoDeGrupos(
+    modifier: Modifier = Modifier,
+    entreCartoesNeutros: Boolean = false,
+    conteudo: @Composable () -> Unit,
+) {
     val cor = corDoDivisor()
     // Posições das divisórias: escritas no posicionamento e lidas no desenho.
     var cortes by remember { mutableStateOf(emptyList<Int>()) }
-    ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) {
+    MolduraDoCartao(modifier.fillMaxWidth(), entreCartoesNeutros) {
         Layout(
             content = conteudo,
             modifier = Modifier

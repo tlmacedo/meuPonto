@@ -124,7 +124,7 @@ internal fun GrupoReiniciosAutomaticos(
     modifier: Modifier = Modifier,
 ) {
     var aberto by rememberSaveable { mutableStateOf(reinicios.size <= LIMITE_GRUPO_ABERTO) }
-    CartaoDeGrupos(modifier = modifier) {
+    CartaoDeGrupos(modifier = modifier, entreCartoesNeutros = true) {
         GrupoRecolhivel(
             titulo = stringResource(R.string.config_reinicios_automaticos),
             icone = IconesApp.Reiniciar,

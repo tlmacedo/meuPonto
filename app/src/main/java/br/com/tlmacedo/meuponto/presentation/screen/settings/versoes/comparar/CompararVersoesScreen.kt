@@ -111,7 +111,7 @@ internal fun CompararVersoesCorpo(
             ) {
                 item { CabecalhoComparacao(v1, v2, secoes.sumOf { it.diferencas }) }
                 item {
-                    CartaoDeGrupos {
+                    CartaoDeGrupos(entreCartoesNeutros = true) {
                         secoes.forEachIndexed { i, secao ->
                             SecaoComparacao(
                                 secao = secao,
