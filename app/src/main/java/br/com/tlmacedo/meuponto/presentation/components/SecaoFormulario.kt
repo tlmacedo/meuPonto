@@ -23,8 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -36,12 +34,6 @@ import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
-/** Início do título da seção: ícone de 22dp mais 12dp de espaço. */
-private val RECUO_DOS_SUBITENS = 34.dp
-
-/** Centro horizontal do ícone da seção, onde passa a linha guia dos subitens. */
-private val CENTRO_DO_ICONE = 11.dp
-
 /** Degrau extra de recuo para a opção que depende de outra (ex.: formato do NSR sob "Habilitar NSR"). */
 val RECUO_OPCAO_DEPENDENTE = 12.dp
 
@@ -51,8 +43,9 @@ val RECUO_OPCAO_DEPENDENTE = 12.dp
  * Segue o DESIGN.md: ícone Phosphor ([IconesApp]) em `acentoSecundario()` (Pergaminho no Escuro 1), sem verde
  * decorativo (regra 60/30/10); seta neutra de 20dp; com a seção fechada mostra o [subtitulo] como resumo. Não há
  * salvar por seção: o salvar é um só por tela (`BarraSalvar`); com [alteracoesPendentes] > 0 o cabeçalho mostra
- * "• N alterações", aberta ou fechada. O conteúdo aberto fica recuado até o
- * início do título, com linha guia vertical fina; opção dependente de outra ganha mais [RECUO_OPCAO_DEPENDENTE].
+ * "• N alterações", aberta ou fechada. O conteúdo aberto usa [SubitensComLinhaGuia], o ponto único de recuo e
+ * linha guia dos grupos recolhíveis (recuo até o início do título; reduzido com fonte grande, 1,3× ou mais); opção
+ * dependente de outra ganha mais [RECUO_OPCAO_DEPENDENTE].
  */
 @Composable
 fun SecaoFormulario(
@@ -112,26 +105,9 @@ fun SecaoFormulario(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                val corDaGuia = MaterialTheme.colorScheme.outlineVariant
                 Column {
                     Spacer(modifier = Modifier.height(16.dp))
-                    // Subitens recuados até o início do título (ícone 22dp + 12dp), com uma linha guia fina de
-                    // 1dp à esquerda, na altura do centro do ícone. Desenhada por drawBehind (sem medidas
-                    // intrínsecas, que sliders e campos não suportam).
-                    Column(
-                        modifier = Modifier
-                            .padding(start = RECUO_DOS_SUBITENS)
-                            .drawBehind {
-                                val x = -(RECUO_DOS_SUBITENS - CENTRO_DO_ICONE).toPx()
-                                drawLine(
-                                    color = corDaGuia,
-                                    start = Offset(x, 0f),
-                                    end = Offset(x, size.height),
-                                    strokeWidth = 1.dp.toPx(),
-                                )
-                            },
-                        content = conteudo,
-                    )
+                    SubitensComLinhaGuia(conteudo = conteudo)
                 }
             }
         }

@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
 import br.com.tlmacedo.meuponto.presentation.components.SwitchPadrao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -48,6 +49,9 @@ import androidx.compose.ui.platform.LocalContext
 
 /** Opções (em minutos) de "Notificar antes/depois" dos lembretes. 0 = desativado. */
 internal val opcoesLembrete = listOf(0, 5, 10, 15, 20, 25, 30)
+
+/** Início dos itens que dependem de um switch ligado: a margem da linha mais o degrau de opção dependente. */
+private val RECUO_DO_DEPENDENTE = 16.dp + RECUO_OPCAO_DEPENDENTE
 
 /** Cartão mestre "Notificações": cartão neutro com chave padrão (liga/desliga tudo). */
 @Composable
@@ -128,7 +132,7 @@ internal fun AvisoNotificacoesDoSistema(
 
 /**
  * Linha de permissão/atalho: título e descrição à esquerda, valor em texto neutro e seta à direita.
- * [subitem] recua a linha sob o item pai, com filete à esquerda.
+ * [subitem] recua a linha sob o item pai (sem filete: a linha guia da seção já marca o grupo).
  */
 @Composable
 internal fun LinhaPermissaoNotificacoes(
@@ -143,19 +147,9 @@ internal fun LinhaPermissaoNotificacoes(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = if (subitem) 32.dp else 16.dp, end = 16.dp),
+            .padding(start = if (subitem) RECUO_DO_DEPENDENTE else 16.dp, end = 16.dp),
     ) {
-        if (subitem) {
-            Box(
-                Modifier
-                    .width(2.dp)
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            )
-            Box(Modifier.width(12.dp))
-        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -284,7 +278,7 @@ internal fun LinhaLembreteNotificacoes(
         SubitensAnimados(ativo) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(start = 32.dp, end = 16.dp, bottom = 12.dp),
+                modifier = Modifier.padding(start = RECUO_DO_DEPENDENTE, end = 16.dp, bottom = 12.dp),
             ) {
                 SeletorMinutosNotificacoes(
                     rotulo = stringResource(R.string.config_notificar_antes),
@@ -326,7 +320,7 @@ internal fun LinhaAlertaNotificacoes(
                 opcoes = opcoes.map { it.first },
                 rotuloDoValor = { v -> opcoes.firstOrNull { it.first == v }?.second ?: resources.getString(R.string.config_no_horario) },
                 onAlterar = onMinutosChange,
-                modifier = Modifier.padding(start = 32.dp, end = 16.dp, bottom = 12.dp),
+                modifier = Modifier.padding(start = RECUO_DO_DEPENDENTE, end = 16.dp, bottom = 12.dp),
             )
         }
     }

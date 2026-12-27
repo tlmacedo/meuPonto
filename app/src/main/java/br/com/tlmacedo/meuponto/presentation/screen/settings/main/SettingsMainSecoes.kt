@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.presentation.components.linhaGuiaDosSubitens
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -147,7 +148,12 @@ private fun ConfigSecaoBloco(
             // Subitens recuados para mostrar a que seção pertencem (pedido do dono, 2026-12-19):
             // com ícone, o ícone do subitem fica alinhado ao texto do título da seção.
             val recuo = if (muitoGrande) RECUO_SUBITEM_SEM_ICONE else RECUO_SUBITEM
-            Column(modifier = Modifier.fillMaxWidth()) {
+            // Linha guia do padrão único de agrupamento: liga os subitens ao ícone da seção.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .linhaGuiaDosSubitens(margemDoCabecalho = 16.dp, folga = 6.dp),
+            ) {
                 secao.itens.forEach { item ->
                     DivisorFino(Modifier.padding(start = 16.dp + recuo))
                     ConfigItemLinha(item = item, comIcone = !muitoGrande, recuo = recuo)
