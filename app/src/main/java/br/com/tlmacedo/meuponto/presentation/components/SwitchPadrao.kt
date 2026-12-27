@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -68,10 +69,7 @@ fun LinhaSwitch(
     valorAnterior: String? = null,
 ) {
     // Padrão de salvar (C-92): com alteração não salva, ponto antes do título, título em onSurface e "antes ..." abaixo.
-    val descricaoDaAlteracao = valorAnterior?.let {
-        stringResource(if (checked) R.string.comp_ligado else R.string.comp_desligado) +
-            stringResource(R.string.comp_alterado_antes_2, it)
-    }
+    val descricaoDaAlteracao = descricaoDaAlteracao(checked, valorAnterior)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -103,4 +101,40 @@ fun LinhaSwitch(
         }
         SwitchPadrao(checked = checked, onCheckedChange = null, enabled = enabled)
     }
+}
+
+/**
+ * Chave dentro de um grupo recolhível: um [ItemDeGrupo] em que a linha inteira alterna (um só nó de
+ * acessibilidade, papel Switch). Fora de grupos, use [LinhaSwitch].
+ */
+@Composable
+internal fun ItemDeChave(
+    titulo: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    icone: ImageVector,
+    modifier: Modifier = Modifier,
+    descricao: String? = null,
+    enabled: Boolean = true,
+    valorAnterior: String? = null,
+) {
+    val descricaoDaAlteracao = descricaoDaAlteracao(checked, valorAnterior)
+    ItemDeGrupo(
+        titulo = titulo,
+        modifier = modifier
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .semantics { descricaoDaAlteracao?.let { stateDescription = it } },
+        descricao = descricao,
+        icone = icone,
+        valorAnterior = valorAnterior,
+    ) {
+        SwitchPadrao(checked = checked, onCheckedChange = null, enabled = enabled)
+    }
+}
+
+/** Estado lido pelo leitor de tela quando a chave tem alteração não salva; `null` sem alteração. */
+@Composable
+private fun descricaoDaAlteracao(checked: Boolean, valorAnterior: String?): String? = valorAnterior?.let {
+    stringResource(if (checked) R.string.comp_ligado else R.string.comp_desligado) +
+        stringResource(R.string.comp_alterado_antes_2, it)
 }

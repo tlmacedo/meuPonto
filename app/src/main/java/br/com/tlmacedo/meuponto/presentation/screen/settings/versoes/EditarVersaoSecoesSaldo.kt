@@ -16,7 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
-import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import br.com.tlmacedo.meuponto.presentation.components.OPCOES_CICLO_BANCO
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
@@ -68,15 +68,17 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                LinhaSwitch(
+                ItemDeChave(
                     titulo = stringResource(R.string.config_zerar_saldo_no_fechamento_rh),
+                    icone = IconesApp.Reiniciar,
                     checked = uiState.zerarSaldoPeriodoRH,
                     valorAnterior = uiState.anterior(CampoVersao.ZERAR_SALDO_RH),
                     onCheckedChange = { onAction(EditarVersaoAction.AlterarZerarSaldoPeriodoRH(it)) }
                 )
 
-                LinhaSwitch(
+                ItemDeChave(
                     titulo = stringResource(R.string.config_ocultar_saldo_total_na_home),
+                    icone = IconesApp.Ocultar,
                     checked = uiState.ocultarSaldoTotal,
                     valorAnterior = uiState.anterior(CampoVersao.OCULTAR_SALDO),
                     onCheckedChange = { onAction(EditarVersaoAction.AlterarOcultarSaldoTotal(it)) }
@@ -98,8 +100,9 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.BANCO_HORAS)
     ) {
         CamposDoGrupo {
-            LinhaSwitch(
+            ItemDeChave(
                 titulo = stringResource(R.string.config_habilitar_banco_de_horas),
+                icone = IconesApp.Cofrinho,
                 checked = uiState.bancoHorasHabilitado,
                 valorAnterior = uiState.anterior(CampoVersao.BANCO_HABILITADO),
                 onCheckedChange = { onAction(EditarVersaoAction.AlterarBancoHorasHabilitado(it)) }
@@ -129,8 +132,9 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    LinhaSwitch(
+                    ItemDeChave(
                         titulo = stringResource(R.string.config_sugestao_de_ajuste_automatico),
+                        icone = IconesApp.Sugestao,
                         checked = uiState.habilitarSugestaoAjuste,
                         valorAnterior = uiState.anterior(CampoVersao.SUGESTAO_AJUSTE),
                         onCheckedChange = { onAction(EditarVersaoAction.AlterarHabilitarSugestaoAjuste(it)) }

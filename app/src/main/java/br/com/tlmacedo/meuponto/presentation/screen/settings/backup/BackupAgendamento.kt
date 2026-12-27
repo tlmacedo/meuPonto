@@ -11,9 +11,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.PreferenciasGlobais.BackupPeriodo
-import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoHora
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import java.time.LocalTime
 
 /**
@@ -29,23 +31,19 @@ internal fun AgendamentoConteudo(
         onAction(BackupAction.AlterarAgendamentoBackup(periodo, hora, minuto))
 
     Column {
-        LinhaSwitch(
+        ItemDeChave(
             titulo = stringResource(R.string.backup_backup_local_automatico),
-            subtitulo = stringResource(R.string.backup_salva_um_pacote_no_aparelho),
+            icone = IconesApp.BackupLocal,
+            descricao = stringResource(R.string.backup_salva_um_pacote_no_aparelho),
             checked = uiState.backupAutomaticoLocalAtivo,
             onCheckedChange = { onAction(BackupAction.ToggleBackupAutomaticoLocal(it)) },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
         DivisorBackup()
+        ItemDeGrupo(titulo = stringResource(R.string.backup_repetir), icone = IconesApp.Recorrente)
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = stringResource(R.string.backup_repetir),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             SeletorNeutro(
                 opcoes = BackupPeriodo.entries,
                 selecionada = uiState.backupPeriodo,

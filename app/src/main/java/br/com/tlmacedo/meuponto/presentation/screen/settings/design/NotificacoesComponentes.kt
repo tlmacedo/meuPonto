@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -31,12 +32,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
 import br.com.tlmacedo.meuponto.presentation.components.SwitchPadrao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
@@ -131,7 +134,7 @@ internal fun AvisoNotificacoesDoSistema(
 }
 
 /**
- * Linha de permissão/atalho: título e descrição à esquerda, valor em texto neutro e seta à direita.
+ * Item de permissão/atalho: título e descrição à esquerda, valor em texto neutro e seta à direita.
  * [subitem] recua a linha sob o item pai (sem filete: a linha guia da seção já marca o grupo).
  */
 @Composable
@@ -139,77 +142,40 @@ internal fun LinhaPermissaoNotificacoes(
     titulo: String,
     subtitulo: String,
     valor: String,
+    icone: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     subitem: Boolean = false,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = if (subitem) RECUO_DO_DEPENDENTE else 16.dp, end = 16.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 56.dp)
-                .padding(vertical = 8.dp),
-        ) {
-            // Fonte grande: o valor desce para baixo do texto em vez de espremer o título palavra por palavra.
-            val empilhar = LocalDensity.current.fontScale > 1.3f
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = titulo, style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    text = subtitulo,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (empilhar) {
-                    Text(
-                        text = valor,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (!empilhar) {
-                Text(
-                    text = valor,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                imageVector = IconesApp.Avancar,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-        }
+    // Fonte grande: o valor desce para baixo do texto em vez de espremer o título palavra por palavra.
+    val empilhar = LocalDensity.current.fontScale > 1.3f
+    val textoDoValor: @Composable () -> Unit = {
+        Text(
+            text = valor,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
-}
-
-/** Linha de switch com padding horizontal padrão do cartão. */
-@Composable
-internal fun LinhaSwitchNotificacoes(
-    titulo: String,
-    subtitulo: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    LinhaSwitch(
+    ItemDeGrupo(
         titulo = titulo,
-        subtitulo = subtitulo,
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        enabled = enabled,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
+        modifier = modifier,
+        descricao = subtitulo,
+        icone = icone,
+        onClick = onClick,
+        recuo = if (subitem) RECUO_OPCAO_DEPENDENTE else 0.dp,
+        abaixo = if (empilhar) textoDoValor else null,
+    ) {
+        if (!empilhar) {
+            textoDoValor()
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Icon(
+            imageVector = IconesApp.Avancar,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+    }
 }
 
 /** Animação padrão de abrir/fechar os campos que dependem de um item ligado. */
@@ -264,6 +230,7 @@ internal fun SeletorMinutosNotificacoes(
 internal fun LinhaLembreteNotificacoes(
     titulo: String,
     subtitulo: String,
+    icone: ImageVector,
     ativo: Boolean,
     minutosAntes: Int,
     minutosDepois: Int,
@@ -274,7 +241,7 @@ internal fun LinhaLembreteNotificacoes(
     // Os rótulos dos minutos são montados em lambdas não composable.
     val resources = LocalContext.current.resources
     Column {
-        LinhaSwitchNotificacoes(titulo, subtitulo, ativo, onAtivoChange)
+        ItemDeChave(titulo, ativo, onAtivoChange, icone, descricao = subtitulo)
         SubitensAnimados(ativo) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -304,6 +271,7 @@ internal fun LinhaLembreteNotificacoes(
 internal fun LinhaAlertaNotificacoes(
     titulo: String,
     subtitulo: String,
+    icone: ImageVector,
     ativo: Boolean,
     minutos: Int,
     opcoes: List<Pair<Int, String>>,
@@ -312,7 +280,7 @@ internal fun LinhaAlertaNotificacoes(
 ) {
     val resources = LocalContext.current.resources
     Column {
-        LinhaSwitchNotificacoes(titulo, subtitulo, ativo, onAtivoChange)
+        ItemDeChave(titulo, ativo, onAtivoChange, icone, descricao = subtitulo)
         SubitensAnimados(ativo) {
             SeletorMinutosNotificacoes(
                 rotulo = stringResource(R.string.config_alertar_em),

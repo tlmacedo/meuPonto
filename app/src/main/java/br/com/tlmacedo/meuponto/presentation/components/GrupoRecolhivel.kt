@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -22,10 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -41,8 +44,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.components.campos.PontoDeNaoSalvo
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -210,20 +215,30 @@ internal fun GrupoRecolhivel(
     }
 }
 
+/** Margem interna do [ItemDeGrupo]; dentro de [CamposDoGrupo] a horizontal já vem do corpo e não se repete. */
+private val LocalMargemDoItem = staticCompositionLocalOf { PaddingValues(horizontal = 16.dp, vertical = 12.dp) }
+
 /** Corpo de um grupo de formulário: campos, chaves e textos com a margem do cabeçalho e respiro em cima e embaixo. */
 @Composable
 internal fun CamposDoGrupo(conteudo: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp),
-        content = conteudo,
-    )
+    CompositionLocalProvider(LocalMargemDoItem provides PaddingValues(vertical = 8.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            content = conteudo,
+        )
+    }
 }
 
 /**
- * Linha de item de um grupo: [icone] opcional (some com fonte de 1,6× ou mais), título, [descricao] e, em [fim],
- * o que vai à direita (seta, contador, chave).
+ * Linha de item de um grupo, a única do app: [icone] opcional (some com fonte de 1,6× ou mais), título,
+ * [descricao] e, em [fim], o que vai à direita (seta, contador, chave, rádio).
+ *
+ * Quando a linha inteira é o alvo sem ser um botão (chave ou escolha), o `toggleable`/`selectable` vai em
+ * [modifier], que envolve a linha toda; a chave usa [ItemDeChave]. [recuo] é o degrau extra do item dependente
+ * (dentro do alvo de toque de [onClick]). [valorAnterior] marca a alteração não salva (C-92) com o ponto antes do
+ * título e "antes ..." abaixo. [abaixo] recebe o que desce para baixo do texto quando não cabe à direita.
  */
 @Composable
 internal fun ItemDeGrupo(
@@ -232,6 +247,9 @@ internal fun ItemDeGrupo(
     descricao: String? = null,
     icone: ImageVector? = null,
     onClick: (() -> Unit)? = null,
+    recuo: Dp = 0.dp,
+    valorAnterior: String? = null,
+    abaixo: (@Composable () -> Unit)? = null,
     fim: @Composable (RowScope.() -> Unit)? = null,
 ) {
     Row(
@@ -240,18 +258,22 @@ internal fun ItemDeGrupo(
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(LocalMargemDoItem.current)
+            .padding(start = recuo),
     ) {
         if (icone != null && !LocalAdaptiveInfo.current.isVeryLargeFont) {
             IconeDeGrupo(icone)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (valorAnterior != null) PontoDeNaoSalvo()
+                Text(
+                    text = titulo,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
             if (descricao != null) {
                 Text(
                     text = descricao,
@@ -259,6 +281,14 @@ internal fun ItemDeGrupo(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (valorAnterior != null) {
+                Text(
+                    text = stringResource(R.string.comp_antes, valorAnterior),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            abaixo?.invoke()
         }
         if (fim != null) {
             Spacer(modifier = Modifier.width(8.dp))

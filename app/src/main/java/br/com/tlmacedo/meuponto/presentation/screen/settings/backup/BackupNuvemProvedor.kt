@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
-import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPerigo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -61,12 +61,12 @@ internal fun ProvedorNuvemConteudo(
             if (verificando) AvisoVerificando(stringResource(R.string.backup_confirmando_sessao_em_segundo_plano))
             ContaConectada(conta, onDeslogar)
             DivisorBackup()
-            LinhaSwitch(
+            ItemDeChave(
                 titulo = stringResource(R.string.backup_backup_automatico),
-                subtitulo = agendamentoResumo,
+                icone = IconesApp.NuvemSincronizada,
+                descricao = agendamentoResumo,
                 checked = backupAtivo,
                 onCheckedChange = onToggleAutomatico,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             DivisorBackup()
             BlocoBackup {
