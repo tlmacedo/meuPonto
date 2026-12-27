@@ -23,7 +23,7 @@ import timber.log.Timber
 /**
  * Guarda, uma vez por processo, se o app está aberto ou bloqueado (C-100).
  *
- * Só [confirmarDesbloqueio] leva de `BLOQUEADO` a `ABERTO`. Os métodos de ciclo de vida não
+ * Só [confirmarDesbloqueio] leva de `BLOQUEADO` a `ABERTO`, salvo o aparelho ficar sem bloqueio de tela. Os métodos de ciclo de vida não
  * suspendem: decidem com a configuração em memória, para o estado já valer antes de algo ser
  * desenhado. Devem ser chamados na thread principal.
  */
@@ -44,14 +44,19 @@ class ControleDeBloqueio @Inject constructor(
 
     /** Instante em que o app saiu da tela estando aberto; nulo = nenhuma saída a avaliar. */
     private var saiuEm: Long? = null
-    private var saidaEsperandoResultado = false
+
+    /** A saída registrada em [saiuEm] foi para buscar um resultado (câmera, seletor, login da nuvem). */
+    private var saiuEsperandoResultado = false
+
+    /** Instante da marca de [marcarSaidaEsperandoResultado]; só vale para uma saída logo em seguida. */
+    private var marcadaEm: Long? = null
 
     /** Decide a abertura do processo. Chamadas repetidas não mudam o estado. */
     suspend fun iniciar() = inicio.withLock {
         if (_estado.value != EstadoBloqueio.CARREGANDO) return@withLock
 
         var lida = configuracoes().first()
-        if (lida.biometria && !autenticador.temCredencial()) {
+        if (lida.biometria && autenticador.semBloqueioDeTela()) {
             desligarPorFaltaDeCredencial()
             lida = lida.copy(biometria = false, automatico = false)
         }
@@ -75,12 +80,25 @@ class ControleDeBloqueio @Inject constructor(
 
     fun aoIrParaSegundoPlano() {
         // Sair pela tela de bloqueio não renova o tempo.
-        if (_estado.value == EstadoBloqueio.ABERTO) saiuEm = relogio.agora()
+        val agora = relogio.agora()
+        val marca = marcadaEm
+        marcadaEm = null
+        if (_estado.value != EstadoBloqueio.ABERTO) return
+        saiuEm = agora
+        // Marca velha (a tela aberta não tirou o app da frente) não vale para uma saída posterior.
+        saiuEsperandoResultado = marca != null && agora - marca in 0..VALIDADE_DA_MARCA_MS
     }
 
     fun aoVoltarAoPrimeiroPlano() {
-        val esperandoResultado = saidaEsperandoResultado
-        saidaEsperandoResultado = false
+        val esperandoResultado = saiuEsperandoResultado
+        saiuEsperandoResultado = false
+        if (configuracao.biometria && autenticador.semBloqueioDeTela()) {
+            // O bloqueio de tela foi removido com o app vivo: não há como confirmar. Abre, desliga e avisa.
+            saiuEm = null
+            escopo.launch { desligarPorFaltaDeCredencial() }
+            if (_estado.value == EstadoBloqueio.BLOQUEADO) _estado.value = EstadoBloqueio.ABERTO
+            return
+        }
         // Sem saída registrada não há o que avaliar (ex.: confirmação entregue antes do ON_START).
         val saida = saiuEm ?: return
         saiuEm = null
@@ -89,12 +107,18 @@ class ControleDeBloqueio @Inject constructor(
         }
     }
 
-    /** O app vai abrir outra tela para buscar um resultado; vale só para a próxima volta. */
+    /**
+     * O app vai abrir outra tela para buscar um resultado. Vale só se a saída vier em até
+     * [VALIDADE_DA_MARCA_MS] e só para a volta dessa saída.
+     */
     fun marcarSaidaEsperandoResultado() {
-        saidaEsperandoResultado = true
+        marcadaEm = relogio.agora()
     }
 
-    /** Sem bloqueio de tela não há como confirmar: abrir é melhor que trancar o dono fora. */
+    /**
+     * Sem bloqueio de tela não há como confirmar: abrir é melhor que trancar o dono fora. Só é
+     * chamado com a ausência confirmada pelo Android ([AutenticadorDoAparelho.semBloqueioDeTela]).
+     */
     private suspend fun desligarPorFaltaDeCredencial() {
         try {
             // Aviso primeiro: se o processo morrer no meio, a próxima abertura refaz os dois.
@@ -117,5 +141,6 @@ class ControleDeBloqueio @Inject constructor(
     private companion object {
         const val ESPERA_INICIAL_MS = 500L
         const val ESPERA_MAXIMA_MS = 10_000L
+        const val VALIDADE_DA_MARCA_MS = 10_000L
     }
 }

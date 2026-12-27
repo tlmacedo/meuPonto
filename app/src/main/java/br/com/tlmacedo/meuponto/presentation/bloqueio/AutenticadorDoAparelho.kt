@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.bloqueio
 
+import android.app.KeyguardManager
 import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
@@ -18,6 +19,13 @@ enum class ResultadoAutenticacao { CONFIRMADO, CANCELADO, FALHOU }
 interface AutenticadorDoAparelho {
     /** true se o aparelho tem digital, rosto ou bloqueio de tela que o BiometricPrompt aceite. */
     fun temCredencial(): Boolean
+
+    /**
+     * true só quando o Android confirma que o aparelho não tem PIN, padrão nem senha. Um erro
+     * passageiro do sensor não conta: o bloqueio só pode ser desligado sozinho com a ausência
+     * confirmada, nunca por uma resposta indeterminada.
+     */
+    fun semBloqueioDeTela(): Boolean
 
     /** Abre a janela do Android; [aoTerminar] é chamado na thread principal. */
     fun pedir(
@@ -42,6 +50,11 @@ class AutenticadorDoAparelhoImpl @Inject constructor(
             )
         }
         return codigo == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    override fun semBloqueioDeTela(): Boolean {
+        val keyguard = context.getSystemService(KeyguardManager::class.java) ?: return false
+        return !keyguard.isDeviceSecure
     }
 
     override fun pedir(

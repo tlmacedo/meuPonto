@@ -33,6 +33,7 @@ class ControleDeBloqueioTest {
     private val configuracao = MutableStateFlow(ConfiguracaoBloqueio())
     private var agora = 1_000L
     private var temCredencial = true
+    private var semBloqueioDeTela = false
 
     private val preferencias = mockk<PreferenciasRepository> {
         every { observarConfiguracaoBloqueio() } returns configuracao
@@ -44,6 +45,7 @@ class ControleDeBloqueioTest {
 
     private val autenticador = object : AutenticadorDoAparelho {
         override fun temCredencial() = this@ControleDeBloqueioTest.temCredencial
+        override fun semBloqueioDeTela() = this@ControleDeBloqueioTest.semBloqueioDeTela
         override fun pedir(
             activity: FragmentActivity,
             titulo: String,
@@ -110,7 +112,7 @@ class ControleDeBloqueioTest {
     @Test
     fun semCredencialAbreDesligaEAvisa() = runTest {
         ligar()
-        temCredencial = false
+        semBloqueioDeTela = true
         val controle = controle()
         controle.iniciar()
         runCurrent()
@@ -128,7 +130,7 @@ class ControleDeBloqueioTest {
     @Test
     fun falhaAoGravarSemCredencialAindaAbre() = runTest {
         ligar()
-        temCredencial = false
+        semBloqueioDeTela = true
         coEvery { preferencias.definirBloqueioPorBiometria(false) } throws IOException("disco cheio")
         val controle = controle()
         controle.iniciar()
@@ -304,5 +306,45 @@ class ControleDeBloqueioTest {
 
         assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
         coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
+    }
+
+    @Test
+    fun sensorIndisponivelComBloqueioDeTelaContinuaBloqueando() = runTest {
+        // Resposta indeterminada do sensor não desliga o bloqueio: só a ausência confirmada desliga.
+        ligar()
+        temCredencial = false
+        val controle = controle()
+
+        controle.iniciar()
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+        coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
+    }
+
+    @Test
+    fun marcaVelhaNaoValeParaSaidaPosterior() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        agora += 10_001
+        controle.sairEVoltar(1_000)
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+    }
+
+    @Test
+    fun bloqueioDeTelaRemovidoComOAppVivoAbreEDesliga() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+        controle.sairEVoltar(1_000)
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+
+        semBloqueioDeTela = true
+        controle.aoVoltarAoPrimeiroPlano()
+        runCurrent()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+        coVerify { preferencias.definirBloqueioPorBiometria(false) }
     }
 }
