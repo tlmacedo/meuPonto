@@ -345,7 +345,6 @@ fun AusenciaBanner(
     }
 }
 
-
 /** Ícone de documentos no cartão da férias, com a quantidade de arquivos (alvo de toque de 48dp). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -840,118 +839,6 @@ private fun DestaqueChip(
     }
 }
 
-@Composable
-private fun AusenciaBannerActions(
-    possuiImagem: Boolean,
-    contentColor: Color,
-    onVerAnexo: (() -> Unit)?,
-    onEditarImagem: (() -> Unit)?,
-    onAdicionarImagemCamera: (() -> Unit)?,
-    onAdicionarImagemGaleria: (() -> Unit)?,
-    onRemoverImagem: (() -> Unit)?,
-    onExcluir: (() -> Unit)?,
-    onEditar: (() -> Unit)?
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        if (possuiImagem) {
-            IconButton(
-                onClick = { onVerAnexo?.invoke() },
-                enabled = onVerAnexo != null,
-                modifier = Modifier.size(34.dp)
-            ) {
-                Icon(
-                    imageVector = IconesApp.VerImagem,
-                    contentDescription = stringResource(R.string.comp_ver_comprovante),
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            onEditarImagem?.let { onEdit ->
-                IconButton(
-                    onClick = onEdit,
-                    modifier = Modifier.size(34.dp)
-                ) {
-                    Icon(
-                        imageVector = IconesApp.Editar,
-                        contentDescription = stringResource(R.string.comp_editar_comprovante),
-                        tint = contentColor,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            IconButton(
-                onClick = { onRemoverImagem?.invoke() },
-                enabled = onRemoverImagem != null,
-                modifier = Modifier.size(34.dp)
-            ) {
-                Icon(
-                    imageVector = IconesApp.RemoverItem,
-                    contentDescription = stringResource(R.string.comp_remover_comprovante),
-                    tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        } else {
-            IconButton(
-                onClick = { onAdicionarImagemCamera?.invoke() },
-                enabled = onAdicionarImagemCamera != null,
-                modifier = Modifier.size(34.dp)
-            ) {
-                Icon(
-                    imageVector = IconesApp.Camera,
-                    contentDescription = stringResource(R.string.comp_adicionar_pela_camera),
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-
-            IconButton(
-                onClick = { onAdicionarImagemGaleria?.invoke() },
-                enabled = onAdicionarImagemGaleria != null,
-                modifier = Modifier.size(34.dp)
-            ) {
-                Icon(
-                    imageVector = IconesApp.Galeria,
-                    contentDescription = stringResource(R.string.comp_adicionar_da_galeria),
-                    tint = contentColor,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-
-        IconButton(
-            onClick = { onEditar?.invoke() },
-            enabled = onEditar != null,
-            modifier = Modifier.size(34.dp)
-        ) {
-            Icon(
-                imageVector = IconesApp.Editar,
-                contentDescription = stringResource(R.string.comp_editar_ausencia),
-                tint = contentColor,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        IconButton(
-            onClick = { onExcluir?.invoke() },
-            enabled = onExcluir != null,
-            modifier = Modifier.size(34.dp)
-        ) {
-            Icon(
-                imageVector = IconesApp.Lixeira,
-                contentDescription = stringResource(R.string.comp_excluir_ausencia),
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    }
-}
-
 /**
  * Conteúdo padrão para outros tipos de ausência.
  */
@@ -1062,44 +949,6 @@ private fun InfoChip(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Medium,
                 color = contentColor
-            )
-        }
-    }
-}
-
-/**
- * Badge de status (justificada ou não).
- */
-@Composable
-private fun AusenciaStatusBadge(
-    isJustificada: Boolean,
-    contentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    val icon = if (isJustificada) IconesApp.UsarItem else IconesApp.Limpar
-    val texto = if (isJustificada) stringResource(R.string.comp_justificada) else stringResource(R.string.comp_injustificada)
-
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = contentColor.copy(alpha = 0.1f),
-        modifier = modifier
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(12.dp)
-            )
-            Spacer(modifier = Modifier.width(3.dp))
-            Text(
-                text = texto,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Medium,
-                color = contentColor,
             )
         }
     }

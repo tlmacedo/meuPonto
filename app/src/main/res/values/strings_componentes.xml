@@ -33,15 +33,7 @@
     <string name="comp_abonado_2">Abonado %1$s</string>
     <string name="comp_alem_da_jornada">+%1$s Além da jornada</string>
     <string name="comp_ver_comprovante">Ver comprovante</string>
-    <string name="comp_editar_comprovante">Editar comprovante</string>
-    <string name="comp_remover_comprovante">Remover comprovante</string>
-    <string name="comp_adicionar_pela_camera">Adicionar pela câmera</string>
-    <string name="comp_adicionar_da_galeria">Adicionar da galeria</string>
-    <string name="comp_editar_ausencia">Editar ausência</string>
-    <string name="comp_excluir_ausencia">Excluir ausência</string>
     <string name="comp_dias">%1$s dias</string>
-    <string name="comp_justificada">Justificada</string>
-    <string name="comp_injustificada">Injustificada</string>
 
     <!-- AvisoRegistroDialog.kt -->
     <string name="comp_no_mesmo_minuto_dele">no mesmo minuto dele</string>
@@ -106,10 +98,6 @@
     <string name="comp_fechar_ciclo">Fechar Ciclo</string>
     <string name="comp_saldo_atual">Saldo atual: %1$s</string>
 
-    <!-- DateNavigator.kt -->
-    <string name="comp_dia_anterior">Dia anterior</string>
-    <string name="comp_proximo_dia">Próximo dia</string>
-
     <!-- EdicaoPontoModal.kt -->
     <string name="comp_alterar_horario">Alterar Horário</string>
     <string name="comp_extraido_do_comprovante">Extraído do comprovante</string>
@@ -135,27 +123,11 @@
     <string name="comp_salvando">Salvando…</string>
     <string name="comp_salvar">Salvar</string>
 
-    <!-- EmpregoSelector.kt -->
-    <string name="comp_sem_emprego">Sem emprego</string>
-    <string name="comp_trocar_emprego">Trocar emprego</string>
-    <string name="comp_novo_emprego">Novo emprego</string>
-    <string name="comp_editar_emprego">Editar emprego</string>
-    <string name="comp_selecionar_emprego">Selecionar Emprego</string>
-    <string name="comp_escolha_o_emprego_para_visualizar_e">Escolha o emprego para visualizar e registrar pontos</string>
-    <string name="comp_selecionado">Selecionado</string>
-
     <!-- ExcluirPontoDialog.kt -->
     <string name="comp_mover_para_a_lixeira">Mover para a Lixeira</string>
     <string name="comp_voce_pode_restaurar_este_registro_pela">Você pode restaurar este registro pela Lixeira, em Configurações, por 30 dias.</string>
     <string name="comp_motivo_da_exclusao">Motivo da exclusão</string>
     <string name="comp_mover">Mover</string>
-
-    <!-- FechamentoCicloBanner.kt -->
-    <string name="comp_inicio_de_novo_ciclo">Início de Novo Ciclo</string>
-    <string name="comp_ciclo_anterior_encerrado">Ciclo anterior encerrado</string>
-    <string name="comp_saldo_zerado">Saldo zerado</string>
-    <string name="comp_a">%1$s a %2$s</string>
-    <string name="comp_ajuste">Ajuste</string>
 
     <!-- FeriadoBanner.kt -->
     <string name="comp_excluir_feriado">Excluir feriado?</string>
@@ -195,9 +167,6 @@
     <string name="comp_ver_localizacao">Ver localização</string>
     <string name="comp_ver_observacao">Ver observação</string>
 
-    <!-- LiveCounter.kt -->
-    <string name="comp_contador_ativo">Contador ativo</string>
-
     <!-- LocalizacaoModal.kt -->
     <string name="comp_localizacao">Localização - %1$s</string>
     <string name="comp_coordenadas">Coordenadas</string>
@@ -206,38 +175,11 @@
     <string name="comp_este_registro_nao_possui_dados_de">Este registro não possui dados de localização.</string>
 
     <!-- LocationChip.kt -->
-    <string name="comp_adicionar_localizacao">Adicionar localização</string>
     <string name="comp_limpar">Limpar</string>
-    <string name="comp_localizacao_2">Localização</string>
-    <string name="comp_precisao_m">Precisão: %1$sm</string>
     <string name="comp_toque_para_adicionar">Toque para adicionar</string>
-    <string name="comp_limpar_localizacao">Limpar localização</string>
 
     <!-- LocationPickerDialog.kt -->
-    <string name="comp_nao_foi_possivel_obter_a_localizacao">Não foi possível obter a localização. Verifique se o GPS está ativado.</string>
-    <string name="comp_erro_ao_obter_localizacao">Erro ao obter localização: %1$s</string>
-    <string name="comp_selecionar_localizacao">Selecionar Localização</string>
     <string name="comp_confirmar">Confirmar</string>
-    <string name="comp_local_selecionado">Local selecionado</string>
-    <string name="comp_mapa_indisponivel">Mapa indisponível</string>
-    <string name="comp_use_o_gps_para_capturar_sua">Use o GPS para capturar sua localização atual.</string>
-    <string name="comp_usar_localizacao_atual">Usar localização atual</string>
-    <string name="comp_zoom_in">Zoom in</string>
-    <string name="comp_zoom_out">Zoom out</string>
-    <string name="comp_toque_no_mapa_para_selecionar">Toque no mapa para selecionar</string>
-    <string name="comp_buscando_endereco">Buscando endereço...</string>
-    <string name="comp_endereco_nao_disponivel">Endereço não disponível</string>
-    <string name="comp_toque_no_mapa_para_selecionar_um">Toque no mapa para selecionar um local ou use o botão de GPS</string>
-    <string name="comp_permissao_de_localizacao">Permissão de localização</string>
-    <string name="comp_conceda_permissao_para_usar_o_gps">Conceda permissão para usar o GPS</string>
-    <string name="comp_permitir_localizacao">Permitir localização</string>
-
-    <!-- NsrInputDialog.kt -->
-    <string name="comp_nsr_apenas_numeros">NSR (apenas números)</string>
-    <string name="comp_nsr_letras_e_numeros">NSR (letras e números)</string>
-    <string name="comp_informe_o_nsr_do_ponto_eletronico">Informe o NSR do ponto eletrônico:</string>
-    <string name="comp_ex_123456">Ex: 123456</string>
-    <string name="comp_registrar_2">Registrar</string>
 
     <!-- PremiumLockComposable.kt -->
     <string name="comp_premium">Premium</string>
@@ -296,11 +238,6 @@
     <string name="comp_alterado_antes">alterado, antes %1$s</string>
     <string name="comp_antes">antes %1$s</string>
 
-    <!-- SummaryCard.kt -->
-    <string name="comp_resumo_do_dia">Resumo do Dia</string>
-    <string name="comp_trabalhado_no_dia">Trabalhado no dia</string>
-    <string name="comp_status">Status</string>
-
     <!-- SwitchPadrao.kt -->
     <string name="comp_ligado">ligado</string>
     <string name="comp_desligado">desligado</string>
@@ -347,35 +284,8 @@
     <string name="comp_aplicar">Aplicar</string>
     <string name="comp_fechar_filtros">Fechar filtros</string>
 
-    <!-- ComprovanteCard.kt -->
-    <string name="comp_visualizar">Visualizar</string>
-    <string name="comp_substituir">Substituir</string>
-    <string name="comp_adicionar_comprovante_2">Adicionar Comprovante</string>
-    <string name="comp_toque_para_tirar_foto_ou_escolher">Toque para tirar foto ou escolher da galeria</string>
-    <string name="comp_adicionar">Adicionar</string>
-
     <!-- ComprovanteImagePicker.kt -->
     <string name="comp_scanner_indisponivel_verifique_o_google_play">Scanner indisponível. Verifique o Google Play Services.</string>
-
-    <!-- ComprovanteIndicator.kt -->
-    <string name="comp_possui_comprovante">Possui comprovante</string>
-
-    <!-- ComprovanteThumbnail.kt -->
-    <string name="comp_erro_ao_carregar">Erro ao carregar</string>
-
-    <!-- DeleteConfirmationDialog.kt -->
-    <string name="comp_excluir_comprovante">Excluir Comprovante?</string>
-    <string name="comp_esta_acao_nao_pode_ser_desfeita">Esta ação não pode ser desfeita. A foto do comprovante será permanentemente excluída.</string>
-
-    <!-- FotoComprovantePreview.kt -->
-    <string name="comp_foto_do_comprovante_2">Foto do comprovante</string>
-    <string name="comp_adicionar_foto_obrigatorio">Adicionar foto (obrigatório)</string>
-    <string name="comp_adicionar_foto">Adicionar foto</string>
-
-    <!-- FotoPreviewDialog.kt -->
-    <string name="comp_preview_do_comprovante">Preview do Comprovante</string>
-    <string name="comp_preview_do_comprovante_2">Preview do comprovante</string>
-    <string name="comp_processando">Processando...</string>
 
     <!-- FotoSourceDialog.kt -->
     <string name="comp_escolha_de_onde_vem_a_foto">Escolha de onde vem a foto</string>
@@ -385,23 +295,9 @@
     <string name="comp_galeria">Galeria</string>
     <string name="comp_escolher_uma_foto_ja_salva">Escolher uma foto já salva</string>
 
-    <!-- ProfessionalImageEditor.kt -->
-    <string name="comp_editor_de_imagem">Editor de imagem</string>
-    <string name="comp_girar">Girar</string>
-    <string name="comp_desenhar">Desenhar</string>
-    <string name="comp_recortar">Recortar</string>
-    <string name="comp_resetar">Resetar</string>
-
-    <!-- OcrSparkleIcon.kt -->
-    <string name="comp_preenchido_por_ocr">Preenchido por OCR</string>
-
     <!-- VarreduraOcr.kt -->
     <string name="comp_lendo_o_comprovante">Lendo o comprovante</string>
     <string name="comp_lendo_o_comprovante_2">Lendo o comprovante…</string>
-
-    <!-- PremiumGateCard.kt -->
-    <string name="comp_recurso_premium">Recurso Premium</string>
-    <string name="comp_ver_planos">" Ver planos"</string>
 
     <!-- CartaoHorarioPonto.kt -->
     <string name="comp_horario_do_ponto">Horário do ponto</string>
@@ -415,14 +311,6 @@
     <!-- RelogioDigitos.kt -->
     <string name="comp_separador_hora_falada">" e "</string>
     <string name="comp_toque_para_digitar">%1$s, toque para digitar</string>
-
-    <!-- SwipeAction.kt -->
-    <string name="comp_local">Local</string>
-    <string name="comp_foto">Foto</string>
-
-    <!-- SwipeablePontoRow.kt -->
-    <string name="comp_ver_foto">Ver Foto</string>
-    <string name="comp_ver_localizacao_2">Ver Localização</string>
 
     <!-- CalendarDia.kt -->
     <string name="comp_atestado">Atestado</string>

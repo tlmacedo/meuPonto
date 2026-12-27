@@ -155,8 +155,6 @@
     <!-- SettingsSearchUi.kt -->
     <string name="config_nao_encontrei_configuracoes_para">Não encontrei configurações para “%1$s”.</string>
     <string name="config_resultados_para">%1$s para “%2$s”.</string>
-    <string name="config_digite_para_buscar_uma_configuracao">Digite para buscar uma configuração</string>
-    <string name="config_voce_pode_procurar_por_uma_tela">Você pode procurar por uma tela, seção ou opção específica.</string>
     <string name="config_sugestoes_rapidas">Sugestões rápidas</string>
     <string name="config_toque_em_uma_configuracao_comum_ou">Toque em uma configuração comum ou digite o que procura.</string>
     <string name="config_nenhum_resultado">Nenhum resultado</string>

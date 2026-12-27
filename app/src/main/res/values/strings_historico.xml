@@ -205,11 +205,4 @@
     <string name="historico_resumo_de_descanso">Resumo de descanso</string>
     <string name="historico_folgas_semanais">Folgas semanais</string>
     <string name="historico_nenhum_descanso">Nenhum dia de descanso no período.</string>
-    <string name="historico_eventos_de_saldo">Eventos de saldo</string>
-    <string name="historico_eventos_de_saldo_explicacao">Ajustes que alteraram o banco de horas neste período.</string>
-    <plurals name="historico_mais_eventos">
-        <item quantity="one">+%1$d evento de saldo no período</item>
-        <item quantity="other">+%1$d eventos de saldo no período</item>
-    </plurals>
-    <string name="historico_reinicio">Reinício</string>
 </resources>

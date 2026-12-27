@@ -7,63 +7,29 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAppThemeController
 import br.com.tlmacedo.meuponto.presentation.theme.LocalPremiumTokens
-
-@Composable
-fun ThemedPageColumn(
-    modifier: Modifier = Modifier,
-    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val adaptive = LocalAdaptiveInfo.current
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                horizontal = adaptive.screenHorizontalPadding,
-                vertical = adaptive.screenVerticalPadding
-            ),
-        horizontalAlignment = horizontalAlignment,
-        content = content
-    )
-}
 
 @Composable
 fun ThemedSectionSurface(
@@ -235,105 +201,6 @@ fun ThemedOutlinedSurface(
 }
 
 @Composable
-fun ThemedMetricCard(
-    modifier: Modifier = Modifier,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    content: @Composable BoxScope.() -> Unit
-) {
-    ThemedOutlinedSurface(
-        modifier = modifier,
-        accentColor = accentColor,
-        shape = RoundedCornerShape(16.dp),
-        content = content
-    )
-}
-
-@Composable
-fun ThemedStatusChip(
-    text: String,
-    modifier: Modifier = Modifier,
-    leadingIcon: ImageVector? = null,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    selected: Boolean = false,
-    enabled: Boolean = true,
-    onClick: (() -> Unit)? = null
-) {
-    val alpha = if (enabled) 1f else 0.48f
-    Surface(
-        modifier = modifier
-            .then(
-                if (onClick != null) Modifier.clickable(
-                    role = Role.Button,
-                    enabled = enabled,
-                    onClick = onClick
-                ) else Modifier
-            )
-            .heightIn(min = 36.dp),
-        shape = RoundedCornerShape(50),
-        color = if (selected) accentColor.copy(alpha = 0.14f * alpha) else Color.Transparent,
-        contentColor = if (selected) accentColor.copy(alpha = alpha) else MaterialTheme.colorScheme.onSurfaceVariant.copy(
-            alpha = alpha
-        ),
-        border = BorderStroke(
-            1.dp,
-            if (selected) accentColor.copy(alpha = 0.62f * alpha) else MaterialTheme.colorScheme.outline.copy(
-                alpha = 0.34f * alpha
-            )
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            leadingIcon?.let {
-                Icon(
-                    imageVector = it,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-            }
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-            )
-        }
-    }
-}
-
-@Composable
-fun ThemedSectionHeader(
-    title: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    trailing: @Composable RowScope.() -> Unit = {}
-) {
-    val adaptive = LocalAdaptiveInfo.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.fillMaxWidth()
-    ) {
-        ThemedIconTile(
-            icon = icon,
-            tint = accentColor,
-            size = if (adaptive.isLargeFont) 32.dp else 34.dp,
-            iconSize = if (adaptive.isLargeFont) 17.dp else 18.dp
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        trailing()
-    }
-}
-
-@Composable
 fun ThemedIconTile(
     icon: ImageVector,
     modifier: Modifier = Modifier,
@@ -369,55 +236,5 @@ fun ThemedIconTile(
             modifier = Modifier.size(resolvedIconSize),
             tint = tint
         )
-    }
-}
-
-@Composable
-fun ThemedInfoPanel(
-    icon: ImageVector,
-    title: String,
-    body: String,
-    modifier: Modifier = Modifier,
-    trailingIcon: ImageVector? = null,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-    onClick: (() -> Unit)? = null
-) {
-    val adaptive = LocalAdaptiveInfo.current
-    ThemedSectionSurface(
-        modifier = modifier.fillMaxWidth(),
-        accentColor = accentColor,
-        onClick = onClick
-    ) {
-        Row(
-            modifier = Modifier
-                .defaultMinSize(minHeight = 64.dp)
-                .padding(adaptive.cardPadding),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ThemedIconTile(
-                icon = icon,
-                tint = accentColor,
-                size = if (adaptive.isLargeFont) 48.dp else 56.dp,
-                iconSize = if (adaptive.isLargeFont) 24.dp else 28.dp
-            )
-            Spacer(Modifier.width(if (adaptive.isLargeFont) 12.dp else 16.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = body,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            trailingIcon?.let {
-                Spacer(Modifier.width(12.dp))
-                ThemedIconTile(icon = it, tint = accentColor, size = 44.dp, iconSize = 22.dp)
-            }
-        }
     }
 }

@@ -70,7 +70,6 @@ import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.presentation.components.CicloBancoSlider
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.NumberPicker
-import br.com.tlmacedo.meuponto.presentation.components.SliderComLabel
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto

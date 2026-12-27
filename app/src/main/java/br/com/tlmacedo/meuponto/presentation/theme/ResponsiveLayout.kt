@@ -194,9 +194,6 @@ fun adaptiveScreenPadding(): Dp = LocalAdaptiveInfo.current.screenHorizontalPadd
 fun adaptiveCardSpacing(): Dp = LocalAdaptiveInfo.current.cardSpacing
 
 @Composable
-fun adaptiveIconSize(): Dp = LocalAdaptiveInfo.current.iconSize
-
-@Composable
 fun isCompactLayout(): Boolean = LocalAdaptiveInfo.current.isCompactLayout
 
 @Composable

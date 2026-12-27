@@ -53,8 +53,6 @@
     <string name="config_desativar">Desativar</string>
     <string name="config_data_anual">%1$s/%2$s (%3$s) • anual</string>
     <string name="config_data_nao_definida">Data não definida</string>
-    <string name="config_selecione_o_dia_e_mes">Selecione o dia e mês</string>
-    <string name="config_selecione_a_data">Selecione a data</string>
     <string name="config_importando">Importando...</string>
     <string name="config_importar_feriados">Importar Feriados</string>
     <string name="config_buscando_feriados">Buscando feriados nacionais...</string>

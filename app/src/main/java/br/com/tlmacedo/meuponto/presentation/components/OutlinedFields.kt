@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedDatePickerDialog
 import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
@@ -95,32 +94,6 @@ fun CleanOutlinedTextField(
         shape = shape,
         interactionSource = interactionSource,
         colors = colors
-    )
-}
-
-@Composable
-fun OutlinedNumberField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier,
-    isError: Boolean = false,
-    supportingText: String? = null
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = { newValue ->
-            if (newValue.isEmpty() || newValue.all { it.isDigit() }) {
-                onValueChange(newValue)
-            }
-        },
-        label = { Text(label) },
-        modifier = modifier,
-        isError = isError,
-        supportingText = supportingText?.let { { Text(it) } },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        singleLine = true,
-        colors = OutlinedTextFieldDefaults.colors()
     )
 }
 

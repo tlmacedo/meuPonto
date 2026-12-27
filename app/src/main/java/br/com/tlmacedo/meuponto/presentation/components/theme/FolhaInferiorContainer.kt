@@ -16,8 +16,8 @@ import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 
 /**
  * Corpo de uma folha inferior ([ThemedModalBottomSheet]) com cabeçalho fixo, conteúdo rolável e
- * rodapé de ações fixo — o equivalente de [AdaptiveModalContainer] sem o cartão e o limite de
- * tamanho do diálogo central (a folha já tem o próprio contorno, a alça e os insets do sistema).
+ * rodapé de ações fixo, sem cartão nem limite de tamanho de diálogo
+ * (a folha já tem o próprio contorno, a alça e os insets do sistema).
  *
  * O conteúdo rola dentro do espaço que sobra, então o rodapé (botão de confirmar) continua
  * alcançável com o polegar mesmo com teclado aberto ou fonte grande.

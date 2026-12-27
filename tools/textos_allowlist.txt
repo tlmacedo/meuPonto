@@ -237,7 +237,6 @@ presentation/screen/settings/versoes/EditarVersaoViewModel.kt:1
 presentation/startup/AppUpdateViewModel.kt:5
 presentation/startup/ConditionalSplashScreen.kt:1
 presentation/util/ChamadoShareUtils.kt:4
-presentation/viewmodel/FotoViewModel.kt:1
 presentation/widget/MeuPontoWidget.kt:16
 presentation/widget/PontoWidgetInfo.kt:6
 presentation/widget/WidgetConfigActivity.kt:1

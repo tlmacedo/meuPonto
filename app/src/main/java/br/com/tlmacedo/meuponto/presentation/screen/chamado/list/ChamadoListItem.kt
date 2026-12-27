@@ -236,7 +236,6 @@ private fun formatarTamanhoAnexosChamadoList(resources: Resources, bytes: Long):
 private fun formatarUmaCasaAnexosChamadoList(valor: Double): String =
     java.lang.String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.1f", valor)
 
-
 /**
  * Estado de sincronização com o backend, distinto do status do chamado:
  * o usuário precisa saber que o envio é automático e não requer ação.
@@ -331,15 +330,6 @@ private fun ChamadoMetricasResumo(chamado: Chamado) {
             }
         }
     }
-}
-
-/**
- * Rótulo de status em etiqueta neutra (ícone + texto). O parâmetro [color] é mantido só por compatibilidade
- * com chamadores antigos e é ignorado: status não tem cor própria.
- */
-@Composable
-fun StatusChip(status: StatusChamado, @Suppress("UNUSED_PARAMETER") color: Color = Color.Unspecified) {
-    EtiquetaContornoChamado(texto = status.label, icone = status.icone())
 }
 
 @Preview(showBackground = true, name = "Card com status longo")
