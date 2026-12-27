@@ -79,6 +79,8 @@ class ControleDeBloqueio @Inject constructor(
     }
 
     fun aoIrParaSegundoPlano() {
+        // Antes das saídas antecipadas: serve para conferir no aparelho o que para o app.
+        registrarCiclo("segundo_plano")
         // Sair pela tela de bloqueio não renova o tempo.
         val agora = relogio.agora()
         val marca = marcadaEm
@@ -90,6 +92,15 @@ class ControleDeBloqueio @Inject constructor(
     }
 
     fun aoVoltarAoPrimeiroPlano() {
+        decidirAVolta()
+        registrarCiclo("primeiro_plano")
+    }
+
+    private fun registrarCiclo(fase: String) {
+        Timber.d("evento=bloqueio_ciclo fase=%s estado=%s", fase, _estado.value)
+    }
+
+    private fun decidirAVolta() {
         val esperandoResultado = saiuEsperandoResultado
         saiuEsperandoResultado = false
         if (liberarSeSemBloqueioDeTela()) return

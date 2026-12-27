@@ -104,8 +104,7 @@ fun PrivacidadeScreen(
             alvoBusca = initialSearchTarget,
             alvoDestacado = highlightedTarget,
             onBiometria = viewModel::pedirAlternarBiometria,
-            // Desabilitada até o bloqueio automático passar a valer (C-100, tarefa 9).
-            onBloqueioAutomatico = {},
+            onBloqueioAutomatico = viewModel::alternarBloqueioAutomatico,
             onOcultarRecentes = viewModel::toggleOcultarRecentes,
             onBloquearCaptura = viewModel::toggleBloquearCaptura,
             onExportar = { exportarLauncher.launch("meuponto_dados.json") },
@@ -215,14 +214,13 @@ internal fun PrivacidadeCorpo(
                         enabled = !uiState.semBloqueioDeTela,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    // Só passa a valer com o tempo fora do app (C-100, tarefa 9): até lá, desabilitado.
                     ItemDeChave(
                         titulo = stringResource(R.string.config_bloqueio_automatico),
                         icone = IconesApp.Privacidade,
                         descricao = stringResource(R.string.config_bloqueia_o_app_quando_ele_vai),
                         checked = uiState.bloqueioAutomatico,
                         onCheckedChange = onBloqueioAutomatico,
-                        enabled = false,
+                        enabled = uiState.biometriaHabilitada,
                     )
                 }
             }

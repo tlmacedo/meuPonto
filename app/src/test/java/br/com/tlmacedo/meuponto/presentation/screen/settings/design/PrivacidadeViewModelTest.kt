@@ -11,12 +11,14 @@ import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidad
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.bloqueio.AutenticadorDoAparelho
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.presentation.bloqueio.ResultadoAutenticacao
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,7 +49,7 @@ class PrivacidadeViewModelTest {
 
     private fun viewModelCom(auth: AuthRepository) = PrivacidadeViewModel(
         mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), auth,
-        mockk(relaxed = true)
+        mockk(relaxed = true), mockk(relaxed = true)
     ).apply {
         abrirDialogExclusao()
         atualizarTextoConfirmacao("EXCLUIR")
@@ -64,8 +66,10 @@ class PrivacidadeViewModelTest {
 
     private fun viewModelDeVisibilidade(preferencias: PreferenciasRepository) = PrivacidadeViewModel(
         mockk(relaxed = true), preferencias, mockk(relaxed = true), mockk(relaxed = true),
-        mockk(relaxed = true), autenticador
+        mockk(relaxed = true), autenticador, controle
     )
+
+    private val controle = mockk<ControleDeBloqueio>(relaxed = true)
 
     private fun preferenciasCom(visibilidade: ConfiguracaoVisibilidade) =
         mockk<PreferenciasRepository>(relaxed = true) {
@@ -165,6 +169,45 @@ class PrivacidadeViewModelTest {
 
         viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
         coVerify(exactly = 1) { preferencias.definirBloqueioPorBiometria(false) }
+    }
+
+    /** Em Android antigo a tela de senha do sistema para o app: não pode valer como saída. */
+    @Test
+    fun pedirConfirmacaoMarcaASaidaAntesDaJanela() = runTest {
+        val viewModel = viewModelDeVisibilidade(preferenciasCom(ConfiguracaoVisibilidade()))
+        val ordem = mutableListOf<String>()
+        every { controle.marcarSaidaEsperandoResultado() } answers { ordem += "marca" }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.pedirConfirmacao.collect { ordem += "pedido" }
+        }
+
+        viewModel.pedirAlternarBiometria(true)
+
+        assertThat(ordem).containsExactly("marca", "pedido").inOrder()
+    }
+
+    @Test
+    fun bloqueioAutomaticoGravaDiretoComABiometriaLigada() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade()).apply {
+            every { observarConfiguracaoBloqueio() } returns
+                MutableStateFlow(ConfiguracaoBloqueio(biometria = true))
+        }
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.alternarBloqueioAutomatico(true)
+
+        coVerify(exactly = 1) { preferencias.definirBloqueioAutomatico(true) }
+        verify(exactly = 0) { controle.marcarSaidaEsperandoResultado() }
+    }
+
+    @Test
+    fun bloqueioAutomaticoSemBiometriaNaoGrava() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade())
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.alternarBloqueioAutomatico(true)
+
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
     }
 
     @Test

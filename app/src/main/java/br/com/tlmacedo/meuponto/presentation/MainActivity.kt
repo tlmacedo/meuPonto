@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation
 
 import android.content.Intent
+import android.content.IntentSender
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -14,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -34,6 +36,7 @@ import br.com.tlmacedo.meuponto.presentation.bloqueio.BloqueioActivity
 import br.com.tlmacedo.meuponto.presentation.bloqueio.ConteudoProtegido
 import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.presentation.bloqueio.EstadoBloqueio
+import br.com.tlmacedo.meuponto.presentation.bloqueio.LocalMarcarSaidaEsperandoResultado
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeMarcadorSegundoPlano
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
@@ -79,113 +82,117 @@ class MainActivity : FragmentActivity() {
             val estadoBloqueio by controleDeBloqueio.estado.collectAsState()
             val aberto = estadoBloqueio == EstadoBloqueio.ABERTO
 
-            MeuPontoTheme(
-                temaForcado = tema,
-                dynamicColor = corDinamica && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            CompositionLocalProvider(
+                LocalMarcarSaidaEsperandoResultado provides controleDeBloqueio::marcarSaidaEsperandoResultado
             ) {
-                BarrasDoSistema(this, tema)
-
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                MeuPontoTheme(
+                    temaForcado = tema,
+                    dynamicColor = corDinamica && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 ) {
-                    ConteudoProtegido(aberto = aberto) {
-                        // Bloqueado, a abertura animada espera. Já terminada, o conteúdo segue composto.
-                        ConditionalSplashGate(
-                            state = if (aberto || conditionalSplashState.finished) {
-                                conditionalSplashState
-                            } else {
-                                ConditionalSplashUiState()
-                            },
-                            onSplashFinished = viewModel::onConditionalSplashFinished
-                        ) {
-                            // Em janelas largas (tablet, dobrável, paisagem) o conteúdo não estica: fica centralizado
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.TopCenter
+                    BarrasDoSistema(this, tema)
+
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        ConteudoProtegido(aberto = aberto) {
+                            // Bloqueado, a abertura animada espera. Já terminada, o conteúdo segue composto.
+                            ConditionalSplashGate(
+                                state = if (aberto || conditionalSplashState.finished) {
+                                    conditionalSplashState
+                                } else {
+                                    ConditionalSplashUiState()
+                                },
+                                onSplashFinished = viewModel::onConditionalSplashFinished
                             ) {
-                                Box(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-                                    RootNavGraph(
-                                        viewModel = viewModel,
-                                        aberto = aberto,
-                                        dialogoDaActivityAberto =
-                                            conditionalSplashState.showPreferenceDialog ||
-                                                perguntaRegistroRapidoWidget != null
-                                    )
+                                // Em janelas largas (tablet, dobrável, paisagem) o conteúdo não estica: fica centralizado
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.TopCenter
+                                ) {
+                                    Box(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                                        RootNavGraph(
+                                            viewModel = viewModel,
+                                            aberto = aberto,
+                                            dialogoDaActivityAberto =
+                                                conditionalSplashState.showPreferenceDialog ||
+                                                    perguntaRegistroRapidoWidget != null
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    if (aberto && conditionalSplashState.showPreferenceDialog) {
-                        AlertDialog(
-                            onDismissRequest = {
-                                /*
-                                 * A pergunta precisa de uma escolha explícita para
-                                 * não ficar ambígua. Ela só aparece uma vez, depois
-                                 * da primeira splash, e a resposta salva a preferência.
-                                 */
-                            },
-                            title = {
-                                Text(stringResource(R.string.abertura_quer_continuar))
-                            },
-                            text = {
-                                Text(stringResource(R.string.abertura_voce_viu))
-                            },
-                            confirmButton = {
-                                TextButton(
-                                    onClick = {
-                                        viewModel.onSplashPreferenceAnswered(true)
+                        if (aberto && conditionalSplashState.showPreferenceDialog) {
+                            AlertDialog(
+                                onDismissRequest = {
+                                    /*
+                                     * A pergunta precisa de uma escolha explícita para
+                                     * não ficar ambígua. Ela só aparece uma vez, depois
+                                     * da primeira splash, e a resposta salva a preferência.
+                                     */
+                                },
+                                title = {
+                                    Text(stringResource(R.string.abertura_quer_continuar))
+                                },
+                                text = {
+                                    Text(stringResource(R.string.abertura_voce_viu))
+                                },
+                                confirmButton = {
+                                    TextButton(
+                                        onClick = {
+                                            viewModel.onSplashPreferenceAnswered(true)
+                                        }
+                                    ) {
+                                        Text(stringResource(R.string.abertura_continuar_exibindo))
                                     }
-                                ) {
-                                    Text(stringResource(R.string.abertura_continuar_exibindo))
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(
-                                    onClick = {
-                                        viewModel.onSplashPreferenceAnswered(false)
+                                },
+                                dismissButton = {
+                                    TextButton(
+                                        onClick = {
+                                            viewModel.onSplashPreferenceAnswered(false)
+                                        }
+                                    ) {
+                                        Text(stringResource(R.string.abertura_nao_mostrar_mais))
                                     }
-                                ) {
-                                    Text(stringResource(R.string.abertura_nao_mostrar_mais))
                                 }
-                            }
-                        )
-                    }
+                            )
+                        }
 
-                    if (aberto && perguntaRegistroRapidoWidget != null) {
-                        AlertDialog(
-                            onDismissRequest = {
-                                /*
-                                 * Precisa de uma escolha explícita: a resposta
-                                 * fica salva por widget e não pergunta de novo.
-                                 */
-                            },
-                            title = {
-                                Text(stringResource(R.string.abertura_ativar_registro_pergunta))
-                            },
-                            text = {
-                                Text(stringResource(R.string.abertura_registro_rapido_explicacao))
-                            },
-                            confirmButton = {
-                                TextButton(
-                                    onClick = {
-                                        viewModel.onRegistroRapidoWidgetRespondido(true)
+                        if (aberto && perguntaRegistroRapidoWidget != null) {
+                            AlertDialog(
+                                onDismissRequest = {
+                                    /*
+                                     * Precisa de uma escolha explícita: a resposta
+                                     * fica salva por widget e não pergunta de novo.
+                                     */
+                                },
+                                title = {
+                                    Text(stringResource(R.string.abertura_ativar_registro_pergunta))
+                                },
+                                text = {
+                                    Text(stringResource(R.string.abertura_registro_rapido_explicacao))
+                                },
+                                confirmButton = {
+                                    TextButton(
+                                        onClick = {
+                                            viewModel.onRegistroRapidoWidgetRespondido(true)
+                                        }
+                                    ) {
+                                        Text(stringResource(R.string.abertura_ativar_registro))
                                     }
-                                ) {
-                                    Text(stringResource(R.string.abertura_ativar_registro))
-                                }
-                            },
-                            dismissButton = {
-                                TextButton(
-                                    onClick = {
-                                        viewModel.onRegistroRapidoWidgetRespondido(false)
+                                },
+                                dismissButton = {
+                                    TextButton(
+                                        onClick = {
+                                            viewModel.onRegistroRapidoWidgetRespondido(false)
+                                        }
+                                    ) {
+                                        Text(stringResource(R.string.abertura_manter_abrindo))
                                     }
-                                ) {
-                                    Text(stringResource(R.string.abertura_manter_abrindo))
                                 }
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }
@@ -208,6 +215,31 @@ class MainActivity : FragmentActivity() {
         handleIntent(intent)
         // singleTask derruba a tela de bloqueio quando chega um intent novo: reabre.
         abrirBloqueioSeBloqueado()
+    }
+
+    /*
+     * C-100: tela aberta esperando resultado (câmera, seletor de arquivo ou foto, escaneador) não pede
+     * a senha na volta. Passam por aqui os lançadores do Compose; quem só abre outra tela (compartilhar,
+     * site, Ajustes) chega com requestCode -1 e não marca.
+     */
+    override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
+        if (requestCode >= 0) controleDeBloqueio.marcarSaidaEsperandoResultado()
+        super.startActivityForResult(intent, requestCode, options)
+    }
+
+    override fun startIntentSenderForResult(
+        intent: IntentSender,
+        requestCode: Int,
+        fillInIntent: Intent?,
+        flagsMask: Int,
+        flagsValues: Int,
+        extraFlags: Int,
+        options: Bundle?,
+    ) {
+        if (requestCode >= 0) controleDeBloqueio.marcarSaidaEsperandoResultado()
+        super.startIntentSenderForResult(
+            intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options
+        )
     }
 
     /** Decide a abertura e, a cada `BLOQUEADO` visto com a tela visível, cobre o app (C-100). */

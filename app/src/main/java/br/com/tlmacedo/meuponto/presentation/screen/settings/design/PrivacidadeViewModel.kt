@@ -10,6 +10,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.privacidade.ExportarDadosUseCase
 import br.com.tlmacedo.meuponto.presentation.bloqueio.AutenticadorDoAparelho
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.presentation.bloqueio.PedidoDeConfirmacao
 import br.com.tlmacedo.meuponto.presentation.bloqueio.ResultadoAutenticacao
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -54,7 +55,8 @@ class PrivacidadeViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val exportarDadosUseCase: ExportarDadosUseCase,
     private val authRepository: AuthRepository,
-    private val autenticador: AutenticadorDoAparelho
+    private val autenticador: AutenticadorDoAparelho,
+    private val controleDeBloqueio: ControleDeBloqueio
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PrivacidadeUiState())
@@ -116,6 +118,8 @@ class PrivacidadeViewModel @Inject constructor(
         reavaliarBloqueioDeTela()
         if (_uiState.value.semBloqueioDeTela) return
         biometriaPendente = ligar
+        // Em Android antigo a tela de senha do sistema para o app: não é uma saída.
+        controleDeBloqueio.marcarSaidaEsperandoResultado()
         pedidos.trySend(Unit)
     }
 
@@ -132,6 +136,18 @@ class PrivacidadeViewModel @Inject constructor(
                 preferenciasRepository.definirBloqueioPorBiometria(ligar)
             } catch (erro: IOException) {
                 Timber.e(erro, "evento=privacidade_biometria_nao_gravada esperado=%s", ligar.toString())
+            }
+        }
+    }
+
+    /** Grava direto, sem confirmação: só muda quando pedir a senha de novo (C-100). */
+    fun alternarBloqueioAutomatico(ligar: Boolean) {
+        if (!_uiState.value.biometriaHabilitada) return
+        viewModelScope.launch {
+            try {
+                preferenciasRepository.definirBloqueioAutomatico(ligar)
+            } catch (erro: IOException) {
+                Timber.e(erro, "evento=privacidade_automatico_nao_gravado esperado=%s", ligar.toString())
             }
         }
     }
