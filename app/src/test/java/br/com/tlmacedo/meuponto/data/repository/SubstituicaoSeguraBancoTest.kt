@@ -137,6 +137,7 @@ class SubstituicaoSeguraBancoTest {
 
         assertThat(fechou).isFalse()
         assertIntacto(erro)
+        assertThat((erro as RestauracaoNuvemException).bancoFechado).isFalse()
     }
 
     @Test
@@ -164,6 +165,8 @@ class SubstituicaoSeguraBancoTest {
         val erro = restaurar(zipValido(), checkpoint = CheckpointResult(success = false, error = "falhou"))
 
         assertThat(erro).hasMessageThat().contains("Nada foi alterado")
+        // Falhou com o banco já fechado: quem chamou precisa reiniciar o app.
+        assertThat((erro as RestauracaoNuvemException).bancoFechado).isTrue()
         assertThat(db.readText()).isEqualTo("banco-antigo")
         assertThat(wal.readText()).isEqualTo("gravacoes-nao-incorporadas")
         assertThat(arquivos()).containsExactly("meuponto.db", "meuponto.db-wal", "meuponto.db-shm")

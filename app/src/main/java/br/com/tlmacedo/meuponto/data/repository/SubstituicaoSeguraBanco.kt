@@ -41,6 +41,7 @@ internal suspend fun restaurarBancoDoZip(
 ) {
     val marca = System.currentTimeMillis()
     val temporario = File("${dbFile.path}.restore_tmp_$marca")
+    var bancoFechado = false
     try {
         extrairBancoValidado(context, zip, temporario)
 
@@ -51,12 +52,17 @@ internal suspend fun restaurarBancoDoZip(
             throw falha(context, R.string.backup_restauracao_banco_ocupado)
         }
         fecharBanco()
+        bancoFechado = true
 
         // O close() não garante que o WAL foi incorporado: apagar um WAL com dados os perderia.
         val pendente = listOf("-wal", "-journal").any { File(dbFile.path + it).length() > 0L }
         if (pendente) throw falha(context, R.string.backup_restauracao_banco_ocupado)
 
         trocarBanco(context, dbFile, temporario, marca, copiar, apagar, renomear)
+    } catch (e: Exception) {
+        // Falha depois de fechar o banco: quem chamou precisa saber que o app tem de reiniciar.
+        val falha = falhaDeRestauracaoNuvem(context, e)
+        throw if (bancoFechado) RestauracaoNuvemException(falha.message.orEmpty(), falha.cause ?: e, true) else falha
     } finally {
         // A validação também pode criar auxiliares ao lado do temporário.
         (listOf("") + SUFIXOS_AUXILIARES).forEach { sufixo ->

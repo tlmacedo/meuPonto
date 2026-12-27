@@ -1,9 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import br.com.tlmacedo.meuponto.util.RestauracaoNuvemException
 import androidx.annotation.StringRes
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.NonCancellable
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -756,14 +756,11 @@ class BackupViewModel @Inject constructor(
     ) {
         if (reinicioPosRestauracaoSolicitado) return
         reinicioPosRestauracaoSolicitado = true
-
-        // Tela já fechada: ninguém recebe o evento. Reinicia direto, senão o banco fica fechado.
-        if (!viewModelScope.isActive) return context.reiniciarAplicativoAposRestauracao()
-
-        viewModelScope.launch {
+        // O reinício não depende da tela nem do escopo (o evento sem coletor se perderia): sem ele o banco fica fechado.
+        viewModelScope.launch(NonCancellable) {
             _eventos.emit(BackupEvent.MostrarMensagem(mensagem))
             delay(700)
-            _eventos.emit(BackupEvent.ReiniciarApp)
+            context.reiniciarAplicativoAposRestauracao()
         }
     }
 
@@ -980,7 +977,10 @@ class BackupViewModel @Inject constructor(
             withContext(NonCancellable) {
                 baixar()
                     .onSuccess { solicitarReinicioAposRestauracao() }
-                    .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(erro, e.message))) }
+                    .onFailure { e ->
+                        val tratada = reiniciarSeFalhouComBancoFechadoSemTela(context, e, _eventos.subscriptionCount.value > 0)
+                        if (!tratada) _eventos.emit(BackupEvent.MostrarMensagem(context.getString(erro, e.message)))
+                    }
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -989,7 +989,7 @@ class BackupViewModel @Inject constructor(
     private fun restaurarBackupNuvem(fileId: String) = restaurarDaNuvem("restaurar_nuvem", R.string.backup_erro_na_restauracao) {
         when (val res = restaurarBackupComIntegridadeUseCase(fileId = fileId)) {
             is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso -> Result.success(Unit)
-            is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> Result.failure(Exception(res.mensagem))
+            is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> Result.failure(RestauracaoNuvemException(res.mensagem, bancoFechado = res.exigeReinicio))
         }
     }
 
