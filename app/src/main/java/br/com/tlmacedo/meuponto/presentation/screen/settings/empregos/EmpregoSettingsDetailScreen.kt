@@ -44,7 +44,7 @@ import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedScaffold
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.ConfigItem
 import br.com.tlmacedo.meuponto.presentation.screen.settings.main.ConfigSecao
-import br.com.tlmacedo.meuponto.presentation.screen.settings.main.ConfigSecoesCard
+import br.com.tlmacedo.meuponto.presentation.screen.settings.main.SecoesDeMenu
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
@@ -260,7 +260,7 @@ internal fun EmpregoSettingsDetailContent(
         item { EmpregoCabecalhoCartao(uiState = uiState, modifier = Modifier.fillMaxWidth()) }
 
         item {
-            ConfigSecoesCard(
+            SecoesDeMenu(
                 secoes = secoes,
                 expandidas = expandidas,
                 onAlternar = { chave ->

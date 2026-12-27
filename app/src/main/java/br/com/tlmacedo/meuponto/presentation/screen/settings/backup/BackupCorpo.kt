@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,8 +26,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
-import br.com.tlmacedo.meuponto.presentation.screen.settings.design.CartaoNeutroPrivacidade
-import br.com.tlmacedo.meuponto.presentation.screen.settings.design.SecaoRecolhivelPrivacidade
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
@@ -94,7 +95,7 @@ internal fun BackupCorpo(
             SettingsSearchTargets.BACKUP_MANUTENCAO -> manutencaoAberta = true
         }
         val rolagem = rolagens[alvoBusca] ?: return@LaunchedEffect
-        delay(100) // espera a seção expandir antes de rolar
+        delay(ESPERA_DA_EXPANSAO_MS) // espera a seção expandir antes de rolar
         rolagem.bringIntoView()
     }
 
@@ -111,87 +112,80 @@ internal fun BackupCorpo(
             onExportar = onExportar,
             modifier = alvo(SettingsSearchTargets.BACKUP_EXPORTAR),
         )
-        CartaoNeutroPrivacidade(modifier = Modifier.padding(bottom = 16.dp)) {
-            Column {
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.backup_secao_nuvem),
-                    icone = IconesApp.BackupNuvem,
-                    resumo = resumoNuvem(uiState),
-                    expandido = nuvemAberta,
-                    onAlternar = { nuvemAberta = !nuvemAberta },
-                    modifier = alvo(SettingsSearchTargets.BACKUP_NUVEM),
-                ) {
-                    NuvemConteudo(uiState, provedor, { provedor = it }, dialogos, onAction)
-                }
-                DivisorBackup()
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.backup_agendamento),
-                    icone = IconesApp.Historico,
-                    resumo = stringResource(R.string.backup_s_as_02d_02d).format(
-                        uiState.backupPeriodo.descricao, uiState.backupHora, uiState.backupMinuto
-                    ),
-                    expandido = agendamentoAberto,
-                    onAlternar = { agendamentoAberto = !agendamentoAberto },
-                    modifier = alvo(SettingsSearchTargets.BACKUP_AGENDAMENTO),
-                ) {
-                    AgendamentoConteudo(uiState, onAction)
-                }
-                DivisorBackup()
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.backup_neste_aparelho),
-                    icone = IconesApp.Dados,
-                    resumo = resumoLocais(uiState),
-                    expandido = locaisAberta,
-                    onAlternar = { locaisAberta = !locaisAberta },
-                    modifier = alvo(SettingsSearchTargets.BACKUP_LOCAL),
-                ) {
-                    BackupsLocaisConteudo(uiState, dialogos, onEscolherPasta)
-                }
-                DivisorBackup()
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.backup_restaurar_ou_importar),
-                    icone = IconesApp.ImportarArquivo,
-                    resumo = stringResource(R.string.backup_arquivo_zip_ou_ponto_facil),
-                    expandido = restaurarAberta,
-                    onAlternar = { restaurarAberta = !restaurarAberta },
-                    modifier = alvo(SettingsSearchTargets.BACKUP_MIGRACAO),
-                ) {
-                    RestaurarImportarConteudo(
-                        importando = uiState.isProcessando && uiState.operacaoAtual == "importar",
-                        onRestaurarDeArquivo = onRestaurarDeArquivo,
-                        onImportarPontoFacil = onImportarPontoFacil,
-                    )
-                }
-                DivisorBackup()
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.backup_dados_no_aparelho),
-                    icone = IconesApp.Informacao,
-                    resumo = if (uiState.isLoading) {
-                        stringResource(R.string.backup_carregando)
-                    } else {
-                        pluralStringResource(R.plurals.backup_empregos, formaPlural(uiState.totalEmpregos), uiState.totalEmpregos) + " · " +
-                            pluralStringResource(R.plurals.backup_registros, formaPlural(uiState.totalPontos), uiState.totalPontos)
-                    },
-                    expandido = dadosAberta,
-                    onAlternar = { dadosAberta = !dadosAberta },
-                ) {
-                    DadosNoAparelhoConteudo(uiState)
-                }
-                DivisorBackup()
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.backup_manutencao),
-                    icone = IconesApp.LimparTudo,
-                    resumo = stringResource(R.string.backup_limpar_registros_antigos),
-                    expandido = manutencaoAberta,
-                    onAlternar = { manutencaoAberta = !manutencaoAberta },
-                    modifier = alvo(SettingsSearchTargets.BACKUP_MANUTENCAO),
-                ) {
-                    ManutencaoConteudo(
-                        meses = uiState.mesesParaLimpeza,
-                        onAlterarMeses = { onAction(BackupAction.AlterarMesesLimpeza(it)) },
-                        onLimpar = { dialogos.showConfirmLimpeza = true },
-                    )
-                }
+        CartaoDeGrupos(modifier = Modifier.padding(bottom = 16.dp)) {
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.backup_secao_nuvem),
+                icone = IconesApp.BackupNuvem,
+                resumo = resumoNuvem(uiState),
+                expandido = nuvemAberta,
+                onAlternar = { nuvemAberta = !nuvemAberta },
+                modifier = alvo(SettingsSearchTargets.BACKUP_NUVEM),
+            ) {
+                NuvemConteudo(uiState, provedor, { provedor = it }, dialogos, onAction)
+            }
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.backup_agendamento),
+                icone = IconesApp.Historico,
+                resumo = stringResource(R.string.backup_s_as_02d_02d).format(
+                    uiState.backupPeriodo.descricao, uiState.backupHora, uiState.backupMinuto
+                ),
+                expandido = agendamentoAberto,
+                onAlternar = { agendamentoAberto = !agendamentoAberto },
+                modifier = alvo(SettingsSearchTargets.BACKUP_AGENDAMENTO),
+            ) {
+                AgendamentoConteudo(uiState, onAction)
+            }
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.backup_neste_aparelho),
+                icone = IconesApp.Dados,
+                resumo = resumoLocais(uiState),
+                expandido = locaisAberta,
+                onAlternar = { locaisAberta = !locaisAberta },
+                modifier = alvo(SettingsSearchTargets.BACKUP_LOCAL),
+            ) {
+                BackupsLocaisConteudo(uiState, dialogos, onEscolherPasta)
+            }
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.backup_restaurar_ou_importar),
+                icone = IconesApp.ImportarArquivo,
+                resumo = stringResource(R.string.backup_arquivo_zip_ou_ponto_facil),
+                expandido = restaurarAberta,
+                onAlternar = { restaurarAberta = !restaurarAberta },
+                modifier = alvo(SettingsSearchTargets.BACKUP_MIGRACAO),
+            ) {
+                RestaurarImportarConteudo(
+                    importando = uiState.isProcessando && uiState.operacaoAtual == "importar",
+                    onRestaurarDeArquivo = onRestaurarDeArquivo,
+                    onImportarPontoFacil = onImportarPontoFacil,
+                )
+            }
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.backup_dados_no_aparelho),
+                icone = IconesApp.Informacao,
+                resumo = if (uiState.isLoading) {
+                    stringResource(R.string.backup_carregando)
+                } else {
+                    pluralStringResource(R.plurals.backup_empregos, formaPlural(uiState.totalEmpregos), uiState.totalEmpregos) + " · " +
+                        pluralStringResource(R.plurals.backup_registros, formaPlural(uiState.totalPontos), uiState.totalPontos)
+                },
+                expandido = dadosAberta,
+                onAlternar = { dadosAberta = !dadosAberta },
+            ) {
+                DadosNoAparelhoConteudo(uiState)
+            }
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.backup_manutencao),
+                icone = IconesApp.LimparTudo,
+                resumo = stringResource(R.string.backup_limpar_registros_antigos),
+                expandido = manutencaoAberta,
+                onAlternar = { manutencaoAberta = !manutencaoAberta },
+                modifier = alvo(SettingsSearchTargets.BACKUP_MANUTENCAO),
+            ) {
+                ManutencaoConteudo(
+                    meses = uiState.mesesParaLimpeza,
+                    onAlterarMeses = { onAction(BackupAction.AlterarMesesLimpeza(it)) },
+                    onLimpar = { dialogos.showConfirmLimpeza = true },
+                )
             }
         }
     }

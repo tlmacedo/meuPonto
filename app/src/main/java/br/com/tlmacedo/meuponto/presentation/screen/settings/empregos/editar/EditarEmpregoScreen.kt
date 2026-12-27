@@ -1,9 +1,11 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/editar/EditarEmpregoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
+import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
@@ -204,197 +206,199 @@ internal fun EditarEmpregoContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxSize()
     ) {
-        // 📋 INFORMAÇÕES BÁSICAS
         item {
-            SecaoFormulario(
-                titulo = stringResource(R.string.config_informacoes_basicas),
-                icone = IconesApp.Empresa,
-                expandida = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
-                onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
-                alteracoesPendentes = uiState.totalAlteracoes,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // Logo Picker
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
+            CartaoDeGrupos {
+                // 📋 INFORMAÇÕES BÁSICAS
+                GrupoRecolhivel(
+                    titulo = stringResource(R.string.config_informacoes_basicas),
+                    icone = IconesApp.Empresa,
+                    expandido = uiState.secaoExpandida == SecaoFormulario.DADOS_BASICOS,
+                    onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.DADOS_BASICOS)) },
+                    alteracoesPendentes = uiState.totalAlteracoes
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(MaterialTheme.shapes.medium)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .clickable(role = Role.Button) {
-                                logoPickerLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    CamposDoGrupo {
+                        // Logo Picker
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 16.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .clip(MaterialTheme.shapes.medium)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .clickable(role = Role.Button) {
+                                        logoPickerLauncher.launch(
+                                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (uiState.logo != null) {
+                                    LocalImage(
+                                        imagePath = uiState.logo,
+                                        contentDescription = stringResource(R.string.config_logo_da_empresa),
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = IconesApp.Empresa,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(40.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+
+                                // Botão de editar sobreposto
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(Color.Black.copy(alpha = 0.2f)),
+                                    contentAlignment = Alignment.BottomEnd
+                                ) {
+                                    Icon(
+                                        imageVector = IconesApp.Adicionar,
+                                        contentDescription = stringResource(R.string.config_trocar_logo),
+                                        tint = Color.White,
+                                        modifier = Modifier.padding(4.dp)
+                                    )
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.config_logotipo_da_empresa),
+                                    style = MaterialTheme.typography.titleSmall
                                 )
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (uiState.logo != null) {
-                            LocalImage(
-                                imagePath = uiState.logo,
-                                contentDescription = stringResource(R.string.config_logo_da_empresa),
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                            )
-                        } else {
-                            Icon(
-                                imageVector = IconesApp.Empresa,
-                                contentDescription = null,
-                                modifier = Modifier.size(40.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                                Text(
+                                    text = stringResource(R.string.config_toque_para_selecionar_uma_imagem_da_galeria),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                // Padrão de salvar (C-92): o logotipo alterado ganha a mesma marca dos campos.
+                                uiState.anterior(CampoEmprego.LOGO)?.let { anterior ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        PontoDeNaoSalvo()
+                                        Text(
+                                            text = stringResource(R.string.config_antes, anterior),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                if (uiState.logo != null) {
+                                    TextButton(
+                                        onClick = { onAction(EditarEmpregoAction.AlterarLogo(null)) },
+                                        contentPadding = PaddingValues(0.dp),
+                                        modifier = Modifier.height(32.dp)
+                                    ) {
+                                        Text(stringResource(R.string.config_remover_logo), color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
                         }
 
-                        // Botão de editar sobreposto
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.BottomEnd
-                        ) {
-                            Icon(
-                                imageVector = IconesApp.Adicionar,
-                                contentDescription = stringResource(R.string.config_trocar_logo),
-                                tint = Color.White,
-                                modifier = Modifier.padding(4.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            CampoTexto(
+                                valor = uiState.nome,
+                                onValorChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
+                                rotulo = stringResource(R.string.config_nome_da_empresa),
+                                maxLinhas = 3, // razão social longa: quebra em vez de cortar com fonte grande
+                                dica = stringResource(R.string.config_ex_empresa_abc),
+                                valorAnterior = uiState.anterior(CampoEmprego.NOME),
+                                erro = uiState.nomeErro,
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Words,
+                                    imeAction = ImeAction.Next
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            CampoTexto(
+                                valor = uiState.apelido,
+                                onValorChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
+                                rotulo = stringResource(R.string.config_apelido_2),
+                                dica = stringResource(R.string.config_ex_meu_trabalho_principal),
+                                valorAnterior = uiState.anterior(CampoEmprego.APELIDO),
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Words,
+                                    imeAction = ImeAction.Next
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            // Datas empilhadas: em meia largura (360dp) "09/01/2023" quebrava em duas linhas.
+                            CampoData(
+                                data = uiState.dataInicioTrabalho,
+                                onDataChange = { onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(it)) },
+                                rotulo = stringResource(R.string.config_data_de_inicio),
+                                valorAnterior = uiState.anterior(CampoEmprego.DATA_INICIO),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            CampoData(
+                                data = uiState.dataTerminoTrabalho,
+                                onDataChange = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(it)) },
+                                rotulo = stringResource(R.string.config_data_de_termino),
+                                valorAnterior = uiState.anterior(CampoEmprego.DATA_TERMINO),
+                                // Opcional (emprego em andamento): "Limpar" volta a vazio; nunca antes do início.
+                                minimo = uiState.dataInicioTrabalho,
+                                onLimpar = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(null)) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+
+                            CampoTexto(
+                                valor = uiState.endereco,
+                                onValorChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
+                                rotulo = stringResource(R.string.config_endereco),
+                                dica = stringResource(R.string.config_ex_av_paulista_1000_sao_paulo_sp),
+                                valorAnterior = uiState.anterior(CampoEmprego.ENDERECO),
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }
+                }
 
-                    Spacer(modifier = Modifier.width(16.dp))
+                // 💼 CARGO INICIAL (só na criação: o cadastro exige função e salário; depois, o histórico fica em
+                // "Cargos e salários" no hub do emprego)
+                if (uiState.isNovoEmprego) {
+                    GrupoRecolhivel(
+                        titulo = stringResource(R.string.config_cargo_inicial),
+                        icone = IconesApp.Cargo,
+                        expandido = uiState.secaoExpandida == SecaoFormulario.CARGO_INICIAL,
+                        onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.CARGO_INICIAL)) }
+                    ) {
+                        CamposDoGrupo {
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                CampoTexto(
+                                    valor = uiState.funcaoInicial,
+                                    onValorChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
+                                    rotulo = stringResource(R.string.config_funcao_cargo_2),
+                                    dica = stringResource(R.string.config_ex_desenvolvedor_android),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
 
-                    Column {
-                        Text(
-                            text = stringResource(R.string.config_logotipo_da_empresa),
-                            style = MaterialTheme.typography.titleSmall
-                        )
-                        Text(
-                            text = stringResource(R.string.config_toque_para_selecionar_uma_imagem_da_galeria),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        // Padrão de salvar (C-92): o logotipo alterado ganha a mesma marca dos campos.
-                        uiState.anterior(CampoEmprego.LOGO)?.let { anterior ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                PontoDeNaoSalvo()
+                                // O estado da tela guarda o salário em reais (Double?); o campo trabalha em centavos
+                                // (Long?). A conversão fica aqui, na borda, e não muda o domínio nem o banco.
+                                CampoMoeda(
+                                    centavos = uiState.salarioInicial?.let { (it * 100).roundToLong() },
+                                    onCentavosChange = { onAction(EditarEmpregoAction.AlterarSalarioInicial(it?.let { c -> c / 100.0 })) },
+                                    rotulo = stringResource(R.string.config_salario_inicial_2),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+
                                 Text(
-                                    text = stringResource(R.string.config_antes, anterior),
-                                    style = MaterialTheme.typography.labelSmall,
+                                    stringResource(R.string.config_o_historico_completo_de_cargos_e_ajustes),
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        if (uiState.logo != null) {
-                            TextButton(
-                                onClick = { onAction(EditarEmpregoAction.AlterarLogo(null)) },
-                                contentPadding = PaddingValues(0.dp),
-                                modifier = Modifier.height(32.dp)
-                            ) {
-                                Text(stringResource(R.string.config_remover_logo), color = MaterialTheme.colorScheme.error)
-                            }
-                        }
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    CampoTexto(
-                        valor = uiState.nome,
-                        onValorChange = { onAction(EditarEmpregoAction.AlterarNome(it)) },
-                        rotulo = stringResource(R.string.config_nome_da_empresa),
-                        maxLinhas = 3, // razão social longa: quebra em vez de cortar com fonte grande
-                        dica = stringResource(R.string.config_ex_empresa_abc),
-                        valorAnterior = uiState.anterior(CampoEmprego.NOME),
-                        erro = uiState.nomeErro,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    CampoTexto(
-                        valor = uiState.apelido,
-                        onValorChange = { onAction(EditarEmpregoAction.AlterarApelido(it)) },
-                        rotulo = stringResource(R.string.config_apelido_2),
-                        dica = stringResource(R.string.config_ex_meu_trabalho_principal),
-                        valorAnterior = uiState.anterior(CampoEmprego.APELIDO),
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    // Datas empilhadas: em meia largura (360dp) "09/01/2023" quebrava em duas linhas.
-                    CampoData(
-                        data = uiState.dataInicioTrabalho,
-                        onDataChange = { onAction(EditarEmpregoAction.AlterarDataInicioTrabalho(it)) },
-                        rotulo = stringResource(R.string.config_data_de_inicio),
-                        valorAnterior = uiState.anterior(CampoEmprego.DATA_INICIO),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    CampoData(
-                        data = uiState.dataTerminoTrabalho,
-                        onDataChange = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(it)) },
-                        rotulo = stringResource(R.string.config_data_de_termino),
-                        valorAnterior = uiState.anterior(CampoEmprego.DATA_TERMINO),
-                        // Opcional (emprego em andamento): "Limpar" volta a vazio; nunca antes do início.
-                        minimo = uiState.dataInicioTrabalho,
-                        onLimpar = { onAction(EditarEmpregoAction.AlterarDataTerminoTrabalho(null)) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    CampoTexto(
-                        valor = uiState.endereco,
-                        onValorChange = { onAction(EditarEmpregoAction.AlterarEndereco(it)) },
-                        rotulo = stringResource(R.string.config_endereco),
-                        dica = stringResource(R.string.config_ex_av_paulista_1000_sao_paulo_sp),
-                        valorAnterior = uiState.anterior(CampoEmprego.ENDERECO),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-
-        // 💼 CARGO INICIAL (só na criação: o cadastro exige função e salário; depois, o histórico fica em
-        // "Cargos e salários" no hub do emprego)
-        if (uiState.isNovoEmprego) {
-            item {
-                SecaoFormulario(
-                    titulo = stringResource(R.string.config_cargo_inicial),
-                    icone = IconesApp.Cargo,
-                    expandida = uiState.secaoExpandida == SecaoFormulario.CARGO_INICIAL,
-                    onAlternar = { onAction(EditarEmpregoAction.ToggleSecao(SecaoFormulario.CARGO_INICIAL)) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        CampoTexto(
-                            valor = uiState.funcaoInicial,
-                            onValorChange = { onAction(EditarEmpregoAction.AlterarFuncaoInicial(it)) },
-                            rotulo = stringResource(R.string.config_funcao_cargo_2),
-                            dica = stringResource(R.string.config_ex_desenvolvedor_android),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        // O estado da tela guarda o salário em reais (Double?); o campo trabalha em centavos
-                        // (Long?). A conversão fica aqui, na borda, e não muda o domínio nem o banco.
-                        CampoMoeda(
-                            centavos = uiState.salarioInicial?.let { (it * 100).roundToLong() },
-                            onCentavosChange = { onAction(EditarEmpregoAction.AlterarSalarioInicial(it?.let { c -> c / 100.0 })) },
-                            rotulo = stringResource(R.string.config_salario_inicial_2),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Text(
-                            stringResource(R.string.config_o_historico_completo_de_cargos_e_ajustes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
             }

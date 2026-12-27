@@ -252,7 +252,7 @@ fun SettingsMainContent(
                     onHistoricoAlteracoes = onNavigateToHistoricoAlteracoes,
                 )
                 item {
-                    ConfigSecoesCard(
+                    SecoesDeMenu(
                         secoes = secoes,
                         expandidas = uiState.secoesExpandidas,
                         onAlternar = onAlternarSecao,

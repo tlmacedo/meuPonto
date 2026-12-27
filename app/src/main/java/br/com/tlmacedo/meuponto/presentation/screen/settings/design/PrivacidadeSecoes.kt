@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,17 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.IconeEmCirculo
-import br.com.tlmacedo.meuponto.presentation.components.SubitensComLinhaGuia
-import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
-/** Cartão neutro único da tela (mesmo padrão do CartaoDoAno): superfície elevada com borda fina. */
+/** Cartão neutro simples (sem grupos): superfície elevada com borda fina. */
 @Composable
 internal fun CartaoNeutroPrivacidade(
     modifier: Modifier = Modifier,
@@ -44,66 +40,6 @@ internal fun CartaoNeutroPrivacidade(
         modifier = modifier.fillMaxWidth(),
         content = conteudo,
     )
-}
-
-/**
- * Seção recolhível dentro do cartão: cabeçalho com ícone da seção, título, [resumo] (só quando fechada) e seta.
- * O ícone fica na seção porque as linhas de switch não têm ícone próprio.
- *
- * Aberta, os filhos usam [SubitensComLinhaGuia], o mesmo recuo e linha guia de `SecaoFormulario`. Cada filho deve
- * aplicar o próprio padding horizontal de 16dp (o do cabeçalho) para o texto alinhar ao título. As divisórias
- * dos filhos começam no recuo; a que fica sob o cabeçalho vai de ponta a ponta.
- */
-@Composable
-internal fun SecaoRecolhivelPrivacidade(
-    titulo: String,
-    icone: ImageVector,
-    resumo: String,
-    expandido: Boolean,
-    onAlternar: () -> Unit,
-    modifier: Modifier = Modifier,
-    conteudo: @Composable () -> Unit,
-) {
-    val estado = stringResource(if (expandido) R.string.config_expandido else R.string.config_recolhido)
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClick = onAlternar)
-                .semantics { stateDescription = estado }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-        ) {
-            Icon(
-                imageVector = icone,
-                contentDescription = null,
-                tint = acentoSecundario(),
-                modifier = Modifier.size(22.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                if (!expandido) {
-                    Text(
-                        text = resumo,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Icon(
-                imageVector = if (expandido) IconesApp.Recolher else IconesApp.Expandir,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        if (expandido) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            SubitensComLinhaGuia(margemDoCabecalho = 16.dp, folga = 6.dp) { conteudo() }
-        }
-    }
 }
 
 /** Linha de ação do cartão (exportar/excluir): ícone em círculo neutro, título e descrição. [destrutiva] usa cor de erro só no texto e no ícone. */

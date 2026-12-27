@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
+import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraCriar
@@ -8,7 +11,6 @@ import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSal
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -238,48 +240,51 @@ private fun EditarVersaoForm(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        CartaoDeGrupos {
         // 1. Vigência e Identificação
-        SecaoFormulario(
+        GrupoRecolhivel(
             titulo = stringResource(R.string.config_vigencia_e_identificacao),
             icone = IconesApp.Calendario,
-            subtitulo = "${uiState.dataInicioFormatada} ~ ${uiState.dataFimFormatada ?: stringResource(R.string.config_indefinido)}",
-            expandida = uiState.secaoExpandida == SecaoVersao.VIGENCIA_IDENTIFICACAO,
+            resumo = "${uiState.dataInicioFormatada} ~ ${uiState.dataFimFormatada ?: stringResource(R.string.config_indefinido)}",
+            expandido = uiState.secaoExpandida == SecaoVersao.VIGENCIA_IDENTIFICACAO,
             onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VIGENCIA_IDENTIFICACAO)) },
             alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.VIGENCIA_IDENTIFICACAO)
         ) {
-            CampoTexto(
-                valor = uiState.descricao,
-                onValorChange = { onAction(EditarVersaoAction.AlterarDescricao(it)) },
-                rotulo = stringResource(R.string.config_descricao_da_versao),
-                dica = stringResource(R.string.config_ex_jornada_2024), maxLinhas = 2, // descrição longa quebra em vez de cortar
-                valorAnterior = uiState.anterior(CampoVersao.DESCRICAO),
-                modifier = Modifier.fillMaxWidth()
-            )
+            CamposDoGrupo {
+                CampoTexto(
+                    valor = uiState.descricao,
+                    onValorChange = { onAction(EditarVersaoAction.AlterarDescricao(it)) },
+                    rotulo = stringResource(R.string.config_descricao_da_versao),
+                    dica = stringResource(R.string.config_ex_jornada_2024), maxLinhas = 2, // descrição longa quebra em vez de cortar
+                    valorAnterior = uiState.anterior(CampoVersao.DESCRICAO),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            // Datas empilhadas: em meia largura (360dp) o valor quebrava em duas linhas.
-            CampoData(
-                data = uiState.dataInicio,
-                onDataChange = { onAction(EditarVersaoAction.AlterarDataInicio(it)) },
-                rotulo = stringResource(R.string.config_data_inicio),
-                valorAnterior = uiState.anterior(CampoVersao.DATA_INICIO),
-                modifier = Modifier.fillMaxWidth()
-            )
+                // Datas empilhadas: em meia largura (360dp) o valor quebrava em duas linhas.
+                CampoData(
+                    data = uiState.dataInicio,
+                    onDataChange = { onAction(EditarVersaoAction.AlterarDataInicio(it)) },
+                    rotulo = stringResource(R.string.config_data_inicio),
+                    valorAnterior = uiState.anterior(CampoVersao.DATA_INICIO),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-            CampoData(
-                data = uiState.dataFim,
-                onDataChange = { onAction(EditarVersaoAction.AlterarDataFim(it)) },
-                rotulo = stringResource(R.string.config_data_fim),
-                erro = uiState.erroDataFim?.let { stringResource(it) },
-                valorAnterior = uiState.anterior(CampoVersao.DATA_FIM),
-                // Sem data fim a versão é "Indefinida" (vigente): "Limpar" volta a esse estado.
-                minimo = uiState.dataInicio,
-                onLimpar = { onAction(EditarVersaoAction.AlterarDataFim(null)) },
-                modifier = Modifier.fillMaxWidth()
-            )
+                CampoData(
+                    data = uiState.dataFim,
+                    onDataChange = { onAction(EditarVersaoAction.AlterarDataFim(it)) },
+                    rotulo = stringResource(R.string.config_data_fim),
+                    erro = uiState.erroDataFim?.let { stringResource(it) },
+                    valorAnterior = uiState.anterior(CampoVersao.DATA_FIM),
+                    // Sem data fim a versão é "Indefinida" (vigente): "Limpar" volta a esse estado.
+                    minimo = uiState.dataInicio,
+                    onLimpar = { onAction(EditarVersaoAction.AlterarDataFim(null)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         SecaoJornadaCarga(uiState, onAction)
@@ -289,29 +294,32 @@ private fun EditarVersaoForm(
         SecaoBancoHoras(uiState, onAction)
 
         // 5. Validação e Inconsistências
-        SecaoFormulario(
+        GrupoRecolhivel(
             titulo = stringResource(R.string.config_validacao_e_regras),
             icone = IconesApp.Regras,
-            subtitulo = if (uiState.exigeJustificativaInconsistencia) stringResource(R.string.config_rigorosa) else stringResource(R.string.config_flexivel),
-            expandida = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
+            resumo = if (uiState.exigeJustificativaInconsistencia) stringResource(R.string.config_rigorosa) else stringResource(R.string.config_flexivel),
+            expandido = uiState.secaoExpandida == SecaoVersao.VALIDACAO,
             onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.VALIDACAO)) },
             alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.VALIDACAO)
         ) {
-            LinhaSwitch(
-                titulo = stringResource(R.string.config_exigir_justificativa_em_inconsistencias),
-                checked = uiState.exigeJustificativaInconsistencia,
-                valorAnterior = uiState.anterior(CampoVersao.EXIGE_JUSTIFICATIVA),
-                onCheckedChange = {
-                    onAction(
-                        EditarVersaoAction.AlterarExigeJustificativaInconsistencia(
-                            it
+            CamposDoGrupo {
+                LinhaSwitch(
+                    titulo = stringResource(R.string.config_exigir_justificativa_em_inconsistencias),
+                    checked = uiState.exigeJustificativaInconsistencia,
+                    valorAnterior = uiState.anterior(CampoVersao.EXIGE_JUSTIFICATIVA),
+                    onCheckedChange = {
+                        onAction(
+                            EditarVersaoAction.AlterarExigeJustificativaInconsistencia(
+                                it
+                            )
                         )
-                    )
-                }
-            )
+                    }
+                )
+            }
         }
 
         SecaoHorasExtrasNoturno(uiState, onAction)
+        }
 
         Spacer(modifier = Modifier.height(32.dp))
     }

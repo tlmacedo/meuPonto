@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -132,7 +135,7 @@ internal fun PrivacidadeCorpo(
             else -> return@LaunchedEffect
         }
         abrir()
-        delay(100) // espera a seção expandir antes de rolar
+        delay(ESPERA_DA_EXPANSAO_MS) // espera a seção expandir antes de rolar
         requisitor.bringIntoView()
     }
 
@@ -143,102 +146,98 @@ internal fun PrivacidadeCorpo(
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
     ) {
-        CartaoNeutroPrivacidade {
-            Column {
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.config_protecao_do_app),
-                    icone = IconesApp.Seguranca,
-                    resumo = stringResource(
-                        R.string.config_biometria_bloqueio_automatico,
-                        stringResource(if (uiState.biometriaHabilitada) R.string.config_estado_ligada else R.string.config_estado_desligada),
-                        stringResource(if (uiState.bloqueioAutomatico) R.string.config_estado_ligado else R.string.config_estado_desligado),
+        CartaoDeGrupos {
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.config_protecao_do_app),
+                icone = IconesApp.Seguranca,
+                resumo = stringResource(
+                    R.string.config_biometria_bloqueio_automatico,
+                    stringResource(if (uiState.biometriaHabilitada) R.string.config_estado_ligada else R.string.config_estado_desligada),
+                    stringResource(if (uiState.bloqueioAutomatico) R.string.config_estado_ligado else R.string.config_estado_desligado),
+                ),
+                expandido = protecaoAberta,
+                onAlternar = { protecaoAberta = !protecaoAberta },
+                modifier = Modifier
+                    .bringIntoViewRequester(rolagemProtecao)
+                    .searchTargetHighlight(
+                        alvoDestacado == SettingsSearchTargets.PRIVACIDADE_PROTECAO,
+                        MaterialTheme.colorScheme.primary,
                     ),
-                    expandido = protecaoAberta,
-                    onAlternar = { protecaoAberta = !protecaoAberta },
-                    modifier = Modifier
-                        .bringIntoViewRequester(rolagemProtecao)
-                        .searchTargetHighlight(
-                            alvoDestacado == SettingsSearchTargets.PRIVACIDADE_PROTECAO,
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                ) {
-                    Column {
-                        LinhaSwitch(
-                            titulo = stringResource(R.string.config_bloqueio_por_biometria),
-                            subtitulo = stringResource(R.string.config_solicita_biometria_para_abrir_o_aplicativo),
-                            checked = uiState.biometriaHabilitada,
-                            onCheckedChange = onBiometria,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        // Sem biometria o bloqueio automático não tem o que bloquear: segue desabilitado.
-                        LinhaSwitch(
-                            titulo = stringResource(R.string.config_bloqueio_automatico),
-                            subtitulo = stringResource(R.string.config_bloqueia_o_app_quando_ele_vai),
-                            checked = uiState.bloqueioAutomatico,
-                            onCheckedChange = onBloqueioAutomatico,
-                            enabled = uiState.biometriaHabilitada,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
-                    }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.config_visibilidade),
-                    icone = IconesApp.VerImagem,
-                    resumo = stringResource(
-                        R.string.config_ocultar_na_tela_de_recentes,
-                        stringResource(if (uiState.ocultarPreview) R.string.config_estado_ligado else R.string.config_estado_desligado),
-                    ),
-                    expandido = visibilidadeAberta,
-                    onAlternar = { visibilidadeAberta = !visibilidadeAberta },
-                    modifier = Modifier
-                        .bringIntoViewRequester(rolagemVisibilidade)
-                        .searchTargetHighlight(
-                            alvoDestacado == SettingsSearchTargets.PRIVACIDADE_CONTEUDO,
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                ) {
+            ) {
+                Column {
                     LinhaSwitch(
-                        titulo = stringResource(R.string.config_ocultar_na_tela_de_recentes_2),
-                        subtitulo = stringResource(R.string.config_oculta_o_conteudo_do_app_na),
-                        checked = uiState.ocultarPreview,
-                        onCheckedChange = onOcultarPreview,
+                        titulo = stringResource(R.string.config_bloqueio_por_biometria),
+                        subtitulo = stringResource(R.string.config_solicita_biometria_para_abrir_o_aplicativo),
+                        checked = uiState.biometriaHabilitada,
+                        onCheckedChange = onBiometria,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    // Sem biometria o bloqueio automático não tem o que bloquear: segue desabilitado.
+                    LinhaSwitch(
+                        titulo = stringResource(R.string.config_bloqueio_automatico),
+                        subtitulo = stringResource(R.string.config_bloqueia_o_app_quando_ele_vai),
+                        checked = uiState.bloqueioAutomatico,
+                        onCheckedChange = onBloqueioAutomatico,
+                        enabled = uiState.biometriaHabilitada,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                SecaoRecolhivelPrivacidade(
-                    titulo = stringResource(R.string.config_meus_dados),
-                    icone = IconesApp.Pasta,
-                    resumo = stringResource(R.string.config_exportar_dados_e_excluir_conta),
-                    expandido = dadosAberta,
-                    onAlternar = { dadosAberta = !dadosAberta },
-                    modifier = Modifier
-                        .bringIntoViewRequester(rolagemDados)
-                        .searchTargetHighlight(
-                            alvoDestacado == SettingsSearchTargets.PRIVACIDADE_DADOS,
-                            MaterialTheme.colorScheme.primary,
-                        ),
-                ) {
-                    Column {
-                        LinhaAcaoPrivacidade(
-                            titulo = stringResource(R.string.config_exportar_meus_dados),
-                            descricao = stringResource(R.string.config_baixe_seus_dados_em_arquivo_json),
-                            icone = IconesApp.ExportarArquivo,
-                            ocupado = uiState.isExportando,
-                            onClick = onExportar,
-                        )
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        LinhaAcaoPrivacidade(
-                            titulo = stringResource(R.string.config_excluir_minha_conta),
-                            descricao = stringResource(R.string.config_apaga_conta_e_dados_de_forma),
-                            icone = IconesApp.Lixeira,
-                            ocupado = uiState.isExcluindo,
-                            onClick = onExcluir,
-                            destrutiva = true,
-                        )
-                    }
+            }
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.config_visibilidade),
+                icone = IconesApp.VerImagem,
+                resumo = stringResource(
+                    R.string.config_ocultar_na_tela_de_recentes,
+                    stringResource(if (uiState.ocultarPreview) R.string.config_estado_ligado else R.string.config_estado_desligado),
+                ),
+                expandido = visibilidadeAberta,
+                onAlternar = { visibilidadeAberta = !visibilidadeAberta },
+                modifier = Modifier
+                    .bringIntoViewRequester(rolagemVisibilidade)
+                    .searchTargetHighlight(
+                        alvoDestacado == SettingsSearchTargets.PRIVACIDADE_CONTEUDO,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+            ) {
+                LinhaSwitch(
+                    titulo = stringResource(R.string.config_ocultar_na_tela_de_recentes_2),
+                    subtitulo = stringResource(R.string.config_oculta_o_conteudo_do_app_na),
+                    checked = uiState.ocultarPreview,
+                    onCheckedChange = onOcultarPreview,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+            GrupoRecolhivel(
+                titulo = stringResource(R.string.config_meus_dados),
+                icone = IconesApp.Pasta,
+                resumo = stringResource(R.string.config_exportar_dados_e_excluir_conta),
+                expandido = dadosAberta,
+                onAlternar = { dadosAberta = !dadosAberta },
+                modifier = Modifier
+                    .bringIntoViewRequester(rolagemDados)
+                    .searchTargetHighlight(
+                        alvoDestacado == SettingsSearchTargets.PRIVACIDADE_DADOS,
+                        MaterialTheme.colorScheme.primary,
+                    ),
+            ) {
+                Column {
+                    LinhaAcaoPrivacidade(
+                        titulo = stringResource(R.string.config_exportar_meus_dados),
+                        descricao = stringResource(R.string.config_baixe_seus_dados_em_arquivo_json),
+                        icone = IconesApp.ExportarArquivo,
+                        ocupado = uiState.isExportando,
+                        onClick = onExportar,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    LinhaAcaoPrivacidade(
+                        titulo = stringResource(R.string.config_excluir_minha_conta),
+                        descricao = stringResource(R.string.config_apaga_conta_e_dados_de_forma),
+                        icone = IconesApp.Lixeira,
+                        ocupado = uiState.isExcluindo,
+                        onClick = onExcluir,
+                        destrutiva = true,
+                    )
                 }
             }
         }

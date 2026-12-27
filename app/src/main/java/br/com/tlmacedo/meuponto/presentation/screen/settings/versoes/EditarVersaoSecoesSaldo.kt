@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import androidx.compose.ui.platform.LocalContext
 import android.content.res.Resources
 import androidx.compose.animation.AnimatedVisibility
@@ -16,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.OPCOES_CICLO_BANCO
-import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
@@ -31,54 +32,56 @@ import androidx.compose.ui.res.stringResource
 /** Seção "Fechamento e Saldo": dia de início do mês RH (campo numérico) e primeiro dia da semana (seleção). */
 @Composable
 internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (EditarVersaoAction) -> Unit) {
-    SecaoFormulario(
+    GrupoRecolhivel(
         titulo = stringResource(R.string.config_fechamento_e_saldo),
         icone = IconesApp.EventosSaldo,
-        subtitulo = stringResource(
+        resumo = stringResource(
             R.string.config_rh_dia,
             uiState.diaInicioFechamentoRH,
             uiState.primeiroDiaSemana.descricaoCurta,
         ),
-        expandida = uiState.secaoExpandida == SecaoVersao.FECHAMENTO_SALDO,
+        expandido = uiState.secaoExpandida == SecaoVersao.FECHAMENTO_SALDO,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.FECHAMENTO_SALDO)) },
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.FECHAMENTO_SALDO)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // O texto digitado fica no estado: enquanto está fora de 1 a 28 (ou vazio) o campo mostra o erro, o valor
-            // salvo não muda e o salvar da tela fica bloqueado; descartar também refaz o texto.
-            CampoNumero(
-                valor = uiState.diaInicioFechamentoTexto,
-                onValorChange = { onAction(EditarVersaoAction.AlterarDiaInicioFechamentoTexto(it)) },
-                rotulo = stringResource(R.string.config_dia_de_inicio_do_mes_rh),
-                maxDigitos = 2,
-                erro = uiState.erroDiaInicioFechamento?.let { stringResource(it) },
-                valorAnterior = uiState.anterior(CampoVersao.DIA_INICIO_RH),
-                modifier = Modifier.fillMaxWidth()
-            )
+        CamposDoGrupo {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                // O texto digitado fica no estado: enquanto está fora de 1 a 28 (ou vazio) o campo mostra o erro, o valor
+                // salvo não muda e o salvar da tela fica bloqueado; descartar também refaz o texto.
+                CampoNumero(
+                    valor = uiState.diaInicioFechamentoTexto,
+                    onValorChange = { onAction(EditarVersaoAction.AlterarDiaInicioFechamentoTexto(it)) },
+                    rotulo = stringResource(R.string.config_dia_de_inicio_do_mes_rh),
+                    maxDigitos = 2,
+                    erro = uiState.erroDiaInicioFechamento?.let { stringResource(it) },
+                    valorAnterior = uiState.anterior(CampoVersao.DIA_INICIO_RH),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            CampoSelecao(
-                valorExibido = uiState.primeiroDiaSemana.descricao,
-                opcoes = DiaSemana.entries.toList(),
-                rotuloDaOpcao = { it.descricao },
-                onSelecionar = { onAction(EditarVersaoAction.AlterarPrimeiroDiaSemana(it)) },
-                rotulo = stringResource(R.string.config_primeiro_dia_da_semana),
-                valorAnterior = uiState.anterior(CampoVersao.PRIMEIRO_DIA_SEMANA),
-                modifier = Modifier.fillMaxWidth()
-            )
+                CampoSelecao(
+                    valorExibido = uiState.primeiroDiaSemana.descricao,
+                    opcoes = DiaSemana.entries.toList(),
+                    rotuloDaOpcao = { it.descricao },
+                    onSelecionar = { onAction(EditarVersaoAction.AlterarPrimeiroDiaSemana(it)) },
+                    rotulo = stringResource(R.string.config_primeiro_dia_da_semana),
+                    valorAnterior = uiState.anterior(CampoVersao.PRIMEIRO_DIA_SEMANA),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-            LinhaSwitch(
-                titulo = stringResource(R.string.config_zerar_saldo_no_fechamento_rh),
-                checked = uiState.zerarSaldoPeriodoRH,
-                valorAnterior = uiState.anterior(CampoVersao.ZERAR_SALDO_RH),
-                onCheckedChange = { onAction(EditarVersaoAction.AlterarZerarSaldoPeriodoRH(it)) }
-            )
+                LinhaSwitch(
+                    titulo = stringResource(R.string.config_zerar_saldo_no_fechamento_rh),
+                    checked = uiState.zerarSaldoPeriodoRH,
+                    valorAnterior = uiState.anterior(CampoVersao.ZERAR_SALDO_RH),
+                    onCheckedChange = { onAction(EditarVersaoAction.AlterarZerarSaldoPeriodoRH(it)) }
+                )
 
-            LinhaSwitch(
-                titulo = stringResource(R.string.config_ocultar_saldo_total_na_home),
-                checked = uiState.ocultarSaldoTotal,
-                valorAnterior = uiState.anterior(CampoVersao.OCULTAR_SALDO),
-                onCheckedChange = { onAction(EditarVersaoAction.AlterarOcultarSaldoTotal(it)) }
-            )
+                LinhaSwitch(
+                    titulo = stringResource(R.string.config_ocultar_saldo_total_na_home),
+                    checked = uiState.ocultarSaldoTotal,
+                    valorAnterior = uiState.anterior(CampoVersao.OCULTAR_SALDO),
+                    onCheckedChange = { onAction(EditarVersaoAction.AlterarOcultarSaldoTotal(it)) }
+                )
+            }
         }
     }
 }
@@ -86,55 +89,57 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
 /** Seção "Banco de Horas": ciclo (seleção), início do ciclo, sugestão de ajuste e saldo inicial. */
 @Composable
 internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVersaoAction) -> Unit) {
-    SecaoFormulario(
+    GrupoRecolhivel(
         titulo = stringResource(R.string.config_banco_de_horas),
         icone = IconesApp.BancoHoras,
-        subtitulo = if (uiState.bancoHorasHabilitado) stringResource(R.string.config_ativo) else stringResource(R.string.config_desativado),
-        expandida = uiState.secaoExpandida == SecaoVersao.BANCO_HORAS,
+        resumo = if (uiState.bancoHorasHabilitado) stringResource(R.string.config_ativo) else stringResource(R.string.config_desativado),
+        expandido = uiState.secaoExpandida == SecaoVersao.BANCO_HORAS,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.BANCO_HORAS)) },
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.BANCO_HORAS)
     ) {
-        LinhaSwitch(
-            titulo = stringResource(R.string.config_habilitar_banco_de_horas),
-            checked = uiState.bancoHorasHabilitado,
-            valorAnterior = uiState.anterior(CampoVersao.BANCO_HABILITADO),
-            onCheckedChange = { onAction(EditarVersaoAction.AlterarBancoHorasHabilitado(it)) }
-        )
+        CamposDoGrupo {
+            LinhaSwitch(
+                titulo = stringResource(R.string.config_habilitar_banco_de_horas),
+                checked = uiState.bancoHorasHabilitado,
+                valorAnterior = uiState.anterior(CampoVersao.BANCO_HABILITADO),
+                onCheckedChange = { onAction(EditarVersaoAction.AlterarBancoHorasHabilitado(it)) }
+            )
 
-        AnimatedVisibility(visible = uiState.bancoHorasHabilitado) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Mesmas 21 opções do antigo slider (1 a 6 dias, 1 a 3 semanas, 1 a 11 meses, 1 ano).
-                val recursos = LocalContext.current.resources
-                CampoSelecao(
-                    valorExibido = uiState.labelCicloBanco(LocalContext.current.resources),
-                    opcoes = OPCOES_CICLO_BANCO,
-                    rotuloDaOpcao = { rotuloDoCicloBanco(recursos, it) },
-                    onSelecionar = { onAction(EditarVersaoAction.AlterarProgressoCicloBanco(it.toFloat())) },
-                    rotulo = stringResource(R.string.config_ciclo_do_banco),
-                    valorAnterior = uiState.anterior(CampoVersao.CICLO_BANCO),
-                    modifier = Modifier.fillMaxWidth()
-                )
+            AnimatedVisibility(visible = uiState.bancoHorasHabilitado) {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Mesmas 21 opções do antigo slider (1 a 6 dias, 1 a 3 semanas, 1 a 11 meses, 1 ano).
+                    val recursos = LocalContext.current.resources
+                    CampoSelecao(
+                        valorExibido = uiState.labelCicloBanco(LocalContext.current.resources),
+                        opcoes = OPCOES_CICLO_BANCO,
+                        rotuloDaOpcao = { rotuloDoCicloBanco(recursos, it) },
+                        onSelecionar = { onAction(EditarVersaoAction.AlterarProgressoCicloBanco(it.toFloat())) },
+                        rotulo = stringResource(R.string.config_ciclo_do_banco),
+                        valorAnterior = uiState.anterior(CampoVersao.CICLO_BANCO),
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                // Opcional: sem data o ciclo atual fica "não definido"; "Limpar" volta a esse estado.
-                CampoData(
-                    data = uiState.dataInicioCicloBancoAtual,
-                    onDataChange = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it)) },
-                    rotulo = stringResource(R.string.config_data_inicio_ciclo_atual),
-                    valorAnterior = uiState.anterior(CampoVersao.INICIO_CICLO),
-                    onLimpar = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(null)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                    // Opcional: sem data o ciclo atual fica "não definido"; "Limpar" volta a esse estado.
+                    CampoData(
+                        data = uiState.dataInicioCicloBancoAtual,
+                        onDataChange = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(it)) },
+                        rotulo = stringResource(R.string.config_data_inicio_ciclo_atual),
+                        valorAnterior = uiState.anterior(CampoVersao.INICIO_CICLO),
+                        onLimpar = { onAction(EditarVersaoAction.AlterarDataInicioCicloBancoAtual(null)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
-                LinhaSwitch(
-                    titulo = stringResource(R.string.config_sugestao_de_ajuste_automatico),
-                    checked = uiState.habilitarSugestaoAjuste,
-                    valorAnterior = uiState.anterior(CampoVersao.SUGESTAO_AJUSTE),
-                    onCheckedChange = { onAction(EditarVersaoAction.AlterarHabilitarSugestaoAjuste(it)) }
-                )
+                    LinhaSwitch(
+                        titulo = stringResource(R.string.config_sugestao_de_ajuste_automatico),
+                        checked = uiState.habilitarSugestaoAjuste,
+                        valorAnterior = uiState.anterior(CampoVersao.SUGESTAO_AJUSTE),
+                        onCheckedChange = { onAction(EditarVersaoAction.AlterarHabilitarSugestaoAjuste(it)) }
+                    )
 
-                HorizontalDivider()
+                    HorizontalDivider()
 
-                SaldoInicial(uiState, onAction)
+                    SaldoInicial(uiState, onAction)
+                }
             }
         }
     }

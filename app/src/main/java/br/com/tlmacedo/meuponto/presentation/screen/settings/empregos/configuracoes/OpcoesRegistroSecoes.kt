@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -25,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
 import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
-import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoNumero
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -34,12 +35,12 @@ import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
 /*
- * Os cinco grupos (cartões) das Opções de registro, no padrão de formulário do app: cartão recolhível com ícone
+ * Os cinco grupos das Opções de registro, num só cartão: grupo recolhível com ícone
  * em Pergaminho, resumo "N de M ativas" quando fechado, subitens recuados, interruptores padrão (só a bolinha
  * verde) e marca de "não salvo" por campo (C-92). Nada verde além dos controles e do Salvar.
  */
 
-/** Cartão de um grupo, ligado ao estado: aberto/fechado, resumo e contagem de alterações do grupo. */
+/** Um grupo, ligado ao estado: aberto/fechado, resumo e contagem de alterações do grupo. */
 @Composable
 private fun GrupoOpcoes(
     secao: SecaoOpcoes,
@@ -50,16 +51,17 @@ private fun GrupoOpcoes(
     modifier: Modifier = Modifier,
     conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    SecaoFormulario(
+    GrupoRecolhivel(
         titulo = titulo,
         icone = icone,
-        expandida = secao in uiState.secoesAbertas,
+        expandido = secao in uiState.secoesAbertas,
         onAlternar = { onAction(OpcoesRegistroAction.AlternarSecao(secao)) },
-        subtitulo = uiState.valores.resumo(LocalContext.current.resources, secao),
+        resumo = uiState.valores.resumo(LocalContext.current.resources, secao),
         alteracoesPendentes = uiState.alteracoesDa(secao),
         modifier = modifier,
-        conteudo = conteudo,
-    )
+    ) {
+        CamposDoGrupo(conteudo)
+    }
 }
 
 /** Opções que dependem do interruptor-mãe: aparecem recuadas um degrau, só com a mãe ligada. */

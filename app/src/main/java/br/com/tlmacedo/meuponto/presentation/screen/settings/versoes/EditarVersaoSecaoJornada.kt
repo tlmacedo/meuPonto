@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -21,7 +23,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
-import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -34,124 +35,126 @@ import androidx.compose.ui.res.stringResource
  */
 @Composable
 internal fun SecaoJornadaCarga(uiState: EditarVersaoUiState, onAction: (EditarVersaoAction) -> Unit) {
-    SecaoFormulario(
+    GrupoRecolhivel(
         titulo = stringResource(R.string.config_jornada_e_carga_horaria),
         icone = IconesApp.Jornada,
-        subtitulo = montarResumoJornadaCargaHoraria(
+        resumo = montarResumoJornadaCargaHoraria(
             resources = LocalContext.current.resources,
             cargaHorariaDiariaFormatada = uiState.cargaHorariaDiariaFormatada,
             acrescimoMinutosDiasPontes = uiState.acrescimoMinutosDiasPontes,
             acrescimoMinutosDiasPontesFormatado = uiState.acrescimoMinutosDiasPontesFormatado,
             intervaloAlmocoFormatado = uiState.intervaloAlmocoFormatado
         ),
-        expandida = uiState.secaoExpandida == SecaoVersao.JORNADA_CARGA,
+        expandido = uiState.secaoExpandida == SecaoVersao.JORNADA_CARGA,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.JORNADA_CARGA)) },
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.JORNADA_CARGA)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            GrupoDeCampos(stringResource(R.string.config_jornada)) {
-                CampoDuracaoMinutos(
-                    rotulo = stringResource(R.string.config_carga_horaria_diaria_2),
-                    valorAnterior = uiState.anterior(CampoVersao.CARGA_DIARIA),
-                    ajuda = stringResource(R.string.config_tempo_de_trabalho_no_dia),
-                    minutos = uiState.cargaHorariaDiariaMinutos,
-                    minimo = 15, maximo = 720,
-                    onChange = { onAction(EditarVersaoAction.AlterarCargaHorariaDiaria(it)) }
-                )
-                CampoDuracaoMinutos(
-                    rotulo = stringResource(R.string.config_acrescimo_diario_dias_ponte),
-                    valorAnterior = uiState.anterior(CampoVersao.ACRESCIMO_DIAS_PONTE),
-                    minutos = uiState.acrescimoMinutosDiasPontes,
-                    minimo = 0, maximo = 60,
-                    onChange = { onAction(EditarVersaoAction.AlterarAcrescimoDiasPontes(it)) }
-                )
-            }
+        CamposDoGrupo {
+            Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                GrupoDeCampos(stringResource(R.string.config_jornada)) {
+                    CampoDuracaoMinutos(
+                        rotulo = stringResource(R.string.config_carga_horaria_diaria_2),
+                        valorAnterior = uiState.anterior(CampoVersao.CARGA_DIARIA),
+                        ajuda = stringResource(R.string.config_tempo_de_trabalho_no_dia),
+                        minutos = uiState.cargaHorariaDiariaMinutos,
+                        minimo = 15, maximo = 720,
+                        onChange = { onAction(EditarVersaoAction.AlterarCargaHorariaDiaria(it)) }
+                    )
+                    CampoDuracaoMinutos(
+                        rotulo = stringResource(R.string.config_acrescimo_diario_dias_ponte),
+                        valorAnterior = uiState.anterior(CampoVersao.ACRESCIMO_DIAS_PONTE),
+                        minutos = uiState.acrescimoMinutosDiasPontes,
+                        minimo = 0, maximo = 60,
+                        onChange = { onAction(EditarVersaoAction.AlterarAcrescimoDiasPontes(it)) }
+                    )
+                }
 
-            GrupoDeCampos(stringResource(R.string.config_intervalos)) {
-                CampoDuracaoMinutos(
-                    rotulo = stringResource(R.string.config_intervalo_minimo_de_almoco),
-                    valorAnterior = uiState.anterior(CampoVersao.INTERVALO_ALMOCO),
-                    minutos = uiState.intervaloMinimoAlmocoMinutos,
-                    minimo = 15, maximo = 120,
-                    onChange = { onAction(EditarVersaoAction.AlterarIntervaloAlmoco(it)) }
-                )
-                CampoDuracaoMinutos(
-                    rotulo = stringResource(R.string.config_intervalo_minimo_de_descanso),
-                    valorAnterior = uiState.anterior(CampoVersao.INTERVALO_DESCANSO),
-                    minutos = uiState.intervaloMinimoDescansoMinutos,
-                    minimo = 0, maximo = 30,
-                    onChange = { onAction(EditarVersaoAction.AlterarIntervaloDescanso(it)) }
-                )
-                CampoDuracaoMinutos(
-                    rotulo = stringResource(R.string.config_tolerancia_no_retorno_do_almoco),
-                    valorAnterior = uiState.anterior(CampoVersao.TOLERANCIA_RETORNO),
-                    minutos = uiState.toleranciaRetornoIntervaloMinutos,
-                    minimo = 0, maximo = 40,
-                    onChange = { onAction(EditarVersaoAction.AlterarToleranciaRetornoIntervalo(it)) }
-                )
-                LinhaSwitch(
-                    titulo = stringResource(R.string.config_tolerancia_so_no_primeiro_intervalo),
-                    subtitulo = stringResource(R.string.config_aplicada_no_primeiro_intervalo_que_for_aplicavel),
-                    checked = uiState.toleranciaAplicadaPrimeiroIntervalo,
-                    valorAnterior = uiState.anterior(CampoVersao.TOLERANCIA_SO_PRIMEIRO),
-                    onCheckedChange = { onAction(EditarVersaoAction.AlterarToleranciaAplicadaPrimeiroIntervalo(it)) }
-                )
-            }
+                GrupoDeCampos(stringResource(R.string.config_intervalos)) {
+                    CampoDuracaoMinutos(
+                        rotulo = stringResource(R.string.config_intervalo_minimo_de_almoco),
+                        valorAnterior = uiState.anterior(CampoVersao.INTERVALO_ALMOCO),
+                        minutos = uiState.intervaloMinimoAlmocoMinutos,
+                        minimo = 15, maximo = 120,
+                        onChange = { onAction(EditarVersaoAction.AlterarIntervaloAlmoco(it)) }
+                    )
+                    CampoDuracaoMinutos(
+                        rotulo = stringResource(R.string.config_intervalo_minimo_de_descanso),
+                        valorAnterior = uiState.anterior(CampoVersao.INTERVALO_DESCANSO),
+                        minutos = uiState.intervaloMinimoDescansoMinutos,
+                        minimo = 0, maximo = 30,
+                        onChange = { onAction(EditarVersaoAction.AlterarIntervaloDescanso(it)) }
+                    )
+                    CampoDuracaoMinutos(
+                        rotulo = stringResource(R.string.config_tolerancia_no_retorno_do_almoco),
+                        valorAnterior = uiState.anterior(CampoVersao.TOLERANCIA_RETORNO),
+                        minutos = uiState.toleranciaRetornoIntervaloMinutos,
+                        minimo = 0, maximo = 40,
+                        onChange = { onAction(EditarVersaoAction.AlterarToleranciaRetornoIntervalo(it)) }
+                    )
+                    LinhaSwitch(
+                        titulo = stringResource(R.string.config_tolerancia_so_no_primeiro_intervalo),
+                        subtitulo = stringResource(R.string.config_aplicada_no_primeiro_intervalo_que_for_aplicavel),
+                        checked = uiState.toleranciaAplicadaPrimeiroIntervalo,
+                        valorAnterior = uiState.anterior(CampoVersao.TOLERANCIA_SO_PRIMEIRO),
+                        onCheckedChange = { onAction(EditarVersaoAction.AlterarToleranciaAplicadaPrimeiroIntervalo(it)) }
+                    )
+                }
 
-            GrupoDeCampos(stringResource(R.string.config_limites)) {
-                CampoDuracaoMinutos(
-                    rotulo = stringResource(R.string.config_jornada_maxima_diaria),
-                    valorAnterior = uiState.anterior(CampoVersao.JORNADA_MAXIMA),
-                    minutos = uiState.jornadaMaximaDiariaMinutos,
-                    minimo = 15, maximo = 720,
-                    onChange = { onAction(EditarVersaoAction.AlterarJornadaMaxima(it)) }
-                )
-                LinhaSwitch(
-                    titulo = stringResource(R.string.config_excedente_pago_no_contracheque),
-                    subtitulo = stringResource(R.string.config_nao_entra_no_banco_de_horas),
-                    checked = uiState.excedenteJornadaNaoContabilizaBanco,
-                    valorAnterior = uiState.anterior(CampoVersao.EXCEDENTE_PAGO),
-                    onCheckedChange = { onAction(EditarVersaoAction.AlterarExcedenteJornadaNaoContabilizaBanco(it)) }
-                )
-                CampoDuracaoMinutos(
-                    rotulo = stringResource(R.string.config_interjornada_minima),
-                    valorAnterior = uiState.anterior(CampoVersao.INTERJORNADA),
-                    ajuda = stringResource(R.string.config_tempo_da_saida_ate_a_proxima_entrada),
-                    minutos = uiState.intervaloMinimoInterjornadaMinutos,
-                    minimo = 0, maximo = 720,
-                    onChange = { onAction(EditarVersaoAction.AlterarIntervaloInterjornada(it)) }
-                )
-                CampoDuracaoMinutos(
-                    rotulo = stringResource(R.string.config_turno_maximo_entrada_e_saida),
-                    valorAnterior = uiState.anterior(CampoVersao.TURNO_MAXIMO),
-                    minutos = uiState.turnoMaximoMinutos,
-                    minimo = 0, maximo = uiState.cargaHorariaDiariaMinutos,
-                    onChange = { onAction(EditarVersaoAction.AlterarTurnoMaximo(it)) }
-                )
-            }
+                GrupoDeCampos(stringResource(R.string.config_limites)) {
+                    CampoDuracaoMinutos(
+                        rotulo = stringResource(R.string.config_jornada_maxima_diaria),
+                        valorAnterior = uiState.anterior(CampoVersao.JORNADA_MAXIMA),
+                        minutos = uiState.jornadaMaximaDiariaMinutos,
+                        minimo = 15, maximo = 720,
+                        onChange = { onAction(EditarVersaoAction.AlterarJornadaMaxima(it)) }
+                    )
+                    LinhaSwitch(
+                        titulo = stringResource(R.string.config_excedente_pago_no_contracheque),
+                        subtitulo = stringResource(R.string.config_nao_entra_no_banco_de_horas),
+                        checked = uiState.excedenteJornadaNaoContabilizaBanco,
+                        valorAnterior = uiState.anterior(CampoVersao.EXCEDENTE_PAGO),
+                        onCheckedChange = { onAction(EditarVersaoAction.AlterarExcedenteJornadaNaoContabilizaBanco(it)) }
+                    )
+                    CampoDuracaoMinutos(
+                        rotulo = stringResource(R.string.config_interjornada_minima),
+                        valorAnterior = uiState.anterior(CampoVersao.INTERJORNADA),
+                        ajuda = stringResource(R.string.config_tempo_da_saida_ate_a_proxima_entrada),
+                        minutos = uiState.intervaloMinimoInterjornadaMinutos,
+                        minimo = 0, maximo = 720,
+                        onChange = { onAction(EditarVersaoAction.AlterarIntervaloInterjornada(it)) }
+                    )
+                    CampoDuracaoMinutos(
+                        rotulo = stringResource(R.string.config_turno_maximo_entrada_e_saida),
+                        valorAnterior = uiState.anterior(CampoVersao.TURNO_MAXIMO),
+                        minutos = uiState.turnoMaximoMinutos,
+                        minimo = 0, maximo = uiState.cargaHorariaDiariaMinutos,
+                        onChange = { onAction(EditarVersaoAction.AlterarTurnoMaximo(it)) }
+                    )
+                }
 
-            Card(
-                shape = MaterialTheme.shapes.medium,
-                // Neutro com borda: o acento nunca é fundo de cartão (regra 60/30/10)
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                ListItem(
-                    headlineContent = { Text(stringResource(R.string.config_escala_e_horarios_padrao), fontWeight = FontWeight.Bold) },
-                    supportingContent = { Text(stringResource(R.string.config_configure_os_horarios_para_cada_dia_da)) },
-                    leadingContent = { Icon(IconesApp.Jornada, contentDescription = null, tint = acentoSecundario()) },
-                    trailingContent = {
-                        Icon(
-                            IconesApp.Avancar,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable(role = Role.Button) { onAction(EditarVersaoAction.ConfigurarHorarios) }
-                )
+                Card(
+                    shape = MaterialTheme.shapes.medium,
+                    // Neutro com borda: o acento nunca é fundo de cartão (regra 60/30/10)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ListItem(
+                        headlineContent = { Text(stringResource(R.string.config_escala_e_horarios_padrao), fontWeight = FontWeight.Bold) },
+                        supportingContent = { Text(stringResource(R.string.config_configure_os_horarios_para_cada_dia_da)) },
+                        leadingContent = { Icon(IconesApp.Jornada, contentDescription = null, tint = acentoSecundario()) },
+                        trailingContent = {
+                            Icon(
+                                IconesApp.Avancar,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier = Modifier.clickable(role = Role.Button) { onAction(EditarVersaoAction.ConfigurarHorarios) }
+                    )
+                }
             }
         }
     }

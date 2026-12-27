@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.components.botoes
 
+import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +16,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.LinhaSwitch
-import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import br.com.tlmacedo.meuponto.presentation.components.SeletorNeutro
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoDuracao
@@ -134,20 +136,22 @@ class BarraSalvarCapturaTest {
     @Test fun campos_com_valor_anterior_fonte2x() = gravar("campos_alterados_fonte2x", fonte = 2f) { CamposAlterados() }
 
     @Test fun secao_com_contador_fechada_e_aberta() = gravar("secao_contador") {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SecaoFormulario(
-                titulo = "Jornada e Carga Horária", icone = IconesApp.Jornada, subtitulo = "Carga: 08:00 | Int: 01:00",
-                expandida = false, onAlternar = {}, alteracoesPendentes = 3,
+        CartaoDeGrupos {
+            GrupoRecolhivel(
+                titulo = "Jornada e Carga Horária", icone = IconesApp.Jornada, resumo = "Carga: 08:00 | Int: 01:00",
+                expandido = false, onAlternar = {}, alteracoesPendentes = 3,
             ) {}
-            SecaoFormulario(
-                titulo = "Validação e Regras", icone = IconesApp.Regras, expandida = true, onAlternar = {},
+            GrupoRecolhivel(
+                titulo = "Validação e Regras", icone = IconesApp.Regras, expandido = true, onAlternar = {},
                 alteracoesPendentes = 1,
             ) {
-                LinhaSwitch("Exigir justificativa", checked = true, onCheckedChange = {}, valorAnterior = "desligado")
+                CamposDoGrupo {
+                    LinhaSwitch("Exigir justificativa", checked = true, onCheckedChange = {}, valorAnterior = "desligado")
+                }
             }
-            SecaoFormulario(
-                titulo = "Banco de Horas", icone = IconesApp.BancoHoras, subtitulo = "Desativado",
-                expandida = false, onAlternar = {},
+            GrupoRecolhivel(
+                titulo = "Banco de Horas", icone = IconesApp.BancoHoras, resumo = "Desativado",
+                expandido = false, onAlternar = {},
             ) {}
         }
     }
