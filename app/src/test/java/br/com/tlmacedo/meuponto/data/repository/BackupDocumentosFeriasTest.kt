@@ -69,6 +69,9 @@ class BackupDocumentosFeriasTest {
             it.execSQL("INSERT INTO t VALUES (1)")
             // A restauração recusa banco sem versão de esquema ou de versão mais nova que a do app.
             it.version = MeuPontoDatabase.MIGRATIONS.maxOf { m -> m.endVersion }
+            // Os testes comparam o arquivo byte a byte: sem isto, parte do conteúdo fica no WAL
+            // e a restauração (que consolida o WAL) mudaria o arquivo sem mudar os dados.
+            it.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { c -> c.moveToFirst() }
         }
     }
 

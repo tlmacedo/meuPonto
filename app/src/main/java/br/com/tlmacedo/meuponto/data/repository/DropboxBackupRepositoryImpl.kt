@@ -567,11 +567,14 @@ class DropboxBackupRepositoryImpl @Inject constructor(
     private suspend fun restaurarFotos(token: String) {
         try {
             val empregoId = preferencesRepository.obterEmpregoAtivoId() ?: return
-            val emprego = database.empregoDao().buscarPorId(empregoId) ?: return
-            val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
+            // O Room está fechado depois da troca do banco: lê direto do arquivo restaurado.
+            val restaurado = lerFotosDoBancoRestaurado(
+                context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME), empregoId
+            ) ?: return
+            val hash = restaurado.nomeEmprego.hashCode().toString(16).take(10)
             val photosPath = "$ROOT_FOLDER/$hash/photos"
 
-            val todasFotos = database.fotoComprovanteDao().buscarTodasPorEmprego(empregoId)
+            val todasFotos = restaurado.fotos
             todasFotos.forEach { foto ->
                 try {
                     val localFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
