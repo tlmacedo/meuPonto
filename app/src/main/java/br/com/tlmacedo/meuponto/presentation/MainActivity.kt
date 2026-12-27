@@ -27,20 +27,28 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.presentation.bloqueio.AplicadorDeVisibilidade
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeMarcadorSegundoPlano
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
+    @Inject
+    lateinit var preferenciasRepository: PreferenciasRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // C-100: antes do setContent, para nenhum quadro sair sem a proteção escolhida.
+        AplicadorDeVisibilidade.acompanhar(this, preferenciasRepository)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         enableEdgeToEdge()
         if (intent?.action == Intent.ACTION_VIEW) {

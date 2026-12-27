@@ -276,7 +276,7 @@
     <!-- PrivacidadeScreen.kt -->
     <string name="config_palavra_excluir" translatable="false">EXCLUIR</string>
     <string name="config_biometria_bloqueio_automatico">Biometria: %1$s · Bloqueio automático: %2$s</string>
-    <string name="config_ocultar_na_tela_de_recentes">Ocultar na tela de recentes: %1$s</string>
+    <string name="config_resumo_visibilidade">Ocultar na tela de recentes: %1$s · Bloquear captura de tela: %2$s</string>
     <string name="config_estado_ligado">ligado</string>
     <string name="config_estado_desligado">desligado</string>
     <string name="config_estado_ligada">ligada</string>
@@ -292,6 +292,9 @@
     <string name="config_visibilidade">Visibilidade</string>
     <string name="config_ocultar_na_tela_de_recentes_2">Ocultar na tela de recentes</string>
     <string name="config_oculta_o_conteudo_do_app_na">Oculta o conteúdo do app na tela de aplicativos recentes</string>
+    <string name="config_oculta_o_conteudo_e_bloqueia_capturas">Oculta o conteúdo do app na tela de aplicativos recentes. Neste aparelho também bloqueia capturas de tela</string>
+    <string name="config_bloquear_captura_de_tela">Bloquear captura de tela</string>
+    <string name="config_impede_prints_e_gravacao">Impede prints e gravação dentro do app</string>
     <string name="config_exportar_dados_e_excluir_conta">Exportar dados e excluir conta</string>
     <string name="config_exportar_meus_dados">Exportar meus dados</string>
     <string name="config_baixe_seus_dados_em_arquivo_json">Baixe seus dados em arquivo JSON (LGPD Art. 18)</string>
@@ -597,6 +600,10 @@
         <item>prévia</item>
         <item>preview</item>
         <item>ocultar</item>
+        <item>recentes</item>
+        <item>captura</item>
+        <item>print</item>
+        <item>gravação</item>
     </string-array>
     <string-array name="config_busca_meus_dados">
         <item>lgpd</item>

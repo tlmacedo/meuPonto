@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.data.repository
 
 import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import android.content.Context
+import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -14,6 +15,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -55,7 +57,11 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val ULTIMO_EMAIL_LOGADO = stringPreferencesKey("ultimo_email_logado")
         val BIOMETRIA_HABILITADA = booleanPreferencesKey("biometria_habilitada")
         val BLOQUEIO_AUTOMATICO_HABILITADO = booleanPreferencesKey("bloqueio_automatico_habilitada")
-        val OCULTAR_PREVIEW_HABILITADO = booleanPreferencesKey("ocultar_preview_habilitada")
+
+        // Visibilidade (C-100)
+        val OCULTAR_RECENTES = booleanPreferencesKey("privacidade_ocultar_recentes")
+        val BLOQUEAR_CAPTURA = booleanPreferencesKey("privacidade_bloquear_captura")
+        val AVISO_CHAVES_ANTIGAS = booleanPreferencesKey("privacidade_aviso_chaves_antigas")
 
         // Notificações granulares (legado — mantidos para compatibilidade)
         val LEMBRETE_ENTRADA = booleanPreferencesKey("notif_lembrete_entrada")
@@ -137,6 +143,17 @@ class PreferenciasRepositoryImpl @Inject constructor(
         val APELIDO_USUARIO = stringPreferencesKey("apelido_usuario")
     }
 
+    /**
+     * Chaves antigas de privacidade que nunca tiveram efeito: só a migração as conhece, para apagá-las.
+     */
+    private val chavesAntigasDePrivacidade = listOf(
+        booleanPreferencesKey("ocultar_preview_habilitada")
+    )
+
+    /** Acesso ao DataStore só para os testes gravarem chaves antigas, que o app já não escreve. */
+    @get:VisibleForTesting
+    internal val dataStoreParaTeste: DataStore<Preferences> get() = context.dataStore
+
     private object Defaults {
         const val TEMA = "system"
         const val ESTILO_VISUALIZACAO_TURNO = "timeline"
@@ -145,7 +162,6 @@ class PreferenciasRepositoryImpl @Inject constructor(
         const val LEMBRAR_ME = false
         const val BIOMETRIA_HABILITADA = false
         const val BLOQUEIO_AUTOMATICO_HABILITADA = false
-        const val OCULTAR_PREVIEW_HABILITADA = false
 
         const val LEMBRETE_ENTRADA = true
         const val LEMBRETE_SAIDA = true
@@ -282,21 +298,51 @@ class PreferenciasRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun isOcultarPreviewHabilitado(): Boolean {
-        return context.dataStore.data.first()[PreferencesKeys.OCULTAR_PREVIEW_HABILITADO]
-            ?: Defaults.OCULTAR_PREVIEW_HABILITADA
-    }
+    // ========================================================================
+    // Visibilidade (C-100)
+    // ========================================================================
 
-    override suspend fun definirOcultarPreviewHabilitado(habilitado: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[PreferencesKeys.OCULTAR_PREVIEW_HABILITADO] = habilitado
+    override fun observarConfiguracaoVisibilidade(): Flow<ConfiguracaoVisibilidade> {
+        return context.dataStore.data.map { preferences ->
+            ConfiguracaoVisibilidade(
+                ocultarRecentes = preferences[PreferencesKeys.OCULTAR_RECENTES] ?: false,
+                bloquearCaptura = preferences[PreferencesKeys.BLOQUEAR_CAPTURA] ?: false
+            )
         }
     }
 
-    override fun observarOcultarPreviewHabilitado(): Flow<Boolean> {
+    override suspend fun definirOcultarRecentes(habilitado: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.OCULTAR_RECENTES] = habilitado
+        }
+    }
+
+    override suspend fun definirBloquearCaptura(habilitado: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BLOQUEAR_CAPTURA] = habilitado
+        }
+    }
+
+    override suspend fun migrarChavesAntigasDePrivacidade(): Boolean {
+        var algumaLigada = false
+        // Tudo numa só transação: ler, apagar e marcar o aviso não podem se separar.
+        context.dataStore.edit { preferences ->
+            algumaLigada = chavesAntigasDePrivacidade.any { preferences[it] == true }
+            chavesAntigasDePrivacidade.forEach { preferences.remove(it) }
+            if (algumaLigada) preferences[PreferencesKeys.AVISO_CHAVES_ANTIGAS] = true
+        }
+        return algumaLigada
+    }
+
+    override fun observarAvisoChavesAntigasPendente(): Flow<Boolean> {
         return context.dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.OCULTAR_PREVIEW_HABILITADO]
-                ?: Defaults.OCULTAR_PREVIEW_HABILITADA
+            preferences[PreferencesKeys.AVISO_CHAVES_ANTIGAS] ?: false
+        }
+    }
+
+    override suspend fun marcarAvisoChavesAntigasVisto() {
+        context.dataStore.edit { preferences ->
+            preferences[PreferencesKeys.AVISO_CHAVES_ANTIGAS] = false
         }
     }
 

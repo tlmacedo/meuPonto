@@ -59,6 +59,7 @@ import androidx.glance.state.PreferencesGlanceStateDefinition
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.presentation.bloqueio.AplicadorDeVisibilidade
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -82,6 +83,7 @@ class WidgetConfigActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AplicadorDeVisibilidade.acompanhar(this, preferenciasRepository)
         setResult(Activity.RESULT_CANCELED)
 
         val appWidgetId = intent.extras
@@ -121,38 +123,6 @@ class WidgetConfigActivity : ComponentActivity() {
                     )
                 }
             }
-        }
-    }
-
-    private fun resolverWidget(appWidgetId: Int): Pair<GlanceAppWidget, String>? {
-        val provider = AppWidgetManager.getInstance(this)
-            .getAppWidgetInfo(appWidgetId)
-            ?.provider
-            ?: return null
-
-        return when (provider.className) {
-            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetReceiver" ->
-                MeuPontoWidget() to getString(R.string.widget_resumo_do_dia)
-
-            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetRegistrosReceiver" ->
-                MeuPontoWidgetRegistros() to getString(R.string.widget_ultimos_registros)
-
-            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetDetalhadoReceiver" ->
-                MeuPontoWidgetDetalhado() to getString(R.string.widget_resumo_detalhado)
-
-            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetSaldoTotalReceiver" ->
-                MeuPontoWidgetSaldoTotal() to getString(R.string.widget_banco_de_horas)
-
-            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetSaldoDiaReceiver" ->
-                MeuPontoWidgetSaldoDia() to getString(R.string.widget_saldo_do_dia)
-
-            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetTrabDiaReceiver" ->
-                MeuPontoWidgetTrabDia() to getString(R.string.widget_trabalhado_no_dia)
-
-            "br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidgetFeriasCountdownReceiver" ->
-                MeuPontoWidgetFeriasCountdown() to getString(R.string.widget_contador_de_ferias)
-
-            else -> null
         }
     }
 }

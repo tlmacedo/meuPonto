@@ -102,6 +102,7 @@ MAPA = [
     ("GirarEsquerda", "arrow-arc-left", "Girar 90° para a esquerda"),
     ("Escanear", "scan", "Escanear documento"),
     ("Ocultar", "eye-slash", "Ocultar / esconder"),
+    ("CapturaBloqueada", "camera-slash", "Bloquear captura de tela"),
     ("Documento", "file", "Documento / arquivo genérico"),
     ("ImportarArquivo", "file-arrow-up", "Abrir / importar arquivo"),
     ("ExportarArquivo", "file-arrow-down", "Baixar / exportar arquivo"),
