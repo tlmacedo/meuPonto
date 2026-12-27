@@ -32,11 +32,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
@@ -51,6 +54,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSear
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.rememberSearchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.screen.settings.search.searchTargetHighlight
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.util.findActivity
 import kotlinx.coroutines.delay
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
@@ -69,6 +73,20 @@ fun PrivacidadeScreen(
         ActivityResultContracts.CreateDocument("application/json")
     ) { uri -> uri?.let { viewModel.exportarDados(it) } }
 
+    // C-100: ligar e desligar o bloqueio passam pela janela do Android.
+    val activity = LocalContext.current.findActivity() as? FragmentActivity
+    // Refeito a cada Activity: é o que leva o resultado à tela atual depois de girar o aparelho.
+    val pedido = remember(activity) { activity?.let(viewModel::registrarConfirmacao) }
+    val tituloDaJanela = stringResource(R.string.config_bloqueio_por_biometria)
+    val subtituloDaJanela = stringResource(R.string.privacidade_janela_subtitulo)
+    LaunchedEffect(pedido) {
+        viewModel.pedirConfirmacao.collect { pedido?.pedir(tituloDaJanela, subtituloDaJanela) }
+    }
+    LifecycleResumeEffect(Unit) {
+        viewModel.reavaliarBloqueioDeTela()
+        onPauseOrDispose { }
+    }
+
     ThemedScaffold(
         topBar = {
             MeuPontoTopBar(
@@ -85,8 +103,9 @@ fun PrivacidadeScreen(
             uiState = uiState,
             alvoBusca = initialSearchTarget,
             alvoDestacado = highlightedTarget,
-            onBiometria = viewModel::toggleBiometria,
-            onBloqueioAutomatico = viewModel::toggleBloqueioAutomatico,
+            onBiometria = viewModel::pedirAlternarBiometria,
+            // Desabilitada até o bloqueio automático passar a valer (C-100, tarefa 9).
+            onBloqueioAutomatico = {},
             onOcultarRecentes = viewModel::toggleOcultarRecentes,
             onBloquearCaptura = viewModel::toggleBloquearCaptura,
             onExportar = { exportarLauncher.launch("meuponto_dados.json") },
@@ -129,6 +148,11 @@ internal fun PrivacidadeCorpo(
     val ocultarTambemBloqueiaCaptura = RegraDeVisibilidade
         .calcular(sdk, ConfiguracaoVisibilidade(ocultarRecentes = true), biometriaLigada = false)
         .flagSecure
+    // Onde o Android separa as duas coisas, a biometria esconde a miniatura sozinha: a chave fica travada
+    // ligada, sem gravar nada na preferência da pessoa.
+    val recentesTravada = uiState.biometriaHabilitada &&
+        !RegraDeVisibilidade.calcular(sdk, ConfiguracaoVisibilidade(), biometriaLigada = true).miniaturaNosRecentes
+    val ocultandoRecentes = uiState.ocultarRecentes || recentesTravada
     var protecaoAberta by rememberSaveable { mutableStateOf(true) }
     var visibilidadeAberta by rememberSaveable { mutableStateOf(true) }
     var dadosAberta by rememberSaveable { mutableStateOf(true) }
@@ -178,19 +202,27 @@ internal fun PrivacidadeCorpo(
                     ItemDeChave(
                         titulo = stringResource(R.string.config_bloqueio_por_biometria),
                         icone = IconesApp.Biometria,
-                        descricao = stringResource(R.string.config_solicita_biometria_para_abrir_o_aplicativo),
+                        descricao = stringResource(
+                            when {
+                                uiState.semBloqueioDeTela -> R.string.privacidade_sem_bloqueio_de_tela
+                                // Sem o Android 13, só a chave de recentes esconde a miniatura.
+                                sdk < Build.VERSION_CODES.TIRAMISU -> R.string.privacidade_biometria_e_recentes
+                                else -> R.string.config_solicita_biometria_para_abrir_o_aplicativo
+                            },
+                        ),
                         checked = uiState.biometriaHabilitada,
                         onCheckedChange = onBiometria,
+                        enabled = !uiState.semBloqueioDeTela,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    // Sem biometria o bloqueio automático não tem o que bloquear: segue desabilitado.
+                    // Só passa a valer com o tempo fora do app (C-100, tarefa 9): até lá, desabilitado.
                     ItemDeChave(
                         titulo = stringResource(R.string.config_bloqueio_automatico),
                         icone = IconesApp.Privacidade,
                         descricao = stringResource(R.string.config_bloqueia_o_app_quando_ele_vai),
                         checked = uiState.bloqueioAutomatico,
                         onCheckedChange = onBloqueioAutomatico,
-                        enabled = uiState.biometriaHabilitada,
+                        enabled = false,
                     )
                 }
             }
@@ -199,7 +231,7 @@ internal fun PrivacidadeCorpo(
                 icone = IconesApp.VerImagem,
                 resumo = stringResource(
                     R.string.config_resumo_visibilidade,
-                    stringResource(if (uiState.ocultarRecentes) R.string.config_estado_ligado else R.string.config_estado_desligado),
+                    stringResource(if (ocultandoRecentes) R.string.config_estado_ligado else R.string.config_estado_desligado),
                     stringResource(if (uiState.bloquearCaptura) R.string.config_estado_ligado else R.string.config_estado_desligado),
                 ),
                 expandido = visibilidadeAberta,
@@ -222,8 +254,9 @@ internal fun PrivacidadeCorpo(
                                 R.string.config_oculta_o_conteudo_do_app_na
                             },
                         ),
-                        checked = uiState.ocultarRecentes,
+                        checked = ocultandoRecentes,
                         onCheckedChange = onOcultarRecentes,
+                        enabled = !recentesTravada,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     ItemDeChave(

@@ -11,7 +11,6 @@ import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
-import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -29,6 +28,8 @@ import br.com.tlmacedo.meuponto.util.device.DeviceSerialProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -36,15 +37,18 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 
 /**
@@ -100,7 +104,39 @@ class MainViewModel @Inject constructor(
 
     fun onIdaAoInicioConsumida() = authRepository.consumirIdaAoInicio()
 
+    /* Avisos do bloqueio (C-100), mostrados pela raiz da navegação com o app aberto. */
+    val avisoBloqueioDesligadoPendente: StateFlow<Boolean> =
+        preferenciasRepository.observarAvisoBloqueioDesligadoPendente().comoAviso()
+    val avisoChavesAntigasPendente: StateFlow<Boolean> =
+        preferenciasRepository.observarAvisoChavesAntigasPendente().comoAviso()
+
+    private fun Flow<Boolean>.comoAviso(): StateFlow<Boolean> = catch { erro ->
+        if (erro !is IOException) throw erro
+        Timber.e(erro, "evento=privacidade_aviso_leitura_falhou")
+        emit(false)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun confirmarAvisoBloqueioDesligado() {
+        gravarPreferenciaDePrivacidade { preferenciasRepository.definirAvisoBloqueioDesligadoPendente(false) }
+    }
+
+    fun marcarAvisoChavesAntigasVisto() {
+        gravarPreferenciaDePrivacidade { preferenciasRepository.marcarAvisoChavesAntigasVisto() }
+    }
+
+    /* Falha de disco só vai para o log: a gravação é tentada de novo na próxima abertura. */
+    private fun gravarPreferenciaDePrivacidade(gravar: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                gravar()
+            } catch (erro: IOException) {
+                Timber.e(erro, "evento=privacidade_preferencia_nao_gravada")
+            }
+        }
+    }
+
     init {
+        gravarPreferenciaDePrivacidade { preferenciasRepository.migrarChavesAntigasDePrivacidade() }
         viewModelScope.launch { authRepository.retomarExclusaoPendente() }
         viewModelScope.launch {
             _temImportacaoPendente.value = preferencesDataStore.obterImportacaoPendente() != null
@@ -221,18 +257,22 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { _oauthDeepLink.emit(uri) }
     }
 
-    private val _widgetRegistrarPonto = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val widgetRegistrarPonto: SharedFlow<Unit> = _widgetRegistrarPonto.asSharedFlow()
+    /*
+     * C-100: fila, e não SharedFlow sem repetição. Na abertura do zero (e com o app bloqueado) o grafo
+     * ainda não está composto quando o intent chega; o evento espera o coletor em vez de se perder.
+     */
+    private val _widgetRegistrarPonto = Channel<Unit>(Channel.BUFFERED)
+    val widgetRegistrarPonto: Flow<Unit> = _widgetRegistrarPonto.receiveAsFlow()
 
-    private val _widgetEditarAusencia = MutableSharedFlow<Long>(extraBufferCapacity = 1)
-    val widgetEditarAusencia: SharedFlow<Long> = _widgetEditarAusencia.asSharedFlow()
+    private val _widgetEditarAusencia = Channel<Long>(Channel.BUFFERED)
+    val widgetEditarAusencia: Flow<Long> = _widgetEditarAusencia.receiveAsFlow()
 
     fun onWidgetRegistrarPonto() {
-        viewModelScope.launch { _widgetRegistrarPonto.emit(Unit) }
+        _widgetRegistrarPonto.trySend(Unit)
     }
 
     fun onWidgetEditarAusencia(ausenciaId: Long) {
-        viewModelScope.launch { _widgetEditarAusencia.emit(ausenciaId) }
+        _widgetEditarAusencia.trySend(ausenciaId)
     }
 
     /*
@@ -441,22 +481,3 @@ class MainViewModel @Inject constructor(
         }
     }
 }
-
-data class AlertaUpdateChamados(
-    val versionName: String,
-    val versionCode: Int,
-    val chamados: List<Chamado>
-)
-
-data class RespostaChamadoExterna(
-    val chamadoId: Long,
-    val uri: Uri
-)
-
-data class PerguntaRegistroRapidoWidget(
-    val appWidgetId: Int,
-    val empregoId: Long,
-    val latitude: Double?,
-    val longitude: Double?,
-    val endereco: String?
-)

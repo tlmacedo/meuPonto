@@ -6,9 +6,12 @@ import br.com.tlmacedo.meuponto.data.repository.AuthRepositoryImpl
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoBloqueio
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.presentation.bloqueio.AutenticadorDoAparelho
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ResultadoAutenticacao
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -18,6 +21,9 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -40,7 +46,8 @@ class PrivacidadeViewModelTest {
     fun encerrar() = Dispatchers.resetMain()
 
     private fun viewModelCom(auth: AuthRepository) = PrivacidadeViewModel(
-        mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), auth
+        mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), auth,
+        mockk(relaxed = true)
     ).apply {
         abrirDialogExclusao()
         atualizarTextoConfirmacao("EXCLUIR")
@@ -49,14 +56,21 @@ class PrivacidadeViewModelTest {
     private fun authQueDevolve(resultado: Result<ResultadoExclusaoConta>) =
         mockk<AuthRepository>(relaxUnitFun = true) { coEvery { excluirConta() } returns resultado }
 
+    private var semBloqueioDeTela = false
+
+    private val autenticador = mockk<AutenticadorDoAparelho> {
+        every { semBloqueioDeTela() } answers { this@PrivacidadeViewModelTest.semBloqueioDeTela }
+    }
+
     private fun viewModelDeVisibilidade(preferencias: PreferenciasRepository) = PrivacidadeViewModel(
         mockk(relaxed = true), preferencias, mockk(relaxed = true), mockk(relaxed = true),
-        mockk(relaxed = true)
+        mockk(relaxed = true), autenticador
     )
 
     private fun preferenciasCom(visibilidade: ConfiguracaoVisibilidade) =
         mockk<PreferenciasRepository>(relaxed = true) {
             every { observarConfiguracaoVisibilidade() } returns MutableStateFlow(visibilidade)
+            every { observarConfiguracaoBloqueio() } returns MutableStateFlow(ConfiguracaoBloqueio())
         }
 
     @Test
@@ -83,6 +97,97 @@ class PrivacidadeViewModelTest {
 
         coVerify(exactly = 1) { preferencias.definirBloquearCaptura(false) }
         coVerify(exactly = 0) { preferencias.definirOcultarRecentes(any()) }
+    }
+
+    @Test
+    fun `le a configuracao do bloqueio das chaves novas`() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade()).apply {
+            every { observarConfiguracaoBloqueio() } returns
+                MutableStateFlow(ConfiguracaoBloqueio(biometria = true, automatico = true))
+        }
+
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        assertThat(viewModel.uiState.value.biometriaHabilitada).isTrue()
+        assertThat(viewModel.uiState.value.bloqueioAutomatico).isTrue()
+    }
+
+    /** Quantos pedidos de confirmação a tela receberia. */
+    private fun TestScope.pedidosDe(viewModel: PrivacidadeViewModel): List<Unit> {
+        val pedidos = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.pedirConfirmacao.collect { pedidos += it }
+        }
+        return pedidos
+    }
+
+    @Test
+    fun ligarSemConfirmarNaoGrava() = runTest {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade())
+        val viewModel = viewModelDeVisibilidade(preferencias)
+        val pedidos = pedidosDe(viewModel)
+
+        viewModel.pedirAlternarBiometria(true)
+        assertThat(pedidos).hasSize(1)
+        coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
+
+        viewModel.aoConfirmar(ResultadoAutenticacao.CANCELADO)
+        viewModel.pedirAlternarBiometria(true)
+        viewModel.aoConfirmar(ResultadoAutenticacao.FALHOU)
+        // Resposta atrasada, sem pedido em aberto, também não grava.
+        viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
+
+        coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
+    }
+
+    @Test
+    fun ligarConfirmadoGrava() = runTest {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade())
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.pedirAlternarBiometria(true)
+        viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
+
+        coVerify(exactly = 1) { preferencias.definirBloqueioPorBiometria(true) }
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
+    }
+
+    @Test
+    fun desligarPedeConfirmacao() = runTest {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade())
+        val viewModel = viewModelDeVisibilidade(preferencias)
+        val pedidos = pedidosDe(viewModel)
+
+        viewModel.pedirAlternarBiometria(false)
+        assertThat(pedidos).hasSize(1)
+        coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
+
+        viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
+        coVerify(exactly = 1) { preferencias.definirBloqueioPorBiometria(false) }
+    }
+
+    @Test
+    fun semBloqueioDeTelaNaoEmitePedido() = runTest {
+        semBloqueioDeTela = true
+        val viewModel = viewModelDeVisibilidade(preferenciasCom(ConfiguracaoVisibilidade()))
+        val pedidos = pedidosDe(viewModel)
+
+        assertThat(viewModel.uiState.value.semBloqueioDeTela).isTrue()
+        viewModel.pedirAlternarBiometria(true)
+
+        assertThat(pedidos).isEmpty()
+    }
+
+    @Test
+    fun bloqueioDeTelaEhReavaliadoAoVoltarDosAjustes() {
+        semBloqueioDeTela = true
+        val viewModel = viewModelDeVisibilidade(preferenciasCom(ConfiguracaoVisibilidade()))
+
+        semBloqueioDeTela = false
+        viewModel.reavaliarBloqueioDeTela()
+
+        assertThat(viewModel.uiState.value.semBloqueioDeTela).isFalse()
     }
 
     @Test

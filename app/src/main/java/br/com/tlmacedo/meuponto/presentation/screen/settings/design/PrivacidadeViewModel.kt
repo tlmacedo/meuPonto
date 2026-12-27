@@ -2,21 +2,29 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
 import android.content.Context
 import android.net.Uri
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.privacidade.ExportarDadosUseCase
+import br.com.tlmacedo.meuponto.presentation.bloqueio.AutenticadorDoAparelho
+import br.com.tlmacedo.meuponto.presentation.bloqueio.PedidoDeConfirmacao
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ResultadoAutenticacao
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 import br.com.tlmacedo.meuponto.R
 
@@ -25,6 +33,8 @@ data class PrivacidadeUiState(
     val bloqueioAutomatico: Boolean = false,
     val ocultarRecentes: Boolean = false,
     val bloquearCaptura: Boolean = false,
+    /** Sem PIN, padrão nem senha o bloqueio não tem como ser confirmado. */
+    val semBloqueioDeTela: Boolean = false,
     val isExportando: Boolean = false,
     val isExcluindo: Boolean = false,
     val mostrarDialogExclusao: Boolean = false,
@@ -43,28 +53,29 @@ class PrivacidadeViewModel @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val exportarDadosUseCase: ExportarDadosUseCase,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val autenticador: AutenticadorDoAparelho
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PrivacidadeUiState())
     val uiState: StateFlow<PrivacidadeUiState> = _uiState.asStateFlow()
 
     init {
+        reavaliarBloqueioDeTela()
         carregarPreferencias()
         carregarEmpregoAtivo()
     }
 
     private fun carregarPreferencias() {
         viewModelScope.launch {
-            preferenciasRepository.observarBiometriaHabilitada().collectLatest { habilitada ->
-                _uiState.update { it.copy(biometriaHabilitada = habilitada) }
-            }
-        }
-        viewModelScope.launch {
-            preferenciasRepository.observarBloqueioAutomaticoHabilitado()
-                .collectLatest { habilitada ->
-                    _uiState.update { it.copy(bloqueioAutomatico = habilitada) }
+            preferenciasRepository.observarConfiguracaoBloqueio().collectLatest { bloqueio ->
+                _uiState.update {
+                    it.copy(
+                        biometriaHabilitada = bloqueio.biometria,
+                        bloqueioAutomatico = bloqueio.automatico
+                    )
                 }
+            }
         }
         viewModelScope.launch {
             preferenciasRepository.observarConfiguracaoVisibilidade().collectLatest { visibilidade ->
@@ -92,19 +103,42 @@ class PrivacidadeViewModel @Inject constructor(
         }
     }
 
-    fun toggleBiometria(habilitado: Boolean) {
+    /** O que a confirmação em aberto vai gravar; nulo = nenhuma. Sobrevive à rotação junto com a tela. */
+    private var biometriaPendente: Boolean? = null
+
+    private val pedidos = Channel<Unit>(Channel.CONFLATED)
+
+    /** Cada item pede à tela que abra a janela de confirmação do Android. */
+    val pedirConfirmacao: Flow<Unit> = pedidos.receiveAsFlow()
+
+    /** Ligar e desligar passam pela confirmação (C-100): nada é gravado aqui. */
+    fun pedirAlternarBiometria(ligar: Boolean) {
+        reavaliarBloqueioDeTela()
+        if (_uiState.value.semBloqueioDeTela) return
+        biometriaPendente = ligar
+        pedidos.trySend(Unit)
+    }
+
+    /** Liga o retorno da janela do Android a este ViewModel; chamar a cada Activity nova. */
+    fun registrarConfirmacao(activity: FragmentActivity): PedidoDeConfirmacao =
+        autenticador.registrar(activity, ::aoConfirmar)
+
+    fun aoConfirmar(resultado: ResultadoAutenticacao) {
+        val ligar = biometriaPendente ?: return
+        biometriaPendente = null
+        if (resultado != ResultadoAutenticacao.CONFIRMADO) return
         viewModelScope.launch {
-            preferenciasRepository.definirBiometriaHabilitada(habilitado)
-            if (!habilitado) {
-                preferenciasRepository.definirBloqueioAutomaticoHabilitado(false)
+            try {
+                preferenciasRepository.definirBloqueioPorBiometria(ligar)
+            } catch (erro: IOException) {
+                Timber.e(erro, "evento=privacidade_biometria_nao_gravada esperado=%s", ligar.toString())
             }
         }
     }
 
-    fun toggleBloqueioAutomatico(habilitado: Boolean) {
-        viewModelScope.launch {
-            preferenciasRepository.definirBloqueioAutomaticoHabilitado(habilitado)
-        }
+    /** A pessoa pode ter ido aos Ajustes criar ou remover o bloqueio de tela. */
+    fun reavaliarBloqueioDeTela() {
+        _uiState.update { it.copy(semBloqueioDeTela = autenticador.semBloqueioDeTela()) }
     }
 
     fun toggleOcultarRecentes(habilitado: Boolean) {

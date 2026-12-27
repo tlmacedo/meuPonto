@@ -3,15 +3,21 @@ package br.com.tlmacedo.meuponto.presentation.bloqueio
 import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoBloqueio
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.privacidade.RegraDeVisibilidade
 import br.com.tlmacedo.meuponto.domain.usecase.privacidade.VisibilidadeDaJanela
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,8 +38,12 @@ class AplicadorDeVisibilidadeTest {
     private fun segura() =
         activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_SECURE != 0
 
-    private fun preferenciasCom(fluxo: Flow<ConfiguracaoVisibilidade>) = mockk<PreferenciasRepository> {
+    private fun preferenciasCom(
+        fluxo: Flow<ConfiguracaoVisibilidade>,
+        bloqueio: Flow<ConfiguracaoBloqueio> = MutableStateFlow(ConfiguracaoBloqueio()),
+    ) = mockk<PreferenciasRepository> {
         every { observarConfiguracaoVisibilidade() } returns fluxo
+        every { observarConfiguracaoBloqueio() } returns bloqueio
     }
 
     private fun iniciar() {
@@ -102,5 +112,24 @@ class AplicadorDeVisibilidadeTest {
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
         assertThat(tentativas).isEqualTo(2)
         assertThat(segura()).isFalse()
+    }
+
+    @Test
+    fun `a biometria ligada entra na regra e acompanha a mudanca`() {
+        mockkObject(RegraDeVisibilidade)
+        try {
+            val bloqueio = MutableStateFlow(ConfiguracaoBloqueio())
+            val visibilidade = ConfiguracaoVisibilidade()
+            AplicadorDeVisibilidade.acompanhar(activity, preferenciasCom(MutableStateFlow(visibilidade), bloqueio))
+            iniciar()
+            verify { RegraDeVisibilidade.calcular(35, visibilidade, false) }
+
+            bloqueio.value = ConfiguracaoBloqueio(biometria = true)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            verify { RegraDeVisibilidade.calcular(35, visibilidade, true) }
+        } finally {
+            unmockkObject(RegraDeVisibilidade)
+        }
     }
 }

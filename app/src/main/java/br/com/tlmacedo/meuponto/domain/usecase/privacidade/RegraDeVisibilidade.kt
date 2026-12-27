@@ -17,7 +17,7 @@ object RegraDeVisibilidade {
     /** Primeiro Android (13) que separa esconder a miniatura dos recentes de bloquear o print. */
     private const val SDK_MINIATURA_SEPARADA = 33
 
-    /** [biometriaLigada] só passa a ser `true` a partir da tarefa 8. */
+    /** [biometriaLigada] esconde a miniatura dos recentes onde o Android permite sem bloquear o print. */
     fun calcular(
         sdk: Int,
         config: ConfiguracaoVisibilidade,

@@ -1,13 +1,11 @@
 package br.com.tlmacedo.meuponto.presentation
 
 import android.content.Intent
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
@@ -16,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -25,15 +22,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.fragment.app.FragmentActivity
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.bloqueio.AplicadorDeVisibilidade
+import br.com.tlmacedo.meuponto.presentation.bloqueio.BarrasDoSistema
+import br.com.tlmacedo.meuponto.presentation.bloqueio.BloqueioActivity
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ConteudoProtegido
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
+import br.com.tlmacedo.meuponto.presentation.bloqueio.EstadoBloqueio
 import br.com.tlmacedo.meuponto.presentation.navigation.RootNavGraph
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeMarcadorSegundoPlano
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashGate
+import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashUiState
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -44,9 +51,15 @@ class MainActivity : FragmentActivity() {
     @Inject
     lateinit var preferenciasRepository: PreferenciasRepository
 
+    @Inject
+    lateinit var controleDeBloqueio: ControleDeBloqueio
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        installSplashScreen()
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        // C-100: a tela de abertura do sistema fica até se saber se há bloqueio.
+        splash.setKeepOnScreenCondition { controleDeBloqueio.estado.value == EstadoBloqueio.CARREGANDO }
+        acompanharBloqueio()
         // C-100: antes do setContent, para nenhum quadro sair sem a proteção escolhida.
         AplicadorDeVisibilidade.acompanhar(this, preferenciasRepository)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -57,59 +70,54 @@ class MainActivity : FragmentActivity() {
                 (savedInstanceState != null).toString(), android.os.Process.myPid()
             )
         }
-        handleIntent(intent)
+        handleIntent(intent, recriada = savedInstanceState != null)
         setContent {
             val tema by viewModel.tema.collectAsState()
             val corDinamica by viewModel.corDinamica.collectAsState()
             val conditionalSplashState by viewModel.conditionalSplashState.collectAsState()
             val perguntaRegistroRapidoWidget by viewModel.perguntaRegistroRapidoWidget.collectAsState()
-            val systemDark = isSystemInDarkTheme()
-            val useDarkSystemBars = when (tema) {
-                "dark", "dark_premium", "darkula", "amoled_dark",
-                "sidia_dark", "sidia_premium_dark" -> true
-
-                "light", "light_premium", "sidia" -> false
-                "system" -> systemDark
-                else -> systemDark
-            }
+            val estadoBloqueio by controleDeBloqueio.estado.collectAsState()
+            val aberto = estadoBloqueio == EstadoBloqueio.ABERTO
 
             MeuPontoTheme(
                 temaForcado = tema,
                 dynamicColor = corDinamica && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
             ) {
-                SideEffect {
-                    window.statusBarColor = Color.TRANSPARENT
-                    window.navigationBarColor = Color.TRANSPARENT
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        window.isNavigationBarContrastEnforced = false
-                    }
-
-                    WindowCompat.getInsetsController(window, window.decorView).apply {
-                        isAppearanceLightStatusBars = !useDarkSystemBars
-                        isAppearanceLightNavigationBars = !useDarkSystemBars
-                    }
-                }
+                BarrasDoSistema(this, tema)
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    ConditionalSplashGate(
-                        state = conditionalSplashState,
-                        onSplashFinished = viewModel::onConditionalSplashFinished
-                    ) {
-                        // Em janelas largas (tablet, dobrável, paisagem) o conteúdo não estica: fica centralizado
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.TopCenter
+                    ConteudoProtegido(aberto = aberto) {
+                        // Bloqueado, a abertura animada espera. Já terminada, o conteúdo segue composto.
+                        ConditionalSplashGate(
+                            state = if (aberto || conditionalSplashState.finished) {
+                                conditionalSplashState
+                            } else {
+                                ConditionalSplashUiState()
+                            },
+                            onSplashFinished = viewModel::onConditionalSplashFinished
                         ) {
-                            Box(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
-                                RootNavGraph(viewModel = viewModel)
+                            // Em janelas largas (tablet, dobrável, paisagem) o conteúdo não estica: fica centralizado
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.TopCenter
+                            ) {
+                                Box(modifier = Modifier.widthIn(max = 840.dp).fillMaxSize()) {
+                                    RootNavGraph(
+                                        viewModel = viewModel,
+                                        aberto = aberto,
+                                        dialogoDaActivityAberto =
+                                            conditionalSplashState.showPreferenceDialog ||
+                                                perguntaRegistroRapidoWidget != null
+                                    )
+                                }
                             }
                         }
                     }
 
-                    if (conditionalSplashState.showPreferenceDialog) {
+                    if (aberto && conditionalSplashState.showPreferenceDialog) {
                         AlertDialog(
                             onDismissRequest = {
                                 /*
@@ -145,7 +153,7 @@ class MainActivity : FragmentActivity() {
                         )
                     }
 
-                    if (perguntaRegistroRapidoWidget != null) {
+                    if (aberto && perguntaRegistroRapidoWidget != null) {
                         AlertDialog(
                             onDismissRequest = {
                                 /*
@@ -188,19 +196,60 @@ class MainActivity : FragmentActivity() {
         super.onStop()
         // CHM-20261113-B0A07551: marca a saída de vista para a Home decidir, ao voltar, se reseta para hoje.
         // Rotação/mudança de configuração recria a Activity sem o app ter ido ao segundo plano.
-        if (!isChangingConfigurations) HomeMarcadorSegundoPlano.registrarSaida()
+        // C-100: a tela de bloqueio abrindo por cima também para esta Activity e não é uma saída.
+        if (!isChangingConfigurations && controleDeBloqueio.estado.value == EstadoBloqueio.ABERTO) {
+            HomeMarcadorSegundoPlano.registrarSaida()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         handleIntent(intent)
+        // singleTask derruba a tela de bloqueio quando chega um intent novo: reabre.
+        abrirBloqueioSeBloqueado()
     }
 
-    private fun handleIntent(intent: Intent?) {
+    /** Decide a abertura e, a cada `BLOQUEADO` visto com a tela visível, cobre o app (C-100). */
+    private fun acompanharBloqueio() {
+        lifecycleScope.launch { controleDeBloqueio.iniciar() }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                controleDeBloqueio.estado.collect { abrirBloqueioSeBloqueado() }
+            }
+        }
+    }
+
+    /** Há uma abertura da tela de bloqueio na fila da thread principal. */
+    private var aberturaDoBloqueioAgendada = false
+
+    private fun abrirBloqueioSeBloqueado() {
+        if (controleDeBloqueio.estado.value != EstadoBloqueio.BLOQUEADO || aberturaDoBloqueioAgendada) return
+        /*
+         * Um intent novo chama aqui duas vezes seguidas (onNewIntent e o coletor, que recomeça no
+         * onStart) e o SINGLE_TOP não junta as duas, porque a primeira ainda não está no topo. Juntar
+         * numa única abertura adiada evita duas telas de bloqueio empilhadas.
+         */
+        aberturaDoBloqueioAgendada = true
+        window.decorView.post {
+            aberturaDoBloqueioAgendada = false
+            if (isFinishing || controleDeBloqueio.estado.value != EstadoBloqueio.BLOQUEADO) return@post
+            startActivity(
+                Intent(this, BloqueioActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            )
+        }
+    }
+
+    /*
+     * Roda mesmo bloqueado: o retorno do login da nuvem precisa ser entregue na hora, e o que as demais
+     * ações mostram (navegação e diálogos) só aparece depois de aberto.
+     */
+    private fun handleIntent(intent: Intent?, recriada: Boolean = false) {
         when (intent?.action) {
-            ACTION_REGISTRAR_PONTO -> viewModel.onWidgetRegistrarPonto()
-            ACTION_EDITAR_AUSENCIA -> {
+            // Numa recriação o intent antigo não volta a valer: o evento fica na fila até ser consumido.
+            ACTION_REGISTRAR_PONTO -> if (!recriada) viewModel.onWidgetRegistrarPonto()
+            ACTION_EDITAR_AUSENCIA -> if (!recriada) {
                 val ausenciaId = intent.getLongExtra(EXTRA_AUSENCIA_ID, -1L)
                 if (ausenciaId > 0L) {
                     viewModel.onWidgetEditarAusencia(ausenciaId)

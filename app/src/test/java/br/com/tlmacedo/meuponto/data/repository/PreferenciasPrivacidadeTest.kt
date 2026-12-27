@@ -3,8 +3,11 @@ package br.com.tlmacedo.meuponto.data.repository
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoBloqueio
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoNotificacaoEmpregoRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.mockk
@@ -26,6 +29,8 @@ class PreferenciasPrivacidadeTest {
     private val repo =
         PreferenciasRepositoryImpl(context, mockk<ConfiguracaoNotificacaoEmpregoRepository>())
     private val chaveAntigaOcultar = booleanPreferencesKey("ocultar_preview_habilitada")
+    private val chaveAntigaBiometria = booleanPreferencesKey("biometria_habilitada")
+    private val chaveAntigaAutomatico = booleanPreferencesKey("bloqueio_automatico_habilitada")
 
     // O DataStore é único no processo de teste: limpa antes e depois para nada vazar.
     @Before
@@ -74,15 +79,79 @@ class PreferenciasPrivacidadeTest {
     }
 
     @Test
-    fun migrarNaoTocaNasChavesDeBiometriaNestePr() = runTest {
-        repo.definirBiometriaHabilitada(true)
-        repo.definirBloqueioAutomaticoHabilitado(true)
+    fun migrarApagaAsChavesAntigasDeBiometriaEBloqueio() = runTest {
+        for (chave in listOf(chaveAntigaBiometria, chaveAntigaAutomatico)) {
+            repo.limparTudo()
+            repo.dataStoreParaTeste.edit { it[chave] = true }
 
-        assertThat(repo.migrarChavesAntigasDePrivacidade()).isFalse()
+            assertThat(repo.migrarChavesAntigasDePrivacidade()).isTrue()
 
-        assertThat(repo.isBiometriaHabilitada()).isTrue()
-        assertThat(repo.isBloqueioAutomaticoHabilitado()).isTrue()
-        assertThat(repo.observarAvisoChavesAntigasPendente().first()).isFalse()
+            assertThat(repo.dataStoreParaTeste.data.first().contains(chave)).isFalse()
+            assertThat(repo.observarAvisoChavesAntigasPendente().first()).isTrue()
+        }
+    }
+
+    @Test
+    fun migrarComBiometriaAntigaLigadaNaoLigaAChaveNova() = runTest {
+        repo.dataStoreParaTeste.edit {
+            it[chaveAntigaBiometria] = true
+            it[chaveAntigaAutomatico] = true
+        }
+
+        repo.migrarChavesAntigasDePrivacidade()
+
+        assertThat(repo.observarConfiguracaoBloqueio().first()).isEqualTo(ConfiguracaoBloqueio())
+        assertThat(repo.observarAvisoChavesAntigasPendente().first()).isTrue()
+    }
+
+    @Test
+    fun bloqueioComecaNosPadroes() = runTest {
+        assertThat(repo.observarConfiguracaoBloqueio().first()).isEqualTo(
+            ConfiguracaoBloqueio(biometria = false, automatico = false, tempo = TempoParaBloquear.UM_MINUTO)
+        )
+        assertThat(repo.observarAvisoBloqueioDesligadoPendente().first()).isFalse()
+    }
+
+    @Test
+    fun definirGravaAsPreferenciasDoBloqueio() = runTest {
+        repo.definirBloqueioPorBiometria(true)
+        repo.definirBloqueioAutomatico(true)
+        repo.definirTempoParaBloquear(TempoParaBloquear.QUINZE_MINUTOS)
+
+        assertThat(repo.observarConfiguracaoBloqueio().first()).isEqualTo(
+            ConfiguracaoBloqueio(true, true, TempoParaBloquear.QUINZE_MINUTOS)
+        )
+    }
+
+    @Test
+    fun desligarABiometriaDesligaOAutomatico() = runTest {
+        repo.definirBloqueioPorBiometria(true)
+        repo.definirBloqueioAutomatico(true)
+
+        repo.definirBloqueioPorBiometria(false)
+
+        val config = repo.observarConfiguracaoBloqueio().first()
+        assertThat(config.biometria).isFalse()
+        assertThat(config.automatico).isFalse()
+    }
+
+    @Test
+    fun tempoDesconhecidoGravadoViraPadrao() = runTest {
+        repo.dataStoreParaTeste.edit {
+            it[stringPreferencesKey("privacidade_tempo_para_bloquear")] = "DUAS_HORAS"
+        }
+
+        assertThat(repo.observarConfiguracaoBloqueio().first().tempo)
+            .isEqualTo(TempoParaBloquear.PADRAO)
+    }
+
+    @Test
+    fun avisoDeBloqueioDesligadoLigaEDesliga() = runTest {
+        repo.definirAvisoBloqueioDesligadoPendente(true)
+        assertThat(repo.observarAvisoBloqueioDesligadoPendente().first()).isTrue()
+
+        repo.definirAvisoBloqueioDesligadoPendente(false)
+        assertThat(repo.observarAvisoBloqueioDesligadoPendente().first()).isFalse()
     }
 
     @Test

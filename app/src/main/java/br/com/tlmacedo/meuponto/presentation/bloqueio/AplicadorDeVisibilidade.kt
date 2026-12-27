@@ -13,8 +13,8 @@ import br.com.tlmacedo.meuponto.domain.usecase.privacidade.RegraDeVisibilidade
 import br.com.tlmacedo.meuponto.domain.usecase.privacidade.VisibilidadeDaJanela
 import java.io.IOException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -48,11 +48,13 @@ object AplicadorDeVisibilidade {
         aplicar(activity, ENQUANTO_NAO_LEU)
         activity.lifecycleScope.launch {
             activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                preferencias.observarConfiguracaoVisibilidade()
-                    .map { config ->
-                        // A biometria ainda não tem efeito; passa a contar na tarefa 8.
-                        RegraDeVisibilidade.calcular(Build.VERSION.SDK_INT, config, biometriaLigada = false)
-                    }
+                combine(
+                    preferencias.observarConfiguracaoVisibilidade(),
+                    preferencias.observarConfiguracaoBloqueio(),
+                ) { visibilidade, bloqueio ->
+                    // Com a biometria, a miniatura some dos recentes (Android 13+).
+                    RegraDeVisibilidade.calcular(Build.VERSION.SDK_INT, visibilidade, bloqueio.biometria)
+                }
                     .distinctUntilChanged()
                     .retryWhen { erro, tentativa ->
                         // Falha de leitura não pode deixar a janela protegida até o app fechar:

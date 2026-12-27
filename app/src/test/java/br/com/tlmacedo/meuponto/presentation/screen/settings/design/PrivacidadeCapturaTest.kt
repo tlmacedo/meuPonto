@@ -39,6 +39,7 @@ class PrivacidadeCapturaTest {
         estado: PrivacidadeUiState,
         sdk: Int = 35,
         recolher: List<String> = emptyList(),
+        mostrar: String? = null,
     ) {
         RuntimeEnvironment.setFontScale(fonte)
         composeRule.setContent {
@@ -54,10 +55,12 @@ class PrivacidadeCapturaTest {
         }
         // Fecha os outros grupos para o que interessa caber no quadro (o cabeçalho alterna o grupo).
         recolher.forEach { composeRule.onNodeWithText(it).performScrollTo().performClick() }
+        // Recolher um grupo rola a tela: volta para a linha que se quer ver.
+        mostrar?.let { composeRule.onNodeWithText(it).performScrollTo() }
         composeRule.onRoot().captureRoboImage("src/test/snapshots/privacidade/$nome.png")
     }
 
-    private val comBiometria = PrivacidadeUiState(biometriaHabilitada = true, bloqueioAutomatico = true, ocultarRecentes = true)
+    private val comBiometria = PrivacidadeUiState(biometriaHabilitada = true, ocultarRecentes = true)
 
     @Test fun escuro() = gravarTela("escuro", 1f, "dark", comBiometria)
 
@@ -84,5 +87,31 @@ class PrivacidadeCapturaTest {
     @Test fun visibilidade_fechada_fonte2x() = gravarTela(
         "visibilidade_fechada_fonte2x", 2f, "dark", asDuasChaves,
         recolher = outrosGrupos + "Visibilidade",
+    )
+
+    private val meusDados = listOf("Meus Dados")
+
+    @Test fun protecao_sem_bloqueio_de_tela() = gravarTela(
+        "protecao_sem_bloqueio_de_tela", 1f, "dark",
+        PrivacidadeUiState(semBloqueioDeTela = true), recolher = meusDados,
+    )
+
+    /** Com a biometria, "Ocultar na tela de recentes" aparece ligada e travada mesmo sem a preferência. */
+    @Test fun biometria_ligada_recentes_travada() = gravarTela(
+        "biometria_ligada_recentes_travada", 1f, "dark",
+        PrivacidadeUiState(biometriaHabilitada = true), recolher = meusDados,
+    )
+
+    @Test fun biometria_ligada_claro_fonte2x() = gravarTela(
+        "biometria_ligada_claro_fonte2x", 2f, "light",
+        PrivacidadeUiState(biometriaHabilitada = true), recolher = meusDados,
+        mostrar = "Bloqueio por biometria",
+    )
+
+    /** Android 12: a linha da biometria avisa da miniatura; a chave de recentes segue livre. */
+    @Test fun biometria_android12_fonte2x() = gravarTela(
+        "biometria_android12_fonte2x", 2f, "dark",
+        PrivacidadeUiState(biometriaHabilitada = true), sdk = 32, recolher = meusDados,
+        mostrar = "Bloqueio por biometria",
     )
 }
