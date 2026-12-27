@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.IconeEmCirculo
+import br.com.tlmacedo.meuponto.presentation.components.SubitensComLinhaGuia
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.R
@@ -48,6 +49,10 @@ internal fun CartaoNeutroPrivacidade(
 /**
  * Seção recolhível dentro do cartão: cabeçalho com ícone da seção, título, [resumo] (só quando fechada) e seta.
  * O ícone fica na seção porque as linhas de switch não têm ícone próprio.
+ *
+ * Aberta, os filhos usam [SubitensComLinhaGuia], o mesmo recuo e linha guia de `SecaoFormulario`. Cada filho deve
+ * aplicar o próprio padding horizontal de 16dp (o do cabeçalho) para o texto alinhar ao título. As divisórias
+ * dos filhos começam no recuo; a que fica sob o cabeçalho vai de ponta a ponta.
  */
 @Composable
 internal fun SecaoRecolhivelPrivacidade(
@@ -96,7 +101,7 @@ internal fun SecaoRecolhivelPrivacidade(
         }
         if (expandido) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            conteudo()
+            SubitensComLinhaGuia(margemDoCabecalho = 16.dp, folga = 6.dp) { conteudo() }
         }
     }
 }
