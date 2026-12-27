@@ -223,8 +223,7 @@ class MainActivity : FragmentActivity() {
      * site, Ajustes) chega com requestCode -1 e não marca.
      */
     override fun startActivityForResult(intent: Intent, requestCode: Int, options: Bundle?) {
-        if (requestCode >= 0) controleDeBloqueio.marcarSaidaEsperandoResultado()
-        super.startActivityForResult(intent, requestCode, options)
+        marcandoSaida(requestCode) { super.startActivityForResult(intent, requestCode, options) }
     }
 
     override fun startIntentSenderForResult(
@@ -236,10 +235,23 @@ class MainActivity : FragmentActivity() {
         extraFlags: Int,
         options: Bundle?,
     ) {
-        if (requestCode >= 0) controleDeBloqueio.marcarSaidaEsperandoResultado()
-        super.startIntentSenderForResult(
-            intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options
-        )
+        marcandoSaida(requestCode) {
+            super.startIntentSenderForResult(
+                intent, requestCode, fillInIntent, flagsMask, flagsValues, extraFlags, options
+            )
+        }
+    }
+
+    /** Se a tela nem chegou a abrir, a marca não pode sobrar para uma saída de verdade. */
+    private inline fun marcandoSaida(requestCode: Int, abrir: () -> Unit) {
+        if (requestCode < 0) return abrir()
+        controleDeBloqueio.marcarSaidaEsperandoResultado()
+        try {
+            abrir()
+        } catch (erro: Exception) {
+            controleDeBloqueio.cancelarMarcaDeSaida()
+            throw erro
+        }
     }
 
     /** Decide a abertura e, a cada `BLOQUEADO` visto com a tela visível, cobre o app (C-100). */

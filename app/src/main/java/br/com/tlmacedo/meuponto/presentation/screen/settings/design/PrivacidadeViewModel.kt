@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import android.os.Build
 import android.content.Context
 import android.net.Uri
 import androidx.fragment.app.FragmentActivity
@@ -146,8 +147,12 @@ class PrivacidadeViewModel @Inject constructor(
         reavaliarBloqueioDeTela()
         if (_uiState.value.semBloqueioDeTela) return
         gravacaoPendente = gravacao
-        // Em Android antigo a tela de senha do sistema para o app: não é uma saída.
-        controleDeBloqueio.marcarSaidaEsperandoResultado()
+        /*
+         * Até o Android 10 a tela de senha do sistema é outra Activity e para o app: não é uma saída.
+         * Do Android 11 em diante a janela fica por cima sem parar o app, e marcar só abriria uma
+         * brecha (sair com a janela aberta e voltar sem bloqueio).
+         */
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) controleDeBloqueio.marcarSaidaEsperandoResultado()
         pedidos.trySend(Unit)
     }
 
