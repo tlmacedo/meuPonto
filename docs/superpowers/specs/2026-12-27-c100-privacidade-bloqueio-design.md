@@ -193,9 +193,11 @@ perderiam e a navegação voltaria ao início.
 
 ### 6.3 Entrega em três PRs
 
-1. **Visibilidade:** as duas chaves com efeito, chaves novas no DataStore, antigas apagadas, diálogo de aviso.
-2. **Porta de bloqueio:** `PoliticaDeBloqueio`, `ControleDeBloqueio`, `BloqueioActivity`, ligar/desligar com
-   confirmação, aparelho sem bloqueio de tela, bloqueio na abertura do zero.
+1. **Visibilidade:** as duas chaves com efeito, chaves novas de visibilidade no DataStore, a antiga de ocultar
+   apagada. As chaves antigas de biometria e bloqueio automático ficam como estão até o PR 2.
+2. **Porta de bloqueio:** `PoliticaDeBloqueio`, `ControleDeBloqueio`, `BloqueioActivity`, chaves novas do bloqueio
+   (gravadas só com confirmação), antigas apagadas, diálogo de aviso, aparelho sem bloqueio de tela, bloqueio na
+   abertura do zero. "Bloqueio automático" fica desabilitado até o PR 3.
 3. **Bloqueio automático:** tempo em segundo plano, "Bloquear depois de", saídas do próprio app.
 
 Cada PR: testes JVM, capturas Roborazzi das telas mudadas (inclusive 360dp com fonte 2,0×), Codex em revisão normal

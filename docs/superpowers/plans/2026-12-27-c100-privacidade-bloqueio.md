@@ -89,23 +89,24 @@ data class ConfiguracaoVisibilidade(val ocultarRecentes: Boolean = false, val bl
 fun observarConfiguracaoVisibilidade(): Flow<ConfiguracaoVisibilidade>
 suspend fun definirOcultarRecentes(habilitado: Boolean)
 suspend fun definirBloquearCaptura(habilitado: Boolean)
-/** Apaga as três chaves antigas; devolve true se alguma estava ligada e deixa o aviso pendente. Idempotente. */
+/** Apaga as chaves antigas já substituídas; se alguma estava ligada, deixa o aviso pendente. Idempotente. */
 suspend fun migrarChavesAntigasDePrivacidade(): Boolean
 fun observarAvisoChavesAntigasPendente(): Flow<Boolean>
 suspend fun marcarAvisoChavesAntigasVisto()
 ```
 
 Chaves do DataStore: `privacidade_ocultar_recentes`, `privacidade_bloquear_captura`,
-`privacidade_aviso_chaves_antigas` (todas booleanas, padrão `false`). Antigas a apagar: `biometria_habilitada`,
-`bloqueio_automatico_habilitada`, `ocultar_preview_habilitada`. Remover da interface e da implementação os nove
-métodos antigos (`isBiometriaHabilitada`, `definirBiometriaHabilitada`, `observarBiometriaHabilitada` e os
-equivalentes de bloqueio automático e ocultar preview). Os usos em `PrivacidadeViewModel` são trocados na tarefa 2
-(visibilidade). Para as chaves de biometria e automático não ficarem sem onde gravar, **a tarefa 4 (preferências do
-bloqueio) é executada já no PR 1, logo depois desta**: as duas chaves seguem gravando sem efeito, como hoje, até o
-PR 2.
+`privacidade_aviso_chaves_antigas` (todas booleanas, padrão `false`).
+
+**Neste PR a migração apaga só `ocultar_preview_habilitada`** e remove só os três métodos antigos de ocultar preview.
+As chaves e os métodos antigos de biometria e de bloqueio automático **ficam como estão** (gravam sem efeito, como
+hoje) até a tarefa 4, no PR 2, que estende a mesma migração para apagá-las. Motivo: uma chave nova de biometria
+gravada sem confirmação no PR 1 trancaria o app na primeira abertura depois do PR 2. O diálogo do aviso só aparece
+na tarefa 8; aqui o aviso só fica gravado como pendente.
 
 - [ ] Teste que falha: `chavesNovasComecamDesligadas`; `migrarComChaveAntigaLigadaApagaEMarcaAviso` (grava
-  `biometria_habilitada = true`, chama, espera `true`, as três chaves ausentes, aviso pendente `true`);
+  `ocultar_preview_habilitada = true`, chama, espera `true`, chave ausente, aviso pendente `true`);
+  `migrarNaoTocaNasChavesDeBiometriaNestePr`;
   `migrarSemChaveAntigaNaoMarcaAviso` (`false`); `migrarDuasVezesNaoRemarcaAvisoJaVisto`.
 - [ ] Rodar: `./gradlew :app:testDebugUnitTest --no-build-cache --tests '*PreferenciasPrivacidadeTest'` → falha.
 - [ ] Implementar. Chamar `migrarChavesAntigasDePrivacidade()` uma vez na inicialização (`MainViewModel.init`).
@@ -197,9 +198,12 @@ object PoliticaDeBloqueio {
 - [ ] Rodar → falha. Implementar. Rodar → passa.
 - [ ] Commit: `feat(privacidade): política de bloqueio do app (C-100)`.
 
-### Tarefa 4: preferências do bloqueio (executada no PR 1, depois da tarefa 1)
+### Tarefa 4: preferências do bloqueio e fim das chaves antigas de biometria
 
-Inclui trocar em `PrivacidadeViewModel` as leituras e gravações de biometria e automático para os métodos abaixo.
+Estende `migrarChavesAntigasDePrivacidade()` para apagar também `biometria_habilitada` e
+`bloqueio_automatico_habilitada` (ligada → aviso pendente) e remove os seis métodos antigos correspondentes. As
+chaves novas só são gravadas pelo caminho com confirmação da tarefa 8. Até lá, neste mesmo PR, o
+`PrivacidadeViewModel` lê as chaves novas e não grava nada sem confirmação.
 
 **Arquivos:** `PreferenciasRepository.kt`, `PreferenciasRepositoryImpl.kt`; amplia `PreferenciasPrivacidadeTest`.
 
@@ -216,7 +220,8 @@ Chaves: `privacidade_bloqueio_biometria`, `privacidade_bloqueio_automatico` (boo
 `privacidade_tempo_para_bloquear` (texto com o nome do enum; valor desconhecido → `PADRAO`),
 `privacidade_aviso_bloqueio_desligado`.
 
-- [ ] Teste que falha: padrões; desligar a biometria desliga o automático; tempo inválido gravado vira `PADRAO`.
+- [ ] Teste que falha: padrões; desligar a biometria desliga o automático; tempo inválido gravado vira `PADRAO`;
+  `migrarComBiometriaAntigaLigadaNaoLigaAChaveNova` (chave nova segue `false`, aviso pendente `true`).
 - [ ] Implementar, rodar, commit: `feat(privacidade): preferências do bloqueio (C-100)`.
 
 ### Tarefa 5: `AutenticadorDoAparelho`
@@ -255,14 +260,18 @@ enum class EstadoBloqueio { CARREGANDO, ABERTO, BLOQUEADO }
     val estado: StateFlow<EstadoBloqueio>
     suspend fun iniciar()                       // uma vez por processo; chamadas repetidas não mudam o estado
     fun confirmarDesbloqueio()                  // BLOQUEADO -> ABERTO
-    suspend fun aoIrParaSegundoPlano()          // grava o instante só se ABERTO
-    suspend fun aoVoltarAoPrimeiroPlano()       // aplica PoliticaDeBloqueio.bloquearAoVoltar
+    fun aoIrParaSegundoPlano()                  // grava o instante só se ABERTO
+    fun aoVoltarAoPrimeiroPlano()               // aplica PoliticaDeBloqueio.bloquearAoVoltar, na hora
     fun marcarSaidaEsperandoResultado()         // consumida na volta seguinte
 }
 ```
 
 `iniciar()`: lê a configuração; biometria desligada → `ABERTO`; ligada com credencial → `BLOQUEADO`; ligada sem
-credencial → desliga biometria e automático, marca `AvisoBloqueioDesligadoPendente` e vai para `ABERTO`. No PR 2,
+credencial → desliga biometria e automático, marca `AvisoBloqueioDesligadoPendente` e vai para `ABERTO`.
+Depois de `iniciar()`, o controle **guarda a configuração em memória** (coleta `observarConfiguracaoBloqueio()` no
+próprio escopo) e `aoIrParaSegundoPlano`/`aoVoltarAoPrimeiroPlano` **não suspendem**: o estado muda para `BLOQUEADO`
+dentro da própria chamada de `ON_START`, antes de qualquer `onResume` desenhar. Com estado `CARREGANDO`, voltar ao
+primeiro plano não muda nada. No PR 2,
 `aoIrParaSegundoPlano` e `aoVoltarAoPrimeiroPlano` existem e são testados, mas só são ligados ao ciclo do processo
 na tarefa 9.
 
@@ -270,7 +279,8 @@ na tarefa 9.
   `semCredencialAbreDesligaEAvisa`; `confirmarAbre`; `intentNovoNaoAbreOApp` (nenhum método além de
   `confirmarDesbloqueio` leva de `BLOQUEADO` a `ABERTO`, inclusive `aoVoltarAoPrimeiroPlano` e `iniciar` repetido);
   `sairBloqueadoNaoRenovaOTempo`; `voltarDepoisDoTempoBloqueia`; `voltarAntesDoTempoNaoBloqueia`;
-  `saidaEsperandoResultadoEConsumidaUmaVez`.
+  `saidaEsperandoResultadoEConsumidaUmaVez`; `voltarMudaOEstadoNaPropriaChamada` (sem avançar o despachante de
+  teste, o estado já é `BLOQUEADO` logo depois de `aoVoltarAoPrimeiroPlano()`).
 - [ ] Implementar, rodar, commit: `feat(privacidade): controle do estado de bloqueio (C-100)`.
 
 ### Tarefa 7: `BloqueioActivity`, `BloqueioScreen` e integração na `MainActivity`
@@ -288,12 +298,14 @@ na tarefa 9.
   janela. `CONFIRMADO` → `controle.confirmarDesbloqueio()` e `finish()` sem animação. Voltar →
   `moveTaskToBack(true)`. Se o estado já for `ABERTO` ao retomar, `finish()`.
 - `MainActivity`: `installSplashScreen().setKeepOnScreenCondition { estado == CARREGANDO }`; chama
-  `controle.iniciar()`; em `onResume` e em `onNewIntent`, se `BLOQUEADO`, abre a `BloqueioActivity`
+  `controle.iniciar()`; **coleta `controle.estado`** (com o ciclo de vida, a partir de `STARTED`) e, a cada
+  `BLOQUEADO`, e também em `onNewIntent`, abre a `BloqueioActivity`
   (`FLAG_ACTIVITY_NO_ANIMATION`, sem duplicar se já estiver no topo); o conteúdo dentro de `MeuPontoTheme` fica num
   `Box` que, com estado diferente de `ABERTO`, **não desenha** (`drawWithContent {}` sem `drawContent()`) e some
   para o leitor de tela (`clearAndSetSemantics {}`), mas **continua composto**; o `ConditionalSplashGate`, os dois
   `AlertDialog` da Activity e os diálogos de `RootNavGraph` só começam com `ABERTO` (os estados que os disparam
-  não são consumidos antes disso).
+  não são consumidos antes disso). Diálogos, folhas e menus do Compose são janelas próprias, que esse `Box` não
+  cobre: quem os cobre é a `BloqueioActivity` opaca por cima; conferir no aparelho (fechamento do PR 3).
 
 - [ ] `BloqueioCapturaTest`: escuro normal, claro com erro, escuro com fonte 2,0× a 360dp; conferir as imagens
   contra o mockup.
@@ -311,6 +323,9 @@ na tarefa 9.
   `autenticador.pedir(...)` com a Activity e devolve em `fun aoConfirmar(resultado: ResultadoAutenticacao)`. Só
   `CONFIRMADO` grava. `uiState.semBloqueioDeTela` (de `autenticador.temCredencial()`): chave desabilitada e
   descrição "Configure um bloqueio de tela no aparelho para usar".
+- "Bloqueio automático" fica **desabilitado** neste PR (a chave nova só passa a ser gravável na tarefa 9, quando
+  o tempo fora do app passa a valer); nada grava `true` nela antes disso.
+- O onboarding não oferece biometria (conferido por busca em 2026-12-27): o único caminho que liga é esta tela.
 - Com a biometria ligada na API 33+: "Ocultar na tela de recentes" aparece ligada e desabilitada; as três
   Activities passam `biometriaLigada = true` a `RegraDeVisibilidade`. Na API < 33 a descrição da linha da biometria
   ganha "Ligue também Ocultar na tela de recentes para esconder a miniatura".
@@ -351,6 +366,9 @@ versão de `lifecycleRuntimeKtx`), `MeuPontoApplication.kt`, `MainActivity.kt`,
 - `MainActivity.startActivityForResult(intent, requestCode, options)`: se `requestCode >= 0`, chama
   `controle.marcarSaidaEsperandoResultado()` antes do `super`.
 - `BackupEfeitos`: marcar antes de cada `CustomTabsIntent.launchUrl` do login da nuvem.
+- Privacidade: habilitar a chave "Bloqueio automático" (gravação direta, sem confirmação, só com a biometria
+  ligada) e marcar a saída esperando resultado antes de `autenticador.pedir(...)` nesta tela (em Android antigo a
+  tela de senha do sistema pode parar o app).
 - Conferir no aparelho, por log (`ON_STOP` recebido ou não): pedido de permissão, cobrança da Play, avaliação da
   Play. Se algum parar o app e for fluxo de resultado, marcar também; registrar o achado no PR.
 
@@ -377,7 +395,9 @@ Phosphor `timer`, se não houver equivalente; mostrado ao dono junto do da taref
 
 - [ ] Codex normal e adversária.
 - [ ] Aparelho, **com o dono presente**: "Imediatamente" → sair e voltar bloqueia; tirar foto de comprovante e
-  escolher arquivo → volta sem bloquear; login do Google Drive completo com o bloqueio ligado; "1 minuto" → voltar
+  escolher arquivo → volta sem bloquear; sair e voltar com um diálogo, uma folha e um menu abertos → nada do conteúdo
+  aparece antes do bloqueio; `adb exec-out screencap` com "Bloquear captura de tela" ligada e um diálogo, uma folha
+  e um menu abertos → preto (se não sair preto, aplicar a marca também nessas janelas e registrar no PR); login do Google Drive completo com o bloqueio ligado; "1 minuto" → voltar
   em 30 s abre, em 70 s bloqueia; compartilhar o dia e voltar → bloqueia em "Imediatamente". Restaurar e conferir
   hashes.
 - [ ] PR, antes × depois, merge.
