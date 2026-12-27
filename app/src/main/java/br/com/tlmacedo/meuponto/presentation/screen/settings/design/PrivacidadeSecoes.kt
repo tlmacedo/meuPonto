@@ -1,6 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,23 +21,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.components.IconeEmCirculo
+import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
-/** Cartão neutro simples (sem grupos): superfície elevada com borda fina. */
+/**
+ * Cartão neutro simples (sem grupos). Usa a mesma superfície do `CartaoDeGrupos`, para os cartões soltos e o
+ * cartão dos grupos terem o mesmo fundo e a mesma borda na tela.
+ */
 @Composable
 internal fun CartaoNeutroPrivacidade(
     modifier: Modifier = Modifier,
     conteudo: @Composable () -> Unit,
 ) {
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth(),
-        content = conteudo,
-    )
+    ThemedOutlinedSurface(modifier = modifier.fillMaxWidth()) { conteudo() }
 }
 
 /** Linha de ação do cartão (exportar/excluir): ícone em círculo neutro, título e descrição. [destrutiva] usa cor de erro só no texto e no ícone. */
