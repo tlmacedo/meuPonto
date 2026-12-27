@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 
+import br.com.tlmacedo.meuponto.presentation.screen.settings.search.SettingsSearchTargets
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,7 +13,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], qualifiers = "pt-rBR")
 class SettingsSearchIndexContentTest {
 
-    private fun indice(empregoAtualId: Long?, possuiMaisDeUmEmprego: Boolean) = buildSettingsSearchResults(
+    private fun indice(empregoAtualId: Long?, possuiMaisDeUmEmprego: Boolean) =
+        resultados(empregoAtualId, possuiMaisDeUmEmprego).map { "${it.group}|${it.title}|${it.subtitle}" }
+
+    private fun resultados(empregoAtualId: Long?, possuiMaisDeUmEmprego: Boolean) = buildSettingsSearchResults(
         res = RuntimeEnvironment.getApplication().resources,
         empregoAtualId = empregoAtualId,
         possuiMaisDeUmEmprego = possuiMaisDeUmEmprego,
@@ -45,7 +49,19 @@ class SettingsSearchIndexContentTest {
         onNavigateToSobre = {},
         onNavigateToHistoricoAlteracoes = {},
         onNavigateToSearchTarget = { _, _ -> },
-    ).map { "${it.group}|${it.title}|${it.subtitle}" }
+    )
+
+    @Test
+    fun `captura e print levam ao grupo Visibilidade da Privacidade`() {
+        val resultados = resultados(1L, false)
+        listOf("captura", "print").forEach { termo ->
+            assertEquals(
+                termo,
+                SettingsSearchTargets.PRIVACIDADE_CONTEUDO,
+                rankSettingsSearchResults(resultados, termo).firstOrNull { it.screen == "Privacidade" }?.id
+            )
+        }
+    }
 
     @Test
     fun `indice com um unico emprego`() {

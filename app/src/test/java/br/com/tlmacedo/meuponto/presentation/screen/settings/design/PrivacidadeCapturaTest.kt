@@ -5,7 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -29,31 +32,57 @@ class PrivacidadeCapturaTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private fun gravarTela(nome: String, fonte: Float, tema: String, estado: PrivacidadeUiState) {
+    private fun gravarTela(
+        nome: String,
+        fonte: Float,
+        tema: String,
+        estado: PrivacidadeUiState,
+        sdk: Int = 35,
+        recolher: List<String> = emptyList(),
+    ) {
         RuntimeEnvironment.setFontScale(fonte)
         composeRule.setContent {
             MeuPontoTheme(temaForcado = tema) {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     PrivacidadeCorpo(
                         uiState = estado, alvoBusca = null, alvoDestacado = null,
-                        onBiometria = {}, onBloqueioAutomatico = {}, onOcultarPreview = {},
-                        onExportar = {}, onExcluir = {},
+                        onBiometria = {}, onBloqueioAutomatico = {}, onOcultarRecentes = {}, onBloquearCaptura = {},
+                        onExportar = {}, onExcluir = {}, sdk = sdk,
                     )
                 }
             }
         }
+        // Fecha os outros grupos para o que interessa caber no quadro (o cabeçalho alterna o grupo).
+        recolher.forEach { composeRule.onNodeWithText(it).performScrollTo().performClick() }
         composeRule.onRoot().captureRoboImage("src/test/snapshots/privacidade/$nome.png")
     }
 
-    private val comBiometria = PrivacidadeUiState(biometriaHabilitada = true, bloqueioAutomatico = true, ocultarPreview = true)
+    private val comBiometria = PrivacidadeUiState(biometriaHabilitada = true, bloqueioAutomatico = true, ocultarRecentes = true)
 
     @Test fun escuro() = gravarTela("escuro", 1f, "dark", comBiometria)
 
-    @Test fun claro_sem_biometria() = gravarTela("claro_sem_biometria", 1f, "light", PrivacidadeUiState(ocultarPreview = true))
+    @Test fun claro_sem_biometria() = gravarTela("claro_sem_biometria", 1f, "light", PrivacidadeUiState(ocultarRecentes = true))
 
     @Test fun escuro_fonte2x() = gravarTela("escuro_fonte2x", 2f, "dark", comBiometria)
 
     @Test fun claro_fonte2x() = gravarTela("claro_fonte2x", 2f, "light", comBiometria)
 
+    private val asDuasChaves = PrivacidadeUiState(ocultarRecentes = true, bloquearCaptura = true)
+    private val outrosGrupos = listOf("Proteção do App", "Meus Dados")
 
+    @Test fun visibilidade_escuro() =
+        gravarTela("visibilidade_escuro", 1f, "dark", asDuasChaves, recolher = outrosGrupos)
+
+    @Test fun visibilidade_escuro_fonte2x() =
+        gravarTela("visibilidade_escuro_fonte2x", 2f, "dark", asDuasChaves, recolher = outrosGrupos)
+
+    /** Android 12: a descrição longa (também bloqueia capturas) é o caso com mais risco de corte. */
+    @Test fun visibilidade_android12_fonte2x() =
+        gravarTela("visibilidade_android12_fonte2x", 2f, "dark", asDuasChaves, sdk = 32, recolher = outrosGrupos)
+
+    /** Grupo fechado: o resumo cita as duas chaves. */
+    @Test fun visibilidade_fechada_fonte2x() = gravarTela(
+        "visibilidade_fechada_fonte2x", 2f, "dark", asDuasChaves,
+        recolher = outrosGrupos + "Visibilidade",
+    )
 }

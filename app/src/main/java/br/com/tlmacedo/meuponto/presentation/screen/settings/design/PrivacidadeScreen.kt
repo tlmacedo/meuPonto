@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
 import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -38,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
+import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
+import br.com.tlmacedo.meuponto.domain.usecase.privacidade.RegraDeVisibilidade
 import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -84,7 +87,8 @@ fun PrivacidadeScreen(
             alvoDestacado = highlightedTarget,
             onBiometria = viewModel::toggleBiometria,
             onBloqueioAutomatico = viewModel::toggleBloqueioAutomatico,
-            onOcultarPreview = viewModel::toggleOcultarPreview,
+            onOcultarRecentes = viewModel::toggleOcultarRecentes,
+            onBloquearCaptura = viewModel::toggleBloquearCaptura,
             onExportar = { exportarLauncher.launch("meuponto_dados.json") },
             onExcluir = viewModel::abrirDialogExclusao,
             modifier = Modifier.padding(padding),
@@ -114,11 +118,17 @@ internal fun PrivacidadeCorpo(
     alvoDestacado: String?,
     onBiometria: (Boolean) -> Unit,
     onBloqueioAutomatico: (Boolean) -> Unit,
-    onOcultarPreview: (Boolean) -> Unit,
+    onOcultarRecentes: (Boolean) -> Unit,
+    onBloquearCaptura: (Boolean) -> Unit,
     onExportar: () -> Unit,
     onExcluir: () -> Unit,
     modifier: Modifier = Modifier,
+    sdk: Int = Build.VERSION.SDK_INT,
 ) {
+    // Onde o Android não separa as duas coisas, a descrição avisa que o print também é bloqueado.
+    val ocultarTambemBloqueiaCaptura = RegraDeVisibilidade
+        .calcular(sdk, ConfiguracaoVisibilidade(ocultarRecentes = true), biometriaLigada = false)
+        .flagSecure
     var protecaoAberta by rememberSaveable { mutableStateOf(true) }
     var visibilidadeAberta by rememberSaveable { mutableStateOf(true) }
     var dadosAberta by rememberSaveable { mutableStateOf(true) }
@@ -188,8 +198,9 @@ internal fun PrivacidadeCorpo(
                 titulo = stringResource(R.string.config_visibilidade),
                 icone = IconesApp.VerImagem,
                 resumo = stringResource(
-                    R.string.config_ocultar_na_tela_de_recentes,
-                    stringResource(if (uiState.ocultarPreview) R.string.config_estado_ligado else R.string.config_estado_desligado),
+                    R.string.config_resumo_visibilidade,
+                    stringResource(if (uiState.ocultarRecentes) R.string.config_estado_ligado else R.string.config_estado_desligado),
+                    stringResource(if (uiState.bloquearCaptura) R.string.config_estado_ligado else R.string.config_estado_desligado),
                 ),
                 expandido = visibilidadeAberta,
                 onAlternar = { visibilidadeAberta = !visibilidadeAberta },
@@ -200,13 +211,29 @@ internal fun PrivacidadeCorpo(
                         MaterialTheme.colorScheme.primary,
                     ),
             ) {
-                ItemDeChave(
-                    titulo = stringResource(R.string.config_ocultar_na_tela_de_recentes_2),
-                    icone = IconesApp.Ocultar,
-                    descricao = stringResource(R.string.config_oculta_o_conteudo_do_app_na),
-                    checked = uiState.ocultarPreview,
-                    onCheckedChange = onOcultarPreview,
-                )
+                Column {
+                    ItemDeChave(
+                        titulo = stringResource(R.string.config_ocultar_na_tela_de_recentes_2),
+                        icone = IconesApp.Ocultar,
+                        descricao = stringResource(
+                            if (ocultarTambemBloqueiaCaptura) {
+                                R.string.config_oculta_o_conteudo_e_bloqueia_capturas
+                            } else {
+                                R.string.config_oculta_o_conteudo_do_app_na
+                            },
+                        ),
+                        checked = uiState.ocultarRecentes,
+                        onCheckedChange = onOcultarRecentes,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    ItemDeChave(
+                        titulo = stringResource(R.string.config_bloquear_captura_de_tela),
+                        icone = IconesApp.CapturaBloqueada,
+                        descricao = stringResource(R.string.config_impede_prints_e_gravacao),
+                        checked = uiState.bloquearCaptura,
+                        onCheckedChange = onBloquearCaptura,
+                    )
+                }
             }
             GrupoRecolhivel(
                 titulo = stringResource(R.string.config_meus_dados),

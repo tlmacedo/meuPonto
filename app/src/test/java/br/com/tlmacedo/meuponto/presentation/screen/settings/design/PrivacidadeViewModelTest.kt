@@ -49,21 +49,40 @@ class PrivacidadeViewModelTest {
     private fun authQueDevolve(resultado: Result<ResultadoExclusaoConta>) =
         mockk<AuthRepository>(relaxUnitFun = true) { coEvery { excluirConta() } returns resultado }
 
+    private fun viewModelDeVisibilidade(preferencias: PreferenciasRepository) = PrivacidadeViewModel(
+        mockk(relaxed = true), preferencias, mockk(relaxed = true), mockk(relaxed = true),
+        mockk(relaxed = true)
+    )
+
+    private fun preferenciasCom(visibilidade: ConfiguracaoVisibilidade) =
+        mockk<PreferenciasRepository>(relaxed = true) {
+            every { observarConfiguracaoVisibilidade() } returns MutableStateFlow(visibilidade)
+        }
+
     @Test
     fun `chave ocultar le e grava a preferencia nova de recentes`() {
-        val visibilidade = MutableStateFlow(ConfiguracaoVisibilidade(ocultarRecentes = true))
-        val preferencias = mockk<PreferenciasRepository>(relaxed = true) {
-            every { observarConfiguracaoVisibilidade() } returns visibilidade
-        }
-        val viewModel = PrivacidadeViewModel(
-            mockk(relaxed = true), preferencias, mockk(relaxed = true), mockk(relaxed = true),
-            mockk(relaxed = true)
-        )
-        assertThat(viewModel.uiState.value.ocultarPreview).isTrue()
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade(ocultarRecentes = true))
+        val viewModel = viewModelDeVisibilidade(preferencias)
+        assertThat(viewModel.uiState.value.ocultarRecentes).isTrue()
+        assertThat(viewModel.uiState.value.bloquearCaptura).isFalse()
 
-        viewModel.toggleOcultarPreview(false)
+        viewModel.toggleOcultarRecentes(false)
 
         coVerify(exactly = 1) { preferencias.definirOcultarRecentes(false) }
+        coVerify(exactly = 0) { preferencias.definirBloquearCaptura(any()) }
+    }
+
+    @Test
+    fun `chave bloquear captura le e grava a propria preferencia`() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade(bloquearCaptura = true))
+        val viewModel = viewModelDeVisibilidade(preferencias)
+        assertThat(viewModel.uiState.value.bloquearCaptura).isTrue()
+        assertThat(viewModel.uiState.value.ocultarRecentes).isFalse()
+
+        viewModel.toggleBloquearCaptura(false)
+
+        coVerify(exactly = 1) { preferencias.definirBloquearCaptura(false) }
+        coVerify(exactly = 0) { preferencias.definirOcultarRecentes(any()) }
     }
 
     @Test

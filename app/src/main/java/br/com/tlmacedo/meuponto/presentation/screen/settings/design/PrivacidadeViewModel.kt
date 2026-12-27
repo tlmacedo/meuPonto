@@ -23,7 +23,8 @@ import br.com.tlmacedo.meuponto.R
 data class PrivacidadeUiState(
     val biometriaHabilitada: Boolean = false,
     val bloqueioAutomatico: Boolean = false,
-    val ocultarPreview: Boolean = false,
+    val ocultarRecentes: Boolean = false,
+    val bloquearCaptura: Boolean = false,
     val isExportando: Boolean = false,
     val isExcluindo: Boolean = false,
     val mostrarDialogExclusao: Boolean = false,
@@ -67,7 +68,12 @@ class PrivacidadeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             preferenciasRepository.observarConfiguracaoVisibilidade().collectLatest { visibilidade ->
-                _uiState.update { it.copy(ocultarPreview = visibilidade.ocultarRecentes) }
+                _uiState.update {
+                    it.copy(
+                        ocultarRecentes = visibilidade.ocultarRecentes,
+                        bloquearCaptura = visibilidade.bloquearCaptura
+                    )
+                }
             }
         }
     }
@@ -101,9 +107,15 @@ class PrivacidadeViewModel @Inject constructor(
         }
     }
 
-    fun toggleOcultarPreview(habilitado: Boolean) {
+    fun toggleOcultarRecentes(habilitado: Boolean) {
         viewModelScope.launch {
             preferenciasRepository.definirOcultarRecentes(habilitado)
+        }
+    }
+
+    fun toggleBloquearCaptura(habilitado: Boolean) {
+        viewModelScope.launch {
+            preferenciasRepository.definirBloquearCaptura(habilitado)
         }
     }
 
