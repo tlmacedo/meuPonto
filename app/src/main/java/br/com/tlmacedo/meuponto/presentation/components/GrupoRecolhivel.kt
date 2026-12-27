@@ -152,6 +152,7 @@ internal fun CartaoDeGrupos(
  * grupo (quem só lista os itens, como o menu de Configurações, passa `null` nessa fonte). [linhasDoResumo] limita
  * o resumo quando ele é só uma lista. [resumoQuandoAberto] mantém o resumo também com o grupo aberto, para quando
  * ele é a identificação do grupo (data da versão, contagem de diferenças) e não uma prévia do conteúdo.
+ * [indicador] desenha, antes da seta, um aviso que precisa aparecer com o grupo fechado (ex.: divergência).
  *
  * Leitor de tela: o cabeçalho é um botão só, com o estado (expandido ou recolhido) e a ação no rótulo do toque; a
  * seta não tem descrição própria, para o título não ser lido duas vezes.
@@ -172,6 +173,7 @@ internal fun GrupoRecolhivel(
     alteracoesPendentes: Int = 0,
     linhasDoResumo: Int = Int.MAX_VALUE,
     resumoQuandoAberto: Boolean = false,
+    indicador: (@Composable () -> Unit)? = null,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     val acao = stringResource(if (expandido) R.string.config_recolher else R.string.config_expandir, titulo)
@@ -218,6 +220,10 @@ internal fun GrupoRecolhivel(
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
+            if (indicador != null) {
+                indicador()
+                Spacer(modifier = Modifier.width(8.dp))
+            }
             Icon(
                 imageVector = if (expandido) IconesApp.Recolher else IconesApp.Expandir,
                 contentDescription = null,

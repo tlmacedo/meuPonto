@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -187,44 +186,14 @@ fun GerenciarEmpregosContent(
 
                 // Seção: Empregos arquivados (recolhida por padrão)
                 if (uiState.empregosArquivados.isNotEmpty()) {
-                    item {
-                        Column {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 4.dp)
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.config_arquivados, uiState.empregosArquivados.size),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                // Ação de texto em Pergaminho: o verde fica só no botão principal.
-                                TextButton(
-                                    onClick = { onAction(GerenciarEmpregosAction.ToggleMostrarArquivados) },
-                                    colors = ButtonDefaults.textButtonColors(contentColor = acentoSecundario())
-                                ) {
-                                    Text(if (uiState.mostrarArquivados) stringResource(R.string.config_ocultar) else stringResource(R.string.config_mostrar))
-                                }
-                            }
-                        }
-                    }
-
-                    if (uiState.mostrarArquivados) {
-                        items(
-                            items = uiState.empregosArquivados,
-                            key = { it.id }
-                        ) { emprego ->
-                            EmpregoArquivadoCartao(
-                                emprego = emprego,
-                                onRestaurar = { onAction(GerenciarEmpregosAction.Desarquivar(emprego)) },
-                                onExcluir = { onAction(GerenciarEmpregosAction.SolicitarExclusao(emprego)) }
-                            )
-                        }
+                    item(key = "arquivados") {
+                        GrupoEmpregosArquivados(
+                            empregos = uiState.empregosArquivados,
+                            expandido = uiState.mostrarArquivados,
+                            onAlternar = { onAction(GerenciarEmpregosAction.ToggleMostrarArquivados) },
+                            onRestaurar = { onAction(GerenciarEmpregosAction.Desarquivar(it)) },
+                            onExcluir = { onAction(GerenciarEmpregosAction.SolicitarExclusao(it)) }
+                        )
                     }
                 }
 

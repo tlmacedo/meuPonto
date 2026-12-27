@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -31,7 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +59,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
-private val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+internal val FORMATO_DATA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
 /** Tela do hub de férias: carrega o estado via ViewModel e delega a [FeriasHubContent]. */
 @Composable
@@ -201,36 +199,13 @@ fun FeriasHubContent(
                 }
 
                 if (uiState.ciclosIgnorados.isNotEmpty()) {
-                    item(key = "ignorados_titulo") {
-                        // Cabeçalho recolhível: linha clicável com papel de botão e ícone em acento secundário.
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(role = Role.Button, onClick = onAlternarIgnorados)
-                                .padding(vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.ferias_ciclos_ignorados, uiState.ciclosIgnorados.size),
-                                style = MaterialTheme.typography.labelLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Icon(
-                                imageVector = if (uiState.mostrarIgnorados) IconesApp.Recolher else IconesApp.Expandir,
-                                contentDescription = stringResource(
-                                    if (uiState.mostrarIgnorados) R.string.ferias_recolher else R.string.ferias_expandir
-                                ),
-                                tint = acentoSecundario()
-                            )
-                        }
-                    }
-                    if (uiState.mostrarIgnorados) {
-                        items(uiState.ciclosIgnorados, key = { "ignorado_${it.ciclo.id ?: it.ciclo.inicioAquisitivo}" }) { ciclo ->
-                            CartaoCiclo(
-                                ciclo = ciclo,
-                                onClick = { onAbrirCiclo(uiState.empregoId, ciclo.ciclo.inicioAquisitivo) }
-                            )
-                        }
+                    item(key = "ignorados") {
+                        GrupoCiclosIgnorados(
+                            ciclos = uiState.ciclosIgnorados,
+                            expandido = uiState.mostrarIgnorados,
+                            onAlternar = onAlternarIgnorados,
+                            onAbrirCiclo = { inicio -> onAbrirCiclo(uiState.empregoId, inicio) }
+                        )
                     }
                 }
             }
@@ -292,7 +267,7 @@ private fun LinhaFeriasSemCiclo(ferias: Ausencia, onClick: () -> Unit) {
 }
 
 @StringRes
-private fun EstadoCiclo.rotulo(): Int = when (this) {
+internal fun EstadoCiclo.rotulo(): Int = when (this) {
     EstadoCiclo.EM_AQUISICAO -> R.string.ferias_estado_em_aquisicao
     EstadoCiclo.DISPONIVEL -> R.string.ferias_estado_disponivel
     EstadoCiclo.PARCIAL -> R.string.ferias_estado_parcial
@@ -434,7 +409,7 @@ private fun SeloEstado(estado: EstadoCiclo) {
 }
 
 @Composable
-private fun NumeroDoSaldo(rotulo: String, valor: Int, modifier: Modifier = Modifier) {
+internal fun NumeroDoSaldo(rotulo: String, valor: Int, modifier: Modifier = Modifier) {
     Column(modifier) {
         Text(text = valor.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(

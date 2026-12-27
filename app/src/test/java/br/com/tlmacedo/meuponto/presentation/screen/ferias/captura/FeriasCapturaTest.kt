@@ -119,6 +119,8 @@ class FeriasCapturaTest {
     @Test fun hubIgnoradosRecolhido_tabletRetrato() = hub("com_ignorados_recolhido", FeriasFixtures.hubIgnoradosRecolhido(), HomeConfig.TABLET_RETRATO)
     @Test fun hubIgnoradosRecolhido_tabletPaisagem() = hub("com_ignorados_recolhido", FeriasFixtures.hubIgnoradosRecolhido(), HomeConfig.TABLET_PAISAGEM)
     @Test fun hubIgnoradosExpandido_telefone() = hub("com_ignorados_expandido", FeriasFixtures.hubIgnoradosExpandido(), HomeConfig.TELEFONE)
+    // Mais alta: com fonte 2.0x o grupo aberto fica abaixo da dobra.
+    @Test fun hubIgnoradosExpandido_fonte2x() = hub("com_ignorados_expandido", FeriasFixtures.hubIgnoradosExpandido(), HomeConfig.FONTE_GRANDE, alturaDp = 2600)
 
     @Test fun hubFeriasSemCiclo_telefone() = hub("com_ferias_sem_ciclo", FeriasFixtures.hubFeriasSemCiclo(), HomeConfig.TELEFONE)
     @Test fun hubFeriasSemCiclo_fonte2x() = hub("com_ferias_sem_ciclo", FeriasFixtures.hubFeriasSemCiclo(), HomeConfig.FONTE_GRANDE)

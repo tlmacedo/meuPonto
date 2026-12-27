@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -35,6 +36,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
+import br.com.tlmacedo.meuponto.presentation.components.DivisorDeGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.presentation.components.BotaoMaisAcoes
 import br.com.tlmacedo.meuponto.presentation.components.EtiquetaAcento
@@ -98,24 +104,57 @@ internal fun EmpregoCartao(
     }
 }
 
+/** Grupo "Arquivados": um cartão neutro, como os dos empregos ativos, com uma linha por emprego. */
+@Composable
+internal fun GrupoEmpregosArquivados(
+    empregos: List<Emprego>,
+    expandido: Boolean,
+    onAlternar: () -> Unit,
+    onRestaurar: (Emprego) -> Unit,
+    onExcluir: (Emprego) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    CartaoDeGrupos(modifier = modifier, entreCartoesNeutros = true) {
+        GrupoRecolhivel(
+            titulo = stringResource(R.string.config_arquivados),
+            icone = IconesApp.Arquivar,
+            expandido = expandido,
+            onAlternar = onAlternar,
+            resumo = pluralStringResource(R.plurals.config_empregos_arquivados, formaPlural(empregos.size), empregos.size),
+            resumoQuandoAberto = true
+        ) {
+            empregos.forEachIndexed { indice, emprego ->
+                // A chave mantém o estado do menu ⋮ preso ao emprego quando a lista muda.
+                key(emprego.id) {
+                    if (indice > 0) DivisorDeGrupo()
+                    LinhaEmpregoArquivado(
+                        emprego = emprego,
+                        onRestaurar = { onRestaurar(emprego) },
+                        onExcluir = { onExcluir(emprego) }
+                    )
+                }
+            }
+        }
+    }
+}
+
 /**
- * Cartão de um emprego arquivado: mesmo estilo neutro, texto mais apagado, sem toque no corpo.
+ * Linha de um emprego arquivado: logo e texto apagados, sem toque no corpo.
  * O ⋮ oferece "Restaurar" e "Excluir" (este em cor de erro; a confirmação é do diálogo da tela).
  */
 @Composable
-internal fun EmpregoArquivadoCartao(
+private fun LinhaEmpregoArquivado(
     emprego: Emprego,
     onRestaurar: () -> Unit,
-    onExcluir: () -> Unit,
-    modifier: Modifier = Modifier
+    onExcluir: () -> Unit
 ) {
     var menuAberto by rememberSaveable { mutableStateOf(false) }
-    CartaoNeutro(modifier = modifier, atenuado = true) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
-                .padding(start = 12.dp, top = 14.dp, bottom = 14.dp)
+                .padding(start = 16.dp, top = 14.dp, bottom = 14.dp)
         ) {
             LogoEmprego(emprego, atenuado = true)
             Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {

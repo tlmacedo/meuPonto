@@ -18,9 +18,11 @@
     <string name="ferias_aviso_legal">Valores e prazos são estimativas informativas (CLT). Convenção coletiva e contrato podem mudar as regras. O app não substitui RH ou contador.</string>
     <string name="ferias_primeiro_ciclo">Seu primeiro ciclo começa em %1$s</string>
     <string name="ferias_sem_ciclo">Férias sem ciclo</string>
-    <string name="ferias_ciclos_ignorados">Ciclos ignorados (%1$d)</string>
-    <string name="ferias_recolher">Recolher</string>
-    <string name="ferias_expandir">Expandir</string>
+    <string name="ferias_ciclos_ignorados">Ciclos ignorados</string>
+    <plurals name="ferias_ciclos_fora_do_calculo">
+        <item quantity="one">%1$d ciclo fora do cálculo</item>
+        <item quantity="other">%1$d ciclos fora do cálculo</item>
+    </plurals>
     <string name="ferias_informe_admissao">Informe a data de admissão para o app calcular seus ciclos de férias</string>
     <string name="ferias_editar_emprego">Editar emprego</string>
     <string name="ferias_dica_ponto_de_corte">Ciclos anteriores ao uso do app? Defina \'Controlar a partir de\' nos ajustes</string>
