@@ -85,4 +85,22 @@ class AplicadorDeVisibilidadeTest {
         assertThat(semTratamento).isEmpty()
         assertThat(segura()).isTrue()
     }
+
+    @Test
+    fun `falha de leitura seguida de sucesso libera a janela`() {
+        var tentativas = 0
+        val fluxo = flow {
+            if (tentativas++ == 0) throw IOException("x")
+            emit(ConfiguracaoVisibilidade())
+        }
+
+        AplicadorDeVisibilidade.acompanhar(activity, preferenciasCom(fluxo))
+        iniciar()
+        assertThat(segura()).isTrue()
+
+        // A nova tentativa espera no relógio do looper principal.
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+        assertThat(tentativas).isEqualTo(2)
+        assertThat(segura()).isFalse()
+    }
 }

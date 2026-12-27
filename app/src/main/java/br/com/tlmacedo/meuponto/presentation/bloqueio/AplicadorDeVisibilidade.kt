@@ -12,9 +12,10 @@ import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.privacidade.RegraDeVisibilidade
 import br.com.tlmacedo.meuponto.domain.usecase.privacidade.VisibilidadeDaJanela
 import java.io.IOException
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -23,6 +24,9 @@ object AplicadorDeVisibilidade {
 
     /** Estado de quem ainda não sabe o que o usuário escolheu: protege tudo. */
     private val ENQUANTO_NAO_LEU = VisibilidadeDaJanela(flagSecure = true, miniaturaNosRecentes = false)
+
+    private const val ESPERA_INICIAL_MS = 500L
+    private const val ESPERA_MAXIMA_MS = 10_000L
 
     fun aplicar(activity: Activity, visibilidade: VisibilidadeDaJanela) {
         if (visibilidade.flagSecure) {
@@ -38,7 +42,7 @@ object AplicadorDeVisibilidade {
     /**
      * Chamar no `onCreate`, antes do `setContent`. A leitura da preferência é assíncrona, então a
      * janela nasce protegida (sem tocar no disco na thread principal) e é liberada quando o valor
-     * chega; daí em diante acompanha cada mudança. Se a leitura falhar, continua protegida.
+     * chega; daí em diante acompanha cada mudança. Se a leitura falhar, continua protegida e tenta de novo.
      */
     fun acompanhar(activity: ComponentActivity, preferencias: PreferenciasRepository) {
         aplicar(activity, ENQUANTO_NAO_LEU)
@@ -50,9 +54,13 @@ object AplicadorDeVisibilidade {
                         RegraDeVisibilidade.calcular(Build.VERSION.SDK_INT, config, biometriaLigada = false)
                     }
                     .distinctUntilChanged()
-                    .catch { erro ->
-                        if (erro !is IOException) throw erro
-                        Timber.e(erro, "evento=privacidade_visibilidade_leitura_falhou")
+                    .retryWhen { erro, tentativa ->
+                        // Falha de leitura não pode deixar a janela protegida até o app fechar:
+                        // segue protegida e tenta de novo, com espera crescente até o teto.
+                        if (erro !is IOException) return@retryWhen false
+                        Timber.e(erro, "evento=privacidade_visibilidade_leitura_falhou tentativa=%d", tentativa)
+                        delay(minOf(ESPERA_INICIAL_MS shl tentativa.coerceAtMost(5).toInt(), ESPERA_MAXIMA_MS))
+                        true
                     }
                     .collect { aplicar(activity, it) }
             }

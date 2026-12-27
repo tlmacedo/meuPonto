@@ -109,7 +109,9 @@ na tarefa 8; aqui o aviso só fica gravado como pendente.
   `migrarNaoTocaNasChavesDeBiometriaNestePr`;
   `migrarSemChaveAntigaNaoMarcaAviso` (`false`); `migrarDuasVezesNaoRemarcaAvisoJaVisto`.
 - [ ] Rodar: `./gradlew :app:testDebugUnitTest --no-build-cache --tests '*PreferenciasPrivacidadeTest'` → falha.
-- [ ] Implementar. Chamar `migrarChavesAntigasDePrivacidade()` uma vez na inicialização (`MainViewModel.init`).
+- [ ] Implementar. **A migração não é chamada neste PR** (revisão do Codex, 2026-12-27): apagar a chave antes de
+  existir o diálogo de aviso seria uma mudança silenciosa. A chamada na inicialização (`MainViewModel.init`) entra
+  na tarefa 8, junto do diálogo.
 - [ ] Rodar o teste → passa. Conferir que `ImpressaoDigitalDadosBackup` não precisa mudar (o arquivo
   `meu_ponto_preferences` já está em `DATASTORES_INCLUIDOS`) e que `limparTudo()` cobre as chaves novas.
 - [ ] Commit: `feat(privacidade): chaves novas de visibilidade e remoção das antigas (C-100)`.
@@ -329,6 +331,8 @@ na tarefa 9.
 - Com a biometria ligada na API 33+: "Ocultar na tela de recentes" aparece ligada e desabilitada; as três
   Activities passam `biometriaLigada = true` a `RegraDeVisibilidade`. Na API < 33 a descrição da linha da biometria
   ganha "Ligue também Ocultar na tela de recentes para esconder a miniatura".
+- `MainViewModel.init` passa a chamar `migrarChavesAntigasDePrivacidade()` (falha de leitura só registra no log e
+  tenta de novo na abertura seguinte).
 - Aviso das chaves antigas (diálogo padrão, uma vez, com `ABERTO`, depois dos demais diálogos): título "Bloqueio
   do app agora funciona"; texto "As opções de Privacidade passaram a valer de verdade e começam desligadas. Ligue
   as que quiser."; botões "Abrir Privacidade" (navega e marca visto) e "Agora não" (marca visto).
