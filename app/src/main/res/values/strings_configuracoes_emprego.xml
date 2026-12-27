@@ -89,8 +89,6 @@
     <!-- AjusteSaldoListaItens.kt -->
     <string name="config_resumo">Resumo</string>
     <string name="config_saldo_liquido">saldo líquido</string>
-    <string name="config_recolher_reinicios_automaticos">Recolher reinícios automáticos</string>
-    <string name="config_expandir_reinicios_automaticos">Expandir reinícios automáticos</string>
     <string name="config_reinicios_automaticos">Reinícios automáticos</string>
     <string name="config_ajuste_de">ajuste de %1$s</string>
     <string name="config_editar_ajuste_2">Editar ajuste</string>
@@ -472,16 +470,14 @@
     <string name="config_versao_definida_como_vigente">Versão definida como vigente</string>
 
     <!-- CompararVersoesComponentes.kt -->
-    <string name="config_dados_basicos">Dados Básicos</string>
+    <string name="config_dados_basicos">Dados básicos</string>
     <string name="config_titulo">Título</string>
     <string name="config_sim">Sim</string>
     <string name="config_nao">Não</string>
-    <string name="config_regras_de_jornada">Regras de Jornada</string>
+    <string name="config_regras_de_jornada">Regras de jornada</string>
     <string name="config_jornada_maxima">Jornada Máxima</string>
     <string name="config_carga_horaria">Carga Horária</string>
     <string name="config_para">para</string>
-    <string name="config_expandida">expandida</string>
-    <string name="config_recolhida">recolhida</string>
     <string name="config_alterado">alterado</string>
 
     <!-- CompararVersoesScreen.kt -->

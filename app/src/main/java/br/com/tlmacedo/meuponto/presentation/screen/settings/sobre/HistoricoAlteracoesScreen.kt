@@ -1,21 +1,20 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.sobre
 
-import androidx.compose.foundation.BorderStroke
+import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -98,27 +97,17 @@ internal fun HistoricoAlteracoesConteudo(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 16.dp)
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column {
-                versoes.forEachIndexed { indice, versao ->
-                    if (indice > 0) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    val aberta = versao.versionName in abertas
-                    SecaoVersao(
-                        versao = versao,
-                        aberta = aberta,
-                        onAlternar = {
-                            abertas = if (aberta) abertas - versao.versionName else abertas + versao.versionName
-                        },
-                        onNavigateToGuiaRecurso = onNavigateToGuiaRecurso
-                    )
-                }
+        CartaoDeGrupos {
+            versoes.forEach { versao ->
+                val aberta = versao.versionName in abertas
+                SecaoVersao(
+                    versao = versao,
+                    aberta = aberta,
+                    onAlternar = {
+                        abertas = if (aberta) abertas - versao.versionName else abertas + versao.versionName
+                    },
+                    onNavigateToGuiaRecurso = onNavigateToGuiaRecurso
+                )
             }
         }
     }
@@ -132,51 +121,17 @@ private fun SecaoVersao(
     onNavigateToGuiaRecurso: (recursoId: String) -> Unit
 ) {
     val total = versao.notas.size
-    val resumo = pluralStringResource(R.plurals.config_data_e_notas, formaPlural(total), versao.data, total)
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClick = onAlternar)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Icon(
-                imageVector = IconesApp.Historico,
-                contentDescription = null,
-                tint = acentoSecundario(),
-                modifier = Modifier.size(20.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.config_versao, versao.versionName),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = resumo,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = if (aberta) IconesApp.Recolher else IconesApp.Expandir,
-                contentDescription = stringResource(if (aberta) R.string.config_recolher_versao else R.string.config_expandir_versao),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        if (aberta) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-            ) {
+    GrupoRecolhivel(
+        titulo = stringResource(R.string.config_versao, versao.versionName),
+        icone = IconesApp.Historico,
+        expandido = aberta,
+        onAlternar = onAlternar,
+        resumo = pluralStringResource(R.plurals.config_data_e_notas, formaPlural(total), versao.data, total),
+        // Data e contagem identificam a versão: continuam à vista com ela aberta.
+        resumoQuandoAberto = true,
+    ) {
+        CamposDoGrupo {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 versao.notas.forEach { nota ->
                     NotaVersaoRow(nota = nota, onNavigateToGuiaRecurso = onNavigateToGuiaRecurso)
                 }

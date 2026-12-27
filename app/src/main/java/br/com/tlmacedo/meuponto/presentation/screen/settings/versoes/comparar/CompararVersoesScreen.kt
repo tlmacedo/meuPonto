@@ -1,17 +1,15 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar
 
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -113,18 +111,15 @@ internal fun CompararVersoesCorpo(
             ) {
                 item { CabecalhoComparacao(v1, v2, secoes.sumOf { it.diferencas }) }
                 item {
-                    CartaoNeutroComparar {
-                        Column {
-                            secoes.forEachIndexed { i, secao ->
-                                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                SecaoComparacao(
-                                    secao = secao,
-                                    expandida = i in abertas,
-                                    onAlternar = {
-                                        abertas = if (i in abertas) abertas - i else abertas + i
-                                    }
-                                )
-                            }
+                    CartaoDeGrupos {
+                        secoes.forEachIndexed { i, secao ->
+                            SecaoComparacao(
+                                secao = secao,
+                                expandida = i in abertas,
+                                onAlternar = {
+                                    abertas = if (i in abertas) abertas - i else abertas + i
+                                }
+                            )
                         }
                     }
                 }

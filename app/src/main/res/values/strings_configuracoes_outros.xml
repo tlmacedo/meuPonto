@@ -131,8 +131,6 @@
     <string name="config_com_apoio_de">Com apoio de</string>
 
     <!-- HistoricoAlteracoesScreen.kt (as notas de lançamento ficam em HistoricoAlteracoesData.kt) -->
-    <string name="config_expandir_versao">Expandir</string>
-    <string name="config_recolher_versao">Recolher</string>
     <string name="config_ver_guia_de_recursos">Ver guia de recursos</string>
 
     <!-- GuiaRecursosData.kt -->

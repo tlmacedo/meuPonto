@@ -120,11 +120,13 @@ internal fun CartaoDeGrupos(modifier: Modifier = Modifier, conteudo: @Composable
 /**
  * Grupo recolhível, o padrão único do app, usado dentro de um [CartaoDeGrupos].
  *
- * Cabeçalho: ícone em `acentoSecundario()`, título, [resumo] (só fechado), "• N alterações" quando
+ * Cabeçalho: ícone em `acentoSecundario()`, título, [resumo] (só fechado, salvo com
+ * [resumoQuandoAberto]), "• N alterações" quando
  * [alteracoesPendentes] > 0 (aberto ou fechado; o salvar é um só por tela) e seta. Com fonte de 1,6× ou mais o
  * ícone some para o texto respirar; o [resumo] continua, porque em formulários e em Backup ele traz o estado do
  * grupo (quem só lista os itens, como o menu de Configurações, passa `null` nessa fonte). [linhasDoResumo] limita
- * o resumo quando ele é só uma lista.
+ * o resumo quando ele é só uma lista. [resumoQuandoAberto] mantém o resumo também com o grupo aberto, para quando
+ * ele é a identificação do grupo (data da versão, contagem de diferenças) e não uma prévia do conteúdo.
  *
  * Leitor de tela: o cabeçalho é um botão só, com o estado (expandido ou recolhido) e a ação no rótulo do toque; a
  * seta não tem descrição própria, para o título não ser lido duas vezes.
@@ -144,6 +146,7 @@ internal fun GrupoRecolhivel(
     resumo: String? = null,
     alteracoesPendentes: Int = 0,
     linhasDoResumo: Int = Int.MAX_VALUE,
+    resumoQuandoAberto: Boolean = false,
     conteudo: @Composable ColumnScope.() -> Unit,
 ) {
     val acao = stringResource(if (expandido) R.string.config_recolher else R.string.config_expandir, titulo)
@@ -169,7 +172,7 @@ internal fun GrupoRecolhivel(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                if (!expandido && !resumo.isNullOrBlank()) {
+                if ((!expandido || resumoQuandoAberto) && !resumo.isNullOrBlank()) {
                     Text(
                         text = resumo,
                         style = MaterialTheme.typography.bodySmall,
