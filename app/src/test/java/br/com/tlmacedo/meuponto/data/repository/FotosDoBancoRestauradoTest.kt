@@ -80,4 +80,16 @@ class FotosDoBancoRestauradoTest {
 
         assertThat(lerFotosDoBancoRestaurado(arquivo, empregoId = 1)).isNull()
     }
+
+    @Test
+    fun `caminho de foto que sairia da pasta de comprovantes e recusado`() {
+        val raiz = File(pasta.newFolder(), "comprovantes")
+
+        assertThat(destinoSeguroDaFoto(raiz, "2026/12/a.jpg"))
+            .isEqualTo(File(raiz.canonicalFile, "2026/12/a.jpg"))
+        assertThat(destinoSeguroDaFoto(raiz, "../fora.jpg")).isNull()
+        assertThat(destinoSeguroDaFoto(raiz, "2026/../../fora.jpg")).isNull()
+        assertThat(destinoSeguroDaFoto(raiz, "../comprovantes_x/a.jpg")).isNull()
+        assertThat(destinoSeguroDaFoto(raiz, "")).isNull()
+    }
 }

@@ -51,3 +51,17 @@ internal fun lerFotosDoBancoRestaurado(dbFile: File, empregoId: Long): FotosDoBa
     Timber.tag(LOG_TAG_BACKUP_NUVEM).e(e, "evento=backup_nuvem_ler_fotos_restauradas_falha")
     null
 }
+
+/**
+ * Destino de uma foto dentro da pasta de comprovantes, ou `null` se o caminho escaparia dela.
+ *
+ * O caminho vem do banco restaurado, que pode ter sido adulterado: um `../` gravaria o arquivo
+ * baixado fora da pasta de comprovantes.
+ */
+internal fun destinoSeguroDaFoto(raizComprovantes: File, fotoPath: String): File? {
+    val raiz = raizComprovantes.canonicalFile
+    val destino = File(raiz, fotoPath).canonicalFile
+    if (destino.path.startsWith(raiz.path + File.separator)) return destino
+    Timber.tag(LOG_TAG_BACKUP_NUVEM).w("evento=backup_nuvem_restaurar_foto_caminho_recusado")
+    return null
+}

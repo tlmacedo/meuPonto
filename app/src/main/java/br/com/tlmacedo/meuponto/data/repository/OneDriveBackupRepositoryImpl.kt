@@ -13,6 +13,7 @@ import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -549,7 +550,10 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             val todasFotos = restaurado.fotos
             todasFotos.forEach { foto ->
                 try {
-                    val localFile = File(context.filesDir, "comprovantes/${foto.fotoPath}")
+                    // O caminho vem do banco restaurado: recusa o que sairia da pasta de comprovantes.
+                    val localFile = destinoSeguroDaFoto(
+                        File(context.filesDir, "comprovantes"), foto.fotoPath
+                    ) ?: return@forEach
                     if (localFile.exists()) return@forEach
 
                     val data = foto.data
@@ -569,6 +573,9 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                         localFile.parentFile?.mkdirs()
                         FileOutputStream(localFile).use { out -> resp.body!!.byteStream().copyTo(out) }
                     }
+                } catch (e: CancellationException) {
+                    // Cancelamento não é falha: sobe para a restauração não ser dada como concluída.
+                    throw e
                 } catch (e: Exception) {
                     Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
                         e,
@@ -578,6 +585,9 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     )
                 }
             }
+        } catch (e: CancellationException) {
+            // Cancelamento não é falha: sobe para a restauração não ser dada como concluída.
+            throw e
         } catch (e: Exception) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
                 .e(
