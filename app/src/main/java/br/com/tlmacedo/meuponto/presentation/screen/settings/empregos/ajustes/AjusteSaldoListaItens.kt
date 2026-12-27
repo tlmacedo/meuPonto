@@ -1,21 +1,19 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/ajustes/AjusteSaldoListaItens.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes
 
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
+import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
+import br.com.tlmacedo.meuponto.presentation.components.DivisorDeGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -33,9 +30,7 @@ import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.ListarAjustesUseCase
 import br.com.tlmacedo.meuponto.presentation.components.BotaoMaisAcoes
-import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.ItemMenuAcao
-import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.R
@@ -129,57 +124,23 @@ internal fun GrupoReiniciosAutomaticos(
     modifier: Modifier = Modifier,
 ) {
     var aberto by rememberSaveable { mutableStateOf(reinicios.size <= LIMITE_GRUPO_ABERTO) }
-    CartaoNeutro(modifier = modifier) {
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 56.dp)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = if (aberto) stringResource(R.string.config_recolher_reinicios_automaticos) else stringResource(R.string.config_expandir_reinicios_automaticos),
-                    ) { aberto = !aberto }
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            ) {
-                Icon(
-                    imageVector = IconesApp.Reiniciar,
-                    contentDescription = null,
-                    tint = acentoSecundario(),
-                    modifier = Modifier.size(22.dp),
+    CartaoDeGrupos(modifier = modifier, entreCartoesNeutros = true) {
+        GrupoRecolhivel(
+            titulo = stringResource(R.string.config_reinicios_automaticos),
+            icone = IconesApp.Reiniciar,
+            expandido = aberto,
+            onAlternar = { aberto = !aberto },
+            resumo = pluralStringResource(R.plurals.config_reinicios_gerados, formaPlural(reinicios.size), reinicios.size),
+            resumoQuandoAberto = true,
+        ) {
+            reinicios.forEachIndexed { indice, ajuste ->
+                if (indice > 0) DivisorDeGrupo()
+                LinhaAjuste(
+                    ajuste = ajuste,
+                    onEditar = { onEditar(ajuste) },
+                    onExcluir = { onExcluir(ajuste) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.config_reinicios_automaticos),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = pluralStringResource(R.plurals.config_reinicios_gerados, formaPlural(reinicios.size), reinicios.size),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Icon(
-                    imageVector = if (aberto) IconesApp.Recolher else IconesApp.Expandir,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            if (aberto) {
-                reinicios.forEach { ajuste ->
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        LinhaAjuste(
-                            ajuste = ajuste,
-                            onEditar = { onEditar(ajuste) },
-                            onExcluir = { onExcluir(ajuste) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
             }
         }
     }

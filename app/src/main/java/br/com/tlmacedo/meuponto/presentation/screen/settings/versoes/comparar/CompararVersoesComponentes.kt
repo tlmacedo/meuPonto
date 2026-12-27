@@ -1,17 +1,17 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar
 
+import br.com.tlmacedo.meuponto.presentation.components.DivisorDeGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.compose.ui.platform.LocalContext
 import android.content.res.Resources
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -164,58 +163,24 @@ private fun ResumoVersao(versao: VersaoJornada, modifier: Modifier = Modifier) {
     }
 }
 
-/** Seção recolhível dentro do cartão: ícone, título, resumo (só fechada) e seta. */
+/** Seção recolhível da comparação (dentro de um CartaoDeGrupos); a contagem de diferenças fica sempre à vista. */
 @Composable
 internal fun SecaoComparacao(
     secao: ComparacaoSecaoData,
     expandida: Boolean,
     onAlternar: () -> Unit
 ) {
-    val estadoDaSecao = stringResource(if (expandida) R.string.config_expandida else R.string.config_recolhida)
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clickable(role = Role.Button, onClick = onAlternar)
-                .semantics { stateDescription = estadoDaSecao }
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Icon(
-                imageVector = secao.icone,
-                contentDescription = null,
-                tint = acentoSecundario(),
-                modifier = Modifier.size(22.dp)
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = secao.titulo.uppercase(),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (!expandida) {
-                    Text(
-                        text = textoDiferencas(LocalContext.current.resources, secao.diferencas),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            Icon(
-                imageVector = if (expandida) IconesApp.Recolher else IconesApp.Expandir,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-        if (expandida) {
-            secao.itens.forEach { item ->
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                LinhaComparacao(item)
-            }
+    GrupoRecolhivel(
+        titulo = secao.titulo,
+        icone = secao.icone,
+        expandido = expandida,
+        onAlternar = onAlternar,
+        resumo = textoDiferencas(LocalContext.current.resources, secao.diferencas),
+        resumoQuandoAberto = true,
+    ) {
+        secao.itens.forEachIndexed { indice, item ->
+            if (indice > 0) DivisorDeGrupo()
+            LinhaComparacao(item)
         }
     }
 }
