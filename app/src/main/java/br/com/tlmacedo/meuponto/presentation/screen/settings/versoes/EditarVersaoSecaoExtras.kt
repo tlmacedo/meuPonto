@@ -1,9 +1,10 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import androidx.compose.ui.platform.LocalContext
 import android.content.res.Resources
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import br.com.tlmacedo.meuponto.presentation.components.SecaoFormulario
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,61 +35,63 @@ internal fun SecaoHorasExtrasNoturno(
 ) {
     // oculta em release até a fatia 3 ligar o cálculo (CHM-20261130-3F748AF8)
     if (!BuildConfig.DEBUG) return
-    SecaoFormulario(
+    GrupoRecolhivel(
         titulo = stringResource(R.string.config_horas_extras_e_noturno),
         icone = IconesApp.Noturno,
-        subtitulo = resumoHorasExtrasNoturno(LocalContext.current.resources, uiState),
-        expandida = uiState.secaoExpandida == SecaoVersao.HORAS_EXTRAS_NOTURNO,
+        resumo = resumoHorasExtrasNoturno(LocalContext.current.resources, uiState),
+        expandido = uiState.secaoExpandida == SecaoVersao.HORAS_EXTRAS_NOTURNO,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)) },
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)
     ) {
-        LegendaDeGrupo(stringResource(R.string.config_limite_de_horas_extras))
-        Spacer(modifier = Modifier.height(8.dp))
-        val rotuloGlobal = stringResource(R.string.config_unico_por_dia)
-        val rotuloPorCategoria = stringResource(R.string.config_por_categoria)
-        SeletorNeutro(
-            opcoes = listOf(ModoLimiteExcedente.GLOBAL, ModoLimiteExcedente.POR_CATEGORIA),
-            selecionada = uiState.modoLimiteExcedente,
-            rotuloDaOpcao = {
-                if (it == ModoLimiteExcedente.GLOBAL) rotuloGlobal else rotuloPorCategoria
-            },
-            onSelecionar = { onAction(EditarVersaoAction.AlterarModoLimiteExcedente(it)) },
-            valorAnterior = uiState.anterior(CampoVersao.MODO_LIMITE)
-        )
-        Text(
-            text = stringResource(R.string.config_a_regra_por_categoria_e_uma_hipotese),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
-        )
+        CamposDoGrupo {
+            LegendaDeGrupo(stringResource(R.string.config_limite_de_horas_extras))
+            Spacer(modifier = Modifier.height(8.dp))
+            val rotuloGlobal = stringResource(R.string.config_unico_por_dia)
+            val rotuloPorCategoria = stringResource(R.string.config_por_categoria)
+            SeletorNeutro(
+                opcoes = listOf(ModoLimiteExcedente.GLOBAL, ModoLimiteExcedente.POR_CATEGORIA),
+                selecionada = uiState.modoLimiteExcedente,
+                rotuloDaOpcao = {
+                    if (it == ModoLimiteExcedente.GLOBAL) rotuloGlobal else rotuloPorCategoria
+                },
+                onSelecionar = { onAction(EditarVersaoAction.AlterarModoLimiteExcedente(it)) },
+                valorAnterior = uiState.anterior(CampoVersao.MODO_LIMITE)
+            )
+            Text(
+                text = stringResource(R.string.config_a_regra_por_categoria_e_uma_hipotese),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
+            )
 
-        GrupoDeCampos(stringResource(R.string.config_noturno)) {
-            CampoHora(
-                hora = horaDoDia(uiState.noturnoInicioMin),
-                onHoraChange = { onAction(EditarVersaoAction.AlterarNoturnoInicio(minutosDoDia(it))) },
-                rotulo = stringResource(R.string.config_inicio_do_periodo_noturno),
-                valorAnterior = uiState.anterior(CampoVersao.NOTURNO_INICIO),
-                erro = uiState.erroNoturnoInicio?.let { stringResource(it) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            CampoHora(
-                hora = horaDoDia(uiState.noturnoFimMin),
-                onHoraChange = { onAction(EditarVersaoAction.AlterarNoturnoFim(minutosDoDia(it))) },
-                rotulo = stringResource(R.string.config_fim_do_periodo_noturno),
-                valorAnterior = uiState.anterior(CampoVersao.NOTURNO_FIM),
-                erro = uiState.erroNoturnoFim?.let { stringResource(it) },
-                modifier = Modifier.fillMaxWidth()
-            )
-            CampoDuracaoSegundos(
-                segundos = uiState.horaNoturnaSegundos,
-                onSegundosChange = { onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(it)) },
-                rotulo = stringResource(R.string.config_duracao_da_hora_noturna),
-                valorAnterior = uiState.anterior(CampoVersao.HORA_NOTURNA),
-                erro = uiState.erroHoraNoturna?.let { stringResource(it) },
-                modifier = Modifier.fillMaxWidth()
-            )
+            GrupoDeCampos(stringResource(R.string.config_noturno)) {
+                CampoHora(
+                    hora = horaDoDia(uiState.noturnoInicioMin),
+                    onHoraChange = { onAction(EditarVersaoAction.AlterarNoturnoInicio(minutosDoDia(it))) },
+                    rotulo = stringResource(R.string.config_inicio_do_periodo_noturno),
+                    valorAnterior = uiState.anterior(CampoVersao.NOTURNO_INICIO),
+                    erro = uiState.erroNoturnoInicio?.let { stringResource(it) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                CampoHora(
+                    hora = horaDoDia(uiState.noturnoFimMin),
+                    onHoraChange = { onAction(EditarVersaoAction.AlterarNoturnoFim(minutosDoDia(it))) },
+                    rotulo = stringResource(R.string.config_fim_do_periodo_noturno),
+                    valorAnterior = uiState.anterior(CampoVersao.NOTURNO_FIM),
+                    erro = uiState.erroNoturnoFim?.let { stringResource(it) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                CampoDuracaoSegundos(
+                    segundos = uiState.horaNoturnaSegundos,
+                    onSegundosChange = { onAction(EditarVersaoAction.AlterarHoraNoturnaSegundos(it)) },
+                    rotulo = stringResource(R.string.config_duracao_da_hora_noturna),
+                    valorAnterior = uiState.anterior(CampoVersao.HORA_NOTURNA),
+                    erro = uiState.erroHoraNoturna?.let { stringResource(it) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            CamposSimulacaoPagamento(uiState, onAction)
         }
-        CamposSimulacaoPagamento(uiState, onAction)
     }
 }
 

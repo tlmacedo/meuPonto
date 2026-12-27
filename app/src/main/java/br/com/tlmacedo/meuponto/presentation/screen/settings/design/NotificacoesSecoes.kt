@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -122,7 +125,7 @@ internal fun NotificacoesConteudo(
             else -> return@LaunchedEffect
         }
         abrir()
-        delay(100) // espera a seção expandir antes de rolar
+        delay(ESPERA_DA_EXPANSAO_MS) // espera a seção expandir antes de rolar
         requisitor.bringIntoView()
     }
 
@@ -155,57 +158,52 @@ internal fun NotificacoesConteudo(
         }
 
         if (habilitadas) {
-            CartaoNeutroPrivacidade {
-                Column {
-                    SecaoPermissoes(
-                        uiState, permissoesAberta, { permissoesAberta = !permissoesAberta }, acoes,
-                        Modifier
-                            .bringIntoViewRequester(rolagemPermissoes)
-                            .searchTargetHighlight(
-                                alvoDestacado == SettingsSearchTargets.NOTIFICACOES_PERMISSOES,
-                                MaterialTheme.colorScheme.primary,
-                            ),
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SecaoLembretes(
-                        uiState, lembretesAberta, { lembretesAberta = !lembretesAberta }, acoes,
-                        Modifier
-                            .bringIntoViewRequester(rolagemLembretes)
-                            .searchTargetHighlight(
-                                alvoDestacado == SettingsSearchTargets.NOTIFICACOES_PONTO,
-                                MaterialTheme.colorScheme.primary,
-                            ),
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SecaoAlertas(
-                        uiState, alertasAberta, { alertasAberta = !alertasAberta }, acoes,
-                        Modifier
-                            .bringIntoViewRequester(rolagemAlertas)
-                            .searchTargetHighlight(
-                                alvoDestacado == SettingsSearchTargets.NOTIFICACOES_BANCO,
-                                MaterialTheme.colorScheme.primary,
-                            ),
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SecaoRecolhivelPrivacidade(
-                        titulo = stringResource(R.string.config_estilo_das_mensagens),
-                        icone = IconesApp.Notificacoes,
-                        resumo = rotuloTom(uiState.tomMensagens),
-                        expandido = estiloAberta,
-                        onAlternar = { estiloAberta = !estiloAberta },
-                        modifier = Modifier
-                            .bringIntoViewRequester(rolagemEstilo)
-                            .searchTargetHighlight(
-                                alvoDestacado == SettingsSearchTargets.NOTIFICACOES_MENSAGENS,
-                                MaterialTheme.colorScheme.primary,
-                            ),
-                    ) {
-                        Column {
-                            EstiloMensagensConteudo(
-                                tomSelecionado = uiState.tomMensagens,
-                                onSelecionar = acoes.onTomMensagens,
-                            )
-                        }
+            CartaoDeGrupos {
+                SecaoPermissoes(
+                    uiState, permissoesAberta, { permissoesAberta = !permissoesAberta }, acoes,
+                    Modifier
+                        .bringIntoViewRequester(rolagemPermissoes)
+                        .searchTargetHighlight(
+                            alvoDestacado == SettingsSearchTargets.NOTIFICACOES_PERMISSOES,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                )
+                SecaoLembretes(
+                    uiState, lembretesAberta, { lembretesAberta = !lembretesAberta }, acoes,
+                    Modifier
+                        .bringIntoViewRequester(rolagemLembretes)
+                        .searchTargetHighlight(
+                            alvoDestacado == SettingsSearchTargets.NOTIFICACOES_PONTO,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                )
+                SecaoAlertas(
+                    uiState, alertasAberta, { alertasAberta = !alertasAberta }, acoes,
+                    Modifier
+                        .bringIntoViewRequester(rolagemAlertas)
+                        .searchTargetHighlight(
+                            alvoDestacado == SettingsSearchTargets.NOTIFICACOES_BANCO,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                )
+                GrupoRecolhivel(
+                    titulo = stringResource(R.string.config_estilo_das_mensagens),
+                    icone = IconesApp.Notificacoes,
+                    resumo = rotuloTom(uiState.tomMensagens),
+                    expandido = estiloAberta,
+                    onAlternar = { estiloAberta = !estiloAberta },
+                    modifier = Modifier
+                        .bringIntoViewRequester(rolagemEstilo)
+                        .searchTargetHighlight(
+                            alvoDestacado == SettingsSearchTargets.NOTIFICACOES_MENSAGENS,
+                            MaterialTheme.colorScheme.primary,
+                        ),
+                ) {
+                    Column {
+                        EstiloMensagensConteudo(
+                            tomSelecionado = uiState.tomMensagens,
+                            onSelecionar = acoes.onTomMensagens,
+                        )
                     }
                 }
             }
@@ -225,7 +223,7 @@ private fun SecaoPermissoes(
         uiState.podeAgendarExato, uiState.permitirVerAgendadas, uiState.vibracaoHabilitada,
         uiState.somHabilitado, uiState.config.tocarIncessantemente, uiState.podeIgnorarNaoPerturbe,
     ).count { it }
-    SecaoRecolhivelPrivacidade(
+    GrupoRecolhivel(
         titulo = stringResource(R.string.config_permissoes_e_comportamento),
         icone = IconesApp.Seguranca,
         resumo = resumoAtivos(ativos, 6),
@@ -314,7 +312,7 @@ private fun SecaoLembretes(
     modifier: Modifier,
 ) {
     val c = uiState.config
-    SecaoRecolhivelPrivacidade(
+    GrupoRecolhivel(
         titulo = stringResource(R.string.config_lembretes),
         icone = IconesApp.Ponto,
         resumo = resumoAtivos(
@@ -383,7 +381,7 @@ private fun SecaoAlertas(
 ) {
     val c = uiState.config
     val saldoAtivo = c.bancoHorasPositivoAtivo && uiState.bancoHorasDisponivel
-    SecaoRecolhivelPrivacidade(
+    GrupoRecolhivel(
         titulo = stringResource(R.string.config_alertas),
         icone = IconesApp.Alerta,
         resumo = resumoAtivos(listOf(c.turnoMaximoExcedidoAtivo, c.jornadaMaximaExcedidaAtivo, saldoAtivo).count { it }, 3),

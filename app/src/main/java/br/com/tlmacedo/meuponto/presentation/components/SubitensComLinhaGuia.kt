@@ -57,17 +57,10 @@ internal fun SubitensComLinhaGuia(
 }
 
 /**
- * Só a linha guia de [SubitensComLinhaGuia], para o grupo que já recua os próprios filhos (linhas clicáveis de
- * ponta a ponta, como as seções da tela de Configurações). Mesma posição, cor e espessura.
- *
- * Desenhada por drawBehind (sem medidas intrínsecas, que sliders e campos não suportam).
+ * Linha guia desenhada por drawBehind (sem medidas intrínsecas, que sliders e campos não suportam).
  */
 @Composable
-internal fun Modifier.linhaGuiaDosSubitens(
-    margemDoCabecalho: Dp = 0.dp,
-    folga: Dp = 0.dp,
-    recuoReduzido: Boolean = LocalAdaptiveInfo.current.isVeryLargeFont,
-): Modifier {
+private fun Modifier.linhaGuiaDosSubitens(margemDoCabecalho: Dp, folga: Dp, recuoReduzido: Boolean): Modifier {
     val posicaoDaLinha = if (recuoReduzido) LINHA_COM_FONTE_GRANDE else margemDoCabecalho + CENTRO_DO_ICONE
     val corDaGuia = MaterialTheme.colorScheme.outlineVariant
     return drawBehind {

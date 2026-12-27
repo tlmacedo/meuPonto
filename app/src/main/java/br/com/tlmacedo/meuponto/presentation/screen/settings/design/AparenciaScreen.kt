@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
+import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.slideInVertically
@@ -19,7 +22,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -143,7 +145,7 @@ internal fun AparenciaConteudo(
             SettingsSearchTargets.APARENCIA_ACESSIBILIDADE -> rolagemAcessibilidade.also { acessibilidadeAberta = true }
             else -> null
         } ?: return@LaunchedEffect
-        delay(100) // espera a seção expandir antes de rolar
+        delay(ESPERA_DA_EXPANSAO_MS) // espera a seção expandir antes de rolar
         requisitor.bringIntoView()
     }
 
@@ -156,121 +158,114 @@ internal fun AparenciaConteudo(
                 .padding(16.dp),
         ) {
             val destaque = MaterialTheme.colorScheme.primary
-            CartaoNeutroPrivacidade {
-                Column {
-                    SecaoRecolhivelPrivacidade(
-                        titulo = stringResource(R.string.config_personalizacao),
-                        icone = IconesApp.Pessoa,
-                        resumo = if (uiState.apelidoUsuarioSalvo.isBlank()) stringResource(R.string.config_sem_apelido) else stringResource(R.string.config_apelido, uiState.apelidoUsuarioSalvo),
-                        expandido = personalizacaoAberta,
-                        onAlternar = { personalizacaoAberta = !personalizacaoAberta },
-                        modifier = Modifier
-                            .bringIntoViewRequester(rolagemPersonalizacao)
-                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_PERSONALIZACAO, destaque),
-                    ) {
-                        SecaoApelido(uiState, onAction)
+            CartaoDeGrupos {
+                GrupoRecolhivel(
+                    titulo = stringResource(R.string.config_personalizacao),
+                    icone = IconesApp.Pessoa,
+                    resumo = if (uiState.apelidoUsuarioSalvo.isBlank()) stringResource(R.string.config_sem_apelido) else stringResource(R.string.config_apelido, uiState.apelidoUsuarioSalvo),
+                    expandido = personalizacaoAberta,
+                    onAlternar = { personalizacaoAberta = !personalizacaoAberta },
+                    modifier = Modifier
+                        .bringIntoViewRequester(rolagemPersonalizacao)
+                        .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_PERSONALIZACAO, destaque),
+                ) {
+                    SecaoApelido(uiState, onAction)
+                }
+                GrupoRecolhivel(
+                    titulo = stringResource(R.string.config_telas_splash),
+                    icone = IconesApp.Sugestao,
+                    resumo = if (uiState.exibirTelaSplash) stringResource(R.string.config_ligado) else stringResource(R.string.config_desligado),
+                    expandido = splashAberta,
+                    onAlternar = { splashAberta = !splashAberta },
+                    modifier = Modifier
+                        .bringIntoViewRequester(rolagemSplash)
+                        .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_SPLASH, destaque),
+                ) {
+                    LinhaSwitch(
+                        titulo = stringResource(R.string.config_exibir_telas_splash),
+                        subtitulo = stringResource(R.string.config_mostra_a_animacao_de_abertura_do),
+                        checked = uiState.exibirTelaSplash,
+                        onCheckedChange = { onAction(AparenciaAction.ToggleExibirTelaSplash(it)) },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                GrupoRecolhivel(
+                    titulo = stringResource(R.string.config_tema_do_aplicativo),
+                    icone = IconesApp.Aparencia,
+                    resumo = stringResource(AppTheme.fromKey(uiState.temaSelecionado).titulo),
+                    expandido = uiState.temaExpandido,
+                    onAlternar = { onAction(AparenciaAction.ToggleTemaExpandido) },
+                    modifier = Modifier
+                        .bringIntoViewRequester(rolagemTema)
+                        .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_TEMA, destaque),
+                ) {
+                    SeletorTema(
+                        temaSelecionado = uiState.temaSelecionado,
+                        isPremiumAtivo = uiState.isPremiumAtivo,
+                        onPrevisualizar = { onAction(AparenciaAction.PrevisualiarTema(it)) },
+                    )
+                }
+                GrupoRecolhivel(
+                    titulo = stringResource(R.string.config_visualizacao_de_turnos),
+                    icone = IconesApp.LinhaDoTempo,
+                    resumo = stringResource(
+                        EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurnoSelecionado).titulo
+                    ),
+                    expandido = turnosAberta,
+                    onAlternar = { turnosAberta = !turnosAberta },
+                    modifier = Modifier
+                        .bringIntoViewRequester(rolagemTurnos)
+                        .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO, destaque),
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.config_escolha_como_os_turnos_entrada_saida),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                        SelecaoEstiloTurno(
+                            estiloSelecionado = uiState.estiloVisualizacaoTurnoSelecionado,
+                            onSelecionar = { onAction(AparenciaAction.SelecionarEstiloVisualizacaoTurno(it)) },
+                        )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SecaoRecolhivelPrivacidade(
-                        titulo = stringResource(R.string.config_telas_splash),
+                }
+                if (materialYouDisponivel) {
+                    GrupoRecolhivel(
+                        titulo = stringResource(R.string.config_material_you),
                         icone = IconesApp.Sugestao,
-                        resumo = if (uiState.exibirTelaSplash) stringResource(R.string.config_ligado) else stringResource(R.string.config_desligado),
-                        expandido = splashAberta,
-                        onAlternar = { splashAberta = !splashAberta },
+                        resumo = if (uiState.corDinamicaAtiva) stringResource(R.string.config_ligado) else stringResource(R.string.config_desligado),
+                        expandido = materialYouAberta,
+                        onAlternar = { materialYouAberta = !materialYouAberta },
                         modifier = Modifier
-                            .bringIntoViewRequester(rolagemSplash)
-                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_SPLASH, destaque),
+                            .bringIntoViewRequester(rolagemMaterialYou)
+                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_MATERIAL_YOU, destaque),
                     ) {
                         LinhaSwitch(
-                            titulo = stringResource(R.string.config_exibir_telas_splash),
-                            subtitulo = stringResource(R.string.config_mostra_a_animacao_de_abertura_do),
-                            checked = uiState.exibirTelaSplash,
-                            onCheckedChange = { onAction(AparenciaAction.ToggleExibirTelaSplash(it)) },
+                            titulo = stringResource(R.string.config_cores_dinamicas),
+                            subtitulo = stringResource(R.string.config_adapta_as_cores_ao_papel_de),
+                            checked = uiState.corDinamicaAtiva,
+                            onCheckedChange = { onAction(AparenciaAction.ToggleCorDinamica(it)) },
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SecaoRecolhivelPrivacidade(
-                        titulo = stringResource(R.string.config_tema_do_aplicativo),
-                        icone = IconesApp.Aparencia,
-                        resumo = stringResource(AppTheme.fromKey(uiState.temaSelecionado).titulo),
-                        expandido = uiState.temaExpandido,
-                        onAlternar = { onAction(AparenciaAction.ToggleTemaExpandido) },
-                        modifier = Modifier
-                            .bringIntoViewRequester(rolagemTema)
-                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_TEMA, destaque),
-                    ) {
-                        SeletorTema(
-                            temaSelecionado = uiState.temaSelecionado,
-                            isPremiumAtivo = uiState.isPremiumAtivo,
-                            onPrevisualizar = { onAction(AparenciaAction.PrevisualiarTema(it)) },
-                        )
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SecaoRecolhivelPrivacidade(
-                        titulo = stringResource(R.string.config_visualizacao_de_turnos),
-                        icone = IconesApp.LinhaDoTempo,
-                        resumo = stringResource(
-                            EstiloVisualizacaoTurno.fromKey(uiState.estiloVisualizacaoTurnoSelecionado).titulo
-                        ),
-                        expandido = turnosAberta,
-                        onAlternar = { turnosAberta = !turnosAberta },
-                        modifier = Modifier
-                            .bringIntoViewRequester(rolagemTurnos)
-                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_VISUALIZACAO_TURNO, destaque),
-                    ) {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.config_escolha_como_os_turnos_entrada_saida),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                            )
-                            SelecaoEstiloTurno(
-                                estiloSelecionado = uiState.estiloVisualizacaoTurnoSelecionado,
-                                onSelecionar = { onAction(AparenciaAction.SelecionarEstiloVisualizacaoTurno(it)) },
-                            )
-                        }
-                    }
-                    if (materialYouDisponivel) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        SecaoRecolhivelPrivacidade(
-                            titulo = stringResource(R.string.config_material_you),
-                            icone = IconesApp.Sugestao,
-                            resumo = if (uiState.corDinamicaAtiva) stringResource(R.string.config_ligado) else stringResource(R.string.config_desligado),
-                            expandido = materialYouAberta,
-                            onAlternar = { materialYouAberta = !materialYouAberta },
-                            modifier = Modifier
-                                .bringIntoViewRequester(rolagemMaterialYou)
-                                .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_MATERIAL_YOU, destaque),
-                        ) {
-                            LinhaSwitch(
-                                titulo = stringResource(R.string.config_cores_dinamicas),
-                                subtitulo = stringResource(R.string.config_adapta_as_cores_ao_papel_de),
-                                checked = uiState.corDinamicaAtiva,
-                                onCheckedChange = { onAction(AparenciaAction.ToggleCorDinamica(it)) },
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    SecaoRecolhivelPrivacidade(
-                        titulo = stringResource(R.string.config_acessibilidade),
-                        icone = IconesApp.Contraste,
-                        resumo = stringResource(R.string.config_em_breve),
-                        expandido = acessibilidadeAberta,
-                        onAlternar = { acessibilidadeAberta = !acessibilidadeAberta },
-                        modifier = Modifier
-                            .bringIntoViewRequester(rolagemAcessibilidade)
-                            .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_ACESSIBILIDADE, destaque),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.config_opcoes_de_alto_contraste_e_ajuste),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
+                }
+                GrupoRecolhivel(
+                    titulo = stringResource(R.string.config_acessibilidade),
+                    icone = IconesApp.Contraste,
+                    resumo = stringResource(R.string.config_em_breve),
+                    expandido = acessibilidadeAberta,
+                    onAlternar = { acessibilidadeAberta = !acessibilidadeAberta },
+                    modifier = Modifier
+                        .bringIntoViewRequester(rolagemAcessibilidade)
+                        .searchTargetHighlight(alvoDestacado == SettingsSearchTargets.APARENCIA_ACESSIBILIDADE, destaque),
+                ) {
+                    Text(
+                        text = stringResource(R.string.config_opcoes_de_alto_contraste_e_ajuste),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
                 }
             }
             Spacer(modifier = Modifier.height(96.dp)) // folga para a barra de prévia não cobrir o fim da lista

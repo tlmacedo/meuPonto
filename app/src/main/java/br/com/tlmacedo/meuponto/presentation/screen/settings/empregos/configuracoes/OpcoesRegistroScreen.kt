@@ -1,14 +1,17 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
+import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -49,10 +52,10 @@ fun OpcoesRegistroScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState()
+    val rolagens = remember { SecaoOpcoes.entries.associateWith { BringIntoViewRequester() } }
     val highlightedTarget = rememberSearchTargetHighlight(initialSearchTarget)
 
-    // Vindo da busca das Configurações: abre o grupo do alvo e rola até ele (a ordem dos cartões é a da busca).
+    // Vindo da busca das Configurações: abre o grupo do alvo e rola até ele.
     LaunchedEffect(initialSearchTarget, uiState.isLoading) {
         if (uiState.isLoading) return@LaunchedEffect
         val secao = when (initialSearchTarget) {
@@ -65,7 +68,8 @@ fun OpcoesRegistroScreen(
         }
         secao?.let {
             viewModel.onAction(OpcoesRegistroAction.AbrirSecao(it))
-            listState.animateScrollToItem(it.ordinal)
+            delay(ESPERA_DA_EXPANSAO_MS)
+            rolagens.getValue(it).bringIntoView()
         }
     }
 
@@ -139,7 +143,7 @@ fun OpcoesRegistroScreen(
             OpcoesRegistroContent(
                 uiState = uiState,
                 onAction = viewModel::onAction,
-                listState = listState,
+                rolagens = rolagens,
                 highlightedTarget = highlightedTarget,
                 modifier = Modifier.padding(paddingValues)
             )
@@ -151,32 +155,27 @@ fun OpcoesRegistroScreen(
 internal fun OpcoesRegistroContent(
     uiState: OpcoesRegistroUiState,
     onAction: (OpcoesRegistroAction) -> Unit,
-    listState: LazyListState = rememberLazyListState(),
+    rolagens: Map<SecaoOpcoes, BringIntoViewRequester> = emptyMap(),
     highlightedTarget: String? = null,
     modifier: Modifier = Modifier
 ) {
     val cor = MaterialTheme.colorScheme.primary
-    // A ordem dos itens (NSR, localização, foto, comentários, exibição) é a de [SecaoOpcoes] e dos alvos da busca.
-    LazyColumn(
-        state = listState,
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxSize()
+    fun alvo(secao: SecaoOpcoes, nome: String): Modifier =
+        (rolagens[secao]?.let { Modifier.bringIntoViewRequester(it) } ?: Modifier)
+            .searchTargetHighlight(highlightedTarget == nome, cor)
+    // A ordem dos grupos (NSR, localização, foto, comentários, exibição) é a de [SecaoOpcoes].
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
     ) {
-        item {
-            GrupoNsr(uiState, onAction, Modifier.searchTargetHighlight(highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_NSR, cor))
-        }
-        item {
-            GrupoLocalizacao(uiState, onAction, Modifier.searchTargetHighlight(highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_LOCALIZACAO, cor))
-        }
-        item {
-            GrupoFoto(uiState, onAction, Modifier.searchTargetHighlight(highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_FOTO, cor))
-        }
-        item {
-            GrupoComentarios(uiState, onAction, Modifier.searchTargetHighlight(highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS, cor))
-        }
-        item {
-            GrupoExibicao(uiState, onAction, Modifier.searchTargetHighlight(highlightedTarget == SettingsSearchTargets.OPCOES_REGISTRO_EXIBICAO, cor))
+        CartaoDeGrupos {
+            GrupoNsr(uiState, onAction, alvo(SecaoOpcoes.NSR, SettingsSearchTargets.OPCOES_REGISTRO_NSR))
+            GrupoLocalizacao(uiState, onAction, alvo(SecaoOpcoes.LOCALIZACAO, SettingsSearchTargets.OPCOES_REGISTRO_LOCALIZACAO))
+            GrupoFoto(uiState, onAction, alvo(SecaoOpcoes.FOTO, SettingsSearchTargets.OPCOES_REGISTRO_FOTO))
+            GrupoComentarios(uiState, onAction, alvo(SecaoOpcoes.COMENTARIOS, SettingsSearchTargets.OPCOES_REGISTRO_COMENTARIOS))
+            GrupoExibicao(uiState, onAction, alvo(SecaoOpcoes.EXIBICAO, SettingsSearchTargets.OPCOES_REGISTRO_EXIBICAO))
         }
     }
 }
