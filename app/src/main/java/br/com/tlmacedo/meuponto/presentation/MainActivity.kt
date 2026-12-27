@@ -242,6 +242,17 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    /**
+     * O resultado chegou: a saída marcada acabou. Sem isso, uma tela que não chega a parar o app
+     * (janela translúcida) deixaria a marca valendo para a próxima saída, que voltaria sem bloqueio.
+     */
+    @Deprecated("Mantido só para limpar a marca de saída; os resultados seguem pela API nova.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        controleDeBloqueio.cancelarMarcaDeSaida()
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
     /** Se a tela nem chegou a abrir, a marca não pode sobrar para uma saída de verdade. */
     private inline fun marcandoSaida(requestCode: Int, abrir: () -> Unit) {
         if (requestCode < 0) return abrir()

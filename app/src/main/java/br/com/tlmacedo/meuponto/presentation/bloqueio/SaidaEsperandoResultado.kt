@@ -12,10 +12,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 val LocalMarcarSaidaEsperandoResultado = staticCompositionLocalOf<() -> Unit> { {} }
 
 /**
- * Login da nuvem no navegador. A marca vem antes de abrir: o retorno chega por deep link, não por
- * resultado de Activity, então o `startActivityForResult` da `MainActivity` não o enxerga.
+ * Login da nuvem no navegador. O retorno chega por deep link, não por resultado de Activity, então o
+ * `startActivityForResult` da `MainActivity` não o enxerga e a marca é feita aqui. Ela vem só depois de
+ * a abertura ser aceita: se não houver navegador e a chamada falhar, não sobra marca para dispensar o
+ * bloqueio numa saída de verdade (o app só para depois, então a marca ainda chega a tempo).
  */
 fun abrirLoginDaNuvem(context: Context, url: String, marcarSaida: () -> Unit) {
-    marcarSaida()
     CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(url))
+    marcarSaida()
 }
