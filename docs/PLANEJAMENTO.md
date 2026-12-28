@@ -116,7 +116,23 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
   `docs/superpowers/plans/2026-12-27-adequacao-lei-jornada.md` (11 PRs; 1 a 7 e 9 não esperam pendência externa).
 - **Nada é implementado sem novo pedido do dono.** Pendências externas: mockups (PRs 8 e 10), fim da padronização
   das telas de Horários e de versão (PR 10), certidão do STF e decisão de ligar a flag (PR 11).
-- **Frente seguinte:** trabalho em dia de folga com fator (1×, 1,5× ou 2×) no banco de horas, com spec própria.
+- **Frente seguinte:** trabalho em dia de folga com fator no banco de horas (seção 0.3.1).
+
+### 0.3.1 Trabalho em dia de folga e em feriado com fator no banco (decisões do dono em 2026-12-28; spec e plano escritos; sem código)
+- **O que é:** a pessoa informa o fator que a empresa aplica no banco (1×, 1,5× ou 2×) quando trabalha em dia de
+  folga ou em feriado. O app credita com o fator e mostra as horas reais e o bônus em linhas separadas. Tudo
+  desligado por padrão; nenhum dia anterior a 16/12/2026 muda.
+- **Decisões do dono:** regra na versão de jornada, por data, com prévia antes × depois; dia de folga é o dia sem
+  jornada; feriado com chave e fator próprios (ponte e facultativo não recebem); fator depois do teto diário; meio
+  minuto sobe; dia com ausência lançada não recebe; semana do widget só com horas reais; folga compensatória ligada
+  ao dia trabalhado numa segunda etapa.
+- **Antes do fator:** cartão da Home, widget e relógio passam a ler o saldo do dia do banco (PR 1), e o banco passa
+  a ler os feriados como a tela do dia (PR 2).
+- **Documentos:** `docs/superpowers/specs/2026-12-28-dia-de-folga-fator-design.md` (texto final aguardando leitura
+  do dono; 21 escolhas do planejador a confirmar na seção 14) e
+  `docs/superpowers/plans/2026-12-28-dia-de-folga-fator.md` (11 PRs de código).
+- **Nada é implementado sem novo pedido do dono,** e só depois dos PRs 1 a 7 da adequação à lei. Pendências:
+  mockups (PRs 5, 6, 8 e 11), PRs 1, 28 e 29 dos idiomas (PR 6) e decisão de ligar a flag (PR 9).
 
 ### 0.4 Idiomas pt-BR e en-US (C-88): textos de domínio e dados (spec aprovada em 2026-12-27; plano escrito; sem código)
 - **Princípio do dono:** o idioma escolhido vale para o app inteiro (telas, erros, notificações, relógio e
