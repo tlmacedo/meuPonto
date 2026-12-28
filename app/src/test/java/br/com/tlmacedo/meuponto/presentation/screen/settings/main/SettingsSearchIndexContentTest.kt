@@ -64,6 +64,18 @@ class SettingsSearchIndexContentTest {
     }
 
     @Test
+    fun `bloquear depois, tempo e minuto acham a linha do bloqueio automatico`() {
+        val resultados = resultados(1L, false)
+        listOf("bloquear depois", "tempo", "minuto").forEach { termo ->
+            assertEquals(
+                termo,
+                "privacidade_bloquear_depois",
+                rankSettingsSearchResults(resultados, termo).firstOrNull { it.screen == "Privacidade" }?.id
+            )
+        }
+    }
+
+    @Test
     fun `indice com um unico emprego`() {
         assertEquals(UM_EMPREGO.trimIndent(), indice(1L, false).joinToString("\n"))
     }
@@ -117,6 +129,7 @@ class SettingsSearchIndexContentTest {
             Configurações Gerais|Proteção do aplicativo|Abrir diretamente esta seção de privacidade
             Configurações Gerais|Conteúdo sensível|Abrir diretamente esta seção de privacidade
             Configurações Gerais|Meus Dados|Abrir diretamente esta seção de privacidade
+            Configurações Gerais|Bloquear depois de|Tempo fora do app até pedir de novo
             Configurações Gerais|Configuração de Jornada|Padrões de carga horária e tolerâncias
             Configurações Gerais|Carga Horária Diária|Abrir diretamente este ajuste de jornada
             Configurações Gerais|Intervalo Mínimo|Abrir diretamente este ajuste de jornada
@@ -183,6 +196,7 @@ class SettingsSearchIndexContentTest {
             Configurações Gerais|Proteção do aplicativo|Abrir diretamente esta seção de privacidade
             Configurações Gerais|Conteúdo sensível|Abrir diretamente esta seção de privacidade
             Configurações Gerais|Meus Dados|Abrir diretamente esta seção de privacidade
+            Configurações Gerais|Bloquear depois de|Tempo fora do app até pedir de novo
             Configurações Gerais|Configuração de Jornada|Padrões de carga horária e tolerâncias
             Configurações Gerais|Carga Horária Diária|Abrir diretamente este ajuste de jornada
             Configurações Gerais|Intervalo Mínimo|Abrir diretamente este ajuste de jornada
@@ -237,6 +251,7 @@ class SettingsSearchIndexContentTest {
             Configurações Gerais|Proteção do aplicativo|Abrir diretamente esta seção de privacidade
             Configurações Gerais|Conteúdo sensível|Abrir diretamente esta seção de privacidade
             Configurações Gerais|Meus Dados|Abrir diretamente esta seção de privacidade
+            Configurações Gerais|Bloquear depois de|Tempo fora do app até pedir de novo
             Configurações Gerais|Configuração de Jornada|Padrões de carga horária e tolerâncias
             Configurações Gerais|Carga Horária Diária|Abrir diretamente este ajuste de jornada
             Configurações Gerais|Intervalo Mínimo|Abrir diretamente este ajuste de jornada

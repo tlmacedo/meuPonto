@@ -4,14 +4,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.activity.compose.BackHandler
+import br.com.tlmacedo.meuponto.presentation.bloqueio.LocalMarcarSaidaEsperandoResultado
+import br.com.tlmacedo.meuponto.presentation.bloqueio.abrirLoginDaNuvem
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import android.Manifest
-import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.AnimatedVisibility
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import kotlinx.coroutines.delay
@@ -207,28 +207,27 @@ private fun OnboardingContent(
         }
     }
 
+    val marcarSaida = LocalMarcarSaidaEsperandoResultado.current
     LaunchedEffect(Unit) {
         viewModel.eventos.collectLatest { evento ->
             when (evento) {
                 is OnboardingEvent.MostrarMensagem -> snackbarHostState.showSnackbar(evento.mensagem)
                 is OnboardingEvent.SolicitarAutenticacaoGoogleDrive -> {
                     googleDriveCodeVerifier = evento.codeVerifier
-                    CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(evento.authUrl))
+                    abrirLoginDaNuvem(context, evento.authUrl, marcarSaida)
                 }
 
                 is OnboardingEvent.SolicitarAutenticacaoDropbox -> {
                     dropboxCodeVerifier = evento.codeVerifier
-                    CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(evento.authUrl))
+                    abrirLoginDaNuvem(context, evento.authUrl, marcarSaida)
                 }
 
                 is OnboardingEvent.SolicitarAutenticacaoOneDrive -> {
                     oneDriveCodeVerifier = evento.codeVerifier
-                    CustomTabsIntent.Builder().build().launchUrl(context, Uri.parse(evento.authUrl))
+                    abrirLoginDaNuvem(context, evento.authUrl, marcarSaida)
                 }
 
-                OnboardingEvent.ReiniciarAppAposImportacaoBackup -> {
-                    context.reiniciarAplicativoAposRestauracao()
-                }
+                OnboardingEvent.ReiniciarAppAposImportacaoBackup -> context.reiniciarAplicativoAposRestauracao()
             }
         }
     }

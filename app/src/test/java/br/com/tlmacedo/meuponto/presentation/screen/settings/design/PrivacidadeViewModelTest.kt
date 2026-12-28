@@ -8,15 +8,18 @@ import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoBloqueio
 import br.com.tlmacedo.meuponto.domain.model.privacidade.ConfiguracaoVisibilidade
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.presentation.bloqueio.AutenticadorDoAparelho
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.presentation.bloqueio.ResultadoAutenticacao
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -47,7 +50,7 @@ class PrivacidadeViewModelTest {
 
     private fun viewModelCom(auth: AuthRepository) = PrivacidadeViewModel(
         mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), auth,
-        mockk(relaxed = true)
+        mockk(relaxed = true), mockk(relaxed = true)
     ).apply {
         abrirDialogExclusao()
         atualizarTextoConfirmacao("EXCLUIR")
@@ -64,8 +67,10 @@ class PrivacidadeViewModelTest {
 
     private fun viewModelDeVisibilidade(preferencias: PreferenciasRepository) = PrivacidadeViewModel(
         mockk(relaxed = true), preferencias, mockk(relaxed = true), mockk(relaxed = true),
-        mockk(relaxed = true), autenticador
+        mockk(relaxed = true), autenticador, controle
     )
+
+    private val controle = mockk<ControleDeBloqueio>(relaxed = true)
 
     private fun preferenciasCom(visibilidade: ConfiguracaoVisibilidade) =
         mockk<PreferenciasRepository>(relaxed = true) {
@@ -165,6 +170,117 @@ class PrivacidadeViewModelTest {
 
         viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
         coVerify(exactly = 1) { preferencias.definirBloqueioPorBiometria(false) }
+    }
+
+    /** Em Android antigo a tela de senha do sistema para o app: não pode valer como saída. */
+    @Test
+    fun pedirConfirmacaoMarcaASaidaAntesDaJanela() = runTest {
+        val viewModel = viewModelDeVisibilidade(preferenciasCom(ConfiguracaoVisibilidade()))
+        val ordem = mutableListOf<String>()
+        every { controle.marcarSaidaEsperandoResultado() } answers { ordem += "marca" }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.pedirConfirmacao.collect { ordem += "pedido" }
+        }
+
+        viewModel.pedirAlternarBiometria(true)
+
+        assertThat(ordem).containsExactly("marca", "pedido").inOrder()
+    }
+
+    @Test
+    fun bloqueioAutomaticoGravaDiretoComABiometriaLigada() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade()).apply {
+            every { observarConfiguracaoBloqueio() } returns
+                MutableStateFlow(ConfiguracaoBloqueio(biometria = true))
+        }
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.alternarBloqueioAutomatico(true)
+
+        coVerify(exactly = 1) { preferencias.definirBloqueioAutomatico(true) }
+        verify(exactly = 0) { controle.marcarSaidaEsperandoResultado() }
+    }
+
+    @Test
+    fun desligarBloqueioAutomaticoSoGravaDepoisDeConfirmar() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade()).apply {
+            every { observarConfiguracaoBloqueio() } returns
+                MutableStateFlow(ConfiguracaoBloqueio(biometria = true, automatico = true))
+        }
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.alternarBloqueioAutomatico(false)
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
+
+        viewModel.aoConfirmar(ResultadoAutenticacao.CANCELADO)
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
+
+        viewModel.alternarBloqueioAutomatico(false)
+        viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
+        coVerify(exactly = 1) { preferencias.definirBloqueioAutomatico(false) }
+        // Toda confirmação encerrada limpa a marca de saída.
+        verify(exactly = 2) { controle.cancelarMarcaDeSaida() }
+    }
+
+    @Test
+    fun bloqueioAutomaticoSemBiometriaNaoGrava() {
+        val preferencias = preferenciasCom(ConfiguracaoVisibilidade())
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.alternarBloqueioAutomatico(true)
+
+        coVerify(exactly = 0) { preferencias.definirBloqueioAutomatico(any()) }
+    }
+
+    private fun preferenciasComBloqueio(bloqueio: ConfiguracaoBloqueio) =
+        preferenciasCom(ConfiguracaoVisibilidade()).apply {
+            every { observarConfiguracaoBloqueio() } returns MutableStateFlow(bloqueio)
+        }
+
+    @Test
+    fun escolherTempoGrava() {
+        val preferencias = preferenciasComBloqueio(
+            ConfiguracaoBloqueio(biometria = true, automatico = true, tempo = TempoParaBloquear.CINCO_MINUTOS)
+        )
+        val viewModel = viewModelDeVisibilidade(preferencias)
+        assertThat(viewModel.uiState.value.tempoParaBloquear).isEqualTo(TempoParaBloquear.CINCO_MINUTOS)
+        assertThat(viewModel.uiState.value.tempoHabilitado).isTrue()
+
+        viewModel.escolherTempo(TempoParaBloquear.IMEDIATAMENTE)
+
+        coVerify(exactly = 1) { preferencias.definirTempoParaBloquear(TempoParaBloquear.IMEDIATAMENTE) }
+    }
+
+    @Test
+    fun tempoMaiorSoGravaDepoisDeConfirmar() {
+        val preferencias = preferenciasComBloqueio(
+            ConfiguracaoBloqueio(biometria = true, automatico = true, tempo = TempoParaBloquear.UM_MINUTO)
+        )
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.escolherTempo(TempoParaBloquear.QUINZE_MINUTOS)
+        viewModel.aoConfirmar(ResultadoAutenticacao.CANCELADO)
+        coVerify(exactly = 0) { preferencias.definirTempoParaBloquear(any()) }
+
+        viewModel.escolherTempo(TempoParaBloquear.QUINZE_MINUTOS)
+        viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
+        coVerify(exactly = 1) { preferencias.definirTempoParaBloquear(TempoParaBloquear.QUINZE_MINUTOS) }
+    }
+
+    @Test
+    fun linhaDesabilitadaSemAutomatico() {
+        listOf(
+            ConfiguracaoBloqueio(biometria = true, automatico = false),
+            ConfiguracaoBloqueio(biometria = false, automatico = true),
+        ).forEach { bloqueio ->
+            val preferencias = preferenciasComBloqueio(bloqueio)
+            val viewModel = viewModelDeVisibilidade(preferencias)
+
+            viewModel.escolherTempo(TempoParaBloquear.QUINZE_MINUTOS)
+
+            assertThat(viewModel.uiState.value.tempoHabilitado).isFalse()
+            coVerify(exactly = 0) { preferencias.definirTempoParaBloquear(any()) }
+        }
     }
 
     @Test

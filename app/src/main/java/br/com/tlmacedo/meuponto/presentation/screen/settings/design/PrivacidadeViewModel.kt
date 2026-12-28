@@ -1,15 +1,18 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import android.os.Build
 import android.content.Context
 import android.net.Uri
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.privacidade.TempoParaBloquear
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.privacidade.ExportarDadosUseCase
 import br.com.tlmacedo.meuponto.presentation.bloqueio.AutenticadorDoAparelho
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.presentation.bloqueio.PedidoDeConfirmacao
 import br.com.tlmacedo.meuponto.presentation.bloqueio.ResultadoAutenticacao
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +34,7 @@ import br.com.tlmacedo.meuponto.R
 data class PrivacidadeUiState(
     val biometriaHabilitada: Boolean = false,
     val bloqueioAutomatico: Boolean = false,
+    val tempoParaBloquear: TempoParaBloquear = TempoParaBloquear.PADRAO,
     val ocultarRecentes: Boolean = false,
     val bloquearCaptura: Boolean = false,
     /** Sem PIN, padrão nem senha o bloqueio não tem como ser confirmado. */
@@ -44,6 +48,8 @@ data class PrivacidadeUiState(
     val empregoNome: String? = null,
     val empregoLogo: String? = null
 ) {
+    /** "Bloquear depois de" só vale com a biometria e o bloqueio automático ligados. */
+    val tempoHabilitado: Boolean get() = biometriaHabilitada && bloqueioAutomatico
     val confirmacaoValida: Boolean get() = textoConfirmacao.trim().uppercase() == "EXCLUIR"
 }
 
@@ -54,7 +60,8 @@ class PrivacidadeViewModel @Inject constructor(
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val exportarDadosUseCase: ExportarDadosUseCase,
     private val authRepository: AuthRepository,
-    private val autenticador: AutenticadorDoAparelho
+    private val autenticador: AutenticadorDoAparelho,
+    private val controleDeBloqueio: ControleDeBloqueio
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PrivacidadeUiState())
@@ -72,7 +79,8 @@ class PrivacidadeViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         biometriaHabilitada = bloqueio.biometria,
-                        bloqueioAutomatico = bloqueio.automatico
+                        bloqueioAutomatico = bloqueio.automatico,
+                        tempoParaBloquear = bloqueio.tempo
                     )
                 }
             }
@@ -104,7 +112,7 @@ class PrivacidadeViewModel @Inject constructor(
     }
 
     /** O que a confirmação em aberto vai gravar; nulo = nenhuma. Sobrevive à rotação junto com a tela. */
-    private var biometriaPendente: Boolean? = null
+    private var gravacaoPendente: (suspend () -> Unit)? = null
 
     private val pedidos = Channel<Unit>(Channel.CONFLATED)
 
@@ -113,9 +121,38 @@ class PrivacidadeViewModel @Inject constructor(
 
     /** Ligar e desligar passam pela confirmação (C-100): nada é gravado aqui. */
     fun pedirAlternarBiometria(ligar: Boolean) {
+        pedirConfirmacaoPara { preferenciasRepository.definirBloqueioPorBiometria(ligar) }
+    }
+
+    /**
+     * Ligar grava direto, porque só aumenta a proteção. Desligar enfraquece e passa pela mesma
+     * confirmação que desligar a biometria (C-100).
+     */
+    fun alternarBloqueioAutomatico(ligar: Boolean) {
+        if (!_uiState.value.biometriaHabilitada) return
+        if (!ligar) {
+            pedirConfirmacaoPara { preferenciasRepository.definirBloqueioAutomatico(false) }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                preferenciasRepository.definirBloqueioAutomatico(true)
+            } catch (erro: IOException) {
+                Timber.e(erro, "evento=privacidade_automatico_nao_gravado")
+            }
+        }
+    }
+
+    private fun pedirConfirmacaoPara(gravacao: suspend () -> Unit) {
         reavaliarBloqueioDeTela()
         if (_uiState.value.semBloqueioDeTela) return
-        biometriaPendente = ligar
+        gravacaoPendente = gravacao
+        /*
+         * Até o Android 10 a tela de senha do sistema é outra Activity e para o app: não é uma saída.
+         * Do Android 11 em diante a janela fica por cima sem parar o app, e marcar só abriria uma
+         * brecha (sair com a janela aberta e voltar sem bloqueio).
+         */
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) controleDeBloqueio.marcarSaidaEsperandoResultado()
         pedidos.trySend(Unit)
     }
 
@@ -124,14 +161,35 @@ class PrivacidadeViewModel @Inject constructor(
         autenticador.registrar(activity, ::aoConfirmar)
 
     fun aoConfirmar(resultado: ResultadoAutenticacao) {
-        val ligar = biometriaPendente ?: return
-        biometriaPendente = null
+        // A janela fechou: a marca não pode sobrar para uma saída de verdade logo depois.
+        controleDeBloqueio.cancelarMarcaDeSaida()
+        val gravacao = gravacaoPendente ?: return
+        gravacaoPendente = null
         if (resultado != ResultadoAutenticacao.CONFIRMADO) return
         viewModelScope.launch {
             try {
-                preferenciasRepository.definirBloqueioPorBiometria(ligar)
+                gravacao()
             } catch (erro: IOException) {
-                Timber.e(erro, "evento=privacidade_biometria_nao_gravada esperado=%s", ligar.toString())
+                Timber.e(erro, "evento=privacidade_protecao_nao_gravada")
+            }
+        }
+    }
+
+    /**
+     * Tempo menor (ou igual) grava direto, porque só aumenta a proteção. Tempo maior enfraquece e passa
+     * pela confirmação, como desligar o automático: quem pegou o app aberto não estica o prazo sozinho.
+     */
+    fun escolherTempo(tempo: TempoParaBloquear) {
+        if (!_uiState.value.tempoHabilitado) return
+        if (tempo.millis > _uiState.value.tempoParaBloquear.millis) {
+            pedirConfirmacaoPara { preferenciasRepository.definirTempoParaBloquear(tempo) }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                preferenciasRepository.definirTempoParaBloquear(tempo)
+            } catch (erro: IOException) {
+                Timber.e(erro, "evento=privacidade_tempo_nao_gravado esperado=%s", tempo.name)
             }
         }
     }

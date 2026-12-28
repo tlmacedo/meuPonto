@@ -320,6 +320,18 @@ class ControleDeBloqueioTest {
     }
 
     @Test
+    fun marcaCanceladaNaoValeParaASaidaSeguinte() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.cancelarMarcaDeSaida()
+        controle.sairEVoltar(1_000)
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+    }
+
+    @Test
     fun marcaVelhaNaoValeParaSaidaPosterior() = runTest {
         ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
         val controle = controleAberto()
@@ -385,5 +397,40 @@ class ControleDeBloqueioTest {
 
         assertThat(controle.estado.value).isEqualTo(CARREGANDO)
         coVerify(exactly = 0) { preferencias.definirBloqueioPorBiometria(any()) }
+    }
+
+    @Test
+    fun automaticoDesligadoNaoBloqueiaAoVoltar() = runTest {
+        ligar(automatico = false, tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.sairEVoltar(3_600_000)
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
+    fun imediatamenteBloqueiaACadaVolta() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        repeat(2) {
+            controle.sairEVoltar(0)
+            assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+            controle.confirmarDesbloqueio()
+        }
+    }
+
+    @Test
+    fun marcacaoNaoValeParaASaidaSeguinte() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(0)
+        // Ainda dentro da validade da marca: quem a gasta é a primeira saída, não o relógio.
+        controle.sairEVoltar(0)
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
     }
 }

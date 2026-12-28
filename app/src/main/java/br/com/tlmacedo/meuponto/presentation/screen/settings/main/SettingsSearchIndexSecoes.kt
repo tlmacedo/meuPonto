@@ -174,6 +174,25 @@ internal fun MutableList<SettingsSearchResult>.adicionarConfiguracoesGerais(
             )
         )
     }
+    // Leva à seção "Proteção do App", onde a linha fica; o id próprio não repete o da seção.
+    add(
+        SettingsSearchResult(
+            id = "privacidade_bloquear_depois",
+            title = res.getString(R.string.privacidade_bloquear_depois_de),
+            subtitle = res.getString(R.string.privacidade_bloquear_depois_descricao),
+            group = res.getString(R.string.config_configuracoes_gerais),
+            screen = res.getString(R.string.config_privacidade),
+            section = res.getString(R.string.config_protecao_do_aplicativo),
+            icon = IconesApp.Temporizador,
+            keywords = res.lista(R.array.privacidade_busca_bloquear_depois),
+            onClick = {
+                onNavigateToSearchTarget(
+                    SettingsSearchDestination.PRIVACIDADE,
+                    SettingsSearchTargets.PRIVACIDADE_PROTECAO
+                )
+            },
+        )
+    )
     add(
         SettingsSearchResult(
             title = res.getString(R.string.config_configuracao_de_jornada),

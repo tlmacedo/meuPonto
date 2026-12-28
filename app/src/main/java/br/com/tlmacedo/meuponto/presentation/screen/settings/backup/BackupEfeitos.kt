@@ -2,7 +2,6 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
 import android.net.Uri
 import androidx.activity.compose.ManagedActivityResultLauncher
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.presentation.MainViewModel
+import br.com.tlmacedo.meuponto.presentation.bloqueio.LocalMarcarSaidaEsperandoResultado
+import br.com.tlmacedo.meuponto.presentation.bloqueio.abrirLoginDaNuvem
 import br.com.tlmacedo.meuponto.presentation.components.ads.rememberAdsInterstitialManager
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -35,6 +36,7 @@ internal fun BackupEventosEffect(
     definirCodeVerifierOneDrive: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val marcarSaida = LocalMarcarSaidaEsperandoResultado.current
     val (interstitialManager, podeExibirInterstitial) = rememberAdsInterstitialManager()
     val interstitialManagerAtual by rememberUpdatedState(interstitialManager)
     val podeExibirAtual by rememberUpdatedState(podeExibirInterstitial)
@@ -76,20 +78,17 @@ internal fun BackupEventosEffect(
 
                 is BackupEvent.SolicitarAutenticacaoGoogleDrive -> {
                     definirCodeVerifierGoogleDrive(evento.codeVerifier)
-                    val intent = CustomTabsIntent.Builder().build()
-                    intent.launchUrl(context, Uri.parse(evento.authUrl))
+                    abrirLoginDaNuvem(context, evento.authUrl, marcarSaida)
                 }
 
                 is BackupEvent.SolicitarAutenticacaoDropbox -> {
                     definirCodeVerifierDropbox(evento.codeVerifier)
-                    val intent = CustomTabsIntent.Builder().build()
-                    intent.launchUrl(context, Uri.parse(evento.authUrl))
+                    abrirLoginDaNuvem(context, evento.authUrl, marcarSaida)
                 }
 
                 is BackupEvent.SolicitarAutenticacaoOneDrive -> {
                     definirCodeVerifierOneDrive(evento.codeVerifier)
-                    val intent = CustomTabsIntent.Builder().build()
-                    intent.launchUrl(context, Uri.parse(evento.authUrl))
+                    abrirLoginDaNuvem(context, evento.authUrl, marcarSaida)
                 }
             }
         }

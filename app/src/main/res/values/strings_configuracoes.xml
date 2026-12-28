@@ -275,12 +275,9 @@
 
     <!-- PrivacidadeScreen.kt -->
     <string name="config_palavra_excluir" translatable="false">EXCLUIR</string>
-    <string name="config_biometria_bloqueio_automatico">Biometria: %1$s · Bloqueio automático: %2$s</string>
     <string name="config_resumo_visibilidade">Ocultar na tela de recentes: %1$s · Bloquear captura de tela: %2$s</string>
     <string name="config_estado_ligado">ligado</string>
     <string name="config_estado_desligado">desligado</string>
-    <string name="config_estado_ligada">ligada</string>
-    <string name="config_estado_desligada">desligada</string>
     <string name="config_para_confirmar_digite">Para confirmar, digite %1$s:</string>
     <string name="config_digite">Digite %1$s</string>
     <string name="config_digite_para_confirmar">Digite %1$s para confirmar</string>

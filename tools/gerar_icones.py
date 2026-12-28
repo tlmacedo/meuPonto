@@ -103,6 +103,7 @@ MAPA = [
     ("Escanear", "scan", "Escanear documento"),
     ("Ocultar", "eye-slash", "Ocultar / esconder"),
     ("CapturaBloqueada", "camera-slash", "Bloquear captura de tela"),
+    ("Temporizador", "clock-clockwise", "Bloquear depois de (tempo fora do app)"),
     ("Documento", "file", "Documento / arquivo genérico"),
     ("ImportarArquivo", "file-arrow-up", "Abrir / importar arquivo"),
     ("ExportarArquivo", "file-arrow-down", "Baixar / exportar arquivo"),

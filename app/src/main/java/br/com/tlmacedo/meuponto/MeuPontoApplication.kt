@@ -4,12 +4,16 @@ package br.com.tlmacedo.meuponto
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
+import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.util.logging.AppFileLoggingTree
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
 import br.com.tlmacedo.meuponto.worker.AgendadorTarefasApp
@@ -69,6 +73,9 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     @Inject
     lateinit var marcadorExclusao: MarcadorExclusaoConta
 
+    @Inject
+    lateinit var controleDeBloqueio: ControleDeBloqueio
+
     /**
      * Escopo de coroutine vinculado ao ciclo de vida da aplicação.
      * Usa [SupervisorJob] para que falhas em uma coroutine não cancelem as demais.
@@ -113,11 +120,27 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     override fun onCreate() {
         super.onCreate()
         inicializarLogging()
+        acompanharSegundoPlano()
         inicializarAdMob()
         executarMigracoes()
         agendarWorkers()
         inicializarSincronizacaoAssinatura()
         inicializarProviderDataSources()
+    }
+
+    /**
+     * C-100: o bloqueio automático conta o tempo do app inteiro fora da tela, não o de cada Activity
+     * (trocar entre a tela principal e a de bloqueio não é sair). O `ON_STOP` do processo chega cerca
+     * de 700 ms depois de a última Activity parar. Os dois avisos chegam na thread principal.
+     */
+    private fun acompanharSegundoPlano() {
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStart(owner: LifecycleOwner) = controleDeBloqueio.aoVoltarAoPrimeiroPlano()
+
+                override fun onStop(owner: LifecycleOwner) = controleDeBloqueio.aoIrParaSegundoPlano()
+            }
+        )
     }
 
     private fun inicializarProviderDataSources() {
