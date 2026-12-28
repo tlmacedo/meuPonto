@@ -456,6 +456,22 @@ class ControleDeBloqueioTest {
     }
 
     @Test
+    fun telaApagadaNaSaidaSeguinteNaoReavaliaAVoltaAnterior() = runTest {
+        ligar(tempo = TempoParaBloquear.UM_MINUTO)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(90_000)
+        controle.aoIrParaSegundoPlano()
+        agora += 500
+        controle.aoApagarATela()
+        agora += 5_000
+        controle.aoVoltarAoPrimeiroPlano()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
     fun marcaCanceladaNaoValeParaASaidaSeguinte() = runTest {
         ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
         val controle = controleAberto()

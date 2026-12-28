@@ -88,6 +88,8 @@ class ControleDeBloqueio @Inject constructor(
         val agora = relogio.agora()
         val marca = marcadaEm
         marcadaEm = null
+        // Saída nova: um aviso de tela apagada daqui em diante é dela, não da volta anterior.
+        voltaTolerada = null
         if (_estado.value != EstadoBloqueio.ABERTO) return
         saiuEm = agora
         // Marca velha (a tela aberta não tirou o app da frente) não vale para uma saída posterior.
