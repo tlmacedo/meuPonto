@@ -194,3 +194,14 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
 - **Excluir ponto manda para a Lixeira (#184, C-68):** o registro e a foto ficam 30 dias e voltam juntos ao restaurar
   (a restauração respeita a trava de 5 min, #181); depois disso o worker de limpeza apaga de vez. As fotos da lixeira
   não entram no backup.
+- **Privacidade: bloqueio do app (C-100, #277, #278 e PR 3, 2026-12-27):** "Bloqueio por biometria" abre uma tela de
+  bloqueio por cima do app (biometria ou a senha do aparelho; ligar e desligar pedem confirmação); "Bloqueio
+  automático" bloqueia ao voltar do segundo plano depois do tempo escolhido em "Bloquear depois de" (Imediatamente,
+  1, 5 ou 15 min; campo de seleção), sem bloquear na volta de câmera, seletor de arquivo ou login da nuvem (até
+  5 min). "Ocultar na tela de recentes" e "Bloquear captura de tela" são chaves separadas e começam desligadas; com
+  a biometria ligada a miniatura dos recentes some sozinha no Android 13+. Sem bloqueio de tela no aparelho a
+  proteção se desliga com aviso. Regras em `PoliticaDeBloqueio` e `RegraDeVisibilidade` (domínio puro), estado em
+  `ControleDeBloqueio`. Não conferido no aparelho: girar a tela com a janela aberta, widget de registro sem tela com
+  o app bloqueado, login da nuvem com o bloqueio ligado, aparelho sem bloqueio de tela e Android 12 ou anterior.
+  Abertas: C-110 (ocultar saldos), C-111 (retorno do login na abertura do zero) e C-112 (tolerância sem conferir
+  o resultado).
