@@ -82,4 +82,16 @@ class EmpregoDetalheCapturaTest {
     @Test fun dados_da_empresa_fonte2x() = gravar("dados_da_empresa_fonte2x", 2f) {
         EditarEmpregoContent(uiState = dados, onAction = {})
     }
+
+    // C-113: com logotipo escolhido e ainda não salvo aparecem "Trocar", "Remover" e a marca "antes sem logotipo".
+    // O arquivo não existe de propósito: a miniatura fica vazia, o que interessa é a linha.
+    private val dadosComLogotipo = dados.copy(logo = "logo-inexistente.png", originalLogo = null)
+
+    @Test fun dados_da_empresa_com_logotipo() = gravar("dados_da_empresa_com_logotipo", 1f) {
+        EditarEmpregoContent(uiState = dadosComLogotipo, onAction = {})
+    }
+
+    @Test fun dados_da_empresa_com_logotipo_fonte2x() = gravar("dados_da_empresa_com_logotipo_fonte2x", 2f) {
+        EditarEmpregoContent(uiState = dadosComLogotipo, onAction = {})
+    }
 }
