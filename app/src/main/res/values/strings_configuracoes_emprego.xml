@@ -273,11 +273,11 @@
 
     <!-- EditarEmpregoScreen.kt -->
     <string name="config_informacoes_basicas">Informações básicas</string>
-    <string name="config_trocar_logo">Trocar logo</string>
-    <string name="config_logotipo_da_empresa">Logotipo da Empresa</string>
-    <string name="config_toque_para_selecionar_uma_imagem_da_galeria">Toque para selecionar uma imagem da galeria.</string>
-    <string name="config_antes">antes %1$s</string>
-    <string name="config_remover_logo">Remover logo</string>
+    <string name="config_logotipo_da_empresa">Logotipo da empresa</string>
+    <string name="config_aparece_no_topo_das_telas">Aparece no topo das telas</string>
+    <string name="config_logo_escolher">Escolher</string>
+    <string name="config_logo_trocar">Trocar</string>
+    <string name="config_logo_remover">Remover</string>
     <string name="config_nome_da_empresa">Nome da Empresa</string>
     <string name="config_ex_empresa_abc">Ex: Empresa ABC</string>
     <string name="config_apelido_2">Apelido</string>
