@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.components.campos
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenu
@@ -67,7 +69,7 @@ fun CampoHora(
         habilitado = habilitado,
         valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
-        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar hora", "Select time"),
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), stringResource(R.string.comp_campo_selecionar_hora), "Select time"),
         acessorio = { IconeDoCampo(IconesApp.Ponto) },
     ) { ValorDoCampo(hora?.let { FormatoCampos.formatarHora(it, locale) }, "--:--", TextAlign.End) }
 
@@ -107,7 +109,7 @@ fun CampoDuracao(
         habilitado = habilitado,
         valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
-        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar duração", "Select duration"),
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), stringResource(R.string.comp_campo_selecionar_duracao), "Select duration"),
         acessorio = { IconeDoCampo(IconesApp.BancoHoras) },
     ) { ValorDoCampo(minutos?.let(FormatoCampos::formatarDuracao), "0min", TextAlign.End) }
 
@@ -151,7 +153,7 @@ fun CampoDuracaoSegundos(
         habilitado = habilitado,
         valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
-        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar duração", "Select duration"),
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), stringResource(R.string.comp_campo_selecionar_duracao), "Select duration"),
         acessorio = { IconeDoCampo(IconesApp.BancoHoras) },
     ) { ValorDoCampo(FormatoCampos.formatarMinutosSegundos(segundos), "0min", TextAlign.End) }
 
@@ -202,7 +204,7 @@ fun CampoData(
         habilitado = habilitado,
         valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
-        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar data", "Select date"),
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), stringResource(R.string.comp_selecionar_data), "Select date"),
         acessorio = { IconeDoCampo(IconesApp.Calendario) },
     ) { ValorDoCampo(data?.let { FormatoCampos.formatarData(it, locale) }, "--/--/----", TextAlign.End) }
 
@@ -260,7 +262,7 @@ fun CampoPeriodo(
         habilitado = habilitado,
         valorAnterior = valorAnterior,
         aoClicar = { aberto = true },
-        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Selecionar período", "Select period"),
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), stringResource(R.string.comp_campo_selecionar_periodo), "Select period"),
         acessorio = { IconeDoCampo(IconesApp.Calendario) },
     ) { ValorDoCampo(texto, "--/--/---- – --/--/----", TextAlign.End) }
 
@@ -299,7 +301,7 @@ fun <T> CampoSelecao(
     onSelecionar: (T) -> Unit,
     rotulo: String,
     modifier: Modifier = Modifier,
-    dica: String = textoDoIdioma(localeDosCampos(), "Selecione", "Select"),
+    dica: String = textoDoIdioma(localeDosCampos(), stringResource(R.string.comp_campo_selecione), "Select"),
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
@@ -338,7 +340,7 @@ fun CampoSelecao(
     onClick: () -> Unit,
     rotulo: String,
     modifier: Modifier = Modifier,
-    dica: String = textoDoIdioma(localeDosCampos(), "Selecione", "Select"),
+    dica: String = textoDoIdioma(localeDosCampos(), stringResource(R.string.comp_campo_selecione), "Select"),
     ajuda: String? = null,
     erro: String? = null,
     habilitado: Boolean = true,
@@ -352,7 +354,7 @@ fun CampoSelecao(
         habilitado = habilitado,
         valorAnterior = valorAnterior,
         aoClicar = onClick,
-        descricaoDaAcao = textoDoIdioma(localeDosCampos(), "Abrir opções", "Open options"),
+        descricaoDaAcao = textoDoIdioma(localeDosCampos(), stringResource(R.string.comp_campo_abrir_opcoes), "Open options"),
         acessorio = { IconeDoCampo(IconesApp.Expandir) },
     ) { ValorDoCampo(valorExibido, dica, TextAlign.Start) }
 }

@@ -136,7 +136,7 @@ internal fun SobreConteudo(
         // Copyright
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Text(
-            text = "© 2026 Thiago Macedo",
+            text = stringResource(R.string.config_copyright),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -198,7 +198,7 @@ private fun CabecalhoApp() {
 private fun DesenvolvidoPorLinha() {
     LinhaCartao(icone = IconesApp.Pessoa) {
         RotuloLinha(stringResource(R.string.config_desenvolvido_por))
-        ValorLinha("Thiago Macedo")
+        ValorLinha(stringResource(R.string.config_nome_desenvolvedor))
         Spacer(Modifier.height(8.dp))
         DetalheLinha(stringResource(R.string.config_com_apoio_de))
         // FlowRow: com fonte grande os créditos descem para a linha de baixo em vez de estourar.
@@ -206,9 +206,9 @@ private fun DesenvolvidoPorLinha() {
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            CreditoIa(icone = R.drawable.ic_credit_claude, nome = "Claude")
-            CreditoIa(icone = R.drawable.ic_credit_gpt, nome = "GPT")
-            CreditoIa(icone = R.drawable.ic_credit_cline, nome = "Cline")
+            CreditoIa(icone = R.drawable.ic_credit_claude, nome = stringResource(R.string.config_credito_claude))
+            CreditoIa(icone = R.drawable.ic_credit_gpt, nome = stringResource(R.string.config_credito_gpt))
+            CreditoIa(icone = R.drawable.ic_credit_cline, nome = stringResource(R.string.config_credito_cline))
         }
     }
 }

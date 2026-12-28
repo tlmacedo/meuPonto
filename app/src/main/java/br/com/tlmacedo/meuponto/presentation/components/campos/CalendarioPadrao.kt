@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.components.campos
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -48,21 +52,28 @@ import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** Textos do calendário por idioma (a tradução completa vem no C-88). */
-internal class TextosCalendario(locale: Locale) {
+/**
+ * Textos do calendário por idioma. O português vem dos recursos; o inglês segue no código, escolhido pelo [Locale],
+ * até o `values-en` do C-88.
+ */
+internal class TextosCalendario(locale: Locale, private val recursos: Resources) {
     private val en = FormatoCampos.ehEnUs(locale)
-    val hoje = if (en) "Today" else "Hoje"
-    val esteMes = if (en) "This month" else "Este mês"
-    val mesPassado = if (en) "Last month" else "Mês passado"
-    val cicloDoBanco = if (en) "Bank cycle" else "Ciclo do banco"
-    val inicio = if (en) "Start" else "Início"
-    val fim = if (en) "End" else "Fim"
-    val cancelar = if (en) "Cancel" else "Cancelar"
-    val confirmar = if (en) "Confirm" else "Confirmar"
-    val limpar = if (en) "Clear" else "Limpar"
-    val mesAnterior = if (en) "Previous month" else "Mês anterior"
-    val proximoMes = if (en) "Next month" else "Próximo mês"
-    fun dias(n: Int) = if (en) (if (n == 1) "1 day" else "$n days") else (if (n == 1) "1 dia" else "$n dias")
+    val hoje = if (en) "Today" else recursos.getString(R.string.comp_hoje)
+    val esteMes = if (en) "This month" else recursos.getString(R.string.comp_calendario_este_mes)
+    val mesPassado = if (en) "Last month" else recursos.getString(R.string.comp_calendario_mes_passado)
+    val cicloDoBanco = if (en) "Bank cycle" else recursos.getString(R.string.comp_ciclo_do_banco_3)
+    val inicio = if (en) "Start" else recursos.getString(R.string.ciclos_inicio)
+    val fim = if (en) "End" else recursos.getString(R.string.ciclos_fim)
+    val cancelar = if (en) "Cancel" else recursos.getString(R.string.comp_cancelar)
+    val confirmar = if (en) "Confirm" else recursos.getString(R.string.comp_confirmar)
+    val limpar = if (en) "Clear" else recursos.getString(R.string.comp_limpar)
+    val mesAnterior = if (en) "Previous month" else recursos.getString(R.string.relatorios_mes_anterior)
+    val proximoMes = if (en) "Next month" else recursos.getString(R.string.relatorios_proximo_mes)
+    fun dias(n: Int) = if (en) {
+        if (n == 1) "1 day" else "$n days"
+    } else {
+        recursos.getQuantityString(R.plurals.comp_calendario_dias, formaPlural(n), n)
+    }
 }
 
 /**
@@ -158,7 +169,8 @@ internal fun CalendarioConteudo(
     onLimpar: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val textos = remember(locale) { TextosCalendario(locale) }
+    val recursos = LocalContext.current.resources
+    val textos = remember(locale, recursos) { TextosCalendario(locale, recursos) }
     // rememberSaveable: girar o aparelho não fecha nem perde a escolha em andamento.
     var selecao by rememberSaveable(stateSaver = SelecaoPeriodoSaver) { mutableStateOf(selecaoInicial) }
     var mes by rememberSaveable(stateSaver = YearMonthSaver) { mutableStateOf(YearMonth.from(selecaoInicial.inicio ?: hoje)) }

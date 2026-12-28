@@ -430,4 +430,23 @@
 
     <!-- ResumoDestaque.kt (dia comum) -->
     <string name="comp_dia_util">Dia Útil</string>
+
+    <!-- CalendarioPadrao.kt -->
+    <string name="comp_calendario_este_mes">Este mês</string>
+    <string name="comp_calendario_mes_passado">Mês passado</string>
+    <plurals name="comp_calendario_dias">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+
+    <!-- CamposQueAbrem.kt -->
+    <string name="comp_campo_selecionar_hora">Selecionar hora</string>
+    <string name="comp_campo_selecionar_duracao">Selecionar duração</string>
+    <string name="comp_campo_selecionar_periodo">Selecionar período</string>
+    <string name="comp_campo_selecione">Selecione</string>
+    <string name="comp_campo_abrir_opcoes">Abrir opções</string>
+
+    <!-- LocalizacaoModal.kt -->
+    <string name="comp_latitude">Lat: %1$s</string>
+    <string name="comp_longitude">Lng: %1$s</string>
 </resources>
