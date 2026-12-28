@@ -193,13 +193,13 @@ fun LocalizacaoModal(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "Lat: %.6f".format(latitude),
+                                    text = stringResource(R.string.comp_latitude, "%.6f".format(latitude)),
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Lng: %.6f".format(longitude),
+                                    text = stringResource(R.string.comp_longitude, "%.6f".format(longitude)),
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurface

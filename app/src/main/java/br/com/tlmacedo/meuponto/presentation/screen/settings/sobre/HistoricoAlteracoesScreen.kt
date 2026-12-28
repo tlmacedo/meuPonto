@@ -169,7 +169,7 @@ private fun NotaVersaoRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = nota.texto,
+            text = stringResource(nota.texto),
             style = MaterialTheme.typography.bodyMedium,
             color = corTexto,
             fontWeight = if (temGuia) FontWeight.Medium else FontWeight.Normal,

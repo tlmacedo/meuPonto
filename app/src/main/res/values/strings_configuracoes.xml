@@ -765,4 +765,11 @@
         <item>atualizacao</item>
         <item>release</item>
     </string-array>
+
+    <!-- SobreScreen.kt: nomes próprios e marcas -->
+    <string name="config_copyright" translatable="false">© 2026 Thiago Macedo</string>
+    <string name="config_nome_desenvolvedor" translatable="false">Thiago Macedo</string>
+    <string name="config_credito_claude" translatable="false">Claude</string>
+    <string name="config_credito_gpt" translatable="false">GPT</string>
+    <string name="config_credito_cline" translatable="false">Cline</string>
 </resources>
