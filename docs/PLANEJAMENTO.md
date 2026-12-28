@@ -105,6 +105,19 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
   vez: testar no aparelho, não só com leitor simulado.
 - Fluxo: brainstorming → spec → mockup → plano antes de qualquer código. Entra depois do visual de Configurações.
 
+### 0.3 Adequação à nova lei da jornada (spec aprovada em 2026-12-27; plano escrito; sem código)
+- **O que é:** desde 16/12/2026 a jornada normal é de 42 h por semana com dois repousos (40 h em 16/12/2027). O app
+  passa a perceber a jornada configurada fora da regra, avisar, propor uma nova versão de jornada com prévia do
+  banco, e a Calculadora deixa de mostrar o divisor 220.
+- **Decisões do dono:** tabela legal por data mais versão sugerida; só detecta, avisa e propõe (nada muda sem
+  aceite); início padrão em 16/12/2026, editável; pontes contam no limite semanal; divisor por data; cartão
+  dispensável na Home; tudo atrás de flag até validar a certidão do STF, menos o divisor e o saldo de dia desativado.
+- **Documentos:** `docs/superpowers/specs/2026-12-27-adequacao-lei-jornada-design.md` e
+  `docs/superpowers/plans/2026-12-27-adequacao-lei-jornada.md` (11 PRs; 1 a 7 e 9 não esperam pendência externa).
+- **Nada é implementado sem novo pedido do dono.** Pendências externas: mockups (PRs 8 e 10), fim da padronização
+  das telas de Horários e de versão (PR 10), certidão do STF e decisão de ligar a flag (PR 11).
+- **Frente seguinte:** trabalho em dia de folga com fator (1×, 1,5× ou 2×) no banco de horas, com spec própria.
+
 ### 1. Férias
 - **Valor recebido por férias + leitura do PDF:** ler o PDF do recibo para sugerir ajustes (datas/valores) e registrar o
   valor recebido **por férias** (hoje as colunas `feriasValorBrutoRecebido`/`abonoValorBrutoRecebido` são por ciclo).
