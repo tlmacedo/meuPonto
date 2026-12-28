@@ -9,6 +9,8 @@ e acompanha em que chamada/argumento cada literal está. Critério, nesta ordem:
   1. contexto que não chega à tela (anotação, log, @Preview, regex, SQL, chave, comparação...) -> fora;
   2. destino de tela (Text, title =, contentDescription =, snackbar, notificação...) -> conta se tiver letra;
   3. demais lugares (when, enum, erros, estado...) -> conta se parecer linguagem.
+Texto técnico (require/check, exceção interna, diagnóstico, nome próprio) fica em português, marcado com
+textoTecnico("…"): o literal direto dessa chamada não conta.
 
 Uso: contar_textos.py BASE            -> "arquivo.kt:quantidade" dos arquivos com textos
      contar_textos.py BASE --listar A -> "linha: literal" de cada texto contado no arquivo A
@@ -46,6 +48,7 @@ CHAMADAS_FORA = {
     "addHeader", "url", "appendQueryParameter", "addQueryParameter", "parseColor", "getInstance",
     "testTag", "setAction", "Intent", "IntentFilter", "toMediaType", "toMediaTypeOrNull", "forName",
     "getColumnIndex", "getColumnIndexOrThrow", "getSystemProperty", "loadLibrary", "PragmaTableInfo",
+    "textoTecnico",
 }
 # Em animações, "label =" é só nome para o inspetor.
 ANIMACAO = re.compile(r"^(animate|rememberInfiniteTransition|updateTransition|Crossfade|Animated)")
