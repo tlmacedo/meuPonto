@@ -129,7 +129,7 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
 - **Antes do fator:** cartão da Home, widget e relógio passam a ler o saldo do dia do banco (PR 1), e o banco passa
   a ler os feriados como a tela do dia (PR 2).
 - **Documentos:** `docs/superpowers/specs/2026-12-28-dia-de-folga-fator-design.md` (texto final aguardando leitura
-  do dono; 20 escolhas do planejador a confirmar na seção 14) e
+  do dono; 21 escolhas do planejador a confirmar na seção 14) e
   `docs/superpowers/plans/2026-12-28-dia-de-folga-fator.md` (11 PRs de código).
 - **Nada é implementado sem novo pedido do dono,** e só depois dos PRs 1 a 7 da adequação à lei. Pendências:
   mockups (PRs 5, 6, 8 e 11), PRs 1, 28 e 29 dos idiomas (PR 6) e decisão de ligar a flag (PR 9).

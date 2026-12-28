@@ -56,7 +56,8 @@ vão deslocá-las, então cada tarefa confere o trecho antes de editar.
 - KDoc e comentários em pt-BR. Nenhum dado real, nome de empresa ou de pessoa em teste ou documento.
 - Os arquivos-ouro do PR 1 da lei **nunca são regravados**. O arquivo-ouro desta frente (Tarefa 1.1) também não.
 
-**Decisões deste plano que a spec deixou em aberto** (estão na spec §14 e no relatório ao dono):
+**Decisões deste plano que a spec deixou em aberto** (as de 1 a 4 e a 7 estão na spec §14 e vão ao dono; a 5 e a 6
+são só de implementação):
 
 1. *Feriado em dia de folga com as duas chaves ligadas:* vale o maior fator; em empate, o rótulo é o do feriado.
 2. *Marca do dia:* o resumo guarda o motivo sempre que a regra vale no dia; a tela só mostra a marca se há ponto.
@@ -92,7 +93,7 @@ Todo PR de código espera os PRs 1 a 7 da lei e novo pedido do dono. A coluna "E
 | PR | Conteúdo | Espera | Adversarial | Mockup | Aparelho | Depende de |
 | --- | --- | --- | --- | --- | --- | --- |
 | 0 | Spec, este plano, `PLANEJAMENTO.md` | — | Não | Não | Não | — |
-| 1 | Saldo do dia único (cartão, widget, relógio) | Antes × depois dos números mostrado ao dono | Sim | Não | Sim (widget, relógio) | lei 1 |
+| 1 | Saldo do dia único (cartão, widget, relógio) | Antes × depois dos números mostrado ao dono | Sim | Não | Sim (widget, relógio) | lei 1 (cenário de teste) |
 | 2 | Leitura única de feriados | — | Sim | Não | Sim (banco e Histórico iguais) | 1 |
 | 3 | Modelo e migração | Número da migração (vem depois das migrações dos PRs 5 e 9 da lei que já estiverem na master) | Sim | Não | Sim (migração) | lei 7 |
 | 4 | Cálculo do bônus | — | Sim | Não | Não | 1, 2, 3; lei 2 |
@@ -236,7 +237,10 @@ fun saldoDiaVisualMinutos(
 
 Regras: dia sem registro devolve o valor de hoje (`−cargaHorariaEfetivaMinutos`); turno fechado, ou saldo fixo
 pela ausência, devolve `resumo.saldoDiaMinutos`; turno aberto devolve a projeção atual (trabalhado visual limitado
-por `resumo.limiteParaSaldoMinutos`, mais abono, menos carga). A função antiga de seis parâmetros vira `private`. O
+por `resumo.limiteParaSaldoMinutos`, mais abono, menos carga). A função antiga de seis parâmetros vira `private`.
+O resumo é obrigatório. Sem resumo carregado cada chamador fica como hoje: a Home mantém o caminho de espera de
+`HomeUiState.kt:750–751` (trabalhado visual menos a jornada do modelo antigo), o widget mantém o `?: 0`
+(`WidgetUpdateWorker.kt:114–122`) e o relógio sempre tem resumo. O
 "Trabalhado" mostrado pelo widget e pelo relógio (`WidgetUpdateWorker.kt:111–112`) continua em horas reais.
 
 - [ ] **Passo 1: testes que falham** (carga 480; teto 600 ligado, salvo indicação)
@@ -251,13 +255,15 @@ por `resumo.limiteParaSaldoMinutos`, mais abono, menos carga). A função antiga
 @Test fun `turno aberto projeta e para no teto`()                  // trabalhado visual 690 → 120
 @Test fun `turno aberto sem teto projeta o trabalhado`()           // teto desligado, visual 300 → -180
 @Test fun `treinamento com turno aberto vale zero`()               // visual 300 → 0
+// HomeUiStateSaldoComTetoTest (acrescentar)
+@Test fun `sem resumo carregado a Home usa o caminho de espera`()  // resumoDiaCompleto nulo, visual 300, jornada 480 → -180
 // SyncPontoStatusWithWearUseCaseTest (dependências em mockk; captura o argumento saldoDia de syncPontoStatus)
 @Test fun `relogio recebe o saldo com teto`()   // dia fechado de 11 h → saldoDia == 120.minutosParaSaldoFormatado()
 ```
 
 - [ ] **Passo 2:** `./gradlew :app:testDebugUnitTest --tests "*.SaldoDiaVisualUnicoTest" --tests "*.SyncPontoStatusWithWearUseCaseTest"`
   → falha de compilação.
-- [ ] **Passo 3: implementar**, com comentário sobre a D14. **Passo 4:** rodar → 9 testes, 0 falhas;
+- [ ] **Passo 3: implementar**, com comentário sobre a D14. **Passo 4:** rodar → 9 testes, 0 falhas (mais o da Home);
   `--tests "*.HomeUiStateSaldoComTetoTest" --tests "*.RetencaoExcedenteTest" --tests "*.CaracterizacaoDiaDeFolgaTest"`
   sem mudança de valor; suíte completa. O widget não tem teste de worker (não há precedente no projeto): fica
   coberto pela função e pelo aparelho.
@@ -311,8 +317,9 @@ a tela do dia, e não `anoReferencia` (`getDataParaAno`, `:58–65`), como o ban
 | `basta um oficial` | `[PONTE, MUNICIPAL]` | `temFeriadoOficial() == true` |
 
 `FeriadosDoDiaParidadeTest` (Room em memória): para os seis primeiros casos,
-`feriadoDao.buscarPorDataEEmprego(data, diaMes, 1)` e `feriadoDao.buscarTodosAtivos().doDia(data, 1)` devolvem os
-mesmos ids na mesma ordem.
+`feriadoDao.buscarPorDataEEmprego(…)` para a data e o emprego 1 (convertido para o modelo de domínio) e
+`feriadoRepository.buscarTodosAtivos().doDia(data, 1)` devolvem os mesmos ids na mesma ordem. O DAO devolve
+entidades; a função recebe o modelo de domínio.
 
 - [ ] **Passos 2 a 4:** `--tests "*.FeriadosDoDiaTest" --tests "*.FeriadosDoDiaParidadeTest"` → falha de
   compilação; implementar; 14 testes, 0 falhas. Se a paridade falhar por causa da ordem, vale a ordem da consulta.
@@ -365,8 +372,7 @@ registro (`:589`) passa a olhar a lista vazia.
   `--tests "*.CaracterizacaoDiaDeFolgaTest"` sem mudança; suíte completa. Se o teste de paridade apontar um dia
   diferente que não seja de feriado, pare e relate: é outra divergência entre banco e dia.
 - [ ] **Passo 5: commit** `fix(banco): banco, histórico e pendências leem os feriados como a tela do dia`.
-- [ ] **Aparelho (com backup):** banco da Home, Histórico e Histórico de Ciclos com os mesmos números de antes
-  (o aparelho de teste tem um emprego só).
+- [ ] **Aparelho (com backup):** banco da Home, Histórico e Histórico de Ciclos com os mesmos números de antes.
 
 ---
 
@@ -450,10 +456,14 @@ ALTER TABLE versoes_jornada ADD COLUMN fatorFeriadoPercentual INTEGER NOT NULL D
 
 ```kotlin
 // AtualizarVersaoJornadaUseCase.Params e CriarVersaoJornadaUseCase.Params
-val regraBonusBanco: RegraBonusBanco? = null   // nulo: Atualizar mantém a da versão; Criar nasce desligada
+val regraBonusBanco: RegraBonusBanco? = null   // nulo: Atualizar mantém a da versão; Criar herda (ver abaixo)
 ```
 
-Em `criarNovaVersao`, os quatro campos vêm de `base` (padrão desligado sem base). `CriarEmpregoUseCase.kt:148` e
+Em `criarNovaVersao`, os quatro campos vêm de `base` (padrão desligado sem base). Em `CriarVersaoJornadaUseCase`,
+que monta a versão campo a campo a partir dos `Params` (`:66`) e é o caminho da tela de nova versão
+(`EditarVersaoSalvar.kt`), `regraBonusBanco` nulo herda a regra da versão do emprego que vale na véspera de
+`params.dataInicio` (a de maior `dataInicio` anterior, entre `versoesExistentes`); sem versão anterior, nasce
+desligada. Assim a regra não se perde entre este PR e o PR 8 (D1). `CriarEmpregoUseCase.kt:148` e
 `OnboardingViewModel.kt:781` não mudam: nascem com o padrão. Nenhum arquivo de
 `presentation/screen/settings/versoes` muda neste PR; a tela passa nulo e a regra da versão é preservada na edição.
 
@@ -468,7 +478,9 @@ Em `criarNovaVersao`, os quatro campos vêm de `base` (padrão desligado sem bas
 // VersaoJornadaSimulacaoUseCasesTest
 @Test fun `atualizar sem informar a regra mantem a da versao`()   // versão com regra ligada, params.regraBonusBanco = null
 @Test fun `atualizar com a regra informada grava`()
-@Test fun `criar pela tela sem regra nasce desligada`()
+@Test fun `criar sem informar a regra herda a da versao anterior`()   // anterior (true, 150, true, 200) → nova igual
+@Test fun `criar sem versao anterior nasce desligada`()
+@Test fun `criar com a regra informada grava a informada`()
 // BackupBonusVersaoTest
 @Test fun `backup da versao anterior abre com a regra desligada`()
 @Test fun `backup com a regra ligada restaura a regra`()
@@ -677,7 +689,7 @@ projeção soma `BonusBanco.minutos(trabalhado visual já limitado pelo teto, re
 @Test fun `turno aberto sem regra continua como antes`()       // sábado sem a chave, visual 200 → 200
 ```
 
-- [ ] **Passos 2 a 4:** `--tests "*.SaldoDiaVisualUnicoTest"` → 4 falham; implementar; 0 falhas; suíte completa.
+- [ ] **Passos 2 a 4:** `--tests "*.SaldoDiaVisualUnicoTest"` → 3 falham (os dois últimos já passam); implementar; 0 falhas; suíte completa.
 - [ ] **Passo 5: commit** `feat(saldo): cartão, widget e relógio projetam o bônus com turno aberto`.
 
 ---
@@ -832,6 +844,8 @@ fun divideVersao(versoes: List<VersaoJornada>, aPartirDe: LocalDate): Boolean
 Regras: toda versão com `dataInicio >= aPartirDe` recebe a regra. Se uma versão vale em `aPartirDe` e começou
 antes, ela termina na véspera e nasce uma cópia (id `ID_VERSAO_SIMULADA`, mesmos horários) de `aPartirDe` até o
 fim que a original tinha, com a marca `vigente` que a original tinha, já com a regra. Versões anteriores não mudam.
+É o que `criarNovaVersao` já faz quando há versão posterior (`VersaoJornadaRepositoryImpl.kt:181–209`, conferido):
+fecha a anterior na véspera, termina a nova na véspera da próxima e só marca `vigente` quando não há próxima.
 
 - [ ] **Passo 1: testes que falham** (V1 desde 01/10/2026, vigente; "V1+V2" acrescenta V2 desde 11/01/2027, vigente,
   com V1 terminando em 10/01/2027)
@@ -1025,7 +1039,8 @@ fun alterarRegra(regra: RegraBonusBanco); fun alterarData(data: LocalDate); fun 
 **Arquivos:**
 - Alterar: `presentation/screen/settings/versoes/EditarVersaoUiState.kt`, `EditarVersaoAction.kt`,
   `EditarVersaoAlteracoes.kt` (`CampoVersao`, `:24`), `EditarVersaoSalvar.kt` (passa `regraBonusBanco` aos
-  `Params`), `EditarVersaoViewModel.kt` (ao criar, a tela parte da regra da versão anterior);
+  `Params`), `EditarVersaoViewModel.kt` (ao criar, a tela mostra a regra que a versão vai herdar: a da versão que vale na
+  véspera da data de início escolhida);
   `presentation/screen/settings/versoes/comparar/` (linhas novas)
 - Criar: `presentation/screen/settings/versoes/EditarVersaoSecaoBonus.kt`
 
@@ -1173,7 +1188,9 @@ Nomes conferidos entre tarefas: `CenarioDiaDeFolga`, `semearDiasDeFolga`, `retra
 `saldoDiaSemBonusMinutos`, `isTrabalhoComBonus`, `ComandoRegraBonus`, `simularVersoesComRegra`, `divideVersao`,
 `DiaAfetadoBonus`, `PreviaRegraBonus`, `aplicarRegraBonus`, `BONUS_BANCO_HABILITADO`, `compensaDiaTrabalhado`,
 `folgaCompensatoriaEm`. Da frente da lei: `CenarioJornada`, `MarcoLegal`, `JornadaInformada`, `ID_VERSAO_SIMULADA`,
-`PreviaDivergenteException`, `AceitarAdequacaoUseCase`.
+`PreviaDivergenteException`, `AceitarAdequacaoUseCase`, e do cenário dela `semear(ano, carga, fechamentoNaJanela)`,
+`retrato`, `lerOuro`, `obterResumoDia`, `calcularBanco`, `horariosPorVersaoId` (conferidos no plano da lei, tarefas
+1.1, 2.1, 6.1, 7.2 e 7.3; nenhum existe na master ainda).
 
-Totais: 11 PRs de código (mais o PR 0 de documentos), 21 tarefas, 3 portões de mockup e quatro itens de liberação
-no PR 9.
+Totais: 11 PRs de código (mais o PR 0 de documentos), 22 tarefas, 3 portões de mockup (5.0, 8.0 e 11.0) e quatro
+itens de liberação no PR 9. Os PRs 9 e 11 não têm tarefas numeradas.

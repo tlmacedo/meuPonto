@@ -585,6 +585,8 @@ Nada aqui foi decidido pelo dono. Cada item traz o que foi adotado e a alternati
     iguais aos de hoje. Alternativa: coluna sempre presente, com zero.
 20. **A marca "Trabalho em dia de folga" ou "Feriado trabalhado" aparece também com fator 1×,** sem linha de bônus.
     Alternativa: não mostrar nada quando o fator é 1×.
+21. **Versão criada pela tela de nova versão herda a regra** da versão que vale na véspera da data de início.
+    Alternativa: nascer desligada e a pessoa ligar de novo.
 
 ## 15. Itens de acompanhamento
 
