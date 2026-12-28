@@ -1,6 +1,6 @@
 # Adequação do app à nova lei da jornada (desenho)
 
-Status: aguardando aprovação do dono.
+Status: aprovada pelo dono em 2026-12-27.
 Base de código: `master` em `a76e4b04`, banco Room na versão 80.
 Caminhos de código são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`.
 
@@ -557,3 +557,12 @@ da etapa 1, com banco de horas. Nelas a regra nova só aparece quando alguém tr
 4. **Exclusão comum de versão** não reabre o `dataFim` da anterior (`ExcluirVersaoJornadaUseCase.kt:44–67`).
 5. **Marca `vigente` sem data.** Corrigir antes de qualquer função que agende versão futura.
 6. **Spec da frente seguinte** (seção 12), depois desta aprovada.
+
+## Decisões complementares do dono (2026-12-27, depois do plano)
+
+- **Proposta com cargas desiguais:** cada dia fica com o menor valor entre a carga atual e o limite dividido pelos
+  dias ativos. O app nunca sugere aumentar a carga de um dia. Se a soma não fechar o limite, a pessoa ajusta na edição.
+- **Exceção de 8h24:** só é sugerida quando a proposta final soma exatamente 42 h (2.520 min) em cinco dias. Fora
+  disso o teto da sugestão é 8 h; se não couber, o app não sugere e pede que a pessoa informe.
+- Escolhas do plano mantidas: sem sugestão quando a redistribuição passaria de 8 h por dia; a linha "Nova jornada a
+  partir de" dos relatórios não vale para a primeira versão do emprego.
