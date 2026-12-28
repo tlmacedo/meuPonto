@@ -106,12 +106,13 @@ class ControleDeBloqueio @Inject constructor(
     private fun decidirAVolta() {
         val esperandoResultado = saiuEsperandoResultado
         saiuEsperandoResultado = false
+        // Volta nova: o registro da anterior não pode sobrar por nenhuma das saídas antecipadas abaixo.
+        voltaTolerada = null
         if (liberarSeSemBloqueioDeTela()) return
         // Sem saída registrada não há o que avaliar (ex.: confirmação entregue antes do ON_START).
         val saida = saiuEm ?: return
         saiuEm = null
         val agora = relogio.agora()
-        voltaTolerada = null
         if (PoliticaDeBloqueio.bloquearAoVoltar(configuracao, saida, agora, esperandoResultado)) {
             _estado.value = EstadoBloqueio.BLOQUEADO
         } else if (esperandoResultado) {
@@ -152,7 +153,8 @@ class ControleDeBloqueio @Inject constructor(
      * A tela do aparelho apagou (C-112). Quem largou o celular com a câmera ou o seletor aberto não
      * está mais "buscando um resultado": a tolerância dessa saída cai e a volta segue o tempo de
      * "Bloquear depois de". A marca ainda não consumida cai junto, porque a tela pode apagar antes de
-     * o processo avisar que parou. Não bloqueia nada por si: só tira a dispensa.
+     * o processo avisar que parou. Com o app fora só tira a dispensa; o único bloqueio feito aqui é o
+     * da volta que acabou de ser tolerada ([reavaliarVoltaTolerada]).
      */
     fun aoApagarATela() {
         Timber.d(
@@ -175,6 +177,8 @@ class ControleDeBloqueio @Inject constructor(
         voltaTolerada = null
         if (_estado.value != EstadoBloqueio.ABERTO) return
         if (relogio.agora() - volta.voltouEm !in 0..JANELA_DO_AVISO_ATRASADO_MS) return
+        // Sem bloqueio de tela não há como confirmar: nunca bloquear por aqui (mesma regra da volta).
+        if (liberarSeSemBloqueioDeTela()) return
         if (PoliticaDeBloqueio.bloquearAoVoltar(configuracao, volta.saiuEm, volta.voltouEm, false)) {
             Timber.d("evento=bloqueio_ciclo fase=tela_apagada_atrasada estado=BLOQUEADO")
             _estado.value = EstadoBloqueio.BLOQUEADO
