@@ -547,7 +547,9 @@ Passam pela revisão adversarial os PRs 1, 2, 3, 4, 6, 7 e 10.
 
 ## 14. Escolhas do planejador (a confirmar com o dono)
 
-Nada aqui foi decidido pelo dono. Cada item traz o que foi adotado e a alternativa.
+Cada item traz o que foi adotado e a alternativa. **Confirmados pelo dono em 2026-12-28** (o adotado vale como
+decisão): itens 1, 4, 6, 7, 10, 18 (inclusive o dia sem registro ficar como hoje), 19 e 21. Os demais seguem sem
+decisão do dono.
 
 1. **Feriado que cai em dia de folga, com as duas chaves ligadas:** vale o maior dos dois fatores, nunca a soma.
    Alternativas: valer sempre o do feriado, ou sempre o do dia de folga.
