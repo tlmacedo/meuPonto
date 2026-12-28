@@ -203,4 +203,5 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
   proteção se desliga com aviso. Regras em `PoliticaDeBloqueio` e `RegraDeVisibilidade` (domínio puro), estado em
   `ControleDeBloqueio`. Não conferido no aparelho: girar a tela com a janela aberta, widget de registro sem tela com
   o app bloqueado, login da nuvem com o bloqueio ligado, aparelho sem bloqueio de tela e Android 12 ou anterior.
-  Abertas: C-110 (ocultar saldos) e C-111 (retorno do login na abertura do zero).
+  C-110 (ocultar saldos) ficou só como lembrete e a C-111 (retorno do login na abertura do zero) foi adiada, por
+  decisão do dono em 2026-12-27.

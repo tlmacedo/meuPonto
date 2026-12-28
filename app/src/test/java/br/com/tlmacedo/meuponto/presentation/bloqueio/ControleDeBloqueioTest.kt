@@ -471,6 +471,20 @@ class ControleDeBloqueioTest {
         assertThat(controle.estado.value).isEqualTo(ABERTO)
     }
 
+    /** A ausência conta até a volta, não até a hora em que o aviso chegou. */
+    @Test
+    fun avisoAtrasadoMedeAAusenciaAteAVolta() = runTest {
+        ligar(tempo = TempoParaBloquear.UM_MINUTO)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(59_000)
+        agora += 1_500
+        controle.aoApagarATela()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
     @Test
     fun marcaCanceladaNaoValeParaASaidaSeguinte() = runTest {
         ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
