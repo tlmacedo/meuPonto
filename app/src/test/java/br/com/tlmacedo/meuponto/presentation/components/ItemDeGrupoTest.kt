@@ -72,6 +72,13 @@ class ItemDeGrupoTest {
         assertValorAbaixo()
     }
 
+    /** A combinação que as telas usam a partir de 1,3×: a linha tem ícone, mas ele some com a fonte grande. */
+    @Test
+    fun com_icone_e_fonte_grande_o_valor_continua_abaixo() {
+        montar(fonte = 2f, icone = IconesApp.Alarme)
+        assertValorAbaixo()
+    }
+
     @Test
     fun leitor_de_tela_ouve_titulo_descricao_e_valor_na_mesma_linha() {
         montar(fonte = 1f, icone = IconesApp.Alarme)
