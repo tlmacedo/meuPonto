@@ -50,7 +50,8 @@ extrato da empresa.
 3. As horas reais continuam à vista. O bônus aparece numa linha própria e nunca se mistura com o trabalhado.
 4. Nada do passado muda sem a pessoa ver antes: a regra vale a partir de uma data, com prévia.
 5. Nenhum dia anterior a 16/12/2026 muda, por nenhum caminho.
-6. Home, widget, relógio, Histórico, relatórios e banco mostram o mesmo saldo do dia.
+6. Home, widget, relógio, Histórico, relatórios e banco mostram o mesmo saldo do dia em todo dia com ponto ou
+   ausência lançada.
 7. Tudo entra em PRs pequenos, com a parte visível atrás de flag até a liberação.
 
 **Fora do escopo**
@@ -132,8 +133,12 @@ relógio (`domain/usecase/wear/SyncPontoStatusWithWearUseCase.kt:55–61`). Nenh
 - Sem a correção, o bônus entraria no banco e não no cartão.
 
 Efeito da correção em quem não liga nada: o saldo do dia do widget e do relógio passa a respeitar o teto, e os três
-passam a mostrar o saldo do banco nos casos acima. É a **primeira exceção** a "nada muda". O PR lista cada caso com
-o número antes × depois.
+passam a mostrar o saldo do banco nos dias com treinamento ou débito integral. É a **primeira exceção** a "nada
+muda". O PR lista cada caso com o número antes × depois e mostra a lista ao dono antes do merge.
+
+O dia sem registro (sem ponto e sem ausência) fica **fora** da correção: cartão, widget e relógio continuam mostrando
+a carga do dia como débito até a primeira batida, como hoje, e o banco continua contando zero. Mudar isso alteraria
+o widget de todo mundo no começo de cada dia e não tem relação com o fator. Fica como item de acompanhamento.
 
 **b) O banco e a tela do dia leem feriados de jeitos diferentes (D3).**
 
@@ -157,7 +162,8 @@ fechados. O fluxo novo chama `RecalcularSaldosFechamentosBancoUseCase` depois de
 
 **d) Dois predicados de "folga" divergem.** O contexto usa `ativo` e carga. `isFolgaSemanal` e `isDiaUtil`
 (`ObterResumoDiaCompletoUseCase.kt:240–241`, `:294–295`) olham só a carga. Um dia desativado que guarda carga tem
-jornada 0 e não é "folga semanal" para o Histórico. A regra nova usa só o predicado do contexto.
+jornada 0 e não é "folga semanal" para o Histórico. A regra nova usa só o predicado do contexto. O rótulo do
+Histórico não muda nesta frente (item de acompanhamento).
 
 ### 3.3 O que já existe parecido com "fator"
 
@@ -317,7 +323,7 @@ precisa de flag: sem chave gravada, não roda.
 | `CalcularBancoHorasUseCase.kt:600–608` e `:625–637` | Soma o bônus total e a lista de dias. O saldo já vem com o bônus por `resumoCompleto.saldoDia` |
 | `CalculoResumoVisualDiaUseCase.kt:134–150` | Depois do PR de unificação: dia fechado lê o saldo do resumo; turno aberto projeta com a mesma função do bônus |
 | `domain/usecase/saldo/CalcularSaldoDiaUseCase.kt`, `CalcularSaldoSemanalUseCase.kt` | **Não mudam** (D10) |
-| `domain/usecase/saldo/CalcularSaldoMensalUseCase.kt:50–58` | Não muda de código: o mês do widget lê o saldo do banco e passa a incluir o bônus |
+| `domain/usecase/saldo/CalcularSaldoMensalUseCase.kt:51–58` | Não muda de código: o mês do widget lê o saldo do banco e passa a incluir o bônus |
 
 Como o fator é lido de `contexto.versaoJornada`, os quatro lugares que montam o contexto (seção 3.1) não mudam.
 
@@ -431,8 +437,8 @@ fora do período carregado.
 
 ## 9. Casos de borda
 
-1. **Dia desativado que guarda carga.** Jornada 0 pelo contexto: recebe bônus. O PR de exibição alinha o rótulo do
-   Histórico (seção 3.2, item d).
+1. **Dia desativado que guarda carga.** Jornada 0 pelo contexto: recebe bônus e a marca nova. O rótulo de "folga
+   semanal" do Histórico continua como hoje (seção 3.2, item d; item de acompanhamento).
 2. **Jornada que muda no meio do mês.** Cada dia usa a regra da sua versão.
 3. **Versão antiga com sábado ativo e nova com sábado de folga.** Só os sábados da versão nova recebem bônus.
 4. **Adequação à lei depois da regra ligada.** A versão criada pelo aceite copia a regra. Teste obrigatório.
@@ -503,7 +509,7 @@ Todo PR de código espera os PRs 1 a 7 da adequação à lei e um novo pedido do
 | 0 | Documentos | Esta spec, o plano e a entrada no `PLANEJAMENTO.md` | Não | — |
 | 1 | Saldo do dia único | Cenário e arquivo-ouro desta frente; cartão, widget e relógio leem o saldo do resumo (D14) | Sim: exceção (a) da seção 3.2 | Lei 1 a 7 |
 | 2 | Leitura única de feriados | Banco, Histórico, pendências e relatórios leem como a tela do dia (D3) | Sim: exceção (b) | 1 |
-| 3 | Modelo e migração | Quatro colunas, modelo, cópia, auditoria, parâmetros | Não | Lei 5, 7 e 9 (número da migração) |
+| 3 | Modelo e migração | Quatro colunas, modelo, cópia, auditoria, parâmetros | Não | Lei 7; o número da migração vem depois das migrações dos PRs 5 e 9 da lei que já estiverem na master |
 | 4 | Cálculo | Bônus no resumo do dia e no resultado do banco; projeção do turno aberto. Sem tela para ligar | Não | 1, 2, 3; lei 2 |
 | 5 | Exibição nas telas | Home, Histórico, explicação, lista de horas extras | Só em dia com bônus | 4; mockup |
 | 6 | Exibição nos documentos | Espelho PDF, CSV, compartilhar, resumo de período | Só em dia com bônus | 4; mockup; C-88 |
@@ -572,8 +578,13 @@ Nada aqui foi decidido pelo dono. Cada item traz o que foi adotado e a alternati
 17. **Etapa 2:** vínculo em `Folga` (simples ou day off) e `DayOff`; folga de um dia só; uma folga por dia
     trabalhado; vale para feriado; anula o bônus inteiro; sem exigir a mesma semana; guardado como coluna em
     `ausencias`.
-18. **O PR de unificação também alinha treinamento, débito integral e dia sem registro,** se o teste de
-    caracterização confirmar a divergência. A D14 citou só o teto.
+18. **O PR de unificação também alinha treinamento e débito integral,** se o teste de caracterização confirmar a
+    divergência. A D14 citou só o teto. O dia sem registro fica como hoje nas três telas (seção 3.2, item a).
+    Alternativa: alinhar também o dia sem registro, o que faria o widget mostrar zero antes da primeira batida.
+19. **Colunas e linhas novas nos documentos só aparecem quando o período tem bônus.** Sem bônus, o PDF e o CSV saem
+    iguais aos de hoje. Alternativa: coluna sempre presente, com zero.
+20. **A marca "Trabalho em dia de folga" ou "Feriado trabalhado" aparece também com fator 1×,** sem linha de bônus.
+    Alternativa: não mostrar nada quando o fator é 1×.
 
 ## 15. Itens de acompanhamento
 
@@ -584,3 +595,6 @@ Nada aqui foi decidido pelo dono. Cada item traz o que foi adotado e a alternati
 3. **Regra da empresa do dono para turno com virada** (C-23 do plano de correções) segue aguardando a empresa e não
    é tratada aqui.
 4. **`GerarRelatorioPeriodoUseCase`** sem uso: candidato a remoção, fora desta frente.
+5. **Dia sem registro:** cartão, widget e relógio mostram a carga do dia como débito e o banco conta zero. Decidir
+   se as três telas devem mostrar zero.
+6. **Rótulo de "folga semanal" do Histórico** olha só a carga e não o dia desativado (seção 3.2, item d).
