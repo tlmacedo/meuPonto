@@ -5,9 +5,7 @@ import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import androidx.compose.ui.platform.LocalContext
 import android.content.res.Resources
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +20,7 @@ import java.time.LocalTime
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 
 /**
  * Seção "Horas extras e noturno" da edição de versão de jornada
@@ -44,8 +43,7 @@ internal fun SecaoHorasExtrasNoturno(
         alteracoesPendentes = uiState.alteracoesDaSecao(SecaoVersao.HORAS_EXTRAS_NOTURNO)
     ) {
         CamposDoGrupo {
-            LegendaDeGrupo(stringResource(R.string.config_limite_de_horas_extras))
-            Spacer(modifier = Modifier.height(8.dp))
+            ItemDeGrupo(titulo = stringResource(R.string.config_limite_de_horas_extras), icone = IconesApp.Limite)
             val rotuloGlobal = stringResource(R.string.config_unico_por_dia)
             val rotuloPorCategoria = stringResource(R.string.config_por_categoria)
             SeletorNeutro(
