@@ -272,8 +272,12 @@ internal fun CamposDoGrupo(conteudo: @Composable ColumnScope.() -> Unit) {
  * Quando a linha inteira é o alvo sem ser um botão (chave ou escolha), o `toggleable`/`selectable` vai em
  * [modifier], que envolve a linha toda; a chave usa [ItemDeChave]. [recuo] é o degrau extra do item dependente
  * (dentro do alvo de toque de [onClick]). [valorAnterior] marca a alteração não salva (C-92) com o ponto antes do
- * título e "antes ..." abaixo. Com [enabled] falso, ícone, título e descrição ficam apagados junto com o
- * controle, para a linha não parecer ativa. [abaixo] recebe o que desce para baixo do texto quando não cabe à direita.
+ * título e "antes ..." abaixo. Com [enabled] falso, ícone, título, descrição e [valor] ficam apagados junto com o
+ * controle, para a linha não parecer ativa. [abaixo] recebe controles que descem para baixo do texto.
+ *
+ * [valor] é o valor em texto da linha ("Autorizado", "Abrir"): use-o em vez de um [Text] em [fim], porque a posição
+ * é decidida aqui (C-108). Em linha com [icone] ele fica sempre abaixo da descrição, para não espremer o título;
+ * com fonte de 1,3× ou mais (ícone escondido) também; sem ícone e com fonte normal, à direita, antes de [fim].
  */
 @Composable
 internal fun ItemDeGrupo(
@@ -285,9 +289,12 @@ internal fun ItemDeGrupo(
     recuo: Dp = 0.dp,
     enabled: Boolean = true,
     valorAnterior: String? = null,
+    valor: String? = null,
     abaixo: (@Composable () -> Unit)? = null,
     fim: @Composable (RowScope.() -> Unit)? = null,
 ) {
+    val fonteGrande = LocalAdaptiveInfo.current.isLargeFont
+    val valorEmbaixo = icone != null || fonteGrande
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -299,7 +306,7 @@ internal fun ItemDeGrupo(
     ) {
         // O ícone do item some já a 1,3×, junto com a redução do recuo: entre 1,3× e 1,6× ele tirava largura do
         // título e as palavras quebravam no meio.
-        if (icone != null && !LocalAdaptiveInfo.current.isLargeFont) {
+        if (icone != null && !fonteGrande) {
             IconeDeGrupo(icone, enabled)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -326,13 +333,28 @@ internal fun ItemDeGrupo(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (valor != null && valorEmbaixo) ValorDoItem(valor, enabled)
             abaixo?.invoke()
+        }
+        if (valor != null && !valorEmbaixo) {
+            Spacer(modifier = Modifier.width(8.dp))
+            ValorDoItem(valor, enabled)
         }
         if (fim != null) {
             Spacer(modifier = Modifier.width(8.dp))
             fim()
         }
     }
+}
+
+/** Valor em texto neutro do [ItemDeGrupo], o mesmo estilo embaixo ou à direita. */
+@Composable
+private fun ValorDoItem(valor: String, enabled: Boolean) {
+    Text(
+        text = valor,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alfaDoItem(enabled)),
+    )
 }
 
 /** Ícone de 22dp seguido de 12dp: o título começa no mesmo ponto do recuo de [SubitensComLinhaGuia]. */

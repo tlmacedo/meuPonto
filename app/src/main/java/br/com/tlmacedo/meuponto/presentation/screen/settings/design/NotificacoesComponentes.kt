@@ -42,7 +42,6 @@ import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 import br.com.tlmacedo.meuponto.presentation.components.RECUO_OPCAO_DEPENDENTE
 import br.com.tlmacedo.meuponto.presentation.components.SwitchPadrao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoSelecao
-import br.com.tlmacedo.meuponto.presentation.theme.LocalAdaptiveInfo
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.appColors
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -134,7 +133,7 @@ internal fun AvisoNotificacoesDoSistema(
 }
 
 /**
- * Item de permissão/atalho: título e descrição à esquerda, valor em texto neutro e seta à direita.
+ * Item de permissão/atalho: título, descrição e valor em texto neutro à esquerda e seta à direita.
  * [subitem] recua a linha sob o item pai (sem filete: a linha guia da seção já marca o grupo).
  */
 @Composable
@@ -147,15 +146,6 @@ internal fun LinhaPermissaoNotificacoes(
     modifier: Modifier = Modifier,
     subitem: Boolean = false,
 ) {
-    // Fonte grande: o valor desce para baixo do texto em vez de espremer o título palavra por palavra.
-    val empilhar = LocalAdaptiveInfo.current.isLargeFont
-    val textoDoValor: @Composable () -> Unit = {
-        Text(
-            text = valor,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
     ItemDeGrupo(
         titulo = titulo,
         modifier = modifier,
@@ -163,12 +153,8 @@ internal fun LinhaPermissaoNotificacoes(
         icone = icone,
         onClick = onClick,
         recuo = if (subitem) RECUO_OPCAO_DEPENDENTE else 0.dp,
-        abaixo = if (empilhar) textoDoValor else null,
+        valor = valor,
     ) {
-        if (!empilhar) {
-            textoDoValor()
-            Spacer(modifier = Modifier.width(8.dp))
-        }
         Icon(
             imageVector = IconesApp.Avancar,
             contentDescription = null,
