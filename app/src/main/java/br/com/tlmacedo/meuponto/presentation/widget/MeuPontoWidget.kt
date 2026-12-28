@@ -303,7 +303,7 @@ private fun GeralContent(prefs: Preferences, context: Context) {
      * Layout conservador para garantir que o launcher consiga adicionar o widget.
      * Mantém os dados vindos do WidgetUpdateWorker, sem cálculo paralelo ao app.
      */
-    val emprego = prefs[keys.KEY_APELIDO] ?: "Meu Ponto"
+    val emprego = prefs[keys.KEY_APELIDO] ?: textoWidget(R.string.app_name)
     val logoPath = prefs[keys.KEY_LOGO_PATH]?.takeIf { it.isNotBlank() }
     val logoBitmap = remember(logoPath) {
         logoPath?.let { path ->
@@ -1548,7 +1548,7 @@ class MeuPontoWidgetDetalhado : GlanceAppWidget() {
                     ) {
                         Column(modifier = GlanceModifier.defaultWeight()) {
                             Text(
-                                text = (prefs[keys.KEY_APELIDO] ?: "Meu Ponto").uppercase(),
+                                text = (prefs[keys.KEY_APELIDO] ?: textoWidget(R.string.app_name)).uppercase(),
                                 style = TextStyle(
                                     fontSize = widgetSp(13),
                                     fontWeight = FontWeight.Bold,
@@ -1902,7 +1902,7 @@ private fun WidgetCompactMetricContent(
             }
 
             Text(
-                text = "Prev. $previsao · $atualizadoCurto",
+                text = textoWidget(R.string.widget_previsao_curta, previsao, atualizadoCurto),
                 style = TextStyle(
                     fontSize = widgetSp(9),
                     color = palette.textSecondary
@@ -2036,7 +2036,7 @@ private fun WidgetFooter(
 ) {
     val atualizadoCurto = compactarAtualizacaoWidget(atualizacao)
     Text(
-        text = "Prev. $previsao · $atualizadoCurto",
+        text = textoWidget(R.string.widget_previsao_curta, previsao, atualizadoCurto),
         style = TextStyle(
             fontSize = widgetSp(9),
             color = palette.textSecondary
