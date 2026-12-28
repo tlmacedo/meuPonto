@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/sobre/HistoricoAlteracoesData.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.sobre
 
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.HistoricoAlteracoesData.versoes
 
 
@@ -12,7 +14,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.settings.sobre.HistoricoAlte
  *   funcionalidade descrita tiver um guia visual disponível.
  */
 data class NotaVersao(
-    val texto: String,
+    @StringRes val texto: Int,
     val guiaRecursoId: String? = null
 )
 
@@ -29,7 +31,8 @@ data class VersaoHistorico(
  * Fonte de dados do histórico de alterações exibido em [HistoricoAlteracoesScreen].
  *
  * Lista mantida manualmente: a cada nova versão publicada, adicione uma nova entrada no topo
- * de [versoes] com as notas reais daquela versão. As notas são curadas a partir do `git log`
+ * de [versoes] com as notas reais daquela versão (o texto de cada nota vai em
+ * `res/values/strings_historico_alteracoes.xml`). As notas são curadas a partir do `git log`
  * de cada release (só itens relevantes para o usuário final — não é um espelho de commits),
  * não geradas automaticamente. Se a funcionalidade tiver um guia em [GuiaRecursosData], marque
  * a nota com o [NotaVersao.guiaRecursoId] correspondente.
@@ -41,50 +44,38 @@ object HistoricoAlteracoesData {
             data = "15/11/2026",
             notas = listOf(
                 NotaVersao(
-                    "Novo: compartilhe os horários ou o resumo do dia (trabalhado, saldo do dia " +
-                            "e banco de horas) pelo WhatsApp, Teams ou outro app, com a opção de " +
-                            "anexar o comprovante."
+                    R.string.config_nota_1_2_40_01
                 ),
                 NotaVersao(
-                    "Novo: Histórico e Calendário agora são uma tela só, com calendário contínuo, " +
-                            "lista alternativa, célula do dia com banco e cores por categoria, " +
-                            "painel do dia com ações e marcação do início e do fim do período."
+                    R.string.config_nota_1_2_40_02
                 ),
                 NotaVersao(
-                    "Novo: Férias com ciclos, saldo, venda de dias, faltas do período aquisitivo, " +
-                            "descanso de cada férias e janela de documentos (com visualizador de PDF)."
+                    R.string.config_nota_1_2_40_03
                 ),
                 NotaVersao(
-                    "Novo: dias úteis sem registro viram pendência, que você pode justificar ou " +
-                            "desfazer em lote. Eles não geram saldo negativo."
+                    R.string.config_nota_1_2_40_04
                 ),
                 NotaVersao(
-                    "Novo: Horas Extras abre no mês do RH, com atalhos de período e botões " +
-                            "para o período anterior e o próximo."
+                    R.string.config_nota_1_2_40_05
                 ),
                 NotaVersao(
-                    "Novo: cargos com reajuste, ajuste, premiação e dissídio por percentual, " +
-                            "mostrando o salário vigente em cada data."
+                    R.string.config_nota_1_2_40_06
                 ),
                 NotaVersao(
-                    "Melhoria: o logo e o nome do emprego atual aparecem na barra superior " +
-                            "das telas."
+                    R.string.config_nota_1_2_40_07
                 ),
                 NotaVersao(
-                    "Melhoria: o backup automático só roda quando algo mudou, e os lembretes " +
-                            "do início do dia respeitam o intervalo mínimo entre jornadas."
+                    R.string.config_nota_1_2_40_08
                 ),
                 NotaVersao(
-                    "Correção: turno que cruza a meia-noite agora é somado corretamente no " +
-                            "Trabalhado da Home, no widget e no relógio.",
+                    R.string.config_nota_1_2_40_09,
                     guiaRecursoId = "wearos_registro_ponto"
                 ),
                 NotaVersao(
-                    "Correção: o contador do intervalo aparece também no 2º e no 3º intervalo, " +
-                            "e o app volta ao dia atual ao ser reaberto."
+                    R.string.config_nota_1_2_40_10
                 ),
                 NotaVersao(
-                    "Correção: o saldo do ciclo atual passa a ser igual ao Banco da Home."
+                    R.string.config_nota_1_2_40_11
                 )
             )
         ),
@@ -93,16 +84,13 @@ object HistoricoAlteracoesData {
             data = "11/10/2026",
             notas = listOf(
                 NotaVersao(
-                    "Novo: escolha o estilo das mensagens de notificação (sérias, misturar ou " +
-                            "engraçadas) em Configurações → Notificações. Avisos importantes continuam sempre sérios."
+                    R.string.config_nota_1_2_38_01
                 ),
                 NotaVersao(
-                    "Melhoria: todas as mensagens das notificações foram reescritas. As sérias " +
-                            "ficaram mais diretas, e as engraçadas ganharam um toque de sarcasmo."
+                    R.string.config_nota_1_2_38_02
                 ),
                 NotaVersao(
-                    "Melhoria: as mensagens das notificações agora podem ser atualizadas sem " +
-                            "precisar baixar uma nova versão do app."
+                    R.string.config_nota_1_2_38_03
                 )
             )
         ),
@@ -111,8 +99,7 @@ object HistoricoAlteracoesData {
             data = "25/08/2026",
             notas = listOf(
                 NotaVersao(
-                    "Correção: cartões de intervalo não quebram mais o layout nem cortam " +
-                            "texto em telas estreitas (como capas de dobráveis)."
+                    R.string.config_nota_1_2_35_01
                 )
             )
         ),
@@ -121,10 +108,9 @@ object HistoricoAlteracoesData {
             data = "23/08/2026",
             notas = listOf(
                 NotaVersao(
-                    "Novo: recursos Premium liberados gratuitamente para todos os usuários " +
-                            "durante toda a série 1.2.x."
+                    R.string.config_nota_1_2_34_01
                 ),
-                NotaVersao("Melhoria: ajustes de fonte e espaçamento nos widgets, evitando textos sobrepostos ou cortados.")
+                NotaVersao(R.string.config_nota_1_2_34_02)
             )
         ),
         VersaoHistorico(
@@ -132,40 +118,33 @@ object HistoricoAlteracoesData {
             data = "23/08/2026",
             notas = listOf(
                 NotaVersao(
-                    texto = "Novo: registro rápido pelo widget da tela inicial — marque o " +
-                            "ponto instantaneamente sem abrir o app, com confirmação na " +
-                            "primeira vez quando seu emprego exige foto ou NSR.",
+                    texto = R.string.config_nota_1_2_33_01,
                     guiaRecursoId = "widget_registro_rapido"
                 ),
                 NotaVersao(
-                    texto = "Novo: suporte a Wear OS — registre o ponto e acompanhe horas " +
-                            "trabalhadas, saldo do dia e banco de horas direto do relógio.",
+                    texto = R.string.config_nota_1_2_33_02,
                     guiaRecursoId = "wearos_registro_ponto"
                 ),
                 NotaVersao(
-                    "Melhoria: configuração inicial agora permite copiar os horários de um dia " +
-                            "da semana para os demais dias."
+                    R.string.config_nota_1_2_33_03
                 ),
                 NotaVersao(
-                    "Melhoria: telas de configuração inicial e de horários mais resistentes a " +
-                            "fontes e zoom grandes, sem textos cortados ou sobrepostos."
+                    R.string.config_nota_1_2_33_04
                 ),
-                NotaVersao("Correção: espaçamento do card de data na tela inicial ajustado.")
+                NotaVersao(R.string.config_nota_1_2_33_05)
             )
         ),
         VersaoHistorico(
             versionName = "1.2.32",
             data = "18/08/2026",
             notas = listOf(
-                NotaVersao("Novo: tela de Histórico de alterações, com as novidades de cada versão."),
+                NotaVersao(R.string.config_nota_1_2_32_01),
                 NotaVersao(
-                    "Novo: Guia de Recursos na Ajuda, com exemplos visuais reais de como usar " +
-                            "cada funcionalidade do app."
+                    R.string.config_nota_1_2_32_02
                 ),
-                NotaVersao("Melhoria: menu Ajuda agora acessível direto pela seção Sobre das configurações."),
+                NotaVersao(R.string.config_nota_1_2_32_03),
                 NotaVersao(
-                    "Melhoria: espaçamento da tela inicial mais compacto, aproximando a TopBar do " +
-                            "card de datas e padronizando os cards da home."
+                    R.string.config_nota_1_2_32_04
                 )
             )
         ),
@@ -174,18 +153,15 @@ object HistoricoAlteracoesData {
             data = "17/08/2026",
             notas = listOf(
                 NotaVersao(
-                    "Novo: resumo do dia na tela inicial pode ser exibido em três estilos — " +
-                            "expandido, compacto ou minimizado."
+                    R.string.config_nota_1_2_31_01
                 ),
                 NotaVersao(
-                    "Melhoria: busca das configurações mais abrangente, e justificativa " +
-                            "obrigatória ao registrar débito de saldo."
+                    R.string.config_nota_1_2_31_02
                 ),
                 NotaVersao(
-                    "Correção: porcentagem de progresso do widget não arredonda mais para " +
-                            "100% antes da jornada terminar."
+                    R.string.config_nota_1_2_31_03
                 ),
-                NotaVersao("Correção: diversos ajustes de estabilidade e confiabilidade.")
+                NotaVersao(R.string.config_nota_1_2_31_04)
             )
         ),
         VersaoHistorico(
@@ -193,28 +169,23 @@ object HistoricoAlteracoesData {
             data = "12/08/2026",
             notas = listOf(
                 NotaVersao(
-                    texto = "Novo: opção para escolher como os turnos são exibidos na tela " +
-                            "inicial — linha do tempo ou blocos (Configurações > Aparência).",
+                    texto = R.string.config_nota_1_2_30_01,
                     guiaRecursoId = "aparencia_turnos"
                 ),
                 NotaVersao(
-                    "Novo: navegue entre os dias na tela inicial arrastando a tela (swipe), " +
-                            "sem precisar tocar nas setas."
+                    R.string.config_nota_1_2_30_02
                 ),
-                NotaVersao("Novo: tipo de ausência \"Treinamento\", que não afeta o banco de horas."),
+                NotaVersao(R.string.config_nota_1_2_30_03),
                 NotaVersao(
-                    "Novo: compartilhamento de comprovantes com metadados de localização/data " +
-                            "e dados da empresa."
+                    R.string.config_nota_1_2_30_04
                 ),
                 NotaVersao(
-                    "Melhoria: motor de cálculo do banco de horas unificado, com melhor " +
-                            "detalhamento do histórico de ciclos."
+                    R.string.config_nota_1_2_30_05
                 ),
                 NotaVersao(
-                    "Melhoria: busca da tela inicial aprimorada, com destaque dos resultados " +
-                            "e ajuste manual de saldo."
+                    R.string.config_nota_1_2_30_06
                 ),
-                NotaVersao("Correção: ausências com tempo de abono zerado agora podem ser registradas.")
+                NotaVersao(R.string.config_nota_1_2_30_07)
             )
         ),
         VersaoHistorico(
@@ -222,34 +193,29 @@ object HistoricoAlteracoesData {
             data = "26/07/2026",
             notas = listOf(
                 NotaVersao(
-                    "Novo: backup na nuvem com login mais seguro (PKCE) e sincronização mais " +
-                            "confiável no Google Drive."
+                    R.string.config_nota_1_2_29_01
                 ),
                 NotaVersao(
-                    "Novo: controle de excedente de jornada com flexibilização de tolerância " +
-                            "nas configurações de banco de horas."
+                    R.string.config_nota_1_2_29_02
                 ),
                 NotaVersao(
-                    "Melhoria: exportação de relatórios com mais compatibilidade com Excel e " +
-                            "mais detalhes no CSV."
+                    R.string.config_nota_1_2_29_03
                 ),
-                NotaVersao("Melhoria: configuração de localização de trabalho e geofencing com interface mais clara."),
-                NotaVersao("Melhoria: chamados de suporte agora exibem métricas de andamento e SLA."),
-                NotaVersao("Correção: sessão de backup na nuvem não é mais reaproveitada indevidamente após logout.")
+                NotaVersao(R.string.config_nota_1_2_29_04),
+                NotaVersao(R.string.config_nota_1_2_29_05),
+                NotaVersao(R.string.config_nota_1_2_29_06)
             )
         ),
         VersaoHistorico(
             versionName = "1.2.28",
             data = "22/07/2026",
             notas = listOf(
-                NotaVersao("Novo: opção de ajustar manualmente o tamanho da fonte dos widgets."),
+                NotaVersao(R.string.config_nota_1_2_28_01),
                 NotaVersao(
-                    "Novo: widgets podem ser reconfigurados e personalizados diretamente pela " +
-                            "tela de configurações."
+                    R.string.config_nota_1_2_28_02
                 ),
                 NotaVersao(
-                    "Melhoria: card de férias na tela inicial ganhou ações rápidas e rótulos " +
-                            "mais claros para ausências."
+                    R.string.config_nota_1_2_28_03
                 )
             )
         ),
@@ -258,16 +224,14 @@ object HistoricoAlteracoesData {
             data = "21/07/2026",
             notas = listOf(
                 NotaVersao(
-                    "Novo: contagem regressiva para o início das férias, disponível também no " +
-                            "widget da tela inicial."
+                    R.string.config_nota_1_2_27_01
                 ),
                 NotaVersao(
-                    "Novo: layout \"Premium\" para o widget de resumo do dia, com suporte a " +
-                            "logo da empresa."
+                    R.string.config_nota_1_2_27_02
                 ),
-                NotaVersao("Melhoria: widgets redesenhados para melhor legibilidade e suporte a redimensionamento."),
-                NotaVersao("Melhoria: feriados recorrentes não incluem mais \"dias de ponte\" automaticamente."),
-                NotaVersao("Correção: tela de Pendências protegida contra falhas de inicialização.")
+                NotaVersao(R.string.config_nota_1_2_27_03),
+                NotaVersao(R.string.config_nota_1_2_27_04),
+                NotaVersao(R.string.config_nota_1_2_27_05)
             )
         ),
         VersaoHistorico(
@@ -275,10 +239,9 @@ object HistoricoAlteracoesData {
             data = "19/07/2026",
             notas = listOf(
                 NotaVersao(
-                    "Melhoria: acompanhamento de chamados de suporte atualiza automaticamente " +
-                            "enquanto houver um chamado em aberto."
+                    R.string.config_nota_1_2_26_01
                 ),
-                NotaVersao("Correção: vínculo de chamados de suporte mais confiável entre o app e o servidor.")
+                NotaVersao(R.string.config_nota_1_2_26_02)
             )
         )
     )
