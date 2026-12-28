@@ -198,10 +198,9 @@ SettingsMainScreen, ChamadoDetailScreen, ImportarPontoFacilScreen (2.000–3.300
   bloqueio por cima do app (biometria ou a senha do aparelho; ligar e desligar pedem confirmação); "Bloqueio
   automático" bloqueia ao voltar do segundo plano depois do tempo escolhido em "Bloquear depois de" (Imediatamente,
   1, 5 ou 15 min; campo de seleção), sem bloquear na volta de câmera, seletor de arquivo ou login da nuvem (até
-  5 min). "Ocultar na tela de recentes" e "Bloquear captura de tela" são chaves separadas e começam desligadas; com
+  5 min, e só se a tela do aparelho não apagou nesse meio tempo: C-112). "Ocultar na tela de recentes" e "Bloquear captura de tela" são chaves separadas e começam desligadas; com
   a biometria ligada a miniatura dos recentes some sozinha no Android 13+. Sem bloqueio de tela no aparelho a
   proteção se desliga com aviso. Regras em `PoliticaDeBloqueio` e `RegraDeVisibilidade` (domínio puro), estado em
   `ControleDeBloqueio`. Não conferido no aparelho: girar a tela com a janela aberta, widget de registro sem tela com
   o app bloqueado, login da nuvem com o bloqueio ligado, aparelho sem bloqueio de tela e Android 12 ou anterior.
-  Abertas: C-110 (ocultar saldos), C-111 (retorno do login na abertura do zero) e C-112 (tolerância sem conferir
-  o resultado).
+  Abertas: C-110 (ocultar saldos) e C-111 (retorno do login na abertura do zero).

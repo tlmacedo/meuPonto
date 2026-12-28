@@ -141,6 +141,21 @@ class ControleDeBloqueio @Inject constructor(
     }
 
     /**
+     * A tela do aparelho apagou (C-112). Quem largou o celular com a câmera ou o seletor aberto não
+     * está mais "buscando um resultado": a tolerância dessa saída cai e a volta segue o tempo de
+     * "Bloquear depois de". A marca ainda não consumida cai junto, porque a tela pode apagar antes de
+     * o processo avisar que parou. Não bloqueia nada por si: só tira a dispensa.
+     */
+    fun aoApagarATela() {
+        Timber.d(
+            "evento=bloqueio_ciclo fase=tela_apagada estado=%s tolerancia=%s",
+            _estado.value, saiuEsperandoResultado || marcadaEm != null,
+        )
+        marcadaEm = null
+        saiuEsperandoResultado = false
+    }
+
+    /**
      * Sem bloqueio de tela não há como confirmar: abrir é melhor que trancar o dono fora. Só é
      * chamado com a ausência confirmada pelo Android ([AutenticadorDoAparelho.semBloqueioDeTela]).
      */
