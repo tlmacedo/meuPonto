@@ -3,7 +3,12 @@ package br.com.tlmacedo.meuponto
 
 import android.app.Activity
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -121,6 +126,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
         super.onCreate()
         inicializarLogging()
         acompanharSegundoPlano()
+        acompanharTelaApagada()
         inicializarAdMob()
         executarMigracoes()
         agendarWorkers()
@@ -140,6 +146,19 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
 
                 override fun onStop(owner: LifecycleOwner) = controleDeBloqueio.aoIrParaSegundoPlano()
             }
+        )
+    }
+
+    /**
+     * C-112: tela apagada com o app fora tira a tolerância de quem saiu para câmera, seletor ou login.
+     * `ACTION_SCREEN_OFF` só chega a receptor registrado em código; vive enquanto o processo viver.
+     */
+    private fun acompanharTelaApagada() {
+        val receptor = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = controleDeBloqueio.aoApagarATela()
+        }
+        ContextCompat.registerReceiver(
+            this, receptor, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED,
         )
     }
 

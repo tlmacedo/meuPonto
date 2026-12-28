@@ -320,6 +320,172 @@ class ControleDeBloqueioTest {
     }
 
     @Test
+    fun telaApagadaForaDoAppTiraATolerancia() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.aoIrParaSegundoPlano()
+        agora += 20_000
+        controle.aoApagarATela()
+        agora += 20_000
+        controle.aoVoltarAoPrimeiroPlano()
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+    }
+
+    @Test
+    fun telaApagadaNaoBloqueiaAntesDoTempoEscolhido() = runTest {
+        ligar(tempo = TempoParaBloquear.UM_MINUTO)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.aoIrParaSegundoPlano()
+        controle.aoApagarATela()
+        agora += 30_000
+        controle.aoVoltarAoPrimeiroPlano()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
+    fun telaApagadaAntesDeOProcessoPararTiraAMarca() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.aoApagarATela()
+        controle.sairEVoltar(5_000)
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+    }
+
+    @Test
+    fun telaApagadaSemSaidaMarcadaNaoMudaNada() = runTest {
+        ligar(tempo = TempoParaBloquear.UM_MINUTO)
+        val controle = controleAberto()
+
+        controle.aoApagarATela()
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+
+        controle.aoIrParaSegundoPlano()
+        controle.aoApagarATela()
+        agora += 30_000
+        controle.aoVoltarAoPrimeiroPlano()
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
+    fun telaApagadaNaoAfetaASaidaMarcadaSeguinte() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.aoApagarATela()
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(10_000)
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
+    fun avisoDeTelaApagadaAtrasadoBloqueiaAVoltaTolerada() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(40_000)
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+
+        agora += 500
+        controle.aoApagarATela()
+
+        assertThat(controle.estado.value).isEqualTo(BLOQUEADO)
+    }
+
+    @Test
+    fun avisoAtrasadoRespeitaOTempoEscolhido() = runTest {
+        ligar(tempo = TempoParaBloquear.UM_MINUTO)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(30_000)
+        agora += 500
+        controle.aoApagarATela()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
+    fun telaApagadaBemDepoisDaVoltaNaoBloqueia() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(40_000)
+        agora += 2_001
+        controle.aoApagarATela()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
+    fun avisoAtrasadoNaoVoltaAValerDepoisDeOutraSaida() = runTest {
+        ligar(tempo = TempoParaBloquear.UM_MINUTO)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(90_000)
+        controle.sairEVoltar(100)
+        controle.aoApagarATela()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
+    fun avisoAtrasadoNaoBloqueiaSemBloqueioDeTela() = runTest {
+        ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(40_000)
+        semBloqueioDeTela = true
+        agora += 500
+        controle.aoApagarATela()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
+    fun telaApagadaNaSaidaSeguinteNaoReavaliaAVoltaAnterior() = runTest {
+        ligar(tempo = TempoParaBloquear.UM_MINUTO)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(90_000)
+        controle.aoIrParaSegundoPlano()
+        agora += 500
+        controle.aoApagarATela()
+        agora += 5_000
+        controle.aoVoltarAoPrimeiroPlano()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    /** A ausência conta até a volta, não até a hora em que o aviso chegou. */
+    @Test
+    fun avisoAtrasadoMedeAAusenciaAteAVolta() = runTest {
+        ligar(tempo = TempoParaBloquear.UM_MINUTO)
+        val controle = controleAberto()
+
+        controle.marcarSaidaEsperandoResultado()
+        controle.sairEVoltar(59_000)
+        agora += 1_500
+        controle.aoApagarATela()
+
+        assertThat(controle.estado.value).isEqualTo(ABERTO)
+    }
+
+    @Test
     fun marcaCanceladaNaoValeParaASaidaSeguinte() = runTest {
         ligar(tempo = TempoParaBloquear.IMEDIATAMENTE)
         val controle = controleAberto()
