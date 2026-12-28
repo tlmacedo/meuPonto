@@ -5,14 +5,16 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,16 +53,16 @@ class EditarEmpregoLogotipoTest {
         composeRule.onNodeWithText(texto).assertIsDisplayed().assertHasClickAction().assertHeightIsAtLeast(48.dp)
     }
 
-    /** O texto da ação cabe inteiro, sem corte nem quebra no meio da palavra. */
+    /**
+     * O texto da ação fica em uma linha só. É a única falha possível aqui: o texto tem largura e altura livres, então
+     * sem espaço ele quebra no meio da palavra em vez de ser cortado.
+     */
     private fun assertTextoInteiro(texto: String) {
         val layouts = mutableListOf<TextLayoutResult>()
         composeRule.onNodeWithText(texto).fetchSemanticsNode()
             .config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
         val layout = layouts.single()
         assertEquals("$texto em uma linha", 1, layout.lineCount)
-        // hasVisualOverflow não serve aqui: em texto de largura livre ele compara com a largura máxima oferecida.
-        assertFalse("$texto sem corte na altura", layout.didOverflowHeight)
-        assertTrue("$texto sem corte na largura", layout.getLineRight(0) <= layout.size.width)
     }
 
     @Test
@@ -69,7 +71,9 @@ class EditarEmpregoLogotipoTest {
         assertAcao("Escolher")
         composeRule.onNodeWithText("Remover").assertDoesNotExist()
         composeRule.onNodeWithText("Trocar").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Logo da empresa").assertHasClickAction()
+        composeRule.onNodeWithTag(TAG_MINIATURA_LOGOTIPO).assertIsDisplayed()
+        // A miniatura não é anunciada: a ação em texto já diz o que fazer.
+        composeRule.onNodeWithContentDescription("Logo da empresa").assertDoesNotExist()
     }
 
     @Test
@@ -78,7 +82,7 @@ class EditarEmpregoLogotipoTest {
         assertAcao("Trocar")
         assertAcao("Remover")
         composeRule.onNodeWithText("Escolher").assertDoesNotExist()
-        composeRule.onNodeWithContentDescription("Logo da empresa").assertHasClickAction()
+        composeRule.onNodeWithTag(TAG_MINIATURA_LOGOTIPO).assertIsDisplayed()
     }
 
     @Test
@@ -101,11 +105,52 @@ class EditarEmpregoLogotipoTest {
     @Test
     fun com_fonte_dobrada_a_miniatura_fica_e_as_acoes_nao_cortam() {
         montar(logo = LOGO, fonte = 2f)
-        composeRule.onNodeWithContentDescription("Logo da empresa").assertIsDisplayed()
+        composeRule.onNodeWithTag(TAG_MINIATURA_LOGOTIPO).assertIsDisplayed()
         assertAcao("Trocar")
         assertAcao("Remover")
         assertTextoInteiro("Trocar")
         assertTextoInteiro("Remover")
+    }
+
+    @Test
+    fun com_fonte_dobrada_escolher_nao_quebra() {
+        montar(logo = null, fonte = 2f)
+        assertAcao("Escolher")
+        assertTextoInteiro("Escolher")
+    }
+
+    // Os três caminhos de "escolher imagem" (texto sem logotipo, texto com logotipo e miniatura) chamam o mesmo
+    // retorno; testados na linha direto, sem o seletor de imagem do sistema.
+    private fun montarLinha(logo: String?): Pair<() -> Int, () -> Int> {
+        var escolher = 0
+        var remover = 0
+        composeRule.setContent {
+            MeuPontoTheme(temaForcado = "dark") {
+                LinhaDoLogotipo(logo = logo, valorAnterior = null, onEscolher = { escolher++ }, onRemover = { remover++ })
+            }
+        }
+        return Pair({ escolher }, { remover })
+    }
+
+    @Test
+    fun tocar_em_escolher_chama_o_seletor() {
+        val (escolher, remover) = montarLinha(logo = null)
+        composeRule.onNodeWithText("Escolher").performClick()
+        assertEquals(1, escolher()); assertEquals(0, remover())
+    }
+
+    @Test
+    fun tocar_em_trocar_chama_o_seletor() {
+        val (escolher, remover) = montarLinha(logo = LOGO)
+        composeRule.onNodeWithText("Trocar").performClick()
+        assertEquals(1, escolher()); assertEquals(0, remover())
+    }
+
+    @Test
+    fun tocar_na_miniatura_chama_o_seletor() {
+        val (escolher, remover) = montarLinha(logo = null)
+        composeRule.onNodeWithTag(TAG_MINIATURA_LOGOTIPO).performTouchInput { click() }
+        assertEquals(1, escolher()); assertEquals(0, remover())
     }
 
     private companion object {

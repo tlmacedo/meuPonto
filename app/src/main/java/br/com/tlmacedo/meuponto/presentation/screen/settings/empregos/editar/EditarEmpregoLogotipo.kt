@@ -24,8 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
@@ -33,13 +33,17 @@ import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
+/** Etiqueta de teste da miniatura do logotipo, que não tem texto nem descrição para o leitor de tela. */
+internal const val TAG_MINIATURA_LOGOTIPO = "miniatura_logotipo"
+
 /**
  * Linha do logotipo em "Dados da empresa" (C-113): a miniatura ocupa o lugar do ícone e o texto é um [ItemDeGrupo],
  * para ter o mesmo estilo das outras linhas. A miniatura é conteúdo, não decoração: ao contrário do ícone das
  * linhas, continua visível com fonte grande.
  *
  * [valorAnterior] marca a alteração não salva (C-92) abaixo da descrição e antes das ações.
- * A descrição fala só das telas: o logotipo vai para a barra superior e o widget, não para PDF nem relatório.
+ * A descrição fala só das telas: o logotipo vai para a barra superior, os cartões de emprego e o widget, não para
+ * PDF nem relatório.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,21 +85,23 @@ internal fun LinhaDoLogotipo(
     }
 }
 
-/** Quadrado de 44dp com o logotipo ou, sem ele, o ícone de empresa. Tocar abre o seletor de imagem. */
+/**
+ * Quadrado de 44dp com o logotipo ou, sem ele, o ícone de empresa. Tocar abre o seletor de imagem.
+ *
+ * Fica fora da leitura do leitor de tela: a ação em texto ao lado ("Escolher" ou "Trocar") faz o mesmo, e anunciar
+ * as duas seria repetir. O toque continua valendo para quem enxerga a miniatura.
+ */
 @Composable
 private fun MiniaturaDoLogotipo(logo: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val descricao = stringResource(R.string.config_logo_da_empresa)
-    // O leitor de tela anuncia a mesma ação do texto ao lado ("Escolher" ou "Trocar").
-    val acao = stringResource(if (logo == null) R.string.config_logo_escolher else R.string.config_logo_trocar)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .size(44.dp)
             .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Button, onClickLabel = acao, onClick = onClick)
-            // A descrição fica no botão: vale com e sem logotipo.
-            .semantics { contentDescription = descricao },
+            .clickable(onClick = onClick)
+            // Só a etiqueta de teste sobra na árvore de acessibilidade (ver KDoc).
+            .clearAndSetSemantics { testTag = TAG_MINIATURA_LOGOTIPO },
     ) {
         if (logo != null) {
             LocalImage(
