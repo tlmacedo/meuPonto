@@ -51,6 +51,9 @@ class ControleDeBloqueio @Inject constructor(
     /** Instante da marca de [marcarSaidaEsperandoResultado]; só vale para uma saída logo em seguida. */
     private var marcadaEm: Long? = null
 
+    /** Última volta liberada só pela tolerância; vale por [JANELA_DO_AVISO_ATRASADO_MS] (C-112). */
+    private var voltaTolerada: VoltaTolerada? = null
+
     /** Decide a abertura do processo. Chamadas repetidas não mudam o estado. */
     suspend fun iniciar() = inicio.withLock {
         if (_estado.value != EstadoBloqueio.CARREGANDO) return@withLock
@@ -107,8 +110,13 @@ class ControleDeBloqueio @Inject constructor(
         // Sem saída registrada não há o que avaliar (ex.: confirmação entregue antes do ON_START).
         val saida = saiuEm ?: return
         saiuEm = null
-        if (PoliticaDeBloqueio.bloquearAoVoltar(configuracao, saida, relogio.agora(), esperandoResultado)) {
+        val agora = relogio.agora()
+        voltaTolerada = null
+        if (PoliticaDeBloqueio.bloquearAoVoltar(configuracao, saida, agora, esperandoResultado)) {
             _estado.value = EstadoBloqueio.BLOQUEADO
+        } else if (esperandoResultado) {
+            // Guardada para o aviso de tela apagada que chegar atrasado (ver [aoApagarATela]).
+            voltaTolerada = VoltaTolerada(saiuEm = saida, voltouEm = agora)
         }
     }
 
@@ -153,7 +161,27 @@ class ControleDeBloqueio @Inject constructor(
         )
         marcadaEm = null
         saiuEsperandoResultado = false
+        reavaliarVoltaTolerada()
     }
+
+    /**
+     * O Android pode segurar o aviso de tela apagada enquanto o app está parado e entregá-lo só na
+     * volta, depois de a tolerância já ter sido aplicada. Aviso que chega logo após uma volta tolerada
+     * é tratado como dessa ausência: a volta é reavaliada sem a tolerância. Fora dessa janela curta a
+     * tela apagou com o app na frente, e o `ON_STOP` cuida do caso.
+     */
+    private fun reavaliarVoltaTolerada() {
+        val volta = voltaTolerada ?: return
+        voltaTolerada = null
+        if (_estado.value != EstadoBloqueio.ABERTO) return
+        if (relogio.agora() - volta.voltouEm !in 0..JANELA_DO_AVISO_ATRASADO_MS) return
+        if (PoliticaDeBloqueio.bloquearAoVoltar(configuracao, volta.saiuEm, volta.voltouEm, false)) {
+            Timber.d("evento=bloqueio_ciclo fase=tela_apagada_atrasada estado=BLOQUEADO")
+            _estado.value = EstadoBloqueio.BLOQUEADO
+        }
+    }
+
+    private data class VoltaTolerada(val saiuEm: Long, val voltouEm: Long)
 
     /**
      * Sem bloqueio de tela não há como confirmar: abrir é melhor que trancar o dono fora. Só é
@@ -182,5 +210,8 @@ class ControleDeBloqueio @Inject constructor(
         const val ESPERA_INICIAL_MS = 500L
         const val ESPERA_MAXIMA_MS = 10_000L
         const val VALIDADE_DA_MARCA_MS = 10_000L
+
+        /** Até quando, depois de uma volta tolerada, um aviso de tela apagada é dessa ausência. */
+        const val JANELA_DO_AVISO_ATRASADO_MS = 2_000L
     }
 }
