@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/ciclos/IniciosCicloBancoScreen.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.foundation.BorderStroke
@@ -334,7 +335,7 @@ private fun InicioCicloItem(
                 }
 
                 Text(
-                    text = ciclo.tipo.descricao,
+                    text = stringResource(ciclo.tipo.rotuloRes()),
                     style = MaterialTheme.typography.bodyMedium,
                     color = acentoSecundario(),
                     fontWeight = FontWeight.SemiBold

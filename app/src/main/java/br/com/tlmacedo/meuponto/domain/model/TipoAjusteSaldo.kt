@@ -1,57 +1,60 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/TipoAjusteSaldo.kt
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
+
 /**
  * Enum que representa os tipos de ajuste de saldo no banco de horas.
  *
- * @property descricao Descrição legível do tipo
+ * O rótulo não fica aqui (C-88): a constante é a própria chave do texto. A tela usa `rotuloRes()`; documento
+ * gerado e registro gravado resolvem `tipo.texto()` pela porta `Textos`.
+ *
  * @property emoji Emoji representativo para UI
  *
  * @author Thiago
  * @since 11.0.0
  */
 enum class TipoAjusteSaldo(
-    val descricao: String,
     val emoji: String
-) {
+) : ChaveTexto {
     /** Ajuste manual feito pelo usuário */
-    MANUAL("Ajuste Manual", "✏️"),
+    MANUAL("✏️"),
 
     /** Correção de erro em registro anterior */
-    CORRECAO("Correção", "🔧"),
+    CORRECAO("🔧"),
 
     /** Migração de dados de outro sistema/app */
-    MIGRACAO("Migração", "📦"),
+    MIGRACAO("📦"),
 
     /** Saldo inicial ao cadastrar emprego */
-    SALDO_INICIAL("Saldo Inicial", "🏁"),
+    SALDO_INICIAL("🏁"),
 
     /** Zeramento legado do banco de horas, mantido por compatibilidade com registros antigos */
-    ZERAR_BANCO("Zerar Banco", "♻️"),
+    ZERAR_BANCO("♻️"),
 
     /** Zeramento automático do banco de horas gerado no fechamento de ciclo */
-    ZERAR_BANCO_AUTOMATICO("Zerar Banco Automático", "♻️"),
+    ZERAR_BANCO_AUTOMATICO("♻️"),
 
     /** Zeramento manual do banco de horas feito pelo usuário com justificativa */
-    ZERAR_BANCO_MANUAL("Zerar Banco Manual", "🧹"),
+    ZERAR_BANCO_MANUAL("🧹"),
 
     /** Compensação de banco de horas */
-    COMPENSACAO("Compensação", "⚖️"),
+    COMPENSACAO("⚖️"),
 
     /** Abono/bonificação */
-    ABONO("Abono", "🎁"),
+    ABONO("🎁"),
 
     /** Desconto/penalidade */
-    DESCONTO("Desconto", "➖"),
+    DESCONTO("➖"),
 
     /** Registro informativo de importação ou anotação sem impacto no saldo */
-    INFORMATIVO("Informativo", "ℹ️"),
+    INFORMATIVO("ℹ️"),
 
     /** Ajuste gerado pela conciliação de excedentes com o extrato oficial */
-    CONCILIACAO_EXCEDENTE("Conciliação de excedente", "⚖️"),
+    CONCILIACAO_EXCEDENTE("⚖️"),
 
     /** Outros ajustes não categorizados */
-    OUTRO("Outro", "📝");
+    OUTRO("📝");
 
     companion object {
         /**

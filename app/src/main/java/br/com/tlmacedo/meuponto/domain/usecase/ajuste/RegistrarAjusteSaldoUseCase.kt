@@ -3,6 +3,8 @@ package br.com.tlmacedo.meuponto.domain.usecase.ajuste
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.math.abs
@@ -26,7 +28,7 @@ class RegistrarAjusteSaldoUseCase @Inject constructor(
      */
     sealed class ResultadoAjuste {
         data class Sucesso(val ajuste: AjusteSaldo) : ResultadoAjuste()
-        data class Erro(val mensagem: String) : ResultadoAjuste()
+        data class Erro(val texto: TextoDominio) : ResultadoAjuste()
     }
 
     /**
@@ -92,32 +94,32 @@ class RegistrarAjusteSaldoUseCase @Inject constructor(
     /**
      * Valida os parâmetros do ajuste.
      *
-     * @return Mensagem de erro ou null se válido
+     * @return Texto do erro ou null se válido
      */
-    private fun validar(parametros: ParametrosAjuste): String? {
+    private fun validar(parametros: ParametrosAjuste): TextoDominio? {
         if (parametros.minutos == 0) {
-            return "O ajuste não pode ser zero"
+            return TextoAjuste.VALOR_ZERO.texto()
         }
 
         if (parametros.justificativa.isBlank()) {
-            return "A justificativa é obrigatória"
+            return TextoAjuste.JUSTIFICATIVA_OBRIGATORIA.texto()
         }
 
         if (parametros.justificativa.length < MIN_JUSTIFICATIVA_LENGTH) {
-            return "A justificativa deve ter pelo menos $MIN_JUSTIFICATIVA_LENGTH caracteres"
+            return TextoAjuste.JUSTIFICATIVA_CURTA.texto(MIN_JUSTIFICATIVA_LENGTH)
         }
 
         if (parametros.justificativa.length > MAX_JUSTIFICATIVA_LENGTH) {
-            return "A justificativa deve ter no máximo $MAX_JUSTIFICATIVA_LENGTH caracteres"
+            return TextoAjuste.JUSTIFICATIVA_LONGA.texto(MAX_JUSTIFICATIVA_LENGTH)
         }
 
         if (parametros.data.isAfter(LocalDate.now())) {
-            return "Não é possível registrar ajuste para datas futuras"
+            return TextoAjuste.DATA_FUTURA.texto()
         }
 
         // Limite máximo de ajuste por vez (4 horas)
         if (abs(parametros.minutos) > MAX_AJUSTE_MINUTOS) {
-            return "O ajuste não pode exceder ${MAX_AJUSTE_MINUTOS / 60} horas por vez"
+            return TextoAjuste.VALOR_ACIMA_DO_LIMITE.texto(MAX_AJUSTE_MINUTOS / 60)
         }
 
         return null

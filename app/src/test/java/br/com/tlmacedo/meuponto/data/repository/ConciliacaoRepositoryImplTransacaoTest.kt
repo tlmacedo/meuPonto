@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.data.repository
 
+import br.com.tlmacedo.meuponto.core.texto.tabelas.TabelaTiposAjusteSaldo
+import br.com.tlmacedo.meuponto.di.TextosModule
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -61,8 +63,10 @@ class ConciliacaoRepositoryImplTransacaoTest {
             ApplicationProvider.getApplicationContext<Context>(), MeuPontoDatabase::class.java
         ).allowMainThreadQueries().build()
         db.openHelper.writableDatabase.execSQL("PRAGMA foreign_keys=ON")
+        val contexto = ApplicationProvider.getApplicationContext<Context>()
         ajustes = AjusteSaldoRepositoryImpl(
-            db.ajusteSaldoDao(), AuditService(AuditLogRepositoryImpl(db.auditLogDao()))
+            db.ajusteSaldoDao(), AuditService(AuditLogRepositoryImpl(db.auditLogDao())),
+            TextosModule.ptBrFixo(contexto, setOf(TabelaTiposAjusteSaldo))
         )
         repo = ConciliacaoRepositoryImpl(db.conciliacaoMovimentoDao(), db.extratoOficialEventoDao(), ajustes, db)
         conciliar = ConciliarExcedenteUseCase(repo, ctx)

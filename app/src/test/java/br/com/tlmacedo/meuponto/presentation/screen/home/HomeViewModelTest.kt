@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
+import br.com.tlmacedo.meuponto.core.texto.tabelas.TabelaTextosAjuste
 import android.content.Context
 import androidx.lifecycle.ViewModelStore
 import br.com.tlmacedo.meuponto.data.local.database.dao.CloudSyncQueueDao
@@ -155,6 +157,7 @@ class HomeViewModelTest {
 
         viewModel = HomeViewModel(
             context = context,
+            textos = ResolvedorTextos(context, setOf(TabelaTextosAjuste)),
             registrarPontoUseCase = registrarPontoUseCase,
             obterPontosDoDiaUseCase = obterPontosDoDiaUseCase,
             calcularResumoDiaUseCase = calcularResumoDiaUseCase,

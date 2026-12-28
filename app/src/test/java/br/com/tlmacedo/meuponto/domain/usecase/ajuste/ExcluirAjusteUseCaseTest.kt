@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.ajuste
 
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -64,9 +65,9 @@ class ExcluirAjusteUseCaseTest {
 
         val resultado = useCase(1L)
         assertTrue(resultado is ExcluirAjusteUseCase.Resultado.Erro)
-        // Mensagem fixa em pt-BR, sem vazar o detalhe interno da exceção ("DB error").
+        // Texto fixo do domínio, sem vazar o detalhe interno da exceção ("DB error").
         assertEquals(
-            ExcluirAjusteUseCase.Resultado.Erro(ExcluirAjusteUseCase.MENSAGEM_FALHA),
+            ExcluirAjusteUseCase.Resultado.Erro(TextoAjuste.EXCLUSAO_FALHOU.texto()),
             resultado
         )
     }

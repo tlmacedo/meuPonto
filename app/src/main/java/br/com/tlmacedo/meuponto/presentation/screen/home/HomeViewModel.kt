@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
@@ -82,6 +83,7 @@ import kotlinx.coroutines.flow.update
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val registrarPontoUseCase: RegistrarPontoUseCase,
     private val obterPontosDoDiaUseCase: ObterPontosDoDiaUseCase,
     private val calcularResumoDiaUseCase: CalcularResumoDiaUseCase,
@@ -150,6 +152,7 @@ class HomeViewModel @Inject constructor(
 
     private val ajustes: HomeAjustesSaldo = HomeAjustesSaldo(
         context = context,
+        textos = textos,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,

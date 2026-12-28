@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio do ajuste de saldo (C-88): rótulos de TipoAjusteSaldo e erros de TextoAjuste. -->
+<resources>
+
+    <!-- Rótulos de TipoAjusteSaldo -->
+    <string name="dom_ajuste_tipo_manual">Ajuste Manual</string>
+    <string name="dom_ajuste_tipo_correcao">Correção</string>
+    <string name="dom_ajuste_tipo_migracao">Migração</string>
+    <string name="dom_ajuste_tipo_saldo_inicial">Saldo Inicial</string>
+    <string name="dom_ajuste_tipo_zerar_banco">Zerar Banco</string>
+    <string name="dom_ajuste_tipo_zerar_banco_automatico">Zerar Banco Automático</string>
+    <string name="dom_ajuste_tipo_zerar_banco_manual">Zerar Banco Manual</string>
+    <string name="dom_ajuste_tipo_compensacao">Compensação</string>
+    <string name="dom_ajuste_tipo_abono">Abono</string>
+    <string name="dom_ajuste_tipo_desconto">Desconto</string>
+    <string name="dom_ajuste_tipo_informativo">Informativo</string>
+    <string name="dom_ajuste_tipo_conciliacao_excedente">Conciliação de excedente</string>
+    <string name="dom_ajuste_tipo_outro">Outro</string>
+
+    <!-- Erros e avisos (TextoAjuste) -->
+    <string name="dom_ajuste_exclusao_falhou">Não foi possível excluir o ajuste. Tente novamente.</string>
+    <string name="dom_ajuste_verificacao_indisponivel">Não foi possível verificar se este ajuste pode ser alterado. Tente novamente.</string>
+    <string name="dom_ajuste_bloqueado_por_conciliacao">Este ajuste vem de uma conciliação de excedente. Reverta a conciliação para desfazê-lo.</string>
+    <string name="dom_ajuste_valor_zero">O ajuste não pode ser zero</string>
+    <string name="dom_ajuste_justificativa_obrigatoria">A justificativa é obrigatória</string>
+    <string name="dom_ajuste_justificativa_curta">A justificativa deve ter pelo menos %1$d caracteres</string>
+    <string name="dom_ajuste_justificativa_longa">A justificativa deve ter no máximo %1$d caracteres</string>
+    <string name="dom_ajuste_data_futura">Não é possível registrar ajuste para datas futuras</string>
+    <string name="dom_ajuste_valor_acima_do_limite">O ajuste não pode exceder %1$d horas por vez</string>
+    <string name="dom_ajuste_emprego_invalido">Emprego inválido</string>
+    <string name="dom_ajuste_saldo_inicial_falhou">Erro ao definir saldo inicial: %1$s</string>
+</resources>
