@@ -94,7 +94,7 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
   marcar ao terminar, no mesmo PR. Nenhuma tela refeita, nenhuma de fora.
 - Componentes padrão para todas as telas: ícones Phosphor no catálogo `IconesApp` (C-86), família de campos padrão
   (C-87: texto, número, moeda, hora, duração, data, período e seleção; campo que abre algo é clicável inteiro), lista em seções e subitens recuados (C-85).
-- **Idiomas pt-BR e en-US (C-88):** o app ainda não está preparado; plano próprio, pode andar tela a tela no C-80.
+- **Idiomas pt-BR e en-US (C-88):** ver 0.4.
 
 ### 0.2 Registro com foto e leitura OCR (pedido do dono, 2026-12-15 e 2026-12-19; C-82, C-83)
 - **Modal da câmera (C-82):** hoje "Adicionar Comprovante" tem 3 botões (Escanear, Câmera, Galeria); ficar com 2,
@@ -117,6 +117,27 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
 - **Nada é implementado sem novo pedido do dono.** Pendências externas: mockups (PRs 8 e 10), fim da padronização
   das telas de Horários e de versão (PR 10), certidão do STF e decisão de ligar a flag (PR 11).
 - **Frente seguinte:** trabalho em dia de folga com fator (1×, 1,5× ou 2×) no banco de horas, com spec própria.
+
+### 0.4 Idiomas pt-BR e en-US (C-88): textos de domínio e dados (spec aprovada em 2026-12-27; plano escrito; sem código)
+- **Princípio do dono:** o idioma escolhido vale para o app inteiro (telas, erros, notificações, relógio e
+  documentos gerados: PDF, CSV e "Compartilhar o dia"). Só não seguem o idioma o que a pessoa digitou (fica como ela
+  escreveu) e logs e mensagens técnicas internas (português, marcados com `textoTecnico`). Cai a regra de "PDF sempre
+  em português".
+- **Estado:** catraca em 2.400 textos fixos (master `ed951d02`); telas, notificações e widget já extraídos, faltam
+  onboarding e sobras (595). Fora das telas há 1.838 (com os 33 do PDF, hoje fora da catraca): 1.165 vão para
+  recurso, 137 ficam marcados como técnicos, 212 são gravados pelo app, 288 são o catálogo embutido de notificações
+  e 36 são formatos. Teto esperado ao fim desta série: 1.122.
+- **Documentos:** `docs/superpowers/specs/2026-12-25-idiomas-c88-design.md` e
+  `docs/superpowers/plans/2026-12-27-c88-textos-dominio-dados.md` (33 PRs, 0 a 32).
+- **Próximos PRs:** PR 0 (apagar 20 arquivos sem uso, 89 textos) e PR 1 (tipos de texto, resolvedor e piloto "ajuste
+  de saldo") podem começar juntos; PR 2 (funil de erro) depois do PR 1; depois, ondas em paralelo. Os arquivos de
+  versão de jornada ficam para o fim, depois do plano da lei da jornada (0.3). **Nada é implementado sem novo pedido
+  do dono.**
+- **Conferência do dono no aparelho:** PDF do espelho, CSV, "Compartilhar o dia", lembretes e relógio.
+- **Frentes seguintes (planos próprios):** (1) textos gravados pelo app (auditoria, histórico do chamado,
+  observações e motivos automáticos) viram código com argumentos, com migração do banco e revisão adversária;
+  (2) notificações nos dois idiomas (catálogo remoto e embutido), no fim da série; (3) erros com código, com frases
+  aprovadas pelo dono. O en-US só fica visível depois de (1) e (2).
 
 ### 1. Férias
 - **Valor recebido por férias + leitura do PDF:** ler o PDF do recibo para sugerir ajustes (datas/valores) e registrar o
