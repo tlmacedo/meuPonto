@@ -162,6 +162,8 @@ MAPA = [
     ("EstiloMisturado", "shuffle", "Estilo de mensagem misturado"),
     ("EstiloEngracado", "smiley", "Estilo de mensagem engraçado"),
     ("EstiloSarcastico", "mask-happy", "Estilo de mensagem sarcástico"),
+    ("SaldoInicial", "hourglass-high", "Saldo inicial do banco de horas"),
+    ("Limite", "gauge", "Limite / teto (horas extras)"),
 ]
 # Conceitos direcionais: espelham em idiomas da direita para a esquerda (equivalente ao AutoMirrored do Material).
 ESPELHAR = {"Avancar", "Anterior", "Voltar", "Seguir", "Enviar", "AbrirExterno", "Entrada", "Saida", "Observacao", "Lista"}
@@ -190,9 +192,9 @@ for nome, arquivo, doc in MAPA:
     assert re.fullmatch(r"[MmLlHhVvCcSsQqTtAaZz0-9.,\- ]+", d), arquivo
     saida.append(f'''    /** {doc} (Phosphor `{arquivo}`). */
     val {nome}: ImageVector by lazy {{ icone("{nome}", "{d}", {"true" if nome in ESPELHAR else "false"}) }}
-
 ''')
-saida.append('''    private fun icone(nome: String, caminho: String, espelhar: Boolean): ImageVector =
+saida.append('''
+    private fun icone(nome: String, caminho: String, espelhar: Boolean): ImageVector =
         ImageVector.Builder(
             name = "IconesApp.$nome",
             defaultWidth = 24.dp,

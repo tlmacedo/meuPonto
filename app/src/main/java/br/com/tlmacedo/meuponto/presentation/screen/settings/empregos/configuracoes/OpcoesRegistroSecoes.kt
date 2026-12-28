@@ -89,12 +89,7 @@ internal fun GrupoNsr(uiState: OpcoesRegistroUiState, onAction: (OpcoesRegistroA
         // O seletor ocupa a largura toda (sem o recuo extra): "Alfanumérico" não cabe quebrado em 360dp.
         AnimatedVisibility(visible = v.habilitarNsr) {
             Column {
-            Text(
-                text = stringResource(R.string.config_tipo_de_nsr),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 6.dp),
-            )
+            ItemDeGrupo(titulo = stringResource(R.string.config_tipo_de_nsr), icone = IconesApp.Numero)
             SeletorNeutro(
                 opcoes = TipoNsr.entries,
                 selecionada = v.tipoNsr,

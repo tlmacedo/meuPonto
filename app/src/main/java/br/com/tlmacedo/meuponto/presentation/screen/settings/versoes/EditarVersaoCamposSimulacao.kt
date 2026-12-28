@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -14,6 +12,8 @@ import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoNumero
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
+import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 
 /**
  * Campos do divisor da hora mensal e dos adicionais de hora extra e noturno
@@ -30,16 +30,11 @@ internal fun CamposSimulacaoPagamento(
     onAction: (EditarVersaoAction) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.config_simulacao_de_pagamento),
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(top = 16.dp)
-        )
-        Text(
-            text = stringResource(R.string.config_usado_apenas_na_simulacao_de_pagamento_estimativa),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 8.dp)
+        ItemDeGrupo(
+            titulo = stringResource(R.string.config_simulacao_de_pagamento),
+            descricao = stringResource(R.string.config_usado_apenas_na_simulacao_de_pagamento_estimativa),
+            icone = IconesApp.Calculadora,
+            modifier = Modifier.padding(top = 8.dp), // separa do grupo "Noturno" acima
         )
         CampoNumero(
             rotulo = stringResource(R.string.config_divisor_da_hora_mensal),

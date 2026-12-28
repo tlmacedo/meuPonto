@@ -28,6 +28,7 @@ import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.presentation.theme.saldoColor
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 
 /** Seção "Fechamento e Saldo": dia de início do mês RH (campo numérico) e primeiro dia da semana (seleção). */
 @Composable
@@ -152,11 +153,10 @@ internal fun SecaoBancoHoras(uiState: EditarVersaoUiState, onAction: (EditarVers
 @Composable
 private fun SaldoInicial(uiState: EditarVersaoUiState, onAction: (EditarVersaoAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        LegendaDeGrupo(stringResource(R.string.config_saldo_inicial_opcional))
-        Text(
-            text = stringResource(R.string.config_informe_o_saldo_que_voce_ja_possuia),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+        ItemDeGrupo(
+            titulo = stringResource(R.string.config_saldo_inicial_opcional),
+            descricao = stringResource(R.string.config_informe_o_saldo_que_voce_ja_possuia),
+            icone = IconesApp.SaldoInicial,
         )
 
         val rotuloCredito = stringResource(R.string.config_credito_2)
