@@ -252,6 +252,22 @@ class PrivacidadeViewModelTest {
     }
 
     @Test
+    fun tempoMaiorSoGravaDepoisDeConfirmar() {
+        val preferencias = preferenciasComBloqueio(
+            ConfiguracaoBloqueio(biometria = true, automatico = true, tempo = TempoParaBloquear.UM_MINUTO)
+        )
+        val viewModel = viewModelDeVisibilidade(preferencias)
+
+        viewModel.escolherTempo(TempoParaBloquear.QUINZE_MINUTOS)
+        viewModel.aoConfirmar(ResultadoAutenticacao.CANCELADO)
+        coVerify(exactly = 0) { preferencias.definirTempoParaBloquear(any()) }
+
+        viewModel.escolherTempo(TempoParaBloquear.QUINZE_MINUTOS)
+        viewModel.aoConfirmar(ResultadoAutenticacao.CONFIRMADO)
+        coVerify(exactly = 1) { preferencias.definirTempoParaBloquear(TempoParaBloquear.QUINZE_MINUTOS) }
+    }
+
+    @Test
     fun linhaDesabilitadaSemAutomatico() {
         listOf(
             ConfiguracaoBloqueio(biometria = true, automatico = false),

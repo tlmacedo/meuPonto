@@ -175,8 +175,16 @@ class PrivacidadeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Tempo menor (ou igual) grava direto, porque só aumenta a proteção. Tempo maior enfraquece e passa
+     * pela confirmação, como desligar o automático: quem pegou o app aberto não estica o prazo sozinho.
+     */
     fun escolherTempo(tempo: TempoParaBloquear) {
         if (!_uiState.value.tempoHabilitado) return
+        if (tempo.millis > _uiState.value.tempoParaBloquear.millis) {
+            pedirConfirmacaoPara { preferenciasRepository.definirTempoParaBloquear(tempo) }
+            return
+        }
         viewModelScope.launch {
             try {
                 preferenciasRepository.definirTempoParaBloquear(tempo)
