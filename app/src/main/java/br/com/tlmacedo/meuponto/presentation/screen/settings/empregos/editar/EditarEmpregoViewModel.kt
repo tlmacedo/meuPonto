@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/editar/EditarEmpregoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -33,6 +34,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class EditarEmpregoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val obterEmpregoComConfiguracaoUseCase: ObterEmpregoComConfiguracaoUseCase,
     private val criarEmpregoUseCase: CriarEmpregoUseCase,
@@ -247,7 +249,7 @@ class EditarEmpregoViewModel @Inject constructor(
             } catch (e: Exception) {
                 _eventos.emit(EditarEmpregoEvent.MostrarErro(context.getString(
                     R.string.config_erro_ao_salvar,
-                    e.message,
+                    textos.deFalha(e),
                 )))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
@@ -308,7 +310,7 @@ class EditarEmpregoViewModel @Inject constructor(
             } catch (e: Exception) {
                 _eventos.emit(EditarEmpregoEvent.MostrarErro(context.getString(
                     R.string.config_erro_ao_salvar,
-                    e.message,
+                    textos.deFalha(e),
                 )))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.util.RestauracaoNuvemException
 import androidx.annotation.StringRes
 import br.com.tlmacedo.meuponto.presentation.util.reiniciarAplicativoAposRestauracao
@@ -183,6 +184,7 @@ sealed interface BackupEvent {
 @HiltViewModel
 class BackupViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val database: MeuPontoDatabase,
     private val backupRepository: BackupRepository,
     private val googleDriveBackupRepository: GoogleDriveBackupRepository,
@@ -550,7 +552,7 @@ class BackupViewModel @Inject constructor(
                             e.message
                         )
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_google_drive, e.message)))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_google_drive, textos.deFalha(e))))
                 }
         }
     }
@@ -594,7 +596,7 @@ class BackupViewModel @Inject constructor(
                             e.message
                         )
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_dropbox, e.message)))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_dropbox, textos.deFalha(e))))
                 }
         }
     }
@@ -638,7 +640,7 @@ class BackupViewModel @Inject constructor(
                             e.message
                         )
                     _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_onedrive, e.message)))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_conectar_onedrive, textos.deFalha(e))))
                 }
         }
     }
@@ -702,7 +704,7 @@ class BackupViewModel @Inject constructor(
                 _eventos.emit(BackupEvent.SolicitarAutenticacaoGoogleDrive(url, verifier))
             } catch (e: Exception) {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_google_drive, e.message)))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_google_drive, textos.deFalha(e))))
             }
         }
     }
@@ -724,7 +726,7 @@ class BackupViewModel @Inject constructor(
                 _eventos.emit(BackupEvent.SolicitarAutenticacaoDropbox(url, verifier))
             } catch (e: Exception) {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_dropbox, e.message)))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_dropbox, textos.deFalha(e))))
             }
         }
     }
@@ -746,7 +748,7 @@ class BackupViewModel @Inject constructor(
                 _eventos.emit(BackupEvent.SolicitarAutenticacaoOneDrive(url, verifier))
             } catch (e: Exception) {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
-                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_onedrive, e.message)))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_iniciar_onedrive, textos.deFalha(e))))
             }
         }
     }
@@ -838,7 +840,7 @@ class BackupViewModel @Inject constructor(
                 .onFailure { e ->
                     Timber.tag("MeuPontoBackup")
                         .e(e, "ui_exportar_backup_falha motivo=%s", e.message)
-                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_exportar_pacote_completo, e.message)))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_exportar_pacote_completo, textos.deFalha(e))))
                 }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -852,7 +854,7 @@ class BackupViewModel @Inject constructor(
                 .onFailure { e ->
                     Timber.tag("MeuPontoBackup")
                         .e(e, "ui_importar_backup_falha motivo=%s", e.message)
-                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_importar_pacote_completo, e.message)))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_importar_pacote_completo, textos.deFalha(e))))
                 }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
@@ -868,7 +870,7 @@ class BackupViewModel @Inject constructor(
                 _eventos.emit(BackupEvent.LimpezaConcluida(registrosRemovidos))
                 carregarEstatisticas()
             } catch (e: Exception) {
-                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_limpar, e.message)))
+                _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_limpar, textos.deFalha(e))))
             } finally {
                 _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
             }
@@ -965,7 +967,7 @@ class BackupViewModel @Inject constructor(
                     _uiState.update { it.copy(isGoogleAutenticado = false, contaGoogle = null, backupNuvemAtivo = false, backupsNuvem = emptyList()) }
                     _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_conta_google_desconectada)))
                 }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -979,7 +981,7 @@ class BackupViewModel @Inject constructor(
                     .onSuccess { solicitarReinicioAposRestauracao() }
                     .onFailure { e ->
                         val tratada = reiniciarSeFalhouComBancoFechadoSemTela(context, e, _eventos.subscriptionCount.value > 0)
-                        if (!tratada) _eventos.emit(BackupEvent.MostrarMensagem(context.getString(erro, e.message)))
+                        if (!tratada) _eventos.emit(BackupEvent.MostrarMensagem(context.getString(erro, textos.deFalha(e))))
                     }
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
@@ -998,7 +1000,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_nuvem") }
             googleDriveBackupRepository.excluirBackupNuvem(fileId)
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_removido_do_google_drive))); carregarBackupsNuvem() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_excluir, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_excluir, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1008,7 +1010,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_nuvem") }
             googleDriveBackupRepository.excluirTodosBackupsNuvem()
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_todos_os_backups_do_google))); carregarBackupsNuvem() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1059,7 +1061,7 @@ class BackupViewModel @Inject constructor(
                     atualizarResumoGlobal()
                     _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_dropbox_desconectado)))
                 }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1072,7 +1074,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_dropbox") }
             dropboxBackupRepository.excluirBackupNuvem(fileId)
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_removido_do_dropbox))); carregarBackupsDropbox() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1082,7 +1084,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_dropbox") }
             dropboxBackupRepository.excluirTodosBackupsNuvem()
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_todos_os_backups_dropbox_foram))); carregarBackupsDropbox() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1133,7 +1135,7 @@ class BackupViewModel @Inject constructor(
                     atualizarResumoGlobal()
                     _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_onedrive_desconectado)))
                 }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_desconectar, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1146,7 +1148,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_onedrive") }
             oneDriveBackupRepository.excluirBackupNuvem(fileId)
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_removido_do_onedrive))); carregarBackupsOneDrive() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1156,7 +1158,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_onedrive") }
             oneDriveBackupRepository.excluirTodosBackupsNuvem()
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_todos_os_backups_onedrive_foram))); carregarBackupsOneDrive() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }
@@ -1248,9 +1250,7 @@ class BackupViewModel @Inject constructor(
 
             val mensagem = result.fold(
                 onSuccess = { context.getString(R.string.backup_backup_integro_pronto_para_uso) },
-                onFailure = { error ->
-                    context.getString(R.string.backup_atencao_backup_invalido_motivo, error.message ?: context.getString(R.string.backup_falha_nao_identificada))
-                }
+                onFailure = { context.getString(R.string.backup_atencao_backup_invalido_motivo, textos.mensagem(it, R.string.backup_falha_nao_identificada)) }
             )
 
             _eventos.emit(BackupEvent.MostrarMensagem(mensagem))
@@ -1261,7 +1261,7 @@ class BackupViewModel @Inject constructor(
         viewModelScope.launch {
             backupRepository.excluirBackupLocal(nomeArquivo)
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_backup_excluido))); carregarEstatisticas() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_excluir, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_ao_excluir, textos.deFalha(e)))) }
         }
     }
 
@@ -1270,7 +1270,7 @@ class BackupViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessando = true, operacaoAtual = "excluir_todos_locais") }
             backupRepository.excluirTodosBackupsLocais()
                 .onSuccess { _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_todos_os_backups_locais_foram))); carregarEstatisticas() }
-                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, e.message))) }
+                .onFailure { e -> _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_generico, textos.deFalha(e)))) }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }
     }

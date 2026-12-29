@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -36,6 +37,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class VersoesJornadaViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val empregoRepository: br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -112,7 +114,7 @@ class VersoesJornadaViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_versoes)
+                            errorMessage = textos.mensagem(e, R.string.config_erro_ao_carregar_versoes)
                         )
                     }
                 }
@@ -190,7 +192,7 @@ class VersoesJornadaViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao criar nova versão")
                 _uiState.update { it.copy(isCriando = false) }
-                _eventos.emit(VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_erro, e.message)))
+                _eventos.emit(VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_erro, textos.deFalha(e))))
             }
         }
     }
@@ -254,7 +256,7 @@ class VersoesJornadaViewModel @Inject constructor(
                 Timber.e(e, "Erro ao excluir versão %d", versao.id)
                 _eventos.emit(
                     VersoesJornadaEvent.MostrarMensagem(
-                        context.getString(R.string.config_erro_ao_excluir, e.message)
+                        context.getString(R.string.config_erro_ao_excluir, textos.deFalha(e))
                     )
                 )
             } finally {
@@ -300,7 +302,7 @@ class VersoesJornadaViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao definir versão como vigente")
                 _eventos.emit(
-                    VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_erro, e.message))
+                    VersoesJornadaEvent.MostrarMensagem(context.getString(R.string.config_erro, textos.deFalha(e)))
                 )
             }
         }

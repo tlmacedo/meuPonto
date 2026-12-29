@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -41,6 +42,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class EditarVersaoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
@@ -423,7 +425,7 @@ class EditarVersaoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_versao)
+                        errorMessage = textos.mensagem(e, R.string.config_erro_ao_carregar_versao)
                     )
                 }
             }
@@ -546,16 +548,13 @@ class EditarVersaoViewModel @Inject constructor(
                         else -> carregarVersao(state.versaoId!!, mostrarCarregando = false)
                     }
                 }.onFailure { e ->
-                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(e.message ?: context.getString(R.string.config_erro_ao_salvar_2)))
+                    _eventos.emit(EditarVersaoEvent.MostrarMensagem(textos.mensagem(e, R.string.config_erro_ao_salvar_2)))
                 }
             } catch (e: Exception) {
                 // Falha no meio (ex.: depois de gravar a versão): as edições da tela ficam como estão e um novo
                 // Salvar regrava tudo (a gravação é idempotente), sem perder nada.
                 Timber.e(e, "Erro ao salvar versão")
-                _eventos.emit(EditarVersaoEvent.MostrarMensagem(context.getString(
-                    R.string.config_erro_ao_salvar,
-                    e.message,
-                )))
+                _eventos.emit(EditarVersaoEvent.MostrarMensagem(context.getString(R.string.config_erro_ao_salvar, textos.deFalha(e))))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }
             }

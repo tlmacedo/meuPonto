@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
@@ -56,7 +57,7 @@ class EditarEmpregoViewModelSalvarTest {
             ObterEmpregoComConfiguracaoUseCase.Resultado.Sucesso(emprego, ConfiguracaoEmprego(empregoId = 3L))
         coEvery { atualizarEmprego(any()) } returns AtualizarEmpregoUseCase.Resultado.Sucesso
         return EditarEmpregoViewModel(
-            RuntimeEnvironment.getApplication(),
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 3L)),
             obterEmprego, criarEmprego, atualizarEmprego, versaoRepository, geofence
         )
@@ -158,7 +159,7 @@ class EditarEmpregoViewModelSalvarTest {
     @Test
     fun `criacao nao tem alteracoes`() {
         val vm = EditarEmpregoViewModel(
-            RuntimeEnvironment.getApplication(),
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             SavedStateHandle(), obterEmprego, criarEmprego, atualizarEmprego, versaoRepository, geofence
         )
         vm.onAction(EditarEmpregoAction.AlterarNome("Nova Empresa"))

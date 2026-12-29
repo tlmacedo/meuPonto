@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
@@ -52,7 +53,7 @@ class LocalizacaoTrabalhoViewModelSalvarTest {
             raioGeofencing = 200,
         )
         return LocalizacaoTrabalhoViewModel(
-            RuntimeEnvironment.getApplication(),
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository, empregoRepository, locationService,
         )

@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
@@ -62,6 +63,7 @@ sealed interface AparenciaEvent {
 @HiltViewModel
 class AparenciaViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val preferenciasRepository: PreferenciasRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val assinaturaRepository: AssinaturaRepository,
@@ -175,7 +177,7 @@ class AparenciaViewModel @Inject constructor(
                     AparenciaEvent.MostrarMensagem(
                         context.getString(
                             R.string.config_apelido_salvo_localmente_cadastro_nao_atualizado,
-                            erro.message ?: context.getString(R.string.config_usuario_nao_logado),
+                            textos.mensagem(erro, R.string.config_usuario_nao_logado),
                         )
                     )
                 )

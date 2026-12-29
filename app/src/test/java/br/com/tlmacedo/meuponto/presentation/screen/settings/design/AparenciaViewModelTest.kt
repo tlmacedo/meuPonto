@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
 import android.content.Context
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.presentation.components.EstiloVisualizacaoTurno
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
@@ -35,6 +36,7 @@ class AparenciaViewModelTest {
     fun `mensagem do estilo de turnos mostra o nome do estilo`() = runTest {
         val viewModel = AparenciaViewModel(
             context = context,
+            textos = resolvedorDeTeste(context),
             preferenciasRepository = mockk(relaxed = true),
             obterEmpregoAtivoUseCase = mockk(relaxed = true),
             assinaturaRepository = mockk(relaxed = true),

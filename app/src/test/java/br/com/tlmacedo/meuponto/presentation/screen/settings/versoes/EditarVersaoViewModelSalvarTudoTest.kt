@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
@@ -69,6 +70,7 @@ class EditarVersaoViewModelSalvarTudoTest {
 
     private fun criarViewModel(versaoId: Long = 7L) = EditarVersaoViewModel(
         context = RuntimeEnvironment.getApplication(),
+        textos = resolvedorDeTeste(RuntimeEnvironment.getApplication()),
         savedStateHandle = SavedStateHandle(
             mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 1L, MeuPontoDestinations.ARG_VERSAO_ID to versaoId)
         ),

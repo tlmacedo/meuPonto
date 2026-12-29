@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
@@ -47,6 +48,7 @@ class EditarCargoViewModelTest {
         coEvery { historicoRepository.salvar(any()) } returns 10L
         viewModel = EditarCargoViewModel(
             context = RuntimeEnvironment.getApplication(),
+            textos = resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             savedStateHandle = SavedStateHandle(
                 mapOf(
                     MeuPontoDestinations.ARG_EMPREGO_ID to 1L,
@@ -257,6 +259,7 @@ class EditarCargoViewModelTest {
             flowOf(listOf(ajusteExistente1, ajusteExistente2))
         return EditarCargoViewModel(
             context = RuntimeEnvironment.getApplication(),
+            textos = resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             savedStateHandle = SavedStateHandle(
                 mapOf(
                     MeuPontoDestinations.ARG_EMPREGO_ID to 1L,

@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar
 
 import androidx.lifecycle.SavedStateHandle
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
@@ -56,7 +57,7 @@ class EditarFeriadoViewModelSalvarTest {
         coEvery { feriadoRepository.buscarPorId(4L) } returns natal
         val args = buildMap<String, Any> { id?.let { put(MeuPontoDestinations.ARG_FERIADO_ID, it) } }
         return EditarFeriadoViewModel(
-            RuntimeEnvironment.getApplication(), feriadoRepository, empregoRepository, empregoAtivo, SavedStateHandle(args)
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()), feriadoRepository, empregoRepository, empregoAtivo, SavedStateHandle(args)
         )
     }
 

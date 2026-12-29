@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/ciclos/IniciosCicloBancoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -39,6 +40,7 @@ data class IniciosCicloBancoUiState(
 @HiltViewModel
 class IniciosCicloBancoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val ajusteSaldoRepository: AjusteSaldoRepository,
@@ -97,7 +99,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = throwable.message ?: context.getString(R.string.config_erro_ao_carregar_eventos_de_saldo)
+                        erro = textos.mensagem(throwable, R.string.config_erro_ao_carregar_eventos_de_saldo)
                     )
                 }
             }
@@ -131,7 +133,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = throwable.message ?: context.getString(R.string.config_erro_ao_revalidar_ciclos)
+                        erro = textos.mensagem(throwable, R.string.config_erro_ao_revalidar_ciclos)
                     )
                 }
             }
@@ -229,7 +231,7 @@ class IniciosCicloBancoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = throwable.message ?: context.getString(R.string.config_erro_ao_criar_evento_de_saldo)
+                        erro = textos.mensagem(throwable, R.string.config_erro_ao_criar_evento_de_saldo)
                     )
                 }
             }

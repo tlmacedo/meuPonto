@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
@@ -55,7 +56,7 @@ class EditarCargoViewModelSalvarTest {
         coEvery { historicoRepository.listarAjustes(7L) } returns flowOf(listOf(reajuste))
         coEvery { historicoRepository.salvar(any()) } returns 7L
         return EditarCargoViewModel(
-            RuntimeEnvironment.getApplication(),
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 1L, MeuPontoDestinations.ARG_CARGO_ID to cargoId)),
             empregoRepository,
             historicoRepository,
