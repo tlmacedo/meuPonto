@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -249,7 +250,7 @@ private fun SecaoCategoria(draft: ChamadoListFiltros, onDraftChange: (ChamadoLis
         CategoriaChamado.entries.forEach { categoria ->
             ChipFiltroChamado(
                 selecionado = draft.categorias.contains(categoria),
-                texto = categoria.label,
+                texto = stringResource(categoria.rotuloRes()),
                 onClick = {
                     onDraftChange(draft.copy(categorias = alternarCategoriaChamadoFiltro(draft.categorias, categoria)))
                 }
@@ -272,7 +273,7 @@ private fun SecaoPrioridade(draft: ChamadoListFiltros, onDraftChange: (ChamadoLi
         PrioridadeChamado.entries.forEach { prioridade ->
             ChipFiltroChamado(
                 selecionado = draft.prioridades.contains(prioridade),
-                texto = prioridade.label,
+                texto = stringResource(prioridade.rotuloRes()),
                 onClick = {
                     onDraftChange(draft.copy(prioridades = alternarPrioridadeChamadoFiltro(draft.prioridades, prioridade)))
                 }

@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
+import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
 import br.com.tlmacedo.meuponto.util.UserDateTimeFormatter
 import com.google.gson.JsonElement
 import com.google.gson.JsonParser
@@ -27,18 +28,22 @@ private data class ChamadoSearchField(
 /**
  * Pesquisa local tolerante a acentos e múltiplos termos. Todos os termos precisam existir
  * no documento do chamado, ainda que apareçam em campos diferentes.
+ *
+ * [rotulo] devolve o rótulo de categoria, prioridade e status no idioma do app (C-88): a pessoa busca pelo
+ * texto que vê na tela.
  */
 fun pesquisarChamados(
     chamados: List<Chamado>,
     historicos: Map<Long, List<HistoricoChamado>>,
     query: String,
+    rotulo: (ChaveTexto) -> String,
 ): List<ChamadoSearchResult> {
     val normalizedQuery = query.normalizarBuscaChamado()
     if (normalizedQuery.isBlank()) return emptyList()
 
     val terms = normalizedQuery.split(' ').filter { it.isNotBlank() }.distinct()
     return chamados.mapNotNull { chamado ->
-        val fields = chamado.camposPesquisaveis(historicos[chamado.id].orEmpty())
+        val fields = chamado.camposPesquisaveis(historicos[chamado.id].orEmpty(), rotulo)
         val matched = mutableListOf<ChamadoSearchField>()
         var score = 0
 
@@ -97,6 +102,7 @@ fun pesquisarChamados(
 
 private fun Chamado.camposPesquisaveis(
     historico: List<HistoricoChamado>,
+    rotulo: (ChaveTexto) -> String,
 ): List<ChamadoSearchField> = buildList {
     fun addField(@StringRes labelRes: Int, value: Any?, weight: Int) {
         value?.toString()?.takeIf { it.isNotBlank() }
@@ -123,22 +129,22 @@ private fun Chamado.camposPesquisaveis(
                 item.mensagem,
                 item.autor,
                 item.statusAnterior?.name,
-                item.statusAnterior?.label,
+                item.statusAnterior?.let(rotulo),
                 item.statusNovo.name,
-                item.statusNovo.label,
+                rotulo(item.statusNovo),
                 UserDateTimeFormatter.formatDateTime(item.criadoEm),
             ).joinToString(" "),
             650,
         )
     }
 
-    addField(R.string.chamado_categoria, "${categoria.name} ${categoria.label}", 540)
+    addField(R.string.chamado_categoria, "${categoria.name} ${rotulo(categoria)}", 540)
     addField(
         R.string.chamado_status,
-        "${status.name} ${status.label} ${status.searchAliases()}",
+        "${status.name} ${rotulo(status)} ${status.searchAliases()}",
         540,
     )
-    addField(R.string.chamado_prioridade, "${prioridade.name} ${prioridade.label}", 520)
+    addField(R.string.chamado_prioridade, "${prioridade.name} ${rotulo(prioridade)}", 520)
     addField(R.string.chamado_busca_campo_solicitante, "$usuarioNome $usuarioEmail", 480)
     addField(R.string.chamado_busca_campo_dispositivo, deviceInfo.flattenJsonForSearch().ifBlank { deviceInfo.orEmpty() }, 460)
     addField(R.string.chamado_busca_campo_anexos, anexos.orEmpty().joinToString(" ") { File(it).name }, 450)
