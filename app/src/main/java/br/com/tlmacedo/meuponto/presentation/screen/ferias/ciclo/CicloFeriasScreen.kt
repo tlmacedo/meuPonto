@@ -25,7 +25,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.R
-import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
 import br.com.tlmacedo.meuponto.presentation.components.MensagemCentralComAcao
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
 import br.com.tlmacedo.meuponto.presentation.components.TelaAdaptativa
@@ -102,7 +101,7 @@ fun CicloFeriasContent(
     // Aviso do art. 134 §3º: o período só é gravado se o usuário confirmar.
     if (uiState.confirmacaoPeriodo != null) {
         DialogoConfirmarInicio(
-            mensagem = MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO,
+            mensagem = stringResource(R.string.dom_ferias_confirmar_inicio_proximo_descanso),
             onConfirmar = onConfirmarPeriodo,
             onCancelar = onCancelarConfirmacaoPeriodo
         )

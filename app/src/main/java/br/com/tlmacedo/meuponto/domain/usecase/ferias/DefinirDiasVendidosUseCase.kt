@@ -6,6 +6,8 @@ import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ResultadoValidacaoFerias
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -13,7 +15,7 @@ sealed class ResultadoVenda {
     data class Sucesso(val ciclo: CicloFerias) : ResultadoVenda()
     data class Aviso(val ciclo: CicloFerias, val validacao: ResultadoValidacaoFerias) : ResultadoVenda()
     data class Recusado(val validacao: ResultadoValidacaoFerias) : ResultadoVenda()
-    data class Erro(val mensagem: String) : ResultadoVenda()
+    data class Erro(val texto: TextoDominio) : ResultadoVenda()
 }
 
 /**
@@ -34,14 +36,14 @@ class DefinirDiasVendidosUseCase @Inject constructor(
     ): ResultadoVenda = try {
         definir(ciclo, diasVendidos, solicitadaEm)
     } catch (e: Exception) {
-        ResultadoVenda.Erro(mensagemDeFalha("definir a venda de dias", e))
+        ResultadoVenda.Erro(textoDeFalha(TextoFerias.FALHA_DEFINIR_VENDA, e))
     }
 
     private suspend fun definir(cicloDaTela: CicloFerias, diasVendidos: Int, solicitadaEm: LocalDate?): ResultadoVenda {
         // Relê o ciclo gravado e altera só diasVendidos/vendaSolicitadaEm.
         val ciclo = periodoRepository.resolverCicloAtual(cicloDaTela)
-            ?: return ResultadoVenda.Erro(MENSAGEM_CICLO_INEXISTENTE)
-        if (ciclo.estaIgnorado) return ResultadoVenda.Erro(MENSAGEM_CICLO_IGNORADO)
+            ?: return ResultadoVenda.Erro(TextoFerias.CICLO_INEXISTENTE.texto())
+        if (ciclo.estaIgnorado) return ResultadoVenda.Erro(TextoFerias.CICLO_IGNORADO.texto())
 
         val faltas = ciclo.faltasAjuste
             ?: CalcularSaldoCiclo.contarFaltas(ciclo, ausenciaRepository.buscarAtivasPorEmprego(ciclo.empregoId))

@@ -30,12 +30,21 @@ class TextosDocumentosFeriasTest {
 
     @Test
     fun `titulo do documento sem nome e o rotulo do tipo`() {
-        assertThat(TextosDocumentosFerias.tituloDocumento(doc())).isEqualTo("Aviso de férias")
+        assertThat(TextosDocumentosFerias.tituloDocumento(res, doc())).isEqualTo("Aviso de férias")
     }
 
     @Test
     fun `titulo do documento com nome e o nome livre`() {
-        assertThat(TextosDocumentosFerias.tituloDocumento(doc(nome = "Recibo 2a via"))).isEqualTo("Recibo 2a via")
+        assertThat(TextosDocumentosFerias.tituloDocumento(res, doc(nome = "Recibo 2a via"))).isEqualTo("Recibo 2a via")
+    }
+
+    @Test
+    fun `titulo usa o nome quando nao vazio e o rotulo do tipo caso contrario`() {
+        fun titulo(tipo: TipoDocumentoFerias, nome: String?) = TextosDocumentosFerias.tituloDocumento(res, doc(tipo, nome))
+        assertThat(titulo(TipoDocumentoFerias.AVISO_FERIAS, "Meu aviso")).isEqualTo("Meu aviso")
+        assertThat(titulo(TipoDocumentoFerias.AVISO_FERIAS, null)).isEqualTo("Aviso de férias")
+        assertThat(titulo(TipoDocumentoFerias.RECIBO_FERIAS, "")).isEqualTo("Recibo de férias")
+        assertThat(titulo(TipoDocumentoFerias.OUTRO, "   ")).isEqualTo("Outro")
     }
 
     @Test

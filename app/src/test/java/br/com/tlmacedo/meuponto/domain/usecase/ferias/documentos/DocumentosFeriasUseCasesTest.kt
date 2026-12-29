@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ferias.documentos
 
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.TextoFerias
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import android.net.Uri
 import com.google.common.truth.Truth.assertThat
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -58,7 +60,7 @@ class DocumentosFeriasUseCasesTest {
 
         val r = adicionar(7, TipoDocumentoFerias.OUTRO, null, uri)
 
-        assertThat(r).isInstanceOf(ResultadoDocumento.Erro::class.java)
+        assertThat(r).isEqualTo(ResultadoDocumento.Erro(TextoFerias.DOCUMENTO_SALVAR_FALHOU.texto()))
         coVerify(exactly = 0) { storage.salvar(any(), any(), any()) }
     }
 
@@ -117,11 +119,11 @@ class DocumentosFeriasUseCasesTest {
         coEvery { ausenciaRepo.buscarPorId(7) } returns ausencia(TipoAusencia.Ferias)
         coEvery { storage.salvar(uri, 2, 7) } returns ResultadoArmazenamento.Recusado("não")
         assertThat(adicionar(7, TipoDocumentoFerias.OUTRO, null, uri))
-            .isEqualTo(ResultadoDocumento.Recusado("não"))
+            .isEqualTo(ResultadoDocumento.RecusadoPeloArmazenamento("não"))
 
         coEvery { storage.salvar(uri, 2, 7) } returns ResultadoArmazenamento.Erro("falhou")
         assertThat(adicionar(7, TipoDocumentoFerias.OUTRO, null, uri))
-            .isEqualTo(ResultadoDocumento.Erro("falhou"))
+            .isEqualTo(ResultadoDocumento.ErroDoArmazenamento("falhou"))
 
         coVerify(exactly = 0) { docRepo.inserir(any()) }
     }
@@ -173,7 +175,7 @@ class DocumentosFeriasUseCasesTest {
         coEvery { docRepo.buscarPorId(5) } returns null
 
         assertThat(ExcluirDocumentoFeriasUseCase(docRepo, storage)(5))
-            .isInstanceOf(ResultadoExcluirDocumento.Erro::class.java)
+            .isEqualTo(ResultadoExcluirDocumento.Erro(TextoFerias.DOCUMENTO_NAO_ENCONTRADO.texto()))
     }
 
     @Test
@@ -182,7 +184,7 @@ class DocumentosFeriasUseCasesTest {
         coEvery { docRepo.excluir(5) } throws RuntimeException("banco")
 
         assertThat(ExcluirDocumentoFeriasUseCase(docRepo, storage)(5))
-            .isInstanceOf(ResultadoExcluirDocumento.Erro::class.java)
+            .isEqualTo(ResultadoExcluirDocumento.Erro(TextoFerias.DOCUMENTO_EXCLUIR_FALHOU.texto()))
         coVerify(exactly = 0) { storage.remover(any()) }
     }
 

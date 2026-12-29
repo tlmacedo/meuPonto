@@ -8,22 +8,25 @@ import br.com.tlmacedo.meuponto.domain.model.ferias.ResultadoValidacaoFerias
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import javax.inject.Inject
 
 /**
  * Relê o ciclo gravado, aplica SÓ a alteração [alterar] e grava. Qualquer exceção (ciclo removido,
- * erro de banco) vira [Result.failure] com mensagem em português.
+ * erro de banco) vira [Result.failure] com uma `FalhaDominio` de [TextoFerias].
  */
 private suspend fun PeriodoAquisitivoRepository.alterarCiclo(
     cicloDaTela: CicloFerias,
     alterar: (CicloFerias) -> CicloFerias
 ): Result<CicloFerias> = try {
     val atual = resolverCicloAtual(cicloDaTela)
-    if (atual == null) Result.failure(IllegalStateException(MENSAGEM_CICLO_INEXISTENTE))
+    if (atual == null) TextoFerias.CICLO_INEXISTENTE.texto().comoFalha()
     else Result.success(salvar(alterar(atual)))
 } catch (e: Exception) {
-    Result.failure(IllegalStateException(mensagemDeFalha("salvar o ciclo", e), e))
+    textoDeFalha(TextoFerias.FALHA_SALVAR_CICLO, e).comoFalha(e)
 }
 
 /** Ignora um ciclo específico (some dos alertas e do saldo; pode ser reativado). Devolve [Result]. */
@@ -54,7 +57,7 @@ class AjustarFaltasCicloUseCase @Inject constructor(private val repo: PeriodoAqu
 sealed class ResultadoVinculo {
     data class Sucesso(val ausencia: Ausencia, val ciclo: CicloFerias) : ResultadoVinculo()
     data class Recusado(val validacao: ResultadoValidacaoFerias) : ResultadoVinculo()
-    data class Erro(val mensagem: String) : ResultadoVinculo()
+    data class Erro(val texto: TextoDominio) : ResultadoVinculo()
 }
 
 /**
@@ -68,15 +71,15 @@ class VincularFeriasAoCicloUseCase @Inject constructor(
     suspend operator fun invoke(ausenciaId: Long, ciclo: CicloFerias): ResultadoVinculo = try {
         vincular(ausenciaId, ciclo)
     } catch (e: Exception) {
-        ResultadoVinculo.Erro(mensagemDeFalha("vincular as férias", e))
+        ResultadoVinculo.Erro(textoDeFalha(TextoFerias.FALHA_VINCULAR, e))
     }
 
     private suspend fun vincular(ausenciaId: Long, cicloDaTela: CicloFerias): ResultadoVinculo {
         val ausencia = ausenciaRepository.buscarPorId(ausenciaId)
-            ?: return ResultadoVinculo.Erro("Ausência não encontrada.")
-        if (ausencia.tipo != TipoAusencia.Ferias) return ResultadoVinculo.Erro("Só é possível vincular ausências do tipo férias.")
+            ?: return ResultadoVinculo.Erro(TextoFerias.AUSENCIA_NAO_ENCONTRADA.texto())
+        if (ausencia.tipo != TipoAusencia.Ferias) return ResultadoVinculo.Erro(TextoFerias.VINCULO_SO_FERIAS.texto())
         val ciclo = periodoRepository.resolverCicloAtual(cicloDaTela)
-            ?: return ResultadoVinculo.Erro(MENSAGEM_CICLO_INEXISTENTE)
+            ?: return ResultadoVinculo.Erro(TextoFerias.CICLO_INEXISTENTE.texto())
 
         val ativas = ausenciaRepository.buscarAtivasPorEmprego(ciclo.empregoId)
         val faltas = ciclo.faltasAjuste ?: CalcularSaldoCiclo.contarFaltas(ciclo, ativas)

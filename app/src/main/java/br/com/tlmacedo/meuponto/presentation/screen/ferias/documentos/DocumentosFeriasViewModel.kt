@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.TipoDocumentoFerias
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.documentos.AdicionarDocumentoFeriasUseCase
@@ -37,7 +38,8 @@ class DocumentosFeriasViewModel @Inject constructor(
     private val excluirDocumento: ExcluirDocumentoFeriasUseCase,
     val escaneador: DocumentScannerWrapper,
     val capturaFoto: PhotoCaptureManager,
-    private val armazenamento: DocumentoFeriasStorage
+    private val armazenamento: DocumentoFeriasStorage,
+    private val textos: ResolvedorTextos
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DocumentosFeriasUiState())
@@ -92,8 +94,11 @@ class DocumentosFeriasViewModel @Inject constructor(
             _uiState.update {
                 when (resultado) {
                     is ResultadoDocumento.Sucesso -> it.copy(adicionando = false)
-                    is ResultadoDocumento.Recusado -> it.copy(adicionando = false, mensagem = resultado.mensagem)
-                    is ResultadoDocumento.Erro -> it.copy(adicionando = false, mensagem = resultado.mensagem)
+                    is ResultadoDocumento.Recusado -> it.copy(adicionando = false, mensagem = textos.de(resultado.texto))
+                    is ResultadoDocumento.Erro -> it.copy(adicionando = false, mensagem = textos.de(resultado.texto))
+                    // O armazenamento ainda devolve a frase pronta (C-88, PR 23).
+                    is ResultadoDocumento.RecusadoPeloArmazenamento -> it.copy(adicionando = false, mensagem = resultado.mensagem)
+                    is ResultadoDocumento.ErroDoArmazenamento -> it.copy(adicionando = false, mensagem = resultado.mensagem)
                 }
             }
         }
@@ -117,7 +122,7 @@ class DocumentosFeriasViewModel @Inject constructor(
                 is ResultadoExcluirDocumento.Sucesso -> _uiState.update {
                     if (it.documentoAberto?.id == doc.id) it.copy(documentoAberto = null) else it
                 }
-                is ResultadoExcluirDocumento.Erro -> _uiState.update { it.copy(mensagem = resultado.mensagem) }
+                is ResultadoExcluirDocumento.Erro -> _uiState.update { it.copy(mensagem = textos.de(resultado.texto)) }
             }
         }
     }
