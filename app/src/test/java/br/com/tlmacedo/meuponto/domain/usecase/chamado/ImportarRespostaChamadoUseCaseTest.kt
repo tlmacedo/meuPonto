@@ -20,6 +20,8 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_CHAMADO_USUARIO
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_PREENCHIMENTO_RETORNO
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_RETORNO_CHAMADO
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -107,7 +109,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.parsear(mockk())
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("Tipo de documento inválido")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.TIPO_DOCUMENTO_INVALIDO.texto())
     }
 
     @Test
@@ -118,7 +120,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.parsear(mockk())
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("Versão")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.VERSAO_PROTOCOLO_NAO_SUPORTADA.texto())
     }
 
     @Test
@@ -129,7 +131,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.parsear(mockk())
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("Status")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.STATUS_INVALIDO.texto())
     }
 
     @Test
@@ -140,7 +142,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.parsear(mockk())
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("identificador")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.RESPOSTA_SEM_IDENTIFICADOR.texto())
     }
 
     @Test
@@ -183,7 +185,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.parsear(mockk())
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("destinado")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.PACOTE_PARA_EQUIPE.texto())
     }
 
     @Test
@@ -197,7 +199,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.parsear(mockk())
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("desktop")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.PACOTE_PARA_DESKTOP.texto())
     }
 
     // ── aplicar ───────────────────────────────────────────────────────────────
@@ -223,7 +225,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(1L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("original deste aparelho")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.PACOTE_NAO_CORRESPONDE.texto())
         coVerify(exactly = 0) { chamadoRepository.aplicarResposta(any(), any()) }
     }
 
@@ -236,7 +238,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(1L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("já foi importado")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.PACOTE_JA_IMPORTADO.texto())
         coVerify(exactly = 0) { chamadoRepository.aplicarResposta(any(), any()) }
     }
 
@@ -248,7 +250,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(1L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("não existe neste aparelho")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.RETORNO_DE_OUTRO_CHAMADO.texto(resposta.identificador))
         coVerify(exactly = 0) { chamadoRepository.aplicarResposta(any(), any()) }
     }
 
@@ -260,7 +262,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(99L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("não existe neste aparelho")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.RETORNO_DE_OUTRO_CHAMADO.texto(resposta.identificador))
     }
 
     @Test
@@ -272,7 +274,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(1L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("original deste aparelho")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.PACOTE_NAO_CORRESPONDE.texto())
     }
 
     @Test
@@ -283,7 +285,7 @@ class ImportarRespostaChamadoUseCaseTest {
         val resultado = useCase.aplicar(1L, resposta)
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("fechados")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.CHAMADO_FECHADO.texto())
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
