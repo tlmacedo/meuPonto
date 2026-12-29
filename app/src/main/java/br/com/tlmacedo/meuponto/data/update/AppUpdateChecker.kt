@@ -3,6 +3,8 @@ package br.com.tlmacedo.meuponto.data.update
 import android.content.Context
 import android.util.Log
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import com.google.android.gms.tasks.Task
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.UpdateAvailability
@@ -48,6 +50,9 @@ class AppUpdateChecker @Inject constructor(
 
         val remoteResult = verificarPeloRemoteConfig()
 
+        // Só as duas frases genéricas abaixo chegam à tela (diálogo de Atualização de software). As mensagens
+        // por fonte (Play Store, Remote Config) têm fetchSucceeded = false e nunca passam deste `when`: servem
+        // de sinal de erro e de log, por isso estão em textoTecnico.
         return when {
             remoteResult.updateAvailable -> remoteResult
             remoteResult.fetchSucceeded  -> remoteResult
@@ -56,13 +61,13 @@ class AppUpdateChecker @Inject constructor(
                 AppUpdateCheckResult(
                     updateAvailable = false,
                     source = AppUpdateSource.ERROR,
-                    errorMessage = "Não foi possível verificar atualizações. Verifique sua conexão ou abra a Play Store diretamente."
+                    errorMessage = context.getString(R.string.dom_tecnicos_atualizacao_verificacao_falhou)
                 )
             else ->
                 AppUpdateCheckResult(
                     updateAvailable = false,
                     source = AppUpdateSource.ERROR,
-                    errorMessage = "Não foi possível obter informações de atualização."
+                    errorMessage = context.getString(R.string.dom_tecnicos_atualizacao_sem_informacoes)
                 )
         }
     }
@@ -75,7 +80,7 @@ class AppUpdateChecker @Inject constructor(
                 .awaitResultOrNull()
 
             if (appUpdateInfo == null) {
-                val message = "A Play Store não retornou informações de atualização."
+                val message = textoTecnico("A Play Store não retornou informações de atualização.")
                 Timber.w("$UPDATE_LOG_TAG $message")
                 Log.w(UPDATE_LOG_TAG, message)
 
@@ -91,8 +96,10 @@ class AppUpdateChecker @Inject constructor(
             val updateAvailable   = availability == UpdateAvailability.UPDATE_AVAILABLE &&
                     remoteVersionCode > BuildConfig.VERSION_CODE
 
-            val log = "PlayStore: local=${BuildConfig.VERSION_CODE}/${BuildConfig.VERSION_NAME}," +
+            val log = textoTecnico(
+                "PlayStore: local=${BuildConfig.VERSION_CODE}/${BuildConfig.VERSION_NAME}," +
                     " remoto=$remoteVersionCode, availability=$availability, update=$updateAvailable"
+            )
             Timber.i("$UPDATE_LOG_TAG $log")
             Log.i(UPDATE_LOG_TAG, log)
 
@@ -106,7 +113,7 @@ class AppUpdateChecker @Inject constructor(
                 fetchSucceeded       = true
             )
         } catch (erro: Exception) {
-            val message = "Falha ao consultar a Play Store: ${erro.localizedMessage ?: "erro desconhecido"}"
+            val message = textoTecnico("Falha ao consultar a Play Store: ${erro.localizedMessage ?: "erro desconhecido"}")
             Timber.w(erro, "$UPDATE_LOG_TAG falha Play Store")
             Log.w(UPDATE_LOG_TAG, message)
 
@@ -129,7 +136,7 @@ class AppUpdateChecker @Inject constructor(
             ).awaitSuccess()
 
             if (!settingsOk) {
-                val message = "Não foi possível preparar o Firebase Remote Config."
+                val message = textoTecnico("Não foi possível preparar o Firebase Remote Config.")
                 Timber.w("$UPDATE_LOG_TAG $message")
                 return AppUpdateCheckResult(
                     updateAvailable = false,
@@ -155,8 +162,10 @@ class AppUpdateChecker @Inject constructor(
             val latestName = nameValue.asString().takeIf { it.isNotBlank() } ?: "versão $latestCode"
             val updateAvailable = latestCode > BuildConfig.VERSION_CODE
 
-            val log = "RemoteConfig: local=${BuildConfig.VERSION_CODE}/${BuildConfig.VERSION_NAME}," +
+            val log = textoTecnico(
+                "RemoteConfig: local=${BuildConfig.VERSION_CODE}/${BuildConfig.VERSION_NAME}," +
                     " remoto=$latestCode/$latestName, fetchOk=$fetchOk, activated=$activated, update=$updateAvailable"
+            )
             Timber.i("$UPDATE_LOG_TAG $log")
             Log.i(UPDATE_LOG_TAG, log)
 
@@ -170,7 +179,9 @@ class AppUpdateChecker @Inject constructor(
                 fetchSucceeded       = fetchOk || activated != null
             )
         } catch (erro: Exception) {
-            val message = "Falha ao verificar atualização no Remote Config: ${erro.localizedMessage ?: "erro desconhecido"}"
+            val message = textoTecnico(
+                "Falha ao verificar atualização no Remote Config: ${erro.localizedMessage ?: "erro desconhecido"}"
+            )
             Timber.w(erro, "$UPDATE_LOG_TAG falha Remote Config")
             Log.w(UPDATE_LOG_TAG, message)
 
