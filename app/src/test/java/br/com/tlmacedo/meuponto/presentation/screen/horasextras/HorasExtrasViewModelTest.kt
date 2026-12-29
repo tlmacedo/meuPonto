@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.horasextras
 
 import app.cash.turbine.test
 import android.content.Context
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
@@ -53,9 +54,12 @@ class HorasExtrasViewModelTest {
         coEvery { versaoJornadaRepository.buscarPorEmpregoEData(any(), any()) } returns null
     }
 
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
+
     private fun criarViewModel(hoje: LocalDate = LocalDate.of(2026, 11, 10)) =
         HorasExtrasViewModel(
-            mockk<Context> { every { resources } returns recursosDeArquivo() },
+            context,
+            resolvedorDeTeste(),
             obterEmpregoAtivoUseCase,
             listarDiasComHoraExtraUseCase,
             versaoJornadaRepository,

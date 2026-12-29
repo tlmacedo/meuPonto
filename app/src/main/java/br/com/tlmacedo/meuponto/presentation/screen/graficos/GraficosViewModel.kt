@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.graficos
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -47,6 +48,7 @@ private data class PeriodoCacheValue(
 @HiltViewModel
 class GraficosViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val obterResumoPeriodoCompletoUseCase: ObterResumoPeriodoCompletoUseCase,
@@ -365,11 +367,7 @@ class GraficosViewModel @Inject constructor(
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar dados reais dos gráficos")
                 _uiState.update {
-                    it.copy(
-                        carregando = false,
-                        dadosReais = false,
-                        erro = e.message ?: context.getString(R.string.graf_erro_carregar)
-                    )
+                    it.copy(carregando = false, dadosReais = false, erro = textos.mensagem(e, R.string.graf_erro_carregar))
                 }
             }
         }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
@@ -51,7 +52,7 @@ class OpcoesRegistroViewModelSalvarTest {
         coEvery { configuracaoRepository.observarPorEmpregoId(5L) } returns banco
         coEvery { configuracaoRepository.atualizar(any()) } answers { banco.value = firstArg() }
         return OpcoesRegistroViewModel(
-            RuntimeEnvironment.getApplication(),
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository,
             empregoRepository,
@@ -211,7 +212,7 @@ class OpcoesRegistroViewModelSalvarTest {
         coEvery { configuracaoRepository.observarPorEmpregoId(5L) } returns MutableStateFlow(null)
         coEvery { configuracaoRepository.inserir(any()) } returns 1L
         val vm = OpcoesRegistroViewModel(
-            RuntimeEnvironment.getApplication(),
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository, empregoRepository,
         )
@@ -232,7 +233,7 @@ class OpcoesRegistroViewModelSalvarTest {
         }
         coEvery { configuracaoRepository.observarPorEmpregoId(5L) } returns banco
         val vm = OpcoesRegistroViewModel(
-            RuntimeEnvironment.getApplication(),
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository,
             empregoRepository,
@@ -256,7 +257,7 @@ class OpcoesRegistroViewModelSalvarTest {
             throw IllegalStateException("flow falhou")
         }
         val vm = OpcoesRegistroViewModel(
-            RuntimeEnvironment.getApplication(),
+            RuntimeEnvironment.getApplication(), resolvedorDeTeste(RuntimeEnvironment.getApplication()),
             SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 5L)),
             configuracaoRepository,
             empregoRepository,

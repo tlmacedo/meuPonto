@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.auditoria
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.AuditLog
 import br.com.tlmacedo.meuponto.domain.repository.AssinaturaRepository
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
@@ -35,6 +36,7 @@ import android.content.Context
 @HiltViewModel
 class AuditoriaViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val auditLogRepository: AuditLogRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val assinaturaRepository: AssinaturaRepository
@@ -109,7 +111,7 @@ class AuditoriaViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        mensagemErro = context.resources.getString(R.string.audit_erro_carregar, e.message)
+                        mensagemErro = context.resources.getString(R.string.audit_erro_carregar, textos.deFalha(e))
                     )
                 }
             }
@@ -195,7 +197,7 @@ class AuditoriaViewModel @Inject constructor(
                 _uiEvento.emit(AuditoriaUiEvento.ExportacaoConcluida)
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao exportar auditoria")
-                _uiState.update { it.copy(mensagemErro = context.resources.getString(R.string.audit_erro_exportar, e.message)) }
+                _uiState.update { it.copy(mensagemErro = context.resources.getString(R.string.audit_erro_exportar, textos.deFalha(e))) }
             } finally {
                 _uiState.update { it.copy(isExportando = false) }
             }

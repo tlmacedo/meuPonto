@@ -166,7 +166,7 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
                     Timber.e(e, "Erro ao atualizar ajuste")
                     _uiState.update { it.copy(isSaving = false, formErro = context.getString(
                         R.string.config_erro_ao_salvar,
-                        e.message,
+                        textos.deFalha(e),
                     )) }
                 }
             } else {

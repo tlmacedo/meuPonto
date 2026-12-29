@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import io.mockk.every
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.Context
@@ -67,6 +68,7 @@ class CicloFeriasViewModelTest {
 
     private fun criar(arg: Any? = inicio.toString()) = CicloFeriasViewModel(
         context,
+        resolvedorDeTeste(),
         SavedStateHandle(
             mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 7L, MeuPontoDestinations.ARG_CICLO_INICIO to arg)
         ),

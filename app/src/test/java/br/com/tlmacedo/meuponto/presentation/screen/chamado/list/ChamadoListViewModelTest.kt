@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
@@ -132,6 +133,7 @@ class ChamadoListViewModelTest {
                 chamadoSyncRepository,
                 chamadoSyncScheduler,
                 context,
+                resolvedorDeTeste(),
             )
 
         viewModel.alterarStatusFiltro(setOf(ChamadoStatusFiltro.FECHADOS))
@@ -160,6 +162,7 @@ class ChamadoListViewModelTest {
             chamadoSyncRepository,
             chamadoSyncScheduler,
             context,
+            resolvedorDeTeste(),
         )
 
         viewModel.abrirBusca()
@@ -203,6 +206,7 @@ class ChamadoListViewModelTest {
             chamadoSyncRepository,
             chamadoSyncScheduler,
             context,
+            resolvedorDeTeste(),
         )
 
         viewModel.abrirBusca()
@@ -246,6 +250,7 @@ class ChamadoListViewModelTest {
             chamadoSyncRepository,
             chamadoSyncScheduler,
             context,
+            resolvedorDeTeste(),
         )
         advanceUntilIdle()
 

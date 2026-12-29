@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
@@ -50,6 +51,7 @@ import android.content.Context
 @HiltViewModel
 class ConciliacaoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val obterEmpregoAtivo: ObterEmpregoAtivoUseCase,
     private val listarDias: ListarDiasParaConciliacaoUseCase,
     private val repository: ConciliacaoRepository,
@@ -159,7 +161,7 @@ class ConciliacaoViewModel @Inject constructor(
             }.onFailure { e ->
                 if (e is CancellationException) throw e
                 Timber.w(e, "evento=conciliacao_lista_falha esperado=dias recebido=%s", e.message)
-                _uiState.update { it.copy(carregandoLista = false, dias = emptyList(), erroLista = mensagemDaListaComAcao(e, recursos)) }
+                _uiState.update { it.copy(carregandoLista = false, dias = emptyList(), erroLista = mensagemDaListaComAcao(e, recursos, textos)) }
             }
         }
     }
@@ -264,7 +266,7 @@ class ConciliacaoViewModel @Inject constructor(
                 atualizarDia(geracao) {
                     it.copy(
                         carregandoDia = false, divergencia = null, extratoRegistrado = extrato, movimentos = movimentos,
-                        erroDivergencia = falha(e.message ?: msgDia())
+                        erroDivergencia = falha(textos.deFalha(e) ?: msgDia())
                     )
                 }
             }
@@ -275,7 +277,7 @@ class ConciliacaoViewModel @Inject constructor(
             atualizarDia(geracao) {
                 it.copy(
                     carregandoDia = false, divergencia = null, extratoRegistrado = emptyList(), movimentos = emptyList(),
-                    erroDivergencia = falha(e.message ?: msgDia())
+                    erroDivergencia = falha(textos.deFalha(e) ?: msgDia())
                 )
             }
         } catch (e: Exception) {
@@ -324,7 +326,7 @@ class ConciliacaoViewModel @Inject constructor(
                 )
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: recursos.getString(R.string.conc_erro_gravar_extrato)) }
+                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = textos.deFalha(e) ?: recursos.getString(R.string.conc_erro_gravar_extrato)) }
             }
         }
     }
@@ -387,7 +389,7 @@ class ConciliacaoViewModel @Inject constructor(
                 }
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: recursos.getString(R.string.conc_erro_previa)) }
+                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = textos.deFalha(e) ?: recursos.getString(R.string.conc_erro_previa)) }
             }
         }
     }
@@ -430,7 +432,7 @@ class ConciliacaoViewModel @Inject constructor(
                 if (geracao != geracaoDia) return@onFailure
                 decisoesDaPrevia = null
                 atualizarDia(geracao) {
-                    it.copy(ocupado = false, previa = null, mensagemErro = e.message ?: recursos.getString(R.string.conc_erro_aplicar))
+                    it.copy(ocupado = false, previa = null, mensagemErro = textos.deFalha(e) ?: recursos.getString(R.string.conc_erro_aplicar))
                 }
             }
         }
@@ -459,7 +461,7 @@ class ConciliacaoViewModel @Inject constructor(
                 emitir(mensagemDaReversao(resultado, recursos))
             }.onFailure { e ->
                 if (e is CancellationException) throw e
-                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = e.message ?: recursos.getString(R.string.conc_erro_reverter)) }
+                atualizarDia(geracao) { it.copy(ocupado = false, mensagemErro = textos.deFalha(e) ?: recursos.getString(R.string.conc_erro_reverter)) }
             }
         }
     }

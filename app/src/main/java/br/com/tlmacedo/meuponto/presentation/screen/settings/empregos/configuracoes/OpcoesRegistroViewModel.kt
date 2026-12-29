@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.configuracoes
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -34,6 +35,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class OpcoesRegistroViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val configuracaoRepository: ConfiguracaoEmpregoRepository,
     private val empregoRepository: EmpregoRepository
@@ -150,7 +152,7 @@ class OpcoesRegistroViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false) }
                 _eventos.emit(OpcoesRegistroEvent.MostrarErro(context.getString(
                     R.string.config_nao_foi_possivel_carregar_as_opcoes,
-                    e.message,
+                    textos.deFalha(e),
                 )))
             }
         }
@@ -168,7 +170,7 @@ class OpcoesRegistroViewModel @Inject constructor(
                 Timber.e(e, "Erro ao acompanhar a configuração do emprego %d", empregoId)
                 _eventos.emit(OpcoesRegistroEvent.MostrarErro(context.getString(
                     R.string.config_nao_foi_possivel_acompanhar_a_configuracao,
-                    e.message,
+                    textos.deFalha(e),
                 )))
             }.collect { config ->
                 _uiState.update { s ->
@@ -215,7 +217,7 @@ class OpcoesRegistroViewModel @Inject constructor(
                 Timber.e(e, "Erro ao salvar as opções de registro do emprego %d", empregoId)
                 _eventos.emit(OpcoesRegistroEvent.MostrarErro(context.getString(
                     R.string.config_erro_ao_salvar,
-                    e.message,
+                    textos.deFalha(e),
                 )))
             } finally {
                 _uiState.update { it.copy(isSaving = false) }

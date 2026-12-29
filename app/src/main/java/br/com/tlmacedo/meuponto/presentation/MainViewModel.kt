@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
@@ -69,6 +70,7 @@ class MainViewModel @Inject constructor(
     private val registrarPontoUseCase: RegistrarPontoUseCase,
     private val catalogoMensagens: SincronizadorCatalogoMensagens,
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
 ) : ViewModel() {
 
     private val _temImportacaoPendente = MutableStateFlow(false)
@@ -391,7 +393,7 @@ class MainViewModel @Inject constructor(
                 importarRespostaChamadoUseCase.parsear(uri)
             }.getOrElse { erro ->
                 _erroImportacaoRespostaExterna.value =
-                    erro.message ?: context.getString(R.string.abertura_erro_ler_retorno)
+                    textos.mensagem(erro, R.string.abertura_erro_ler_retorno)
                 return@launch
             }
 

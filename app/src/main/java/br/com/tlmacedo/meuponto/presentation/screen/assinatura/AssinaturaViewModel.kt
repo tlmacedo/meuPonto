@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.domain.model.assinatura.EstadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ResultadoCompraAssinatura
@@ -26,6 +27,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AssinaturaViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val observarAssinaturaUseCase: ObservarAssinaturaUseCase,
     private val observarProdutosAssinaturaUseCase: ObservarProdutosAssinaturaUseCase,
     private val carregarProdutosAssinaturaUseCase: CarregarProdutosAssinaturaUseCase,
@@ -78,7 +80,7 @@ class AssinaturaViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         estadoCompra = EstadoCompraAssinatura.Erro(
-                            erro.message ?: context.getString(R.string.assinatura_erro_planos)
+                            textos.mensagem(erro, R.string.assinatura_erro_planos)
                         )
                     )
                 }
@@ -114,7 +116,7 @@ class AssinaturaViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         estadoCompra = EstadoCompraAssinatura.Erro(
-                            erro.message ?: context.getString(R.string.assinatura_erro_compra)
+                            textos.mensagem(erro, R.string.assinatura_erro_compra)
                         )
                     )
                 }
@@ -134,7 +136,7 @@ class AssinaturaViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         estadoCompra = EstadoCompraAssinatura.Erro(
-                            erro.message ?: context.getString(R.string.assinatura_erro_restaurar)
+                            textos.mensagem(erro, R.string.assinatura_erro_restaurar)
                         )
                     )
                 }

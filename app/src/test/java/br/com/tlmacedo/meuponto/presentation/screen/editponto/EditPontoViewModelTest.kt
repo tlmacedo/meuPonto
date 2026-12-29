@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import io.mockk.every
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import io.mockk.coVerify
@@ -71,6 +72,7 @@ class EditPontoViewModelTest {
             imageStorage = imageStorage,
             ocrService = ocrService,
             context = context,
+            textos = resolvedorDeTeste(),
             excluirPontoUseCase = excluirPontoUseCase
         )
 

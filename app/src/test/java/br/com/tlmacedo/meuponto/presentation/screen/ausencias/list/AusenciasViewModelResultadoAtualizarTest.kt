@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.list
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.Context
 import app.cash.turbine.test
@@ -34,8 +35,11 @@ class AusenciasViewModelResultadoAtualizarTest {
     private val atualizar = mockk<AtualizarAusenciaUseCase>()
     private val obterEmprego = mockk<ObterEmpregoAtivoUseCase> { every { observar() } returns flowOf(null) }
 
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
+
     private fun criar() = AusenciasViewModel(
-        context = mockk<Context> { every { resources } returns recursosDeArquivo() },
+        context = context,
+        textos = resolvedorDeTeste(),
         listarAusenciasUseCase = mockk<ListarAusenciasUseCase>(relaxed = true),
         excluirAusenciaUseCase = mockk<ExcluirAusenciaUseCase>(relaxed = true),
         atualizarAusenciaUseCase = atualizar,

@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeModaisPonto.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
@@ -26,6 +27,7 @@ import br.com.tlmacedo.meuponto.R
  */
 internal class HomeModaisPonto(
     private val context: Context,
+    private val textos: ResolvedorTextos,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -180,7 +182,7 @@ internal class HomeModaisPonto(
                         edicaoModal = state.edicaoModal?.copy(isSaving = false)
                     )
                 }
-                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_erro_ao_atualizar, e.message)))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_erro_ao_atualizar, textos.deFalha(e))))
             }
         }
     }
@@ -253,7 +255,7 @@ internal class HomeModaisPonto(
                         exclusaoModal = state.exclusaoModal?.copy(isDeleting = false)
                     )
                 }
-                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_erro_ao_excluir, e.message)))
+                _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_erro_ao_excluir, textos.deFalha(e))))
             }
         }
     }

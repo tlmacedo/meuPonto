@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaReprocessado
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.PreverReprocessamentoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
@@ -59,6 +60,7 @@ sealed interface ReprocessamentoAction {
 @HiltViewModel
 class ReprocessamentoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val obterEmpregoAtivo: ObterEmpregoAtivoUseCase,
     private val preverReprocessamento: PreverReprocessamentoUseCase,
     clock: Clock
@@ -118,7 +120,7 @@ class ReprocessamentoViewModel @Inject constructor(
                     .onFailure { e ->
                         if (e is CancellationException) throw e
                         Timber.w(e, "evento=reprocessamento_tela_falha esperado=dias recebido=%s", e.message)
-                        falhar(minha, e.message ?: recursos.getString(R.string.conc_reproc_falha))
+                        falhar(minha, textos.deFalha(e) ?: recursos.getString(R.string.conc_reproc_falha))
                     }
             } catch (e: CancellationException) {
                 throw e

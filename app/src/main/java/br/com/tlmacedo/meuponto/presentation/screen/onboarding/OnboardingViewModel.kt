@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.data.local.database.dao.ConfiguracaoEmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.EmpregoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.HorarioDiaSemanaDao
@@ -221,6 +222,7 @@ private fun formatarMinutosState(minutos: Int, zero: String = "0 min"): String {
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val preferenciasRepository: PreferenciasRepository,
     private val backupRepository: BackupRepository,
     private val preferenciasGlobaisDataStore: PreferenciasGlobaisDataStore,
@@ -497,10 +499,7 @@ class OnboardingViewModel @Inject constructor(
                     )
                 )
             } catch (e: Exception) {
-                finalizarAutenticacaoComErro(
-                    ProvedorNuvem.GOOGLE_DRIVE,
-                    "Erro ao iniciar Google Drive: ${e.message}"
-                )
+                finalizarAutenticacaoComErro(ProvedorNuvem.GOOGLE_DRIVE, "Erro ao iniciar Google Drive: ${textos.deFalha(e)}")
             }
         }
     }
@@ -522,7 +521,7 @@ class OnboardingViewModel @Inject constructor(
             } catch (e: Exception) {
                 finalizarAutenticacaoComErro(
                     ProvedorNuvem.DROPBOX,
-                    "Erro ao iniciar Dropbox: ${e.message}"
+                    "Erro ao iniciar Dropbox: ${textos.deFalha(e)}"
                 )
             }
         }
@@ -545,7 +544,7 @@ class OnboardingViewModel @Inject constructor(
             } catch (e: Exception) {
                 finalizarAutenticacaoComErro(
                     ProvedorNuvem.ONEDRIVE,
-                    "Erro ao iniciar OneDrive: ${e.message}"
+                    "Erro ao iniciar OneDrive: ${textos.deFalha(e)}"
                 )
             }
         }
@@ -581,7 +580,7 @@ class OnboardingViewModel @Inject constructor(
                     )
                     finalizarAutenticacaoComErro(
                         ProvedorNuvem.GOOGLE_DRIVE,
-                        "Erro ao conectar Google Drive: ${e.message}"
+                        "Erro ao conectar Google Drive: ${textos.deFalha(e)}"
                     )
                 }
         }
@@ -613,7 +612,7 @@ class OnboardingViewModel @Inject constructor(
                 .onFailure {
                     finalizarAutenticacaoComErro(
                         ProvedorNuvem.DROPBOX,
-                        "Erro ao conectar Dropbox: ${it.message}"
+                        "Erro ao conectar Dropbox: ${textos.deFalha(it)}"
                     )
                 }
         }
@@ -645,7 +644,7 @@ class OnboardingViewModel @Inject constructor(
                 .onFailure {
                     finalizarAutenticacaoComErro(
                         ProvedorNuvem.ONEDRIVE,
-                        "Erro ao conectar OneDrive: ${it.message}"
+                        "Erro ao conectar OneDrive: ${textos.deFalha(it)}"
                     )
                 }
         }
@@ -704,7 +703,7 @@ class OnboardingViewModel @Inject constructor(
                     Timber.e(erro, "Falha ao importar backup pelo onboarding")
                     _eventos.emit(
                         OnboardingEvent.MostrarMensagem(
-                            erro.message ?: "Não foi possível importar o backup selecionado."
+                            textos.deFalha(erro) ?: "Não foi possível importar o backup selecionado."
                         )
                     )
                     _uiState.update { it.copy(isImportandoBackup = false) }

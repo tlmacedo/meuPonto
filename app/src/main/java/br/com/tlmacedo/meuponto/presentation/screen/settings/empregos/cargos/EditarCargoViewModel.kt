@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -41,6 +42,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class EditarCargoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val historicoCargoRepository: HistoricoCargoRepository
@@ -445,7 +447,7 @@ class EditarCargoViewModel @Inject constructor(
                 _uiState.update { it.copy(isSaving = false) }
                 _eventos.emit(EditarCargoEvent.MostrarErro(context.getString(
                     R.string.config_erro_ao_salvar_cargo,
-                    e.message,
+                    textos.deFalha(e),
                 )))
             }
         }

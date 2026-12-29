@@ -8,10 +8,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarPacoteChamadoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarRespostaChamadoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
@@ -43,6 +45,7 @@ class ChamadoDetailViewModel @Inject constructor(
     private val chamadoSyncScheduler: ChamadoSyncScheduler,
     savedStateHandle: SavedStateHandle,
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
 ) : ViewModel() {
 
     private fun texto(@StringRes id: Int): String = context.resources.getString(id)
@@ -110,10 +113,9 @@ class ChamadoDetailViewModel @Inject constructor(
                 }
             }.catch { e ->
                 Timber.e(e, "Erro ao carregar detalhes do chamado")
-                _uiState.value =
-                    ChamadoDetailUiState.Error(
-                        context.resources.getString(R.string.chamado_erro_carregar_detalhes, e.localizedMessage)
-                    )
+                // Só a FalhaDominio é resolvida; as demais seguem com localizedMessage, como antes.
+                val causa = (e as? FalhaDominio)?.let(textos::deFalha) ?: e.localizedMessage
+                _uiState.value = ChamadoDetailUiState.Error(context.resources.getString(R.string.chamado_erro_carregar_detalhes, causa))
             }.collect { state ->
                 _uiState.value = state
             }
@@ -155,10 +157,7 @@ class ChamadoDetailViewModel @Inject constructor(
                 .onFailure { e ->
                     Timber.e(e, "Erro ao parsear resposta de chamado")
                     _importState.update {
-                        it.copy(
-                            processando = false,
-                            erro = e.message ?: texto(R.string.chamado_erro_ler_resposta)
-                        )
+                        it.copy(processando = false, erro = textos.deFalha(e) ?: texto(R.string.chamado_erro_ler_resposta))
                     }
                 }
         }
@@ -183,7 +182,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _importState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: texto(R.string.chamado_erro_importar_resposta)
+                            erro = textos.deFalha(e) ?: texto(R.string.chamado_erro_importar_resposta)
                         )
                     }
                 }
@@ -282,7 +281,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _exportState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: texto(R.string.chamado_erro_gerar_resposta)
+                            erro = textos.deFalha(e) ?: texto(R.string.chamado_erro_gerar_resposta)
                         )
                     }
                 }
@@ -317,7 +316,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _exportState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: texto(R.string.chamado_erro_gerar_pacote)
+                            erro = textos.deFalha(e) ?: texto(R.string.chamado_erro_gerar_pacote)
                         )
                     }
                 }
@@ -393,7 +392,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _exportState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: texto(R.string.chamado_erro_atualizar_status)
+                            erro = textos.deFalha(e) ?: texto(R.string.chamado_erro_atualizar_status)
                         )
                     }
                 }
@@ -461,7 +460,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _importState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: texto(R.string.chamado_erro_fechar)
+                            erro = textos.deFalha(e) ?: texto(R.string.chamado_erro_fechar)
                         )
                     }
                 }
@@ -503,7 +502,7 @@ class ChamadoDetailViewModel @Inject constructor(
                     _importState.update {
                         it.copy(
                             processando = false,
-                            erro = e.message ?: texto(R.string.chamado_erro_reabrir)
+                            erro = textos.deFalha(e) ?: texto(R.string.chamado_erro_reabrir)
                         )
                     }
                 }

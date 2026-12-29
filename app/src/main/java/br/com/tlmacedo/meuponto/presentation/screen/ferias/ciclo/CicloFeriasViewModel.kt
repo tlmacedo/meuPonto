@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.AjustarFaltasCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DefinirDiasVendidosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
@@ -32,6 +33,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 @HiltViewModel
 class CicloFeriasViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val obterCiclos: ObterCiclosFeriasUseCase,
     private val registrarFerias: RegistrarFeriasNoCicloUseCase,
@@ -204,7 +206,7 @@ class CicloFeriasViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             salvandoFaltas = false,
-                            mensagemValidacao = e.message ?: context.resources.getString(R.string.ferias_erro_ajustar_faltas),
+                            mensagemValidacao = textos.deFalha(e) ?: context.resources.getString(R.string.ferias_erro_ajustar_faltas),
                             origemMensagem = OrigemMensagem.FALTAS
                         )
                     }

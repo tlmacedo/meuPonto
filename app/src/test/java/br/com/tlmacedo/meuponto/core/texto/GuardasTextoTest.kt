@@ -56,12 +56,19 @@ class GuardasTextoTest {
     @Test
     fun `PtBrFixo so aparece em data, di e domain texto`() {
         // Ponte temporária para registro gravado. Exceção entra aqui com o motivo ao lado.
-        val permitidosForaDaRegra = emptySet<String>()
+        // Arquivo → quantas vezes a anotação pode aparecer nele. Um uso a mais falha o teste.
+        val permitidosForaDaRegra = mapOf(
+            // Uma injeção: grava a mensagem do erro na coluna ultimoErro da fila de sincronização (registro gravado).
+            "worker/CloudSyncQueueWorker.kt" to 1,
+        )
         val foraDoLugar = fontes
-            .filter { "@PtBrFixo" in it.readText() }
-            .map(::caminho)
-            .filterNot { it.startsWith("data/") || it.startsWith("di/") || it.startsWith("domain/texto/") }
-            .filterNot { it in permitidosForaDaRegra }
+            .map { caminho(it) to Regex("@PtBrFixo\\b").findAll(it.readText()).count() }
+            .filter { (_, vezes) -> vezes > 0 }
+            .filterNot { (arquivo, _) ->
+                arquivo.startsWith("data/") || arquivo.startsWith("di/") || arquivo.startsWith("domain/texto/")
+            }
+            .filter { (arquivo, vezes) -> vezes > (permitidosForaDaRegra[arquivo] ?: 0) }
+            .map { (arquivo, vezes) -> "$arquivo ($vezes)" }
 
         assertEquals("@PtBrFixo fora de data/, di/ e domain/texto/", emptyList<String>(), foraDoLugar)
     }

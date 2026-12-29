@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation
 
+import android.content.Context
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import com.google.common.truth.Truth.assertThat
@@ -36,10 +38,12 @@ class MainViewModelPrivacidadeTest {
         every { preferenciasGlobais } returns flowOf(mockk(relaxed = true))
     }
 
+    private val contexto = mockk<Context>(relaxed = true)
+
     private fun viewModel(preferencias: PreferenciasRepository) = MainViewModel(
         preferencias, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
         globais, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
-        mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true)
+        mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), contexto, resolvedorDeTeste()
     )
 
     @Test

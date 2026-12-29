@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import android.net.Uri
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.data.analytics.AnalyticsHelper
 import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.service.LocationService
@@ -36,6 +37,7 @@ import br.com.tlmacedo.meuponto.R
  */
 internal class HomeRegistroPontoModal(
     private val context: Context,
+    private val textos: ResolvedorTextos,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -252,8 +254,7 @@ internal class HomeRegistroPontoModal(
                     _uiState.update { state ->
                         state.copy(
                             registrarPontoModal = state.registrarPontoModal?.copy(
-                                isCapturingLocation = false,
-                                erroLocalizacao = context.getString(R.string.home_erro_ao_capturar_localizacao, e.message)
+                                isCapturingLocation = false, erroLocalizacao = context.getString(R.string.home_erro_ao_capturar_localizacao, textos.deFalha(e))
                             )
                         )
                     }

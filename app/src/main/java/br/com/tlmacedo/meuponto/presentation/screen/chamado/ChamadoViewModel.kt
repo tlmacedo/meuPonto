@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageParams
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
@@ -45,6 +46,7 @@ class ChamadoViewModel @Inject constructor(
     private val chamadoSyncRepository: ChamadoSyncRepository,
     private val chamadoSyncPreferences: ChamadoSyncPreferences,
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -249,7 +251,7 @@ class ChamadoViewModel @Inject constructor(
                 }
                 .onFailure { e ->
                     _uiState.update {
-                        it.copy(isLoading = false, erro = e.message)
+                        it.copy(isLoading = false, erro = textos.deFalha(e))
                     }
                 }
         }
@@ -314,7 +316,7 @@ class ChamadoViewModel @Inject constructor(
                 .onFailure { erro ->
                     _uiState.update { state ->
                         state.copy(
-                            erro = erro.message
+                            erro = textos.deFalha(erro)
                                 ?: texto(R.string.chamado_whatsapp_falha)
                         )
                     }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.FotoComprovanteRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -29,6 +30,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ComprovantesViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val repository: FotoComprovanteRepository,
     private val preferenciasRepository: PreferenciasRepository,
     private val deleteUseCase: DeleteComprovanteImageUseCase,
@@ -119,7 +121,7 @@ class ComprovantesViewModel @Inject constructor(
                 _eventos.emit(ComprovantesEvent.ShowError(msg))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao reconciliar fotos")
-                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_analisar_arquivos, e.message)))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_analisar_arquivos, textos.deFalha(e))))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -136,7 +138,7 @@ class ComprovantesViewModel @Inject constructor(
                 // Vamos implementar isso no repositório se necessário
                 _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_limpeza_nao_implementada)))
             } catch (e: Exception) {
-                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_na_limpeza, e.message)))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_na_limpeza, textos.deFalha(e))))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -220,7 +222,7 @@ class ComprovantesViewModel @Inject constructor(
                 _eventos.emit(ComprovantesEvent.ComprovanteExcluido)
                 atualizarEstatisticas()
             } catch (e: Exception) {
-                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_excluir_selecionados, e.message)))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_excluir_selecionados, textos.deFalha(e))))
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
@@ -259,7 +261,7 @@ class ComprovantesViewModel @Inject constructor(
                 _eventos.emit(ComprovantesEvent.ComprovanteExcluido)
                 atualizarEstatisticas()
             } catch (e: Exception) {
-                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_excluir_comprovante, e.message)))
+                _eventos.emit(ComprovantesEvent.ShowError(context.getString(R.string.config_erro_ao_excluir_comprovante, textos.deFalha(e))))
             }
         }
     }

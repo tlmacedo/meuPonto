@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -42,6 +43,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class EmpregoSettingsDetailViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
@@ -147,7 +149,7 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_emprego)
+                        errorMessage = textos.mensagem(e, R.string.config_erro_ao_carregar_emprego)
                     )
                 }
             }

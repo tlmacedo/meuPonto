@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes.comparar
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -23,6 +24,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class CompararVersoesViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val versaoJornadaRepository: VersaoJornadaRepository,
     private val empregoRepository: br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -81,7 +83,7 @@ class CompararVersoesViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = e.message ?: context.getString(R.string.config_erro_ao_carregar_versoes)
+                        errorMessage = textos.mensagem(e, R.string.config_erro_ao_carregar_versoes)
                     )
                 }
             }

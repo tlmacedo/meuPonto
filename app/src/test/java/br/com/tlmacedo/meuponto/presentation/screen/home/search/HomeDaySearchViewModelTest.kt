@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.home.search
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
@@ -134,9 +135,12 @@ class HomeDaySearchViewModelTest {
         )
     }
 
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
+
     private fun createViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
         HomeDaySearchViewModel(
-            context = mockk<Context> { every { resources } returns recursosDeArquivo() },
+            context = context,
+            textos = resolvedorDeTeste(),
             savedStateHandle = savedStateHandle,
             obterEmpregoAtivoUseCase = obterEmpregoAtivoUseCase,
             pontoRepository = pontoRepository,

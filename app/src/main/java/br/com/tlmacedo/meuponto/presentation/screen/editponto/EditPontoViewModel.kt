@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/editponto/EditPontoViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.presentation.screen.home.jornadaAposEdicao
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -44,6 +45,7 @@ class EditPontoViewModel @Inject constructor(
     private val imageStorage: ComprovanteImageStorage,
     private val ocrService: OcrService,
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val excluirPontoUseCase: ExcluirPontoUseCase
 ) : ViewModel() {
 
@@ -126,7 +128,7 @@ class EditPontoViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar ponto")
-                _uiState.update { it.copy(isLoading = false, erro = context.resources.getString(R.string.edit_erro_carregar, e.message)) }
+                _uiState.update { it.copy(isLoading = false, erro = context.resources.getString(R.string.edit_erro_carregar, textos.deFalha(e))) }
             }
         }
     }
@@ -337,7 +339,7 @@ class EditPontoViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar ponto")
-                _uiState.update { it.copy(isSalvando = false, erro = context.resources.getString(R.string.edit_erro_salvar, e.message)) }
+                _uiState.update { it.copy(isSalvando = false, erro = context.resources.getString(R.string.edit_erro_salvar, textos.deFalha(e))) }
             }
         }
     }

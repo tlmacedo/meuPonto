@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import android.content.Context
 import android.net.Uri
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
@@ -28,6 +29,7 @@ import br.com.tlmacedo.meuponto.R
  * Extraído do [HomeViewModel] sem alterar a lógica: o corpo das funções é o original.
  */
 internal class HomeAusencias(
+    private val textos: ResolvedorTextos,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -71,7 +73,7 @@ internal class HomeAusencias(
                     it.copy(
                         isResumoDiaCalculando = false,
                         isBancoHorasCalculando = false,
-                        erro = erro.message ?: context.getString(R.string.home_erro_ao_excluir_feriado)
+                        erro = textos.mensagem(erro, R.string.home_erro_ao_excluir_feriado)
                     )
                 }
             }
@@ -125,7 +127,7 @@ internal class HomeAusencias(
                 Timber.e(erro, "Erro ao salvar imagem editada da ausência")
                 _uiEvent.emit(
                     HomeUiEvent.MostrarErro(
-                        erro.message ?: context.getString(R.string.home_erro_ao_salvar_imagem_editada)
+                        textos.mensagem(erro, R.string.home_erro_ao_salvar_imagem_editada)
                     )
                 )
             }

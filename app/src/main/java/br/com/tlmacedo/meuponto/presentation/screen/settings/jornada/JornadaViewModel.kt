@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.jornada
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -24,6 +25,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class JornadaViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val preferenciasRepository: PreferenciasRepository
 ) : ViewModel() {
 
@@ -57,7 +59,7 @@ class JornadaViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao carregar preferências de jornada")
-                _uiState.update { it.copy(isLoading = false, mensagemErro = e.message) }
+                _uiState.update { it.copy(isLoading = false, mensagemErro = textos.deFalha(e)) }
             }
         }
     }

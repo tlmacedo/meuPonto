@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.Emprego
@@ -41,7 +42,7 @@ class ReprocessamentoViewModelTest {
     private fun d(dia: Int) = LocalDate.of(2026, 10, dia)
 
     private fun criar() = ReprocessamentoViewModel(
-        contextoDeTeste(), obterEmprego,
+        contextoDeTeste(), resolvedorDeTeste(), obterEmprego,
         PreverReprocessamentoUseCase(repo, ctx, mainDispatcherRule.testDispatcher),
         Clock.fixed(d(20).atStartOfDay(fuso).toInstant(), fuso)
     )
@@ -263,7 +264,7 @@ class ReprocessamentoViewModelTest {
         coEvery { obterEmprego() } returns ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
         val usecase = mockk<PreverReprocessamentoUseCase>()
         coEvery { usecase(any(), any(), any()) } returns Result.failure(Exception())
-        val vm = ReprocessamentoViewModel(contextoDeTeste(), obterEmprego, usecase, Clock.fixed(d(20).atStartOfDay(fuso).toInstant(), fuso))
+        val vm = ReprocessamentoViewModel(contextoDeTeste(), resolvedorDeTeste(), obterEmprego, usecase, Clock.fixed(d(20).atStartOfDay(fuso).toInstant(), fuso))
 
         vm.onAction(ReprocessamentoAction.Calcular)
 

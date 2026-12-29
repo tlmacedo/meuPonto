@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
@@ -30,6 +31,7 @@ import javax.inject.Inject
 @HiltViewModel
 class EditarFeriadoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val feriadoRepository: FeriadoRepository,
     private val empregoRepository: EmpregoRepository,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
@@ -123,7 +125,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = context.getString(R.string.config_erro_ao_carregar_feriado, e.message)
+                        errorMessage = context.getString(R.string.config_erro_ao_carregar_feriado, textos.deFalha(e))
                     )
                 }
             }
@@ -328,7 +330,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        errorMessage = context.getString(R.string.config_erro_ao_salvar_feriado, e.message)
+                        errorMessage = context.getString(R.string.config_erro_ao_salvar_feriado, textos.deFalha(e))
                     )
                 }
             }
@@ -352,7 +354,7 @@ class EditarFeriadoViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isDeleting = false,
-                        errorMessage = context.getString(R.string.config_erro_ao_excluir_feriado, e.message)
+                        errorMessage = context.getString(R.string.config_erro_ao_excluir_feriado, textos.deFalha(e))
                     )
                 }
             }

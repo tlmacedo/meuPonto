@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.extensions.entraComoTipoPrincipalDoDia
 import br.com.tlmacedo.meuponto.domain.extensions.prioridade
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
@@ -45,6 +46,7 @@ import javax.inject.Inject
 @HiltViewModel
 class AusenciasViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val listarAusenciasUseCase: ListarAusenciasUseCase,
     private val excluirAusenciaUseCase: ExcluirAusenciaUseCase,
     private val atualizarAusenciaUseCase: AtualizarAusenciaUseCase,
@@ -152,7 +154,7 @@ class AusenciasViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        erro = context.resources.getString(R.string.ausencia_erro_carregar, e.message)
+                        erro = context.resources.getString(R.string.ausencia_erro_carregar, textos.deFalha(e))
                     )
                 }
             }
@@ -257,7 +259,7 @@ class AusenciasViewModel @Inject constructor(
                 )
                 _uiEvent.emit(AusenciasUiEvent.MostrarMensagem(mensagem))
             } catch (e: Exception) {
-                _uiEvent.emit(AusenciasUiEvent.MostrarErro(context.resources.getString(R.string.ausencia_erro_atualizar, e.message)))
+                _uiEvent.emit(AusenciasUiEvent.MostrarErro(context.resources.getString(R.string.ausencia_erro_atualizar, textos.deFalha(e))))
             }
         }
     }

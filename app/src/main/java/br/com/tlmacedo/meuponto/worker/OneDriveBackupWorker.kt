@@ -8,6 +8,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
@@ -24,6 +25,7 @@ import timber.log.Timber
 class OneDriveBackupWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
+    private val textos: ResolvedorTextos,
     private val oneDriveBackupRepository: OneDriveBackupRepository,
     private val sistemaNotificacaoService: SistemaNotificacaoService,
     private val verificarAtividadeDesdeUltimoBackupUseCase: VerificarAtividadeDesdeUltimoBackupUseCase
@@ -75,7 +77,7 @@ class OneDriveBackupWorker @AssistedInject constructor(
                 e.message
             )
             if (runAttemptCount >= 2) {
-                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "OneDrive", e.message))
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "OneDrive", textos.deFalha(e)))
             }
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
@@ -120,8 +122,11 @@ class OneDriveBackupWorker @AssistedInject constructor(
                         runAttemptCount,
                         e.message
                     )
-                    val msg = e.message ?: applicationContext.getString(R.string.backup_nuvem_erro_desconhecido)
-                    if (msg.contains("401") || msg.contains("unauthorized", ignoreCase = true)) {
+                    val msg = textos.mensagem(e, R.string.backup_nuvem_erro_desconhecido)
+                    // A decisão de não repetir olha o texto técnico da exceção, nunca a frase resolvida: a frase muda
+                    // com o idioma e, numa FalhaDominio, não traz o código do erro.
+                    val tecnico = e.message.orEmpty()
+                    if (tecnico.contains("401") || tecnico.contains("unauthorized", ignoreCase = true)) {
                         return@fold Result.failure()
                     }
                     if (runAttemptCount >= 2) {
@@ -138,7 +143,7 @@ class OneDriveBackupWorker @AssistedInject constructor(
                 e.message
             )
             if (runAttemptCount >= 2) {
-                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "OneDrive", e.message))
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "OneDrive", textos.deFalha(e)))
             }
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }

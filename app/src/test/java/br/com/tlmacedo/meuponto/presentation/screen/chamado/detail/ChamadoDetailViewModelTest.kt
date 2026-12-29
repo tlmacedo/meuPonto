@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.detail
 
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageResult
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
@@ -210,6 +212,9 @@ class ChamadoDetailViewModelTest {
         savedStateHandle = SavedStateHandle(
             mapOf(MeuPontoDestinations.ARG_CHAMADO_ID to chamado.id)
         ),
-        context = mockk { every { resources } returns recursosDeArquivo() },
+        context = context,
+        textos = resolvedorDeTeste(),
     )
+
+    private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }
 }

@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.importacao.AnaliseImportacaoPontoFacil
@@ -125,6 +126,7 @@ sealed interface ImportarPontoFacilEvent {
 @HiltViewModel
 class ImportarPontoFacilViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val parsearExtratoXlsxUseCase: ParsearExtratoXlsxUseCase,
     private val analisarImportacaoPontoFacilUseCase: AnalisarImportacaoPontoFacilUseCase,
     private val construirSessaoImportacaoAssistidaPontoFacilUseCase: ConstruirSessaoImportacaoAssistidaPontoFacilUseCase,
@@ -294,14 +296,12 @@ class ImportarPontoFacilViewModel @Inject constructor(
                         fase = FaseImportacao.ERRO,
                         isLoading = false,
                         mensagemProcessamento = null,
-                        mensagemErro = e.message,
+                        mensagemErro = textos.deFalha(e),
                     )
                 }
-
                 _eventos.emit(
                     ImportarPontoFacilEvent.MostrarMensagem(
-                        context.getString(R.string.importar_erro_ao_abrir_o_arquivo) +
-                                (e.message ?: context.getString(R.string.importar_erro_desconhecido))
+                        context.getString(R.string.importar_erro_ao_abrir_o_arquivo) + textos.mensagem(e, R.string.importar_erro_desconhecido)
                     )
                 )
             }
@@ -333,10 +333,10 @@ class ImportarPontoFacilViewModel @Inject constructor(
                     it.copy(
                         fase = FaseImportacao.ERRO,
                         isLoading = false,
-                        mensagemErro = e.message
+                        mensagemErro = textos.deFalha(e)
                     )
                 }
-                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(context.getString(R.string.importar_erro_ao_preparar_a_revisao, e.message)))
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(context.getString(R.string.importar_erro_ao_preparar_a_revisao, textos.deFalha(e))))
             }
         }
     }
@@ -449,10 +449,10 @@ class ImportarPontoFacilViewModel @Inject constructor(
                     it.copy(
                         fase = FaseImportacao.ERRO,
                         isLoading = false,
-                        mensagemErro = e.message
+                        mensagemErro = textos.deFalha(e)
                     )
                 }
-                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(context.getString(R.string.importar_erro_durante_a_importacao, e.message)))
+                _eventos.emit(ImportarPontoFacilEvent.MostrarMensagem(context.getString(R.string.importar_erro_durante_a_importacao, textos.deFalha(e))))
             }
         }
     }
