@@ -5,6 +5,8 @@ import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -150,11 +152,11 @@ class VerificarCicloPendenteUseCase @Inject constructor(
             val ciclo: CicloBancoHoras,
             val diasAposVencimento: Int
         ) : Resultado() {
-            val mensagem: String
+            val texto: TextoDominio
                 get() = if (diasAposVencimento == 1) {
-                    "Ciclo encerrou ontem"
+                    TextoBancoHoras.CICLO_ENCERROU_ONTEM.texto()
                 } else {
-                    "Ciclo encerrou há $diasAposVencimento dias"
+                    TextoBancoHoras.CICLO_ENCERROU_HA_DIAS.texto(diasAposVencimento)
                 }
         }
 
@@ -162,11 +164,11 @@ class VerificarCicloPendenteUseCase @Inject constructor(
             val ciclo: CicloBancoHoras,
             val diasRestantes: Int
         ) : Resultado() {
-            val mensagem: String
+            val texto: TextoDominio
                 get() = when (diasRestantes) {
-                    0 -> "Ciclo encerra hoje"
-                    1 -> "Ciclo encerra amanhã"
-                    else -> "Ciclo encerra em $diasRestantes dias"
+                    0 -> TextoBancoHoras.CICLO_ENCERRA_HOJE.texto()
+                    1 -> TextoBancoHoras.CICLO_ENCERRA_AMANHA.texto()
+                    else -> TextoBancoHoras.CICLO_ENCERRA_EM_DIAS.texto(diasRestantes)
                 }
         }
 

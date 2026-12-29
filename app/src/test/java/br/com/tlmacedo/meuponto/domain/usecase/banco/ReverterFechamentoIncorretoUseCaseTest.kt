@@ -8,6 +8,8 @@ import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.just
@@ -118,6 +120,36 @@ class ReverterFechamentoIncorretoUseCaseTest {
         val resultado = useCase(empregoId, dataInicioCicloCorreta)
 
         assertTrue(resultado is ReverterFechamentoIncorretoUseCase.Resultado.Erro)
+        // A mensagem crua da exceção segue como argumento; a frase é conferida no teste de fidelidade.
+        assertEquals(
+            TextoBancoHoras.ERRO_COM_MENSAGEM.texto("Erro de banco"),
+            (resultado as ReverterFechamentoIncorretoUseCase.Resultado.Erro).texto
+        )
+    }
+
+    @Test
+    fun `excecao sem mensagem vira erro desconhecido`() = runTest {
+        coEvery { fechamentoRepository.buscarFechamentosBancoHoras(empregoId) } throws RuntimeException()
+
+        val resultado = useCase(empregoId, dataInicioCicloCorreta)
+
+        assertEquals(
+            ReverterFechamentoIncorretoUseCase.Resultado.Erro(TextoBancoHoras.ERRO_DESCONHECIDO.texto()),
+            resultado
+        )
+    }
+
+    @Test
+    fun `falha de dominio leva a propria frase, nao a chave tecnica`() = runTest {
+        val falha = FalhaDominio(TextoBancoHoras.CICLO_NAO_CONFIGURADO.texto())
+        coEvery { fechamentoRepository.buscarFechamentosBancoHoras(empregoId) } throws falha
+
+        val resultado = useCase(empregoId, dataInicioCicloCorreta)
+
+        assertEquals(
+            ReverterFechamentoIncorretoUseCase.Resultado.Erro(TextoBancoHoras.CICLO_NAO_CONFIGURADO.texto()),
+            resultado
+        )
     }
 
     @Test
