@@ -1,7 +1,11 @@
 package br.com.tlmacedo.meuponto.domain.model.assinatura
 
+/**
+ * Planos de assinatura e o que cada um libera.
+ *
+ * O nome do plano não fica aqui (C-88): a tela usa `rotuloRes()` de `core/texto/rotulos/RotulosAssinatura.kt`.
+ */
 enum class PlanoAssinatura(
-    val descricao: String,
     val limiteEmpregos: Int,
     val limiteRegistrosMes: Int?,
     val permiteSyncNuvem: Boolean,
@@ -12,7 +16,6 @@ enum class PlanoAssinatura(
     val permiteSuportePrioritario: Boolean
 ) {
     FREE(
-        descricao = "Gratuito",
         limiteEmpregos = 1,
         limiteRegistrosMes = null,
         permiteSyncNuvem = false,
@@ -24,7 +27,6 @@ enum class PlanoAssinatura(
     ),
 
     PREMIUM(
-        descricao = "Premium",
         limiteEmpregos = 5,
         limiteRegistrosMes = null,
         permiteSyncNuvem = true,
@@ -36,7 +38,6 @@ enum class PlanoAssinatura(
     ),
 
     PRO(
-        descricao = "Profissional",
         limiteEmpregos = Int.MAX_VALUE,
         limiteRegistrosMes = null,
         permiteSyncNuvem = true,

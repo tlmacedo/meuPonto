@@ -68,10 +68,6 @@ domain/model/TipoPausa.kt:6
 domain/model/TipoPonto.kt:4
 domain/model/ToleranciasDia.kt:2
 domain/model/VersaoJornada.kt:14
-domain/model/assinatura/PlanoAssinatura.kt:3
-domain/model/assinatura/ProdutoAssinatura.kt:2
-domain/model/assinatura/RecursoPremium.kt:14
-domain/model/assinatura/ResultadoCompraAssinatura.kt:7
 domain/model/ausencia/Ausencia.kt:7
 domain/model/ausencia/TipoAusencia.kt:64
 domain/model/ausencia/TipoFolga.kt:6

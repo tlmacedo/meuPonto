@@ -106,7 +106,7 @@ class AssinaturaViewModel @Inject constructor(
                             ResultadoCompraAssinatura.Iniciada -> EstadoCompraAssinatura.Idle
                             ResultadoCompraAssinatura.Cancelada -> EstadoCompraAssinatura.Idle
                             else -> EstadoCompraAssinatura.Erro(
-                                resultado.mensagemUsuario
+                                resultado.textoUsuario?.let { texto -> textos.de(texto) }
                                     ?: context.getString(R.string.assinatura_erro_compra)
                             )
                         }

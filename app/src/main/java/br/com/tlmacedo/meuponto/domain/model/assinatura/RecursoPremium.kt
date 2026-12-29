@@ -1,41 +1,23 @@
 package br.com.tlmacedo.meuponto.domain.model.assinatura
 
-enum class RecursoPremium(
-    val titulo: String,
-    val descricao: String
-) {
-    BACKUP_NUVEM(
-        titulo = "Backup em nuvem",
-        descricao = "Sincronização segura dos dados entre dispositivos."
-    ),
+/**
+ * Recursos que dependem do plano.
+ *
+ * Título e descrição não ficam aqui (C-88): a tela usa `tituloRes()` e `descricaoRes()` de
+ * `core/texto/rotulos/RotulosAssinatura.kt`.
+ */
+enum class RecursoPremium {
+    BACKUP_NUVEM,
 
-    RELATORIO_PDF(
-        titulo = "Relatório em PDF",
-        descricao = "Geração de extratos profissionais para conferência."
-    ),
+    RELATORIO_PDF,
 
-    EXPORTACAO_CSV_EXCEL(
-        titulo = "Exportação CSV/Excel",
-        descricao = "Exportação dos registros para análise externa."
-    ),
+    EXPORTACAO_CSV_EXCEL,
 
-    FOTO_COMPROVANTE(
-        titulo = "Foto do comprovante",
-        descricao = "Anexo de foto com metadados para auditoria."
-    ),
+    FOTO_COMPROVANTE,
 
-    INSIGHTS_INTELIGENTES(
-        titulo = "Insights inteligentes",
-        descricao = "Análises automáticas sobre atrasos, saldo e padrões."
-    ),
+    INSIGHTS_INTELIGENTES,
 
-    MULTIPLOS_EMPREGOS(
-        titulo = "Múltiplos empregos",
-        descricao = "Controle separado para mais de um vínculo."
-    ),
+    MULTIPLOS_EMPREGOS,
 
-    SUPORTE_PRIORITARIO(
-        titulo = "Suporte prioritário",
-        descricao = "Atendimento diferenciado para usuários pagantes."
-    )
+    SUPORTE_PRIORITARIO
 }

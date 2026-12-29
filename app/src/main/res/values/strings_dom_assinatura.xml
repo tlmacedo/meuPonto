@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio da assinatura (C-88): rótulos de plano, período e recurso, e frases de TextoAssinatura. -->
+<resources>
+
+    <!-- Rótulos de PlanoAssinatura -->
+    <string name="dom_assinatura_plano_free">Gratuito</string>
+    <string name="dom_assinatura_plano_premium">Premium</string>
+    <string name="dom_assinatura_plano_pro">Profissional</string>
+
+    <!-- Rótulos de PeriodoAssinatura -->
+    <string name="dom_assinatura_periodo_mensal">Mensal</string>
+    <string name="dom_assinatura_periodo_anual">Anual</string>
+
+    <!-- Título e descrição de RecursoPremium -->
+    <string name="dom_assinatura_recurso_backup_nuvem">Backup em nuvem</string>
+    <string name="dom_assinatura_recurso_backup_nuvem_desc">Sincronização segura dos dados entre dispositivos.</string>
+    <string name="dom_assinatura_recurso_relatorio_pdf">Relatório em PDF</string>
+    <string name="dom_assinatura_recurso_relatorio_pdf_desc">Geração de extratos profissionais para conferência.</string>
+    <string name="dom_assinatura_recurso_exportacao_csv_excel">Exportação CSV/Excel</string>
+    <string name="dom_assinatura_recurso_exportacao_csv_excel_desc">Exportação dos registros para análise externa.</string>
+    <string name="dom_assinatura_recurso_foto_comprovante">Foto do comprovante</string>
+    <string name="dom_assinatura_recurso_foto_comprovante_desc">Anexo de foto com metadados para auditoria.</string>
+    <string name="dom_assinatura_recurso_insights_inteligentes">Insights inteligentes</string>
+    <string name="dom_assinatura_recurso_insights_inteligentes_desc">Análises automáticas sobre atrasos, saldo e padrões.</string>
+    <string name="dom_assinatura_recurso_multiplos_empregos">Múltiplos empregos</string>
+    <string name="dom_assinatura_recurso_multiplos_empregos_desc">Controle separado para mais de um vínculo.</string>
+    <string name="dom_assinatura_recurso_suporte_prioritario">Suporte prioritário</string>
+    <string name="dom_assinatura_recurso_suporte_prioritario_desc">Atendimento diferenciado para usuários pagantes.</string>
+
+    <!-- Frases da compra (TextoAssinatura) -->
+    <string name="dom_assinatura_compra_cancelada">Compra cancelada. Nenhuma cobrança foi realizada.</string>
+    <string name="dom_assinatura_servico_indisponivel">A Google Play está temporariamente indisponível. Tente novamente em instantes.</string>
+    <string name="dom_assinatura_billing_indisponivel">Compras pela Google Play não estão disponíveis neste dispositivo ou conta.</string>
+    <string name="dom_assinatura_produto_indisponivel">Este plano ainda não está disponível para compra. Tente novamente mais tarde.</string>
+    <string name="dom_assinatura_produto_ja_comprado">Este plano já está associado à sua conta. Use Restaurar compra para atualizar o status.</string>
+    <string name="dom_assinatura_compra_nao_abriu">Não foi possível abrir a compra pela Google Play. Verifique sua conexão e tente novamente.</string>
+    <string name="dom_assinatura_compra_falhou">Não foi possível iniciar a compra. Tente novamente mais tarde.</string>
+</resources>
