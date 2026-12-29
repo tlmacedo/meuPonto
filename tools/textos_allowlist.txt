@@ -27,7 +27,6 @@ data/repository/PontoRepositoryImpl.kt:11
 data/repository/RemoteSplashRepositoryImpl.kt:8
 data/repository/VersaoJornadaRepositoryImpl.kt:6
 data/service/ChamadoIdentificadorServiceImpl.kt:1
-data/service/MeuPontoFirebaseMessagingService.kt:3
 data/service/chamado/ChamadoIntegridadeV2.kt:7
 data/service/chamado/ChamadoPackageService.kt:15
 data/service/chamado/ChamadoRespostaParser.kt:1
@@ -73,8 +72,6 @@ domain/model/notificacao/CatalogoMensagensNotificacao.kt:288
 domain/model/notificacao/NotificacaoDia.kt:28
 domain/model/privacidade/ExportacaoDados.kt:1
 domain/repository/BackupNuvemProvider.kt:2
-domain/service/LembreteNotificacaoService.kt:28
-domain/service/SistemaNotificacaoService.kt:9
 domain/usecase/ajuste/DefinirSaldoInicialUseCase.kt:1
 domain/usecase/ausencia/criacao/AtualizarAusenciaUseCase.kt:5
 domain/usecase/ausencia/criacao/CriarAusenciaUseCase.kt:2
@@ -86,7 +83,6 @@ domain/usecase/backup/TestarIntegridadeBackupUseCase.kt:16
 domain/usecase/banco/FecharCicloUseCase.kt:4
 domain/usecase/banco/GerenciarCicloBancoHorasUseCase.kt:5
 domain/usecase/banco/InicializarCiclosRetroativosUseCase.kt:4
-domain/usecase/banco/NotificarTransicaoCicloUseCase.kt:8
 domain/usecase/chamado/ExportarPacoteChamadoUseCase.kt:3
 domain/usecase/chamado/ExportarRespostaChamadoUseCase.kt:10
 domain/usecase/chamado/ImportarRespostaChamadoUseCase.kt:26
@@ -196,7 +192,7 @@ util/logging/AppFileLoggingTree.kt:1
 util/oauth/DropboxOAuthHelper.kt:1
 util/oauth/GoogleDriveOAuthHelper.kt:1
 util/oauth/OneDriveOAuthHelper.kt:1
-worker/AlertaJornadaESaldoWorker.kt:2
+worker/AlertaJornadaESaldoWorker.kt:1
 worker/CheckAppUpdateWorker.kt:3
 worker/CloudSyncQueueWorker.kt:2
 worker/GeofenceWorker.kt:2
