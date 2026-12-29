@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/relatorio/GerarEspelhoPontoPdfUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
-import br.com.tlmacedo.meuponto.util.pluralizar
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -14,6 +13,7 @@ import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.texto.Textos
+import br.com.tlmacedo.meuponto.domain.texto.plural
 import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
@@ -153,14 +153,16 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         )
 
         canvas.drawText(relatorio.tituloRelatorio.uppercase(), 36f, 38f, paints.title)
-        canvas.drawText("Empresa: ${emprego.nome}", 36f, 56f, paints.headerStrong)
+        canvas.drawText(textos.de(TextoPdfEspelho.EMPRESA.texto(emprego.nome)), 36f, 56f, paints.headerStrong)
 
-        val status = if (consolidado) "[consolidado]" else "[não consolidado]"
+        val status = textos.de(
+            (if (consolidado) TextoPdfEspelho.STATUS_CONSOLIDADO else TextoPdfEspelho.STATUS_NAO_CONSOLIDADO).texto()
+        )
         val periodo = "${relatorio.dataInicio.format(dateFormatter)} ~ ${
             relatorio.dataFim.format(dateFormatter)
         }"
         canvas.drawText("$periodo $status", 36f, 70f, paints.headerMuted)
-        canvas.drawText("Pág. $pageNumber", 760f, 38f, paints.headerMuted)
+        canvas.drawText(textos.de(TextoPdfEspelho.PAGINA.texto(pageNumber)), 760f, 38f, paints.headerMuted)
 
         if (showResumo) {
             drawSummaryCard(
@@ -170,7 +172,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 82f,
                 174f,
                 20f,
-                "Horas para o período",
+                textos.de(TextoPdfEspelho.HORAS_PERIODO.texto()),
                 resumoTopo.horasPeriodo
             )
             drawSummaryCard(
@@ -180,10 +182,19 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 82f,
                 174f,
                 20f,
-                "Horas trabalhadas",
+                textos.de(TextoPdfEspelho.HORAS_TRABALHADAS.texto()),
                 resumoTopo.horasTrabalhadas
             )
-            drawSummaryCard(canvas, paints, 400f, 82f, 174f, 20f, "Ausências", resumoTopo.ausencias)
+            drawSummaryCard(
+                canvas,
+                paints,
+                400f,
+                82f,
+                174f,
+                20f,
+                textos.de(TextoPdfEspelho.AUSENCIAS.texto()),
+                resumoTopo.ausencias
+            )
             drawSummaryCard(
                 canvas,
                 paints,
@@ -191,7 +202,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 82f,
                 188f,
                 20f,
-                "Tolerâncias",
+                textos.de(TextoPdfEspelho.TOLERANCIAS.texto()),
                 resumoTopo.tolerancias
             )
 
@@ -202,7 +213,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 106f,
                 232f,
                 20f,
-                "Banco horas inicial",
+                textos.de(TextoPdfEspelho.BANCO_INICIAL.texto()),
                 resumoTopo.bancoInicial
             )
             drawSummaryCard(
@@ -212,7 +223,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 106f,
                 232f,
                 20f,
-                "Saldo do mês",
+                textos.de(TextoPdfEspelho.SALDO_MES.texto()),
                 resumoTopo.saldoMes,
                 resumoTopo.saldoMesPositivo
             )
@@ -223,7 +234,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 106f,
                 250f,
                 20f,
-                "Banco horas final",
+                textos.de(TextoPdfEspelho.BANCO_FINAL.texto()),
                 resumoTopo.bancoFinal,
                 resumoTopo.bancoFinalPositivo
             )
@@ -252,7 +263,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         val eventosVisiveis = eventos.take(4)
 
         canvas.drawText(
-            "Eventos de saldo do banco de horas",
+            textos.de(TextoPdfEspelho.EVENTOS_SALDO_TITULO.texto()),
             36f,
             topY,
             paints.headerStrong
@@ -264,8 +275,11 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             val isMarcadorZeramento = evento.tipo.name.startsWith("ZERAR_BANCO")
             val valorPaint =
                 if (isMarcadorZeramento) paints.headerMuted else saldoPaint(paints, evento.minutos)
-            val valorTexto =
-                if (isMarcadorZeramento) "Reinício" else evento.minutosFormatadosExtenso
+            val valorTexto = if (isMarcadorZeramento) {
+                textos.de(TextoPdfEspelho.EVENTO_REINICIO.texto())
+            } else {
+                evento.minutosFormatadosExtenso
+            }
             val tipo = "${evento.tipo.emoji} ${textos.de(evento.tipo.texto())}"
             val justificativa = evento.justificativa
                 .replace("\n", " ")
@@ -282,7 +296,10 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
 
         if (eventos.size > eventosVisiveis.size) {
             canvas.drawText(
-                "+${pluralizar(eventos.size - eventosVisiveis.size, "evento", "eventos")} de saldo no período",
+                (eventos.size - eventosVisiveis.size).let { aMais ->
+                    // A quantidade escolhe a forma do plural e também entra no texto ("+3 eventos…").
+                    textos.de(TextoPdfEspelho.EVENTOS_A_MAIS.plural(aMais, aMais))
+                },
                 36f,
                 y,
                 paints.headerMuted
@@ -321,12 +338,12 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             paint = paints.tableHeaderBg
         )
 
-        canvas.drawText("Data", X_DATA, y, paints.tableHeaderText)
-        canvas.drawText("Entrada", X_ENTRADA, y, paints.tableHeaderText)
-        canvas.drawText("Saída", X_SAIDA, y, paints.tableHeaderText)
-        canvas.drawText("Trab. no dia", X_TRABALHADO, y, paints.tableHeaderText)
-        canvas.drawText("Saldo do dia", X_SALDO, y, paints.tableHeaderText)
-        canvas.drawText("Banco Horas", X_BANCO, y, paints.tableHeaderText)
+        canvas.drawText(textos.de(TextoPdfEspelho.COLUNA_DATA.texto()), X_DATA, y, paints.tableHeaderText)
+        canvas.drawText(textos.de(TextoPdfEspelho.COLUNA_ENTRADA.texto()), X_ENTRADA, y, paints.tableHeaderText)
+        canvas.drawText(textos.de(TextoPdfEspelho.COLUNA_SAIDA.texto()), X_SAIDA, y, paints.tableHeaderText)
+        canvas.drawText(textos.de(TextoPdfEspelho.COLUNA_TRABALHADO.texto()), X_TRABALHADO, y, paints.tableHeaderText)
+        canvas.drawText(textos.de(TextoPdfEspelho.COLUNA_SALDO.texto()), X_SALDO, y, paints.tableHeaderText)
+        canvas.drawText(textos.de(TextoPdfEspelho.COLUNA_BANCO.texto()), X_BANCO, y, paints.tableHeaderText)
     }
 
     private fun drawDayBlock(
@@ -380,7 +397,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         }
 
         if (turnos.isEmpty()) {
-            canvas.drawText("Sem marcações", X_ENTRADA, currentY, paints.mutedPaint)
+            canvas.drawText(textos.de(TextoPdfEspelho.SEM_MARCACOES.texto()), X_ENTRADA, currentY, paints.mutedPaint)
 
             val worked = if (dia.isFuturo) 0 else dia.totalComputadoMinutos
             val saldo = if (dia.isFuturo) 0 else dia.saldoDiaMinutos
@@ -433,7 +450,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
 
         if (!dia.isFuturo && dia.tempoAbonadoMinutos > 0) {
             canvas.drawText(
-                "(abono) ${dia.tempoAbonadoMinutos.minutosParaHoraMinuto()}",
+                textos.de(TextoPdfEspelho.ABONO.texto(dia.tempoAbonadoMinutos.minutosParaHoraMinuto())),
                 X_TRABALHADO,
                 currentY,
                 paints.abonoText
@@ -445,7 +462,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
         val resumoSaldo = if (dia.isFuturo) 0 else dia.saldoDiaMinutos
 
         canvas.drawLine(34f, currentY - 3f, PAGE_WIDTH - 34f, currentY - 3f, paints.separator)
-        canvas.drawText("Resumo", X_DATA, currentY + 7f, paints.summaryRowLabel)
+        canvas.drawText(textos.de(TextoPdfEspelho.RESUMO.texto()), X_DATA, currentY + 7f, paints.summaryRowLabel)
         canvas.drawText(
             resumoTrabalhado.minutosParaHoraMinuto(),
             X_TRABALHADO,
@@ -492,7 +509,9 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
 
         if (toleranciaTurno != 0) {
             val sinal = if (toleranciaTurno > 0) "+" else "-"
-            val texto = "($sinal${formatarMinutosCompacto(abs(toleranciaTurno))} toler.)"
+            val texto = textos.de(
+                TextoPdfEspelho.TOLERANCIA_TURNO.texto(sinal, formatarMinutosCompacto(abs(toleranciaTurno)))
+            )
             canvas.drawText(texto, X_TRABALHADO, rowY + 8f, paints.toleranceText)
         }
 
@@ -630,7 +649,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             )
         }
 
-    private fun getMotivoDia(dia: ResumoDiaCompleto): String? = motivoDiaEspelho(dia)
+    private fun getMotivoDia(dia: ResumoDiaCompleto): String? = motivoDiaEspelho(dia, textos)
 
     private fun calcularResumoTopo(relatorio: GerarRelatorioMensalUseCase.RelatorioMensal): ResumoTopo {
         val bancoFinal = relatorio.saldoInicialBancoMinutos +
@@ -985,19 +1004,20 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
  * A ordem do `when` define a precedência: dia futuro, férias, ausências, feriado e folga vencem
  * "Sem registro", mesmo quando `isDiaUtil` é verdadeiro (ex.: folga por `isDescanso` com carga prevista).
  */
-internal fun motivoDiaEspelho(dia: ResumoDiaCompleto): String? {
-    if (dia.isFuturo) return "DIA FUTURO"
+internal fun motivoDiaEspelho(dia: ResumoDiaCompleto, textos: Textos): String? {
+    if (dia.isFuturo) return textos.de(TextoPdfEspelho.MOTIVO_DIA_FUTURO.texto())
 
     return when {
-        dia.isFerias -> "FÉRIAS"
-        dia.isAtestado -> "ATESTADO"
-        dia.isDayOff -> "DAY OFF"
-        dia.isFaltaJustificada -> "FALTA JUSTIFICADA"
-        dia.isFaltaInjustificada -> "FALTA INJUSTIFICADA"
+        dia.isFerias -> textos.de(TextoPdfEspelho.MOTIVO_FERIAS.texto())
+        dia.isAtestado -> textos.de(TextoPdfEspelho.MOTIVO_ATESTADO.texto())
+        dia.isDayOff -> textos.de(TextoPdfEspelho.MOTIVO_DAY_OFF.texto())
+        dia.isFaltaJustificada -> textos.de(TextoPdfEspelho.MOTIVO_FALTA_JUSTIFICADA.texto())
+        dia.isFaltaInjustificada -> textos.de(TextoPdfEspelho.MOTIVO_FALTA_INJUSTIFICADA.texto())
         dia.temFeriado -> dia.feriadosDoDia.joinToString(" | ") { feriado ->
-            "FERIADO ${feriado.nome}"
+            textos.de(TextoPdfEspelho.MOTIVO_FERIADO.texto(feriado.nome))
         }
-        dia.isDescanso || dia.cargaHorariaEfetivaMinutos == 0 -> "FOLGA SEMANAL"
+        dia.isDescanso || dia.cargaHorariaEfetivaMinutos == 0 ->
+            textos.de(TextoPdfEspelho.MOTIVO_FOLGA_SEMANAL.texto())
         dia.isSemRegistroPassadoEmDiaUtil -> TEXTO_SEM_REGISTRO
         else -> dia.descricaoDiaEspecial
     }

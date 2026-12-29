@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do espelho de ponto em PDF (C-88): frases de TextoPdfEspelho. Documento que sai do app: não mudar um caractere. -->
+<resources>
+
+    <!-- Cabeçalho da página -->
+    <string name="dom_pdf_espelho_empresa">Empresa: %1$s</string>
+    <string name="dom_pdf_espelho_status_consolidado">[consolidado]</string>
+    <string name="dom_pdf_espelho_status_nao_consolidado">[não consolidado]</string>
+    <string name="dom_pdf_espelho_pagina">Pág. %1$d</string>
+
+    <!-- Cartões do resumo do período -->
+    <string name="dom_pdf_espelho_horas_periodo">Horas para o período</string>
+    <string name="dom_pdf_espelho_horas_trabalhadas">Horas trabalhadas</string>
+    <string name="dom_pdf_espelho_ausencias">Ausências</string>
+    <string name="dom_pdf_espelho_tolerancias">Tolerâncias</string>
+    <string name="dom_pdf_espelho_banco_inicial">Banco horas inicial</string>
+    <string name="dom_pdf_espelho_saldo_mes">Saldo do mês</string>
+    <string name="dom_pdf_espelho_banco_final">Banco horas final</string>
+
+    <!-- Eventos de saldo do banco de horas -->
+    <string name="dom_pdf_espelho_eventos_saldo_titulo">Eventos de saldo do banco de horas</string>
+    <string name="dom_pdf_espelho_evento_reinicio">Reinício</string>
+    <plurals name="dom_pdf_espelho_eventos_a_mais">
+        <item quantity="one">+%1$d evento de saldo no período</item>
+        <item quantity="other">+%1$d eventos de saldo no período</item>
+    </plurals>
+
+    <!-- Cabeçalho da tabela de dias -->
+    <string name="dom_pdf_espelho_coluna_data">Data</string>
+    <string name="dom_pdf_espelho_coluna_entrada">Entrada</string>
+    <string name="dom_pdf_espelho_coluna_saida">Saída</string>
+    <string name="dom_pdf_espelho_coluna_trabalhado">Trab. no dia</string>
+    <string name="dom_pdf_espelho_coluna_saldo">Saldo do dia</string>
+    <string name="dom_pdf_espelho_coluna_banco">Banco Horas</string>
+
+    <!-- Bloco do dia -->
+    <string name="dom_pdf_espelho_sem_marcacoes">Sem marcações</string>
+    <string name="dom_pdf_espelho_abono">(abono) %1$s</string>
+    <string name="dom_pdf_espelho_resumo">Resumo</string>
+    <string name="dom_pdf_espelho_tolerancia_turno">(%1$s%2$s toler.)</string>
+
+    <!-- Selo de motivo do dia -->
+    <string name="dom_pdf_espelho_motivo_dia_futuro">DIA FUTURO</string>
+    <string name="dom_pdf_espelho_motivo_ferias">FÉRIAS</string>
+    <string name="dom_pdf_espelho_motivo_atestado">ATESTADO</string>
+    <string name="dom_pdf_espelho_motivo_day_off">DAY OFF</string>
+    <string name="dom_pdf_espelho_motivo_falta_justificada">FALTA JUSTIFICADA</string>
+    <string name="dom_pdf_espelho_motivo_falta_injustificada">FALTA INJUSTIFICADA</string>
+    <string name="dom_pdf_espelho_motivo_feriado">FERIADO %1$s</string>
+    <string name="dom_pdf_espelho_motivo_folga_semanal">FOLGA SEMANAL</string>
+
+</resources>

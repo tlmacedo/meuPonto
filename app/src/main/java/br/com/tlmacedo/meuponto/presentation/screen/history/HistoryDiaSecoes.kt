@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
+import br.com.tlmacedo.meuponto.domain.model.dia.TextoSituacaoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
@@ -62,11 +63,15 @@ internal fun pendenciaHistorico(infoDia: InfoDiaHistorico): PendenciaDia? {
     }
 }
 
-internal fun inconsistenciasLegadoHistorico(infoDia: InfoDiaHistorico): List<String> {
+internal fun inconsistenciasLegadoHistorico(infoDia: InfoDiaHistorico): List<TextoSituacaoDia> {
     val inconsistencias = infoDia.resumoDia.listaInconsistencias
     if (!infoDia.jornadaCompletaComAbono) return inconsistencias
 
-    return inconsistencias.filterNot(::inconsistenciaCobertaPorAusenciaParcial)
+    // Mesma regra de antes, agora pela chave (C-88): retorno do intervalo e saída ausentes são cobertos pela
+    // ausência parcial. A comparação por frase abaixo segue valendo só para as pendências (`Inconsistencia`).
+    return inconsistencias.filterNot {
+        it == TextoSituacaoDia.RETORNO_INTERVALO_AUSENTE || it == TextoSituacaoDia.SAIDA_AUSENTE
+    }
 }
 
 private fun inconsistenciaCobertaPorAusenciaParcial(descricao: String): Boolean {

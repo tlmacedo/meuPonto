@@ -1,7 +1,6 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/banco/InicializarCiclosRetroativosUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.banco
 
-import br.com.tlmacedo.meuponto.util.pluralizar
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
@@ -12,6 +11,9 @@ import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.plural
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -46,14 +48,14 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
         forcarRecriacao: Boolean = false
     ): Resultado {
         val versaoJornada = versaoJornadaRepository.buscarVigente(empregoId)
-            ?: return Resultado.Erro("Versão de jornada não encontrada")
+            ?: return Resultado.Erro(TextoBancoHoras.VERSAO_JORNADA_NAO_ENCONTRADA.texto())
 
         if (!versaoJornada.temBancoHoras) {
             return Resultado.BancoNaoHabilitado
         }
 
         val dataInicioCicloAtual = versaoJornada.dataInicioCicloBancoAtual
-            ?: return Resultado.Erro("Data de início do ciclo não configurada")
+            ?: return Resultado.Erro(TextoBancoHoras.INICIO_CICLO_NAO_CONFIGURADO.texto())
 
         // Verificar se já existem fechamentos (evita reprocessar)
         val fechamentosExistentes = fechamentoRepository.buscarPorEmpregoId(empregoId)
@@ -84,7 +86,7 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
         if (ciclosRetroativos.isEmpty()) {
             return Resultado.Sucesso(
                 ciclosCriados = 0,
-                mensagem = "Nenhum ciclo retroativo necessário"
+                texto = TextoBancoHoras.NENHUM_CICLO_RETROATIVO.texto()
             )
         }
 
@@ -131,7 +133,7 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
 
         return Resultado.Sucesso(
             ciclosCriados = fechamentosCriados.size,
-            mensagem = "Criados ${pluralizar(fechamentosCriados.size, "ciclo retroativo", "ciclos retroativos")}"
+            texto = TextoBancoHoras.CICLOS_RETROATIVOS_CRIADOS.plural(fechamentosCriados.size, fechamentosCriados.size)
         )
     }
 
@@ -235,12 +237,12 @@ class InicializarCiclosRetroativosUseCase @Inject constructor(
     sealed class Resultado {
         data class Sucesso(
             val ciclosCriados: Int,
-            val mensagem: String
+            val texto: TextoDominio
         ) : Resultado()
 
         data class JaInicializado(val quantidadeCiclos: Int) : Resultado()
         data object SemRegistros : Resultado()
         data object BancoNaoHabilitado : Resultado()
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 }

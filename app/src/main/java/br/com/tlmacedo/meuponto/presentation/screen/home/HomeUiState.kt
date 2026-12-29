@@ -28,6 +28,7 @@ import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.SincronizacaoStatus
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
+import br.com.tlmacedo.meuponto.domain.model.dia.TextoSituacaoDia
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -848,15 +849,13 @@ data class HomeUiState(
         }
 
     /** Inconsistências ajustadas para exibição na Home (Legado - Mantido para compatibilidade se necessário) */
-    val listaInconsistenciasVisual: List<String>
+    val listaInconsistenciasVisual: List<TextoSituacaoDia>
         get() {
             val base = resumoDia.listaInconsistencias.toMutableList()
             if (resumoDia.isHoje && resumoDia.possuiAlgumPonto && saldoDiaVisualMinutos > 0) {
-                if (resumoDia.saida == null) {
-                    base.add("Saída ausente.")
-                }
+                if (resumoDia.saida == null) base.add(TextoSituacaoDia.SAIDA_AUSENTE)
                 if (resumoDia.saidaAlmoco != null && resumoDia.voltaAlmoco == null) {
-                    base.add("Retorno do intervalo ausente.")
+                    base.add(TextoSituacaoDia.RETORNO_INTERVALO_AUSENTE)
                 }
             }
             return base
