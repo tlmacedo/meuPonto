@@ -20,6 +20,8 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.data.local.database.entity.CloudSyncQueueEntity
 import br.com.tlmacedo.meuponto.data.local.database.entity.FotoCloudSyncEntity
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
+import br.com.tlmacedo.meuponto.domain.texto.PtBrFixo
+import br.com.tlmacedo.meuponto.domain.texto.Textos
 import br.com.tlmacedo.meuponto.domain.usecase.backup.BackupNuvemCoordinator
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -31,6 +33,8 @@ import java.time.LocalDateTime
 class CloudSyncQueueWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
+    // Ponte temporária (C-88): o erro vai para a coluna ultimoErro, que segue em pt-BR até o plano dos gravados.
+    @PtBrFixo private val textosPtBr: Textos,
     private val cloudSyncQueueDao: CloudSyncQueueDao,
     private val fotoComprovanteDao: FotoComprovanteDao,
     private val ausenciaDao: AusenciaDao,
@@ -84,7 +88,7 @@ class CloudSyncQueueWorker @AssistedInject constructor(
                 cloudSyncQueueDao.atualizar(
                     item.copy(
                         tentativas = item.tentativas + 1,
-                        ultimoErro = e.message?.take(255)
+                        ultimoErro = textosPtBr.deFalha(e)?.take(255)
                     )
                 )
                 falhas++

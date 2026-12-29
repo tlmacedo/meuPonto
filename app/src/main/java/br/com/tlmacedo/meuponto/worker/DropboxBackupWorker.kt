@@ -8,6 +8,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TipoBackupDestino
@@ -24,6 +25,7 @@ import timber.log.Timber
 class DropboxBackupWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
+    private val textos: ResolvedorTextos,
     private val dropboxBackupRepository: DropboxBackupRepository,
     private val sistemaNotificacaoService: SistemaNotificacaoService,
     private val verificarAtividadeDesdeUltimoBackupUseCase: VerificarAtividadeDesdeUltimoBackupUseCase
@@ -75,7 +77,7 @@ class DropboxBackupWorker @AssistedInject constructor(
                 e.message
             )
             if (runAttemptCount >= 2) {
-                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "Dropbox", e.message))
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "Dropbox", textos.deFalha(e)))
             }
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }
@@ -120,7 +122,7 @@ class DropboxBackupWorker @AssistedInject constructor(
                         runAttemptCount,
                         e.message
                     )
-                    val msg = e.message ?: applicationContext.getString(R.string.backup_nuvem_erro_desconhecido)
+                    val msg = textos.mensagem(e, R.string.backup_nuvem_erro_desconhecido)
                     if (msg.contains("401") || msg.contains("unauthorized", ignoreCase = true)) {
                         return@fold Result.failure()
                     }
@@ -138,7 +140,7 @@ class DropboxBackupWorker @AssistedInject constructor(
                 e.message
             )
             if (runAttemptCount >= 2) {
-                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "Dropbox", e.message))
+                sistemaNotificacaoService.notificarErroBackup(applicationContext.getString(R.string.backup_nuvem_falha_critica, "Dropbox", textos.deFalha(e)))
             }
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         }

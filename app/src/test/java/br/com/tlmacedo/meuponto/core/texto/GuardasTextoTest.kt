@@ -56,7 +56,10 @@ class GuardasTextoTest {
     @Test
     fun `PtBrFixo so aparece em data, di e domain texto`() {
         // Ponte temporária para registro gravado. Exceção entra aqui com o motivo ao lado.
-        val permitidosForaDaRegra = emptySet<String>()
+        val permitidosForaDaRegra = setOf(
+            // Grava a mensagem do erro na coluna ultimoErro da fila de sincronização (registro gravado).
+            "worker/CloudSyncQueueWorker.kt",
+        )
         val foraDoLugar = fontes
             .filter { "@PtBrFixo" in it.readText() }
             .map(::caminho)

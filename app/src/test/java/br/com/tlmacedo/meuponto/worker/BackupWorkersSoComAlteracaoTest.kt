@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.Data
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
@@ -54,9 +55,9 @@ class BackupWorkersSoComAlteracaoTest {
         val p = params(forcar)
         return when (destino) {
             TipoBackupDestino.LOCAL -> LocalBackupWorker(context, p, local, verificar)
-            TipoBackupDestino.GOOGLE_DRIVE -> GoogleDriveBackupWorker(context, p, drive, notificacao, verificar)
-            TipoBackupDestino.DROPBOX -> DropboxBackupWorker(context, p, dropbox, notificacao, verificar)
-            TipoBackupDestino.ONE_DRIVE -> OneDriveBackupWorker(context, p, oneDrive, notificacao, verificar)
+            TipoBackupDestino.GOOGLE_DRIVE -> GoogleDriveBackupWorker(context, p, resolvedorDeTeste(context), drive, notificacao, verificar)
+            TipoBackupDestino.DROPBOX -> DropboxBackupWorker(context, p, resolvedorDeTeste(context), dropbox, notificacao, verificar)
+            TipoBackupDestino.ONE_DRIVE -> OneDriveBackupWorker(context, p, resolvedorDeTeste(context), oneDrive, notificacao, verificar)
         }
     }
 

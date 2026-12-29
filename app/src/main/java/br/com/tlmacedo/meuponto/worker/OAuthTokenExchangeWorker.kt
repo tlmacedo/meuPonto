@@ -9,6 +9,7 @@ import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
@@ -34,6 +35,7 @@ import androidx.work.ListenableWorker.Result as WorkResult
 class OAuthTokenExchangeWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
+    private val textos: ResolvedorTextos,
     private val dropboxBackupRepository: DropboxBackupRepository,
     private val googleDriveBackupRepository: GoogleDriveBackupRepository,
     private val oneDriveBackupRepository: OneDriveBackupRepository,
@@ -74,7 +76,7 @@ class OAuthTokenExchangeWorker @AssistedInject constructor(
                     provider,
                     e.message
                 )
-                WorkResult.failure(workDataOf(KEY_ERRO to (e.message ?: "Erro desconhecido")))
+                WorkResult.failure(workDataOf(KEY_ERRO to (textos.deFalha(e) ?: "Erro desconhecido")))
             }
         )
     }
