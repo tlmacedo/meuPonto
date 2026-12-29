@@ -19,6 +19,10 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.TextoChamadoDados
 import br.com.tlmacedo.meuponto.util.ChamadoStatusSyncMapper
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
@@ -95,9 +99,8 @@ class ChamadoRepositoryImpl @Inject constructor(
                 val tamanho = resolverTamanhoArquivo(uri)
 
                 if (tamanho != null && tamanho > MAX_TAMANHO_ANEXO_BYTES) {
-                    error(
-                        "O anexo \"$nome\" tem ${formatarTamanhoAnexoChamado(tamanho)}. " +
-                                "O limite por arquivo é 25 MB."
+                    throw FalhaDominio(
+                        TextoChamadoDados.ANEXO_ACIMA_DO_LIMITE.texto(nome, formatarTamanhoAnexoChamado(tamanho))
                     )
                 }
 
@@ -110,9 +113,7 @@ class ChamadoRepositoryImpl @Inject constructor(
 
                 if (destino.length() > MAX_TAMANHO_ANEXO_BYTES) {
                     destino.delete()
-                    error(
-                        "O anexo \"$nome\" ultrapassa o limite de 25 MB."
-                    )
+                    throw FalhaDominio(TextoChamadoDados.ANEXO_ULTRAPASSA_LIMITE.texto(nome))
                 }
 
                 destino.absolutePath
@@ -152,7 +153,7 @@ class ChamadoRepositoryImpl @Inject constructor(
         return try {
             val agora = LocalDateTime.now().toString()
             val chamado = chamadoDao.buscarPorId(chamadoId)
-                ?: return Result.failure(Exception("Chamado não encontrado"))
+                ?: return TextoChamadoDados.CHAMADO_NAO_ENCONTRADO_AO_ATUALIZAR.texto().comoFalha()
             val usuario = authRepository.observarUsuarioLogado().firstOrNull()
 
             chamadoDao.atualizarStatus(chamadoId, novoStatus.name, agora)
@@ -173,7 +174,7 @@ class ChamadoRepositoryImpl @Inject constructor(
 
             val atualizado = chamadoDao.buscarPorId(chamadoId)?.toDomain()
             if (atualizado != null) Result.success(atualizado)
-            else Result.failure(Exception("Chamado não encontrado após atualização"))
+            else TextoChamadoDados.CHAMADO_NAO_ENCONTRADO_APOS_ATUALIZACAO.texto().comoFalha()
         } catch (e: Exception) {
             Timber.e(e, "Erro ao atualizar status do chamado")
             Result.failure(e)
@@ -344,16 +345,16 @@ class ChamadoRepositoryImpl @Inject constructor(
         Timber.i("evento=chamado_repo_operacao_inicio func=sincronizarStatus")
         return try {
             val existente = chamadoDao.buscarPorIdentificador(id)
-                ?: return Result.failure(Exception("Chamado não encontrado localmente."))
+                ?: return TextoChamadoDados.CHAMADO_NAO_ENCONTRADO_LOCALMENTE.texto().comoFalha()
 
             val remoteId = existente.remoteId
-                ?: return Result.failure(Exception("Chamado ainda não sincronizado com o backend."))
+                ?: return TextoChamadoDados.CHAMADO_NAO_SINCRONIZADO.texto().comoFalha()
 
             val response = chamadoApiService.buscarChamado(remoteId)
             val detalhe = response.body()
 
             if (!response.isSuccessful || detalhe == null) {
-                return Result.failure(Exception("Erro HTTP ${response.code()}"))
+                return TextoChamadoDados.ERRO_HTTP.texto(response.code()).comoFalha()
             }
 
             val statusLocal = ChamadoStatusSyncMapper.remotoParaLocal(detalhe.status)
@@ -383,7 +384,7 @@ class ChamadoRepositoryImpl @Inject constructor(
             // Avaliação é registrada localmente; quando o chamado está vinculado ao
             // backend, sobe como validação (resolvido = nota >= 4) via outbox.
             val existente = chamadoDao.buscarPorIdentificador(id)
-                ?: return Result.failure(Exception("Chamado não encontrado."))
+                ?: return TextoChamadoDados.CHAMADO_NAO_ENCONTRADO.texto().comoFalha()
 
             salvarAvaliacao(
                 existente.id,
@@ -458,7 +459,7 @@ class ChamadoRepositoryImpl @Inject constructor(
         return try {
             val agora = LocalDateTime.now().toString()
             val chamadoAtual = chamadoDao.buscarPorId(chamadoId)
-                ?: return Result.failure(Exception("Chamado não encontrado ao aplicar resposta."))
+                ?: return TextoChamadoDados.CHAMADO_NAO_ENCONTRADO_AO_APLICAR_RESPOSTA.texto().comoFalha()
 
             val statusPersistido = calcularStatusPersistidoAposResposta(resposta)
             val resolvidoEm = if (devePreencherResolvidoEm(statusPersistido)) {
@@ -563,7 +564,7 @@ class ChamadoRepositoryImpl @Inject constructor(
             if (chamadoAtualizado != null) {
                 Result.success(chamadoAtualizado)
             } else {
-                Result.failure(Exception("Chamado não encontrado após aplicar resposta."))
+                TextoChamadoDados.CHAMADO_NAO_ENCONTRADO_APOS_APLICAR_RESPOSTA.texto().comoFalha()
             }
         } catch (e: Exception) {
             Timber.e(e, "Erro ao aplicar resposta importada ao chamado $chamadoId")

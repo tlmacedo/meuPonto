@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio da camada de dados do chamado (C-88): frases de TextoChamadoDados. -->
+<resources>
+
+    <!-- Anexos do chamado; %1$s é o nome do arquivo e %2$s o tamanho já formatado -->
+    <string name="dom_chamado_dados_anexo_acima_do_limite">O anexo \"%1$s\" tem %2$s. O limite por arquivo é 25 MB.</string>
+    <string name="dom_chamado_dados_anexo_ultrapassa_limite">O anexo \"%1$s\" ultrapassa o limite de 25 MB.</string>
+
+    <!-- Chamado não localizado no banco local -->
+    <string name="dom_chamado_dados_chamado_nao_encontrado_ao_atualizar">Chamado não encontrado</string>
+    <string name="dom_chamado_dados_chamado_nao_encontrado_apos_atualizacao">Chamado não encontrado após atualização</string>
+    <string name="dom_chamado_dados_chamado_nao_encontrado_localmente">Chamado não encontrado localmente.</string>
+    <string name="dom_chamado_dados_chamado_nao_encontrado">Chamado não encontrado.</string>
+    <string name="dom_chamado_dados_chamado_nao_encontrado_ao_aplicar_resposta">Chamado não encontrado ao aplicar resposta.</string>
+    <string name="dom_chamado_dados_chamado_nao_encontrado_apos_aplicar_resposta">Chamado não encontrado após aplicar resposta.</string>
+
+    <!-- Consulta do status no backend; %1$d é o código HTTP -->
+    <string name="dom_chamado_dados_chamado_nao_sincronizado">Chamado ainda não sincronizado com o backend.</string>
+    <string name="dom_chamado_dados_erro_http">Erro HTTP %1$d</string>
+
+    <!-- Leitura do pacote de resposta; %1$s é a causa -->
+    <string name="dom_chamado_dados_arquivo_nao_abriu">Não foi possível abrir o arquivo selecionado.</string>
+    <string name="dom_chamado_dados_erro_ler_arquivo">Erro ao ler o arquivo: %1$s</string>
+    <string name="dom_chamado_dados_pacote_excede_tamanho">O pacote excede o tamanho máximo permitido.</string>
+    <string name="dom_chamado_dados_pacote_sem_manifesto">Não foi encontrado chamado.json nem manifest.json no pacote.</string>
+    <string name="dom_chamado_dados_pacote_caminho_invalido">O pacote contém caminhos inválidos e foi bloqueado por segurança.</string>
+
+</resources>
