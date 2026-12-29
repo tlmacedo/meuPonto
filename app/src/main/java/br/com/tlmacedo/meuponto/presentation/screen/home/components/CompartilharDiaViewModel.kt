@@ -3,8 +3,10 @@ package br.com.tlmacedo.meuponto.presentation.screen.home.components
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.domain.model.DadosCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.GerarTextoCompartilhamentoDiaUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +21,8 @@ import timber.log.Timber
  */
 @HiltViewModel
 class CompartilharDiaViewModel @Inject constructor(
-    private val preferencias: PreferenciasRepository
+    private val preferencias: PreferenciasRepository,
+    private val gerarTexto: GerarTextoCompartilhamentoDiaUseCase
 ) : ViewModel() {
 
     private val _opcoes = MutableStateFlow<OpcoesCompartilhamentoDia?>(null)
@@ -36,6 +39,9 @@ class CompartilharDiaViewModel @Inject constructor(
                 .getOrElse { OpcoesCompartilhamentoDia() }
         }
     }
+
+    /** Prévia da folha: o MESMO texto que será enviado, no idioma do app. */
+    fun previa(dados: DadosCompartilhamentoDia, opcoes: OpcoesCompartilhamentoDia): String = gerarTexto(dados, opcoes)
 
     fun alterar(novas: OpcoesCompartilhamentoDia) {
         _opcoes.value = novas
