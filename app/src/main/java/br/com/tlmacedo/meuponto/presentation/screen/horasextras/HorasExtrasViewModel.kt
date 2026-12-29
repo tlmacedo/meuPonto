@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.PeriodoRH
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -68,6 +69,7 @@ sealed interface HorasExtrasEvent {
 @HiltViewModel
 class HorasExtrasViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val listarDiasComHoraExtraUseCase: ListarDiasComHoraExtraUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository,
@@ -255,9 +257,9 @@ class HorasExtrasViewModel @Inject constructor(
                         )
                         _uiState.update { it.copy(isLoading = false, dias = dias) }
                     } catch (e: Exception) {
-                        _uiState.update { it.copy(isLoading = false, mensagemErro = e.message) }
+                        _uiState.update { it.copy(isLoading = false, mensagemErro = textos.deFalha(e)) }
                         _eventos.emit(
-                            HorasExtrasEvent.MostrarMensagem(context.resources.getString(R.string.horasextras_erro_relatorio, e.message))
+                            HorasExtrasEvent.MostrarMensagem(context.resources.getString(R.string.horasextras_erro_relatorio, textos.deFalha(e)))
                         )
                     }
                 }

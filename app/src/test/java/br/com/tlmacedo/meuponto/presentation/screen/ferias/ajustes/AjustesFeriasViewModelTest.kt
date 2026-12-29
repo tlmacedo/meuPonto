@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ajustes
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import io.mockk.every
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.Context
@@ -50,6 +51,7 @@ class AjustesFeriasViewModelTest {
 
     private fun criar() = AjustesFeriasViewModel(
         context,
+        resolvedorDeTeste(context),
         SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 7L)),
         obterCiclos, definirCorte, ignorarCiclo, reativarCiclo
     )

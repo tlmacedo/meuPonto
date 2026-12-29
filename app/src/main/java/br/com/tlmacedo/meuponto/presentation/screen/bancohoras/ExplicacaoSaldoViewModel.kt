@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
@@ -41,6 +42,7 @@ data class ExplicacaoSaldoUiState(
 @HiltViewModel
 class ExplicacaoSaldoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase
@@ -95,7 +97,7 @@ class ExplicacaoSaldoViewModel @Inject constructor(
                     )
                 }
             } catch (e: Exception) {
-                _uiState.update { it.copy(carregando = false, erro = e.message) }
+                _uiState.update { it.copy(carregando = false, erro = textos.deFalha(e)) }
             }
         }
     }

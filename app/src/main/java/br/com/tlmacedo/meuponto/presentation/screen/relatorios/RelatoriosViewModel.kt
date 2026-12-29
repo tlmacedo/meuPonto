@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.ExportarRelatorioCsvUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarEspelhoPontoPdfUseCase
@@ -73,6 +74,7 @@ sealed interface RelatoriosEvent {
 @HiltViewModel
 class RelatoriosViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val gerarRelatorioMensalUseCase: GerarRelatorioMensalUseCase,
     private val gerarEspelhoPontoPdfUseCase: GerarEspelhoPontoPdfUseCase,
@@ -151,12 +153,12 @@ class RelatoriosViewModel @Inject constructor(
                 } else {
                     _eventos.emit(
                         RelatoriosEvent.MostrarMensagem(
-                            context.resources.getString(R.string.relatorios_erro_pdf, resultado.exceptionOrNull()?.message)
+                            context.resources.getString(R.string.relatorios_erro_pdf, resultado.exceptionOrNull()?.let(textos::deFalha))
                         )
                     )
                 }
             } catch (e: Exception) {
-                _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_erro_inesperado, e.message)))
+                _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_erro_inesperado, textos.deFalha(e))))
             } finally {
                 _uiState.update { it.copy(exportandoTipo = null) }
             }
@@ -178,7 +180,7 @@ class RelatoriosViewModel @Inject constructor(
                 _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_csv_gerado)))
                 _eventos.emit(RelatoriosEvent.ExportacaoConcluida(uri, "text/csv"))
             } catch (e: Exception) {
-                _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_erro_csv, e.message)))
+                _eventos.emit(RelatoriosEvent.MostrarMensagem(context.resources.getString(R.string.relatorios_erro_csv, textos.deFalha(e))))
             } finally {
                 _uiState.update { it.copy(exportandoTipo = null) }
             }

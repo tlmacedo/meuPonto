@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.R
 import app.cash.turbine.test
@@ -60,7 +61,7 @@ class ConciliacaoViewModelTest {
         listar: ListarDiasParaConciliacaoUseCase =
             ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx), mainDispatcherRule.testDispatcher)
     ) = ConciliacaoViewModel(
-        contextoDeTeste(), obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
+        contextoDeTeste(), resolvedorDeTeste(contextoDeTeste()), obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
         CalcularDivergenciaDiaUseCase(repo, ctx), ConciliarExcedenteUseCase(repo, ctx),
         ReverterConciliacaoUseCase(repo), simuladorDeTeste(), Clock.fixed(hoje.atStartOfDay(fuso).toInstant(), fuso)
     )

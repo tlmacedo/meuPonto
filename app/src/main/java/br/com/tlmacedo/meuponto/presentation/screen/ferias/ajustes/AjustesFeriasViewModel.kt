@@ -5,6 +5,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DefinirPontoDeCorteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.IgnorarCicloUseCase
@@ -29,6 +30,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 @HiltViewModel
 class AjustesFeriasViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val obterCiclos: ObterCiclosFeriasUseCase,
     private val definirPontoDeCorte: DefinirPontoDeCorteUseCase,
@@ -103,7 +105,7 @@ class AjustesFeriasViewModel @Inject constructor(
             try {
                 ignorarCiclo(ciclo.ciclo, motivo).fold(
                     onSuccess = { sucesso(context.resources.getString(R.string.ferias_ciclo_ignorado_ok, ciclo.ciclo.numero)) },
-                    onFailure = { e -> falha(e.message ?: context.resources.getString(R.string.ferias_erro_ignorar), OrigemMensagemAjustes.CICLOS) }
+                    onFailure = { e -> falha(textos.deFalha(e) ?: context.resources.getString(R.string.ferias_erro_ignorar), OrigemMensagemAjustes.CICLOS) }
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -129,7 +131,7 @@ class AjustesFeriasViewModel @Inject constructor(
             try {
                 reativarCiclo(ciclo.ciclo).fold(
                     onSuccess = { sucesso(context.resources.getString(R.string.ferias_ciclo_reativado, ciclo.ciclo.numero)) },
-                    onFailure = { e -> falha(e.message ?: context.resources.getString(R.string.ferias_erro_reativar), OrigemMensagemAjustes.CICLOS) }
+                    onFailure = { e -> falha(textos.deFalha(e) ?: context.resources.getString(R.string.ferias_erro_reativar), OrigemMensagemAjustes.CICLOS) }
                 )
             } catch (e: CancellationException) {
                 throw e

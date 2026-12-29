@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
+import br.com.tlmacedo.meuponto.domain.texto.Textos
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DecisaoConciliacao
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -98,8 +99,8 @@ internal fun DecisaoForm.mesmaDecisaoQue(outra: DecisaoForm): Boolean =
  * Texto do erro da lista, sempre com a próxima ação. Movimento de versão futura (backup de um app mais novo)
  * não some com "tentar de novo": pede para atualizar o app. Os demais são pontuais e podem se resolver.
  */
-internal fun mensagemDaListaComAcao(e: Throwable, recursos: Resources): String {
-    val base = e.message ?: recursos.getString(R.string.conc_erro_lista)
+internal fun mensagemDaListaComAcao(e: Throwable, recursos: Resources, textos: Textos): String {
+    val base = textos.deFalha(e) ?: recursos.getString(R.string.conc_erro_lista)
     val versaoFutura = e is MovimentoConciliacaoDesconhecidoException || e.cause is MovimentoConciliacaoDesconhecidoException
     val acao = if (versaoFutura) R.string.conc_atualize_app else R.string.conc_acao_lista
     return "$base " + recursos.getString(acao)

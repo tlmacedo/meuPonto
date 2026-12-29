@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
@@ -14,6 +15,7 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncDiagnostico
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -40,6 +42,7 @@ class ChamadoListViewModel @Inject constructor(
     private val chamadoSyncRepository: ChamadoSyncRepository,
     private val chamadoSyncScheduler: ChamadoSyncScheduler,
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<ChamadoListUiState>(ChamadoListUiState.Loading)
@@ -143,10 +146,9 @@ class ChamadoListViewModel @Inject constructor(
             .onStart { if (!_isRefreshing.value) _uiState.value = ChamadoListUiState.Loading }
             .catch { e ->
                 Timber.e(e, "Erro ao carregar chamados")
-                _uiState.value =
-                    ChamadoListUiState.Error(
-                        context.resources.getString(R.string.chamado_erro_carregar_lista, e.localizedMessage)
-                    )
+                // Só a FalhaDominio é resolvida; as demais seguem com localizedMessage, como antes.
+                val causa = (e as? FalhaDominio)?.let(textos::deFalha) ?: e.localizedMessage
+                _uiState.value = ChamadoListUiState.Error(context.resources.getString(R.string.chamado_erro_carregar_lista, causa))
             }
             .onEach { state ->
                 _uiState.value = state

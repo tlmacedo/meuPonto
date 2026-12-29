@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.historicociclos
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
 import br.com.tlmacedo.meuponto.domain.model.TipoFechamento
@@ -38,6 +39,7 @@ import android.content.Context
 @HiltViewModel
 class HistoricoCiclosViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val fechamentoPeriodoRepository: FechamentoPeriodoRepository,
     private val versaoJornadaRepository: VersaoJornadaRepository,
@@ -150,7 +152,7 @@ class HistoricoCiclosViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = context.resources.getString(R.string.ciclos_erro_carregar, e.message)
+                        errorMessage = context.resources.getString(R.string.ciclos_erro_carregar, textos.deFalha(e))
                     )
                 }
             }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.historicociclos
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
@@ -62,8 +63,10 @@ class HistoricoCiclosViewModelCicloAtualTest {
             banco.calcularSerieBancoHistoricoNoIntervalo(empregoId, inicioCiclo, hoje)
         } returns mapOf(hoje.minusDays(1) to 500, hoje to 702)
 
+        val context = mockk<android.content.Context>(relaxed = true)
         val vm = HistoricoCiclosViewModel(
-            context = mockk<android.content.Context>(relaxed = true),
+            context = context,
+            textos = resolvedorDeTeste(context),
             obterEmpregoAtivoUseCase = emprego,
             fechamentoPeriodoRepository = fechamentos,
             versaoJornadaRepository = versoes,

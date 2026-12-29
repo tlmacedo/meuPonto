@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import android.content.res.Resources
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -80,6 +81,7 @@ internal fun converterNoturnoParaHoraReduzida(minutosFisicos: Int, horaNoturnaSe
  */
 class SimuladorDoDia @Inject constructor(
     @ApplicationContext private val context: Context,
+    internal val textos: ResolvedorTextos,
     private val simular: SimularPagamentoHorasExtrasUseCase,
     private val versaoJornadaRepository: VersaoJornadaRepository
 ) {
@@ -205,7 +207,7 @@ internal suspend fun Flow<ConciliacaoUiState>.coletarSimulacao(
                 )
                 escrever(geracao) {
                     it.copy(
-                        simulacao = null, erroSimulacao = e.message ?: simulador.recursos.getString(R.string.conc_erro_simular),
+                        simulacao = null, erroSimulacao = simulador.textos.deFalha(e) ?: simulador.recursos.getString(R.string.conc_erro_simular),
                         pedeSalario = it.pedeSalario || pedeSalario
                     )
                 }

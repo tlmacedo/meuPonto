@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.lixeira
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
@@ -43,6 +44,7 @@ import android.content.res.Resources
 @HiltViewModel
 class LixeiraViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val pontoRepository: PontoRepository,
     private val empregoRepository: EmpregoRepository,
     private val restaurarPontoUseCase: RestaurarPontoUseCase,
@@ -172,7 +174,7 @@ class LixeiraViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        mensagemErro = recursos.getString(R.string.lix_erro_carregar, e.message)
+                        mensagemErro = recursos.getString(R.string.lix_erro_carregar, textos.deFalha(e))
                     )
                 }
             }
@@ -261,9 +263,9 @@ class LixeiraViewModel @Inject constructor(
                             showConfirmacaoRestaurar = false,
                             pontoParaAcao = null,
                             mensagemErro = if (e is RestauracaoEmConflito) {
-                                e.message
+                                textos.deFalha(e)
                             } else {
-                                recursos.getString(R.string.lix_erro_restaurar, e.message)
+                                recursos.getString(R.string.lix_erro_restaurar, textos.deFalha(e))
                             }
                         )
                     }
@@ -287,7 +289,7 @@ class LixeiraViewModel @Inject constructor(
                     )
                 }
                 .onFailure { e ->
-                    emitirEvento(LixeiraUiEvent.MostrarMensagem(recursos.getString(R.string.lix_erro_restaurar, e.message)))
+                    emitirEvento(LixeiraUiEvent.MostrarMensagem(recursos.getString(R.string.lix_erro_restaurar, textos.deFalha(e))))
                 }
         }
     }
@@ -333,7 +335,7 @@ class LixeiraViewModel @Inject constructor(
                         it.copy(
                             showConfirmacaoExcluir = false,
                             pontoParaAcao = null,
-                            mensagemErro = recursos.getString(R.string.lix_erro_excluir, e.message)
+                            mensagemErro = recursos.getString(R.string.lix_erro_excluir, textos.deFalha(e))
                         )
                     }
                 }
@@ -350,7 +352,7 @@ class LixeiraViewModel @Inject constructor(
                     emitirEvento(LixeiraUiEvent.ItensExcluidos(quantidade))
                 }
                 .onFailure { e ->
-                    emitirEvento(LixeiraUiEvent.MostrarMensagem(recursos.getString(R.string.lix_erro_excluir, e.message)))
+                    emitirEvento(LixeiraUiEvent.MostrarMensagem(recursos.getString(R.string.lix_erro_excluir, textos.deFalha(e))))
                 }
         }
     }
@@ -383,7 +385,7 @@ class LixeiraViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             showConfirmacaoEsvaziar = false,
-                            mensagemErro = recursos.getString(R.string.lix_erro_esvaziar, e.message)
+                            mensagemErro = recursos.getString(R.string.lix_erro_esvaziar, textos.deFalha(e))
                         )
                     }
                 }

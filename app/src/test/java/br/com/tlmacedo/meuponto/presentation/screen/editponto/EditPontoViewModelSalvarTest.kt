@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.editponto
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import io.mockk.every
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.Context
@@ -54,10 +55,11 @@ class EditPontoViewModelSalvarTest {
         coEvery { marcadorRepository.buscarAtivosPorEmprego(any()) } returns emptyList()
         coEvery { pontoRepository.buscarPorEmpregoEData(any(), any()) } returns emptyList()
         coEvery { pontoRepository.buscarPorEmpregoEPeriodo(any(), any(), any()) } returns emptyList()
+        val context = mockk<Context>(relaxed = true) { every { resources } returns recursos }
         return EditPontoViewModel(
             SavedStateHandle(mapOf("pontoId" to 1L)),
             pontoRepository, empregoRepository, marcadorRepository, imageStorage,
-            mockk<OcrService>(relaxed = true), mockk<Context>(relaxed = true) { every { resources } returns recursos }, mockk<ExcluirPontoUseCase>(),
+            mockk<OcrService>(relaxed = true), context, resolvedorDeTeste(context), mockk<ExcluirPontoUseCase>(),
         )
     }
 
