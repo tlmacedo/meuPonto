@@ -88,8 +88,8 @@ class ResolvedorTextosTest {
     }
 
     @Test
-    fun `chave sem tabela devolve o texto de log e nao lanca`() {
-        assertEquals("TextoSemTabela.ORFA[7]", textos.de(TextoSemTabela.ORFA.texto(7)))
+    fun `chave sem tabela devolve a frase generica, sem a chave tecnica, e nao lanca`() {
+        assertEquals("Erro inesperado", textos.de(TextoSemTabela.ORFA.texto(7)))
     }
 
     @Test

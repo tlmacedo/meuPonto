@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.core.texto
 
 import android.content.Context
 import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
 import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
@@ -21,9 +22,10 @@ class ResolvedorTextos(private val context: Context, tabelas: Set<TabelaTextos<*
     override fun de(texto: TextoDominio): String {
         val recurso = recursoDe(texto.chave)
         if (recurso == null) {
-            // Não derruba o app: o teste de guardas impede que uma chave fique sem tabela.
+            // Não derruba o app nem mostra a chave técnica na tela: a chave vai só para o log e a pessoa vê uma
+            // frase genérica no idioma do app. O teste de guardas impede que uma chave fique sem tabela.
             Timber.e("evento=texto_sem_tabela chave=%s", texto.paraLog())
-            return texto.paraLog()
+            return context.getString(R.string.texto_dominio_sem_tabela)
         }
         // Texto aninhado é resolvido antes de entrar no formato.
         val args = texto.args.map { if (it is TextoDominio) de(it) else it }.toTypedArray()

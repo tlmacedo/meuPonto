@@ -32,4 +32,6 @@
     <string name="backup_nuvem_enviando">Enviando backup para o %1$s…</string>
     <string name="backup_nuvem_enviando_comprovantes">Enviando comprovantes para a nuvem…</string>
     <string name="backup_nuvem_conectando">Conectando com o %1$s…</string>
+    <!-- C-88: frase mostrada no lugar de um texto do domínio cuja chave ficou sem tabela (a chave vai para o log). -->
+    <string name="texto_dominio_sem_tabela">Erro inesperado</string>
 </resources>

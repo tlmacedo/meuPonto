@@ -230,7 +230,8 @@ abstract class TextosModule {
 
 Regras do resolvedor: a tabela é achada por `tipo.isInstance(chave)`; argumento `TextoDominio` é resolvido antes de
 entrar no formato; `quantidade` usa `getQuantityString(recurso, formaPlural(quantidade), …)`; chave sem tabela
-registra `Timber.e` e devolve `texto.paraLog()` (não derruba o app; o teste da Tarefa 1.4 impede que aconteça).
+registra `Timber.e` com `texto.paraLog()` e devolve a frase genérica `R.string.texto_dominio_sem_tabela` (não derruba o
+app nem mostra a chave na tela; ajuste da revisão adversária do Codex; o teste da Tarefa 1.4 impede que aconteça).
 ViewModel, worker e receiver injetam `ResolvedorTextos`; o domínio injeta `Textos`.
 
 Por assunto (um arquivo de cada, nenhum compartilhado):
@@ -719,7 +720,7 @@ literal dentro de `${…}` de um texto marcado e dentro de outra chamada continu
 Arquivos: `core/texto/{TabelaTextos,ResolvedorTextos}.kt`, `di/TextosModule.kt` (3.1).
 Teste `core/texto/ResolvedorTextosTest.kt` (Robolectric, com tabela e recursos de teste): resolve texto sem
 argumento; com dois argumentos na ordem; com `TextoDominio` aninhado; plural 1 e 2; enum que é a própria chave;
-chave sem tabela devolve `paraLog()` e não lança; `mensagem(FalhaDominio)` resolve a chave;
+chave sem tabela devolve a frase genérica (a chave vai só para o log) e não lança; `mensagem(FalhaDominio)` resolve a chave;
 `mensagem(Exception("x"), reserva)` devolve "x"; `mensagem(Exception(), reserva)` devolve o recurso de reserva;
 `deFalha(Exception("x"))` devolve "x"; o resolvedor montado com contexto pt-BR devolve a frase de `values/` com o
 aparelho em `en`.
