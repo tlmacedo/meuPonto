@@ -9,8 +9,8 @@ data/repository/AuditedRepositoryBase.kt:4
 data/repository/AusenciaRepositoryImpl.kt:9
 data/repository/AuthRepositoryImpl.kt:7
 data/repository/BackupRepositoryImpl.kt:26
-data/repository/ChamadoRepositoryImpl.kt:23
-data/repository/ChamadoSyncRepositoryImpl.kt:50
+data/repository/ChamadoRepositoryImpl.kt:12
+data/repository/ChamadoSyncRepositoryImpl.kt:41
 data/repository/ConciliacaoRepositoryImpl.kt:2
 data/repository/ConfiguracaoEmpregoRepositoryImpl.kt:3
 data/repository/DropboxBackupRepositoryImpl.kt:26
@@ -31,7 +31,7 @@ data/service/ChamadoIdentificadorServiceImpl.kt:1
 data/service/MeuPontoFirebaseMessagingService.kt:3
 data/service/chamado/ChamadoIntegridadeV2.kt:7
 data/service/chamado/ChamadoPackageService.kt:15
-data/service/chamado/ChamadoRespostaParser.kt:8
+data/service/chamado/ChamadoRespostaParser.kt:1
 data/service/wear/WearSyncListenerService.kt:7
 data/update/AppUpdateChecker.kt:15
 domain/extensions/AusenciaRegras.kt:13
@@ -220,7 +220,6 @@ util/oauth/DropboxOAuthHelper.kt:3
 util/oauth/GoogleDriveOAuthHelper.kt:4
 util/oauth/OneDriveOAuthHelper.kt:4
 worker/AlertaJornadaESaldoWorker.kt:2
-worker/ChamadoSyncWorker.kt:1
 worker/CheckAppUpdateWorker.kt:3
 worker/CloudSyncQueueWorker.kt:2
 worker/GeofenceWorker.kt:2
