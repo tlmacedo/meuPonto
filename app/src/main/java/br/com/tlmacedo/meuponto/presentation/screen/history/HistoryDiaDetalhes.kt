@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.history
 
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -338,7 +339,7 @@ internal fun DiaDetalhesCorpo(
             )
             Spacer(Modifier.height(12.dp))
         } else if (inconsistenciasLegado.isNotEmpty()) {
-            AvisoDeInconsistencias(descricoes = inconsistenciasLegado, bloqueante = false)
+            AvisoDeInconsistencias(descricoes = inconsistenciasLegado.map { stringResource(it.rotuloRes()) }, bloqueante = false)
             Spacer(Modifier.height(12.dp))
         }
         infoDia.feriado?.let { FeriadoInfoSection(it); Spacer(Modifier.height(8.dp)) }

@@ -50,9 +50,7 @@ domain/model/MotivoEdicao.kt:11
 domain/model/Ponto.kt:1
 domain/model/PreferenciasGlobais.kt:18
 domain/model/ResultadoValidacao.kt:3
-domain/model/ResumoDia.kt:19
 domain/model/SaldoHoras.kt:6
-domain/model/StatusDia.kt:9
 domain/model/StatusDiaPonto.kt:6
 domain/model/TipoAjusteSaldo.kt:1
 domain/model/TipoEventoBancoHoras.kt:4
@@ -67,14 +65,12 @@ domain/model/ausencia/Ausencia.kt:7
 domain/model/ausencia/TipoAusencia.kt:64
 domain/model/ausencia/TipoFolga.kt:6
 domain/model/chamado/Chamado.kt:22
-domain/model/dia/ClassificacaoDia.kt:4
 domain/model/feriado/AbrangenciaFeriado.kt:2
 domain/model/feriado/ConfiguracaoPontesAno.kt:2
 domain/model/feriado/RecorrenciaFeriado.kt:2
 domain/model/feriado/ResultadoVerificacaoDia.kt:2
 domain/model/feriado/TipoFeriado.kt:5
 domain/model/importacao/SessaoImportacaoAssistidaPontoFacil.kt:4
-domain/model/inconsistencia/StatusDiaResumo.kt:16
 domain/model/notificacao/CatalogoMensagensNotificacao.kt:288
 domain/model/notificacao/NotificacaoDia.kt:28
 domain/model/privacidade/ExportacaoDados.kt:1
@@ -170,7 +166,7 @@ presentation/screen/history/HistoryUiState.kt:1
 presentation/screen/home/HomeDialogs.kt:2
 presentation/screen/home/HomeFotoComprovante.kt:4
 presentation/screen/home/HomeModaisPonto.kt:1
-presentation/screen/home/HomeUiState.kt:19
+presentation/screen/home/HomeUiState.kt:17
 presentation/screen/onboarding/OnboardingScreen.kt:246
 presentation/screen/onboarding/OnboardingViewModel.kt:36
 presentation/screen/settings/backup/BackupTopo.kt:2
