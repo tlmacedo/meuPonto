@@ -1,7 +1,5 @@
 core/util/LocationUtils.kt:1
 data/local/datastore/update/AppUpdateDataStore.kt:6
-data/notificacao/CatalogoMensagensParser.kt:28
-data/notificacao/CatalogoMensagensRemoto.kt:5
 data/remote/api/ChamadoBaseUrlResolver.kt:1
 data/remote/dto/FeriadoNacionalDto.kt:5
 data/repository/AjusteSaldoRepositoryImpl.kt:3
@@ -31,7 +29,7 @@ data/service/MeuPontoFirebaseMessagingService.kt:3
 data/service/chamado/ChamadoIntegridadeV2.kt:7
 data/service/chamado/ChamadoPackageService.kt:15
 data/service/chamado/ChamadoRespostaParser.kt:1
-data/update/AppUpdateChecker.kt:15
+data/update/AppUpdateChecker.kt:3
 domain/extensions/AusenciaRegras.kt:13
 domain/model/AcaoAuditoria.kt:6
 domain/model/AjusteSaldo.kt:3
@@ -186,8 +184,6 @@ presentation/widget/WidgetConfigActivity.kt:1
 presentation/widget/WidgetUpdateWorker.kt:9
 receiver/LembreteAlarmReceiver.kt:1
 util/FileExtensions.kt:1
-util/foto/AusenciaImageStorage.kt:3
-util/foto/DocumentoFeriasStorage.kt:3
 util/foto/ExifDataWriter.kt:1
 util/foto/FotoStorageManager.kt:2
 util/helper/MascaraCampo.kt:1

@@ -6,6 +6,7 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -127,12 +128,12 @@ class DocumentoFeriasStorage @Inject constructor(
     /** Arquivo absoluto de um caminho relativo a `comprovantes`; recusa caminhos fora da pasta. */
     fun arquivo(relativePath: String): File {
         val normalizado = relativePath.trim().replace('\\', '/').removePrefix("/")
-        require(normalizado.isNotBlank()) { "Caminho do documento está vazio" }
-        require(".." !in normalizado.split('/')) { "Caminho inválido para documento" }
+        require(normalizado.isNotBlank()) { textoTecnico("Caminho do documento está vazio") }
+        require(".." !in normalizado.split('/')) { textoTecnico("Caminho inválido para documento") }
         val raiz = raiz().canonicalFile
         val arquivo = File(raiz, normalizado).canonicalFile
         require(arquivo.path.startsWith(raiz.path + File.separator)) {
-            "Caminho fora do diretório de comprovantes"
+            textoTecnico("Caminho fora do diretório de comprovantes")
         }
         return arquivo
     }

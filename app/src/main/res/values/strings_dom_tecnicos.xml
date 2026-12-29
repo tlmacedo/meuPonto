@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de tela que saíam de código técnico (C-88, PR 14): verificação de atualização do app. -->
+<resources>
+
+    <!-- AppUpdateChecker: as duas fontes (Play Store e Remote Config) falharam -->
+    <string name="dom_tecnicos_atualizacao_verificacao_falhou">Não foi possível verificar atualizações. Verifique sua conexão ou abra a Play Store diretamente.</string>
+
+    <!-- AppUpdateChecker: nenhuma fonte devolveu informação de versão -->
+    <string name="dom_tecnicos_atualizacao_sem_informacoes">Não foi possível obter informações de atualização.</string>
+</resources>
