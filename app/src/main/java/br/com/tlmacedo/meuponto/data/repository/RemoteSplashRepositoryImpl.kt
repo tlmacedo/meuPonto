@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.splash.RemoteSplashManifestItem
 import br.com.tlmacedo.meuponto.domain.model.splash.RemoteSplashPlayback
 import br.com.tlmacedo.meuponto.domain.model.splash.RemoteSplashType
 import br.com.tlmacedo.meuponto.domain.repository.RemoteSplashRepository
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -313,13 +314,13 @@ class RemoteSplashRepositoryImpl @Inject constructor(
             )
 
             if (!response.isSuccessful) {
-                error("Manifest retornou HTTP ${response.code}.")
+                error(textoTecnico("Manifest retornou HTTP ${response.code}."))
             }
 
             val body = response.body?.string().orEmpty()
 
             if (body.isBlank()) {
-                error("Manifest de splash vazio.")
+                error(textoTecnico("Manifest de splash vazio."))
             }
 
             Timber.tag(REMOTE_SPLASH_TAG).d(
@@ -328,7 +329,7 @@ class RemoteSplashRepositoryImpl @Inject constructor(
             )
 
             return gson.fromJson(body, RemoteSplashManifest::class.java)
-                ?: error("Manifest de splash inválido.")
+                ?: error(textoTecnico("Manifest de splash inválido."))
         }
     }
 
@@ -495,10 +496,10 @@ class RemoteSplashRepositoryImpl @Inject constructor(
 
         okHttpClient.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                error("Vídeo ${item.id} retornou HTTP ${response.code}.")
+                error(textoTecnico("Vídeo ${item.id} retornou HTTP ${response.code}."))
             }
 
-            val body = response.body ?: error("Vídeo ${item.id} sem corpo.")
+            val body = response.body ?: error(textoTecnico("Vídeo ${item.id} sem corpo."))
             tmp.outputStream().use { output ->
                 body.byteStream().use { input ->
                     input.copyTo(output)
@@ -517,7 +518,7 @@ class RemoteSplashRepositoryImpl @Inject constructor(
 
         if (tamanho != item.sizeBytes) {
             tmp.delete()
-            error("Tamanho inválido para ${item.id}. esperado=${item.sizeBytes} atual=$tamanho")
+            error(textoTecnico("Tamanho inválido para ${item.id}. esperado=${item.sizeBytes} atual=$tamanho"))
         }
 
         val hash = sha256(tmp)
@@ -531,7 +532,7 @@ class RemoteSplashRepositoryImpl @Inject constructor(
 
         if (!hash.equals(item.sha256, ignoreCase = true)) {
             tmp.delete()
-            error("SHA-256 inválido para ${item.id}.")
+            error(textoTecnico("SHA-256 inválido para ${item.id}."))
         }
 
         if (destino.exists()) {
@@ -540,7 +541,7 @@ class RemoteSplashRepositoryImpl @Inject constructor(
 
         if (!tmp.renameTo(destino)) {
             tmp.delete()
-            error("Não foi possível mover vídeo validado para cache: ${destino.name}")
+            error(textoTecnico("Não foi possível mover vídeo validado para cache: ${destino.name}"))
         }
 
         Timber.tag(REMOTE_SPLASH_TAG).d(
