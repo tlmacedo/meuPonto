@@ -152,7 +152,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
             paint = paints.headerCardBg
         )
 
-        canvas.drawText(relatorio.tituloRelatorio.uppercase(), 36f, 38f, paints.title)
+        canvas.drawText(textos.de(relatorio.titulo).uppercase(), 36f, 38f, paints.title)
         canvas.drawText(textos.de(TextoPdfEspelho.EMPRESA.texto(emprego.nome)), 36f, 56f, paints.headerStrong)
 
         val status = textos.de(
@@ -1018,7 +1018,7 @@ internal fun motivoDiaEspelho(dia: ResumoDiaCompleto, textos: Textos): String? {
         }
         dia.isDescanso || dia.cargaHorariaEfetivaMinutos == 0 ->
             textos.de(TextoPdfEspelho.MOTIVO_FOLGA_SEMANAL.texto())
-        dia.isSemRegistroPassadoEmDiaUtil -> TEXTO_SEM_REGISTRO
+        dia.isSemRegistroPassadoEmDiaUtil -> textos.de(TextoRelatorio.SEM_REGISTRO.texto())
         else -> dia.descricaoDiaEspecial
     }
 }

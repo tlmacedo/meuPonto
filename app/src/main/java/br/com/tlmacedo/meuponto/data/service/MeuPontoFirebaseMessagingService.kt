@@ -17,7 +17,6 @@ class MeuPontoFirebaseMessagingService : FirebaseMessagingService() {
 
     companion object {
         private const val CHANNEL_ID = "meuponto_chamados"
-        private const val CHANNEL_NAME = "Atualizações de Chamados"
         const val EXTRA_TIPO = "tipo"
         const val TIPO_CHAMADO = "chamado"
     }
@@ -36,7 +35,8 @@ class MeuPontoFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
         val tipo = message.data[EXTRA_TIPO]
-        val titulo = message.notification?.title ?: message.data["titulo"] ?: "MeuPonto"
+        val titulo = message.notification?.title ?: message.data["titulo"]
+            ?: getString(R.string.dom_notificacoes_servicos_remota_titulo_padrao)
         val corpo = message.notification?.body ?: message.data["corpo"] ?: ""
 
         when (tipo) {
@@ -89,10 +89,10 @@ class MeuPontoFirebaseMessagingService : FirebaseMessagingService() {
     private fun criarCanalNotificacao() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            getString(R.string.dom_notificacoes_servicos_canal_chamados_nome),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Notificações sobre atualizações de status de chamados"
+            description = getString(R.string.dom_notificacoes_servicos_canal_chamados_descricao)
             enableVibration(true)
         }
         val notificationManager = getSystemService(NotificationManager::class.java)

@@ -26,8 +26,6 @@ class LembreteNotificacaoService @Inject constructor(
     private val preferenciasRepository: PreferenciasRepository
 ) {
     companion object {
-        private const val CHANNEL_LEMBRETES_NAME = "Lembretes de Ponto"
-        private const val CHANNEL_ALERTAS_NAME = "Alertas de Jornada"
         private const val ID_HORA_COMECA = 2001
         private const val ID_HORA_INTERVALO = 2002
         private const val ID_HORA_RETORNAR = 2003
@@ -53,16 +51,20 @@ class LembreteNotificacaoService @Inject constructor(
         manager.createNotificationChannel(
             NotificationChannel(
                 Constants.NotificationChannels.CHANNEL_LEMBRETES,
-                CHANNEL_LEMBRETES_NAME,
+                context.getString(R.string.dom_notificacoes_servicos_canal_lembretes_nome),
                 NotificationManager.IMPORTANCE_HIGH
-            ).apply { description = "Lembretes para registrar ponto no horário certo" }
+            ).apply {
+                description = context.getString(R.string.dom_notificacoes_servicos_canal_lembretes_descricao)
+            }
         )
         manager.createNotificationChannel(
             NotificationChannel(
                 Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-                CHANNEL_ALERTAS_NAME,
+                context.getString(R.string.dom_notificacoes_servicos_canal_alertas_nome),
                 NotificationManager.IMPORTANCE_DEFAULT
-            ).apply { description = "Alertas sobre jornada, saldo e metas" }
+            ).apply {
+                description = context.getString(R.string.dom_notificacoes_servicos_canal_alertas_descricao)
+            }
         )
     }
 
@@ -72,8 +74,8 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_HORA_COMECA,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
-            titulo = "Hora de começar",
-            mensagem = "Bom dia $apelido, vamos começar a trabalhar!",
+            titulo = context.getString(R.string.dom_notificacoes_servicos_hora_comeca_titulo),
+            mensagem = context.getString(R.string.dom_notificacoes_servicos_hora_comeca_mensagem, apelido),
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
     }
@@ -84,8 +86,8 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_HORA_INTERVALO,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
-            titulo = "Hora do intervalo",
-            mensagem = "Olá $apelido, lembrando você, para não esquecer de se alimentar",
+            titulo = context.getString(R.string.dom_notificacoes_servicos_hora_intervalo_titulo),
+            mensagem = context.getString(R.string.dom_notificacoes_servicos_hora_intervalo_mensagem, apelido),
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
     }
@@ -95,8 +97,8 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_HORA_RETORNAR,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
-            titulo = "Hora de retornar",
-            mensagem = "Avise-me quando o tempo de intervalo estiver completo.",
+            titulo = context.getString(R.string.dom_notificacoes_servicos_hora_retornar_titulo),
+            mensagem = context.getString(R.string.dom_notificacoes_servicos_hora_retornar_mensagem),
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
     }
@@ -105,13 +107,13 @@ class LembreteNotificacaoService @Inject constructor(
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
         val id = if (atrasado) ID_HORA_IR_CASA_DEPOIS else ID_HORA_IR_CASA_ANTES
         val mensagem = if (atrasado)
-            "Você ultrapassou o horário previsto de saída. Não se esqueça de bater o ponto!"
+            context.getString(R.string.dom_notificacoes_servicos_hora_ir_casa_atrasado)
         else
-            "Avise-me quando a carga horária estiver completa."
+            context.getString(R.string.dom_notificacoes_servicos_hora_ir_casa_mensagem)
         disparar(
             id = id,
             canal = Constants.NotificationChannels.CHANNEL_LEMBRETES,
-            titulo = "Hora de ir para casa",
+            titulo = context.getString(R.string.dom_notificacoes_servicos_hora_ir_casa_titulo),
             mensagem = mensagem,
             prioridade = NotificationCompat.PRIORITY_HIGH
         )
@@ -193,8 +195,8 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_SALDO_MENSAL,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = "Saldo mensal positivo",
-            mensagem = "O saldo do mês ficou positivo — parabéns!",
+            titulo = context.getString(R.string.dom_notificacoes_servicos_saldo_mensal_titulo),
+            mensagem = context.getString(R.string.dom_notificacoes_servicos_saldo_mensal_mensagem),
             prioridade = NotificationCompat.PRIORITY_DEFAULT
         )
     }
@@ -204,8 +206,10 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_BANCO_HORAS,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = mensagem?.titulo ?: "Banco de horas positivo",
-            mensagem = mensagem?.corpo ?: "O banco de horas ficou positivo.",
+            titulo = mensagem?.titulo
+                ?: context.getString(R.string.dom_notificacoes_servicos_banco_positivo_titulo),
+            mensagem = mensagem?.corpo
+                ?: context.getString(R.string.dom_notificacoes_servicos_banco_positivo_mensagem),
             prioridade = NotificationCompat.PRIORITY_DEFAULT,
             acoes = mensagem?.acoes.orEmpty()
         )
@@ -229,13 +233,14 @@ class LembreteNotificacaoService @Inject constructor(
     ) {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
         val mensagem = if (minutosAntecedencia > 0)
-            "Faltam $minutosAntecedencia minutos para atingir o turno máximo de trabalho."
+            context.getString(R.string.dom_notificacoes_servicos_turno_maximo_faltam, minutosAntecedencia)
         else
-            "O turno máximo de trabalho foi excedido."
+            context.getString(R.string.dom_notificacoes_servicos_turno_maximo_excedido)
         disparar(
             id = ID_TURNO_MAXIMO,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = mensagemRenderizada?.titulo ?: "Turno máximo de trabalho",
+            titulo = mensagemRenderizada?.titulo
+                ?: context.getString(R.string.dom_notificacoes_servicos_turno_maximo_titulo),
             mensagem = mensagemRenderizada?.corpo ?: mensagem,
             prioridade = NotificationCompat.PRIORITY_HIGH,
             acoes = mensagemRenderizada?.acoes.orEmpty()
@@ -248,13 +253,14 @@ class LembreteNotificacaoService @Inject constructor(
     ) {
         if (!preferenciasRepository.isNotificacoesHabilitadas()) return
         val mensagem = if (minutosAntecedencia > 0)
-            "Faltam $minutosAntecedencia minutos para atingir a jornada máxima diária."
+            context.getString(R.string.dom_notificacoes_servicos_jornada_maxima_faltam, minutosAntecedencia)
         else
-            "A jornada máxima de trabalho foi excedida."
+            context.getString(R.string.dom_notificacoes_servicos_jornada_maxima_excedida)
         disparar(
             id = ID_JORNADA_MAXIMA,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = mensagemRenderizada?.titulo ?: "Jornada máxima excedida",
+            titulo = mensagemRenderizada?.titulo
+                ?: context.getString(R.string.dom_notificacoes_servicos_jornada_maxima_titulo),
             mensagem = mensagemRenderizada?.corpo ?: mensagem,
             prioridade = NotificationCompat.PRIORITY_HIGH,
             acoes = mensagemRenderizada?.acoes.orEmpty()
@@ -266,8 +272,8 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_META_SEMANAL,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = "Meta semanal cumprida",
-            mensagem = "Você atingiu a meta semanal de horas — ótimo trabalho!",
+            titulo = context.getString(R.string.dom_notificacoes_servicos_meta_semanal_titulo),
+            mensagem = context.getString(R.string.dom_notificacoes_servicos_meta_semanal_mensagem),
             prioridade = NotificationCompat.PRIORITY_DEFAULT
         )
     }
@@ -277,8 +283,8 @@ class LembreteNotificacaoService @Inject constructor(
         disparar(
             id = ID_META_MENSAL,
             canal = Constants.NotificationChannels.CHANNEL_ALERTAS_SALDO,
-            titulo = "Meta mensal cumprida",
-            mensagem = "Você atingiu a meta mensal de horas — parabéns!",
+            titulo = context.getString(R.string.dom_notificacoes_servicos_meta_mensal_titulo),
+            mensagem = context.getString(R.string.dom_notificacoes_servicos_meta_mensal_mensagem),
             prioridade = NotificationCompat.PRIORITY_DEFAULT
         )
     }
@@ -352,6 +358,7 @@ class LembreteNotificacaoService @Inject constructor(
     }
 
     private suspend fun obterApelido(): String =
-        preferenciasRepository.obterApelidoUsuario()?.takeIf { it.isNotBlank() } ?: "Tudo bem"
+        preferenciasRepository.obterApelidoUsuario()?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.dom_notificacoes_servicos_apelido_padrao)
 
 }

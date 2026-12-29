@@ -143,13 +143,16 @@ class AuditoriaViewModel @Inject constructor(
 
             // Filtro por termo de busca
             val passaBusca = filtro.termoBusca.isBlank() ||
-                    log.description.contains(filtro.termoBusca, ignoreCase = true) ||
+                    descricaoDe(log).contains(filtro.termoBusca, ignoreCase = true) ||
                     log.entidade.contains(filtro.termoBusca, ignoreCase = true) ||
                     log.acao.name.contains(filtro.termoBusca, ignoreCase = true)
 
             passaGateFree && passaDataInicio && passaDataFim && passaAcao && passaEntityType && passaBusca
         }
     }
+
+    /** Descrição mostrada, buscada e exportada: o motivo gravado ou a frase padrão no idioma do app. */
+    private fun descricaoDe(log: AuditLog): String = log.motivo ?: textos.de(log.descricaoPadrao)
 
     private fun agruparPorData(logs: List<AuditLog>): Map<java.time.LocalDate, List<AuditLog>> {
         return logs.groupBy { it.data }
@@ -212,7 +215,7 @@ class AuditoriaViewModel @Inject constructor(
             val hora = log.criadoEm.toLocalTime().toString().take(5)
             val acao = log.acao.name
             val entidade = log.entidade.replace(",", ";")
-            val descricao = log.description.replace(",", ";").replace("\n", " ")
+            val descricao = descricaoDe(log).replace(",", ";").replace("\n", " ")
             sb.appendLine("$data,$hora,$acao,$entidade,$descricao")
         }
         return sb.toString()

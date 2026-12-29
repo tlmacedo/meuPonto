@@ -93,7 +93,7 @@ internal class HomeCompartilharDia(
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
     private val comprovanteImageStorage: ComprovanteImageStorage,
-    private val gerarTexto: GerarTextoCompartilhamentoDiaUseCase = GerarTextoCompartilhamentoDiaUseCase()
+    private val gerarTexto: GerarTextoCompartilhamentoDiaUseCase
 ) {
     fun compartilhar(opcoes: OpcoesCompartilhamentoDia) {
         viewModelScope.launch {

@@ -21,9 +21,7 @@ class SistemaNotificacaoService @Inject constructor(
 ) {
     companion object {
         private const val CHANNEL_ID = "sistema_alertas"
-        private const val CHANNEL_NAME = "Alertas do Sistema"
         private const val CHANNEL_ID_BACKUP_PROGRESSO = "backup_progresso"
-        private const val CHANNEL_NAME_BACKUP_PROGRESSO = "Progresso do Backup na Nuvem"
         private const val NOTIFICATION_ID_BACKUP_ERRO = 1001
         private const val NOTIFICATION_ID_CHAMADO_STATUS = 1002
         const val NOTIFICATION_ID_BACKUP_PROGRESSO = 1003
@@ -38,10 +36,10 @@ class SistemaNotificacaoService @Inject constructor(
     private fun criarCanalNotificacao() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            context.getString(R.string.dom_notificacoes_servicos_canal_sistema_nome),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Alertas críticos sobre o funcionamento do aplicativo"
+            description = context.getString(R.string.dom_notificacoes_servicos_canal_sistema_descricao)
         }
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         notificationManager.createNotificationChannel(channel)
@@ -50,10 +48,11 @@ class SistemaNotificacaoService @Inject constructor(
     private fun criarCanalBackupProgresso() {
         val channel = NotificationChannel(
             CHANNEL_ID_BACKUP_PROGRESSO,
-            CHANNEL_NAME_BACKUP_PROGRESSO,
+            context.getString(R.string.dom_notificacoes_servicos_canal_backup_progresso_nome),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Indica que um backup na nuvem está em andamento em segundo plano"
+            description =
+                context.getString(R.string.dom_notificacoes_servicos_canal_backup_progresso_descricao)
         }
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         notificationManager.createNotificationChannel(channel)
@@ -62,7 +61,7 @@ class SistemaNotificacaoService @Inject constructor(
     fun criarNotificacaoBackupProgresso(mensagem: String): android.app.Notification {
         return NotificationCompat.Builder(context, CHANNEL_ID_BACKUP_PROGRESSO)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Meu Ponto")
+            .setContentTitle(context.getString(R.string.dom_notificacoes_servicos_backup_progresso_titulo))
             .setContentText(mensagem)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -79,12 +78,11 @@ class SistemaNotificacaoService @Inject constructor(
             context, NOTIFICATION_ID_BACKUP_ERRO, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val mensagem =
-            "Não foi possível realizar o backup: $detalhes. Verifique sua conexão ou conta Google."
+        val mensagem = context.getString(R.string.dom_notificacoes_servicos_backup_erro_mensagem, detalhes)
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Falha no Backup na Nuvem")
+            .setContentTitle(context.getString(R.string.dom_notificacoes_servicos_backup_erro_titulo))
             .setContentText(mensagem)
             .setStyle(NotificationCompat.BigTextStyle().bigText(mensagem))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -114,12 +112,17 @@ class SistemaNotificacaoService @Inject constructor(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val mensagem = "Chamado $identificador: " +
-                "$statusAnterior → $statusNovo"
+        // Os status entram pelo nome da constante, como antes da migração dos textos.
+        val mensagem = context.getString(
+            R.string.dom_notificacoes_servicos_chamado_status_mensagem,
+            identificador,
+            statusAnterior.toString(),
+            statusNovo.toString()
+        )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Atualização de Chamado")
+            .setContentTitle(context.getString(R.string.dom_notificacoes_servicos_chamado_status_titulo))
             .setContentText(mensagem)
             .setStyle(NotificationCompat.BigTextStyle().bigText(mensagem))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
