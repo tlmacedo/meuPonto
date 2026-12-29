@@ -42,8 +42,12 @@ fun pesquisarChamados(
     if (normalizedQuery.isBlank()) return emptyList()
 
     val terms = normalizedQuery.split(' ').filter { it.isNotBlank() }.distinct()
+    // Cada rótulo é resolvido uma vez por consulta: a busca roda a cada tecla e passa por todos os chamados
+    // e por todo o histórico, e resolver por recurso a cada campo pesava na lista (revisão do Codex, C-88 PR 6).
+    val rotulosDaConsulta = HashMap<ChaveTexto, String>()
+    val rotuloUmaVez: (ChaveTexto) -> String = { chave -> rotulosDaConsulta.getOrPut(chave) { rotulo(chave) } }
     return chamados.mapNotNull { chamado ->
-        val fields = chamado.camposPesquisaveis(historicos[chamado.id].orEmpty(), rotulo)
+        val fields = chamado.camposPesquisaveis(historicos[chamado.id].orEmpty(), rotuloUmaVez)
         val matched = mutableListOf<ChamadoSearchField>()
         var score = 0
 
