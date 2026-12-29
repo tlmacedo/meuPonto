@@ -59,7 +59,7 @@ class EditPontoViewModelSalvarTest {
         return EditPontoViewModel(
             SavedStateHandle(mapOf("pontoId" to 1L)),
             pontoRepository, empregoRepository, marcadorRepository, imageStorage,
-            mockk<OcrService>(relaxed = true), context, resolvedorDeTeste(context), mockk<ExcluirPontoUseCase>(),
+            mockk<OcrService>(relaxed = true), context, resolvedorDeTeste(), mockk<ExcluirPontoUseCase>(),
         )
     }
 

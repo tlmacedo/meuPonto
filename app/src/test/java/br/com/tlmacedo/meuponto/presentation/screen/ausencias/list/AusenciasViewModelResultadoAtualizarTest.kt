@@ -39,7 +39,7 @@ class AusenciasViewModelResultadoAtualizarTest {
 
     private fun criar() = AusenciasViewModel(
         context = context,
-        textos = resolvedorDeTeste(context),
+        textos = resolvedorDeTeste(),
         listarAusenciasUseCase = mockk<ListarAusenciasUseCase>(relaxed = true),
         excluirAusenciaUseCase = mockk<ExcluirAusenciaUseCase>(relaxed = true),
         atualizarAusenciaUseCase = atualizar,

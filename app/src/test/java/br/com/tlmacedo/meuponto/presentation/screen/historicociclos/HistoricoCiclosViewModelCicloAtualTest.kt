@@ -66,7 +66,7 @@ class HistoricoCiclosViewModelCicloAtualTest {
         val context = mockk<android.content.Context>(relaxed = true)
         val vm = HistoricoCiclosViewModel(
             context = context,
-            textos = resolvedorDeTeste(context),
+            textos = resolvedorDeTeste(),
             obterEmpregoAtivoUseCase = emprego,
             fechamentoPeriodoRepository = fechamentos,
             versaoJornadaRepository = versoes,

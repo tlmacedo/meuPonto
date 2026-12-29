@@ -140,7 +140,7 @@ class HomeDaySearchViewModelTest {
     private fun createViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
         HomeDaySearchViewModel(
             context = context,
-            textos = resolvedorDeTeste(context),
+            textos = resolvedorDeTeste(),
             savedStateHandle = savedStateHandle,
             obterEmpregoAtivoUseCase = obterEmpregoAtivoUseCase,
             pontoRepository = pontoRepository,

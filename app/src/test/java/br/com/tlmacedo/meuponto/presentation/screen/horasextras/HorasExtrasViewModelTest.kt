@@ -59,7 +59,7 @@ class HorasExtrasViewModelTest {
     private fun criarViewModel(hoje: LocalDate = LocalDate.of(2026, 11, 10)) =
         HorasExtrasViewModel(
             context,
-            resolvedorDeTeste(context),
+            resolvedorDeTeste(),
             obterEmpregoAtivoUseCase,
             listarDiasComHoraExtraUseCase,
             versaoJornadaRepository,

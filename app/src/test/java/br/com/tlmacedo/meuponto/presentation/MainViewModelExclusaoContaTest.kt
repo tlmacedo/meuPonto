@@ -57,7 +57,7 @@ class MainViewModelExclusaoContaTest {
         val viewModel = MainViewModel(
             preferencias, empregos, mockk(relaxed = true), mockk(relaxed = true), globais,
             mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), auth,
-            mockk(relaxed = true), mockk(relaxed = true), contexto, resolvedorDeTeste(contexto)
+            mockk(relaxed = true), mockk(relaxed = true), contexto, resolvedorDeTeste()
         )
         val coleta = launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.isPrimeiraExecucao.collect {} }
 

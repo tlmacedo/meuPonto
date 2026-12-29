@@ -32,7 +32,7 @@ class ConciliacaoSimuladorDoDiaTest {
     private val data = LocalDate.of(2026, 10, 15)
     private val salario = mockk<ObterSalarioVigenteUseCase>()
     private val versoes = mockk<VersaoJornadaRepository>()
-    private val simulador = SimuladorDoDia(contextoDeTeste(), resolvedorDeTeste(contextoDeTeste()), SimularPagamentoHorasExtrasUseCase(salario, versoes), versoes)
+    private val simulador = SimuladorDoDia(contextoDeTeste(), resolvedorDeTeste(), SimularPagamentoHorasExtrasUseCase(salario, versoes), versoes)
 
     private fun preparar() {
         coEvery { salario.invoke(any(), any()) } returns 6000.0

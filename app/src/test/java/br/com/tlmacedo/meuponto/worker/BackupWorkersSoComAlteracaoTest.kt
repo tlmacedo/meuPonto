@@ -55,9 +55,9 @@ class BackupWorkersSoComAlteracaoTest {
         val p = params(forcar)
         return when (destino) {
             TipoBackupDestino.LOCAL -> LocalBackupWorker(context, p, local, verificar)
-            TipoBackupDestino.GOOGLE_DRIVE -> GoogleDriveBackupWorker(context, p, resolvedorDeTeste(context), drive, notificacao, verificar)
-            TipoBackupDestino.DROPBOX -> DropboxBackupWorker(context, p, resolvedorDeTeste(context), dropbox, notificacao, verificar)
-            TipoBackupDestino.ONE_DRIVE -> OneDriveBackupWorker(context, p, resolvedorDeTeste(context), oneDrive, notificacao, verificar)
+            TipoBackupDestino.GOOGLE_DRIVE -> GoogleDriveBackupWorker(context, p, resolvedorDeTeste(), drive, notificacao, verificar)
+            TipoBackupDestino.DROPBOX -> DropboxBackupWorker(context, p, resolvedorDeTeste(), dropbox, notificacao, verificar)
+            TipoBackupDestino.ONE_DRIVE -> OneDriveBackupWorker(context, p, resolvedorDeTeste(), oneDrive, notificacao, verificar)
         }
     }
 

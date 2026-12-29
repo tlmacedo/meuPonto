@@ -72,7 +72,7 @@ class EditPontoViewModelTest {
             imageStorage = imageStorage,
             ocrService = ocrService,
             context = context,
-            textos = resolvedorDeTeste(context),
+            textos = resolvedorDeTeste(),
             excluirPontoUseCase = excluirPontoUseCase
         )
 

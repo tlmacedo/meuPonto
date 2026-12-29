@@ -133,7 +133,7 @@ class ChamadoListViewModelTest {
                 chamadoSyncRepository,
                 chamadoSyncScheduler,
                 context,
-                resolvedorDeTeste(context),
+                resolvedorDeTeste(),
             )
 
         viewModel.alterarStatusFiltro(setOf(ChamadoStatusFiltro.FECHADOS))
@@ -162,7 +162,7 @@ class ChamadoListViewModelTest {
             chamadoSyncRepository,
             chamadoSyncScheduler,
             context,
-            resolvedorDeTeste(context),
+            resolvedorDeTeste(),
         )
 
         viewModel.abrirBusca()
@@ -206,7 +206,7 @@ class ChamadoListViewModelTest {
             chamadoSyncRepository,
             chamadoSyncScheduler,
             context,
-            resolvedorDeTeste(context),
+            resolvedorDeTeste(),
         )
 
         viewModel.abrirBusca()
@@ -250,7 +250,7 @@ class ChamadoListViewModelTest {
             chamadoSyncRepository,
             chamadoSyncScheduler,
             context,
-            resolvedorDeTeste(context),
+            resolvedorDeTeste(),
         )
         advanceUntilIdle()
 

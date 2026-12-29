@@ -36,7 +36,7 @@ class AparenciaViewModelTest {
     fun `mensagem do estilo de turnos mostra o nome do estilo`() = runTest {
         val viewModel = AparenciaViewModel(
             context = context,
-            textos = resolvedorDeTeste(context),
+            textos = resolvedorDeTeste(),
             preferenciasRepository = mockk(relaxed = true),
             obterEmpregoAtivoUseCase = mockk(relaxed = true),
             assinaturaRepository = mockk(relaxed = true),

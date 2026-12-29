@@ -43,7 +43,7 @@ class MainViewModelPrivacidadeTest {
     private fun viewModel(preferencias: PreferenciasRepository) = MainViewModel(
         preferencias, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
         globais, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
-        mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), contexto, resolvedorDeTeste(contexto)
+        mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), contexto, resolvedorDeTeste()
     )
 
     @Test

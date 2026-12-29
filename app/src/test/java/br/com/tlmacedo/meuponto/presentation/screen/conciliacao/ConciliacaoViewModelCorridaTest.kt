@@ -68,7 +68,7 @@ class ConciliacaoViewModelCorridaTest {
         listar: ListarDiasParaConciliacaoUseCase =
             ListarDiasParaConciliacaoUseCase(repo, CalcularDivergenciaDiaUseCase(repo, ctx), mainDispatcherRule.testDispatcher)
     ) = ConciliacaoViewModel(
-        contextoDeTeste(), resolvedorDeTeste(contextoDeTeste()), obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
+        contextoDeTeste(), resolvedorDeTeste(), obterEmprego, listar, repo, RegistrarExtratoOficialUseCase(repo),
         CalcularDivergenciaDiaUseCase(repo, ctx), ConciliarExcedenteUseCase(repo, ctx),
         ReverterConciliacaoUseCase(repo), simuladorDeTeste(), Clock.fixed(d(20).atStartOfDay(fuso).toInstant(), fuso)
     )

@@ -68,7 +68,7 @@ class CicloFeriasViewModelTest {
 
     private fun criar(arg: Any? = inicio.toString()) = CicloFeriasViewModel(
         context,
-        resolvedorDeTeste(context),
+        resolvedorDeTeste(),
         SavedStateHandle(
             mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 7L, MeuPontoDestinations.ARG_CICLO_INICIO to arg)
         ),

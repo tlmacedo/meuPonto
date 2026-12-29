@@ -213,7 +213,7 @@ class ChamadoDetailViewModelTest {
             mapOf(MeuPontoDestinations.ARG_CHAMADO_ID to chamado.id)
         ),
         context = context,
-        textos = resolvedorDeTeste(context),
+        textos = resolvedorDeTeste(),
     )
 
     private val context = mockk<Context> { every { resources } returns recursosDeArquivo() }

@@ -51,7 +51,7 @@ class AjustesFeriasViewModelTest {
 
     private fun criar() = AjustesFeriasViewModel(
         context,
-        resolvedorDeTeste(context),
+        resolvedorDeTeste(),
         SavedStateHandle(mapOf(MeuPontoDestinations.ARG_EMPREGO_ID to 7L)),
         obterCiclos, definirCorte, ignorarCiclo, reativarCiclo
     )
