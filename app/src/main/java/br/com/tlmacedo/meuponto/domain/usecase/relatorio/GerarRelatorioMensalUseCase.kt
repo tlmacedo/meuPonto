@@ -4,6 +4,9 @@ package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
@@ -48,7 +51,8 @@ class GerarRelatorioMensalUseCase @Inject constructor(
         val saldoInicialBancoMinutos: Int = 0,
         val eventosSaldo: List<AjusteSaldo> = emptyList(),
         val tipoRelatorio: TipoRelatorio = TipoRelatorio.PERIODO_RH,
-        val tituloRelatorio: String = "Espelho de Ponto"
+        /** Título do documento; quem gera o CSV ou o PDF resolve a frase no idioma do app (C-88). */
+        val titulo: TextoDominio = TextoRelatorio.TITULO_ESPELHO.texto()
     ) {
         val totalConsideradoMinutos: Int
             get() = totalTrabalhadoMinutos + totalAbonadoMinutos
@@ -91,7 +95,7 @@ class GerarRelatorioMensalUseCase @Inject constructor(
             dataInicio = dataInicio,
             dataFim = dataFim,
             tipoRelatorio = TipoRelatorio.PERIODO_RH,
-            tituloRelatorio = "Espelho de Ponto - Período RH"
+            titulo = TextoRelatorio.TITULO_ESPELHO_PERIODO_RH.texto()
         )
     }
 
@@ -100,23 +104,23 @@ class GerarRelatorioMensalUseCase @Inject constructor(
         dataReferencia: LocalDate = LocalDate.now()
     ): RelatorioMensal {
         val versaoJornada = versaoJornadaRepository.buscarVigente(empregoId)
-            ?: throw IllegalStateException("Não existe jornada vigente para gerar relatório por ciclo.")
+            ?: throw FalhaDominio(TextoRelatorio.ERRO_SEM_JORNADA_VIGENTE.texto())
 
         if (!versaoJornada.temBancoHoras) {
-            throw IllegalStateException("Banco de horas não está habilitado para o emprego atual.")
+            throw FalhaDominio(TextoRelatorio.ERRO_BANCO_NAO_HABILITADO.texto())
         }
 
         val dataInicio = versaoJornada.dataInicioCicloBancoAtual
-            ?: throw IllegalStateException("Data de início do ciclo do banco de horas não configurada.")
+            ?: throw FalhaDominio(TextoRelatorio.ERRO_INICIO_CICLO_NAO_CONFIGURADO.texto())
 
         val dataFimConfigurada = versaoJornada.calcularDataFimCicloAtual()
-            ?: throw IllegalStateException("Período do ciclo do banco de horas não configurado.")
+            ?: throw FalhaDominio(TextoRelatorio.ERRO_PERIODO_CICLO_NAO_CONFIGURADO.texto())
 
         val hoje = LocalDate.now()
         val dataFim = minOf(dataFimConfigurada, hoje)
 
         if (dataReferencia.isBefore(dataInicio)) {
-            throw IllegalStateException("A data de referência está antes do início do ciclo atual.")
+            throw FalhaDominio(TextoRelatorio.ERRO_REFERENCIA_ANTES_DO_CICLO.texto())
         }
 
         return gerarRelatorioPeriodo(
@@ -125,7 +129,7 @@ class GerarRelatorioMensalUseCase @Inject constructor(
             dataInicio = dataInicio,
             dataFim = dataFim,
             tipoRelatorio = TipoRelatorio.CICLO_BANCO_HORAS,
-            tituloRelatorio = "Espelho de Ponto - Ciclo do Banco de Horas"
+            titulo = TextoRelatorio.TITULO_ESPELHO_CICLO_BANCO.texto()
         )
     }
 
@@ -135,7 +139,7 @@ class GerarRelatorioMensalUseCase @Inject constructor(
         dataInicio: LocalDate,
         dataFim: LocalDate,
         tipoRelatorio: TipoRelatorio,
-        tituloRelatorio: String
+        titulo: TextoDominio
     ): RelatorioMensal {
         val resumoPeriodo = gerarResumoPeriodoUseCase(empregoId, dataInicio, dataFim)
 
@@ -169,7 +173,7 @@ class GerarRelatorioMensalUseCase @Inject constructor(
             saldoInicialBancoMinutos = saldoInicial,
             eventosSaldo = eventosSaldo,
             tipoRelatorio = tipoRelatorio,
-            tituloRelatorio = tituloRelatorio
+            titulo = titulo
         )
     }
 }

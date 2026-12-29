@@ -71,7 +71,6 @@ domain/model/feriado/TipoFeriado.kt:5
 domain/model/importacao/SessaoImportacaoAssistidaPontoFacil.kt:4
 domain/model/notificacao/CatalogoMensagensNotificacao.kt:288
 domain/model/notificacao/NotificacaoDia.kt:28
-domain/model/privacidade/ExportacaoDados.kt:1
 domain/repository/BackupNuvemProvider.kt:2
 domain/service/LembreteNotificacaoService.kt:28
 domain/service/SistemaNotificacaoService.kt:9
@@ -114,18 +113,13 @@ domain/usecase/pendencias/ValidarIntegridadeDiaUseCase.kt:6
 domain/usecase/ponto/CalcularProximoPontoUseCase.kt:6
 domain/usecase/ponto/ExcluirPontoPermanenteUseCase.kt:3
 domain/usecase/ponto/ExcluirPontoUseCase.kt:4
-domain/usecase/ponto/GerarTextoCompartilhamentoDiaUseCase.kt:11
 domain/usecase/ponto/IntervaloMinimoPontosRegra.kt:1
 domain/usecase/ponto/ObterResumoDiaCompletoUseCase.kt:17
 domain/usecase/ponto/RecalcularPontosDiaUseCase.kt:2
 domain/usecase/ponto/RecalcularToleranciasPontosUseCase.kt:3
 domain/usecase/ponto/RegistrarPontoUseCase.kt:5
 domain/usecase/ponto/RestaurarPontoUseCase.kt:7
-domain/usecase/relatorio/ExportarRelatorioCsvUseCase.kt:10
 domain/usecase/relatorio/GerarEspelhoPontoPdfUseCase.kt:1
-domain/usecase/relatorio/GerarRelatorioMensalUseCase.kt:8
-domain/usecase/relatorio/ListarDiasComHoraExtraUseCase.kt:2
-domain/usecase/relatorio/ObterResumoPeriodoCompletoUseCase.kt:7
 domain/usecase/saldo/ClassificarHorasDiaUseCase.kt:3
 domain/usecase/validacao/ValidarEmpregoUseCase.kt:4
 domain/usecase/validacao/ValidarRegistroPontoUseCase.kt:8
