@@ -5,6 +5,9 @@ import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -88,7 +91,15 @@ class ReverterFechamentoIncorretoUseCase @Inject constructor(
             )
         } catch (e: Exception) {
             Timber.e(e, "Erro ao reverter fechamento")
-            Resultado.Erro(e.message ?: "Erro desconhecido")
+            // Mesma frase de antes: a mensagem crua da exceção ou, sem ela, "Erro desconhecido". A FalhaDominio
+            // leva a própria frase (a mensagem dela é só a chave técnica, para log).
+            Resultado.Erro(
+                when {
+                    e is FalhaDominio -> e.texto
+                    else -> e.message?.let { TextoBancoHoras.ERRO_COM_MENSAGEM.texto(it) }
+                        ?: TextoBancoHoras.ERRO_DESCONHECIDO.texto()
+                }
+            )
         }
     }
 
@@ -98,6 +109,6 @@ class ReverterFechamentoIncorretoUseCase @Inject constructor(
             val ajustesRemovidos: Int
         ) : Resultado()
 
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 }

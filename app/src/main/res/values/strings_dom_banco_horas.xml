@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio do banco de horas (C-88): rótulos de TipoFechamento e TipoEventoBancoHoras e textos de TextoBancoHoras. -->
+<resources>
+
+    <!-- Rótulos de TipoFechamento -->
+    <string name="dom_banco_horas_fechamento_semanal">Fechamento Semanal</string>
+    <string name="dom_banco_horas_fechamento_mensal">Fechamento Mensal (RH)</string>
+    <string name="dom_banco_horas_fechamento_banco_horas">Fechamento Banco de Horas</string>
+    <string name="dom_banco_horas_fechamento_ciclo_automatico">Fim de Ciclo (Automático)</string>
+
+    <!-- Rótulos de TipoEventoBancoHoras -->
+    <string name="dom_banco_horas_evento_zeramento_ciclo">Zeramento de ciclo</string>
+    <string name="dom_banco_horas_evento_ajuste_manual">Ajuste manual</string>
+    <string name="dom_banco_horas_evento_importacao">Importação</string>
+    <string name="dom_banco_horas_evento_correcao">Correção</string>
+
+    <!-- Erros e avisos (TextoBancoHoras) -->
+    <string name="dom_banco_horas_versao_jornada_nao_encontrada">Versão de jornada não encontrada</string>
+    <string name="dom_banco_horas_banco_nao_habilitado">Banco de horas não habilitado</string>
+    <string name="dom_banco_horas_inicio_ciclo_nao_configurado">Data de início do ciclo não configurada</string>
+    <string name="dom_banco_horas_fim_ciclo_nao_calculado">Não foi possível calcular fim do ciclo</string>
+    <string name="dom_banco_horas_proximo_ciclo_nao_calculado">Não foi possível calcular próximo ciclo</string>
+    <string name="dom_banco_horas_ciclo_nao_configurado">Ciclo não configurado</string>
+    <string name="dom_banco_horas_nenhum_ciclo_retroativo">Nenhum ciclo retroativo necessário</string>
+    <plurals name="dom_banco_horas_ciclos_retroativos_criados">
+        <item quantity="one">Criados %1$d ciclo retroativo</item>
+        <item quantity="other">Criados %1$d ciclos retroativos</item>
+    </plurals>
+    <string name="dom_banco_horas_erro_desconhecido">Erro desconhecido</string>
+    <!-- Mensagem crua de uma exceção inesperada, mostrada sem frase em volta (igual a antes da C-88). -->
+    <string name="dom_banco_horas_erro_com_mensagem" translatable="false">%1$s</string>
+
+    <!-- Estado do ciclo (VerificarCicloPendenteUseCase) -->
+    <string name="dom_banco_horas_ciclo_encerrou_ontem">Ciclo encerrou ontem</string>
+    <string name="dom_banco_horas_ciclo_encerrou_ha_dias">Ciclo encerrou há %1$d dias</string>
+    <string name="dom_banco_horas_ciclo_encerra_hoje">Ciclo encerra hoje</string>
+    <string name="dom_banco_horas_ciclo_encerra_amanha">Ciclo encerra amanhã</string>
+    <string name="dom_banco_horas_ciclo_encerra_em_dias">Ciclo encerra em %1$d dias</string>
+</resources>
