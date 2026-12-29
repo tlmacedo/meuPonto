@@ -7,6 +7,9 @@ import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.TipoDocumentoFerias
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.TextoFerias
 import br.com.tlmacedo.meuponto.util.foto.DocumentoFeriasStorage
 import br.com.tlmacedo.meuponto.util.foto.ResultadoArmazenamento
 import kotlinx.coroutines.CancellationException
@@ -17,14 +20,19 @@ import javax.inject.Inject
 /** Resultado de adicionar um documento à férias. */
 sealed interface ResultadoDocumento {
     data class Sucesso(val documento: DocumentoFerias) : ResultadoDocumento
-    data class Recusado(val mensagem: String) : ResultadoDocumento
-    data class Erro(val mensagem: String) : ResultadoDocumento
+    data class Recusado(val texto: TextoDominio) : ResultadoDocumento
+    data class Erro(val texto: TextoDominio) : ResultadoDocumento
+
+    // Transitórios (C-88): o armazenamento ainda devolve a frase pronta; repassada como veio. Somem quando
+    // `ResultadoArmazenamento` devolver `TextoDominio` (PR 23) e estes casos virarem [Recusado] e [Erro].
+    data class RecusadoPeloArmazenamento(val mensagem: String) : ResultadoDocumento
+    data class ErroDoArmazenamento(val mensagem: String) : ResultadoDocumento
 }
 
 /** Resultado de excluir um documento da férias. */
 sealed interface ResultadoExcluirDocumento {
     data object Sucesso : ResultadoExcluirDocumento
-    data class Erro(val mensagem: String) : ResultadoExcluirDocumento
+    data class Erro(val texto: TextoDominio) : ResultadoExcluirDocumento
 }
 
 /** Importa um arquivo (imagem ou PDF) como documento de uma férias. */
@@ -45,15 +53,15 @@ class AdicionarDocumentoFeriasUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Falha ao buscar a férias para anexar documento")
-            return ResultadoDocumento.Erro("Não foi possível salvar o documento. Tente de novo.")
-        } ?: return ResultadoDocumento.Recusado("Não encontramos essa férias.")
+            return ResultadoDocumento.Erro(TextoFerias.DOCUMENTO_SALVAR_FALHOU.texto())
+        } ?: return ResultadoDocumento.Recusado(TextoFerias.DOCUMENTO_FERIAS_NAO_ENCONTRADA.texto())
         if (ausencia.tipo != TipoAusencia.Ferias) {
-            return ResultadoDocumento.Recusado("Só é possível anexar documentos a férias.")
+            return ResultadoDocumento.Recusado(TextoFerias.DOCUMENTO_SO_FERIAS.texto())
         }
 
         val salvo = when (val r = storage.salvar(uri, ausencia.empregoId, ausenciaId)) {
-            is ResultadoArmazenamento.Recusado -> return ResultadoDocumento.Recusado(r.mensagem)
-            is ResultadoArmazenamento.Erro -> return ResultadoDocumento.Erro(r.mensagem)
+            is ResultadoArmazenamento.Recusado -> return ResultadoDocumento.RecusadoPeloArmazenamento(r.mensagem)
+            is ResultadoArmazenamento.Erro -> return ResultadoDocumento.ErroDoArmazenamento(r.mensagem)
             is ResultadoArmazenamento.Salvo -> r
         }
 
@@ -76,7 +84,7 @@ class AdicionarDocumentoFeriasUseCase @Inject constructor(
             Timber.e(e, "Falha ao gravar documento das férias")
             // Evita arquivo órfão quando a linha não entrou no banco.
             runCatching { storage.remover(salvo.relativePath) }
-            ResultadoDocumento.Erro("Não foi possível salvar o documento. Tente de novo.")
+            ResultadoDocumento.Erro(TextoFerias.DOCUMENTO_SALVAR_FALHOU.texto())
         }
     }
 }
@@ -93,8 +101,8 @@ class ExcluirDocumentoFeriasUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Falha ao buscar documento das férias")
-            return ResultadoExcluirDocumento.Erro("Não foi possível excluir o documento.")
-        } ?: return ResultadoExcluirDocumento.Erro("Documento não encontrado.")
+            return ResultadoExcluirDocumento.Erro(TextoFerias.DOCUMENTO_EXCLUIR_FALHOU.texto())
+        } ?: return ResultadoExcluirDocumento.Erro(TextoFerias.DOCUMENTO_NAO_ENCONTRADO.texto())
 
         try {
             documentoRepository.excluir(documentoId)
@@ -102,7 +110,7 @@ class ExcluirDocumentoFeriasUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Falha ao excluir linha do documento das férias")
-            return ResultadoExcluirDocumento.Erro("Não foi possível excluir o documento.")
+            return ResultadoExcluirDocumento.Erro(TextoFerias.DOCUMENTO_EXCLUIR_FALHOU.texto())
         }
 
         try {

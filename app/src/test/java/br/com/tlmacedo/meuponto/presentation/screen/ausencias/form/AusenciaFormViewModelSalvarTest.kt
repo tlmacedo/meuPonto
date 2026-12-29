@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import io.mockk.every
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.Context
@@ -24,7 +25,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
-import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegistrarFeriasNoCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ResultadoRegistroFerias
@@ -134,7 +134,8 @@ class AusenciaFormViewModelSalvarTest {
             obterCiclosFeriasUseCase = obterCiclos,
             registrarFeriasNoCicloUseCase = mockk<RegistrarFeriasNoCicloUseCase>(),
             vincularFeriasAoCicloUseCase = mockk<VincularFeriasAoCicloUseCase>(),
-            descansoOuFeriadoProvider = descanso
+            descansoOuFeriadoProvider = descanso,
+            textos = resolvedorDeTeste()
         )
     }
 

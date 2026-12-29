@@ -2,12 +2,10 @@ package br.com.tlmacedo.meuponto.domain.usecase.ferias
 
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlin.coroutines.cancellation.CancellationException
-
-internal const val MENSAGEM_CICLO_INEXISTENTE =
-    "Este ciclo não existe mais (os dados podem ter sido restaurados). Atualize a tela e tente novamente."
-
-internal const val MENSAGEM_CICLO_IGNORADO = "Este ciclo está ignorado. Reative-o para lançar férias."
 
 /**
  * Devolve a versão MAIS RECENTE do [ciclo] recebido da tela, para os casos de uso aplicarem só o campo
@@ -27,8 +25,13 @@ internal suspend fun PeriodoAquisitivoRepository.resolverCicloAtual(ciclo: Ciclo
     }
 }
 
-/** Mensagem pt-BR para uma falha inesperada (banco etc.); nunca relança, exceto cancelamento da corrotina. */
-internal fun mensagemDeFalha(acao: String, e: Exception): String {
+/**
+ * Texto de uma falha inesperada (banco etc.) na ação de [chave] ("Não foi possível …: <causa>"); nunca
+ * relança, exceto cancelamento da corrotina. A causa é a frase da [FalhaDominio], a mensagem da exceção ou,
+ * sem mensagem, [TextoFerias.ERRO_INESPERADO].
+ */
+internal fun textoDeFalha(chave: TextoFerias, e: Exception): TextoDominio {
     if (e is CancellationException) throw e
-    return "Não foi possível $acao: ${e.message ?: "erro inesperado"}"
+    val causa: Any = (e as? FalhaDominio)?.texto ?: e.message ?: TextoFerias.ERRO_INESPERADO.texto()
+    return chave.texto(causa)
 }

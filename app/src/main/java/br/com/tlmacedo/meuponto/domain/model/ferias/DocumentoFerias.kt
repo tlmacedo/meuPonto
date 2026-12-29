@@ -3,10 +3,10 @@ package br.com.tlmacedo.meuponto.domain.model.ferias
 import java.time.LocalDateTime
 
 /** Tipo de um documento anexado às férias. */
-enum class TipoDocumentoFerias(val rotulo: String) {
-    AVISO_FERIAS("Aviso de férias"),
-    RECIBO_FERIAS("Recibo de férias"),
-    OUTRO("Outro")
+enum class TipoDocumentoFerias {
+    AVISO_FERIAS,
+    RECIBO_FERIAS,
+    OUTRO
 }
 
 /**
@@ -26,6 +26,6 @@ data class DocumentoFerias(
 ) {
     val ehPdf: Boolean get() = mimeType == "application/pdf"
 
-    /** Nome livre quando informado; senão o rótulo do tipo. */
-    val rotulo: String get() = nome?.takeIf { it.isNotBlank() } ?: tipo.rotulo
+    /** Nome livre quando informado; nulo pede o rótulo do tipo, que a tela resolve no idioma do app. */
+    val nomeLivre: String? get() = nome?.takeIf { it.isNotBlank() }
 }

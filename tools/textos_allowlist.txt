@@ -32,7 +32,6 @@ data/service/MeuPontoFirebaseMessagingService.kt:3
 data/service/chamado/ChamadoIntegridadeV2.kt:7
 data/service/chamado/ChamadoPackageService.kt:15
 data/service/chamado/ChamadoRespostaParser.kt:8
-data/service/wear/WearSyncListenerService.kt:7
 data/update/AppUpdateChecker.kt:15
 domain/extensions/AusenciaRegras.kt:13
 domain/model/AcaoAuditoria.kt:6
@@ -79,7 +78,6 @@ domain/model/feriado/ConfiguracaoPontesAno.kt:2
 domain/model/feriado/RecorrenciaFeriado.kt:2
 domain/model/feriado/ResultadoVerificacaoDia.kt:2
 domain/model/feriado/TipoFeriado.kt:5
-domain/model/ferias/DocumentoFerias.kt:3
 domain/model/importacao/SessaoImportacaoAssistidaPontoFacil.kt:4
 domain/model/inconsistencia/StatusDiaResumo.kt:16
 domain/model/notificacao/CatalogoMensagensNotificacao.kt:288
@@ -116,12 +114,6 @@ domain/usecase/emprego/ObterEmpregoComConfiguracaoUseCase.kt:1
 domain/usecase/emprego/TrocarEmpregoAtivoUseCase.kt:1
 domain/usecase/feriado/ImportarFeriadosNacionaisUseCase.kt:2
 domain/usecase/feriado/VerificarDiaEspecialUseCase.kt:1
-domain/usecase/ferias/AjustarCicloFeriasUseCases.kt:4
-domain/usecase/ferias/DefinirDiasVendidosUseCase.kt:1
-domain/usecase/ferias/RegistrarFeriasNoCicloUseCase.kt:3
-domain/usecase/ferias/RegrasFerias.kt:11
-domain/usecase/ferias/ResolverCicloAtual.kt:4
-domain/usecase/ferias/documentos/DocumentosFeriasUseCases.kt:7
 domain/usecase/importacao/AnalisarImportacaoPontoFacilUseCase.kt:12
 domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt:27
 domain/usecase/importacao/ParsearExtratoXlsxUseCase.kt:7

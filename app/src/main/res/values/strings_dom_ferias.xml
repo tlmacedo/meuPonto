@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio de férias (C-88): rótulos de TipoDocumentoFerias e frases de TextoFerias. -->
+<resources>
+
+    <!-- Rótulos de TipoDocumentoFerias -->
+    <string name="dom_ferias_doc_tipo_aviso">Aviso de férias</string>
+    <string name="dom_ferias_doc_tipo_recibo">Recibo de férias</string>
+    <string name="dom_ferias_doc_tipo_outro">Outro</string>
+
+    <!-- Ciclo relido antes de gravar -->
+    <string name="dom_ferias_ciclo_inexistente">Este ciclo não existe mais (os dados podem ter sido restaurados). Atualize a tela e tente novamente.</string>
+    <string name="dom_ferias_ciclo_ignorado">Este ciclo está ignorado. Reative-o para lançar férias.</string>
+
+    <!-- Falha inesperada, uma frase por ação; %1$s é a causa -->
+    <string name="dom_ferias_falha_salvar_ciclo">Não foi possível salvar o ciclo: %1$s</string>
+    <string name="dom_ferias_falha_vincular">Não foi possível vincular as férias: %1$s</string>
+    <string name="dom_ferias_falha_definir_venda">Não foi possível definir a venda de dias: %1$s</string>
+    <string name="dom_ferias_falha_registrar">Não foi possível registrar as férias: %1$s</string>
+    <string name="dom_ferias_erro_inesperado">erro inesperado</string>
+
+    <!-- Vínculo e registro de férias no ciclo -->
+    <string name="dom_ferias_ausencia_nao_encontrada">Ausência não encontrada.</string>
+    <string name="dom_ferias_vinculo_so_ferias">Só é possível vincular ausências do tipo férias.</string>
+    <!-- Pergunta que as telas fazem quando o registro devolve ConfirmarInicioProximoDescanso; lida direto pela apresentação -->
+    <string name="dom_ferias_confirmar_inicio_proximo_descanso">A CLT veda iniciar férias nos 2 dias antes de descanso/feriado. Registrar mesmo assim?</string>
+    <string name="dom_ferias_sobrepoe_outras_ferias">Estas datas se sobrepõem a outras férias já registradas.</string>
+
+    <!-- Regras da CLT (RegrasFerias) -->
+    <string name="dom_ferias_intervalo_invalido">A data final não pode ser anterior à inicial.</string>
+    <string name="dom_ferias_periodos_sobrepostos">Há períodos de férias que se sobrepõem.</string>
+    <string name="dom_ferias_maximo_periodos">As férias podem ser divididas em no máximo %1$d períodos.</string>
+    <string name="dom_ferias_excede_direito">Gozados (%1$d) + vendidos (%2$d) passam dos %3$d dias de direito.</string>
+    <string name="dom_ferias_periodo_curto">Com mais de um período, nenhum pode ter menos de %1$d dias.</string>
+    <string name="dom_ferias_falta_periodo_longo">Um dos períodos deve ter pelo menos %1$d dias.</string>
+    <string name="dom_ferias_nao_completa_restante">Não é possível completar os %1$d dias respeitando as regras (um período de pelo menos %2$d dias e no máximo %3$d períodos).</string>
+    <string name="dom_ferias_inicio_proximo_descanso">As férias não podem começar nos 2 dias que antecedem feriado ou descanso semanal.</string>
+    <string name="dom_ferias_venda_excede_limite">Você pode vender de 0 a %1$d dias (1/3 de %2$d).</string>
+    <string name="dom_ferias_venda_fora_do_prazo">O pedido de venda deveria ser feito até %1$d dias antes do fim do período aquisitivo; a venda passa a depender de acordo com a empresa.</string>
+
+    <!-- Documentos das férias -->
+    <string name="dom_ferias_documento_salvar_falhou">Não foi possível salvar o documento. Tente de novo.</string>
+    <string name="dom_ferias_documento_ferias_nao_encontrada">Não encontramos essa férias.</string>
+    <string name="dom_ferias_documento_so_ferias">Só é possível anexar documentos a férias.</string>
+    <string name="dom_ferias_documento_excluir_falhou">Não foi possível excluir o documento.</string>
+    <string name="dom_ferias_documento_nao_encontrado">Documento não encontrado.</string>
+</resources>
