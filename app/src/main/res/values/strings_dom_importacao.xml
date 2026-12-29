@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio da importação do Ponto Fácil (C-88): erros da leitura do extrato (TextoImportacao). -->
+<resources>
+
+    <!-- Erros da leitura do extrato (ParsearExtratoXlsxUseCase) -->
+    <string name="dom_importacao_arquivo_muito_grande">Arquivo muito grande (%1$d MB). O limite é %2$d MB.</string>
+    <string name="dom_importacao_entrada_ausente_no_zip">Arquivo não reconhecido como extrato do Ponto Fácil: entrada \'%1$s\' ausente no ZIP.</string>
+    <string name="dom_importacao_leitura_falhou">Não foi possível ler o arquivo: %1$s</string>
+    <string name="dom_importacao_arquivo_nao_reconhecido">Arquivo não reconhecido como extrato do Ponto Fácil. Exporte novamente pelo app.</string>
+</resources>

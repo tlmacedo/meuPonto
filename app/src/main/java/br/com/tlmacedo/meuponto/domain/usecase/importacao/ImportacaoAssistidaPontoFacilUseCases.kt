@@ -34,6 +34,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EventoBancoHorasRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -686,11 +687,12 @@ internal object ImportacaoAssistidaPontoFacilEngine {
     }
 
     fun inferirSinalSaldo(texto: String): Int? {
+        // Palavras procuradas no texto do extrato (comparação), não frase para a pessoa.
         val normalized = texto.lowercase()
         val positivos =
-            listOf("crédito", "credito", "abono", "extra", "somar", "adicionar", "favor")
+            listOf(textoTecnico("crédito"), "credito", "abono", "extra", "somar", "adicionar", "favor")
         val negativos =
-            listOf("débito", "debito", "desconto", "atraso", "falta", "descontar", "retirar")
+            listOf(textoTecnico("débito"), "debito", "desconto", "atraso", "falta", "descontar", "retirar")
         return when {
             positivos.any { normalized.contains(it) } && !negativos.any { normalized.contains(it) } -> 1
             negativos.any { normalized.contains(it) } && !positivos.any { normalized.contains(it) } -> -1
