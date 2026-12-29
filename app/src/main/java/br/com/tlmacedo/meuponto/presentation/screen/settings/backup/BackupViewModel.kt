@@ -991,7 +991,7 @@ class BackupViewModel @Inject constructor(
     private fun restaurarBackupNuvem(fileId: String) = restaurarDaNuvem("restaurar_nuvem", R.string.backup_erro_na_restauracao) {
         when (val res = restaurarBackupComIntegridadeUseCase(fileId = fileId)) {
             is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso -> Result.success(Unit)
-            is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> Result.failure(RestauracaoNuvemException(res.mensagem, bancoFechado = res.exigeReinicio))
+            is RestaurarBackupComIntegridadeUseCase.Resultado.Erro -> Result.failure(RestauracaoNuvemException(textos.de(res.texto), bancoFechado = res.exigeReinicio))
         }
     }
 
@@ -1172,7 +1172,7 @@ class BackupViewModel @Inject constructor(
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Sucesso ->
                     solicitarReinicioAposRestauracao()
                 is RestaurarBackupComIntegridadeUseCase.Resultado.Erro ->
-                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao, res.mensagem)))
+                    _eventos.emit(BackupEvent.MostrarMensagem(context.getString(R.string.backup_erro_na_restauracao, textos.de(res.texto))))
             }
             _uiState.update { it.copy(isProcessando = false, operacaoAtual = null) }
         }

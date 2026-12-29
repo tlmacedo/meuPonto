@@ -4,6 +4,9 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TextoBackupLocal
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import com.google.common.truth.Truth.assertThat
 import io.mockk.mockk
@@ -206,7 +209,10 @@ class BackupDocumentosFeriasTest {
 
         // (1) falha, (2) pelo motivo certo: a entrada insegura, não banco/manifesto ausentes
         assertThat(res.isFailure).isTrue()
-        assertThat(res.exceptionOrNull()).hasMessageThat().contains("Entrada insegura")
+        // A frase em português é conferida em TextosBackupLocalFidelidadeTest; aqui, a chave e a entrada.
+        assertThat((res.exceptionOrNull() as? FalhaDominio)?.texto).isEqualTo(
+            TextoBackupLocal.ENTRADA_INSEGURA.texto("files/comprovantes/../../../../fora.txt")
+        )
         // (3) nada escapou do staging
         assertThat(escaparia.exists()).isFalse()
         // (4) arquivos oficiais intactos
