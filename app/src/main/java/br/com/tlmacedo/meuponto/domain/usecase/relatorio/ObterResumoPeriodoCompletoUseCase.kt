@@ -16,6 +16,9 @@ import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import java.time.LocalDate
@@ -46,15 +49,15 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
         dataInicio: LocalDate,
         dataFim: LocalDate
     ): GerarResumoPeriodoUseCase.ResumoPeriodo {
-        require(!dataFim.isBefore(dataInicio)) {
-            "Data final não pode ser anterior à data inicial."
+        if (dataFim.isBefore(dataInicio)) {
+            throw FalhaDominio(TextoRelatorio.ERRO_DATA_FINAL_ANTERIOR.texto())
         }
 
         val emprego = empregoRepository.buscarPorId(empregoId)
-            ?: throw IllegalStateException("Emprego não encontrado para id=$empregoId.")
+            ?: throw IllegalStateException(textoTecnico("Emprego não encontrado para id=$empregoId."))
 
         val configuracao = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
-            ?: throw IllegalStateException("Configuração não encontrada para empregoId=$empregoId.")
+            ?: throw IllegalStateException(textoTecnico("Configuração não encontrada para empregoId=$empregoId."))
 
         val pontosPorData = pontoRepository
             .buscarPorEmpregoEPeriodo(empregoId, dataInicio, dataFim)
@@ -78,7 +81,7 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
             .sortedBy { it.dataInicio }
 
         if (versoes.isEmpty()) {
-            throw IllegalStateException("Versão de jornada não encontrada para empregoId=$empregoId.")
+            throw IllegalStateException(textoTecnico("Versão de jornada não encontrada para empregoId=$empregoId."))
         }
 
         val horariosPorVersao = carregarHorariosPorVersao(versoes)
@@ -164,7 +167,7 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
             }
             .maxByOrNull { it.dataInicio }
             ?: throw IllegalStateException(
-                "Versão de jornada não encontrada para empregoId=$empregoId em $data."
+                textoTecnico("Versão de jornada não encontrada para empregoId=$empregoId em $data.")
             )
     }
 
@@ -179,13 +182,13 @@ class ObterResumoPeriodoCompletoUseCase @Inject constructor(
     ): ContextoJornadaDia {
         if (versao.empregoId != empregoId) {
             throw IllegalStateException(
-                "A versão de jornada encontrada pertence a outro emprego. esperado=$empregoId, atual=${versao.empregoId}"
+                textoTecnico("A versão de jornada encontrada pertence a outro emprego. esperado=$empregoId, atual=${versao.empregoId}")
             )
         }
 
         if (horarioDia != null && horarioDia.versaoJornadaId != versao.id) {
             throw IllegalStateException(
-                "O horário do dia pertence a outra versão. esperado=${versao.id}, atual=${horarioDia.versaoJornadaId}"
+                textoTecnico("O horário do dia pertence a outra versão. esperado=${versao.id}, atual=${horarioDia.versaoJornadaId}")
             )
         }
 

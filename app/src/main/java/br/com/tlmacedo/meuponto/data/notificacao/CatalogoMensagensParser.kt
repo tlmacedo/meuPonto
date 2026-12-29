@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.domain.model.notificacao.ModeloMensagemNotificac
 import br.com.tlmacedo.meuponto.domain.model.notificacao.SeveridadeNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagem
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import java.time.Instant
@@ -71,50 +72,50 @@ object CatalogoMensagensParser {
         try {
             parseInterno(json)
         } catch (e: Exception) {
-            ResultadoParse.Rejeitado("erro inesperado")
+            ResultadoParse.Rejeitado(textoTecnico("erro inesperado"))
         } catch (e: StackOverflowError) {
-            ResultadoParse.Rejeitado("erro inesperado")
+            ResultadoParse.Rejeitado(textoTecnico("erro inesperado"))
         }
 
     private fun parseInterno(json: String): ResultadoParse {
         if (json.toByteArray(Charsets.UTF_8).size > TAMANHO_MAXIMO_BYTES) {
-            return ResultadoParse.Rejeitado("arquivo maior que o limite")
+            return ResultadoParse.Rejeitado(textoTecnico("arquivo maior que o limite"))
         }
         val raiz = try {
             JsonParser.parseString(json).asJsonObject
         } catch (e: Exception) {
-            return ResultadoParse.Rejeitado("JSON inválido")
+            return ResultadoParse.Rejeitado(textoTecnico("JSON inválido"))
         }
         // Ausente (ou null) equivale a 1; se presente, precisa ser inteiro >= 1.
         val schema = if (raiz.ausente("schemaVersion")) {
             1
         } else {
             raiz.inteiro("schemaVersion")?.takeIf { it >= 1 }
-                ?: return ResultadoParse.Rejeitado("schemaVersion inválido")
+                ?: return ResultadoParse.Rejeitado(textoTecnico("schemaVersion inválido"))
         }
         if (schema > SCHEMA_SUPORTADO) {
-            return ResultadoParse.Rejeitado("schemaVersion $schema maior que o suportado")
+            return ResultadoParse.Rejeitado(textoTecnico("schemaVersion $schema maior que o suportado"))
         }
         val items = raiz.get("items")
         if (items == null || !items.isJsonArray) {
-            return ResultadoParse.Rejeitado("sem lista de items")
+            return ResultadoParse.Rejeitado(textoTecnico("sem lista de items"))
         }
 
         val convertidas = mutableListOf<MensagemRemota>()
         val descartadas = mutableListOf<String>()
         items.asJsonArray.forEachIndexed { indice, elemento ->
             try {
-                if (!elemento.isJsonObject) invalido("item não é objeto")
+                if (!elemento.isJsonObject) invalido(textoTecnico("item não é objeto"))
                 convertidas += converter(elemento.asJsonObject)
             } catch (e: IllegalArgumentException) {
-                descartadas += "item $indice: ${e.message}"
+                descartadas += textoTecnico("item $indice: ${e.message}")
             }
         }
 
         val unicas = convertidas
             .groupBy { it.modelo.id }
             .map { (id, grupo) ->
-                if (grupo.size > 1) descartadas += "id duplicado $id: mantida a maior version"
+                if (grupo.size > 1) descartadas += textoTecnico("id duplicado $id: mantida a maior version")
                 grupo.maxBy { it.version }
             }
 
@@ -130,38 +131,38 @@ object CatalogoMensagensParser {
 
     private fun converter(o: JsonObject): MensagemRemota {
         val id = o.texto("id")?.trim().orEmpty()
-        if (!regexId.matches(id)) invalido("id inválido")
+        if (!regexId.matches(id)) invalido(textoTecnico("id inválido"))
 
         val tipo = TipoNotificacaoPonto.entries.firstOrNull { it.name == o.texto("tipo") }
-            ?: invalido("tipo desconhecido")
-        val tom = TomMensagem.from(o.texto("tom")) ?: invalido("tom desconhecido")
+            ?: invalido(textoTecnico("tipo desconhecido"))
+        val tom = TomMensagem.from(o.texto("tom")) ?: invalido(textoTecnico("tom desconhecido"))
         val severidade = SeveridadeNotificacao.entries.firstOrNull {
             it.name.equals(o.texto("severidade")?.trim(), ignoreCase = true)
-        } ?: invalido("severidade desconhecida")
+        } ?: invalido(textoTecnico("severidade desconhecida"))
         // Aviso (ALERTA/CRITICA) pode ter qualquer tom. Apps antigos descartam o item que não entendem;
         // o modo "Sérias" filtra só SERIO, então quem escolheu Sérias nunca vê piada em aviso.
 
         val titulo = o.texto("titulo")?.trim().orEmpty()
         val corpo = o.texto("corpo")?.trim().orEmpty()
-        if (titulo.isBlank() || titulo.length > TITULO_MAX) invalido("titulo vazio ou maior que $TITULO_MAX")
-        if (corpo.isBlank() || corpo.length > CORPO_MAX) invalido("corpo vazio ou maior que $CORPO_MAX")
+        if (titulo.isBlank() || titulo.length > TITULO_MAX) invalido(textoTecnico("titulo vazio ou maior que $TITULO_MAX"))
+        if (corpo.isBlank() || corpo.length > CORPO_MAX) invalido(textoTecnico("corpo vazio ou maior que $CORPO_MAX"))
         validarTexto(titulo, "titulo")
         validarTexto(corpo, "corpo")
 
         val acaoPrincipal = AcaoNotificacao.entries.firstOrNull { it.name == o.texto("acaoPrincipal") }
-            ?: invalido("acaoPrincipal desconhecida")
+            ?: invalido(textoTecnico("acaoPrincipal desconhecida"))
         val acaoSecundaria = if (o.ausente("acaoSecundaria")) {
             null
         } else {
             AcaoNotificacao.entries.firstOrNull { it.name == o.texto("acaoSecundaria") }
-                ?: invalido("acaoSecundaria desconhecida")
+                ?: invalido(textoTecnico("acaoSecundaria desconhecida"))
         }
 
-        val peso = if (o.ausente("peso")) 1 else (o.inteiro("peso") ?: invalido("peso inválido"))
-        if (peso !in 1..PESO_MAX) invalido("peso fora de 1..$PESO_MAX")
-        val version = if (o.ausente("version")) 1 else (o.inteiro("version") ?: invalido("version inválida"))
-        if (version < 1) invalido("version menor que 1")
-        val active = if (o.ausente("active")) true else (o.booleano("active") ?: invalido("active inválido"))
+        val peso = if (o.ausente("peso")) 1 else (o.inteiro("peso") ?: invalido(textoTecnico("peso inválido")))
+        if (peso !in 1..PESO_MAX) invalido(textoTecnico("peso fora de 1..$PESO_MAX"))
+        val version = if (o.ausente("version")) 1 else (o.inteiro("version") ?: invalido(textoTecnico("version inválida")))
+        if (version < 1) invalido(textoTecnico("version menor que 1"))
+        val active = if (o.ausente("active")) true else (o.booleano("active") ?: invalido(textoTecnico("active inválido")))
 
         return MensagemRemota(
             modelo = ModeloMensagemNotificacao(
@@ -187,11 +188,11 @@ object CatalogoMensagensParser {
     private fun validarTexto(texto: String, campo: String) {
         regexVariavel.findAll(texto).forEach {
             if (it.groupValues[1] !in VARIAVEIS_CONHECIDAS) {
-                invalido("variável desconhecida em $campo: {${it.groupValues[1]}}")
+                invalido(textoTecnico("variável desconhecida em $campo: {${it.groupValues[1]}}"))
             }
         }
         if (regexVariavel.replace(texto, "").any { it == '{' || it == '}' }) {
-            invalido("chave solta em $campo")
+            invalido(textoTecnico("chave solta em $campo"))
         }
     }
 
@@ -216,11 +217,11 @@ object CatalogoMensagensParser {
     }
 
     private fun JsonObject.inteiroOpcional(nome: String): Int? =
-        if (ausente(nome)) null else (inteiro(nome) ?: invalido("$nome inválido"))
+        if (ausente(nome)) null else (inteiro(nome) ?: invalido(textoTecnico("$nome inválido")))
 
     private fun JsonObject.instanteOpcional(nome: String): Instant? {
         if (ausente(nome)) return null
-        val texto = texto(nome) ?: invalido("$nome inválido")
-        return try { Instant.parse(texto) } catch (e: DateTimeParseException) { invalido("$nome inválido") }
+        val texto = texto(nome) ?: invalido(textoTecnico("$nome inválido"))
+        return try { Instant.parse(texto) } catch (e: DateTimeParseException) { invalido(textoTecnico("$nome inválido")) }
     }
 }

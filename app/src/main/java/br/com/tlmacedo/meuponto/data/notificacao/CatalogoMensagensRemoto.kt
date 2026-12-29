@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.notificacao.TomMensagensNotificacao
 import br.com.tlmacedo.meuponto.domain.repository.CatalogoMensagensProvider
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoSincronizacao
 import br.com.tlmacedo.meuponto.domain.repository.SincronizadorCatalogoMensagens
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.RegrasEscolhaMensagem
 import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
@@ -47,18 +48,18 @@ class OkHttpCatalogoFetcher(private val client: OkHttpClient) : CatalogoHttpFetc
         client.newCall(pedido).execute().use { resposta ->
             when {
                 // Um redirect https -> http não pode ser aceito: o conteúdo viajou sem criptografia.
-                !resposta.request.url.isHttps -> RespostaCatalogo.Falha("redirecionado para HTTP")
+                !resposta.request.url.isHttps -> RespostaCatalogo.Falha(textoTecnico("redirecionado para HTTP"))
                 resposta.code == 304 -> RespostaCatalogo.NaoModificado
-                !resposta.isSuccessful -> RespostaCatalogo.Falha("HTTP ${resposta.code}")
+                !resposta.isSuccessful -> RespostaCatalogo.Falha(textoTecnico("HTTP ${resposta.code}"))
                 else -> {
-                    val corpo = resposta.body ?: return@use RespostaCatalogo.Falha("sem corpo")
+                    val corpo = resposta.body ?: return@use RespostaCatalogo.Falha(textoTecnico("sem corpo"))
                     val tamanho = corpo.contentLength()
                     if (tamanho > CatalogoMensagensParser.TAMANHO_MAXIMO_BYTES) {
-                        return@use RespostaCatalogo.Falha("arquivo maior que o limite")
+                        return@use RespostaCatalogo.Falha(textoTecnico("arquivo maior que o limite"))
                     }
                     val texto = corpo.string()
                     if (texto.toByteArray(Charsets.UTF_8).size > CatalogoMensagensParser.TAMANHO_MAXIMO_BYTES) {
-                        RespostaCatalogo.Falha("arquivo maior que o limite")
+                        RespostaCatalogo.Falha(textoTecnico("arquivo maior que o limite"))
                     } else {
                         RespostaCatalogo.Corpo(texto, resposta.header("ETag"))
                     }

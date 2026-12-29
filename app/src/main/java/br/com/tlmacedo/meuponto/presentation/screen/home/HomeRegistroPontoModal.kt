@@ -9,6 +9,7 @@ import br.com.tlmacedo.meuponto.data.service.LocationService
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesProximoEventoUseCase
@@ -330,8 +331,7 @@ internal class HomeRegistroPontoModal(
                 resumoComNovoPonto.temProblemas &&
                 modalState.observacao.isBlank()
             ) {
-                val problemas =
-                    resumoComNovoPonto.listaInconsistencias.joinToString("\n• ", prefix = "• ")
+                val problemas = resumoComNovoPonto.listaInconsistencias.joinToString("\n• ", prefix = "• ") { textos.de(it.texto()) }
                 _uiEvent.emit(HomeUiEvent.MostrarErro(context.getString(R.string.home_justificativa_obrigatoria_este_dia_apresenta_as, problemas)))
                 pararSalvamento()
                 return@launch

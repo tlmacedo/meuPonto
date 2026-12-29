@@ -6,25 +6,22 @@ package br.com.tlmacedo.meuponto.domain.model
  * A ideia é separar:
  * - registro de jornada (Ponto)
  * - eventos contábeis/históricos do banco
+ *
+ * O rótulo de cada tipo fica nos recursos (`rotuloRes()` em `core/texto/rotulos/RotulosBancoHoras.kt`, C-88).
  */
 enum class TipoEventoBancoHoras(
-    val descricao: String,
     val resetaAcumulado: Boolean
 ) {
     ZERAMENTO_CICLO(
-        descricao = "Zeramento de ciclo",
         resetaAcumulado = true
     ),
     AJUSTE_MANUAL(
-        descricao = "Ajuste manual",
         resetaAcumulado = false
     ),
     IMPORTACAO(
-        descricao = "Importação",
         resetaAcumulado = false
     ),
     CORRECAO(
-        descricao = "Correção",
         resetaAcumulado = false
     );
 

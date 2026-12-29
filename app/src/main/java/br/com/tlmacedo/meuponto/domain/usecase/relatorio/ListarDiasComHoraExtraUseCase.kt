@@ -1,6 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
+import br.com.tlmacedo.meuponto.domain.texto.Textos
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
@@ -21,11 +24,11 @@ data class DiaComHoraExtra(
  */
 class ListarDiasComHoraExtraUseCase @Inject constructor(
     private val obterResumoPeriodoCompletoUseCase: ObterResumoPeriodoCompletoUseCase,
-    private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository
+    private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
+    private val textos: Textos
 ) {
 
     companion object {
-        private const val SEM_JUSTIFICATIVA = "Sem justificativa"
         private const val SEPARADOR_JUSTIFICATIVAS = " | "
     }
 
@@ -35,7 +38,7 @@ class ListarDiasComHoraExtraUseCase @Inject constructor(
         dataFim: LocalDate
     ): List<DiaComHoraExtra> {
         val configuracao = configuracaoEmpregoRepository.buscarPorEmpregoId(empregoId)
-            ?: throw IllegalStateException("Configuração não encontrada para empregoId=$empregoId.")
+            ?: throw IllegalStateException(textoTecnico("Configuração não encontrada para empregoId=$empregoId."))
 
         val resumoPeriodo = obterResumoPeriodoCompletoUseCase(empregoId, dataInicio, dataFim)
 
@@ -54,7 +57,8 @@ class ListarDiasComHoraExtraUseCase @Inject constructor(
                     // Ordena por data/hora real (e não por hora): ponto após a meia-noite vem por último.
                     horarios = resumoDia.pontos.sortedBy { it.dataHora }.map { it.hora },
                     justificativa = if (observacoes.isEmpty()) {
-                        SEM_JUSTIFICATIVA
+                        // Frase fixa no idioma do app; a observação digitada sai como a pessoa escreveu.
+                        textos.de(TextoRelatorio.SEM_JUSTIFICATIVA.texto())
                     } else {
                         observacoes.joinToString(separator = SEPARADOR_JUSTIFICATIVAS)
                     }

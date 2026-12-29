@@ -44,6 +44,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCa
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularResumoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.DeterminarProximoTipoPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.GerarTextoCompartilhamentoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterPontosDoDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
@@ -165,6 +166,7 @@ class HomeViewModel @Inject constructor(
 
     private val ciclo: HomeCicloBancoHoras = HomeCicloBancoHoras(
         context = context,
+        textos = textos,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -356,7 +358,8 @@ class HomeViewModel @Inject constructor(
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
-        comprovanteImageStorage = comprovanteImageStorage
+        comprovanteImageStorage = comprovanteImageStorage,
+        gerarTexto = GerarTextoCompartilhamentoDiaUseCase(textos)
     )
 
     private val acoes: HomeDespachanteDeAcoes = HomeDespachanteDeAcoes(

@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
-import br.com.tlmacedo.meuponto.domain.usecase.ponto.GerarTextoCompartilhamentoDiaUseCase
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeUiState
 import br.com.tlmacedo.meuponto.presentation.screen.home.paraCompartilhamento
@@ -53,7 +52,7 @@ internal fun CompartilharDiaSheet(
     val fotos = uiState.quantidadeFotosDoDia()
     // Sem fotos a caixa fica desligada e o envio não leva comprovantes, mesmo que estivesse marcada.
     val efetivas = if (fotos == 0) atuais.copy(comprovantes = false) else atuais
-    val previa = GerarTextoCompartilhamentoDiaUseCase()(uiState.paraCompartilhamento(), efetivas)
+    val previa = viewModel.previa(uiState.paraCompartilhamento(), efetivas)
 
     ThemedModalBottomSheet(onDismissRequest = aoFechar) {
         CompartilharDiaContent(

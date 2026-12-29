@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -181,7 +182,7 @@ class AusenciaImageStorage @Inject constructor(
             .removePrefix("/")
 
         require(normalizedPath.isNotBlank()) {
-            "Caminho da imagem de ausência está vazio"
+            textoTecnico("Caminho da imagem de ausência está vazio")
         }
 
         val pathParts = normalizedPath
@@ -189,7 +190,7 @@ class AusenciaImageStorage @Inject constructor(
             .filter { it.isNotBlank() }
 
         require(".." !in pathParts) {
-            "Caminho inválido para imagem de ausência"
+            textoTecnico("Caminho inválido para imagem de ausência")
         }
 
         val rootDirectory = getRootDirectory().canonicalFile
@@ -199,7 +200,7 @@ class AusenciaImageStorage @Inject constructor(
             directFile.path == rootDirectory.path ||
                     directFile.path.startsWith(rootDirectory.path + File.separator)
         ) {
-            "Caminho fora do diretório de comprovantes"
+            textoTecnico("Caminho fora do diretório de comprovantes")
         }
 
         if (directFile.exists()) {
