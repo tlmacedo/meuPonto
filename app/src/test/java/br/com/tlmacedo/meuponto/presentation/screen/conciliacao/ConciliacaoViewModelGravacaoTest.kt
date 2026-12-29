@@ -1,6 +1,5 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
-import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ListarDiasParaConciliacaoUseCase
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import io.mockk.coEvery
@@ -160,7 +159,10 @@ class ConciliacaoViewModelGravacaoTest {
         advanceUntilIdle()
 
         val s = vm.uiState.value
-        assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_PADRAO, s.erroDivergencia)
+        assertEquals(
+            "Há movimentos de conciliação desta data criados por uma versão mais nova do app; atualize o app antes de conciliar.",
+            s.erroDivergencia
+        )
         assertNull(s.divergencia)
         assertFalse(s.carregandoDia)
     }

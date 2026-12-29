@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.TextoFerias
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import io.mockk.every
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
@@ -75,7 +78,7 @@ class CicloFeriasViewModelTest {
         obterCiclos, registrar, definirVenda, ajustarFaltas, descanso
     )
 
-    private fun recusa(msg: String) = ResultadoValidacaoFerias(CodigoValidacaoFerias.MAXIMO_PERIODOS, msg)
+    private fun recusa(texto: TextoDominio) = ResultadoValidacaoFerias(CodigoValidacaoFerias.MAXIMO_PERIODOS, texto)
 
     private val ausenciaFerias = Ausencia(
         empregoId = 7, tipo = TipoAusencia.Ferias,
@@ -150,20 +153,20 @@ class CicloFeriasViewModelTest {
     @Test
     fun `salvarPeriodo recusado mostra mensagem sem recarregar nem emitir sucesso`() = kotlinx.coroutines.test.runTest {
         coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
-            ResultadoRegistroFerias.Recusado(recusa("No máximo 3 períodos"))
+            ResultadoRegistroFerias.Recusado(recusa(TextoFerias.MAXIMO_PERIODOS.texto(3)))
         val vm = criar()
         vm.eventos.test {
             vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
             expectNoEvents()
         }
-        assertEquals("No máximo 3 períodos", vm.uiState.value.mensagemValidacao)
+        assertEquals("As férias podem ser divididas em no máximo 3 períodos.", vm.uiState.value.mensagemValidacao)
         assertFalse(vm.uiState.value.salvando)
         coVerify(exactly = 1) { obterCiclos(7L, any()) }
     }
 
     @Test
     fun `inicio proximo de descanso pede confirmacao e grava so ao confirmar`() {
-        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, "véspera")
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, TextoFerias.INICIO_PROXIMO_DESCANSO.texto())
         coEvery { registrar(any(), any(), any(), any(), any(), any(), any(), false) } returns
             ResultadoRegistroFerias.ConfirmarInicioProximoDescanso(aviso)
         coEvery { registrar(any(), any(), any(), any(), any(), any(), any(), true) } returns
@@ -186,7 +189,7 @@ class CicloFeriasViewModelTest {
 
     @Test
     fun `cancelar a confirmacao do periodo nao grava`() {
-        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, "véspera")
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, TextoFerias.INICIO_PROXIMO_DESCANSO.texto())
         coEvery { registrar(any(), any(), any(), any(), any(), any(), any(), false) } returns
             ResultadoRegistroFerias.ConfirmarInicioProximoDescanso(aviso)
         val vm = criar()
@@ -199,19 +202,32 @@ class CicloFeriasViewModelTest {
     @Test
     fun `salvarPeriodo com erro mostra a mensagem do erro`() {
         coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
-            ResultadoRegistroFerias.Erro("Falha ao registrar")
+            ResultadoRegistroFerias.Erro(TextoFerias.FALHA_REGISTRAR.texto("banco fechado"))
+        val vm = criar()
+        vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
+        assertEquals("Não foi possível registrar as férias: banco fechado", vm.uiState.value.mensagemValidacao)
+    }
+
+    @Test
+    fun `salvarPeriodo com erro da criacao da ausencia mostra a mensagem como veio`() {
+        coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
+            ResultadoRegistroFerias.ErroDaAusencia("Falha ao registrar")
         val vm = criar()
         vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
         assertEquals("Falha ao registrar", vm.uiState.value.mensagemValidacao)
+        assertEquals(OrigemMensagem.PERIODO, vm.uiState.value.origemMensagem)
     }
 
     @Test
     fun `atualizarVenda com aviso mantem aviso e recarrega`() {
-        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.VENDA_FORA_DO_PRAZO, "Pedido fora do prazo")
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.VENDA_FORA_DO_PRAZO, TextoFerias.VENDA_FORA_DO_PRAZO.texto(15L))
         coEvery { definirVenda(any(), 10, any(), any()) } returns ResultadoVenda.Aviso(cicloFerias, aviso)
         val vm = criar()
         vm.atualizarVenda(10, null)
-        assertEquals("Pedido fora do prazo", vm.uiState.value.avisoVenda)
+        assertEquals(
+            "O pedido de venda deveria ser feito até 15 dias antes do fim do período aquisitivo; a venda passa a depender de acordo com a empresa.",
+            vm.uiState.value.avisoVenda
+        )
         assertNull(vm.uiState.value.mensagemValidacao)
         coVerify(exactly = 2) { obterCiclos(7L, any()) }
     }
@@ -219,18 +235,21 @@ class CicloFeriasViewModelTest {
     @Test
     fun `atualizarVenda recusado define mensagem de validacao`() {
         coEvery { definirVenda(any(), 11, any(), any()) } returns
-            ResultadoVenda.Recusado(recusa("Limite de 10 dias"))
+            ResultadoVenda.Recusado(recusa(TextoFerias.VENDA_EXCEDE_LIMITE.texto(10, 30)))
         val vm = criar()
         vm.atualizarVenda(11, null)
-        assertEquals("Limite de 10 dias", vm.uiState.value.mensagemValidacao)
+        assertEquals("Você pode vender de 0 a 10 dias (1/3 de 30).", vm.uiState.value.mensagemValidacao)
     }
 
     @Test
     fun `atualizarVenda com erro mostra a mensagem`() {
-        coEvery { definirVenda(any(), 5, any(), any()) } returns ResultadoVenda.Erro("Ciclo removido")
+        coEvery { definirVenda(any(), 5, any(), any()) } returns ResultadoVenda.Erro(TextoFerias.CICLO_INEXISTENTE.texto())
         val vm = criar()
         vm.atualizarVenda(5, null)
-        assertEquals("Ciclo removido", vm.uiState.value.mensagemValidacao)
+        assertEquals(
+            "Este ciclo não existe mais (os dados podem ter sido restaurados). Atualize a tela e tente novamente.",
+            vm.uiState.value.mensagemValidacao
+        )
     }
 
     @Test
@@ -260,7 +279,7 @@ class CicloFeriasViewModelTest {
     @Test
     fun `recusa de periodo registra origem PERIODO`() {
         coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
-            ResultadoRegistroFerias.Recusado(recusa("No máximo 3 períodos"))
+            ResultadoRegistroFerias.Recusado(recusa(TextoFerias.MAXIMO_PERIODOS.texto(3)))
         val vm = criar()
         vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
         assertEquals(OrigemMensagem.PERIODO, vm.uiState.value.origemMensagem)
@@ -268,7 +287,7 @@ class CicloFeriasViewModelTest {
 
     @Test
     fun `recusa de venda registra origem VENDA e libera os controles`() {
-        coEvery { definirVenda(any(), 11, any(), any()) } returns ResultadoVenda.Recusado(recusa("Limite de 10 dias"))
+        coEvery { definirVenda(any(), 11, any(), any()) } returns ResultadoVenda.Recusado(recusa(TextoFerias.VENDA_EXCEDE_LIMITE.texto(10, 30)))
         val vm = criar()
         vm.atualizarVenda(11, null)
         assertEquals(OrigemMensagem.VENDA, vm.uiState.value.origemMensagem)
@@ -285,7 +304,7 @@ class CicloFeriasViewModelTest {
 
     @Test
     fun `recarregar limpa mensagem antiga`() {
-        coEvery { definirVenda(any(), 11, any(), any()) } returns ResultadoVenda.Recusado(recusa("Limite de 10 dias"))
+        coEvery { definirVenda(any(), 11, any(), any()) } returns ResultadoVenda.Recusado(recusa(TextoFerias.VENDA_EXCEDE_LIMITE.texto(10, 30)))
         val vm = criar()
         vm.atualizarVenda(11, null)
         vm.recarregar()

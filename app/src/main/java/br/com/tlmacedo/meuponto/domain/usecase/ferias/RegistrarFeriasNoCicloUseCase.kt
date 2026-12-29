@@ -8,6 +8,8 @@ import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ResultadoValidacaoFerias
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.CriarAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.ResultadoCriarAusencia
 import java.time.LocalDate
@@ -19,15 +21,17 @@ sealed class ResultadoRegistroFerias {
 
     /**
      * Aviso do art. 134 §3º (início nos 2 dias antes de descanso/feriado): nada foi gravado; a tela
-     * pergunta [MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO] e reenvia com `confirmarInicioProximoDescanso`.
+     * faz a pergunta de confirmação (`dom_ferias_confirmar_inicio_proximo_descanso`) e reenvia com `confirmarInicioProximoDescanso`.
      */
     data class ConfirmarInicioProximoDescanso(val validacao: ResultadoValidacaoFerias) : ResultadoRegistroFerias()
-    data class Erro(val mensagem: String) : ResultadoRegistroFerias()
-}
+    data class Erro(val texto: TextoDominio) : ResultadoRegistroFerias()
 
-/** Pergunta exibida (detalhe do ciclo e formulário) quando o início cai na véspera de descanso/feriado. */
-const val MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO =
-    "A CLT veda iniciar férias nos 2 dias antes de descanso/feriado. Registrar mesmo assim?"
+    /**
+     * Transitório (C-88): a criação da ausência ainda devolve a frase pronta; repassada como veio. Some
+     * quando os casos de uso de ausência devolverem `TextoDominio` (PR 16) e este erro virar [Erro].
+     */
+    data class ErroDaAusencia(val mensagem: String) : ResultadoRegistroFerias()
+}
 
 /** Registra um período de gozo de férias ligado a um ciclo, aplicando as regras da CLT no domínio. */
 class RegistrarFeriasNoCicloUseCase @Inject constructor(
@@ -55,7 +59,7 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
     ): ResultadoRegistroFerias = try {
         registrar(ciclo, inicio, fim, ehDescansoOuFeriado, observacao, hoje, exibirContadorFerias, confirmarInicioProximoDescanso)
     } catch (e: Exception) {
-        ResultadoRegistroFerias.Erro(mensagemDeFalha("registrar as férias", e))
+        ResultadoRegistroFerias.Erro(textoDeFalha(TextoFerias.FALHA_REGISTRAR, e))
     }
 
     private suspend fun registrar(
@@ -70,8 +74,8 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
     ): ResultadoRegistroFerias {
         // Relê o ciclo gravado: a tela pode ter venda/ajuste/ignorar mais antigos.
         val ciclo = periodoRepository.resolverCicloAtual(cicloDaTela)
-            ?: return ResultadoRegistroFerias.Erro(MENSAGEM_CICLO_INEXISTENTE)
-        if (ciclo.estaIgnorado) return ResultadoRegistroFerias.Erro(MENSAGEM_CICLO_IGNORADO)
+            ?: return ResultadoRegistroFerias.Erro(TextoFerias.CICLO_INEXISTENTE.texto())
+        if (ciclo.estaIgnorado) return ResultadoRegistroFerias.Erro(TextoFerias.CICLO_IGNORADO.texto())
 
         val ativas = ausenciaRepository.buscarAtivasPorEmprego(ciclo.empregoId)
         // Faltas: ajuste manual do ciclo ou contagem automática das injustificadas no período aquisitivo.
@@ -87,7 +91,7 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
             return ResultadoRegistroFerias.Recusado(
                 ResultadoValidacaoFerias(
                     CodigoValidacaoFerias.SOBREPOSICAO,
-                    "Estas datas se sobrepõem a outras férias já registradas."
+                    TextoFerias.SOBREPOE_OUTRAS_FERIAS.texto()
                 )
             )
         }
@@ -113,7 +117,7 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
         )
         return when (resultado) {
             is ResultadoCriarAusencia.Sucesso -> ResultadoRegistroFerias.Sucesso(resultado.ausencia, gravado)
-            is ResultadoCriarAusencia.Erro -> ResultadoRegistroFerias.Erro(resultado.mensagem)
+            is ResultadoCriarAusencia.Erro -> ResultadoRegistroFerias.ErroDaAusencia(resultado.mensagem)
         }
     }
 }

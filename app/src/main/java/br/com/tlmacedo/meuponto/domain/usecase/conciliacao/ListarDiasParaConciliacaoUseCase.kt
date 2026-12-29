@@ -3,6 +3,9 @@ package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 import br.com.tlmacedo.meuponto.di.DefaultDispatcher
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -29,8 +32,8 @@ data class DiaParaConciliar(
     val temExtrato: Boolean
 )
 
-/** Falha de um dia específico; a mensagem já cita o dia e é voltada ao usuário. */
-private class FalhaNoDiaException(mensagem: String, causa: Throwable) : Exception(mensagem, causa)
+/** Falha de um dia específico; o [texto] já cita o dia e é voltado ao usuário. */
+private class FalhaNoDiaException(val texto: TextoDominio, val causa: Throwable) : Exception(causa)
 
 /**
  * Lista, num período, SOMENTE os dias com retido pendente, divergência diferente de zero (com extrato)
@@ -50,7 +53,7 @@ class ListarDiasParaConciliacaoUseCase @Inject constructor(
     /** Limites inclusivos. Falha de um dia falha a lista inteira (esconder o dia falsearia a conferência). */
     suspend operator fun invoke(empregoId: Long, inicio: LocalDate, fim: LocalDate): Result<List<DiaParaConciliar>> {
         if (fim.isBefore(inicio)) {
-            return Result.failure(IllegalArgumentException("O período é inválido: o fim vem antes do início."))
+            return Result.failure(FalhaDominio(TextoConciliacao.PERIODO_INVALIDO.texto()))
         }
         return try {
             val dias = withContext(dispatcher) {
@@ -68,10 +71,10 @@ class ListarDiasParaConciliacaoUseCase @Inject constructor(
             throw e
         } catch (e: FalhaNoDiaException) {
             Timber.w(e, "evento=dias_conciliacao_falha emprego=%d de=%s ate=%s esperado=dias recebido=falha_no_dia", empregoId, inicio, fim)
-            Result.failure(e)
+            Result.failure(FalhaDominio(e.texto, e.causa))
         } catch (e: Exception) {
             Timber.e(e, "evento=dias_conciliacao_falha emprego=%d de=%s ate=%s", empregoId, inicio, fim)
-            Result.failure(Exception("Não foi possível listar os dias para conciliação.", e))
+            Result.failure(FalhaDominio(TextoConciliacao.LISTAGEM_FALHOU.texto(), e))
         }
     }
 
@@ -84,7 +87,7 @@ class ListarDiasParaConciliacaoUseCase @Inject constructor(
             val div = calcularDivergencia(empregoId, data, extrato, movimentos).getOrElse { falha ->
                 // Com a causa (Throwable) no log: a mensagem do usuário não carrega o detalhe técnico.
                 Timber.w(falha, "evento=dias_conciliacao_dia_falha esperado=divergencia recebido=falha data=%s", data)
-                throw FalhaNoDiaException("${prefixo(data)}${falha.message ?: ERRO_GENERICO}", falha)
+                throw FalhaNoDiaException(falhaNoDia(data, falha.causaDaFalhaNoDia()), falha)
             }
             val temMovimentos = movimentos.any { it.revertidoEm == null }
             val temExtrato = extrato.isNotEmpty()
@@ -106,18 +109,19 @@ class ListarDiasParaConciliacaoUseCase @Inject constructor(
             throw e
         } catch (e: MovimentoConciliacaoDesconhecidoException) {
             Timber.w(e, "evento=dias_conciliacao_recusados esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
-            throw FalhaNoDiaException("${prefixo(data)}${e.message}", e)
+            throw FalhaNoDiaException(falhaNoDia(data, e.texto), e)
         } catch (e: Exception) {
             // Mensagem crua de repositório/banco não vai ao usuário.
             Timber.e(e, "evento=dias_conciliacao_dia_falha emprego=%d data=%s", empregoId, data)
-            throw FalhaNoDiaException("${prefixo(data)}$ERRO_GENERICO", e)
+            throw FalhaNoDiaException(falhaNoDia(data, TextoConciliacao.ERRO_INESPERADO.texto()), e)
         }
     }
 
-    private fun prefixo(data: LocalDate) = "Não foi possível calcular o dia ${data.format(FORMATO_DIA)}: "
+    /** "Não foi possível calcular o dia dd/MM: <causa>". */
+    private fun falhaNoDia(data: LocalDate, causa: Any): TextoDominio =
+        TextoConciliacao.DIA_FALHOU.texto(data.format(FORMATO_DIA), causa)
 
     private companion object {
-        const val ERRO_GENERICO = "erro inesperado."
         val FORMATO_DIA: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM")
     }
 }

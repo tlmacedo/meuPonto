@@ -38,7 +38,7 @@ class ConciliarExcedenteRegrasPendenteTest {
         ctx.dia(dia15, 0, 100)
         aplicar(1L, dia15, decisao(TipoMovimentoConciliacao.PAGO, 100)).getOrThrow()
         val previaRestituir = useCase.previa(1L, dia15, listOf(decisao(TipoMovimentoConciliacao.RESTITUIDO, 1)))
-        assertEquals(pendenteExcedido(1, 0), previaRestituir.exceptionOrNull()!!.message)
+        assertEquals(pendenteExcedido(1, 0), previaRestituir.fraseDaFalha())
 
         // O retido cai para 40 com PAGO 100 já gravado: pendente = max(0, 40 - 100) = 0, nunca "-60 min".
         ctx.dia(dia15, 0, 40)
@@ -47,7 +47,7 @@ class ConciliarExcedenteRegrasPendenteTest {
             ConciliarExcedenteUseCase(repo, FakeContextoConciliacao().also { it.dia(dia15, 0, 500) })
                 .previa(1L, dia15, listOf(decisao(TipoMovimentoConciliacao.RESTITUIDO, 1))).getOrThrow()
         )
-        assertEquals(pendenteExcedido(1, 0), r.exceptionOrNull()!!.message)
+        assertEquals(pendenteExcedido(1, 0), r.fraseDaFalha())
         assertEquals(1, repo.movimentos.size)
     }
 
@@ -69,13 +69,13 @@ class ConciliarExcedenteRegrasPendenteTest {
             useCase.previa(
                 1L, dia15,
                 listOf(decisao(TipoMovimentoConciliacao.PAGO, 60), decisao(TipoMovimentoConciliacao.RESTITUIDO, 50))
-            ).exceptionOrNull()!!.message
+            ).fraseDaFalha()
         )
         aplicar(1L, dia15, decisao(TipoMovimentoConciliacao.PAGO, 60), decisao(TipoMovimentoConciliacao.RESTITUIDO, 40)).getOrThrow()
         assertEquals(0, divergencia(1L, dia15).getOrThrow().retidoPendenteMin)
         assertEquals(
             pendenteExcedido(1, 0),
-            useCase.previa(1L, dia15, listOf(decisao(TipoMovimentoConciliacao.RESTITUIDO, 1, "outra"))).exceptionOrNull()!!.message
+            useCase.previa(1L, dia15, listOf(decisao(TipoMovimentoConciliacao.RESTITUIDO, 1, "outra"))).fraseDaFalha()
         )
     }
 
@@ -89,7 +89,7 @@ class ConciliarExcedenteRegrasPendenteTest {
                     decisao(TipoMovimentoConciliacao.RESTITUIDO, 60, categoria = CategoriaHora.DIURNA),
                     decisao(TipoMovimentoConciliacao.RESTITUIDO, 50, categoria = CategoriaHora.NOTURNA)
                 )
-            ).exceptionOrNull()!!.message
+            ).fraseDaFalha()
         )
         aplicar(
             1L, dia15,
@@ -137,8 +137,8 @@ class ConciliarExcedenteRegrasPendenteTest {
     private val detalhe = "SQLITE_CORRUPT: tabela conciliacao_movimento"
 
     private fun assertGenerica(esperada: String, r: Result<*>) {
-        assertEquals(esperada, r.exceptionOrNull()!!.message)
-        assertFalse(r.exceptionOrNull()!!.message!!.contains("SQLITE"))
+        assertEquals(esperada, r.fraseDaFalha())
+        assertFalse(r.fraseDaFalha()!!.contains("SQLITE"))
         assertTrue(r.exceptionOrNull()!!.cause is IllegalStateException) // a causa fica só como `cause`/log
     }
 

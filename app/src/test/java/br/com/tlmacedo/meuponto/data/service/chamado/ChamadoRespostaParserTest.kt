@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.data.service.chamado
 
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.TextoChamadoDados
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -96,7 +98,9 @@ class ChamadoRespostaParserTest {
         val resultado = ChamadoRespostaParser.parseZip(ByteArrayInputStream(zip))
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("caminhos inválidos")
+        // A frase em português é conferida em TextosChamadoDadosFidelidadeTest; aqui, a chave.
+        val falha = resultado.exceptionOrNull() as FalhaDominio
+        assertThat(falha.texto.chave).isEqualTo(TextoChamadoDados.PACOTE_CAMINHO_INVALIDO)
     }
 
     private fun zipBytes(vararg entries: Pair<String, String>): ByteArray {

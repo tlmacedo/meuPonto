@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.data.service.wear
 
+import androidx.annotation.StringRes
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.auditoria.OrigemRegistro
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoSemUiUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.wear.SyncPontoStatusWithWearUseCase
@@ -62,7 +64,7 @@ class WearSyncListenerService : WearableListenerService() {
                             )
                             syncPontoStatusWithWearUseCase(
                                 precisaAbrirApp = true,
-                                motivoBloqueio = mensagemParaMotivo(resultado.motivo)
+                                motivoBloqueio = getString(resultado.motivo.mensagemRelogioRes())
                             )
                         }
 
@@ -73,7 +75,7 @@ class WearSyncListenerService : WearableListenerService() {
                             Timber.w("evento=wear_registro_ponto_pergunta_inesperada")
                             syncPontoStatusWithWearUseCase(
                                 precisaAbrirApp = true,
-                                motivoBloqueio = "Complete o registro pelo celular"
+                                motivoBloqueio = getString(R.string.wear_bloqueio_complete_pelo_celular)
                             )
                         }
                     }
@@ -81,26 +83,29 @@ class WearSyncListenerService : WearableListenerService() {
             }
         }
     }
+}
 
-    private fun mensagemParaMotivo(motivo: RegistrarPontoSemUiUseCase.Motivo): String {
-        return when (motivo) {
-            RegistrarPontoSemUiUseCase.Motivo.SEM_EMPREGO_ATIVO ->
-                "Nenhum emprego ativo selecionado no celular"
+/**
+ * Frase enviada ao relógio para cada motivo de bloqueio (C-88). O serviço resolve o recurso no celular antes de
+ * enviar: o relógio só mostra o texto que recebe.
+ */
+@StringRes
+internal fun RegistrarPontoSemUiUseCase.Motivo.mensagemRelogioRes(): Int = when (this) {
+    RegistrarPontoSemUiUseCase.Motivo.SEM_EMPREGO_ATIVO ->
+        R.string.wear_bloqueio_sem_emprego_ativo
 
-            RegistrarPontoSemUiUseCase.Motivo.LOCALIZACAO_OBRIGATORIA_INDISPONIVEL ->
-                "Não foi possível obter a localização obrigatória"
+    RegistrarPontoSemUiUseCase.Motivo.LOCALIZACAO_OBRIGATORIA_INDISPONIVEL ->
+        R.string.wear_bloqueio_localizacao_indisponivel
 
-            RegistrarPontoSemUiUseCase.Motivo.INCONSISTENCIA_REAL_EXIGE_JUSTIFICATIVA ->
-                "Este dia tem uma inconsistência: complete pelo celular"
+    RegistrarPontoSemUiUseCase.Motivo.INCONSISTENCIA_REAL_EXIGE_JUSTIFICATIVA ->
+        R.string.wear_bloqueio_inconsistencia
 
-            RegistrarPontoSemUiUseCase.Motivo.REGISTRO_RAPIDO_NAO_HABILITADO ->
-                "NSR ou foto do comprovante são obrigatórios: complete pelo celular"
+    RegistrarPontoSemUiUseCase.Motivo.REGISTRO_RAPIDO_NAO_HABILITADO ->
+        R.string.wear_bloqueio_registro_rapido_nao_habilitado
 
-            RegistrarPontoSemUiUseCase.Motivo.INTERVALO_MINIMO ->
-                "Já existe um ponto a menos de 5 minutos: complete pelo celular"
+    RegistrarPontoSemUiUseCase.Motivo.INTERVALO_MINIMO ->
+        R.string.wear_bloqueio_intervalo_minimo
 
-            RegistrarPontoSemUiUseCase.Motivo.RESULTADO_INESPERADO ->
-                "Não foi possível registrar: complete pelo celular"
-        }
-    }
+    RegistrarPontoSemUiUseCase.Motivo.RESULTADO_INESPERADO ->
+        R.string.wear_bloqueio_resultado_inesperado
 }

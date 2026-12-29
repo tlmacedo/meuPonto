@@ -5,6 +5,10 @@ import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.chamado.ChamadoEnvelopeV2
 import br.com.tlmacedo.meuponto.domain.model.chamado.ManifestEntrada
 import br.com.tlmacedo.meuponto.domain.model.chamado.RetornoChamadoV2
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.TextoChamadoDados
 import com.google.gson.Gson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
@@ -19,13 +23,16 @@ class ChamadoRespostaParser @Inject constructor(
 ) {
     fun parsear(uri: Uri): Result<ChamadoParsedPackage> {
         val inputStream = context.contentResolver.openInputStream(uri)
-            ?: return Result.failure(Exception("Não foi possível abrir o arquivo selecionado."))
+            ?: return TextoChamadoDados.ARQUIVO_NAO_ABRIU.texto().comoFalha()
         return parseZip(inputStream)
             .onFailure { e ->
                 Timber.e(e, "Erro ao parsear ZIP de resposta de chamado")
             }
             .mapFailure { e ->
-                Exception("Erro ao ler o arquivo: ${e.message ?: e::class.java.simpleName}", e)
+                // Causa com frase própria entra como chave (resolvida no idioma do app); as demais, como hoje:
+                // a mensagem crua da exceção ou, sem mensagem, o nome da classe.
+                val causa: Any = (e as? FalhaDominio)?.texto ?: (e.message ?: e::class.java.simpleName)
+                FalhaDominio(TextoChamadoDados.ERRO_LER_ARQUIVO.texto(causa), e)
             }
     }
 
@@ -59,7 +66,7 @@ class ChamadoRespostaParser @Inject constructor(
                             }
 
                             if (totalSize > MAX_ZIP_CONTENT_SIZE) {
-                                throw Exception("O pacote excede o tamanho máximo permitido.")
+                                throw FalhaDominio(TextoChamadoDados.PACOTE_EXCEDE_TAMANHO.texto())
                             }
                         }
                         zip.closeEntry()
@@ -88,7 +95,7 @@ class ChamadoRespostaParser @Inject constructor(
             }
 
             val manifestJson = entries[MANIFEST_ENTRY]
-                ?: throw Exception("Não foi encontrado chamado.json nem manifest.json no pacote.")
+                ?: throw FalhaDominio(TextoChamadoDados.PACOTE_SEM_MANIFESTO.texto())
 
             val manifest = gson.fromJson(manifestJson, ManifestEntrada::class.java)
             ChamadoParsedPackage(
@@ -102,15 +109,10 @@ class ChamadoRespostaParser @Inject constructor(
 
         private fun validarEntry(name: String) {
             val normalized = name.replace('\\', '/')
-            require(!normalized.startsWith("/")) {
-                "O pacote contém caminhos inválidos e foi bloqueado por segurança."
-            }
-            require(!Regex("^[A-Za-z]:/").containsMatchIn(normalized)) {
-                "O pacote contém caminhos inválidos e foi bloqueado por segurança."
-            }
-            require(!normalized.split('/').any { it == ".." }) {
-                "O pacote contém caminhos inválidos e foi bloqueado por segurança."
-            }
+            val caminhoInvalido = normalized.startsWith("/") ||
+                    Regex("^[A-Za-z]:/").containsMatchIn(normalized) ||
+                    normalized.split('/').any { it == ".." }
+            if (caminhoInvalido) throw FalhaDominio(TextoChamadoDados.PACOTE_CAMINHO_INVALIDO.texto())
         }
     }
 }

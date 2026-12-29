@@ -4,6 +4,8 @@ import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.time.LocalDate
@@ -79,9 +81,9 @@ class CalcularDivergenciaDiaUseCase @Inject constructor(
     } catch (e: MovimentoConciliacaoDesconhecidoException) {
         // Ignorar o movimento desconhecido falsearia o pendente; recusa com a mensagem ao usuário.
         Timber.w("evento=divergencia_recusada esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
-        Result.failure(e)
+        Result.failure(e.comoFalha())
     } catch (e: Exception) {
         Timber.e(e, "evento=divergencia_falha emprego=%d data=%s", empregoId, data)
-        Result.failure(Exception("Não foi possível calcular a divergência do dia.", e))
+        Result.failure(FalhaDominio(TextoConciliacao.DIVERGENCIA_FALHOU.texto(), e))
     }
 }

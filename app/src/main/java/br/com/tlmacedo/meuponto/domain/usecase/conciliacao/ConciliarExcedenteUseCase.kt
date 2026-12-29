@@ -9,6 +9,9 @@ import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.time.LocalDate
@@ -18,8 +21,8 @@ import javax.inject.Inject
 /**
  * Decisão do usuário sobre o excedente retido de um dia.
  *
- * Invariantes (validadas na construção, com mensagem em pt-BR; quem monta a decisão a partir da tela
- * deve tratar a [IllegalArgumentException]): [minutos] positivo, [justificativa] preenchida, competência
+ * Invariantes (validadas na construção, com frase para a pessoa; quem monta a decisão a partir da tela
+ * deve tratar a [FalhaDominio]): [minutos] positivo, [justificativa] preenchida, competência
  * sem `|` nem `#rev` (ver [ChaveConciliacao]) e combinação tipo x categoria válida
  * ([TipoMovimentoConciliacao.aceitaCategoria]: TOLERANCIA_REVERTIDA só na categoria TOLERANCIA).
  */
@@ -31,10 +34,10 @@ data class DecisaoConciliacao(
     val competencia: String? = null
 ) {
     init {
-        require(minutos > 0) { "Os minutos da decisão devem ser maiores que zero." }
-        require(justificativa.isNotBlank()) { "Informe a justificativa da decisão." }
-        require(ChaveConciliacao.competenciaValida(competencia)) { "A competência informada é inválida." }
-        require(tipo.aceitaCategoria(categoria)) { "A tolerância revertida só vale para a categoria de tolerância." }
+        exigir(minutos > 0) { TextoConciliacao.DECISAO_MINUTOS_INVALIDOS.texto() }
+        exigir(justificativa.isNotBlank()) { TextoConciliacao.DECISAO_SEM_JUSTIFICATIVA.texto() }
+        exigir(ChaveConciliacao.competenciaValida(competencia)) { TextoConciliacao.COMPETENCIA_INVALIDA.texto() }
+        exigir(tipo.aceitaCategoria(categoria)) { TextoConciliacao.TOLERANCIA_FORA_DA_CATEGORIA.texto() }
     }
 }
 
@@ -113,7 +116,7 @@ class ConciliarExcedenteUseCase @Inject constructor(
             val novos = movimentos.filter { it.chaveIdempotencia !in existentes }
 
             validarContraODia(empregoId, data, ativos, novos)?.let {
-                return Result.failure(IllegalArgumentException(it))
+                return Result.failure(FalhaDominio(it))
             }
 
             val banco = contexto.bancoAtualMinutos(empregoId)
@@ -129,10 +132,10 @@ class ConciliarExcedenteUseCase @Inject constructor(
         } catch (e: MovimentoConciliacaoDesconhecidoException) {
             // Movimento de versão futura no dia: recusa segura, a mensagem já é para o usuário.
             Timber.w("evento=conciliacao_previa_recusada esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
-            Result.failure(e)
+            Result.failure(e.comoFalha())
         } catch (e: Exception) {
             Timber.e(e, "evento=conciliacao_previa_falha emprego=%d data=%s", empregoId, data)
-            Result.failure(Exception("Não foi possível calcular a prévia da conciliação.", e))
+            Result.failure(FalhaDominio(TextoConciliacao.PREVIA_FALHOU.texto(), e))
         }
     }
 
@@ -141,14 +144,15 @@ class ConciliarExcedenteUseCase @Inject constructor(
      * dentro dela: o retido do dia é relido do [ContextoConciliacaoProvider] e somado aos movimentos não
      * revertidos já gravados naquele instante, e a regra da tolerância revertida é checada de novo. Assim,
      * se o ponto foi editado depois da prévia ou outra aplicação entrou antes, a gravação acima do pendente
-     * é rejeitada (falha em pt-BR, nada gravado). Idempotente: movimento cuja chave já existe é ignorado,
+     * é rejeitada (falha com frase para a pessoa, nada gravado). Idempotente: movimento cuja chave já existe é ignorado,
      * sem novo ajuste; devolve sucesso também quando tudo já estava aplicado.
      *
      * Tratamento de erros (o que o usuário vê):
-     * - [IllegalArgumentException] lançada pelo `validar` (pendente excedido, tolerância duplicada, minutos
-     *   inválidos) vira `Result.failure` com a PRÓPRIA mensagem, que já é em pt-BR e voltada ao usuário.
-     * - [MovimentoConciliacaoDesconhecidoException] (movimento de versão futura no dia) também passa a
-     *   mensagem adiante e nada é gravado.
+     * - [FalhaDominio] lançada pelo `validar` (pendente excedido, tolerância duplicada) ou pela regra tipo x
+     *   ajuste vira `Result.failure` com a PRÓPRIA frase, voltada ao usuário.
+     * - [IllegalArgumentException] (invariante do modelo, como minutos inválidos) passa adiante como está.
+     * - [MovimentoConciliacaoDesconhecidoException] (movimento de versão futura no dia) vira a frase própria
+     *   dela e nada é gravado.
      * - Qualquer outro erro inesperado vira a mensagem genérica "Não foi possível aplicar a conciliação.",
      *   sem vazar detalhes internos (a causa fica só no log e como `cause` da exceção).
      */
@@ -157,7 +161,7 @@ class ConciliarExcedenteUseCase @Inject constructor(
         if (primeiro == null) {
             Result.success(Unit)
         } else if (previa.movimentos.any { it.empregoId != primeiro.empregoId || it.dataReferencia != primeiro.dataReferencia }) {
-            Result.failure(IllegalArgumentException("A prévia mistura empregos ou dias diferentes."))
+            Result.failure(FalhaDominio(TextoConciliacao.PREVIA_MISTURADA.texto()))
         } else {
             val empregoId = primeiro.empregoId
             val data = primeiro.dataReferencia
@@ -165,7 +169,7 @@ class ConciliarExcedenteUseCase @Inject constructor(
             val gravados = repository.aplicarMovimentos(empregoId, data, itens) { existentes, novos ->
                 // [existentes] já vem só com os movimentos ATIVOS (revertidoEm nulo) do repositório.
                 validarContraODia(empregoId, data, existentes, novos)?.let {
-                    throw IllegalArgumentException(it)
+                    throw FalhaDominio(it)
                 }
             }
             Timber.i("evento=conciliacao_aplicada esperado=%d recebido=%d", previa.movimentos.size, gravados)
@@ -176,27 +180,31 @@ class ConciliarExcedenteUseCase @Inject constructor(
     } catch (e: MovimentoConciliacaoDesconhecidoException) {
         // Movimento de versão futura no dia: nada foi gravado e a mensagem já é para o usuário.
         Timber.w("evento=conciliacao_aplicar_recusada esperado=movimentos_conhecidos recebido=enum_desconhecido")
+        Result.failure(e.comoFalha())
+    } catch (e: FalhaDominio) {
+        // Recusa de regra (pendente, tolerância ou tipo x ajuste): a frase já é para o usuário e nada foi gravado.
+        Timber.w("evento=conciliacao_aplicar_recusada motivo=%s", e.message)
         Result.failure(e)
     } catch (e: IllegalArgumentException) {
-        // Recusa de regra (pendente ou tolerância): a mensagem já é para o usuário e nada foi gravado.
+        // Invariante do modelo (por exemplo, minutos inválidos): passa adiante como sempre e nada foi gravado.
         Timber.w("evento=conciliacao_aplicar_recusada motivo=%s", e.message)
         Result.failure(e)
     } catch (e: Exception) {
         Timber.e(e, "evento=conciliacao_aplicar_falha esperado=%d", previa.movimentos.size)
-        Result.failure(Exception("Não foi possível aplicar a conciliação.", e))
+        Result.failure(FalhaDominio(TextoConciliacao.APLICAR_FALHOU.texto(), e))
     }
 
     /**
      * Regras que dependem do estado do dia, usadas na prévia e (de novo) dentro da transação do aplicar.
      * [existentes] são só os movimentos NÃO revertidos; [novos] são os que ainda serão gravados.
-     * Devolve a mensagem de erro ou nulo.
+     * Devolve o texto do erro ou nulo.
      */
     private suspend fun validarContraODia(
         empregoId: Long,
         data: LocalDate,
         existentes: List<ConciliacaoMovimento>,
         novos: List<ConciliacaoMovimento>
-    ): String? {
+    ): TextoDominio? {
         // No máximo UMA tolerância revertida ativa por categoria no dia: -10 e -11 duplicariam o débito.
         val toleranciasNovas = novos.filter { it.tipo == TipoMovimentoConciliacao.TOLERANCIA_REVERTIDA }
         for (nova in toleranciasNovas) {
@@ -209,7 +217,7 @@ class ConciliarExcedenteUseCase @Inject constructor(
                     "evento=conciliacao_recusada emprego=%d data=%s esperado(max)=1_tolerancia recebido=%d",
                     empregoId, data, toleranciasNovas.size + existentes.count { it.tipo == nova.tipo }
                 )
-                return "Já existe tolerância revertida para este dia; reverta a anterior antes."
+                return TextoConciliacao.TOLERANCIA_JA_REVERTIDA.texto()
             }
         }
 
@@ -219,7 +227,7 @@ class ConciliarExcedenteUseCase @Inject constructor(
                 existentes.filter { it.tipo.consomeRetido }.sumOf { it.minutos }).coerceAtLeast(0)
             if (pedido > pendente) {
                 Timber.w("evento=conciliacao_recusada emprego=%d data=%s esperado(max)=%d recebido=%d", empregoId, data, pendente, pedido)
-                return "A decisão ($pedido min) é maior que o excedente pendente do dia ($pendente min)."
+                return TextoConciliacao.DECISAO_ACIMA_DO_PENDENTE.texto(pedido, pendente)
             }
         }
         return null
