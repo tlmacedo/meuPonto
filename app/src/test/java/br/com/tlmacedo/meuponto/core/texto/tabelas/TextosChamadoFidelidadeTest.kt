@@ -20,7 +20,7 @@ import org.robolectric.annotation.Config
 /**
  * Fidelidade dos textos de domínio do chamado (C-88): cada frase resolvida é igual, caractere a caractere, ao
  * literal que estava em `domain/` antes da migração (copiado de `tools/check_textos.sh --listar`). São 51
- * literais: 29 de frase (em 24 comparações, porque cinco frases eram dois literais concatenados) e 22 rótulos.
+ * literais: 29 de frase (em 25 comparações, porque quatro frases eram dois literais concatenados) e 22 rótulos.
  * O comentário de cada asserção diz o arquivo e a linha de origem.
  */
 @RunWith(RobolectricTestRunner::class)
