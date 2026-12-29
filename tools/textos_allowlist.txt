@@ -59,7 +59,7 @@ domain/model/ResumoDia.kt:19
 domain/model/SaldoHoras.kt:6
 domain/model/StatusDia.kt:9
 domain/model/StatusDiaPonto.kt:6
-domain/model/TipoAjusteSaldo.kt:14
+domain/model/TipoAjusteSaldo.kt:1
 domain/model/TipoEventoBancoHoras.kt:4
 domain/model/TipoFechamento.kt:4
 domain/model/TipoJornadaDia.kt:7
@@ -92,10 +92,7 @@ domain/repository/BackupNuvemProvider.kt:2
 domain/repository/ConciliacaoRepository.kt:3
 domain/service/LembreteNotificacaoService.kt:28
 domain/service/SistemaNotificacaoService.kt:9
-domain/usecase/ajuste/DefinirSaldoInicialUseCase.kt:3
-domain/usecase/ajuste/ExcluirAjusteUseCase.kt:1
-domain/usecase/ajuste/RegistrarAjusteSaldoUseCase.kt:6
-domain/usecase/ajuste/VerificarAjusteEditavelUseCase.kt:2
+domain/usecase/ajuste/DefinirSaldoInicialUseCase.kt:1
 domain/usecase/ausencia/criacao/AtualizarAusenciaUseCase.kt:5
 domain/usecase/ausencia/criacao/CriarAusenciaUseCase.kt:2
 domain/usecase/ausencia/exclusao/ExcluirAusenciaUseCase.kt:2

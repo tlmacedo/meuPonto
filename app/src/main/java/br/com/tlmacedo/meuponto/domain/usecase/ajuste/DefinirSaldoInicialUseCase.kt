@@ -4,6 +4,9 @@ package br.com.tlmacedo.meuponto.domain.usecase.ajuste
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -41,7 +44,7 @@ class DefinirSaldoInicialUseCase @Inject constructor(
         data object Removido : Resultado()
 
         /** Erro ao executar a operação. */
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 
     /**
@@ -60,7 +63,7 @@ class DefinirSaldoInicialUseCase @Inject constructor(
         justificativa: String = ""
     ): Resultado {
         if (empregoId <= 0L) {
-            return Resultado.Erro("Emprego inválido")
+            return Resultado.Erro(TextoAjuste.EMPREGO_INVALIDO.texto())
         }
 
         return try {
@@ -114,7 +117,7 @@ class DefinirSaldoInicialUseCase @Inject constructor(
                 Resultado.Sucesso(ajuste.copy(id = id))
             }
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao definir saldo inicial: ${e.message}")
+            Resultado.Erro(TextoAjuste.SALDO_INICIAL_FALHOU.texto(e.comoArgumento()))
         }
     }
 }

@@ -5,6 +5,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
 import org.junit.runner.RunWith
 import androidx.lifecycle.SavedStateHandle
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
+import br.com.tlmacedo.meuponto.core.texto.tabelas.TabelaTextosAjuste
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
@@ -32,6 +34,7 @@ class AjusteSaldoEmpregoViewModelGuardaTest {
     // Sem o argumento de emprego o ViewModel não observa nada (empregoId = -1) e o teste fica isolado.
     private val viewModel = AjusteSaldoEmpregoViewModel(
         context = RuntimeEnvironment.getApplication(),
+        textos = ResolvedorTextos(RuntimeEnvironment.getApplication(), setOf(TabelaTextosAjuste)),
         savedStateHandle = SavedStateHandle(),
         empregoRepository = mockk(relaxed = true),
         listarAjustesUseCase = mockk(relaxed = true),
@@ -53,7 +56,10 @@ class AjusteSaldoEmpregoViewModelGuardaTest {
         viewModel.onAction(AjusteSaldoEmpregoAction.EditarAjuste(ajuste))
         viewModel.onAction(AjusteSaldoEmpregoAction.SalvarAjuste)
 
-        assertEquals(VerificarAjusteEditavelUseCase.MENSAGEM_INDISPONIVEL, viewModel.uiState.value.formErro)
+        assertEquals(
+            "Não foi possível verificar se este ajuste pode ser alterado. Tente novamente.",
+            viewModel.uiState.value.formErro
+        )
         coVerify(exactly = 0) { ajusteSaldoRepository.atualizar(any()) }
     }
 
@@ -64,7 +70,10 @@ class AjusteSaldoEmpregoViewModelGuardaTest {
         viewModel.onAction(AjusteSaldoEmpregoAction.EditarAjuste(ajuste))
         viewModel.onAction(AjusteSaldoEmpregoAction.SalvarAjuste)
 
-        assertEquals(VerificarAjusteEditavelUseCase.MENSAGEM_BLOQUEIO, viewModel.uiState.value.formErro)
+        assertEquals(
+            "Este ajuste vem de uma conciliação de excedente. Reverta a conciliação para desfazê-lo.",
+            viewModel.uiState.value.formErro
+        )
         coVerify(exactly = 0) { ajusteSaldoRepository.atualizar(any()) }
     }
 }

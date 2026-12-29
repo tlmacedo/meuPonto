@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ciclos
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -139,10 +140,12 @@ internal fun NovoEventoSaldoCampos(
         )
 
         // Tipo do evento: campo de seleção da família padrão (o menu abre de dentro do próprio campo).
+        // Os rótulos são lidos aqui: rotuloDaOpcao não é função de composição.
+        val rotulosDosTipos = TipoAjusteSaldo.disponiveisParaUsuario.associateWith { stringResource(it.rotuloRes()) }
         CampoSelecao(
-            valorExibido = "${tipo.emoji} ${tipo.descricao}",
+            valorExibido = "${tipo.emoji} ${stringResource(tipo.rotuloRes())}",
             opcoes = TipoAjusteSaldo.disponiveisParaUsuario,
-            rotuloDaOpcao = { "${it.emoji} ${it.descricao}" },
+            rotuloDaOpcao = { "${it.emoji} ${rotulosDosTipos.getValue(it)}" },
             onSelecionar = onTipoChange,
             rotulo = stringResource(R.string.config_tipo),
             modifier = Modifier.fillMaxWidth()

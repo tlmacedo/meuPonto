@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
@@ -31,6 +32,7 @@ import br.com.tlmacedo.meuponto.R
 @HiltViewModel
 class AjusteSaldoEmpregoViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     savedStateHandle: SavedStateHandle,
     private val empregoRepository: EmpregoRepository,
     private val listarAjustesUseCase: ListarAjustesUseCase,
@@ -145,10 +147,10 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
 
             val ajusteEmEdicao = state.ajusteEmEdicao
             if (ajusteEmEdicao != null) {
-                // motivoDoBloqueio trata exceção como bloqueio (mensagem pt-BR + Timber.e), nunca como liberação.
+                // motivoDoBloqueio trata exceção como bloqueio (texto do domínio + Timber.e), nunca como liberação.
                 val bloqueio = verificarAjusteEditavel.motivoDoBloqueio(ajusteEmEdicao)
                 if (bloqueio != null) {
-                    _uiState.update { it.copy(isSaving = false, formErro = bloqueio) }
+                    _uiState.update { it.copy(isSaving = false, formErro = textos.de(bloqueio)) }
                     return@launch
                 }
                 try {
@@ -177,7 +179,7 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
                 when (resultado) {
                     is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Sucesso -> fecharDialog()
                     is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro -> {
-                        _uiState.update { it.copy(isSaving = false, formErro = resultado.mensagem) }
+                        _uiState.update { it.copy(isSaving = false, formErro = textos.de(resultado.texto)) }
                     }
                 }
             }
@@ -193,7 +195,7 @@ class AjusteSaldoEmpregoViewModel @Inject constructor(
                     _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem(context.getString(R.string.config_ajuste_excluido)))
                 }
                 is ExcluirAjusteUseCase.Resultado.Erro -> {
-                    _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem(resultado.mensagem))
+                    _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem(textos.de(resultado.texto)))
                 }
                 is ExcluirAjusteUseCase.Resultado.NaoEncontrado -> {
                     _eventos.emit(AjusteSaldoEmpregoEvent.MostrarMensagem(context.getString(R.string.config_ajuste_nao_encontrado)))

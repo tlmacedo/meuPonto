@@ -87,10 +87,6 @@ data class AjusteSaldo(
     val dataFormatada: String
         get() = data.format(dateFormatter)
 
-    /** Descrição do tipo com emoji */
-    val tipoDescricao: String
-        get() = "${tipo.emoji} ${tipo.descricao}"
-
     /** Descrição resumida para listas (ex: "✏️ +1h 30min") */
     val descricaoResumida: String
         get() = "${tipo.emoji} $minutosFormatadosExtenso"
@@ -111,20 +107,6 @@ data class AjusteSaldo(
         tipo = tipo,
         justificativa = justificativa,
         atualizadoEm = LocalDateTime.now()
-    )
-
-    /**
-     * Converte para mapa de auditoria.
-     */
-    fun toAuditMap(): Map<String, Any?> = mapOf(
-        "id" to id,
-        "empregoId" to empregoId,
-        "data" to dataFormatada,
-        "minutos" to minutos,
-        "minutosFormatado" to minutosFormatadosExtenso,
-        "tipo" to tipo.name,
-        "tipoDescricao" to tipo.descricao,
-        "justificativa" to justificativa
     )
 
     companion object {

@@ -167,6 +167,17 @@ K
 conta "gerador de PDF fica fora" 0 domain/usecase/GerarEspelhoPdfUseCase.kt <<'K'
 val s = "Espelho de ponto"
 K
+conta "texto técnico marcado fica fora" 0 <<'K'
+fun f(l: List<Int>) { require(l.isNotEmpty()) { textoTecnico("Lista não pode ser vazia") } }
+val pasta = textoTecnico("Meu Ponto")
+K
+conta "o mesmo literal sem a marca conta" 2 <<'K'
+fun f(l: List<Int>) { require(l.isNotEmpty()) { "Lista não pode ser vazia" } }
+val pasta = "Meu Ponto"
+K
+conta "literal em outra chamada dentro da interpolação de texto técnico continua contando" 1 <<'K'
+val m = textoTecnico("Falha interna: ${rotulo("Texto mostrado")} em $x")
+K
 
 # ---------- Regras da catraca ----------
 nova_arvore; arquivo Tela.kt 3; : > "$ARV/tools/textos_allowlist.txt"

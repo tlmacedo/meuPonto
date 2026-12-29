@@ -13,6 +13,8 @@ import android.graphics.pdf.PdfDocument
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.texto.Textos
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
@@ -37,7 +39,8 @@ import kotlin.math.max
  * - As informações contábeis continuam vindo do domínio.
  */
 class GerarEspelhoPontoPdfUseCase @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val textos: Textos
 ) {
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
@@ -263,7 +266,7 @@ class GerarEspelhoPontoPdfUseCase @Inject constructor(
                 if (isMarcadorZeramento) paints.headerMuted else saldoPaint(paints, evento.minutos)
             val valorTexto =
                 if (isMarcadorZeramento) "Reinício" else evento.minutosFormatadosExtenso
-            val tipo = "${evento.tipo.emoji} ${evento.tipo.descricao}"
+            val tipo = "${evento.tipo.emoji} ${textos.de(evento.tipo.texto())}"
             val justificativa = evento.justificativa
                 .replace("\n", " ")
                 .trim()

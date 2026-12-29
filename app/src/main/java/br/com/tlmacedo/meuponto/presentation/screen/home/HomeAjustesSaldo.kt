@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeAjustesSaldo.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.VerificarAjusteEditavelUseCase
@@ -26,6 +27,7 @@ import br.com.tlmacedo.meuponto.R
  */
 internal class HomeAjustesSaldo(
     private val context: Context,
+    private val textos: ResolvedorTextos,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -92,9 +94,9 @@ internal class HomeAjustesSaldo(
 
     /** Ajuste de conciliação ativo não pode ser editado nem excluído aqui: avisa o usuário e devolve true. */
     private suspend fun bloqueado(ajuste: br.com.tlmacedo.meuponto.domain.model.AjusteSaldo): Boolean {
-        // motivoDoBloqueio já trata exceção como bloqueio (mensagem pt-BR + Timber.e), nunca como liberação.
+        // motivoDoBloqueio já trata exceção como bloqueio (texto do domínio + Timber.e), nunca como liberação.
         val motivo = verificarAjusteEditavel.motivoDoBloqueio(ajuste) ?: return false
-        _uiEvent.emit(HomeUiEvent.MostrarErro(motivo))
+        _uiEvent.emit(HomeUiEvent.MostrarErro(textos.de(motivo)))
         return true
     }
 
@@ -176,12 +178,14 @@ internal class HomeAjustesSaldo(
                 }
 
                 is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro -> {
+                    // Resolvida uma vez: a mesma frase vai para o log e para o diálogo, como antes.
+                    val mensagem = textos.de(resultado.texto)
                     Timber.w(
                         "evento=home_ajuste_saldo_erro func=salvarNovoAjusteSaldo mensagem=%s",
-                        resultado.mensagem
+                        mensagem
                     )
                     _uiState.update {
-                        it.copy(novoAjusteSalvando = false, novoAjusteErro = resultado.mensagem)
+                        it.copy(novoAjusteSalvando = false, novoAjusteErro = mensagem)
                     }
                 }
             }

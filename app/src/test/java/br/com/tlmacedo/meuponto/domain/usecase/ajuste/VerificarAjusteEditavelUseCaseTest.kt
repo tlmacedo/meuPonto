@@ -4,6 +4,8 @@ import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ConciliarExcedenteUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DecisaoConciliacao
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.FakeConciliacaoRepository
@@ -40,8 +42,8 @@ class VerificarAjusteEditavelUseCaseTest {
         val r = verificar(ajuste)
         assertTrue(r.isFailure)
         assertEquals(
-            "Este ajuste vem de uma conciliação de excedente. Reverta a conciliação para desfazê-lo.",
-            r.exceptionOrNull()!!.message
+            TextoAjuste.BLOQUEADO_POR_CONCILIACAO.texto(),
+            (r.exceptionOrNull() as FalhaDominio).texto
         )
     }
 
@@ -49,7 +51,7 @@ class VerificarAjusteEditavelUseCaseTest {
         val ajuste = restituir(50)
         val r = excluir(ajuste.id)
         assertTrue(r is ExcluirAjusteUseCase.Resultado.Erro)
-        assertTrue((r as ExcluirAjusteUseCase.Resultado.Erro).mensagem.contains("Reverta a conciliação"))
+        assertEquals(TextoAjuste.BLOQUEADO_POR_CONCILIACAO, (r as ExcluirAjusteUseCase.Resultado.Erro).texto.chave)
         assertEquals(1, repo.ajustes.ajustes.size)
     }
 
@@ -78,12 +80,12 @@ class VerificarAjusteEditavelUseCaseTest {
         val r = guarda(ajuste)
 
         assertTrue(r.isFailure)
-        assertEquals(VerificarAjusteEditavelUseCase.MENSAGEM_INDISPONIVEL, r.exceptionOrNull()!!.message)
-        assertEquals(VerificarAjusteEditavelUseCase.MENSAGEM_INDISPONIVEL, guarda.motivoDoBloqueio(ajuste))
+        assertEquals(TextoAjuste.VERIFICACAO_INDISPONIVEL.texto(), (r.exceptionOrNull() as FalhaDominio).texto)
+        assertEquals(TextoAjuste.VERIFICACAO_INDISPONIVEL.texto(), guarda.motivoDoBloqueio(ajuste))
         // Excluir também recusa, sem apagar nada.
         val excluirComGuarda = ExcluirAjusteUseCase(repo.ajustes.also { it.ajustes += ajuste }, guarda)
         assertEquals(
-            ExcluirAjusteUseCase.Resultado.Erro(VerificarAjusteEditavelUseCase.MENSAGEM_INDISPONIVEL),
+            ExcluirAjusteUseCase.Resultado.Erro(TextoAjuste.VERIFICACAO_INDISPONIVEL.texto()),
             excluirComGuarda(ajuste.id)
         )
         assertEquals(1, repo.ajustes.ajustes.size)
@@ -91,6 +93,6 @@ class VerificarAjusteEditavelUseCaseTest {
 
     @Test fun motivoDoBloqueio_devolve_nulo_para_editavel_e_a_mensagem_para_bloqueado() = runTest {
         assertEquals(null, verificar.motivoDoBloqueio(AjusteSaldo(id = 7, empregoId = 1, data = dia, minutos = 10, justificativa = "x")))
-        assertEquals(VerificarAjusteEditavelUseCase.MENSAGEM_BLOQUEIO, verificar.motivoDoBloqueio(restituir(50)))
+        assertEquals(TextoAjuste.BLOQUEADO_POR_CONCILIACAO.texto(), verificar.motivoDoBloqueio(restituir(50)))
     }
 }

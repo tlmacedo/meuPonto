@@ -1,9 +1,11 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ajuste
 
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -45,7 +47,7 @@ class RegistrarAjusteSaldoUseCaseTest {
     fun `deve retornar Erro quando minutos e zero`() = runTest {
         val resultado = useCase(parametros(minutos = 0))
         assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
-        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("zero"))
+        assertEquals(TextoAjuste.VALOR_ZERO.texto(), (resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).texto)
     }
 
     @Test
@@ -58,14 +60,14 @@ class RegistrarAjusteSaldoUseCaseTest {
     fun `deve retornar Erro quando justificativa e em branco`() = runTest {
         val resultado = useCase(parametros(justificativa = ""))
         assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
-        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("justificativa"))
+        assertEquals(TextoAjuste.JUSTIFICATIVA_OBRIGATORIA.texto(), (resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).texto)
     }
 
     @Test
     fun `deve retornar Erro quando justificativa e muito curta`() = runTest {
         val resultado = useCase(parametros(justificativa = "Curta"))
         assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
-        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("10"))
+        assertEquals(TextoAjuste.JUSTIFICATIVA_CURTA.texto(10), (resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).texto)
     }
 
     @Test
@@ -73,7 +75,7 @@ class RegistrarAjusteSaldoUseCaseTest {
         val justificativaLonga = "A".repeat(501)
         val resultado = useCase(parametros(justificativa = justificativaLonga))
         assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
-        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("500"))
+        assertEquals(TextoAjuste.JUSTIFICATIVA_LONGA.texto(500), (resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).texto)
     }
 
     @Test
@@ -86,7 +88,7 @@ class RegistrarAjusteSaldoUseCaseTest {
     fun `deve retornar Erro para data futura`() = runTest {
         val resultado = useCase(parametros(data = hoje.plusDays(1)))
         assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
-        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("futuras"))
+        assertEquals(TextoAjuste.DATA_FUTURA.texto(), (resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).texto)
     }
 
     @Test
@@ -99,7 +101,7 @@ class RegistrarAjusteSaldoUseCaseTest {
     fun `deve retornar Erro quando ajuste excede 4 horas`() = runTest {
         val resultado = useCase(parametros(minutos = 241))
         assertTrue(resultado is RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro)
-        assertTrue((resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).mensagem.contains("4"))
+        assertEquals(TextoAjuste.VALOR_ACIMA_DO_LIMITE.texto(4), (resultado as RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro).texto)
     }
 
     @Test

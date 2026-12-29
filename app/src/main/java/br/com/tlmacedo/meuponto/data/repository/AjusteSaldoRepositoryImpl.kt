@@ -7,6 +7,9 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.toEntity
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.service.AuditService
+import br.com.tlmacedo.meuponto.domain.texto.PtBrFixo
+import br.com.tlmacedo.meuponto.domain.texto.Textos
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -25,7 +28,9 @@ import javax.inject.Singleton
 @Singleton
 class AjusteSaldoRepositoryImpl @Inject constructor(
     private val ajusteSaldoDao: AjusteSaldoDao,
-    auditService: AuditService
+    auditService: AuditService,
+    // Ponte temporária (C-88): o rótulo do tipo entra no registro de auditoria sempre em pt-BR, como antes.
+    @PtBrFixo private val textosPtBr: Textos
 ) : AuditedRepositoryBase<AjusteSaldo>(auditService, ENTIDADE), AjusteSaldoRepository {
 
     // ========================================================================
@@ -51,7 +56,7 @@ class AjusteSaldoRepositoryImpl @Inject constructor(
         "minutos" to minutos,
         "minutosFormatado" to minutosFormatadosExtenso,
         "tipo" to tipo.name,
-        "tipoDescricao" to tipo.descricao,
+        "tipoDescricao" to textosPtBr.de(tipo.texto()),
         "justificativa" to justificativa
     )
 

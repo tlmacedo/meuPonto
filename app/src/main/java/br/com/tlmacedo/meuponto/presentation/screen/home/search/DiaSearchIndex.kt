@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.search
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
@@ -288,10 +289,10 @@ internal fun buildDiaSearchDocuments(
             id = "adjustment-${ajuste.id}",
             data = ajuste.data,
             category = DiaSearchCategory.AJUSTE_SALDO,
-            value = "${ajuste.tipoDescricao} • ${ajuste.minutosFormatadosExtenso} • ${ajuste.justificativa}",
+            value = "${ajuste.tipo.emoji} ${res.getString(ajuste.tipo.rotuloRes())} • ${ajuste.minutosFormatadosExtenso} • ${ajuste.justificativa}",
             searchableText = listOfNotNull(
                 res.getString(R.string.home_ajuste_saldo_banco_horas),
-                ajuste.tipo.descricao,
+                res.getString(ajuste.tipo.rotuloRes()),
                 ajuste.minutosFormatadosExtenso,
                 ajuste.minutosFormatados,
                 ajuste.justificativa

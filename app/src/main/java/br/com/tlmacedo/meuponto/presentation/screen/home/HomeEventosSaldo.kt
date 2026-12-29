@@ -54,6 +54,7 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.compose.ui.res.stringResource
 
 /**
@@ -146,7 +147,7 @@ internal fun EventosSaldoDiaCard(
         val minutosAbsolutos = if (evento.minutos < 0) -evento.minutos else evento.minutos
 
         TimePickerDialog(
-            titulo = stringResource(R.string.home_editar, evento.tipo.descricao),
+            titulo = stringResource(R.string.home_editar, stringResource(evento.tipo.rotuloRes())),
             horasIniciais = minutosAbsolutos / 60,
             minutosIniciais = minutosAbsolutos % 60,
             maxHoras = 999,
@@ -163,7 +164,7 @@ internal fun EventosSaldoDiaCard(
             onDismissRequest = { eventoParaExcluir = null },
             title = {
                 Text(
-                    text = stringResource(R.string.home_excluir, evento.tipo.descricao),
+                    text = stringResource(R.string.home_excluir, stringResource(evento.tipo.rotuloRes())),
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -192,7 +193,7 @@ internal fun EventosSaldoDiaCard(
             onDismissRequest = { eventoParaDetalhes = null },
             title = {
                 Text(
-                    text = evento.tipo.descricao,
+                    text = stringResource(evento.tipo.rotuloRes()),
                     fontWeight = FontWeight.Bold
                 )
             },
@@ -326,7 +327,7 @@ private fun EventoSaldoDiaLinha(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = evento.tipo.descricao,
+                    text = stringResource(evento.tipo.rotuloRes()),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,

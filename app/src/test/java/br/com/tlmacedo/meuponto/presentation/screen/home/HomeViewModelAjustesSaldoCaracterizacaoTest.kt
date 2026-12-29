@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ajuste.TextoAjuste
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
@@ -89,7 +91,7 @@ class HomeViewModelAjustesSaldoCaracterizacaoTest {
     fun `salvar com erro mantem o dialogo aberto e mostra a mensagem`() {
         coEvery {
             fixture.registrarAjusteSaldoUseCase(any(), any(), any(), any())
-        } returns RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro("Justificativa curta")
+        } returns RegistrarAjusteSaldoUseCase.ResultadoAjuste.Erro(TextoAjuste.JUSTIFICATIVA_CURTA.texto(10))
         fixture.iniciar()
 
         fixture.agir(HomeAction.AbrirNovoAjusteSaldo)
@@ -97,7 +99,7 @@ class HomeViewModelAjustesSaldoCaracterizacaoTest {
 
         assertTrue(fixture.estado.mostrarDialogNovoAjusteSaldo)
         assertFalse(fixture.estado.novoAjusteSalvando)
-        assertEquals("Justificativa curta", fixture.estado.novoAjusteErro)
+        assertEquals("A justificativa deve ter pelo menos 10 caracteres", fixture.estado.novoAjusteErro)
         assertTrue(fixture.eventos.isEmpty())
     }
 

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.ajustes
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -290,11 +291,12 @@ internal fun AjusteFormCampos(
 
             HorizontalDivider()
 
-            // Tipo
+            // Tipo. Os rótulos são lidos aqui: rotuloDaOpcao não é função de composição.
+            val rotulosDosTipos = TipoAjusteSaldo.disponiveisParaUsuario.associateWith { stringResource(it.rotuloRes()) }
             CampoSelecao(
-                valorExibido = "${uiState.formTipo.emoji} ${uiState.formTipo.descricao}",
+                valorExibido = "${uiState.formTipo.emoji} ${stringResource(uiState.formTipo.rotuloRes())}",
                 opcoes = TipoAjusteSaldo.disponiveisParaUsuario,
-                rotuloDaOpcao = { "${it.emoji} ${it.descricao}" },
+                rotuloDaOpcao = { "${it.emoji} ${rotulosDosTipos.getValue(it)}" },
                 onSelecionar = { onAction(AjusteSaldoEmpregoAction.AlterarTipo(it)) },
                 rotulo = stringResource(R.string.config_tipo),
                 modifier = Modifier.fillMaxWidth(),
