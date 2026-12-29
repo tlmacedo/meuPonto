@@ -8,6 +8,9 @@ import br.com.tlmacedo.meuponto.data.service.EstadoExclusaoConta
 import br.com.tlmacedo.meuponto.data.service.LimpezaDadosUsuario
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.auth.TextoAuth
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
 import br.com.tlmacedo.meuponto.worker.AgendadorTarefasApp
 import com.google.common.truth.Truth.assertThat
@@ -103,7 +106,7 @@ class AuthRepositoryImplTest {
         val resultado = authRepository.login(email, "senha_errada")
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).isEqualTo("Senha incorreta.")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoAuth.SENHA_INCORRETA.texto())
     }
 
     @Test
@@ -218,7 +221,7 @@ class AuthRepositoryImplTest {
         val resultado = authRepository.register("Nome", email, "senha")
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).isEqualTo("E-mail já cadastrado.")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoAuth.EMAIL_JA_CADASTRADO.texto())
     }
 
     // ── Casos de erro de infraestrutura ──────────────────────────────────
@@ -231,7 +234,7 @@ class AuthRepositoryImplTest {
         val resultado = authRepository.login(email, "123456")
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).isEqualTo("Usuário não encontrado.")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoAuth.USUARIO_NAO_ENCONTRADO.texto())
     }
 
     // ── Recuperação de senha ───────────────────────────────────────────────
@@ -244,6 +247,8 @@ class AuthRepositoryImplTest {
         val resultado = authRepository.recuperarSenha(email)
 
         assertThat(resultado.isFailure).isTrue()
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto)
+            .isEqualTo(TextoAuth.CONTA_NAO_ENCONTRADA_PARA_EMAIL.texto())
         coVerify(exactly = 0) { firebaseAuthBridge.enviarEmailRecuperacaoSenha(any()) }
     }
 
@@ -275,6 +280,8 @@ class AuthRepositoryImplTest {
         val resultado = authRepository.recuperarSenha(email)
 
         assertThat(resultado.isFailure).isTrue()
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto)
+            .isEqualTo(TextoAuth.EMAIL_RECUPERACAO_FALHOU.texto())
     }
 
     // ── Exclusão de conta ──────────────────────────────────────────────────
