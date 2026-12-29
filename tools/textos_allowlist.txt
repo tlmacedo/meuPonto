@@ -122,6 +122,7 @@ domain/usecase/ponto/RecalcularToleranciasPontosUseCase.kt:3
 domain/usecase/ponto/RegistrarPontoUseCase.kt:5
 domain/usecase/ponto/RestaurarPontoUseCase.kt:7
 domain/usecase/relatorio/ExportarRelatorioCsvUseCase.kt:10
+domain/usecase/relatorio/GerarEspelhoPontoPdfUseCase.kt:1
 domain/usecase/relatorio/GerarRelatorioMensalUseCase.kt:8
 domain/usecase/relatorio/ListarDiasComHoraExtraUseCase.kt:2
 domain/usecase/relatorio/ObterResumoPeriodoCompletoUseCase.kt:7

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -16,6 +17,11 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 class GerarEspelhoPontoPdfMotivoDiaTest {
+
+    // Resolvedor real sobre os textos pt-BR do app: o selo continua conferido em português (C-88).
+    private val textos = resolvedorDeTeste()
+
+    private fun motivo(dia: ResumoDiaCompleto): String? = motivoDiaEspelho(dia, textos)
 
     // Segunda-feira passada e fixa.
     private val data = LocalDate.of(2026, 8, 3)
@@ -44,12 +50,12 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
 
     @Test
     fun `dia util passado sem registro mostra Sem registro`() {
-        assertThat(motivoDiaEspelho(dia(480))).isEqualTo("Sem registro")
+        assertThat(motivo(dia(480))).isEqualTo("Sem registro")
     }
 
     @Test
     fun `dia sem jornada prevista continua como folga semanal`() {
-        assertThat(motivoDiaEspelho(dia(0))).isEqualTo("FOLGA SEMANAL")
+        assertThat(motivo(dia(0))).isEqualTo("FOLGA SEMANAL")
     }
 
     @Test
@@ -60,20 +66,20 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
             horaConsiderada = LocalTime.of(8, 0)
         )
 
-        assertThat(motivoDiaEspelho(dia(480, pontos = listOf(ponto)))).isNull()
+        assertThat(motivo(dia(480, pontos = listOf(ponto)))).isNull()
     }
 
     @Test
     fun `feriado mostra selo de feriado e nao Sem registro`() {
         val feriado = Feriado(nome = "Dia de Teste", tipo = TipoFeriado.NACIONAL)
 
-        assertThat(motivoDiaEspelho(dia(480, feriado = feriado)))
+        assertThat(motivo(dia(480, feriado = feriado)))
             .isEqualTo("FERIADO Dia de Teste")
     }
 
     @Test
     fun `ferias mostra selo de ferias e nao Sem registro`() {
-        val resultado = motivoDiaEspelho(dia(480, tipoAusencia = TipoAusencia.Ferias))
+        val resultado = motivo(dia(480, tipoAusencia = TipoAusencia.Ferias))
 
         assertThat(resultado).isEqualTo("FÉRIAS")
     }
@@ -86,7 +92,7 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
             dataInicio = data
         )
 
-        val resultado = motivoDiaEspelho(
+        val resultado = motivo(
             dia(480, ausencias = listOf(ausencia), tipoAusencia = TipoAusencia.Atestado)
         )
 
@@ -97,7 +103,7 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
     fun `falta injustificada mostra o proprio selo e nao Sem registro`() {
         val ausencia = Ausencia(empregoId = 1L, tipo = TipoAusencia.Falta.Injustificada, dataInicio = data)
 
-        val resultado = motivoDiaEspelho(
+        val resultado = motivo(
             dia(480, ausencias = listOf(ausencia), tipoAusencia = TipoAusencia.Falta.Injustificada)
         )
 
@@ -108,7 +114,7 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
     fun `compensacao de banco sem ponto nao mostra Sem registro`() {
         val ausencia = Ausencia(empregoId = 1L, tipo = TipoAusencia.CompensacaoBanco, dataInicio = data)
 
-        val resultado = motivoDiaEspelho(
+        val resultado = motivo(
             dia(
                 480,
                 ausencias = listOf(ausencia),
@@ -124,7 +130,7 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
     fun `declaracao sem ponto nao mostra Sem registro`() {
         val ausencia = Ausencia(empregoId = 1L, tipo = TipoAusencia.Declaracao, dataInicio = data)
 
-        val resultado = motivoDiaEspelho(
+        val resultado = motivo(
             dia(480, ausencias = listOf(ausencia), tipoAusencia = TipoAusencia.Declaracao)
         )
 
@@ -143,11 +149,11 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
 
     @Test
     fun `hoje util sem ponto nao mostra Sem registro`() {
-        assertThat(motivoDiaEspelho(diaNaData(LocalDate.now()))).isNotEqualTo("Sem registro")
+        assertThat(motivo(diaNaData(LocalDate.now()))).isNotEqualTo("Sem registro")
     }
 
     @Test
     fun `dia util futuro mostra o selo de dia futuro`() {
-        assertThat(motivoDiaEspelho(diaNaData(LocalDate.now().plusDays(3)))).isEqualTo("DIA FUTURO")
+        assertThat(motivo(diaNaData(LocalDate.now().plusDays(3)))).isEqualTo("DIA FUTURO")
     }
 }
