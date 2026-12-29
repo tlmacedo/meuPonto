@@ -32,7 +32,6 @@ data/service/MeuPontoFirebaseMessagingService.kt:3
 data/service/chamado/ChamadoIntegridadeV2.kt:7
 data/service/chamado/ChamadoPackageService.kt:15
 data/service/chamado/ChamadoRespostaParser.kt:8
-data/service/wear/WearSyncListenerService.kt:7
 data/update/AppUpdateChecker.kt:15
 domain/extensions/AusenciaRegras.kt:13
 domain/model/AcaoAuditoria.kt:6
