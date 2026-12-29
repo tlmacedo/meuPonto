@@ -3,6 +3,8 @@ package br.com.tlmacedo.meuponto.domain.usecase.pendencias
 
 import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -26,7 +28,7 @@ class ResolverInconsistenciaUseCase @Inject constructor(
 ) {
     sealed class Resultado {
         data class Sucesso(val pontosAtualizados: Int) : Resultado()
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 
     suspend operator fun invoke(
@@ -57,7 +59,7 @@ class ResolverInconsistenciaUseCase @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Resultado.Erro("Não foi possível salvar a justificativa. Tente de novo.")
+            Resultado.Erro(TextoPendencias.JUSTIFICATIVA_NAO_SALVA.texto())
         }
     }
 }

@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.pendencias
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.usecase.backup.SincronizarBackupNuvemUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
@@ -34,7 +35,8 @@ class PendenciasViewModel @Inject constructor(
     private val resolverInconsistenciaUseCase: ResolverInconsistenciaUseCase,
     private val calcularSaudeDoEmpregoUseCase: CalcularSaudeDoEmpregoUseCase,
     private val sincronizarBackupNuvemUseCase: SincronizarBackupNuvemUseCase,
-    private val resolverDiasEmLoteUseCase: ResolverDiasEmLoteUseCase
+    private val resolverDiasEmLoteUseCase: ResolverDiasEmLoteUseCase,
+    private val textos: ResolvedorTextos,
 ) : ViewModel() {
 
     private val recursos get() = context.resources
@@ -112,8 +114,9 @@ class PendenciasViewModel @Inject constructor(
                     ModoLote.JUSTIFICATIVA -> resolverDiasEmLoteUseCase.justificar(empregoId, inicio, fim, lote.motivo)
                     ModoLote.AUSENCIA -> resolverDiasEmLoteUseCase.registrarAusencia(empregoId, inicio, fim, lote.motivo)
                 }
-                if (r.erro != null) {
-                    _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = r.erro) }
+                val erro = r.erro
+                if (erro != null) {
+                    _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = textos.de(erro)) }
                 } else if (r.aplicados.isEmpty() && r.recusados > 0) {
                     // Recusa total: é erro; mantém o sheet aberto (com o motivo) e o último lote anterior.
                     _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = textoResultadoLote(r, recursos)) }
@@ -215,8 +218,9 @@ class PendenciasViewModel @Inject constructor(
     }
 
     private fun abrirDialogoJustificativa(pendencia: PendenciaDia) {
+        // As sugestões saem no idioma do app; a que a pessoa tocar é gravada como texto, igual a uma digitada.
         val sugestoes =
-            sugerirJustificativaUseCase(pendencia.inconsistencias.map { it.inconsistencia })
+            sugerirJustificativaUseCase(pendencia.inconsistencias.map { it.inconsistencia }).map(textos::de)
         _uiState.update {
             it.copy(
                 dialogoJustificativa = DialogoJustificativaState(
@@ -256,7 +260,7 @@ class PendenciasViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isSalvandoJustificativa = false,
-                            mensagemErro = resultado.mensagem
+                            mensagemErro = textos.de(resultado.texto)
                         )
                     }
                 }

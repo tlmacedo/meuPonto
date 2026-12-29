@@ -21,6 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.domain.texto.texto
 
 class ResolverDiasEmLoteUseCaseTest {
 
@@ -84,7 +85,7 @@ class ResolverDiasEmLoteUseCaseTest {
     @Test
     fun `motivo em branco devolve erro e nao toca nada`() = runTest {
         val r = useCase.justificar(emprego, dia(0), dia(4), "   ")
-        assertEquals("Informe o motivo para justificar os dias.", r.erro)
+        assertEquals(TextoPendencias.MOTIVO_DO_LOTE_OBRIGATORIO.texto(), r.erro)
         assertTrue(r.aplicados.isEmpty())
         coVerify(exactly = 0) { listar(any(), any(), any()) }
         coVerify(exactly = 0) { justificativas.salvar(any(), any(), any()) }
@@ -224,15 +225,15 @@ class ResolverDiasEmLoteUseCaseTest {
     @Test
     fun `motivo so com espacos e tabs devolve erro`() = runTest {
         val r = useCase.justificar(emprego, dia(0), dia(4), " \t  \t")
-        assertEquals("Informe o motivo para justificar os dias.", r.erro)
+        assertEquals(TextoPendencias.MOTIVO_DO_LOTE_OBRIGATORIO.texto(), r.erro)
         coVerify(exactly = 0) { justificativas.salvar(any(), any(), any()) }
     }
 
     @Test
     fun `intervalo vazio com motivo em branco prioriza o erro do motivo`() = runTest {
         val r = useCase.justificar(emprego, dia(4), dia(0), "  ")
-        assertEquals("Informe o motivo para justificar os dias.", r.erro)
+        assertEquals(TextoPendencias.MOTIVO_DO_LOTE_OBRIGATORIO.texto(), r.erro)
         val a = useCase.registrarAusencia(emprego, dia(4), dia(0), "")
-        assertEquals("Informe o motivo para justificar os dias.", a.erro)
+        assertEquals(TextoPendencias.MOTIVO_DO_LOTE_OBRIGATORIO.texto(), a.erro)
     }
 }
