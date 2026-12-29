@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.annotation.StringRes
 import android.content.res.Resources
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.IntervaloPonto
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
@@ -330,8 +331,8 @@ data class InfoDiaHistorico(
 
             temProblemas || pendenciaDia != null -> {
                 pendenciaDia?.inconsistencias?.firstOrNull()?.inconsistencia?.descricao
-                    ?: resumoDia.listaInconsistencias
-                        .firstOrNull { it != "Jornada incompleta" || !jornadaCompletaComAbono }
+                    // As chaves de `listaInconsistencias` nunca foram "Jornada incompleta": vale a primeira (C-88).
+                    ?: resumoDia.listaInconsistencias.firstOrNull()?.let { res.getString(it.rotuloRes()) }
                     ?: if (resumoCompleto.isFalta) res.getString(R.string.historico_falta_injustificada)
                     else if (!jornadaCompletaComAbono) res.getString(R.string.historico_jornada_incompleta)
                     else descricaoJornadaComDeclaracao(res)

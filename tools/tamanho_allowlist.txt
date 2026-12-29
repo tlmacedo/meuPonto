@@ -4,12 +4,12 @@ components/FotoPontoModal.kt:523
 components/TimePickerDialog.kt:748
 components/input/TimeCompactField.kt:636
 navigation/MeuPontoNavHost.kt:994
-screen/ausencias/form/AusenciaFormViewModel.kt:846
+screen/ausencias/form/AusenciaFormViewModel.kt:842
 screen/camera/CameraCaptureScreen.kt:588
 screen/chamado/detail/ChamadoDetailViewModel.kt:555
 screen/graficos/GraficosViewModel.kt:580
 screen/home/HomeScreen.kt:831
-screen/home/HomeUiState.kt:925
+screen/home/HomeUiState.kt:924
 screen/onboarding/OnboardingScreen.kt:2900
 screen/onboarding/OnboardingViewModel.kt:928
 screen/settings/backup/BackupViewModel.kt:1278

@@ -50,11 +50,12 @@ class DocumentoFeriasEntityTest {
     }
 
     @Test
-    fun `rotulo usa o nome quando nao vazio e o rotulo do tipo caso contrario`() {
-        assertThat(doc(nome = "Meu aviso").rotulo).isEqualTo("Meu aviso")
-        assertThat(doc(TipoDocumentoFerias.AVISO_FERIAS, nome = null).rotulo).isEqualTo("Aviso de férias")
-        assertThat(doc(TipoDocumentoFerias.RECIBO_FERIAS, nome = "").rotulo).isEqualTo("Recibo de férias")
-        assertThat(doc(TipoDocumentoFerias.OUTRO, nome = "   ").rotulo).isEqualTo("Outro")
+    fun `nome livre vale quando nao vazio e e nulo caso contrario`() {
+        // O rótulo do tipo, usado quando não há nome livre, é conferido em TextosDocumentosFeriasTest.
+        assertThat(doc(nome = "Meu aviso").nomeLivre).isEqualTo("Meu aviso")
+        assertThat(doc(TipoDocumentoFerias.AVISO_FERIAS, nome = null).nomeLivre).isNull()
+        assertThat(doc(TipoDocumentoFerias.RECIBO_FERIAS, nome = "").nomeLivre).isNull()
+        assertThat(doc(TipoDocumentoFerias.OUTRO, nome = "   ").nomeLivre).isNull()
     }
 
     @Test

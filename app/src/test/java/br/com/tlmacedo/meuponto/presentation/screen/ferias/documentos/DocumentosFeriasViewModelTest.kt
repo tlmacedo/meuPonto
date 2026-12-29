@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.TextoFerias
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.TipoDocumentoFerias
@@ -58,7 +61,9 @@ class DocumentosFeriasViewModelTest {
     @Before
     fun setup() {
         every { obter.observar(10) } returns fluxo
-        viewModel = DocumentosFeriasViewModel(obter, adicionar, excluir, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
+        viewModel = DocumentosFeriasViewModel(
+            obter, adicionar, excluir, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), resolvedorDeTeste()
+        )
     }
 
     @Test
@@ -138,25 +143,42 @@ class DocumentosFeriasViewModelTest {
     @Test
     fun `recusado aparece na mensagem sem fechar a janela`() {
         coEvery { adicionar(any(), any(), any(), any()) } returns
-            ResultadoDocumento.Recusado("Escolha uma imagem ou PDF.")
+            ResultadoDocumento.Recusado(TextoFerias.DOCUMENTO_SO_FERIAS.texto())
         viewModel.carregar(10)
         viewModel.aoReceberArquivo(uri)
 
         viewModel.confirmarAdicao(TipoDocumentoFerias.OUTRO, null)
 
         val estado = viewModel.uiState.value
-        assertThat(estado.mensagem).isEqualTo("Escolha uma imagem ou PDF.")
+        assertThat(estado.mensagem).isEqualTo("Só é possível anexar documentos a férias.")
         assertThat(estado.ausenciaId).isEqualTo(10)
         assertThat(estado.adicionando).isFalse()
     }
 
     @Test
-    fun `erro aparece na mensagem e limparMensagem apaga`() {
-        coEvery { adicionar(any(), any(), any(), any()) } returns ResultadoDocumento.Erro("Falhou.")
+    fun `recusa e erro do armazenamento aparecem como vieram`() {
+        coEvery { adicionar(any(), any(), any(), any()) } returns
+            ResultadoDocumento.RecusadoPeloArmazenamento("Escolha uma imagem ou PDF.")
         viewModel.carregar(10)
         viewModel.aoReceberArquivo(uri)
         viewModel.confirmarAdicao(TipoDocumentoFerias.OUTRO, null)
+        assertThat(viewModel.uiState.value.mensagem).isEqualTo("Escolha uma imagem ou PDF.")
+        assertThat(viewModel.uiState.value.adicionando).isFalse()
+
+        coEvery { adicionar(any(), any(), any(), any()) } returns ResultadoDocumento.ErroDoArmazenamento("Falhou.")
+        viewModel.aoReceberArquivo(uri)
+        viewModel.confirmarAdicao(TipoDocumentoFerias.OUTRO, null)
         assertThat(viewModel.uiState.value.mensagem).isEqualTo("Falhou.")
+        assertThat(viewModel.uiState.value.adicionando).isFalse()
+    }
+
+    @Test
+    fun `erro aparece na mensagem e limparMensagem apaga`() {
+        coEvery { adicionar(any(), any(), any(), any()) } returns ResultadoDocumento.Erro(TextoFerias.DOCUMENTO_SALVAR_FALHOU.texto())
+        viewModel.carregar(10)
+        viewModel.aoReceberArquivo(uri)
+        viewModel.confirmarAdicao(TipoDocumentoFerias.OUTRO, null)
+        assertThat(viewModel.uiState.value.mensagem).isEqualTo("Não foi possível salvar o documento. Tente de novo.")
 
         viewModel.limparMensagem()
 
@@ -214,7 +236,7 @@ class DocumentosFeriasViewModelTest {
     fun `excluir com erro mostra mensagem e mantem a janela`() {
         val d = doc(1)
         fluxo.value = listOf(d)
-        coEvery { excluir(1) } returns ResultadoExcluirDocumento.Erro("Não foi possível excluir o documento.")
+        coEvery { excluir(1) } returns ResultadoExcluirDocumento.Erro(TextoFerias.DOCUMENTO_EXCLUIR_FALHOU.texto())
         viewModel.carregar(10)
 
         viewModel.excluir(d)

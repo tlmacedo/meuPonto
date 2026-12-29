@@ -1,7 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.model
 
 import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DecisaoConciliacao
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.fraseDaFalha
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -27,8 +29,9 @@ class ConciliacaoModeloTest {
     private fun ajuste(minutos: Int, tipo: TipoAjusteSaldo = TipoAjusteSaldo.CONCILIACAO_EXCEDENTE) =
         AjusteSaldo(empregoId = 1, data = dia, minutos = minutos, tipo = tipo, justificativa = "j")
 
+    /** Invariante do modelo: mensagem técnica da IllegalArgumentException. Recusa com frase: a frase resolvida. */
     private fun mensagem(bloco: () -> Unit): String? =
-        try { bloco(); null } catch (e: IllegalArgumentException) { e.message }
+        try { bloco(); null } catch (e: IllegalArgumentException) { e.message } catch (e: FalhaDominio) { e.fraseDaFalha() }
 
     // ---- enum ----
 

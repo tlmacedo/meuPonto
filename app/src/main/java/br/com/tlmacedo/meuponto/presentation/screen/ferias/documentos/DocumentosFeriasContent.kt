@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.TipoDocumentoFerias
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedAlertDialog
@@ -257,7 +258,7 @@ private fun LinhaDocumento(
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = TextosDocumentosFerias.tituloDocumento(doc),
+                        text = TextosDocumentosFerias.tituloDocumento(res, doc),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         maxLines = 2,
@@ -284,7 +285,7 @@ private fun LinhaDocumento(
             IconButton(onClick = aoExcluir, modifier = Modifier.size(48.dp)) {
                 Icon(
                     imageVector = IconesApp.Lixeira,
-                    contentDescription = stringResource(R.string.ferias_docs_excluir_rotulo, doc.rotulo),
+                    contentDescription = stringResource(R.string.ferias_docs_excluir_rotulo, TextosDocumentosFerias.tituloDocumento(res, doc)),
                     tint = MaterialTheme.colorScheme.error
                 )
             }
@@ -417,7 +418,7 @@ private fun DialogoTipoENome(
                             Spacer(Modifier.width(12.dp))
                             Icon(opcao.icone(), contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(opcao.rotulo, style = MaterialTheme.typography.bodyLarge)
+                            Text(stringResource(opcao.rotuloRes()), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }

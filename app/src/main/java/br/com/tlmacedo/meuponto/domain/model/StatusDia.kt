@@ -7,42 +7,42 @@ package br.com.tlmacedo.meuponto.domain.model
  * Utilizado para identificar se os registros de ponto de um dia
  * estão completos, incompletos ou com alguma inconsistência.
  *
- * @property descricao Descrição em português para exibição na interface
+ * O rótulo mostrado à pessoa fica em `RotulosSituacaoDia` (`rotuloRes()`), fora do domínio (C-88).
+ *
  * @property isConsistente Indica se o status representa um dia válido
  *
  * @author Thiago
  * @since 1.0.0
  */
 enum class StatusDia(
-    val descricao: String,
     val isConsistente: Boolean
 ) {
     /** Dia com 4 pontos na sequência correta e dentro da tolerância */
-    COMPLETO("Completo", true),
+    COMPLETO(true),
 
     /** Dia com apenas entrada registrada, aguardando demais pontos */
-    EM_ANDAMENTO("Em andamento", true),
+    EM_ANDAMENTO(true),
 
     /** Dia com 2 pontos válidos (entrada + saída, sem intervalo) */
-    COMPLETO_SEM_INTERVALO("Completo sem intervalo", true),
+    COMPLETO_SEM_INTERVALO(true),
 
     /** Dia com quantidade ímpar de pontos (falta entrada ou saída) */
-    INCOMPLETO("Incompleto", false),
+    INCOMPLETO(false),
 
     /** Dia com pontos fora da sequência esperada */
-    SEQUENCIA_INVALIDA("Sequência inválida", false),
+    SEQUENCIA_INVALIDA(false),
 
     /** Dia com mais de 10 pontos registrados */
-    EXCESSO_PONTOS("Excesso de pontos", false),
+    EXCESSO_PONTOS(false),
 
     /** Dia com intervalo menor que o mínimo permitido */
-    INTERVALO_INSUFICIENTE("Intervalo insuficiente", false),
+    INTERVALO_INSUFICIENTE(false),
 
     /** Dia com jornada excedendo o limite máximo */
-    JORNADA_EXCEDIDA("Jornada excedida", false),
+    JORNADA_EXCEDIDA(false),
 
     /** Dia sem nenhum registro de ponto */
-    SEM_REGISTRO("Sem registro", false);
+    SEM_REGISTRO(false);
 
     companion object {
         /**

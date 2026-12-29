@@ -37,6 +37,7 @@ import br.com.tlmacedo.meuponto.data.service.chamado.EstadoIntegridadeLocal
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncEventoAplicado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.util.ChamadoStatusParser
 import br.com.tlmacedo.meuponto.util.ChamadoStatusSyncMapper
 import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
@@ -93,7 +94,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
     override fun observarDiagnostico() = syncPreferences.diagnostico
 
     override suspend fun garantirDispositivoRegistrado(): Result<Unit> {
-        if (!habilitado) return Result.failure(IllegalStateException("Sync de chamados desabilitado."))
+        if (!habilitado) return Result.failure(IllegalStateException(textoTecnico("Sync de chamados desabilitado.")))
         if (syncPreferences.possuiTokens) return Result.success(Unit)
 
         return try {
@@ -111,7 +112,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             val tokens = body?.tokens
 
             if (!response.isSuccessful || body == null || tokens == null) {
-                return Result.failure(IOException("Registro do dispositivo falhou: HTTP ${response.code()}"))
+                return Result.failure(IOException(textoTecnico("Registro do dispositivo falhou: HTTP ${response.code()}")))
             }
 
             syncPreferences.dispositivoId = body.id
@@ -634,7 +635,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 val body = response.body()
 
                 if (!response.isSuccessful || body == null) {
-                    return Result.failure(IOException("Sync falhou: HTTP ${response.code()}"))
+                    return Result.failure(IOException(textoTecnico("Sync falhou: HTTP ${response.code()}")))
                 }
 
                 body.eventos.forEach { evento ->
@@ -647,7 +648,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 if (body.resyncNecessario) {
                     executarResyncCompletoSeNecessario().getOrElse { erro ->
                         return Result.failure(
-                            IOException("Reconciliação após reinício do cursor falhou", erro)
+                            IOException(textoTecnico("Reconciliação após reinício do cursor falhou"), erro)
                         )
                     }
                 }
@@ -897,7 +898,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                 )
 
                 val body = response.body()
-                    ?: throw IOException("Bootstrap falhou: HTTP ${response.code()}")
+                    ?: throw IOException(textoTecnico("Bootstrap falhou: HTTP ${response.code()}"))
 
                 body.resultados.forEach { resultado ->
                     if (resultado.acao == BootstrapResultadoDto.ACAO_ERRO || resultado.id == null) {
@@ -1619,7 +1620,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                         val response = apiService.baixarAnexo(remoteId, anexo.id)
                         val body = response.body()
                         if (!response.isSuccessful || body == null) {
-                            throw IOException("Download do anexo ${anexo.id} falhou: HTTP ${response.code()}")
+                            throw IOException(textoTecnico("Download do anexo ${anexo.id} falhou: HTTP ${response.code()}"))
                         }
                         pasta.mkdirs()
                         val temporario = File(pasta, ".${anexo.id}.download")
@@ -1633,7 +1634,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
                                 .joinToString("") { "%02x".format(it) }
                             if (!checksumRecebido.equals(checksumEsperado, ignoreCase = true)) {
                                 temporario.delete()
-                                throw IOException("Checksum inválido no anexo remoto ${anexo.id}")
+                                throw IOException(textoTecnico("Checksum inválido no anexo remoto ${anexo.id}"))
                             }
                         }
                         if (!temporario.renameTo(destino)) {
@@ -1807,7 +1808,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
         val chamado = chamadoDao.buscarPorId(chamadoLocalId)
             ?: return Result.failure(
                 IllegalArgumentException(
-                    "Chamado não encontrado."
+                    textoTecnico("Chamado não encontrado.")
                 )
             )
 
@@ -1815,7 +1816,7 @@ class ChamadoSyncRepositoryImpl @Inject constructor(
             chamado.solucaoDisponivelVersionCode
                 ?: return Result.failure(
                     IllegalStateException(
-                        "Build da correção não informado."
+                        textoTecnico("Build da correção não informado.")
                     )
                 )
 

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio da situação do dia (C-88): rótulos de StatusDia, StatusDiaResumo e ClassificacaoDia e frases de TextoSituacaoDia. -->
+<resources>
+
+    <!-- Rótulos de StatusDia -->
+    <string name="dom_situacao_dia_status_completo">Completo</string>
+    <string name="dom_situacao_dia_status_em_andamento">Em andamento</string>
+    <string name="dom_situacao_dia_status_completo_sem_intervalo">Completo sem intervalo</string>
+    <string name="dom_situacao_dia_status_incompleto">Incompleto</string>
+    <string name="dom_situacao_dia_status_sequencia_invalida">Sequência inválida</string>
+    <string name="dom_situacao_dia_status_excesso_pontos">Excesso de pontos</string>
+    <string name="dom_situacao_dia_status_intervalo_insuficiente">Intervalo insuficiente</string>
+    <string name="dom_situacao_dia_status_jornada_excedida">Jornada excedida</string>
+    <string name="dom_situacao_dia_status_sem_registro">Sem registro</string>
+
+    <!-- Rótulos de StatusDiaResumo -->
+    <string name="dom_situacao_dia_resumo_completo">Completo</string>
+    <string name="dom_situacao_dia_resumo_incompleto">Incompleto</string>
+    <string name="dom_situacao_dia_resumo_em_andamento">Em andamento</string>
+    <string name="dom_situacao_dia_resumo_futuro">Futuro</string>
+    <string name="dom_situacao_dia_resumo_sem_registro">Sem registro</string>
+    <string name="dom_situacao_dia_resumo_com_informacoes">Com informações</string>
+    <string name="dom_situacao_dia_resumo_pendente_justificativa">Pendente justificativa</string>
+    <string name="dom_situacao_dia_resumo_bloqueado">Bloqueado</string>
+    <string name="dom_situacao_dia_resumo_descanso">Descanso</string>
+    <string name="dom_situacao_dia_resumo_descanso_trabalhado">Descanso trabalhado</string>
+    <string name="dom_situacao_dia_resumo_folga">Folga</string>
+    <string name="dom_situacao_dia_resumo_abonado">Abonado</string>
+    <string name="dom_situacao_dia_resumo_falta">Falta</string>
+    <string name="dom_situacao_dia_resumo_positivo">Saldo positivo</string>
+    <string name="dom_situacao_dia_resumo_negativo">Débito de horas</string>
+    <string name="dom_situacao_dia_resumo_neutro">Neutro</string>
+
+    <!-- Rótulos de ClassificacaoDia -->
+    <string name="dom_situacao_dia_classificacao_normal">Dia normal</string>
+    <string name="dom_situacao_dia_classificacao_folga">Folga</string>
+    <string name="dom_situacao_dia_classificacao_descanso">Descanso</string>
+    <string name="dom_situacao_dia_classificacao_ausencia">Ausência</string>
+
+    <!-- Tipo do dia (ResumoDia.descricaoTipoDia e tituloResumo) -->
+    <string name="dom_situacao_dia_dia_normal">Dia normal</string>
+    <!-- Ponte até o PR 15 do C-88: %1$s é o rótulo da ausência, que ainda vem pronto do domínio; sai como entrou -->
+    <string name="dom_situacao_dia_rotulo_da_ausencia" translatable="false">%1$s</string>
+
+    <!-- Subtítulo do resumo (ResumoDia.subtituloResumo) -->
+    <string name="dom_situacao_dia_folga_semanal">Folga semanal</string>
+    <string name="dom_situacao_dia_nenhum_ponto_registrado">Nenhum ponto registrado</string>
+    <string name="dom_situacao_dia_jornada_registrada">Jornada registrada</string>
+    <string name="dom_situacao_dia_periodo_de_ferias">Período de férias</string>
+    <string name="dom_situacao_dia_feriado">Feriado</string>
+    <string name="dom_situacao_dia_ausencia_por_atestado">Ausência por atestado médico</string>
+    <string name="dom_situacao_dia_ausencia_parcial_por_declaracao">Ausência parcial por declaração</string>
+    <string name="dom_situacao_dia_day_off_abonado">Day off abonado</string>
+    <string name="dom_situacao_dia_compensacao_com_banco">Compensação com banco de horas</string>
+    <string name="dom_situacao_dia_falta_justificada">Falta justificada</string>
+    <string name="dom_situacao_dia_falta_injustificada">Falta injustificada</string>
+
+    <!-- Inconsistências de batida (ResumoDia.listaInconsistencias) -->
+    <string name="dom_situacao_dia_entrada_ausente">Registro de entrada ausente.</string>
+    <string name="dom_situacao_dia_retorno_intervalo_ausente">Retorno do intervalo ausente.</string>
+    <string name="dom_situacao_dia_saida_intervalo_ausente">Saída para intervalo ausente.</string>
+    <string name="dom_situacao_dia_saida_ausente">Saída ausente.</string>
+    <string name="dom_situacao_dia_intervalo_invertido">Intervalo com retorno anterior à saída.</string>
+</resources>
