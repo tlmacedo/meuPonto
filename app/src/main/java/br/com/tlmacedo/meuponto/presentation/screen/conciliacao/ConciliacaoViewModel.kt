@@ -277,7 +277,7 @@ class ConciliacaoViewModel @Inject constructor(
             atualizarDia(geracao) {
                 it.copy(
                     carregandoDia = false, divergencia = null, extratoRegistrado = emptyList(), movimentos = emptyList(),
-                    erroDivergencia = falha(textos.deFalha(e) ?: msgDia())
+                    erroDivergencia = falha(textos.de(e.texto))
                 )
             }
         } catch (e: Exception) {
@@ -355,7 +355,7 @@ class ConciliacaoViewModel @Inject constructor(
 
     /** Converte as linhas digitadas em decisões de domínio; a recusa vira mensagem e devolve nulo. */
     private fun montarDecisoes(formularios: List<DecisaoForm>): List<DecisaoConciliacao>? =
-        when (val c = converterDecisoes(formularios, recursos)) {
+        when (val c = converterDecisoes(formularios, recursos, textos)) {
             is ConversaoDecisoes.Invalida -> {
                 erro(c.mensagem)
                 null

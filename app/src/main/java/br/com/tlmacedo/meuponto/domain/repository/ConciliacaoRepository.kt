@@ -4,6 +4,9 @@ import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.TextoConciliacao
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.exigir
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -13,17 +16,19 @@ import java.time.LocalDateTime
  * Regra tipo x ajuste (validada aqui, valendo para o repositório real e para os fakes): o ajuste existe
  * se, e somente se, o tipo gera variação de saldo diferente de zero
  * ([br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao.deltaSaldo]); quando existe, é do tipo
- * CONCILIACAO_EXCEDENTE e seus minutos são exatamente essa variação.
+ * CONCILIACAO_EXCEDENTE e seus minutos são exatamente essa variação. A recusa é uma
+ * [br.com.tlmacedo.meuponto.domain.texto.FalhaDominio] com a frase para a pessoa.
  */
 data class MovimentoParaAplicar(val movimento: ConciliacaoMovimento, val ajuste: AjusteSaldo?) {
     init {
         val delta = movimento.tipo.deltaSaldo(movimento.minutos)
-        require((ajuste != null) == (delta != 0)) {
-            "Movimento ${movimento.tipo} ${if (delta != 0) "exige" else "não admite"} ajuste de saldo."
+        exigir((ajuste != null) == (delta != 0)) {
+            val chave = if (delta != 0) TextoConciliacao.MOVIMENTO_EXIGE_AJUSTE else TextoConciliacao.MOVIMENTO_NAO_ADMITE_AJUSTE
+            chave.texto(movimento.tipo.name)
         }
         if (ajuste != null) {
-            require(ajuste.tipo == TipoAjusteSaldo.CONCILIACAO_EXCEDENTE && ajuste.minutos == delta) {
-                "O ajuste do movimento ${movimento.tipo} deve ser CONCILIACAO_EXCEDENTE de $delta min."
+            exigir(ajuste.tipo == TipoAjusteSaldo.CONCILIACAO_EXCEDENTE && ajuste.minutos == delta) {
+                TextoConciliacao.AJUSTE_DO_MOVIMENTO_INVALIDO.texto(movimento.tipo.name, delta)
             }
         }
     }
@@ -73,7 +78,7 @@ interface ConciliacaoRepository {
      * Dentro da transação: lê os movimentos atuais do dia, descarta os itens cuja chave já existe
      * (idempotência) e os repetidos no próprio lote (mesma chave) e chama [validar] com os movimentos
      * ATIVOS (não revertidos) existentes e os novos. Se [validar] lançar exceção (por exemplo
-     * IllegalArgumentException em pt-BR) a transação é desfeita e nada é gravado. Só então grava ajuste +
+     * FalhaDominio com a frase da recusa) a transação é desfeita e nada é gravado. Só então grava ajuste +
      * movimento de cada item novo (a auditoria do ajuste é gravada na mesma transação). Como leitura,
      * validação e escrita ocorrem na mesma transação, uma edição de ponto ou outra aplicação concorrente
      * não consegue fazer a soma passar do pendente. Uma falha em qualquer item desfaz todos. Devolve quantos

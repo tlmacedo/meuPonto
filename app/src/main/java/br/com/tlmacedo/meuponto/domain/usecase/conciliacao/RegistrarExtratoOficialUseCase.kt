@@ -2,6 +2,9 @@ package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.paraLog
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import javax.inject.Inject
@@ -22,14 +25,14 @@ class RegistrarExtratoOficialUseCase @Inject constructor(
         eventos.forEachIndexed { i, e ->
             val erro = when {
                 e.minutosCredito < 0 || e.minutosDebito < 0 ->
-                    "Evento ${i + 1} do extrato: os minutos de crédito e débito não podem ser negativos."
-                e.codigoEvento.isBlank() -> "Evento ${i + 1} do extrato: informe o código do evento."
-                e.descricao.isBlank() -> "Evento ${i + 1} do extrato: informe a descrição do evento."
+                    TextoConciliacao.EXTRATO_MINUTOS_NEGATIVOS.texto(i + 1)
+                e.codigoEvento.isBlank() -> TextoConciliacao.EXTRATO_SEM_CODIGO.texto(i + 1)
+                e.descricao.isBlank() -> TextoConciliacao.EXTRATO_SEM_DESCRICAO.texto(i + 1)
                 else -> null
             }
             if (erro != null) {
-                Timber.w("evento=extrato_rejeitado esperado=lote_valido recebido=indice_%d motivo=%s", i, erro)
-                return Result.failure(IllegalArgumentException(erro))
+                Timber.w("evento=extrato_rejeitado esperado=lote_valido recebido=indice_%d motivo=%s", i, erro.paraLog())
+                return Result.failure(FalhaDominio(erro))
             }
         }
         if (eventos.isEmpty()) return Result.success(0)
@@ -57,7 +60,7 @@ class RegistrarExtratoOficialUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "evento=extrato_falha esperado=%d recebido=erro", eventos.size)
-            Result.failure(Exception("Não foi possível gravar o extrato oficial.", e))
+            Result.failure(FalhaDominio(TextoConciliacao.EXTRATO_FALHOU.texto(), e))
         }
     }
 

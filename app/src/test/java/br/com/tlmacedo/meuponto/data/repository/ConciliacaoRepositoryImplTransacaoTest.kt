@@ -15,6 +15,7 @@ import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.fraseDaFalha
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
@@ -193,7 +194,7 @@ class ConciliacaoRepositoryImplTransacaoTest {
         conciliar.aplicar(previa1).getOrThrow()
         val segunda = conciliar.aplicar(previa2)
 
-        assertThat(segunda.exceptionOrNull()!!.message)
+        assertThat(segunda.fraseDaFalha())
             .isEqualTo("A decisão (60 min) é maior que o excedente pendente do dia (40 min).")
         assertThat(repo.listarMovimentosDoDia(emp, dia)).hasSize(1)
         assertThat(ajustes.buscarPorEmprego(emp).single().minutos).isEqualTo(60)
