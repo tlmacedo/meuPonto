@@ -97,10 +97,6 @@ domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt:25
 domain/usecase/importacao/SalvarLogImportacaoUseCase.kt:3
 domain/usecase/jornada/ObterContextoJornadaDiaUseCase.kt:3
 domain/usecase/notificacao/OrquestrarLembretesDiaUseCase.kt:33
-domain/usecase/pendencias/ResolverDiasEmLoteUseCase.kt:1
-domain/usecase/pendencias/ResolverInconsistenciaUseCase.kt:1
-domain/usecase/pendencias/SugerirJustificativaUseCase.kt:50
-domain/usecase/pendencias/ValidarIntegridadeDiaUseCase.kt:6
 domain/usecase/ponto/CalcularProximoPontoUseCase.kt:6
 domain/usecase/ponto/ExcluirPontoPermanenteUseCase.kt:3
 domain/usecase/ponto/ExcluirPontoUseCase.kt:4
