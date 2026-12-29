@@ -244,6 +244,7 @@ class HomeViewModel @Inject constructor(
 
     private val modaisPonto: HomeModaisPonto = HomeModaisPonto(
         context = context,
+        textos = textos,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -303,6 +304,7 @@ class HomeViewModel @Inject constructor(
 
     private val registroPonto: HomeRegistroPontoModal = HomeRegistroPontoModal(
         context = context,
+        textos = textos,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
@@ -332,6 +334,7 @@ class HomeViewModel @Inject constructor(
     )
 
     private val ausencias: HomeAusencias = HomeAusencias(
+        textos = textos,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,

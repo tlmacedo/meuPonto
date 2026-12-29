@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.home.search
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
@@ -36,6 +37,7 @@ internal data class HomeDaySearchContentState(
 @HiltViewModel
 internal class HomeDaySearchViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val savedStateHandle: SavedStateHandle,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val pontoRepository: PontoRepository,
@@ -148,7 +150,7 @@ internal class HomeDaySearchViewModel @Inject constructor(
                 Timber.e(exception, "evento=home_busca_index_erro func=loadIndex")
                 documents = emptyList()
                 _contentState.value = HomeDaySearchContentState(
-                    error = exception.message ?: context.getString(R.string.home_nao_foi_possivel_carregar_a_pesquisa)
+                    error = textos.mensagem(exception, R.string.home_nao_foi_possivel_carregar_a_pesquisa)
                 )
             }
         }
