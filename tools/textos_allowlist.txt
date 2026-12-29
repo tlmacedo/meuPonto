@@ -39,8 +39,6 @@ domain/model/AcaoAuditoria.kt:6
 domain/model/AjusteSaldo.kt:3
 domain/model/AntecedenciaNotificacao.kt:14
 domain/model/AuditLog.kt:1
-domain/model/ChaveConciliacao.kt:1
-domain/model/ConciliacaoMovimento.kt:2
 domain/model/DiaSemana.kt:14
 domain/model/FotoComprovante.kt:16
 domain/model/FotoOrigem.kt:4
@@ -51,7 +49,6 @@ domain/model/Inconsistencia.kt:29
 domain/model/IntervaloPonto.kt:1
 domain/model/LimitesSimulacao.kt:3
 domain/model/MotivoEdicao.kt:11
-domain/model/MovimentoConciliacaoDesconhecidoException.kt:2
 domain/model/Ponto.kt:1
 domain/model/PreferenciasGlobais.kt:18
 domain/model/ResultadoValidacao.kt:3
@@ -89,7 +86,6 @@ domain/model/notificacao/CatalogoMensagensNotificacao.kt:288
 domain/model/notificacao/NotificacaoDia.kt:28
 domain/model/privacidade/ExportacaoDados.kt:1
 domain/repository/BackupNuvemProvider.kt:2
-domain/repository/ConciliacaoRepository.kt:3
 domain/service/LembreteNotificacaoService.kt:28
 domain/service/SistemaNotificacaoService.kt:9
 domain/usecase/ajuste/DefinirSaldoInicialUseCase.kt:1
@@ -109,13 +105,8 @@ domain/usecase/banco/VerificarCicloPendenteUseCase.kt:5
 domain/usecase/chamado/ExportarPacoteChamadoUseCase.kt:3
 domain/usecase/chamado/ExportarRespostaChamadoUseCase.kt:10
 domain/usecase/chamado/ImportarRespostaChamadoUseCase.kt:26
-domain/usecase/conciliacao/CalcularDivergenciaDiaUseCase.kt:1
-domain/usecase/conciliacao/ConciliarExcedenteUseCase.kt:10
-domain/usecase/conciliacao/ListarDiasParaConciliacaoUseCase.kt:4
-domain/usecase/conciliacao/PreverReprocessamentoUseCase.kt:5
-domain/usecase/conciliacao/RegistrarExtratoOficialUseCase.kt:4
-domain/usecase/conciliacao/ReverterConciliacaoUseCase.kt:4
-domain/usecase/conciliacao/SimularPagamentoHorasExtrasUseCase.kt:11
+domain/usecase/conciliacao/ConciliarExcedenteUseCase.kt:1
+domain/usecase/conciliacao/ReverterConciliacaoUseCase.kt:1
 domain/usecase/emprego/ArquivarEmpregoUseCase.kt:2
 domain/usecase/emprego/AtualizarEmpregoUseCase.kt:1
 domain/usecase/emprego/CriarEmpregoUseCase.kt:2
