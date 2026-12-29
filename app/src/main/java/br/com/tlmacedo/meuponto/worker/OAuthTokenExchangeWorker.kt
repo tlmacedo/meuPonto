@@ -15,6 +15,10 @@ import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
+import br.com.tlmacedo.meuponto.domain.usecase.auth.TextoAuth
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import timber.log.Timber
@@ -48,7 +52,7 @@ class OAuthTokenExchangeWorker @AssistedInject constructor(
         val codeVerifier = inputData.getString(KEY_CODE_VERIFIER).orEmpty()
 
         if (provider == null || code.isNullOrBlank()) {
-            return WorkResult.failure(workDataOf(KEY_ERRO to "Código OAuth ausente"))
+            return WorkResult.failure(workDataOf(KEY_ERRO to textos.de(TextoAuth.CODIGO_OAUTH_AUSENTE.texto())))
         }
 
         runCatching { setForeground(criarForegroundInfo(provider)) }
@@ -64,7 +68,7 @@ class OAuthTokenExchangeWorker @AssistedInject constructor(
             "DROPBOX" -> dropboxBackupRepository.trocarCodigoPorToken(code, codeVerifier)
             "GOOGLE_DRIVE" -> googleDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
             "ONEDRIVE" -> oneDriveBackupRepository.trocarCodigoPorToken(code, codeVerifier)
-            else -> kotlin.Result.failure(IllegalArgumentException("Provider OAuth desconhecido: $provider"))
+            else -> TextoAuth.PROVEDOR_OAUTH_DESCONHECIDO.texto(provider).comoFalha<Unit>()
         }
 
         return resultado.fold(
@@ -76,15 +80,15 @@ class OAuthTokenExchangeWorker @AssistedInject constructor(
                     provider,
                     e.message
                 )
-                WorkResult.failure(workDataOf(KEY_ERRO to (textos.deFalha(e) ?: "Erro desconhecido")))
+                WorkResult.failure(workDataOf(KEY_ERRO to textos.mensagem(e, R.string.backup_nuvem_erro_desconhecido)))
             }
         )
     }
 
     private fun criarForegroundInfo(provider: String): ForegroundInfo {
         val nomeAmigavel = when (provider) {
-            "DROPBOX" -> "Dropbox"
-            "GOOGLE_DRIVE" -> "Google Drive"
+            "DROPBOX" -> textoTecnico("Dropbox")
+            "GOOGLE_DRIVE" -> textoTecnico("Google Drive")
             "ONEDRIVE" -> "OneDrive"
             else -> provider
         }

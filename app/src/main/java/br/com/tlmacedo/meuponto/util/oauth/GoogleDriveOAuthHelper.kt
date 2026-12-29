@@ -3,6 +3,10 @@ package br.com.tlmacedo.meuponto.util.oauth
 
 import android.net.Uri
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
+import br.com.tlmacedo.meuponto.domain.usecase.auth.TextoAuth
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -104,9 +108,10 @@ class GoogleDriveOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
                 "evento=backup_nuvem_oauth_exchange_falha provider=GOOGLE_DRIVE httpStatus=%d corpo=%s",
                 response.code, responseBody.take(500)
             )
-            throw IllegalStateException(
-                extractErrorMessage(responseBody, "Google Drive OAuth falhou: ${response.code}")
-            )
+            // Texto do servidor segue cru, na mesma exceção de antes; sem ele, a frase do app com o código HTTP.
+            val doServidor = extractErrorMessage(responseBody, fallback = "")
+            if (doServidor.isBlank()) throw FalhaDominio(TextoAuth.GOOGLE_DRIVE_OAUTH_FALHOU.texto(response.code))
+            throw IllegalStateException(doServidor)
         }
         val json = JSONObject(responseBody)
         Timber.tag(LOG_TAG).i("evento=backup_nuvem_oauth_exchange_sucesso provider=GOOGLE_DRIVE")
@@ -154,11 +159,11 @@ class GoogleDriveOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
 
     private fun requireClientId(): String =
         BuildConfig.GOOGLE_DRIVE_CLIENT_ID.trim().takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("GOOGLE_DRIVE_CLIENT_ID não configurado em secrets.properties")
+            ?: throw IllegalStateException(textoTecnico("GOOGLE_DRIVE_CLIENT_ID não configurado em secrets.properties"))
 
     private fun requireClientSecret(): String =
         BuildConfig.GOOGLE_DRIVE_CLIENT_SECRET.trim().takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("GOOGLE_DRIVE_CLIENT_SECRET não configurado em secrets.properties")
+            ?: throw IllegalStateException(textoTecnico("GOOGLE_DRIVE_CLIENT_SECRET não configurado em secrets.properties"))
 
     private fun extractErrorMessage(body: String, fallback: String): String {
         if (body.isBlank()) return fallback
