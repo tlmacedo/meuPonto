@@ -7,7 +7,6 @@ data/remote/dto/FeriadoNacionalDto.kt:5
 data/repository/AjusteSaldoRepositoryImpl.kt:3
 data/repository/AuditedRepositoryBase.kt:4
 data/repository/AusenciaRepositoryImpl.kt:9
-data/repository/AuthRepositoryImpl.kt:7
 data/repository/BackupRepositoryImpl.kt:26
 data/repository/ChamadoRepositoryImpl.kt:23
 data/repository/ChamadoSyncRepositoryImpl.kt:50
@@ -223,12 +222,11 @@ util/helper/MascaraCampo.kt:1
 util/helper/MinutosExtensions.kt:12
 util/helper/MinutosFormatters.kt:2
 util/logging/AppFileLoggingTree.kt:1
-util/oauth/DropboxOAuthHelper.kt:3
-util/oauth/GoogleDriveOAuthHelper.kt:4
-util/oauth/OneDriveOAuthHelper.kt:4
+util/oauth/DropboxOAuthHelper.kt:1
+util/oauth/GoogleDriveOAuthHelper.kt:1
+util/oauth/OneDriveOAuthHelper.kt:1
 worker/AlertaJornadaESaldoWorker.kt:2
 worker/ChamadoSyncWorker.kt:1
 worker/CheckAppUpdateWorker.kt:3
 worker/CloudSyncQueueWorker.kt:2
 worker/GeofenceWorker.kt:2
-worker/OAuthTokenExchangeWorker.kt:5
