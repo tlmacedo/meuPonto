@@ -2,6 +2,8 @@ package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -58,8 +60,12 @@ class CalcularDivergenciaDiaUseCaseTest {
         ctx.dia(dia, 0, retidoMinutos = 100)
         repo.datasComMovimentoDesconhecido += dia
         val r = divergencia(1L, dia)
-        assertTrue(r.exceptionOrNull() is MovimentoConciliacaoDesconhecidoException)
-        assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_PADRAO, r.exceptionOrNull()!!.message)
+        assertTrue(r.exceptionOrNull()!!.cause is MovimentoConciliacaoDesconhecidoException)
+        assertEquals(TextoConciliacao.MOVIMENTO_DE_VERSAO_NOVA.texto(), (r.exceptionOrNull() as FalhaDominio).texto)
+        assertEquals(
+            "Há movimentos de conciliação desta data criados por uma versão mais nova do app; atualize o app antes de conciliar.",
+            r.fraseDaFalha()
+        )
     }
 
     // ---- sobrecarga de 4 argumentos (extrato e movimentos já lidos pelo chamador)
