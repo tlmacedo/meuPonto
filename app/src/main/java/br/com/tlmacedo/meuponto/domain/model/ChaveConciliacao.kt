@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.time.LocalDate
 
 /**
@@ -29,7 +30,7 @@ object ChaveConciliacao {
         competencia: String?,
         minutos: Int
     ): String {
-        require(competenciaValida(competencia)) { "A competência não pode conter \"|\" nem \"#rev\"." }
+        require(competenciaValida(competencia)) { textoTecnico("A competência não pode conter \"|\" nem \"#rev\".") }
         return "$empregoId|$data|$categoria|$tipo|${competencia ?: SEM_COMPETENCIA}:$minutos"
     }
 

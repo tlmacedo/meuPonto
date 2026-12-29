@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.time.LocalDate
 import java.time.LocalDateTime
 
@@ -66,7 +67,7 @@ data class ConciliacaoMovimento(
     val revertidoEm: LocalDateTime?
 ) {
     init {
-        require(minutos > 0) { "Os minutos do movimento devem ser maiores que zero." }
-        require(tipo.aceitaCategoria(categoria)) { "Combinação inválida: $tipo não admite a categoria $categoria." }
+        require(minutos > 0) { textoTecnico("Os minutos do movimento devem ser maiores que zero.") }
+        require(tipo.aceitaCategoria(categoria)) { textoTecnico("Combinação inválida: $tipo não admite a categoria $categoria.") }
     }
 }

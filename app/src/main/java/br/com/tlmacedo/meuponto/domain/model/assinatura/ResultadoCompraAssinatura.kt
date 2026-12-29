@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.model.assinatura
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.assinatura.TextoAssinatura
+
 /**
  * Resultado de uma tentativa de iniciar ou concluir fluxo de compra.
  *
@@ -7,47 +11,41 @@ package br.com.tlmacedo.meuponto.domain.model.assinatura
  */
 sealed interface ResultadoCompraAssinatura {
 
-    val mensagemUsuario: String?
+    /** Frase para a pessoa, como chave (C-88): quem mostra resolve com o `ResolvedorTextos`. */
+    val textoUsuario: TextoDominio?
 
     data object Iniciada : ResultadoCompraAssinatura {
-        override val mensagemUsuario: String? = null
+        override val textoUsuario: TextoDominio? = null
     }
 
     data object Cancelada : ResultadoCompraAssinatura {
-        override val mensagemUsuario: String =
-            "Compra cancelada. Nenhuma cobrança foi realizada."
+        override val textoUsuario: TextoDominio = TextoAssinatura.COMPRA_CANCELADA.texto()
     }
 
     data object ServicoIndisponivel : ResultadoCompraAssinatura {
-        override val mensagemUsuario: String =
-            "A Google Play está temporariamente indisponível. Tente novamente em instantes."
+        override val textoUsuario: TextoDominio = TextoAssinatura.SERVICO_INDISPONIVEL.texto()
     }
 
     data object BillingIndisponivel : ResultadoCompraAssinatura {
-        override val mensagemUsuario: String =
-            "Compras pela Google Play não estão disponíveis neste dispositivo ou conta."
+        override val textoUsuario: TextoDominio = TextoAssinatura.BILLING_INDISPONIVEL.texto()
     }
 
     data object ProdutoIndisponivel : ResultadoCompraAssinatura {
-        override val mensagemUsuario: String =
-            "Este plano ainda não está disponível para compra. Tente novamente mais tarde."
+        override val textoUsuario: TextoDominio = TextoAssinatura.PRODUTO_INDISPONIVEL.texto()
     }
 
     data object ProdutoJaComprado : ResultadoCompraAssinatura {
-        override val mensagemUsuario: String =
-            "Este plano já está associado à sua conta. Use Restaurar compra para atualizar o status."
+        override val textoUsuario: TextoDominio = TextoAssinatura.PRODUTO_JA_COMPRADO.texto()
     }
 
     data object NaoIniciada : ResultadoCompraAssinatura {
-        override val mensagemUsuario: String =
-            "Não foi possível abrir a compra pela Google Play. Verifique sua conexão e tente novamente."
+        override val textoUsuario: TextoDominio = TextoAssinatura.COMPRA_NAO_ABRIU.texto()
     }
 
     data class Erro(
         val codigo: Int? = null,
         val detalhe: String? = null
     ) : ResultadoCompraAssinatura {
-        override val mensagemUsuario: String =
-            "Não foi possível iniciar a compra. Tente novamente mais tarde."
+        override val textoUsuario: TextoDominio = TextoAssinatura.COMPRA_FALHOU.texto()
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mensagens enviadas ao relógio (C-88): motivo pelo qual o registro pedido no relógio precisa do celular. -->
+<resources>
+
+    <!-- Resultado que o relógio nunca deveria receber (pergunta de registro rápido) -->
+    <string name="wear_bloqueio_complete_pelo_celular">Complete o registro pelo celular</string>
+
+    <!-- Um por RegistrarPontoSemUiUseCase.Motivo -->
+    <string name="wear_bloqueio_sem_emprego_ativo">Nenhum emprego ativo selecionado no celular</string>
+    <string name="wear_bloqueio_localizacao_indisponivel">Não foi possível obter a localização obrigatória</string>
+    <string name="wear_bloqueio_inconsistencia">Este dia tem uma inconsistência: complete pelo celular</string>
+    <string name="wear_bloqueio_registro_rapido_nao_habilitado">NSR ou foto do comprovante são obrigatórios: complete pelo celular</string>
+    <string name="wear_bloqueio_intervalo_minimo">Já existe um ponto a menos de 5 minutos: complete pelo celular</string>
+    <string name="wear_bloqueio_resultado_inesperado">Não foi possível registrar: complete pelo celular</string>
+</resources>

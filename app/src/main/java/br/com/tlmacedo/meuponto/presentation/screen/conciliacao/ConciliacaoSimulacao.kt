@@ -9,7 +9,7 @@ import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SimulacaoPagamento
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SimularPagamentoHorasExtrasUseCase
 import br.com.tlmacedo.meuponto.util.helper.MascaraCampo
-import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.SalarioNecessarioException
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.pedeSalario
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
@@ -200,7 +200,7 @@ internal suspend fun Flow<ConciliacaoUiState>.coletarSimulacao(
             .onSuccess { sim -> escrever(geracao) { it.copy(simulacao = sim, chaveDaSimulacao = chave, erroSimulacao = null) } }
             .onFailure { e ->
                 if (e is CancellationException) throw e
-                val pedeSalario = e is SalarioNecessarioException
+                val pedeSalario = e.pedeSalario()
                 if (!pedeSalario) Timber.w(
                     e, "evento=conciliacao_simulacao_falha esperado=simulacao recebido=falha empregoId=%d data=%s totalMin=%d noturnoMin=%d",
                     emprego, chave.dia, chave.pagos.totalMin, chave.pagos.noturnoMin

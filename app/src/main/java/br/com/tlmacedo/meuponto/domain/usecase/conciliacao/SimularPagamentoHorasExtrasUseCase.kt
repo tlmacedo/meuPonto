@@ -1,6 +1,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.ObterSalarioVigenteUseCase
 import kotlinx.coroutines.CancellationException
 import java.math.BigDecimal
@@ -40,9 +43,9 @@ data class SimulacaoPagamento(
     )
 
     init {
-        require(valorExtrasExato.signum() >= 0 && adicionalNoturnoExato.signum() >= 0) { "Os valores simulados não podem ser negativos." }
-        require(salarioUsado.isFinite() && salarioUsado > 0) { "O salário usado na simulação deve ser maior que zero." }
-        require(divisor > 0) { "O divisor da hora mensal deve ser maior que zero." }
+        require(valorExtrasExato.signum() >= 0 && adicionalNoturnoExato.signum() >= 0) { textoTecnico("Os valores simulados não podem ser negativos.") }
+        require(salarioUsado.isFinite() && salarioUsado > 0) { textoTecnico("O salário usado na simulação deve ser maior que zero.") }
+        require(divisor > 0) { textoTecnico("O divisor da hora mensal deve ser maior que zero.") }
     }
 
     /** Valor das extras em Double (derivado do exato; sem arredondar). */
@@ -70,8 +73,14 @@ data class SimulacaoPagamento(
     }
 }
 
-/** A simulação precisa que o usuário informe o salário (sem cargo/salário na data). A UI mostra o campo. */
-class SalarioNecessarioException(mensagem: String) : IllegalStateException(mensagem)
+/**
+ * A simulação precisa que o usuário informe o salário (sem cargo/salário na data). Vai como causa da
+ * [FalhaDominio] que leva a frase; a UI mostra o campo quando [pedeSalario].
+ */
+class SalarioNecessarioException : IllegalStateException()
+
+/** A falha da simulação pede que a pessoa informe o salário. */
+fun Throwable.pedeSalario(): Boolean = this is SalarioNecessarioException || cause is SalarioNecessarioException
 
 /**
  * Simula quanto as horas extras PAGAS valeriam em folha. Estimativa: não grava nada e não decide nada.
@@ -110,29 +119,34 @@ class SimularPagamentoHorasExtrasUseCase @Inject constructor(
         salarioInformado: Double? = null
     ): Result<SimulacaoPagamento> {
         if (minutosExtrasPagos < 0 || minutosNoturnosConvertidos < 0) {
-            return Result.failure(IllegalArgumentException("Os minutos da simulação não podem ser negativos."))
+            return Result.failure(FalhaDominio(TextoConciliacao.SIMULACAO_MINUTOS_NEGATIVOS.texto()))
         }
         if (salarioInformado != null && (!salarioInformado.isFinite() || salarioInformado <= 0.0)) {
-            return Result.failure(IllegalArgumentException("Informe um salário maior que zero para simular."))
+            return Result.failure(FalhaDominio(TextoConciliacao.SIMULACAO_SALARIO_INVALIDO.texto()))
         }
         return try {
             val salario = salarioInformado ?: obterSalarioVigente(empregoId, data)
                 ?: return Result.failure(
-                    SalarioNecessarioException("Informe o salário para simular: não há cargo cadastrado para ${data.dayOfMonth}/${data.monthValue}/${data.year}.")
+                    FalhaDominio(
+                        TextoConciliacao.SIMULACAO_SEM_CARGO.texto(data.dayOfMonth, data.monthValue, data.year),
+                        SalarioNecessarioException()
+                    )
                 )
             if (!salario.isFinite() || salario <= 0.0) {
-                return Result.failure(SalarioNecessarioException("Informe o salário para simular: o salário do cargo está zerado."))
+                return Result.failure(
+                    FalhaDominio(TextoConciliacao.SIMULACAO_SALARIO_ZERADO.texto(), SalarioNecessarioException())
+                )
             }
             val versao = versaoJornadaRepository.buscarPorEmpregoEData(empregoId, data)
                 ?: return Result.failure(
-                    IllegalStateException("Não há versão de jornada vigente nesta data para simular o pagamento.")
+                    FalhaDominio(TextoConciliacao.SIMULACAO_SEM_JORNADA.texto())
                 )
             if (versao.divisorHoraMensal <= 0) {
-                return Result.failure(IllegalStateException("O divisor da hora mensal da jornada deve ser maior que zero."))
+                return Result.failure(FalhaDominio(TextoConciliacao.SIMULACAO_DIVISOR_INVALIDO.texto()))
             }
             // Percentual negativo faria o valor sair negativo e estourar o init de SimulacaoPagamento sem explicar o motivo.
             if (versao.adicionalHoraExtraPercentual < 0 || versao.adicionalNoturnoPercentual < 0) {
-                return Result.failure(IllegalStateException("Os adicionais de hora extra e noturno da jornada não podem ser negativos."))
+                return Result.failure(FalhaDominio(TextoConciliacao.SIMULACAO_ADICIONAIS_NEGATIVOS.texto()))
             }
             val salarioBd = BigDecimal.valueOf(salario)
             val denominadorBase = BigDecimal(versao.divisorHoraMensal.toLong() * 100L * 60L)
@@ -153,7 +167,7 @@ class SimularPagamentoHorasExtrasUseCase @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Result.failure(IllegalStateException("Não foi possível simular o pagamento.", e))
+            Result.failure(FalhaDominio(TextoConciliacao.SIMULACAO_FALHOU.texto(), e))
         }
     }
 }

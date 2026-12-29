@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.ObterSalarioVigenteUseCase
@@ -48,8 +49,9 @@ class SimularPagamentoHorasExtrasUseCaseTest {
         preparar(salarioDoCargo = null)
         val r = useCase(1L, data, 60, 0)
         assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull() is SalarioNecessarioException)
-        assertTrue(r.exceptionOrNull()!!.message!!.startsWith("Informe o salário para simular"))
+        assertTrue(r.exceptionOrNull()!!.pedeSalario())
+        assertTrue(r.exceptionOrNull()!!.cause is SalarioNecessarioException)
+        assertEquals("Informe o salário para simular: não há cargo cadastrado para ${data.dayOfMonth}/${data.monthValue}/${data.year}.", r.fraseDaFalha())
     }
 
     @Test
@@ -115,7 +117,7 @@ class SimularPagamentoHorasExtrasUseCaseTest {
         preparar(versao = null)
         val r = useCase(1L, data, 60, 0)
         assertTrue(r.isFailure)
-        assertFalse(r.exceptionOrNull()!!.message.isNullOrBlank())
+        assertEquals("Não há versão de jornada vigente nesta data para simular o pagamento.", r.fraseDaFalha())
     }
 
     @Test
@@ -196,7 +198,8 @@ class SimularPagamentoHorasExtrasUseCaseTest {
         listOf(0.0, -10.0, Double.NaN, Double.POSITIVE_INFINITY).forEach { invalido ->
             preparar(salarioDoCargo = invalido)
             val e = useCase(1L, data, 60, 0).exceptionOrNull()
-            assertTrue("salário $invalido", e is SalarioNecessarioException)
+            assertTrue("salário $invalido", e!!.pedeSalario())
+            assertEquals("Informe o salário para simular: o salário do cargo está zerado.", e.fraseDaFalha())
         }
     }
 
@@ -205,8 +208,8 @@ class SimularPagamentoHorasExtrasUseCaseTest {
         listOf(0, -5).forEach { d ->
             preparar(versao = versao(divisor = d))
             val e = useCase(1L, data, 60, 0).exceptionOrNull()
-            assertTrue(e is IllegalStateException)
-            assertTrue(e!!.message!!.contains("divisor"))
+            assertTrue(e is FalhaDominio)
+            assertEquals("O divisor da hora mensal da jornada deve ser maior que zero.", e!!.fraseDaFalha())
         }
     }
 
@@ -214,20 +217,20 @@ class SimularPagamentoHorasExtrasUseCaseTest {
     fun `adicional percentual negativo falha com mensagem especifica`() = runTest {
         preparar(versao = versao(he = -10))
         val e1 = useCase(1L, data, 60, 0).exceptionOrNull()
-        assertTrue(e1 is IllegalStateException)
-        assertTrue(e1!!.message!!.contains("não podem ser negativos"))
+        assertTrue(e1 is FalhaDominio)
+        assertTrue(e1!!.fraseDaFalha()!!.contains("não podem ser negativos"))
         preparar(versao = versao(noturno = -1))
-        assertTrue(useCase(1L, data, 60, 60).exceptionOrNull()!!.message!!.contains("não podem ser negativos"))
+        assertTrue(useCase(1L, data, 60, 60).fraseDaFalha()!!.contains("não podem ser negativos"))
     }
 
     @Test
-    fun `excecao inesperada vira IllegalStateException com a causa`() = runTest {
+    fun `excecao inesperada vira falha generica com a causa`() = runTest {
         val causa = RuntimeException("falha no banco")
         coEvery { salario.invoke(1L, any()) } throws causa
         val e = useCase(1L, data, 60, 0).exceptionOrNull()
-        assertTrue(e is IllegalStateException)
+        assertTrue(e is FalhaDominio)
         assertEquals(causa, e!!.cause)
-        assertEquals("Não foi possível simular o pagamento.", e.message)
+        assertEquals("Não foi possível simular o pagamento.", e.fraseDaFalha())
     }
 
     @Test

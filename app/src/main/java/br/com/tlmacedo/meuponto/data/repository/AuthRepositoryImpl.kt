@@ -12,6 +12,9 @@ import br.com.tlmacedo.meuponto.di.IoDispatcher
 import br.com.tlmacedo.meuponto.domain.model.ResultadoExclusaoConta
 import br.com.tlmacedo.meuponto.domain.model.Usuario
 import br.com.tlmacedo.meuponto.domain.repository.AuthRepository
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.auth.TextoAuth
 import br.com.tlmacedo.meuponto.util.security.SenhaHasher
 import br.com.tlmacedo.meuponto.worker.AgendadorTarefasApp
 import kotlinx.coroutines.CoroutineDispatcher
@@ -46,7 +49,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun login(email: String, senha: String): Result<Usuario> {
         return try {
             val entity = usuarioDao.buscarPorEmail(email)
-                ?: return Result.failure(Exception("Usuário não encontrado."))
+                ?: return TextoAuth.USUARIO_NAO_ENCONTRADO.texto().comoFalha()
 
             val senhaValidaLocal = if (entity.senhaSalt.isEmpty()) {
                 // Usuário legado (sem salt): comparação direta e migração automática
@@ -78,7 +81,7 @@ class AuthRepositoryImpl @Inject constructor(
                     atualizada
                 }
 
-                else -> return Result.failure(Exception("Senha incorreta."))
+                else -> return TextoAuth.SENHA_INCORRETA.texto().comoFalha()
             }
 
             val usuario = Usuario(
@@ -98,7 +101,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun loginPorEmail(email: String): Result<Usuario> {
         return try {
             val entity = usuarioDao.buscarPorEmail(email)
-                ?: return Result.failure(Exception("Usuário não encontrado."))
+                ?: return TextoAuth.USUARIO_NAO_ENCONTRADO.texto().comoFalha()
 
             val usuario = Usuario(
                 id = entity.id,
@@ -123,7 +126,7 @@ class AuthRepositoryImpl @Inject constructor(
         return try {
             val existente = usuarioDao.buscarPorEmail(email)
             if (existente != null) {
-                return Result.failure(Exception("E-mail já cadastrado."))
+                return TextoAuth.EMAIL_JA_CADASTRADO.texto().comoFalha()
             }
 
             val novoId = UUID.randomUUID().toString()
@@ -160,7 +163,7 @@ class AuthRepositoryImpl @Inject constructor(
 
     override suspend fun recuperarSenha(email: String): Result<Unit> {
         usuarioDao.buscarPorEmail(email)
-            ?: return Result.failure(Exception("Não encontramos uma conta com este e-mail."))
+            ?: return TextoAuth.CONTA_NAO_ENCONTRADA_PARA_EMAIL.texto().comoFalha()
 
         // Cobre contas locais criadas antes desta funcionalidade existir.
         firebaseAuthBridge.garantirUsuarioExiste(email)
@@ -168,7 +171,7 @@ class AuthRepositoryImpl @Inject constructor(
         return firebaseAuthBridge.enviarEmailRecuperacaoSenha(email).fold(
             onSuccess = { Result.success(Unit) },
             onFailure = {
-                Result.failure(Exception("Não foi possível enviar o e-mail de recuperação. Tente novamente mais tarde."))
+                TextoAuth.EMAIL_RECUPERACAO_FALHOU.texto().comoFalha()
             }
         )
     }
@@ -434,7 +437,7 @@ class AuthRepositoryImpl @Inject constructor(
     override suspend fun atualizarApelido(apelido: String): Result<Unit> {
         return try {
             val usuario =
-                _usuarioLogado.value ?: return Result.failure(Exception("Nenhum usuário logado."))
+                _usuarioLogado.value ?: return TextoAuth.NENHUM_USUARIO_LOGADO.texto().comoFalha()
             usuarioDao.atualizarApelido(usuario.id, apelido)
             _usuarioLogado.value = usuario.copy(apelido = apelido)
             Result.success(Unit)

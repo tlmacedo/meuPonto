@@ -24,6 +24,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.assinatura.EstadoCompraAssinatura
 import br.com.tlmacedo.meuponto.domain.model.assinatura.ProdutoAssinatura
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -258,7 +259,7 @@ private fun PlanoCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = produto.periodo.label,
+                        text = stringResource(produto.periodo.rotuloRes()),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -277,7 +278,8 @@ private fun PlanoCard(
                 fontWeight = FontWeight.Bold
             )
 
-            val texto = stringResource(R.string.assinatura_assinar, produto.periodo.label.lowercase())
+            val periodo = stringResource(produto.periodo.rotuloRes())
+            val texto = stringResource(R.string.assinatura_assinar, periodo.lowercase())
             if (principal) {
                 BotaoPrincipal(
                     texto = texto,

@@ -4,6 +4,8 @@ import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -59,14 +61,14 @@ class ReverterConciliacaoUseCaseTest {
 
     @Test fun reverter_movimento_inexistente_falha() = runTest {
         val r = reverter(999L, "x")
-        assertTrue(r.exceptionOrNull() is IllegalArgumentException)
-        assertEquals("Movimento de conciliação não encontrado.", r.exceptionOrNull()!!.message)
+        assertTrue(r.exceptionOrNull() is FalhaDominio)
+        assertEquals("Movimento de conciliação não encontrado.", r.fraseDaFalha())
         assertNull(repo.movimentos.firstOrNull())
     }
 
     @Test fun reverter_sem_justificativa_falha() = runTest {
         aplicar(TipoMovimentoConciliacao.PAGO, CategoriaHora.DIURNA, 30)
-        assertEquals("Informe a justificativa da reversão.", reverter(repo.movimentos.single().id, " ").exceptionOrNull()!!.message)
+        assertEquals("Informe a justificativa da reversão.", reverter(repo.movimentos.single().id, " ").fraseDaFalha())
     }
 
     @Test fun movimento_revertido_libera_o_pendente() = runTest {
@@ -99,8 +101,12 @@ class ReverterConciliacaoUseCaseTest {
         val id = repo.movimentos.single().id
         repo.idsDeMovimentoDesconhecido += id
         val r = reverter(id, "erro")
-        assertTrue(r.exceptionOrNull() is MovimentoConciliacaoDesconhecidoException)
-        assertEquals(MovimentoConciliacaoDesconhecidoException.MENSAGEM_REVERSAO, r.exceptionOrNull()!!.message)
+        assertTrue(r.exceptionOrNull()!!.cause is MovimentoConciliacaoDesconhecidoException)
+        assertEquals(TextoConciliacao.MOVIMENTO_DE_VERSAO_NOVA_REVERSAO.texto(), (r.exceptionOrNull() as FalhaDominio).texto)
+        assertEquals(
+            "Este movimento de conciliação foi criado por uma versão mais nova do app; atualize o app antes de revertê-lo.",
+            r.fraseDaFalha()
+        )
         assertNull(repo.movimentos.single().revertidoEm)
     }
 

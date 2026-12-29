@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
@@ -212,7 +213,7 @@ class PreverReprocessamentoUseCaseTest {
 
     @Test
     fun `periodo invertido falha em portugues sem consultar nada`() = runTest {
-        assertEquals("O período é inválido: o fim vem antes do início.", prever(1L, d(10), d(9)).exceptionOrNull()?.message)
+        assertEquals("O período é inválido: o fim vem antes do início.", prever(1L, d(10), d(9)).fraseDaFalha())
         assertSemConsultas()
     }
 
@@ -220,7 +221,8 @@ class PreverReprocessamentoUseCaseTest {
     fun `367 dias falha e 366 dias passa`() = runTest {
         val de = d(1)
         val longo = prever(1L, de, de.plusDays(366)).exceptionOrNull()
-        assertTrue(longo is IllegalArgumentException && longo.message!!.contains("366"))
+        assertTrue(longo is FalhaDominio)
+        assertEquals("O período é longo demais: escolha no máximo 366 dias.", longo!!.fraseDaFalha())
         assertSemConsultas()
 
         assertTrue(prever(1L, de, de.plusDays(365)).isSuccess)
@@ -251,7 +253,7 @@ class PreverReprocessamentoUseCaseTest {
 
         val falha = prever(1L, d(14), d(16)).exceptionOrNull()
 
-        assertTrue(falha!!.message!!.startsWith("Não foi possível reprocessar o dia 15/10: "))
+        assertTrue(falha!!.fraseDaFalha()!!.startsWith("Não foi possível reprocessar o dia 15/10: "))
     }
 
     @Test
@@ -264,7 +266,7 @@ class PreverReprocessamentoUseCaseTest {
 
         assertTrue(resultado.isFailure)
         assertNull(resultado.getOrNull())
-        assertTrue(resultado.exceptionOrNull()!!.message!!.startsWith("Não foi possível reprocessar o dia 15/10: "))
+        assertTrue(resultado.fraseDaFalha()!!.startsWith("Não foi possível reprocessar o dia 15/10: "))
     }
 
     @Test
@@ -275,7 +277,7 @@ class PreverReprocessamentoUseCaseTest {
         val resultado = prever(1L, d(14), d(16))
 
         assertNull(resultado.getOrNull())
-        assertTrue(resultado.exceptionOrNull()!!.message!!.startsWith("Não foi possível reprocessar o dia 14/10: "))
+        assertTrue(resultado.fraseDaFalha()!!.startsWith("Não foi possível reprocessar o dia 14/10: "))
     }
 
     @Test
@@ -286,7 +288,7 @@ class PreverReprocessamentoUseCaseTest {
         val resultado = prever(1L, d(14), d(16))
 
         assertNull(resultado.getOrNull())
-        assertTrue(resultado.exceptionOrNull()!!.message!!.startsWith("Não foi possível reprocessar o dia 16/10: "))
+        assertTrue(resultado.fraseDaFalha()!!.startsWith("Não foi possível reprocessar o dia 16/10: "))
     }
 
     @Test
@@ -295,7 +297,7 @@ class PreverReprocessamentoUseCaseTest {
 
         val resultado = prever(1L, d(14), d(16))
 
-        assertEquals("Não foi possível reprocessar o dia 14/10: erro inesperado.", resultado.exceptionOrNull()?.message)
+        assertEquals("Não foi possível reprocessar o dia 14/10: erro inesperado.", resultado.fraseDaFalha())
     }
 
     @Test
@@ -305,7 +307,7 @@ class PreverReprocessamentoUseCaseTest {
 
         val resultado = prever(1L, d(14), d(16))
 
-        assertEquals("Não foi possível reprocessar o dia 15/10: erro inesperado.", resultado.exceptionOrNull()?.message)
+        assertEquals("Não foi possível reprocessar o dia 15/10: erro inesperado.", resultado.fraseDaFalha())
     }
 
     @Test
