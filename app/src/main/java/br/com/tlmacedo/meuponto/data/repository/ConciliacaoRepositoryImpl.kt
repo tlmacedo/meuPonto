@@ -17,6 +17,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.MovimentoParaAplicar
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -46,7 +47,9 @@ class ConciliacaoRepositoryImpl @Inject constructor(
     override suspend fun inserirExtrato(eventos: List<ExtratoOficialEvento>): List<ExtratoOficialEvento> {
         val ids = extratoDao.inserirTodos(eventos.map { it.toEntity() })
         // O DAO devolve um id por evento, na ordem do lote; se não for assim, o pareamento falsearia os ids.
-        check(ids.size == eventos.size) { "Extrato oficial: ${eventos.size} eventos, ${ids.size} ids gravados." }
+        check(ids.size == eventos.size) {
+            textoTecnico("Extrato oficial: ${eventos.size} eventos, ${ids.size} ids gravados.")
+        }
         return eventos.zip(ids) { evento, id -> evento.copy(id = id) }
     }
 
@@ -84,7 +87,7 @@ class ConciliacaoRepositoryImpl @Inject constructor(
             val ajusteId = item.ajuste?.let { ajusteSaldoRepository.inserir(it) }
             val movimento = item.movimento.copy(id = 0, ajusteSaldoId = ajusteId, revertidoEm = null)
             check(movimentoDao.inserir(movimento.toEntity()) != -1L) {
-                "Movimento de conciliação não gravado: ${movimento.chaveIdempotencia}"
+                textoTecnico("Movimento de conciliação não gravado: ${movimento.chaveIdempotencia}")
             }
         }
         novos.size

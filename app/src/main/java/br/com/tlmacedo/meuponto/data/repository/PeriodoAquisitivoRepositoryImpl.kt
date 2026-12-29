@@ -5,6 +5,9 @@ import br.com.tlmacedo.meuponto.data.mapper.toDomain
 import br.com.tlmacedo.meuponto.data.mapper.toEntity
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.auditoria.TextoAuditoria
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -19,17 +22,17 @@ class PeriodoAquisitivoRepositoryImpl @Inject constructor(
     /**
      * Insere (id nulo) ou atualiza. Na atualização, preserva da linha gravada o que o domínio não carrega
      * (valores recebidos da Fase 2, `ativo` e `criadoEm`), pois o @Update regrava a linha inteira.
-     * Id informado sem linha correspondente é erro de programação: lança [IllegalStateException]
-     * em vez de inserir, para não ressuscitar/criar ciclo com chave arbitrária.
+     * Id informado sem linha correspondente é erro de programação: lança [FalhaDominio] em vez de
+     * inserir, para não ressuscitar/criar ciclo com chave arbitrária. A frase chega à tela como causa de
+     * "Não foi possível salvar o ciclo: …", por isso é chave de texto e não mensagem fixa (C-88).
      */
     override suspend fun salvar(ciclo: CicloFerias): CicloFerias {
         val entity = ciclo.toEntity()
         val id = ciclo.id
         if (id == null) return ciclo.copy(id = dao.inserir(entity))
 
-        val atual = checkNotNull(dao.buscarPorId(id)) {
-            "Ciclo de férias com id $id não existe; não é possível atualizar."
-        }
+        val atual = dao.buscarPorId(id)
+            ?: throw FalhaDominio(TextoAuditoria.CICLO_FERIAS_INEXISTENTE_AO_ATUALIZAR.texto(id))
         dao.atualizar(
             entity.copy(
                 baseRemuneracao = atual.baseRemuneracao,

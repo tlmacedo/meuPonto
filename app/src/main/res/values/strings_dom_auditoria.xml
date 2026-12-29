@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio de auditoria (C-88): rótulos de AcaoAuditoria e frases de TextoAuditoria. -->
+<resources>
+
+    <!-- Rótulos de AcaoAuditoria -->
+    <string name="dom_auditoria_acao_insert">Criação</string>
+    <string name="dom_auditoria_acao_update">Atualização</string>
+    <string name="dom_auditoria_acao_delete">Exclusão</string>
+    <string name="dom_auditoria_acao_soft_delete">Movido para lixeira</string>
+    <string name="dom_auditoria_acao_restore">Restaurado</string>
+    <string name="dom_auditoria_acao_permanent_delete">Exclusão permanente</string>
+
+    <!-- Descrição do registro sem motivo; %1$s é o rótulo da ação, %2$s a entidade e %3$d o id do registro -->
+    <string name="dom_auditoria_descricao_padrao">%1$s de %2$s #%3$d</string>
+
+    <!-- Atualização de ciclo de férias sem linha gravada; %1$d é o id do ciclo -->
+    <string name="dom_auditoria_ciclo_ferias_inexistente_ao_atualizar">Ciclo de férias com id %1$d não existe; não é possível atualizar.</string>
+</resources>

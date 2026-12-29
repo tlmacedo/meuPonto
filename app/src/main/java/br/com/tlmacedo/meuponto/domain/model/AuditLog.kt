@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/AuditLog.kt
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.auditoria.TextoAuditoria
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -35,9 +38,12 @@ data class AuditLog(
     /** Alias para acao - usado pela UI */
     val action: AcaoAuditoria get() = acao
 
-    /** Descrição do log - usa motivo ou gera automaticamente */
-    val description: String
-        get() = motivo ?: "${acao.descricao} de $entidade #$entidadeId"
+    /**
+     * Descrição gerada para o registro sem [motivo] ("Criação de Ponto #12"). Quem mostra ou exporta usa
+     * `motivo ?: <frase resolvida>`; a frase não é gravada (C-88).
+     */
+    val descricaoPadrao: TextoDominio
+        get() = TextoAuditoria.DESCRICAO_PADRAO.texto(acao.texto(), entidade, entidadeId)
 
     /** Alias para dadosAnteriores - usado pela UI */
     val oldValue: String? get() = dadosAnteriores
