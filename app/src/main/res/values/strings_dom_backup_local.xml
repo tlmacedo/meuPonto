@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio do backup local (C-88): erros de gravação, exclusão, restauração e integridade (TextoBackupLocal). -->
+<resources>
+
+    <string name="dom_backup_local_arquivo_publico_nao_criado">Não foi possível criar o arquivo na pasta pública de backups</string>
+    <string name="dom_backup_local_arquivo_publico_nao_abriu">Não foi possível abrir o arquivo na pasta pública de backups</string>
+    <string name="dom_backup_local_exclusao_falhou">Arquivo não encontrado ou erro ao excluir</string>
+    <string name="dom_backup_local_arquivo_nao_abriu">Não foi possível abrir o arquivo de backup</string>
+    <string name="dom_backup_local_arquivo_nao_encontrado">Arquivo de backup não encontrado</string>
+    <string name="dom_backup_local_arquivo_de_banco_nao_encontrado">Arquivo de banco não encontrado</string>
+    <string name="dom_backup_local_arquivo_vazio">Arquivo de backup vazio</string>
+    <string name="dom_backup_local_manifesto_nao_encontrado">Manifesto do backup não encontrado</string>
+    <string name="dom_backup_local_banco_nao_encontrado_no_backup">Banco de dados não encontrado no backup</string>
+    <string name="dom_backup_local_entrada_vazia">Entrada vazia no arquivo ZIP</string>
+    <string name="dom_backup_local_entrada_absoluta">Entrada absoluta não permitida: %1$s</string>
+    <string name="dom_backup_local_entrada_insegura">Entrada insegura no ZIP: %1$s</string>
+    <string name="dom_backup_local_entrada_fora_do_diretorio">Entrada fora do diretório permitido: %1$s</string>
+    <string name="dom_backup_local_tipo_incompativel">Tipo de backup incompatível</string>
+    <string name="dom_backup_local_versao_ausente_ou_invalida">Versão do backup ausente ou inválida</string>
+    <string name="dom_backup_local_versao_nao_suportada">Versão de backup não suportada: %1$d</string>
+    <string name="dom_backup_local_banco_do_manifesto_incompativel">Banco declarado no manifesto é incompatível</string>
+    <string name="dom_backup_local_remocao_falhou">Não foi possível remover %1$s</string>
+    <string name="dom_backup_local_copia_de_diretorio_falhou">Falha ao copiar diretório %1$s</string>
+    <string name="dom_backup_local_banco_ausente_ou_vazio">Banco de dados ausente ou vazio</string>
+    <string name="dom_backup_local_integridade_nao_verificada">Não foi possível verificar a integridade do banco</string>
+    <string name="dom_backup_local_banco_corrompido">Banco de dados corrompido: %1$s</string>
+    <string name="dom_backup_local_leitura_da_pasta_publica_falhou">Não foi possível ler o arquivo de backup da pasta pública</string>
+    <string name="dom_backup_local_arquivo_nao_encontrado_no_armazenamento">Arquivo não encontrado no armazenamento local</string>
+    <string name="dom_backup_local_caminho_nao_e_arquivo">O caminho encontrado não é um arquivo de backup</string>
+    <string name="dom_backup_local_arquivo_esta_vazio">Arquivo de backup está vazio</string>
+    <string name="dom_backup_local_zip_sem_entradas">ZIP não possui entradas internas</string>
+    <string name="dom_backup_local_banco_no_zip_vazio">Banco de dados dentro do ZIP está vazio</string>
+    <string name="dom_backup_local_zip_invalido">Arquivo ZIP inválido ou incompleto</string>
+    <string name="dom_backup_local_erro_desconhecido">Erro desconhecido</string>
+    <string name="dom_backup_local_nenhum_backup_especificado">Nenhum backup especificado</string>
+    <string name="dom_backup_local_restauracao_falha_critica">Falha crítica na restauração</string>
+    <!-- Mensagem crua de uma exceção inesperada, mostrada sem frase em volta (igual a antes da C-88). -->
+    <string name="dom_backup_local_erro_com_mensagem" translatable="false">%1$s</string>
+</resources>

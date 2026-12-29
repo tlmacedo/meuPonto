@@ -4,6 +4,9 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -49,9 +52,7 @@ class TestarIntegridadeBackupUseCase @Inject constructor(
 
                 if (!copiado) {
                     runCatching { temp.delete() }
-                    return@withContext Result.failure(
-                        IllegalArgumentException("Não foi possível ler o arquivo de backup da pasta pública")
-                    )
+                    return@withContext TextoBackupLocal.LEITURA_DA_PASTA_PUBLICA_FALHOU.texto().comoFalha<Unit>()
                 }
                 tempCopy = temp
                 temp
@@ -95,9 +96,9 @@ class TestarIntegridadeBackupUseCase @Inject constructor(
         }
 
     private fun validarArquivoBase(file: File) {
-        require(file.exists()) { "Arquivo não encontrado no armazenamento local" }
-        require(file.isFile) { "O caminho encontrado não é um arquivo de backup" }
-        require(file.length() > 0L) { "Arquivo de backup está vazio" }
+        exigirNoBackup(file.exists()) { TextoBackupLocal.ARQUIVO_NAO_ENCONTRADO_NO_ARMAZENAMENTO.texto() }
+        exigirNoBackup(file.isFile) { TextoBackupLocal.CAMINHO_NAO_E_ARQUIVO.texto() }
+        exigirNoBackup(file.length() > 0L) { TextoBackupLocal.ARQUIVO_ESTA_VAZIO.texto() }
     }
 
     private fun validarBackupZipCompleto(file: File) {
@@ -112,13 +113,13 @@ class TestarIntegridadeBackupUseCase @Inject constructor(
                     file.length()
                 )
 
-                require(entries.isNotEmpty()) { "ZIP não possui entradas internas" }
+                exigirNoBackup(entries.isNotEmpty()) { TextoBackupLocal.ZIP_SEM_ENTRADAS.texto() }
 
                 val manifestEntry = zip.getEntry(ENTRY_MANIFEST)
-                    ?: throw IllegalArgumentException("Manifesto do backup não encontrado")
+                    ?: throw FalhaDominio(TextoBackupLocal.MANIFESTO_NAO_ENCONTRADO.texto())
 
                 val databaseEntry = zip.getEntry(ENTRY_DB)
-                    ?: throw IllegalArgumentException("Banco de dados não encontrado no backup")
+                    ?: throw FalhaDominio(TextoBackupLocal.BANCO_NAO_ENCONTRADO_NO_BACKUP.texto())
 
                 val manifestValues =
                     zip.getInputStream(manifestEntry).bufferedReader().useLines { lines ->
@@ -141,27 +142,27 @@ class TestarIntegridadeBackupUseCase @Inject constructor(
                     manifestValues["database"]
                 )
 
-                require(manifestValues["backup_type"] == "meuponto_full_zip") {
-                    "Tipo de backup incompatível"
+                exigirNoBackup(manifestValues["backup_type"] == "meuponto_full_zip") {
+                    TextoBackupLocal.TIPO_INCOMPATIVEL.texto()
                 }
 
                 val version = manifestValues["version"]?.toIntOrNull()
-                    ?: throw IllegalArgumentException("Versão do backup ausente ou inválida")
+                    ?: throw FalhaDominio(TextoBackupLocal.VERSAO_AUSENTE_OU_INVALIDA.texto())
 
-                require(version in 1..1) { "Versão de backup não suportada: $version" }
+                exigirNoBackup(version in 1..1) { TextoBackupLocal.VERSAO_NAO_SUPORTADA.texto(version) }
 
-                require(manifestValues["database"] == MeuPontoDatabase.DATABASE_NAME) {
-                    "Banco declarado no manifesto é incompatível"
+                exigirNoBackup(manifestValues["database"] == MeuPontoDatabase.DATABASE_NAME) {
+                    TextoBackupLocal.BANCO_DO_MANIFESTO_INCOMPATIVEL.texto()
                 }
 
-                require(databaseEntry.size != 0L) {
-                    "Banco de dados dentro do ZIP está vazio"
+                exigirNoBackup(databaseEntry.size != 0L) {
+                    TextoBackupLocal.BANCO_NO_ZIP_VAZIO.texto()
                 }
 
                 validarBancoZipExtraido(file, zip, databaseEntry)
             }
         } catch (e: ZipException) {
-            throw IllegalArgumentException("Arquivo ZIP inválido ou incompleto", e)
+            throw FalhaDominio(TextoBackupLocal.ZIP_INVALIDO.texto(), e)
         }
     }
 
@@ -204,8 +205,8 @@ class TestarIntegridadeBackupUseCase @Inject constructor(
     }
 
     private fun validarBancoSQLite(databaseFile: File) {
-        require(databaseFile.exists() && databaseFile.length() > 0L) {
-            "Banco de dados ausente ou vazio"
+        exigirNoBackup(databaseFile.exists() && databaseFile.length() > 0L) {
+            TextoBackupLocal.BANCO_AUSENTE_OU_VAZIO.texto()
         }
 
         var sqliteDatabase: SQLiteDatabase? = null
@@ -218,13 +219,13 @@ class TestarIntegridadeBackupUseCase @Inject constructor(
             )
 
             sqliteDatabase.rawQuery("PRAGMA integrity_check(1)", null).use { cursor ->
-                require(cursor.moveToFirst()) {
-                    "Não foi possível verificar a integridade do banco"
+                exigirNoBackup(cursor.moveToFirst()) {
+                    TextoBackupLocal.INTEGRIDADE_NAO_VERIFICADA.texto()
                 }
 
                 val status = cursor.getString(0)
-                require(status.equals("ok", ignoreCase = true)) {
-                    "Banco de dados corrompido: $status"
+                exigirNoBackup(status.equals("ok", ignoreCase = true)) {
+                    TextoBackupLocal.BANCO_CORROMPIDO.texto(status)
                 }
             }
 
