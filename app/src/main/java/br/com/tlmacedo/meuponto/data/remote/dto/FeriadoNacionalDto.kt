@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import com.google.gson.annotations.SerializedName
 import java.time.LocalDate
 import java.time.MonthDay
@@ -88,12 +89,13 @@ data class FeriadoNacionalDto(
         data: LocalDate,
         ano: Int
     ): RecorrenciaInfo {
+        // Nomes procurados na resposta da Brasil API (comparação), não frase para a pessoa.
         val feriadosMoveis = listOf(
             "carnaval",
-            "sexta-feira santa",
-            "paixão de cristo",
-            "páscoa",
-            "corpus christi"
+            textoTecnico("sexta-feira santa"),
+            textoTecnico("paixão de cristo"),
+            textoTecnico("páscoa"),
+            textoTecnico("corpus christi")
         )
 
         val isMovel = feriadosMoveis.any { name.lowercase().contains(it) }
