@@ -1,7 +1,12 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
+import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.TextoConciliacao
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,7 +75,7 @@ class ConciliacaoConversoresTest {
 
     // ------------------------------------------------------------------ decisões
 
-    private fun decisoes(vararg f: DecisaoForm) = converterDecisoes(f.toList(), recursos)
+    private fun decisoes(vararg f: DecisaoForm) = converterDecisoes(f.toList(), recursos, resolvedorDeTeste())
 
     @Test fun `decisao com minutos negativos e recusada`() {
         val r = decisoes(DecisaoForm(minutos = "-01:00", justificativa = "x")) as ConversaoDecisoes.Invalida
@@ -84,7 +89,7 @@ class ConciliacaoConversoresTest {
 
     @Test fun `competencia com barra vertical e recusada pelo dominio com a mensagem`() {
         val r = decisoes(DecisaoForm(minutos = "01:00", competencia = "2026|10", justificativa = "x")) as ConversaoDecisoes.Invalida
-        assertTrue(r.mensagem, r.mensagem.startsWith("Decisão 1: "))
+        assertEquals("Decisão 1: A competência informada é inválida.", r.mensagem)
     }
 
     @Test fun `segunda decisao invalida cita a Decisao 2`() {
@@ -117,5 +122,27 @@ class ConciliacaoConversoresTest {
         } finally {
             Locale.setDefault(original)
         }
+    }
+
+    // ------------------------------------------------------------------ erro da lista
+
+    @Test fun `movimento de versao mais nova em qualquer nivel da causa pede para atualizar o app`() {
+        val textos = resolvedorDeTeste()
+        val desconhecido = MovimentoConciliacaoDesconhecidoException()
+        // Como a lista devolve: falha do dia, causada pela falha da divergência, causada pelo movimento desconhecido.
+        val doDia = FalhaDominio(
+            TextoConciliacao.DIA_FALHOU.texto("15/10", desconhecido.texto), desconhecido.comoFalha()
+        )
+        listOf(desconhecido.comoFalha(), doDia).forEach { e ->
+            val m = mensagemDaListaComAcao(e, recursos, textos)
+            assertTrue(m, m.endsWith(" Atualize o app para conciliar este mês."))
+        }
+        assertEquals(
+            "Não foi possível calcular o dia 15/10: Há movimentos de conciliação desta data criados por uma versão mais " +
+                "nova do app; atualize o app antes de conciliar. Atualize o app para conciliar este mês.",
+            mensagemDaListaComAcao(doDia, recursos, textos)
+        )
+        val outra = mensagemDaListaComAcao(FalhaDominio(TextoConciliacao.LISTAGEM_FALHOU.texto(), Exception("x")), recursos, textos)
+        assertEquals("Não foi possível listar os dias para conciliação. Toque em Tentar de novo; se persistir, atualize o app.", outra)
     }
 }

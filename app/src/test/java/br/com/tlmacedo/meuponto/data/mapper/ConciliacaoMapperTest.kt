@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.data.mapper
 import br.com.tlmacedo.meuponto.data.local.database.entity.ConciliacaoMovimentoEntity
 import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
+import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.fraseDaFalha
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -59,7 +60,7 @@ class ConciliacaoMapperTest {
         val ex = org.junit.Assert.assertThrows(MovimentoConciliacaoDesconhecidoException::class.java) {
             entidade(tipo = "NOVO_TIPO").toDomainEstrito()
         }
-        assertEquals(true, ex.message!!.contains("versão mais nova do app"))
+        assertEquals(true, ex.comoFalha().fraseDaFalha()!!.contains("versão mais nova do app"))
         org.junit.Assert.assertThrows(MovimentoConciliacaoDesconhecidoException::class.java) {
             listOf(entidade(), entidade(categoria = "FUTURA")).toDomainEstrito()
         }

@@ -5,6 +5,8 @@ import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoExc
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSaldo
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.time.LocalDateTime
@@ -31,7 +33,7 @@ class ReverterConciliacaoUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(movimentoId: Long, justificativa: String): Result<ResultadoReversao> = try {
         if (justificativa.isBlank()) {
-            Result.failure(IllegalArgumentException("Informe a justificativa da reversão."))
+            Result.failure(FalhaDominio(TextoConciliacao.REVERSAO_SEM_JUSTIFICATIVA.texto()))
         } else {
             // O resultado é devolvido ao chamador: a tela precisa distinguir reverteu, reverteu sem ajuste e já revertido.
             when (val r = repository.reverterMovimento(movimentoId, LocalDateTime.now()) { montarInverso(it, justificativa) }) {
@@ -48,17 +50,17 @@ class ReverterConciliacaoUseCase @Inject constructor(
                     Result.success(r)
                 }
                 ResultadoReversao.NAO_ENCONTRADO ->
-                    Result.failure(IllegalArgumentException("Movimento de conciliação não encontrado."))
+                    Result.failure(FalhaDominio(TextoConciliacao.MOVIMENTO_NAO_ENCONTRADO.texto()))
             }
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: MovimentoConciliacaoDesconhecidoException) {
         Timber.w("evento=conciliacao_reversao_recusada movimento=%d esperado=enum_conhecido recebido=desconhecido", movimentoId)
-        Result.failure(MovimentoConciliacaoDesconhecidoException(MovimentoConciliacaoDesconhecidoException.MENSAGEM_REVERSAO))
+        Result.failure(e.comoFalhaDeReversao())
     } catch (e: Exception) {
         Timber.e(e, "evento=conciliacao_reverter_falha movimento=%d", movimentoId)
-        Result.failure(Exception("Não foi possível reverter a conciliação.", e))
+        Result.failure(FalhaDominio(TextoConciliacao.REVERSAO_FALHOU.texto(), e))
     }
 
     /** Ajuste inverso: mesmo emprego e data do original, minutos com sinal trocado. */
