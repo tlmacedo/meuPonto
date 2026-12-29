@@ -1,5 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.usecase.ferias.TextoFerias
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import io.mockk.every
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.Context
@@ -23,7 +27,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
-import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegistrarFeriasNoCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ResultadoRegistroFerias
@@ -131,10 +134,11 @@ class AusenciaFormFeriasCicloTest {
         obterCiclosFeriasUseCase = obterCiclos,
         registrarFeriasNoCicloUseCase = registrarFerias,
         vincularFeriasAoCicloUseCase = vincularFerias,
-        descansoOuFeriadoProvider = descanso
+        descansoOuFeriadoProvider = descanso,
+        textos = resolvedorDeTeste()
     )
 
-    private fun recusa(msg: String) = ResultadoValidacaoFerias(CodigoValidacaoFerias.MAXIMO_PERIODOS, msg)
+    private fun recusa(texto: TextoDominio) = ResultadoValidacaoFerias(CodigoValidacaoFerias.MAXIMO_PERIODOS, texto)
 
     // ------------------------------------------------------------------
     // (a) Carregamento dos ciclos
@@ -241,7 +245,7 @@ class AusenciaFormFeriasCicloTest {
 
     @Test
     fun `inicio proximo de descanso pede confirmacao e so grava depois de confirmar`() {
-        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, "véspera")
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, TextoFerias.INICIO_PROXIMO_DESCANSO.texto())
         val criada = Ausencia(id = 99, empregoId = empregoId, tipo = TipoAusencia.Ferias,
             dataInicio = LocalDate.of(2026, 12, 3), dataFim = LocalDate.of(2026, 12, 22))
         coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any(), false) } returns
@@ -252,7 +256,10 @@ class AusenciaFormFeriasCicloTest {
         val vm = criarViewModel()
         vm.onAction(AusenciaFormAction.Salvar)
 
-        assertEquals(MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO, vm.uiState.value.confirmacaoInicioProximoDescanso)
+        assertEquals(
+            "A CLT veda iniciar férias nos 2 dias antes de descanso/feriado. Registrar mesmo assim?",
+            vm.uiState.value.confirmacaoInicioProximoDescanso
+        )
         assertFalse(vm.uiState.value.isSalvando)
         assertNull(vm.uiState.value.erro)
         coVerify(exactly = 0) { registrarFerias(any(), any(), any(), any(), any(), any(), any(), true) }
@@ -266,7 +273,7 @@ class AusenciaFormFeriasCicloTest {
 
     @Test
     fun `cancelar a confirmacao do inicio nao grava`() {
-        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, "véspera")
+        val aviso = ResultadoValidacaoFerias(CodigoValidacaoFerias.INICIO_PROXIMO_DESCANSO, TextoFerias.INICIO_PROXIMO_DESCANSO.texto())
         coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any(), false) } returns
             ResultadoRegistroFerias.ConfirmarInicioProximoDescanso(aviso)
 
@@ -281,7 +288,7 @@ class AusenciaFormFeriasCicloTest {
     @Test
     fun `recusa do dominio aparece no campo de erro do formulario`() {
         coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any()) } returns
-            ResultadoRegistroFerias.Recusado(recusa("As férias podem ser divididas em no máximo 3 períodos."))
+            ResultadoRegistroFerias.Recusado(recusa(TextoFerias.MAXIMO_PERIODOS.texto(3)))
 
         val vm = criarViewModel()
         vm.onAction(AusenciaFormAction.Salvar)
@@ -293,12 +300,24 @@ class AusenciaFormFeriasCicloTest {
     @Test
     fun `erro do dominio aparece no campo de erro do formulario`() {
         coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any()) } returns
-            ResultadoRegistroFerias.Erro("Este ciclo está ignorado.")
+            ResultadoRegistroFerias.Erro(TextoFerias.CICLO_IGNORADO.texto())
 
         val vm = criarViewModel()
         vm.onAction(AusenciaFormAction.Salvar)
 
-        assertEquals("Este ciclo está ignorado.", vm.uiState.value.erro)
+        assertEquals("Este ciclo está ignorado. Reative-o para lançar férias.", vm.uiState.value.erro)
+        assertFalse(vm.uiState.value.isSalvando)
+    }
+
+    @Test
+    fun `erro da criacao da ausencia aparece como veio no campo de erro do formulario`() {
+        coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any()) } returns
+            ResultadoRegistroFerias.ErroDaAusencia("Já existe uma ausência neste período.")
+
+        val vm = criarViewModel()
+        vm.onAction(AusenciaFormAction.Salvar)
+
+        assertEquals("Já existe uma ausência neste período.", vm.uiState.value.erro)
         assertFalse(vm.uiState.value.isSalvando)
     }
 
@@ -375,7 +394,7 @@ class AusenciaFormFeriasCicloTest {
     fun `vinculo recusado mostra a mensagem e mantem a ferias sem ciclo`() {
         coEvery { ausenciaRepository.buscarPorId(50) } returns feriasSemCiclo
         coEvery { vincularFerias(50, c4.ciclo) } returns
-            ResultadoVinculo.Recusado(recusa("Gozados (30) + vendidos (0) passam dos 30 dias de direito."))
+            ResultadoVinculo.Recusado(recusa(TextoFerias.EXCEDE_DIREITO.texto(30, 0, 30)))
 
         val vm = criarViewModel(ausenciaId = 50)
         vm.vincular(c4)
@@ -588,6 +607,6 @@ class AusenciaFormFeriasCicloTest {
         vm.onAction(AusenciaFormAction.Salvar)
 
         coVerify(exactly = 1) { registrarFerias(any(), any(), any(), any(), any(), any(), any(), any()) }
-        portao.complete(ResultadoRegistroFerias.Erro("x"))
+        portao.complete(ResultadoRegistroFerias.ErroDaAusencia("x"))
     }
 }

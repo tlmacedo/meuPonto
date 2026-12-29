@@ -135,13 +135,17 @@ class CicloFeriasViewModel @Inject constructor(
                     }
 
                     is ResultadoRegistroFerias.Recusado ->
-                        _uiState.update { it.copy(salvando = false, mensagemValidacao = r.validacao.mensagem, origemMensagem = OrigemMensagem.PERIODO) }
+                        _uiState.update { it.copy(salvando = false, mensagemValidacao = r.validacao.texto?.let(textos::de), origemMensagem = OrigemMensagem.PERIODO) }
 
                     // Aviso do art. 134 §3º: nada gravado; a tela pergunta "Registrar mesmo assim?".
                     is ResultadoRegistroFerias.ConfirmarInicioProximoDescanso ->
                         _uiState.update { it.copy(salvando = false, confirmacaoPeriodo = PeriodoPendente(dataInicio, dataFim)) }
 
                     is ResultadoRegistroFerias.Erro ->
+                        _uiState.update { it.copy(salvando = false, mensagemValidacao = textos.de(r.texto), origemMensagem = OrigemMensagem.PERIODO) }
+
+                    // A criação da ausência ainda devolve a frase pronta (C-88, PR 16).
+                    is ResultadoRegistroFerias.ErroDaAusencia ->
                         _uiState.update { it.copy(salvando = false, mensagemValidacao = r.mensagem, origemMensagem = OrigemMensagem.PERIODO) }
                 }
             } catch (e: CancellationException) {
@@ -166,18 +170,18 @@ class CicloFeriasViewModel @Inject constructor(
                     }
 
                     is ResultadoVenda.Aviso -> {
-                        _uiState.update { it.copy(avisoVenda = r.validacao.mensagem) }
+                        _uiState.update { it.copy(avisoVenda = r.validacao.texto?.let(textos::de)) }
                         recarregar()
                     }
 
                     is ResultadoVenda.Recusado ->
                         _uiState.update {
-                            it.copy(salvandoVenda = false, mensagemValidacao = r.validacao.mensagem, origemMensagem = OrigemMensagem.VENDA)
+                            it.copy(salvandoVenda = false, mensagemValidacao = r.validacao.texto?.let(textos::de), origemMensagem = OrigemMensagem.VENDA)
                         }
 
                     is ResultadoVenda.Erro ->
                         _uiState.update {
-                            it.copy(salvandoVenda = false, mensagemValidacao = r.mensagem, origemMensagem = OrigemMensagem.VENDA)
+                            it.copy(salvandoVenda = false, mensagemValidacao = textos.de(r.texto), origemMensagem = OrigemMensagem.VENDA)
                         }
                 }
             } catch (e: CancellationException) {

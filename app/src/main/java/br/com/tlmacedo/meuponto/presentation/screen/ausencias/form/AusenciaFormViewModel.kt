@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -19,7 +20,6 @@ import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.feriado.VerificarDiaEspecialUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CicloComSaldo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.DescansoOuFeriadoProvider
-import br.com.tlmacedo.meuponto.domain.usecase.ferias.MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.ObterCiclosFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegistrarFeriasNoCicloUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
@@ -71,7 +71,8 @@ class AusenciaFormViewModel @Inject constructor(
     private val obterCiclosFeriasUseCase: ObterCiclosFeriasUseCase,
     private val registrarFeriasNoCicloUseCase: RegistrarFeriasNoCicloUseCase,
     private val vincularFeriasAoCicloUseCase: VincularFeriasAoCicloUseCase,
-    private val descansoOuFeriadoProvider: DescansoOuFeriadoProvider
+    private val descansoOuFeriadoProvider: DescansoOuFeriadoProvider,
+    private val textos: ResolvedorTextos
 ) : ViewModel() {
 
     private val ausenciaId: Long = savedStateHandle.get<Long>("ausenciaId") ?: 0L
@@ -513,10 +514,10 @@ class AusenciaFormViewModel @Inject constructor(
                     }
 
                     is ResultadoVinculo.Recusado -> _uiState.update {
-                        it.copy(isVinculando = false, erro = r.validacao.mensagem ?: context.resources.getString(R.string.ausencia_falha_vinculo))
+                        it.copy(isVinculando = false, erro = r.validacao.texto?.let(textos::de) ?: context.resources.getString(R.string.ausencia_falha_vinculo))
                     }
 
-                    is ResultadoVinculo.Erro -> _uiState.update { it.copy(isVinculando = false, erro = r.mensagem) }
+                    is ResultadoVinculo.Erro -> _uiState.update { it.copy(isVinculando = false, erro = textos.de(r.texto)) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -655,7 +656,7 @@ class AusenciaFormViewModel @Inject constructor(
     private fun atualizarValidacaoCiclo() {
         val s = _uiState.value
         val ciclo = s.cicloSelecionado
-        val mensagem = if (s.tipo == TipoAusencia.Ferias && ciclo != null) validarFracionamentoNoCiclo(context.resources, s, ciclo) else null
+        val mensagem = if (s.tipo == TipoAusencia.Ferias && ciclo != null) validarFracionamentoNoCiclo(textos, context.resources, s, ciclo) else null
         _uiState.update { it.copy(validacaoCiclo = mensagem) }
     }
 
@@ -674,7 +675,7 @@ class AusenciaFormViewModel @Inject constructor(
             state.empregoId, inicioAquisitivo, fimAquisitivo
         ).filter { it.id != state.id }
 
-        return validarIntervalos(context.resources, state, feriasExistentes, DIREITO_SEM_CICLO, 0)
+        return validarIntervalos(textos, context.resources, state, feriasExistentes, DIREITO_SEM_CICLO, 0)
     }
 
     /** Descartar: relê a ausência gravada pelo caminho de abrir a tela (os derivados voltam coerentes). */
@@ -817,17 +818,12 @@ class AusenciaFormViewModel @Inject constructor(
                         _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                     }
 
-                    is ResultadoRegistroFerias.Recusado -> _uiState.update {
-                        it.copy(isSalvando = false, erro = resultado.validacao.mensagem ?: context.resources.getString(R.string.ausencia_falha_registro))
-                    }
-
-                    is ResultadoRegistroFerias.Erro -> _uiState.update {
-                        it.copy(isSalvando = false, erro = resultado.mensagem)
-                    }
+                    is ResultadoRegistroFerias.Recusado, is ResultadoRegistroFerias.Erro, is ResultadoRegistroFerias.ErroDaAusencia ->
+                        _uiState.update { it.copy(isSalvando = false, erro = resultado.mensagemDeErro(textos, context.resources)) }
 
                     // Aviso do art. 134 §3º: nada gravado; a tela pergunta "Registrar mesmo assim?".
                     is ResultadoRegistroFerias.ConfirmarInicioProximoDescanso -> _uiState.update {
-                        it.copy(isSalvando = false, confirmacaoInicioProximoDescanso = MENSAGEM_CONFIRMAR_INICIO_PROXIMO_DESCANSO)
+                        it.copy(isSalvando = false, confirmacaoInicioProximoDescanso = context.resources.getString(R.string.dom_ferias_confirmar_inicio_proximo_descanso))
                     }
                 }
             } catch (e: CancellationException) {

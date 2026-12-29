@@ -123,7 +123,7 @@ fun DocumentosFeriasSheet(
             val subtitulo = stringResource(R.string.ferias_docs_incluido_em, doc.criadoEm.toLocalDate().format(DateFormatters.DATA))
             if (doc.ehPdf) {
                 DocumentoPdfPreview(
-                    titulo = doc.rotulo,
+                    titulo = TextosDocumentosFerias.tituloDocumento(context.resources, doc),
                     subtitulo = subtitulo,
                     arquivo = arquivo,
                     aoCompartilhar = {
@@ -141,7 +141,7 @@ fun DocumentosFeriasSheet(
             } else {
                 // Imagem: o mesmo visualizador do comprovante do ponto (zoom, girar, compartilhar).
                 FotoPontoModal(
-                    tipoDescricao = doc.rotulo,
+                    tipoDescricao = TextosDocumentosFerias.tituloDocumento(context.resources, doc),
                     subtitulo = subtitulo,
                     fotoPath = arquivo.absolutePath,
                     onDismiss = viewModel::fecharDocumento
@@ -158,7 +158,7 @@ private fun compartilhar(
     aoFalhar: (String) -> Unit
 ) {
     try {
-        val intent = criarIntentCompartilhamentoDocumento(context, arquivo, doc.mimeType, doc.rotulo)
+        val intent = criarIntentCompartilhamentoDocumento(context, arquivo, doc.mimeType, TextosDocumentosFerias.tituloDocumento(context.resources, doc))
         context.startActivity(Intent.createChooser(intent, context.getString(R.string.ferias_docs_compartilhar)))
     } catch (e: Exception) {
         Timber.e(e, "Falha ao compartilhar documento das férias")
