@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.domain.model.notificacao.TipoNotificacaoPonto
 import br.com.tlmacedo.meuponto.domain.model.notificacao.VariaveisMensagemNotificacao
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -52,7 +53,7 @@ class AlertaJornadaESaldoWorker @AssistedInject constructor(
             val saldoDia = calcularSaldoDia(empregoId, hoje)
             val apelido = preferenciasRepository.obterApelidoUsuario()
                 ?.takeIf { it.isNotBlank() }
-                ?: "Tudo bem"
+                ?: applicationContext.getString(R.string.dom_notificacoes_servicos_apelido_padrao)
             val bancoOntem = calcularBancoHoras.calcular(empregoId, hoje.minusDays(1))
             val bancoHoje = calcularBancoHoras.calcular(empregoId, hoje)
             val variaveis = VariaveisMensagemNotificacao(
