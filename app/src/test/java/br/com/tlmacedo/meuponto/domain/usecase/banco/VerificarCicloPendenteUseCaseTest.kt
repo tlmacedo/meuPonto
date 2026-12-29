@@ -3,10 +3,12 @@ package br.com.tlmacedo.meuponto.domain.usecase.banco
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -103,7 +105,7 @@ class VerificarCicloPendenteUseCaseTest {
 
         val dataUmDiaDepois = LocalDate.of(2026, 5, 1)
         val resultado = useCase(empregoId, dataUmDiaDepois) as VerificarCicloPendenteUseCase.Resultado.CicloPendente
-        assertTrue(resultado.mensagem.contains("ontem"))
+        assertEquals(TextoBancoHoras.CICLO_ENCERROU_ONTEM.texto(), resultado.texto)
     }
 
     @Test
@@ -137,6 +139,6 @@ class VerificarCicloPendenteUseCaseTest {
         // Ciclo encerra amanhã
         val dataAntesFim = LocalDate.of(2026, 5, 13)
         val resultado = useCase(empregoId, dataAntesFim) as VerificarCicloPendenteUseCase.Resultado.CicloProximoDoFim
-        assertTrue(resultado.mensagem.contains("amanhã"))
+        assertEquals(TextoBancoHoras.CICLO_ENCERRA_AMANHA.texto(), resultado.texto)
     }
 }
