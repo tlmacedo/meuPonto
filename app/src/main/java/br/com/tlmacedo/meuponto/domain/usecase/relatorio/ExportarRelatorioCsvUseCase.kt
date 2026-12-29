@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/relatorio/ExportarRelatorioCsvUseCase.kt
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.Textos
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaHoraMinuto
 import br.com.tlmacedo.meuponto.util.helper.minutosParaSaldoFormatado
@@ -19,8 +22,11 @@ import javax.inject.Inject
  *
  * Regra contábil:
  * tempo considerado total = tempo real trabalhado + tempo abonado.
+ *
+ * Os textos fixos saem no idioma do app, por [Textos] (C-88). Separador, ordem das colunas, codificação,
+ * formato de data e nome técnico do tipo (`PERIODO_RH`, `PERIODO`) não mudam com o idioma.
  */
-class ExportarRelatorioCsvUseCase @Inject constructor() {
+class ExportarRelatorioCsvUseCase @Inject constructor(private val textos: Textos) {
 
     private companion object {
         /*
@@ -28,6 +34,9 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
          * diretamente, preservando acentos em textos como "Sábado" e "Ocorrência".
          */
         private const val UTF8_BOM = "\uFEFF"
+
+        /** Nome técnico do tipo do resumo de período; como o nome do enum, não é traduzido. */
+        private const val TIPO_PERIODO = "PERIODO"
     }
 
     private val localePtBR = Locale.forLanguageTag("pt-BR")
@@ -38,14 +47,14 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
     operator fun invoke(relatorio: GerarRelatorioMensalUseCase.RelatorioMensal): String {
         val sb = StringBuilder(UTF8_BOM)
 
-        sb.append("Relatório;${escapar(relatorio.tituloRelatorio)}\n")
-        sb.append("Tipo;${relatorio.tipoRelatorio.name}\n")
-        sb.append(
-            "Período;${relatorio.dataInicio.format(dateFormatter)} a ${
-                relatorio.dataFim.format(
-                    dateFormatter
-                )
-            }\n"
+        appendLinha(sb, TextoRelatorio.CSV_LINHA_RELATORIO.texto(escapar(textos.de(relatorio.titulo))))
+        appendLinha(sb, TextoRelatorio.CSV_LINHA_TIPO.texto(relatorio.tipoRelatorio.name))
+        appendLinha(
+            sb,
+            TextoRelatorio.CSV_LINHA_PERIODO.texto(
+                relatorio.dataInicio.format(dateFormatter),
+                relatorio.dataFim.format(dateFormatter)
+            )
         )
         appendMetadadosPadrao(sb)
         sb.append("\n")
@@ -83,14 +92,17 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
     operator fun invoke(resumo: GerarResumoPeriodoUseCase.ResumoPeriodo): String {
         val sb = StringBuilder(UTF8_BOM)
 
-        sb.append("Relatório;Resumo do Período\n")
-        sb.append("Tipo;PERIODO\n")
-        sb.append(
-            "Período;${resumo.dataInicio.format(dateFormatter)} a ${
-                resumo.dataFim.format(
-                    dateFormatter
-                )
-            }\n"
+        appendLinha(
+            sb,
+            TextoRelatorio.CSV_LINHA_RELATORIO.texto(escapar(textos.de(TextoRelatorio.TITULO_RESUMO_PERIODO.texto())))
+        )
+        appendLinha(sb, TextoRelatorio.CSV_LINHA_TIPO.texto(TIPO_PERIODO))
+        appendLinha(
+            sb,
+            TextoRelatorio.CSV_LINHA_PERIODO.texto(
+                resumo.dataInicio.format(dateFormatter),
+                resumo.dataFim.format(dateFormatter)
+            )
         )
         appendMetadadosPadrao(sb)
         sb.append("\n")
@@ -122,13 +134,18 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
     }
 
     private fun appendMetadadosPadrao(sb: StringBuilder) {
-        sb.append("Gerado em;${LocalDateTime.now().format(dateTimeFormatter)}\n")
-        sb.append("Codificação;UTF-8\n")
-        sb.append("Separador;Ponto e vírgula (;)\n")
+        appendLinha(sb, TextoRelatorio.CSV_LINHA_GERADO_EM.texto(LocalDateTime.now().format(dateTimeFormatter)))
+        appendLinha(sb, TextoRelatorio.CSV_LINHA_CODIFICACAO.texto())
+        appendLinha(sb, TextoRelatorio.CSV_LINHA_SEPARADOR.texto())
+    }
+
+    /** Resolve a frase no idioma do app e fecha a linha do arquivo. */
+    private fun appendLinha(sb: StringBuilder, linha: TextoDominio) {
+        sb.append(textos.de(linha)).append("\n")
     }
 
     private fun appendCabecalho(sb: StringBuilder) {
-        sb.append("Data;Dia da semana;Pontos reais;Pontos considerados;Jornada;Trabalhado real;Abonado;Considerado total;Saldo do dia;Saldo banco;Ocorrência\n")
+        appendLinha(sb, TextoRelatorio.CSV_CABECALHO.texto())
     }
 
     private fun appendTotais(
@@ -170,7 +187,7 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
         val saldo = dia.saldoDiaMinutos.minutosParaSaldoFormatado()
         val saldoBanco = saldoBancoMinutos.minutosParaSaldoFormatado()
         val ocorrencia = if (dia.isSemRegistroPassadoEmDiaUtil) {
-            TEXTO_SEM_REGISTRO
+            textos.de(TextoRelatorio.SEM_REGISTRO.texto())
         } else {
             dia.descricaoDiaEspecial ?: ""
         }
@@ -223,6 +240,3 @@ class ExportarRelatorioCsvUseCase @Inject constructor() {
         return "\"" + valor.replace("\"", "\"\"") + "\""
     }
 }
-
-/** Texto de ocorrência para dia útil passado sem ponto e sem ausência (saldo neutro, 0h). */
-internal const val TEXTO_SEM_REGISTRO = "Sem registro"

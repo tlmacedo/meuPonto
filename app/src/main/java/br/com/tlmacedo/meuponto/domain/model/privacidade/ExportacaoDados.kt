@@ -12,6 +12,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.DocumentoFerias
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import kotlinx.serialization.Serializable
 
 /**
@@ -344,7 +345,7 @@ fun AjusteSaldo.toExportDto() = AjusteSaldoExportDto(
 
 fun CicloFerias.toExportDto() = PeriodoAquisitivoExportDto(
     // Ciclo exportado vem sempre do banco (id preenchido)
-    id = requireNotNull(id) { "Ciclo de férias sem id não pode ser exportado." },
+    id = requireNotNull(id) { textoTecnico("Ciclo de férias sem id não pode ser exportado.") },
     empregoId = empregoId,
     dataInicio = inicioAquisitivo.toString(),
     dataFim = fimAquisitivo.toString(),

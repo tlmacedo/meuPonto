@@ -25,6 +25,7 @@ import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 
 /** Tipos de registro do filtro: ficam literais (C-88) porque são comparados com a entidade gravada no log. */
 private val TIPOS_DE_REGISTRO = listOf("Ponto", "Emprego", "Feriado", "Configuração")
@@ -62,7 +63,7 @@ internal fun FiltrosPanel(
             ) {
                 AcaoAuditoria.entries.forEach { acao ->
                     ChipDoFiltro(
-                        texto = acao.descricao,
+                        texto = stringResource(acao.rotuloRes()),
                         selecionado = acao in filtro.acoes,
                         icone = acao.getIcon(),
                         onClick = {

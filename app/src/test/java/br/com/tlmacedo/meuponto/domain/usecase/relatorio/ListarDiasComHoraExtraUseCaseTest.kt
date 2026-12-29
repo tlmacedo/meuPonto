@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
@@ -57,7 +58,9 @@ class ListarDiasComHoraExtraUseCaseTest {
         configuracaoEmpregoRepository = mockk()
         useCase = ListarDiasComHoraExtraUseCase(
             obterResumoPeriodoCompletoUseCase = obterResumoPeriodoCompletoUseCase,
-            configuracaoEmpregoRepository = configuracaoEmpregoRepository
+            configuracaoEmpregoRepository = configuracaoEmpregoRepository,
+            // Resolvedor real sobre os textos pt-BR do app (C-88).
+            textos = resolvedorDeTeste()
         )
     }
 

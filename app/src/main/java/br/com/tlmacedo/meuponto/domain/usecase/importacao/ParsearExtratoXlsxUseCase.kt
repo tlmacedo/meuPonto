@@ -6,6 +6,11 @@ import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilBatida
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilDia
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilExtrato
 import br.com.tlmacedo.meuponto.domain.model.importacao.PontoFacilMetadados
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import org.w3c.dom.Element
 import timber.log.Timber
 import java.io.InputStream
@@ -57,14 +62,17 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
             Regex("""^[+-]?\s*\d{1,3}\s*h\s*\d{1,2}\s*m$""", RegexOption.IGNORE_CASE)
         private val REGEX_SALDO_AUXILIAR_HORA = Regex("""^[+-]\s*\d{1,3}:\d{2}$""")
 
-        private const val MARKER_PONTO_FACIL = "Ponto fácil"
-        private const val MARKER_RESUMO = "Resumo:"
+        // Marcadores lidos no extrato (comparados com o conteúdo do arquivo): não são frase para a pessoa.
+        private val MARKER_PONTO_FACIL = textoTecnico("Ponto fácil")
+        private val MARKER_RESUMO = textoTecnico("Resumo:")
         private const val MAX_FILE_SIZE_BYTES = 50L * 1024 * 1024
     }
 
     operator fun invoke(inputStream: InputStream, fileSizeBytes: Long = -1L): Result<PontoFacilExtrato> {
         if (fileSizeBytes > MAX_FILE_SIZE_BYTES) {
-            return Result.failure(Exception("Arquivo muito grande (${fileSizeBytes / 1_048_576} MB). O limite é ${MAX_FILE_SIZE_BYTES / 1_048_576} MB."))
+            return TextoImportacao.ARQUIVO_MUITO_GRANDE
+                .texto(fileSizeBytes / 1_048_576, MAX_FILE_SIZE_BYTES / 1_048_576)
+                .comoFalha()
         }
 
         return try {
@@ -82,9 +90,9 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
             }
 
             val sharedStringsBytes = bytesMap["xl/sharedStrings.xml"]
-                ?: return Result.failure(Exception("Arquivo não reconhecido como extrato do Ponto Fácil: entrada 'xl/sharedStrings.xml' ausente no ZIP."))
+                ?: return TextoImportacao.ENTRADA_AUSENTE_NO_ZIP.texto("xl/sharedStrings.xml").comoFalha()
             val sheetBytes = bytesMap["xl/worksheets/sheet1.xml"]
-                ?: return Result.failure(Exception("Arquivo não reconhecido como extrato do Ponto Fácil: entrada 'xl/worksheets/sheet1.xml' ausente no ZIP."))
+                ?: return TextoImportacao.ENTRADA_AUSENTE_NO_ZIP.texto("xl/worksheets/sheet1.xml").comoFalha()
 
             val factory = DocumentBuilderFactory.newInstance().also { f ->
                 runCatching {
@@ -100,7 +108,9 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
             Result.success(extrato)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao parsear extrato Ponto Fácil")
-            Result.failure(Exception("Não foi possível ler o arquivo: ${e.message}", e))
+            // A causa entra como argumento: falha com frase própria é resolvida no idioma do app; as demais
+            // seguem com a mensagem crua, como antes.
+            TextoImportacao.LEITURA_FALHOU.texto(e.comoArgumento()).comoFalha(e)
         }
     }
 
@@ -156,7 +166,7 @@ class ParsearExtratoXlsxUseCase @Inject constructor() {
         val row4B = rows[4]?.get("B") ?: ""
         val isPontoFacil = REGEX_CABECALHO.containsMatchIn(row1B) || row4B == MARKER_PONTO_FACIL
         if (!isPontoFacil) {
-            throw Exception("Arquivo não reconhecido como extrato do Ponto Fácil. Exporte novamente pelo app.")
+            throw FalhaDominio(TextoImportacao.ARQUIVO_NAO_RECONHECIDO.texto())
         }
 
         // Parse metadata

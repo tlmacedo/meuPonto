@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos dos relatórios que saem do app (C-88): frases de TextoRelatorio. Documento que sai do app: não mudar um caractere. -->
+<resources>
+
+    <!-- Títulos do relatório (CSV e PDF) -->
+    <string name="dom_relatorio_titulo_espelho">Espelho de Ponto</string>
+    <string name="dom_relatorio_titulo_espelho_periodo_rh">Espelho de Ponto - Período RH</string>
+    <string name="dom_relatorio_titulo_espelho_ciclo_banco">Espelho de Ponto - Ciclo do Banco de Horas</string>
+    <string name="dom_relatorio_titulo_resumo_periodo">Resumo do Período</string>
+
+    <!-- Erros ao gerar o relatório -->
+    <string name="dom_relatorio_erro_sem_jornada_vigente">Não existe jornada vigente para gerar relatório por ciclo.</string>
+    <string name="dom_relatorio_erro_banco_nao_habilitado">Banco de horas não está habilitado para o emprego atual.</string>
+    <string name="dom_relatorio_erro_inicio_ciclo_nao_configurado">Data de início do ciclo do banco de horas não configurada.</string>
+    <string name="dom_relatorio_erro_periodo_ciclo_nao_configurado">Período do ciclo do banco de horas não configurado.</string>
+    <string name="dom_relatorio_erro_referencia_antes_do_ciclo">A data de referência está antes do início do ciclo atual.</string>
+    <string name="dom_relatorio_erro_data_final_anterior">Data final não pode ser anterior à data inicial.</string>
+
+    <!-- Ocorrências fixas -->
+    <string name="dom_relatorio_sem_registro">Sem registro</string>
+    <string name="dom_relatorio_sem_justificativa">Sem justificativa</string>
+
+    <!-- Linhas do CSV: o ponto e vírgula separa as colunas e tem de continuar onde está -->
+    <string name="dom_relatorio_csv_linha_relatorio">Relatório;%1$s</string>
+    <string name="dom_relatorio_csv_linha_tipo">Tipo;%1$s</string>
+    <string name="dom_relatorio_csv_linha_periodo">Período;%1$s a %2$s</string>
+    <string name="dom_relatorio_csv_linha_gerado_em">Gerado em;%1$s</string>
+    <string name="dom_relatorio_csv_linha_codificacao">Codificação;UTF-8</string>
+    <string name="dom_relatorio_csv_linha_separador">Separador;Ponto e vírgula (;)</string>
+    <string name="dom_relatorio_csv_cabecalho">Data;Dia da semana;Pontos reais;Pontos considerados;Jornada;Trabalhado real;Abonado;Considerado total;Saldo do dia;Saldo banco;Ocorrência</string>
+
+    <!-- "Compartilhar o dia" -->
+    <string name="dom_relatorio_compartilhar_sem_registros">Sem registros</string>
+    <string name="dom_relatorio_compartilhar_dia">Dia: %1$s</string>
+    <string name="dom_relatorio_compartilhar_horarios">Horários: %1$s</string>
+    <string name="dom_relatorio_compartilhar_abonado">Abonado: %1$s</string>
+    <string name="dom_relatorio_compartilhar_trabalhado">Trabalhado: %1$s</string>
+    <string name="dom_relatorio_compartilhar_saldo_dia">Saldo do dia: %1$s</string>
+    <string name="dom_relatorio_compartilhar_banco_horas">Banco de horas: %1$s</string>
+    <string name="dom_relatorio_compartilhar_cabecalho">Ponto de %1$s (%2$s)</string>
+    <string name="dom_relatorio_compartilhar_intervalo">Intervalo: %1$s</string>
+    <string name="dom_relatorio_compartilhar_intervalo_considerado">Intervalo: %1$s (considerado %2$s)</string>
+    <string name="dom_relatorio_compartilhar_em_andamento">em andamento</string>
+</resources>

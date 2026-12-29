@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.JustificativaDiaEntit
 import br.com.tlmacedo.meuponto.data.mapper.toDomain
 import br.com.tlmacedo.meuponto.domain.model.JustificativaDia
 import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -18,7 +19,9 @@ class JustificativaDiaRepositoryImpl @Inject constructor(
     override suspend fun salvar(empregoId: Long, data: LocalDate, motivo: String) {
         // Normaliza o motivo e recusa texto em branco: justificativa vazia não pode virar linha.
         val motivoNormalizado = motivo.trim()
-        require(motivoNormalizado.isNotEmpty()) { "O motivo da justificativa do dia não pode ficar em branco." }
+        require(motivoNormalizado.isNotEmpty()) {
+            textoTecnico("O motivo da justificativa do dia não pode ficar em branco.")
+        }
         dao.salvar(
             JustificativaDiaEntity(
                 empregoId = empregoId, data = data, motivo = motivoNormalizado, criadoEm = LocalDateTime.now()
