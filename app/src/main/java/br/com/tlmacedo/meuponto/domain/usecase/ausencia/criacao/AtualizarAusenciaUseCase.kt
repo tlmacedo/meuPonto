@@ -6,6 +6,7 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
+import br.com.tlmacedo.meuponto.domain.texto.Textos
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.CalcularSaldoCiclo
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.RegrasFerias
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ResultadoValidacaoSobreposicao
@@ -32,7 +33,9 @@ sealed class ResultadoAtualizarAusencia {
 class AtualizarAusenciaUseCase @Inject constructor(
     private val ausenciaRepository: AusenciaRepository,
     private val validarSobreposicaoUseCase: ValidarSobreposicaoAusenciaUseCase,
-    private val periodoAquisitivoRepository: PeriodoAquisitivoRepository
+    private val periodoAquisitivoRepository: PeriodoAquisitivoRepository,
+    // Ponte (C-88): a regra de férias já devolve chave e este caso de uso ainda devolve a frase pronta.
+    private val textos: Textos
 ) {
 
     /**
@@ -125,6 +128,6 @@ class AtualizarAusenciaUseCase @Inject constructor(
             IntervaloFerias(ausencia.dataInicio, ausencia.dataFim)
 
         val validacao = RegrasFerias.validarFracionamento(intervalos, RegrasFerias.diasDeDireito(faltas), ciclo.diasVendidos)
-        return if (validacao.bloqueia) validacao.mensagem ?: "Período de férias inválido" else null
+        return if (validacao.bloqueia) validacao.texto?.let(textos::de) ?: "Período de férias inválido" else null
     }
 }

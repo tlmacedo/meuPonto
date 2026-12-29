@@ -7,6 +7,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.domain.service.SistemaNotificacaoService
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import timber.log.Timber
@@ -66,7 +67,7 @@ class ChamadoSyncWorker @AssistedInject constructor(
                 chamadoSyncRepository.executarResyncCompletoSeNecessario()
             } else {
                 kotlin.Result.failure(
-                    uploadInicial.exceptionOrNull() ?: IOException("Upload falhou")
+                    uploadInicial.exceptionOrNull() ?: IOException(textoTecnico("Upload falhou"))
                 )
             }
 

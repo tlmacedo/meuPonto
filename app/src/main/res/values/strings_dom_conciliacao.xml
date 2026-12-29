@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio da conciliação de excedentes (C-88): erros e avisos de TextoConciliacao. -->
+<resources>
+
+    <string name="dom_conciliacao_divergencia_falhou">Não foi possível calcular a divergência do dia.</string>
+    <string name="dom_conciliacao_decisao_minutos_invalidos">Os minutos da decisão devem ser maiores que zero.</string>
+    <string name="dom_conciliacao_decisao_sem_justificativa">Informe a justificativa da decisão.</string>
+    <string name="dom_conciliacao_competencia_invalida">A competência informada é inválida.</string>
+    <string name="dom_conciliacao_tolerancia_fora_da_categoria">A tolerância revertida só vale para a categoria de tolerância.</string>
+    <string name="dom_conciliacao_previa_falhou">Não foi possível calcular a prévia da conciliação.</string>
+    <string name="dom_conciliacao_previa_misturada">A prévia mistura empregos ou dias diferentes.</string>
+    <string name="dom_conciliacao_aplicar_falhou">Não foi possível aplicar a conciliação.</string>
+    <string name="dom_conciliacao_tolerancia_ja_revertida">Já existe tolerância revertida para este dia; reverta a anterior antes.</string>
+    <string name="dom_conciliacao_decisao_acima_do_pendente">A decisão (%1$d min) é maior que o excedente pendente do dia (%2$d min).</string>
+    <string name="dom_conciliacao_periodo_invalido">O período é inválido: o fim vem antes do início.</string>
+    <string name="dom_conciliacao_listagem_falhou">Não foi possível listar os dias para conciliação.</string>
+    <string name="dom_conciliacao_dia_falhou">Não foi possível calcular o dia %1$s: %2$s</string>
+    <string name="dom_conciliacao_erro_inesperado">erro inesperado.</string>
+    <string name="dom_conciliacao_periodo_longo">O período é longo demais: escolha no máximo %1$d dias.</string>
+    <string name="dom_conciliacao_reprocessamento_falhou">Não foi possível calcular a prévia do reprocessamento.</string>
+    <string name="dom_conciliacao_reprocessamento_dia_falhou">Não foi possível reprocessar o dia %1$s: %2$s</string>
+    <string name="dom_conciliacao_extrato_minutos_negativos">Evento %1$d do extrato: os minutos de crédito e débito não podem ser negativos.</string>
+    <string name="dom_conciliacao_extrato_sem_codigo">Evento %1$d do extrato: informe o código do evento.</string>
+    <string name="dom_conciliacao_extrato_sem_descricao">Evento %1$d do extrato: informe a descrição do evento.</string>
+    <string name="dom_conciliacao_extrato_falhou">Não foi possível gravar o extrato oficial.</string>
+    <string name="dom_conciliacao_reversao_sem_justificativa">Informe a justificativa da reversão.</string>
+    <string name="dom_conciliacao_movimento_nao_encontrado">Movimento de conciliação não encontrado.</string>
+    <string name="dom_conciliacao_reversao_falhou">Não foi possível reverter a conciliação.</string>
+    <string name="dom_conciliacao_simulacao_minutos_negativos">Os minutos da simulação não podem ser negativos.</string>
+    <string name="dom_conciliacao_simulacao_salario_invalido">Informe um salário maior que zero para simular.</string>
+    <string name="dom_conciliacao_simulacao_sem_cargo">Informe o salário para simular: não há cargo cadastrado para %1$d/%2$d/%3$d.</string>
+    <string name="dom_conciliacao_simulacao_salario_zerado">Informe o salário para simular: o salário do cargo está zerado.</string>
+    <string name="dom_conciliacao_simulacao_sem_jornada">Não há versão de jornada vigente nesta data para simular o pagamento.</string>
+    <string name="dom_conciliacao_simulacao_divisor_invalido">O divisor da hora mensal da jornada deve ser maior que zero.</string>
+    <string name="dom_conciliacao_simulacao_adicionais_negativos">Os adicionais de hora extra e noturno da jornada não podem ser negativos.</string>
+    <string name="dom_conciliacao_simulacao_falhou">Não foi possível simular o pagamento.</string>
+    <string name="dom_conciliacao_movimento_de_versao_nova">Há movimentos de conciliação desta data criados por uma versão mais nova do app; atualize o app antes de conciliar.</string>
+    <string name="dom_conciliacao_movimento_de_versao_nova_reversao">Este movimento de conciliação foi criado por uma versão mais nova do app; atualize o app antes de revertê-lo.</string>
+    <string name="dom_conciliacao_movimento_exige_ajuste">Movimento %1$s exige ajuste de saldo.</string>
+    <string name="dom_conciliacao_movimento_nao_admite_ajuste">Movimento %1$s não admite ajuste de saldo.</string>
+    <string name="dom_conciliacao_ajuste_do_movimento_invalido">O ajuste do movimento %1$s deve ser CONCILIACAO_EXCEDENTE de %2$d min.</string>
+</resources>

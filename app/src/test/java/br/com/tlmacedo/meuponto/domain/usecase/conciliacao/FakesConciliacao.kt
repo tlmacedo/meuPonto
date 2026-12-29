@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.conciliacao
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.ChaveConciliacao
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
@@ -183,3 +184,14 @@ fun extrato(data: LocalDate, credito: Int = 0, debito: Int = 0, codigo: String =
         minutosCredito = credito, minutosDebito = debito, saldoOficialMin = null,
         statusOficial = "OK", criadoEm = LocalDateTime.of(2026, 12, 1, 8, 0)
     )
+
+private val textosDeTeste by lazy { resolvedorDeTeste() }
+
+/**
+ * Frase em pt-BR que a tela mostraria para esta falha: resolvida pelas tabelas e pelos textos reais do app
+ * (`res/values`), como o `ResolvedorTextos` faz em produção. Exceção sem frase própria devolve a mensagem crua.
+ */
+fun Throwable.fraseDaFalha(): String? = textosDeTeste.deFalha(this)
+
+/** Frase em pt-BR da falha deste resultado, ou nulo se ele não falhou. */
+fun Result<*>.fraseDaFalha(): String? = exceptionOrNull()?.fraseDaFalha()

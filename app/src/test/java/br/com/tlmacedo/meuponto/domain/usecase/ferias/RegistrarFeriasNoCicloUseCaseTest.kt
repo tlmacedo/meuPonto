@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ferias
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
@@ -99,7 +100,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
 
         r as ResultadoRegistroFerias.Recusado
         assertThat(r.validacao.codigo).isEqualTo(CodigoValidacaoFerias.SOBREPOSICAO)
-        assertThat(r.validacao.mensagem).isEqualTo("Estas datas se sobrepõem a outras férias já registradas.")
+        assertThat(r.validacao.texto).isEqualTo(TextoFerias.SOBREPOE_OUTRAS_FERIAS.texto())
         coVerify(exactly = 0) { criar(any<Ausencia>()) }
         coVerify(exactly = 0) { periodoRepo.salvar(any()) }
     }
@@ -172,7 +173,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
         persistido(gravado.copy(ignorado = true))
         val r = useCase(gravado.copy(ignorado = true), LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
 
-        assertThat((r as ResultadoRegistroFerias.Erro).mensagem).startsWith("Este ciclo está ignorado")
+        assertThat((r as ResultadoRegistroFerias.Erro).texto).isEqualTo(TextoFerias.CICLO_IGNORADO.texto())
         coVerify(exactly = 0) { periodoRepo.salvar(any()) }
         coVerify(exactly = 0) { criar(any<Ausencia>()) }
     }
@@ -197,7 +198,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
 
         val r = useCase(derivado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
 
-        assertThat(r).isInstanceOf(ResultadoRegistroFerias.Erro::class.java)
+        assertThat(r).isEqualTo(ResultadoRegistroFerias.Erro(TextoFerias.FALHA_REGISTRAR.texto("ciclo não existe mais")))
         coVerify(exactly = 0) { criar(any<Ausencia>()) }
     }
 
@@ -208,7 +209,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
 
         val r = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
 
-        assertThat((r as ResultadoRegistroFerias.Erro).mensagem).isEqualTo("falhou")
+        assertThat((r as ResultadoRegistroFerias.ErroDaAusencia).mensagem).isEqualTo("falhou")
     }
 
     @Test fun `salvar lancando RuntimeException de banco devolve erro sem propagar`() = runTest {
@@ -238,7 +239,7 @@ class RegistrarFeriasNoCicloUseCaseTest {
 
         val r = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
 
-        assertThat((r as ResultadoRegistroFerias.Erro).mensagem).contains("não existe mais")
+        assertThat((r as ResultadoRegistroFerias.Erro).texto).isEqualTo(TextoFerias.CICLO_INEXISTENTE.texto())
         coVerify(exactly = 0) { criar(any<Ausencia>()) }
     }
 
