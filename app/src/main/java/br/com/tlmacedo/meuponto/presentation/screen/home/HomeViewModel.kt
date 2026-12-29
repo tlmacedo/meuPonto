@@ -165,6 +165,7 @@ class HomeViewModel @Inject constructor(
 
     private val ciclo: HomeCicloBancoHoras = HomeCicloBancoHoras(
         context = context,
+        textos = textos,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,

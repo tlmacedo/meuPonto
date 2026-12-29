@@ -133,12 +133,6 @@ class MensagemCruaTest {
                 "presentation/screen/chamado/list/ChamadoListViewModel.kt",
                 "val causa = (e as? FalhaDominio)?.let(textos::deFalha) ?: e.localizedMessage"
             ),
-            // O catch é só de IllegalArgumentException (require do modelo DecisaoConciliacao): FalhaDominio não
-            // entra aqui. O PR da conciliação (PR 4) troca este ponto quando o require virar chave.
-            Permitido(
-                "presentation/screen/conciliacao/ConciliacaoConversores.kt",
-                "val motivo = e.message ?: recursos.getString(R.string.conc_dados_invalidos)"
-            ),
             // Só chega aqui RestauracaoNuvemException (tipo próprio de util/, conferido pelo `as?` da linha
             // de cima); o texto dela é do PR dono de util/.
             Permitido(

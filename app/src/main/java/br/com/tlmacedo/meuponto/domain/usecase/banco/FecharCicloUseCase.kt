@@ -11,6 +11,9 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.paraLog
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -56,20 +59,20 @@ class FecharCicloUseCase @Inject constructor(
         observacao: String? = null
     ): Resultado {
         val versaoJornada = versaoJornadaRepository.buscarVigente(empregoId)
-            ?: return Resultado.Erro("Versão de jornada não encontrada")
+            ?: return Resultado.Erro(TextoBancoHoras.VERSAO_JORNADA_NAO_ENCONTRADA.texto())
 
         if (!versaoJornada.temBancoHoras) {
-            return Resultado.Erro("Banco de horas não habilitado")
+            return Resultado.Erro(TextoBancoHoras.BANCO_NAO_HABILITADO.texto())
         }
 
         val dataInicioCiclo = versaoJornada.dataInicioCicloBancoAtual
-            ?: return Resultado.Erro("Data de início do ciclo não configurada")
+            ?: return Resultado.Erro(TextoBancoHoras.INICIO_CICLO_NAO_CONFIGURADO.texto())
 
         val dataFimCiclo = versaoJornada.calcularDataFimCicloAtual()
-            ?: return Resultado.Erro("Não foi possível calcular fim do ciclo")
+            ?: return Resultado.Erro(TextoBancoHoras.FIM_CICLO_NAO_CALCULADO.texto())
 
         val dataInicioProximoCiclo = versaoJornada.calcularDataInicioProximoCiclo()
-            ?: return Resultado.Erro("Não foi possível calcular próximo ciclo")
+            ?: return Resultado.Erro(TextoBancoHoras.PROXIMO_CICLO_NAO_CALCULADO.texto())
 
         Timber.d("═══════════════════════════════════════════════")
         Timber.d("Fechando ciclo: $dataInicioCiclo ~ $dataFimCiclo")
@@ -191,10 +194,10 @@ class FecharCicloUseCase @Inject constructor(
 
         repeat(20) { iteracao ->
             val versaoJornada = versaoJornadaRepository.buscarVigente(empregoId)
-                ?: return ResultadoMultiplo.Erro("Versão de jornada não encontrada")
+                ?: return ResultadoMultiplo.Erro(TextoBancoHoras.VERSAO_JORNADA_NAO_ENCONTRADA.texto())
 
             val dataFimCiclo = versaoJornada.calcularDataFimCicloAtual()
-                ?: return ResultadoMultiplo.Erro("Ciclo não configurado")
+                ?: return ResultadoMultiplo.Erro(TextoBancoHoras.CICLO_NAO_CONFIGURADO.texto())
 
             if (!dataAtual.isAfter(dataFimCiclo)) {
                 Timber.d("Ciclo atual ($dataFimCiclo) ainda não terminou. Parando.")
@@ -212,8 +215,8 @@ class FecharCicloUseCase @Inject constructor(
                 }
 
                 is Resultado.Erro -> {
-                    Timber.e("Erro ao fechar ciclo: ${resultado.mensagem}")
-                    return ResultadoMultiplo.Erro(resultado.mensagem)
+                    Timber.e("Erro ao fechar ciclo: ${resultado.texto.paraLog()}")
+                    return ResultadoMultiplo.Erro(resultado.texto)
                 }
             }
         }
@@ -278,7 +281,7 @@ class FecharCicloUseCase @Inject constructor(
             val saldoZerado: Int
         ) : Resultado()
 
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 
     sealed class ResultadoMultiplo {
@@ -294,6 +297,6 @@ class FecharCicloUseCase @Inject constructor(
         data class Reconhecido(val cicloReconhecido: CicloBancoHoras) : ResultadoMultiplo()
 
         data object NenhumPendente : ResultadoMultiplo()
-        data class Erro(val mensagem: String) : ResultadoMultiplo()
+        data class Erro(val texto: TextoDominio) : ResultadoMultiplo()
     }
 }

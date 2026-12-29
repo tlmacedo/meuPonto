@@ -3,7 +3,9 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 import br.com.tlmacedo.meuponto.domain.model.CicloBancoHoras
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FechamentoPeriodo
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.banco.FecharCicloUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.banco.TextoBancoHoras
 import br.com.tlmacedo.meuponto.domain.usecase.banco.VerificarCicloPendenteUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -120,7 +122,7 @@ class HomeViewModelCicloCaracterizacaoTest {
     fun `nenhum pendente e erro geram os eventos esperados`() {
         coEvery { fixture.fecharCicloUseCase.fecharCiclosPendentes(5) } returnsMany listOf(
             FecharCicloUseCase.ResultadoMultiplo.NenhumPendente,
-            FecharCicloUseCase.ResultadoMultiplo.Erro("falhou")
+            FecharCicloUseCase.ResultadoMultiplo.Erro(TextoBancoHoras.CICLO_NAO_CONFIGURADO.texto())
         )
         fixture.iniciar()
 
@@ -128,7 +130,7 @@ class HomeViewModelCicloCaracterizacaoTest {
         fixture.agir(HomeAction.ConfirmarFechamentoCiclo(0L, ""))
 
         assertEquals(
-            listOf(HomeUiEvent.MostrarMensagem("Nenhum ciclo pendente"), HomeUiEvent.MostrarErro("falhou")),
+            listOf(HomeUiEvent.MostrarMensagem("Nenhum ciclo pendente"), HomeUiEvent.MostrarErro("Ciclo não configurado")),
             fixture.eventos
         )
     }

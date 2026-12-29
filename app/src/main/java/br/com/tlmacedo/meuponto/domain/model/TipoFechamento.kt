@@ -7,19 +7,21 @@ package br.com.tlmacedo.meuponto.domain.model
  * @author Thiago
  * @since 2.0.0
  * @updated 3.0.0 - Adicionado CICLO_BANCO_AUTOMATICO
+ *
+ * O rótulo de cada tipo fica nos recursos (`rotuloRes()` em `core/texto/rotulos/RotulosBancoHoras.kt`, C-88).
  */
-enum class TipoFechamento(val descricao: String, val automatico: Boolean) {
+enum class TipoFechamento(val automatico: Boolean) {
     /** Fechamento semanal */
-    SEMANAL("Fechamento Semanal", automatico = false),
+    SEMANAL(automatico = false),
 
     /** Fechamento mensal (folha de pagamento/RH) */
-    MENSAL("Fechamento Mensal (RH)", automatico = false),
+    MENSAL(automatico = false),
 
     /** Fechamento do período de banco de horas (manual) */
-    BANCO_HORAS("Fechamento Banco de Horas", automatico = false),
+    BANCO_HORAS(automatico = false),
 
     /** Fechamento automático de ciclo do banco de horas */
-    CICLO_BANCO_AUTOMATICO("Fim de Ciclo (Automático)", automatico = true);
+    CICLO_BANCO_AUTOMATICO(automatico = true);
 
     companion object {
         fun fromString(value: String): TipoFechamento =

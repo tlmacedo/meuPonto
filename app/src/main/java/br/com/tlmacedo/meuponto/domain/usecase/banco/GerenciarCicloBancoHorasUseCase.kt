@@ -12,6 +12,8 @@ import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.FechamentoPeriodoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -45,17 +47,17 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
         dataAtual: LocalDate = LocalDate.now()
     ): Resultado {
         val versaoJornada = versaoJornadaRepository.buscarVigente(empregoId)
-            ?: return Resultado.Erro("Versão de jornada não encontrada")
+            ?: return Resultado.Erro(TextoBancoHoras.VERSAO_JORNADA_NAO_ENCONTRADA.texto())
 
         if (!versaoJornada.temBancoHoras) {
             return Resultado.BancoNaoHabilitado
         }
 
         val dataInicioCiclo = versaoJornada.dataInicioCicloBancoAtual
-            ?: return Resultado.Erro("Data de início do ciclo não configurada")
+            ?: return Resultado.Erro(TextoBancoHoras.INICIO_CICLO_NAO_CONFIGURADO.texto())
 
         val dataInicioProximoCiclo = versaoJornada.calcularDataInicioProximoCiclo()
-            ?: return Resultado.Erro("Não foi possível calcular próximo ciclo")
+            ?: return Resultado.Erro(TextoBancoHoras.PROXIMO_CICLO_NAO_CALCULADO.texto())
 
         garantirMarcadoresZeramentoAutomaticoDesdeInicioTrabalho(
             empregoId = empregoId,
@@ -366,6 +368,6 @@ class GerenciarCicloBancoHorasUseCase @Inject constructor(
         ) : Resultado()
 
         data object BancoNaoHabilitado : Resultado()
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 }

@@ -15,10 +15,9 @@ data class ProdutoAssinatura(
     val destaque: Boolean = false
 )
 
-enum class PeriodoAssinatura(
-    val label: String
-) {
-    MENSAL("Mensal"),
-    ANUAL("Anual")
+/** Período de cobrança. O rótulo não fica aqui (C-88): a tela usa `rotuloRes()`. */
+enum class PeriodoAssinatura {
+    MENSAL,
+    ANUAL
 }
 

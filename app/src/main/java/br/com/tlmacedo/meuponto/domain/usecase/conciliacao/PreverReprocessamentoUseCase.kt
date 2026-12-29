@@ -5,6 +5,9 @@ import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ensureActive
@@ -50,8 +53,8 @@ data class DiaReprocessado(
         }
 }
 
-/** Falha de um dia específico; a mensagem já cita o dia e é voltada ao usuário. */
-private class FalhaNoDiaReprocessamentoException(mensagem: String, causa: Throwable) : Exception(mensagem, causa)
+/** Falha de um dia específico; o [texto] já cita o dia e é voltado ao usuário. */
+private class FalhaNoDiaReprocessamentoException(val texto: TextoDominio, val causa: Throwable) : Exception(causa)
 
 /**
  * Prévia do reprocessamento seguro (spec 7.7): depois de mudar a regra/versão ou de editar um ponto antigo,
@@ -82,10 +85,10 @@ class PreverReprocessamentoUseCase @Inject constructor(
     /** Limites inclusivos; período de até [LIMITE_DIAS] dias, para o cálculo não travar o aparelho. */
     suspend operator fun invoke(empregoId: Long, de: LocalDate, ate: LocalDate): Result<List<DiaReprocessado>> {
         if (ate.isBefore(de)) {
-            return Result.failure(IllegalArgumentException("O período é inválido: o fim vem antes do início."))
+            return Result.failure(FalhaDominio(TextoConciliacao.PERIODO_INVALIDO.texto()))
         }
         if (ChronoUnit.DAYS.between(de, ate) + 1 > LIMITE_DIAS) {
-            return Result.failure(IllegalArgumentException("O período é longo demais: escolha no máximo $LIMITE_DIAS dias."))
+            return Result.failure(FalhaDominio(TextoConciliacao.PERIODO_LONGO.texto(LIMITE_DIAS)))
         }
         return try {
             val afetados = withContext(dispatcher) {
@@ -105,10 +108,10 @@ class PreverReprocessamentoUseCase @Inject constructor(
             throw e
         } catch (e: FalhaNoDiaReprocessamentoException) {
             Timber.w(e, "evento=reprocessamento_previa_falha emprego=%d de=%s ate=%s recebido=falha_no_dia", empregoId, de, ate)
-            Result.failure(e)
+            Result.failure(FalhaDominio(e.texto, e.causa))
         } catch (e: Exception) {
             Timber.e(e, "evento=reprocessamento_previa_falha emprego=%d de=%s ate=%s", empregoId, de, ate)
-            Result.failure(Exception("Não foi possível calcular a prévia do reprocessamento.", e))
+            Result.failure(FalhaDominio(TextoConciliacao.REPROCESSAMENTO_FALHOU.texto(), e))
         }
     }
 
@@ -124,10 +127,10 @@ class PreverReprocessamentoUseCase @Inject constructor(
             throw e
         } catch (e: MovimentoConciliacaoDesconhecidoException) {
             Timber.w(e, "evento=reprocessamento_recusado esperado=movimentos_conhecidos recebido=enum_desconhecido data=%s", data)
-            throw FalhaNoDiaReprocessamentoException("${prefixo(data)}${e.message}", e)
+            throw FalhaNoDiaReprocessamentoException(falhaNoDia(data, e.texto), e)
         } catch (e: Exception) {
             Timber.e(e, "evento=reprocessamento_dia_falha emprego=%d data=%s", empregoId, data)
-            throw FalhaNoDiaReprocessamentoException("${prefixo(data)}erro inesperado.", e)
+            throw FalhaNoDiaReprocessamentoException(falhaNoDia(data, TextoConciliacao.ERRO_INESPERADO.texto()), e)
         }
     }
 
@@ -135,7 +138,9 @@ class PreverReprocessamentoUseCase @Inject constructor(
         m.revertidoEm == null &&
             (m.tipo == TipoMovimentoConciliacao.PAGO || m.tipo == TipoMovimentoConciliacao.RESTITUIDO)
 
-    private fun prefixo(data: LocalDate) = "Não foi possível reprocessar o dia ${data.format(FORMATO_DIA)}: "
+    /** "Não foi possível reprocessar o dia dd/MM: <causa>". */
+    private fun falhaNoDia(data: LocalDate, causa: TextoDominio): TextoDominio =
+        TextoConciliacao.REPROCESSAMENTO_DIA_FALHOU.texto(data.format(FORMATO_DIA), causa)
 
     companion object {
         const val LIMITE_DIAS = 366L

@@ -63,7 +63,7 @@ class ListarDiasParaConciliacaoUseCaseTest {
     fun `periodo invertido falha com mensagem`() = runTest {
         val r = useCase(1L, d(10), d(1))
         assertTrue(r.isFailure)
-        assertEquals("O período é inválido: o fim vem antes do início.", r.exceptionOrNull()?.message)
+        assertEquals("O período é inválido: o fim vem antes do início.", r.fraseDaFalha())
     }
 
     @Test
@@ -86,7 +86,7 @@ class ListarDiasParaConciliacaoUseCaseTest {
         val r = useCase(1L, d(1), d(31))
 
         assertTrue(r.isFailure)
-        assertTrue(r.exceptionOrNull()!!.message!!.startsWith("Não foi possível calcular o dia 12/10: "))
+        assertTrue(r.fraseDaFalha()!!.startsWith("Não foi possível calcular o dia 12/10: "))
     }
 
     @Test
@@ -99,7 +99,7 @@ class ListarDiasParaConciliacaoUseCaseTest {
 
         val r = uc(1L, d(3), d(4))
 
-        assertTrue(r.exceptionOrNull()!!.message!!.startsWith("Não foi possível calcular o dia 03/10: "))
+        assertTrue(r.fraseDaFalha()!!.startsWith("Não foi possível calcular o dia 03/10: "))
     }
 
     @Test
@@ -113,7 +113,7 @@ class ListarDiasParaConciliacaoUseCaseTest {
         val r = uc(1L, d(3), d(3))
 
         assertTrue(r.isFailure)
-        assertTrue(!r.exceptionOrNull()!!.message!!.contains("coluna x nula"))
+        assertEquals("Não foi possível calcular o dia 03/10: erro inesperado.", r.fraseDaFalha())
     }
 
     @Test
@@ -141,7 +141,7 @@ class ListarDiasParaConciliacaoUseCaseTest {
 
         val e = r.exceptionOrNull()!!
         assertTrue(e.cause is MovimentoConciliacaoDesconhecidoException)
-        assertTrue(e.message!!.startsWith("Não foi possível calcular o dia 15/10: "))
+        assertTrue(e.fraseDaFalha()!!.startsWith("Não foi possível calcular o dia 15/10: "))
     }
 
     @Test
@@ -155,8 +155,9 @@ class ListarDiasParaConciliacaoUseCaseTest {
         val e = r.exceptionOrNull()!!
         assertTrue(e.cause is MovimentoConciliacaoDesconhecidoException)
         assertEquals(
-            "Não foi possível calcular o dia 15/10: ${MovimentoConciliacaoDesconhecidoException.MENSAGEM_PADRAO}",
-            e.message
+            "Não foi possível calcular o dia 15/10: Há movimentos de conciliação desta data criados por uma versão mais " +
+                "nova do app; atualize o app antes de conciliar.",
+            e.fraseDaFalha()
         )
     }
 }

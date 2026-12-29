@@ -3,6 +3,10 @@ package br.com.tlmacedo.meuponto.util.oauth
 
 import android.net.Uri
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
+import br.com.tlmacedo.meuponto.domain.usecase.auth.TextoAuth
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -37,8 +41,9 @@ class OneDriveOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
             "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
         private const val TOKEN_URL =
             "https://login.microsoftonline.com/common/oauth2/v2.0/token"
-        private const val SCOPES =
-            "Files.ReadWrite offline_access User.Read"
+        // Não é `const`: a marca de texto técnico é uma função (plano C-88, seção 4, item 12).
+        private val SCOPES =
+            textoTecnico("Files.ReadWrite offline_access User.Read")
     }
 
     fun buildAuthUrl(codeChallenge: String, state: String): String {
@@ -78,9 +83,10 @@ class OneDriveOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
                 "evento=backup_nuvem_oauth_exchange_falha provider=ONEDRIVE httpStatus=%d corpo=%s",
                 response.code, responseBody.take(500)
             )
-            throw IllegalStateException(
-                extractErrorMessage(responseBody, "OneDrive OAuth falhou: ${response.code}")
-            )
+            // Texto do servidor segue cru, na mesma exceção de antes; sem ele, a frase do app com o código HTTP.
+            val doServidor = extractErrorMessage(responseBody, fallback = "")
+            if (doServidor.isBlank()) throw FalhaDominio(TextoAuth.ONEDRIVE_OAUTH_FALHOU.texto(response.code))
+            throw IllegalStateException(doServidor)
         }
         val json = JSONObject(responseBody)
         Timber.tag(LOG_TAG).i("evento=backup_nuvem_oauth_exchange_sucesso provider=ONEDRIVE")
@@ -124,7 +130,7 @@ class OneDriveOAuthHelper @Inject constructor(okHttpClient: OkHttpClient) {
 
     private fun requireClientId(): String =
         BuildConfig.ONEDRIVE_CLIENT_ID.trim().takeIf { it.isNotBlank() }
-            ?: throw IllegalStateException("ONEDRIVE_CLIENT_ID não configurado em secrets.properties")
+            ?: throw IllegalStateException(textoTecnico("ONEDRIVE_CLIENT_ID não configurado em secrets.properties"))
 
     private fun extractErrorMessage(body: String, fallback: String): String {
         if (body.isBlank()) return fallback

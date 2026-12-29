@@ -3,7 +3,10 @@ package br.com.tlmacedo.meuponto.domain.model
 
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.dia.ClassificacaoDia
+import br.com.tlmacedo.meuponto.domain.model.dia.TextoSituacaoDia
 import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -120,8 +123,13 @@ data class ResumoDia(
     val zeraJornada: Boolean
         get() = tipoAusencia?.zeraJornada == true
 
-    val descricaoTipoDia: String
-        get() = tipoAusencia?.descricao ?: "Dia normal"
+    /**
+     * Rótulo do tipo do dia. O rótulo da ausência ainda é texto do domínio (`TipoAusencia.descricao`, PR 15 do
+     * C-88): entra como argumento de [TextoSituacaoDia.ROTULO_DA_AUSENCIA] e sai igual ao que entrou.
+     */
+    val descricaoTipoDia: TextoDominio
+        get() = tipoAusencia?.let { TextoSituacaoDia.ROTULO_DA_AUSENCIA.texto(it.descricao) }
+            ?: TextoSituacaoDia.DIA_NORMAL.texto()
 
     val emojiTipoDia: String
         get() = tipoAusencia?.emoji ?: "📅"
@@ -221,30 +229,30 @@ data class ResumoDia(
             }
         }
 
-    val tituloResumo: String
+    val tituloResumo: TextoDominio
         get() = when {
-            isNormal -> "Dia normal"
+            isNormal -> TextoSituacaoDia.DIA_NORMAL.texto()
             else -> descricaoTipoDia
         }
 
-    val subtituloResumo: String
+    val subtituloResumo: TextoDominio
         get() {
             return when {
                 isNormal && !possuiAlgumPonto -> {
-                    if (jornadaConsideradaMinutos == 0) "Folga semanal"
-                    else "Nenhum ponto registrado"
+                    if (jornadaConsideradaMinutos == 0) TextoSituacaoDia.FOLGA_SEMANAL.texto()
+                    else TextoSituacaoDia.NENHUM_PONTO_REGISTRADO.texto()
                 }
 
-                isNormal -> "Jornada registrada"
-                isFolga -> "Folga semanal"
-                isFerias -> "Período de férias"
-                isFeriado -> "Feriado"
-                isAtestado -> "Ausência por atestado médico"
-                isDeclaracao -> "Ausência parcial por declaração"
-                isDayOff -> "Day off abonado"
-                isDiminuirBanco -> "Compensação com banco de horas"
-                isFaltaJustificada -> "Falta justificada"
-                isFaltaInjustificada -> "Falta injustificada"
+                isNormal -> TextoSituacaoDia.JORNADA_REGISTRADA.texto()
+                isFolga -> TextoSituacaoDia.FOLGA_SEMANAL.texto()
+                isFerias -> TextoSituacaoDia.PERIODO_DE_FERIAS.texto()
+                isFeriado -> TextoSituacaoDia.FERIADO.texto()
+                isAtestado -> TextoSituacaoDia.AUSENCIA_POR_ATESTADO.texto()
+                isDeclaracao -> TextoSituacaoDia.AUSENCIA_PARCIAL_POR_DECLARACAO.texto()
+                isDayOff -> TextoSituacaoDia.DAY_OFF_ABONADO.texto()
+                isDiminuirBanco -> TextoSituacaoDia.COMPENSACAO_COM_BANCO.texto()
+                isFaltaJustificada -> TextoSituacaoDia.FALTA_JUSTIFICADA.texto()
+                isFaltaInjustificada -> TextoSituacaoDia.FALTA_INJUSTIFICADA.texto()
                 else -> descricaoTipoDia
             }
         }
@@ -317,26 +325,30 @@ data class ResumoDia(
     val temIntervalo: Boolean
         get() = saidaAlmoco != null && voltaAlmoco != null
 
-    val listaInconsistencias: List<String>
+    /**
+     * Inconsistências de batida do dia, como chaves (C-88): a tela resolve a frase e a lógica compara a chave,
+     * nunca o texto.
+     */
+    val listaInconsistencias: List<TextoSituacaoDia>
         get() = buildList {
             if (entrada == null && possuiAlgumPonto) {
-                add("Registro de entrada ausente.")
+                add(TextoSituacaoDia.ENTRADA_AUSENTE)
             }
 
             if (saidaAlmoco != null && voltaAlmoco == null && !isHoje) {
-                add("Retorno do intervalo ausente.")
+                add(TextoSituacaoDia.RETORNO_INTERVALO_AUSENTE)
             }
 
             if (saidaAlmoco == null && voltaAlmoco != null) {
-                add("Saída para intervalo ausente.")
+                add(TextoSituacaoDia.SAIDA_INTERVALO_AUSENTE)
             }
 
             if (saida == null && possuiAlgumPonto && !isFuturo && !isHoje) {
-                add("Saída ausente.")
+                add(TextoSituacaoDia.SAIDA_AUSENTE)
             }
 
             if (temIntervaloInvalido) {
-                add("Intervalo com retorno anterior à saída.")
+                add(TextoSituacaoDia.INTERVALO_INVERTIDO)
             }
         }
 }

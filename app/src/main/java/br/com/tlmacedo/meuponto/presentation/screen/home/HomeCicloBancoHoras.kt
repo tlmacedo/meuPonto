@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import android.content.Context
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 
 /**
@@ -33,6 +34,7 @@ import br.com.tlmacedo.meuponto.presentation.util.formaPlural
  */
 internal class HomeCicloBancoHoras(
     private val context: Context,
+    private val textos: ResolvedorTextos,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -208,7 +210,7 @@ internal class HomeCicloBancoHoras(
                 }
 
                 is FecharCicloUseCase.ResultadoMultiplo.Erro -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.mensagem))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(textos.de(resultado.texto)))
                 }
             }
 

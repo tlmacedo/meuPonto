@@ -1,8 +1,9 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import br.com.tlmacedo.meuponto.domain.model.ExtratoOficialEvento
-import br.com.tlmacedo.meuponto.domain.model.MovimentoConciliacaoDesconhecidoException
+import br.com.tlmacedo.meuponto.domain.model.vemDeMovimentoDesconhecido
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.domain.texto.Textos
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DecisaoConciliacao
 import java.time.LocalDate
@@ -64,10 +65,10 @@ internal sealed interface ConversaoDecisoes {
 
 /**
  * Converte as linhas de decisão em decisões de domínio. Os minutos de uma decisão são sempre positivos
- * (o sinal vem do tipo), então "-01:00" é recusado; a validação do domínio (que já fala em pt-BR) vira a
- * mensagem, apenas dizendo qual decisão é.
+ * (o sinal vem do tipo), então "-01:00" é recusado; a validação do domínio (frase resolvida por [textos]) vira
+ * a mensagem, apenas dizendo qual decisão é.
  */
-internal fun converterDecisoes(formularios: List<DecisaoForm>, recursos: Resources): ConversaoDecisoes {
+internal fun converterDecisoes(formularios: List<DecisaoForm>, recursos: Resources, textos: Textos): ConversaoDecisoes {
     val decisoes = mutableListOf<DecisaoConciliacao>()
     formularios.forEachIndexed { i, f ->
         val n = i + 1
@@ -78,8 +79,8 @@ internal fun converterDecisoes(formularios: List<DecisaoForm>, recursos: Resourc
                 categoria = f.categoria, tipo = f.tipo, minutos = minutos,
                 justificativa = f.justificativa.trim(), competencia = f.competencia.trim().ifBlank { null }
             )
-        } catch (e: IllegalArgumentException) {
-            val motivo = e.message ?: recursos.getString(R.string.conc_dados_invalidos)
+        } catch (e: FalhaDominio) {
+            val motivo = textos.deFalha(e) ?: recursos.getString(R.string.conc_dados_invalidos)
             return ConversaoDecisoes.Invalida(recursos.getString(R.string.conc_decisao_erro, n, motivo))
         }
     }
@@ -101,7 +102,7 @@ internal fun DecisaoForm.mesmaDecisaoQue(outra: DecisaoForm): Boolean =
  */
 internal fun mensagemDaListaComAcao(e: Throwable, recursos: Resources, textos: Textos): String {
     val base = textos.deFalha(e) ?: recursos.getString(R.string.conc_erro_lista)
-    val versaoFutura = e is MovimentoConciliacaoDesconhecidoException || e.cause is MovimentoConciliacaoDesconhecidoException
+    val versaoFutura = e.vemDeMovimentoDesconhecido()
     val acao = if (versaoFutura) R.string.conc_atualize_app else R.string.conc_acao_lista
     return "$base " + recursos.getString(acao)
 }
