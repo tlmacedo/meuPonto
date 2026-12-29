@@ -60,8 +60,6 @@ domain/model/SaldoHoras.kt:6
 domain/model/StatusDia.kt:9
 domain/model/StatusDiaPonto.kt:6
 domain/model/TipoAjusteSaldo.kt:1
-domain/model/TipoEventoBancoHoras.kt:4
-domain/model/TipoFechamento.kt:4
 domain/model/TipoJornadaDia.kt:7
 domain/model/TipoNsr.kt:2
 domain/model/TipoPausa.kt:6
@@ -100,12 +98,10 @@ domain/usecase/ausencia/ferias/SelecionarProximaFeriasCountdownUseCase.kt:4
 domain/usecase/ausencia/validacao/ValidarSobreposicaoAusenciaUseCase.kt:3
 domain/usecase/backup/RestaurarBackupComIntegridadeUseCase.kt:4
 domain/usecase/backup/TestarIntegridadeBackupUseCase.kt:16
-domain/usecase/banco/FecharCicloUseCase.kt:11
-domain/usecase/banco/GerenciarCicloBancoHorasUseCase.kt:8
-domain/usecase/banco/InicializarCiclosRetroativosUseCase.kt:10
+domain/usecase/banco/FecharCicloUseCase.kt:4
+domain/usecase/banco/GerenciarCicloBancoHorasUseCase.kt:5
+domain/usecase/banco/InicializarCiclosRetroativosUseCase.kt:4
 domain/usecase/banco/NotificarTransicaoCicloUseCase.kt:8
-domain/usecase/banco/ReverterFechamentoIncorretoUseCase.kt:1
-domain/usecase/banco/VerificarCicloPendenteUseCase.kt:5
 domain/usecase/chamado/ExportarPacoteChamadoUseCase.kt:3
 domain/usecase/chamado/ExportarRespostaChamadoUseCase.kt:10
 domain/usecase/chamado/ImportarRespostaChamadoUseCase.kt:26
