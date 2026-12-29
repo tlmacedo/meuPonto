@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio do login local e da conexão com a nuvem por OAuth (C-88): erros de TextoAuth. -->
+<resources>
+
+    <!-- Login local (AuthRepositoryImpl) -->
+    <string name="dom_auth_usuario_nao_encontrado">Usuário não encontrado.</string>
+    <string name="dom_auth_senha_incorreta">Senha incorreta.</string>
+    <string name="dom_auth_email_ja_cadastrado">E-mail já cadastrado.</string>
+    <string name="dom_auth_conta_nao_encontrada_para_email">Não encontramos uma conta com este e-mail.</string>
+    <string name="dom_auth_email_recuperacao_falhou">Não foi possível enviar o e-mail de recuperação. Tente novamente mais tarde.</string>
+    <string name="dom_auth_nenhum_usuario_logado">Nenhum usuário logado.</string>
+
+    <!-- Troca do código OAuth pelo token (%1$d: código HTTP) -->
+    <string name="dom_auth_dropbox_oauth_falhou">Dropbox OAuth falhou: %1$d</string>
+    <string name="dom_auth_google_drive_oauth_falhou">Google Drive OAuth falhou: %1$d</string>
+    <string name="dom_auth_onedrive_oauth_falhou">OneDrive OAuth falhou: %1$d</string>
+
+    <!-- Worker da troca do código OAuth -->
+    <string name="dom_auth_codigo_oauth_ausente">Código OAuth ausente</string>
+    <string name="dom_auth_provedor_oauth_desconhecido">Provider OAuth desconhecido: %1$s</string>
+
+</resources>
