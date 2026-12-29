@@ -111,6 +111,11 @@ class MensagemCruaTest {
                 "presentation/screen/home/HomeSaldoBancoHoras.kt",
                 "throwable.message?.contains(\"was cancelled\", ignoreCase = true) == true"
             ),
+            // Classificação técnica (erro 401 não repete o envio): comparação sobre o texto da exceção, não frase
+            // mostrada. A frase da notificação vem de textos.mensagem logo abaixo.
+            Permitido("worker/GoogleDriveBackupWorker.kt", "val tecnico = e.message.orEmpty()"),
+            Permitido("worker/DropboxBackupWorker.kt", "val tecnico = e.message.orEmpty()"),
+            Permitido("worker/OneDriveBackupWorker.kt", "val tecnico = e.message.orEmpty()"),
             // Não é exceção: `message` é campo String do estado/evento da tela.
             Permitido("presentation/screen/chamado/detail/ChamadoDetailScreen.kt", "text = uiState.message,"),
             Permitido("presentation/screen/chamado/list/ChamadoListScreen.kt", "message = uiState.message,", vezes = 2),

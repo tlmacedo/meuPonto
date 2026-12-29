@@ -127,7 +127,10 @@ class GoogleDriveBackupWorker @AssistedInject constructor(
                         e.message
                     )
                     val msg = textos.mensagem(e, R.string.backup_nuvem_erro_desconhecido)
-                    if (msg.contains("401") || msg.contains("unauthorized", ignoreCase = true)) {
+                    // A decisão de não repetir olha o texto técnico da exceção, nunca a frase resolvida: a frase muda
+                    // com o idioma e, numa FalhaDominio, não traz o código do erro.
+                    val tecnico = e.message.orEmpty()
+                    if (tecnico.contains("401") || tecnico.contains("unauthorized", ignoreCase = true)) {
                         return@fold Result.failure()
                     }
                     if (runAttemptCount >= 2) {
