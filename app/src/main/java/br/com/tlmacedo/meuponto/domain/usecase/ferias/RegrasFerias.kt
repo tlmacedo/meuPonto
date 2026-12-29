@@ -4,6 +4,8 @@ import br.com.tlmacedo.meuponto.domain.model.ferias.CodigoValidacaoFerias.*
 import br.com.tlmacedo.meuponto.domain.model.ferias.FRACAO_MAXIMA_ABONO
 import br.com.tlmacedo.meuponto.domain.model.ferias.IntervaloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ResultadoValidacaoFerias
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 
 /** Regras de férias da CLT (arts. 130, 134 e 143), puras e sem Android. Estimativa informativa. */
@@ -36,18 +38,18 @@ object RegrasFerias {
     ): ResultadoValidacaoFerias {
         if (periodos.isEmpty()) return ResultadoValidacaoFerias.Ok
         if (periodos.any { it.fim.isBefore(it.inicio) }) {
-            return erro(INTERVALO_INVALIDO, "A data final não pode ser anterior à inicial.")
+            return erro(INTERVALO_INVALIDO, TextoFerias.INTERVALO_INVALIDO.texto())
         }
         val ordenados = periodos.sortedBy { it.inicio }
         if (ordenados.zipWithNext().any { (a, b) -> !b.inicio.isAfter(a.fim) }) {
-            return erro(SOBREPOSICAO, "Há períodos de férias que se sobrepõem.")
+            return erro(SOBREPOSICAO, TextoFerias.PERIODOS_SOBREPOSTOS.texto())
         }
         if (periodos.size > MAX_PERIODOS) {
-            return erro(MAXIMO_PERIODOS, "As férias podem ser divididas em no máximo $MAX_PERIODOS períodos.")
+            return erro(MAXIMO_PERIODOS, TextoFerias.MAXIMO_PERIODOS.texto(MAX_PERIODOS))
         }
         val gozados = periodos.sumOf { it.dias }
         if (gozados + diasVendidos > diasDeDireito) {
-            return erro(EXCEDE_DIREITO, "Gozados ($gozados) + vendidos ($diasVendidos) passam dos $diasDeDireito dias de direito.")
+            return erro(EXCEDE_DIREITO, TextoFerias.EXCEDE_DIREITO.texto(gozados, diasVendidos, diasDeDireito))
         }
         val total = diasDeDireito - diasVendidos
         val restante = total - gozados
@@ -56,8 +58,8 @@ object RegrasFerias {
 
         if (restante == 0) {
             if (periodos.size >= 2) {
-                if (dias.any { it < MIN_PERIODO_CURTO }) return erro(PERIODO_CURTO, "Com mais de um período, nenhum pode ter menos de $MIN_PERIODO_CURTO dias.")
-                if (maiorExistente < MIN_PERIODO_LONGO) return erro(FALTA_PERIODO_LONGO, "Um dos períodos deve ter pelo menos $MIN_PERIODO_LONGO dias.")
+                if (dias.any { it < MIN_PERIODO_CURTO }) return erro(PERIODO_CURTO, TextoFerias.PERIODO_CURTO.texto(MIN_PERIODO_CURTO))
+                if (maiorExistente < MIN_PERIODO_LONGO) return erro(FALTA_PERIODO_LONGO, TextoFerias.FALTA_PERIODO_LONGO.texto(MIN_PERIODO_LONGO))
             }
             return ResultadoValidacaoFerias.Ok
         }
@@ -65,7 +67,7 @@ object RegrasFerias {
         // Restam dias: precisa existir uma forma de completar o restante respeitando as regras.
         val n = periodos.size
         if (dias.any { it < MIN_PERIODO_CURTO }) {
-            return erro(PERIODO_CURTO, "Com mais de um período, nenhum pode ter menos de $MIN_PERIODO_CURTO dias.")
+            return erro(PERIODO_CURTO, TextoFerias.PERIODO_CURTO.texto(MIN_PERIODO_CURTO))
         }
         // Caminho 1 (k = 0): os dias restantes somam-se a um período já existente de 14 ou mais.
         // Caminho 2 (k >= 1): completa com k períodos novos (n + k <= 3); um deles tem 14 ou mais e os demais 5 ou mais.
@@ -74,13 +76,13 @@ object RegrasFerias {
                 restante >= MIN_PERIODO_CURTO * k && restante - MIN_PERIODO_CURTO * (k - 1) >= MIN_PERIODO_LONGO
             }
         return if (viavel) ResultadoValidacaoFerias.Ok
-        else erro(FALTA_PERIODO_LONGO, "Não é possível completar os $total dias respeitando as regras (um período de pelo menos $MIN_PERIODO_LONGO dias e no máximo $MAX_PERIODOS períodos).")
+        else erro(FALTA_PERIODO_LONGO, TextoFerias.NAO_COMPLETA_RESTANTE.texto(total, MIN_PERIODO_LONGO, MAX_PERIODOS))
     }
 
     /** Art. 134 §3º: o início não pode cair nos 2 dias que antecedem feriado ou descanso semanal. */
     fun validarInicio(inicio: LocalDate, ehDescansoOuFeriado: (LocalDate) -> Boolean): ResultadoValidacaoFerias =
         if ((1L..2L).any { ehDescansoOuFeriado(inicio.plusDays(it)) }) {
-            erro(INICIO_PROXIMO_DESCANSO, "As férias não podem começar nos 2 dias que antecedem feriado ou descanso semanal.")
+            erro(INICIO_PROXIMO_DESCANSO, TextoFerias.INICIO_PROXIMO_DESCANSO.texto())
         } else ResultadoValidacaoFerias.Ok
 
     /** Art. 143: venda de até 1/3; o pedido deve ser feito até 15 dias antes do fim do período aquisitivo. */
@@ -92,18 +94,18 @@ object RegrasFerias {
     ): ResultadoValidacaoFerias {
         val limite = limiteAbono(diasDeDireito)
         if (diasVendidos < 0 || diasVendidos > limite) {
-            return erro(VENDA_EXCEDE_LIMITE, "Você pode vender de 0 a $limite dias (1/3 de $diasDeDireito).")
+            return erro(VENDA_EXCEDE_LIMITE, TextoFerias.VENDA_EXCEDE_LIMITE.texto(limite, diasDeDireito))
         }
         if (solicitadaEm != null && solicitadaEm.isAfter(fimAquisitivo.minusDays(PRAZO_PEDIDO_VENDA_DIAS))) {
             return ResultadoValidacaoFerias(
                 VENDA_FORA_DO_PRAZO,
-                "O pedido de venda deveria ser feito até $PRAZO_PEDIDO_VENDA_DIAS dias antes do fim do período aquisitivo; a venda passa a depender de acordo com a empresa.",
+                TextoFerias.VENDA_FORA_DO_PRAZO.texto(PRAZO_PEDIDO_VENDA_DIAS),
                 bloqueia = false
             )
         }
         return ResultadoValidacaoFerias.Ok
     }
 
-    private fun erro(codigo: br.com.tlmacedo.meuponto.domain.model.ferias.CodigoValidacaoFerias, mensagem: String) =
-        ResultadoValidacaoFerias(codigo, mensagem)
+    private fun erro(codigo: br.com.tlmacedo.meuponto.domain.model.ferias.CodigoValidacaoFerias, texto: TextoDominio) =
+        ResultadoValidacaoFerias(codigo, texto)
 }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ferias
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
@@ -101,7 +102,7 @@ class DefinirDiasVendidosUseCaseTest {
         preparar()
         coEvery { periodoRepo.salvar(any()) } throws IllegalStateException("ciclo não existe mais")
         val r = useCase(ciclo, 10, null, hoje)
-        assertThat(r).isInstanceOf(ResultadoVenda.Erro::class.java)
+        assertThat(r).isEqualTo(ResultadoVenda.Erro(TextoFerias.FALHA_DEFINIR_VENDA.texto("ciclo não existe mais")))
     }
 
     @Test fun `oito faltas automaticas limitam a venda a 8 dias`() = runTest {
@@ -131,14 +132,14 @@ class DefinirDiasVendidosUseCaseTest {
     @Test fun `ciclo ignorado e recusado com mensagem`() = runTest {
         persistido(ciclo.copy(ignorado = true))
         val r = useCase(ciclo, 10, null, hoje)
-        assertThat((r as ResultadoVenda.Erro).mensagem).startsWith("Este ciclo está ignorado")
+        assertThat((r as ResultadoVenda.Erro).texto).isEqualTo(TextoFerias.CICLO_IGNORADO.texto())
         coVerify(exactly = 0) { periodoRepo.salvar(any()) }
     }
 
     @Test fun `ciclo removido devolve erro`() = runTest {
         persistido(null)
         val r = useCase(ciclo, 10, null, hoje)
-        assertThat((r as ResultadoVenda.Erro).mensagem).contains("não existe mais")
+        assertThat((r as ResultadoVenda.Erro).texto).isEqualTo(TextoFerias.CICLO_INEXISTENTE.texto())
     }
 
     @Test fun `RuntimeException de banco ao salvar devolve erro sem propagar`() = runTest {

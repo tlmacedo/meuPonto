@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ferias
 
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
@@ -84,6 +86,9 @@ class AjustarCicloFeriasUseCasesTest {
 
     @Test fun `ignorar reativar e ajustar devolvem falha quando salvar lanca excecao`() = runTest {
         coEvery { periodoRepo.salvar(any()) } throws IllegalStateException("ciclo não existe mais")
+        // A falha leva a chave da ação e a causa como argumento (a frase é conferida no teste de fidelidade).
+        val falha = IgnorarCicloUseCase(periodoRepo)(ciclo, null).exceptionOrNull() as FalhaDominio
+        assertThat(falha.texto).isEqualTo(TextoFerias.FALHA_SALVAR_CICLO.texto("ciclo não existe mais"))
         assertThat(IgnorarCicloUseCase(periodoRepo)(ciclo, null).isFailure).isTrue()
         assertThat(ReativarCicloUseCase(periodoRepo)(ciclo).isFailure).isTrue()
         assertThat(AjustarFaltasCicloUseCase(periodoRepo)(ciclo, 3).isFailure).isTrue()
@@ -122,6 +127,8 @@ class AjustarCicloFeriasUseCasesTest {
 
     @Test fun `ciclo removido devolve falha sem gravar`() = runTest {
         persistido(null)
+        val falha = IgnorarCicloUseCase(periodoRepo)(ciclo, null).exceptionOrNull() as FalhaDominio
+        assertThat(falha.texto).isEqualTo(TextoFerias.CICLO_INEXISTENTE.texto())
         assertThat(IgnorarCicloUseCase(periodoRepo)(ciclo, null).isFailure).isTrue()
         assertThat(ReativarCicloUseCase(periodoRepo)(ciclo).isFailure).isTrue()
         assertThat(AjustarFaltasCicloUseCase(periodoRepo)(ciclo, 1).isFailure).isTrue()
@@ -221,7 +228,7 @@ class AjustarCicloFeriasUseCasesTest {
         prepararVinculo(feriasSolta(3, LocalDate.of(2024, 1, 1), 10))
         persistido(null)
         val r = vincular()(3, ciclo)
-        assertThat((r as ResultadoVinculo.Erro).mensagem).contains("não existe mais")
+        assertThat((r as ResultadoVinculo.Erro).texto).isEqualTo(TextoFerias.CICLO_INEXISTENTE.texto())
         coVerify(exactly = 0) { ausenciaRepo.atualizar(any()) }
     }
 
