@@ -19,11 +19,9 @@ import os
 import re
 import sys
 
-# Fora da contagem: ícones gerados (nomes de vetores), banco (SQL e textos gravados), padrões de
-# OCR e geradores de PDF, que ficam em português por decisão.
-IGNORADOS = re.compile(r"(^|/)presentation/theme/icones/|(^|/)data/local/database/|(^|/)data/service/OcrService\.kt$|"
-                       r"Pdf[A-Za-z]*(Generator|Exporter|Gerador|UseCase)\.kt$|"
-                       r"(Gerador|Exportador)[A-Za-z]*Pdf[A-Za-z]*\.kt$")
+# Fora da contagem: ícones gerados (nomes de vetores), banco (SQL e textos gravados) e padrões de
+# OCR. Gerador de PDF entra na conta: o documento segue o idioma do app (C-88).
+IGNORADOS = re.compile(r"(^|/)presentation/theme/icones/|(^|/)data/local/database/|(^|/)data/service/OcrService\.kt$")
 
 # Chamadas de tela: qualquer literal com letra conta.
 CHAMADAS_TELA = {

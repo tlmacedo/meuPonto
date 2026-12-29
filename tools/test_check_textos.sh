@@ -164,7 +164,11 @@ K
 conta "ícones gerados ficam fora" 0 presentation/theme/icones/IconesApp.kt <<'K'
 val s = icone("Nome do ícone")
 K
-conta "gerador de PDF fica fora" 0 domain/usecase/GerarEspelhoPdfUseCase.kt <<'K'
+# O PDF segue o idioma do app (C-88): o nome do arquivo não tira mais o gerador da conta.
+conta "gerador de PDF entra na conta" 1 domain/usecase/GerarEspelhoPdfUseCase.kt <<'K'
+val s = "Espelho de ponto"
+K
+conta "exportador de PDF entra na conta" 1 data/service/ExportadorRelatorioPdf.kt <<'K'
 val s = "Espelho de ponto"
 K
 conta "texto técnico marcado fica fora" 0 <<'K'
