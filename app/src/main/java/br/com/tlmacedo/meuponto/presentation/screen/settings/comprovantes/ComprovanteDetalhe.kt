@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.tipoPontoRotuloRes
 import br.com.tlmacedo.meuponto.domain.model.FotoComprovante
 import br.com.tlmacedo.meuponto.presentation.components.LocalImage
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -54,6 +55,7 @@ internal fun metadataDoComprovante(
     nomeFuncionario: String?,
     nomeEmpresa: String?
 ): FotoExifMetadata {
+    // Texto gravado no arquivo (EXIF): fica em português fixo, com `tipoPontoDescricao` (C-88).
     val descricao = "Comprovante de ponto - ${foto.tipoPontoDescricao} - " +
             "${foto.dataFormatada} ${foto.horaFormatada}" +
             (nomeEmpresa?.let { " - $it" } ?: "")
@@ -124,7 +126,7 @@ internal fun ComprovanteDetalhe(
                 // Só as linhas, com rolagem se a fonte grande não couber.
                 Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                     LinhaDoDetalhe(stringResource(R.string.config_hora), foto.horaFormatada, primeira = true)
-                    LinhaDoDetalhe(stringResource(R.string.config_tipo), foto.tipoPontoDescricao)
+                    LinhaDoDetalhe(stringResource(R.string.config_tipo), stringResource(foto.tipoPontoRotuloRes()))
                     if (foto.temObservacao) LinhaDoDetalhe(stringResource(R.string.config_obs), foto.observacao ?: "")
                     foto.nsr?.let { LinhaDoDetalhe("NSR", it) }
                     LinhaDoDetalhe(stringResource(R.string.config_tamanho), foto.fotoTamanhoFormatado)
