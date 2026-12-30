@@ -13,7 +13,44 @@ import java.util.zip.ZipInputStream
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Arquivos que o SQLite mantém ao lado do banco e que não podem sobrar ao lado do banco novo. */
-private val SUFIXOS_AUXILIARES = listOf("-wal", "-shm", "-journal")
+internal val SUFIXOS_AUXILIARES = listOf("-wal", "-shm", "-journal")
+
+/** Desfecho de [fecharBancoParaTroca]. */
+internal enum class FechamentoBanco {
+    /** Banco fechado e sem dado pendente em `-wal` nem `-journal`. */
+    FECHADO_E_LIMPO,
+
+    /** Checkpoint bloqueado por leitor ou escritor: o banco NÃO foi fechado. */
+    OCUPADO,
+
+    /** Banco fechado, mas sobrou dado em `-wal` ou `-journal`: nada pode ser apagado. */
+    SOBROU_WAL
+}
+
+/**
+ * Incorpora o WAL, fecha o banco e confere que não sobrou dado. É o fechamento que antecede qualquer
+ * troca do arquivo do banco, usado pela restauração da nuvem e pela restauração local (C-122).
+ *
+ * Bloqueado (sem erro) = há leitor ou escritor ativo: desiste com o banco ainda aberto. Erro do
+ * checkpoint que não seja "ocupado" (banco atual danificado, por exemplo) segue adiante, e a
+ * conferência do WAL decide (regra que a nuvem já usava).
+ *
+ * O `close()` não garante que o WAL foi incorporado: apagar um WAL com dados os perderia. Por isso
+ * só `-wal` e `-journal` contam como dado pendente; o `-shm` é só o índice do `-wal`.
+ */
+internal suspend fun fecharBancoParaTroca(
+    dbFile: File,
+    checkpoint: suspend () -> CheckpointResult,
+    fecharBanco: () -> Unit
+): FechamentoBanco {
+    val resultado = checkpoint()
+    if (!resultado.success && resultado.error == null) return FechamentoBanco.OCUPADO
+
+    fecharBanco()
+
+    val pendente = listOf("-wal", "-journal").any { File(dbFile.path + it).length() > 0L }
+    return if (pendente) FechamentoBanco.SOBROU_WAL else FechamentoBanco.FECHADO_E_LIMPO
+}
 
 /**
  * Troca o banco pelo que está no pacote [zip] sem arriscar o atual. Usada pela restauração dos três
@@ -45,18 +82,15 @@ internal suspend fun restaurarBancoDoZip(
     try {
         extrairBancoValidado(context, zip, temporario)
 
-        // Bloqueado = há leitor ou escritor ativo: desiste com o banco ainda aberto. Erro (banco
-        // atual danificado, por exemplo) segue adiante, e a conferência do WAL abaixo decide.
-        val resultado = checkpoint()
-        if (!resultado.success && resultado.error == null) {
+        // Ocupado (banco ainda aberto) e WAL pendente (banco já fechado) têm a mesma mensagem; o
+        // que muda é bancoFechado, que só vira true depois de fecharBanco() devolver.
+        val fechamento = fecharBancoParaTroca(dbFile, checkpoint) {
+            fecharBanco()
+            bancoFechado = true
+        }
+        if (fechamento != FechamentoBanco.FECHADO_E_LIMPO) {
             throw falha(context, R.string.backup_restauracao_banco_ocupado)
         }
-        fecharBanco()
-        bancoFechado = true
-
-        // O close() não garante que o WAL foi incorporado: apagar um WAL com dados os perderia.
-        val pendente = listOf("-wal", "-journal").any { File(dbFile.path + it).length() > 0L }
-        if (pendente) throw falha(context, R.string.backup_restauracao_banco_ocupado)
 
         trocarBanco(context, dbFile, temporario, marca, copiar, apagar, renomear)
     } catch (e: Exception) {
