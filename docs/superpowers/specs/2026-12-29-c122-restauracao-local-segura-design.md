@@ -319,8 +319,9 @@ Regras:
 
 - **Desfazer é um só**, usado em erro nas etapas 5 a 7 e na partida: para o banco, remove os auxiliares, copia
   `guarda/meuponto.db` para um temporário ao lado, `fsync`, renomeia sobre o oficial e devolve os auxiliares da
-  guarda; para cada pasta que tem entrada em `guarda/`, apaga a oficial e renomeia a da guarda de volta. É
-  idempotente: pode ser repetido depois de outra queda.
+  guarda; para cada pasta que tem entrada em `guarda/`, apaga a oficial e renomeia a da guarda de volta; a pasta
+  que o diário diz que não existia é removida do lugar oficial. É idempotente: pode ser repetido depois de outra
+  queda.
 - **Quem diz o que existia é o diário, não a guarda** (revisão do Codex, 30/12/2026). O diário leva o manifesto
   de presença das quatro pastas. Pasta que existia e não está na guarda só é "nada a devolver" se a oficial está
   no lugar e ela ainda não tinha ido para a guarda (sem `.guardada`) ou já foi devolvida (`.devolvida`); guarda
