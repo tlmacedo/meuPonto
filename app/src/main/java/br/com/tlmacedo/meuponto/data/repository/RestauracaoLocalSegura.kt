@@ -439,3 +439,79 @@ private fun devolverPastas(arquivos: File, guarda: File, ops: OperacoesArquivo) 
 
 /** Sufixo da cópia que o desfazer faz ao lado do banco oficial antes de renomear. */
 internal const val SUFIXO_TEMPORARIO_DESFAZER = ".desfazer_tmp"
+
+internal enum class Recuperacao {
+    /** Não havia nada pendente. */
+    NADA,
+
+    /** Havia sobra de uma restauração que não chegou a trocar nada; foi apagada. */
+    LIMPOU_SOBRAS,
+
+    /** Uma restauração interrompida no meio da troca foi desfeita: o estado é o de antes. */
+    DESFEZ,
+
+    /** A restauração já tinha concluído; só faltava a limpeza. O estado é o do backup. */
+    CONCLUIU_LIMPEZA,
+
+    /** Não foi possível desfazer nem conferir. A guarda e o diário ficam no lugar para nova tentativa. */
+    FALHOU
+}
+
+/**
+ * Chamada antes de qualquer abertura do banco. Não propaga `Exception`: qualquer uma é registrada e
+ * vira [Recuperacao.FALHOU].
+ *
+ * - sem pasta de trabalho, ou vazia: [Recuperacao.NADA], sem criar nada;
+ * - sem diário legível: o que houver é sobra de restauração que não trocou nada; apaga;
+ * - diário `TROCANDO`: desfaz ([desfazerTroca]) e apaga o que sobrar;
+ * - diário `CONCLUIDA`: só limpa, mantendo o estado novo.
+ */
+internal fun recuperarRestauracaoInterrompida(
+    locais: LocaisRestauracao,
+    ops: OperacoesArquivo = OperacoesArquivo()
+): Recuperacao = try {
+    if (!locais.trabalho.exists()) {
+        Recuperacao.NADA
+    } else {
+        val sobras = checkNotNull(locais.trabalho.listFiles()) { textoTecnico("listar:trabalho") }
+        val diario = lerDiario(locais)
+        when {
+            sobras.isEmpty() -> Recuperacao.NADA
+            diario == null -> {
+                limparSobras(locais, ops)
+                Recuperacao.LIMPOU_SOBRAS
+            }
+            diario.fase == FaseRestauracao.CONCLUIDA -> {
+                limparSobras(locais, ops)
+                Recuperacao.CONCLUIU_LIMPEZA
+            }
+            desfazerTroca(locais, diario, ops) -> {
+                limparSobras(locais, ops)
+                Recuperacao.DESFEZ
+            }
+            else -> Recuperacao.FALHOU
+        }
+    }
+} catch (e: Exception) {
+    Timber.tag(LOG_TAG_RESTAURACAO_LOCAL).e(e, "backup_local_restore_recuperacao_falha")
+    Recuperacao.FALHOU
+}
+
+/**
+ * Apaga tudo o que há na pasta de trabalho: primeiro as pastas, por último os arquivos (o diário).
+ * Com diário `CONCLUIDA`, uma queda no meio ainda encontra o diário na próxima abertura. Falha aqui
+ * é só lixo que fica: registra e segue.
+ */
+private fun limparSobras(locais: LocaisRestauracao, ops: OperacoesArquivo) {
+    val sobras = locais.trabalho.listFiles().orEmpty()
+    val (pastas, arquivos) = sobras.partition { it.isDirectory }
+    (pastas + arquivos).forEach { sobra ->
+        val apagou = try {
+            if (sobra.isDirectory) ops.apagarPasta(sobra) else ops.apagar(sobra)
+        } catch (e: Exception) {
+            Timber.tag(LOG_TAG_RESTAURACAO_LOCAL).w(e, "backup_local_restore_sobra nome=%s", sobra.name)
+            true
+        }
+        if (!apagou) Timber.tag(LOG_TAG_RESTAURACAO_LOCAL).w("backup_local_restore_sobra nome=%s", sobra.name)
+    }
+}
