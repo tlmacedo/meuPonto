@@ -325,7 +325,8 @@ diário legível passa a ser diário perdido (falha que preserva tudo), nunca so
 anterior (guarda apagada sem diário; `.devolvida` gravado antes de a pasta voltar) deixaram de existir. Os que
 sobraram, com a condição exata de cada um, estão na spec §6 ("Resíduos reais"): diário que volta no tempo antes
 de alguma pasta que existia ter ido para a guarda; prova por descarte com guarda perdida e pasta recriada por
-outro código; estados sem saída automática. Continua valendo: pasta que aparece depois do retrato do diário é removida pelo desfazer.
+outro código; estados sem saída automática; e, desde a rodada 3, diário `TROCANDO` sem a pasta da guarda (o desfazer
+exige `guarda/` como pasta mesmo sem banco nem pastas de antes; ausente ou arquivo é falha que preserva tudo). Continua valendo: pasta que aparece depois do retrato do diário é removida pelo desfazer.
 
 Testes: `grava e le de volta`; `regravar troca a fase`; `arquivo ausente devolve null`;
 `arquivo truncado ou com lixo devolve null`; `apagar remove o diario e o temporario`.

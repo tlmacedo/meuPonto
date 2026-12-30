@@ -310,7 +310,7 @@ durante um desfazer), os marcadores de passo `<marca>/<pasta>.guardada` e `<marc
 | 1 | Preparo | Copia o pacote, extrai, valida manifesto e banco, normaliza chamados, descarta as impressões digitais do pacote, grava o banco novo em disco (`fsync`) | Intocado, banco aberto |
 | 2 | Fechamento | `checkpointWithStats(TRUNCATE)`; se ocupado, desiste. Fecha o banco. Se sobrou dado em `-wal` ou `-journal`, desiste | Intocado; banco fechado a partir daqui |
 | 3a | Diário de preparo | Grava `diario` com a fase `PREPARANDO` (arquivo temporário, `fsync`, renomeia, sincroniza a pasta), **antes de existir qualquer guarda** | Intocado. Queda aqui = a partida só limpa |
-| 3b | Guarda do banco | Copia `.db` e os auxiliares que existirem para `guarda/` | Intocado |
+| 3b | Guarda do banco | Cria `guarda/` (**sempre, mesmo sem banco a copiar**), copia `.db` e os auxiliares que existirem para ela e sincroniza a guarda e `<marca>/` | Intocado |
 | 4 | Diário | Regrava `diario` com a fase `TROCANDO`, se havia banco no destino, se as pastas entram na troca e quais delas existiam (fotografadas de novo neste instante) | Intocado. **Daqui em diante, queda = desfazer na partida** |
 | 5 | Troca do banco | Remove os auxiliares e renomeia o banco novo sobre o oficial (uma operação, atômica) | Banco novo, pastas antigas |
 | 6 | Troca das pastas | Para cada uma de `comprovantes`, `logos`, `chamados`, `datastore`: se existia, renomeia a oficial para `guarda/` e grava o marcador `<marca>/<pasta>.guardada`; depois renomeia a do pacote para o lugar oficial | Misto até a última |
@@ -360,12 +360,19 @@ Regras:
   (o descarte, o marcador gravado depois da volta, ou a falta do `.guardada`). Pasta na guarda que o diário diz
   que não existia: falha grave. Em toda falha grave nada é apagado: diário, guarda, marcadores, descarte e o que
   está no lugar oficial ficam como estão. Diário sem o manifesto é ilegível, nunca "nenhuma pasta existia".
+- **A guarda é exigida como pasta em toda troca em curso** (revisão do Codex, rodada 3, 30/12/2026). Ela é criada
+  e sincronizada antes do diário `TROCANDO` mesmo quando não há nada a guardar (sem banco no destino, nenhuma
+  pasta anterior ou pacote só com o banco). Antes de tocar em qualquer coisa, o desfazer exige que `guarda/` exista
+  e seja pasta; ausente ou arquivo é **guarda perdida**: falha grave que preserva o banco oficial e o diário, mesmo
+  com o diário dizendo que não havia banco nem pastas. Sem isso, a perda da guarda viraria "desfeito" e apagaria o
+  único banco do caminho oficial. Na partida, diário `PREPARANDO` com uma guarda que existe e não dá para listar
+  também é falha que não apaga nada.
 - **Durabilidade** (revisão do Codex, 30/12/2026): além do `fsync` dos arquivos, cada renomeação da troca e do
   desfazer sincroniza a pasta de destino e a de origem; o diário `PREPARANDO` é sincronizado antes de a guarda ser
   criada, a guarda do banco antes do diário `TROCANDO`, as remoções do desfazer (banco novo, pasta que não existia)
   antes do diário `DESFEITA`, e a saída de `<marca>/` antes de o diário sair. É melhor esforço: se a plataforma não
   deixa sincronizar uma pasta, a troca segue.
-- **Resíduos reais** (os que sobraram depois da rodada 2; não há outros conhecidos):
+- **Resíduos reais** (os que sobraram depois das rodadas 2 e 3; não há outros conhecidos):
   1. *Diário que volta no tempo.* Onde a sincronização de pasta não funciona, uma queda de energia pode desfazer a
      passagem `PREPARANDO` → `TROCANDO` e manter renomeações posteriores. A partida lê `PREPARANDO`; se alguma
      pasta **que existia** já tinha ido para a guarda (marcador, descarte ou pasta dentro da guarda) a contradição
@@ -379,6 +386,11 @@ Regras:
   3. *Estados sem saída automática.* Diário perdido com guarda em disco, e guarda, oficial e descarte da mesma
      pasta presentes ao mesmo tempo: a partida devolve falha em toda abertura, sem apagar nada, até alguém decidir
      o que fazer com `restauracao_local/` (plano, pendência (b) do PR 3).
+  4. *`TROCANDO` sem a pasta da guarda.* Onde a sincronização de pasta não funciona, uma queda de energia pode
+     manter o diário `TROCANDO` e perder a criação de `guarda/`. Se não havia banco nem pasta a guardar, o estado
+     oficial pode estar íntegro, mas não há como provar: a partida devolve falha em toda abertura, sem apagar nada
+     (mesma saída do resíduo 3). Em queda do app (sem perda de energia) isso não acontece: a guarda é criada antes
+     do `TROCANDO`.
 - **Pasta que aparece depois do retrato do diário** (outro código do app criou uma das quatro pastas entre a
   gravação do diário e a vez dela): a troca para e o desfazer **remove** essa pasta, porque para o diário ela não
   existia. Antes desta revisão ela ia para a guarda e voltava. A janela é de instantes, na mesma thread.
@@ -388,8 +400,8 @@ Regras:
 - **Pacote só com o banco (P4):** a etapa 6 é pulada; as quatro pastas ficam como estão.
 - **Pasta que o pacote completo não trouxe:** continua significando "não havia arquivos" e a oficial sai (vai para
   a guarda), como hoje.
-- **Sem banco no destino** (aparelho novo): a etapa 3 não copia nada, o diário registra que não havia banco, e
-  desfazer apaga o banco novo.
+- **Sem banco no destino** (aparelho novo): a etapa 3b não copia nada mas cria `guarda/` vazia, o diário registra
+  que não havia banco, e desfazer apaga o banco novo (só com `guarda/` presente como pasta).
 - **Uma restauração por vez:** uma trava no `BackupRepositoryImpl` cobre restaurar e gerar backup local. A
   restauração espera um backup local que esteja sendo gerado; uma segunda restauração simultânea falha na hora,
   sem tocar em nada. A mesma exclusão cobre a recuperação na partida. As peças do PR 2 não têm essa trava: ela é
@@ -406,7 +418,7 @@ Regras:
   | sem diário; com guarda, marcador ou descarte | **não apaga nada** (diário perdido) | `FALHOU` |
   | diário `PREPARANDO` | apaga (nada oficial foi tocado) | `LIMPOU_SOBRAS` |
   | diário `PREPARANDO` com marcador, descarte ou pasta dentro da guarda | **não apaga nada** (contradição; ver resíduo 1) | `FALHOU` |
-  | diário `TROCANDO` | desfaz; se não fecha, não apaga nada | `DESFEZ` ou `FALHOU` |
+  | diário `TROCANDO` | desfaz; se não fecha (inclusive `guarda/` ausente ou que não é pasta), não apaga nada | `DESFEZ` ou `FALHOU` |
   | diário `DESFEITA` | só limpa; o estado é o de antes | `DESFEZ` |
   | diário `CONCLUIDA` | só limpa; o estado é o do backup | `CONCLUIU_LIMPEZA` |
   | diário ilegível com alguma pasta ao lado | **não apaga nada** | `FALHOU` |
