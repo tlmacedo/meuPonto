@@ -520,39 +520,124 @@ class RecuperacaoRestauracaoTest {
     }
 
     @Test
-    fun `queda em qualquer operacao da troca nunca deixa a partida em FALHOU nem com estado misto`() {
-        val referencia = CenarioRestauracaoLocal(pasta.newFolder())
-        val contagem = OperacoesComQueda(alvo = -1, depois = false)
-        trocarEstadoLocal(referencia.locais, referencia.pacote(), contagem.ops)
-        assertThat(contagem.chamadas).isGreaterThan(20)
-
-        for (alvo in 0 until contagem.chamadas) {
-            for (aposExecutar in listOf(false, true)) {
-                val cenario = CenarioRestauracaoLocal(pasta.newFolder())
+    fun `partida com diario TROCANDO sem banco de antes e guarda perdida devolve FALHOU e preserva tudo`() {
+        // (pacote só com o banco?, havia pastas antes?)
+        val variantes = listOf(true to true, false to false)
+        val estragos: List<Pair<String, (File) -> Unit>> = listOf(
+            "guarda removida" to { guarda -> guarda.deleteRecursively() },
+            "guarda virou arquivo" to { guarda -> guarda.deleteRecursively(); guarda.writeText("não é pasta") },
+            // A pasta da marca inteira some: também não há de onde devolver.
+            "pasta da marca removida" to { guarda -> guarda.parentFile!!.deleteRecursively() }
+        )
+        for ((soBanco, comPastas) in variantes) {
+            for ((estrago, estragar) in estragos) {
+                val ponto = "soBanco=$soBanco comPastas=$comPastas, $estrago"
+                val cenario = CenarioRestauracaoLocal(pasta.newFolder(), comBancoAtual = false, comPastasAtuais = comPastas)
+                val locais = cenario.locais
+                quedaEm(cenario, EtapaTroca.CONFERENCIA, soBanco)
+                val diario = lerDiario(locais)!!
+                assertWithMessage(ponto).that(diario.fase).isEqualTo(FaseRestauracao.TROCANDO)
+                assertWithMessage(ponto).that(diario.haviaBanco).isFalse()
+                estragar(locais.guarda(diario.marca))
                 val antes = cenario.retrato()
-                val queda = OperacoesComQueda(alvo, aposExecutar)
-                val erro = runCatching { trocarEstadoLocal(cenario.locais, cenario.pacote(), queda.ops) }.exceptionOrNull()
-                assertThat(erro).isInstanceOf(QuedaSimulada::class.java)
-                val ponto = "queda ${if (aposExecutar) "depois" else "antes"} da operação $alvo (${queda.ultima})"
+                val evidenciaAntes = evidencia(locais)
+                val contagem = OperacoesComQueda(alvo = -1, depois = false)
 
-                val resultado = recuperarRestauracaoInterrompida(cenario.locais)
+                val resultado = recuperarRestauracaoInterrompida(locais, contagem.ops)
 
-                // Queda limpa (sem perda de arquivo) nunca termina em falha: ou tudo de antes, ou tudo do backup.
-                assertWithMessage(ponto).that(resultado).isNotEqualTo(Recuperacao.FALHOU)
-                // O retrato vem antes de abrir o banco: abrir regrava o -shm.
-                val depois = cenario.retrato()
-                if (cenario.empregos() == listOf("Atual")) {
-                    assertWithMessage(ponto).that(resultado).isNotEqualTo(Recuperacao.CONCLUIU_LIMPEZA)
-                    assertWithMessage(ponto).that(depois).isEqualTo(antes)
-                } else {
-                    // Só fica o estado do backup se CONCLUIDA chegou ao disco.
-                    assertWithMessage(ponto).that(resultado).isAnyOf(Recuperacao.CONCLUIU_LIMPEZA, Recuperacao.NADA)
-                    assertWithMessage(ponto).that(cenario.empregos()).containsExactly("Do backup")
-                    val arquivos = depois.keys.filter { it.startsWith("files") }
-                    assertWithMessage(ponto).that(arquivos)
-                        .containsExactly("files/comprovantes/novo.jpg", "files/logos/l.png")
+                assertWithMessage(ponto).that(resultado).isEqualTo(Recuperacao.FALHOU)
+                // O banco restaurado é o único no caminho oficial: fica, byte a byte.
+                assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(antes)
+                assertWithMessage(ponto).that(cenario.empregos()).containsExactly("Do backup")
+                // Nenhuma operação: o diário continua TROCANDO (sem DESFEITA) e nada da pasta de trabalho sai.
+                assertWithMessage(ponto).that(contagem.chamadas).isEqualTo(0)
+                assertWithMessage(ponto).that(lerDiario(locais)).isEqualTo(diario)
+                assertWithMessage(ponto).that(evidencia(locais)).isEqualTo(evidenciaAntes)
+            }
+        }
+    }
+
+    @Test
+    fun `diario PREPARANDO com guarda que nao e pasta devolve FALHOU e nada e apagado`() {
+        quedaEm(cenario, EtapaTroca.DIARIO)
+        assertThat(lerDiario(locais)?.fase).isEqualTo(FaseRestauracao.PREPARANDO)
+        val guarda = locais.guarda(CenarioRestauracaoLocal.MARCA)
+        assertThat(guarda.deleteRecursively()).isTrue()
+        guarda.writeText("não é pasta")
+        val oficial = cenario.retrato()
+        val evidenciaAntes = evidencia()
+
+        // Não dá para listar o que há na guarda: "não consegui ler" não é "sem sinal de troca".
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.FALHOU)
+
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
+    }
+
+    /** Estado de antes de cada varredura de queda: com ou sem banco, com ou sem pastas, pacote completo ou só o banco. */
+    private data class Variante(val nome: String, val comBanco: Boolean, val comPastas: Boolean, val soBanco: Boolean) {
+        fun cenario(raiz: File) = CenarioRestauracaoLocal(raiz, comBancoAtual = comBanco, comPastasAtuais = comPastas)
+    }
+
+    @Test
+    fun `queda em qualquer operacao da troca nunca deixa a partida em FALHOU nem com estado misto`() {
+        val variantes = listOf(
+            Variante("com banco e pastas, pacote completo", comBanco = true, comPastas = true, soBanco = false),
+            Variante("com banco e pastas, pacote só com o banco", comBanco = true, comPastas = true, soBanco = true),
+            Variante("sem banco, pacote só com o banco", comBanco = false, comPastas = true, soBanco = true),
+            Variante("sem banco e sem pastas, pacote completo", comBanco = false, comPastas = false, soBanco = false),
+            Variante("sem banco e sem pastas, pacote só com o banco", comBanco = false, comPastas = false, soBanco = true)
+        )
+        for (variante in variantes) {
+            val referencia = variante.cenario(pasta.newFolder())
+            val contagem = OperacoesComQueda(alvo = -1, depois = false)
+            trocarEstadoLocal(referencia.locais, referencia.pacote(soBanco = variante.soBanco), contagem.ops)
+            assertWithMessage(variante.nome).that(contagem.chamadas).isGreaterThan(if (variante.soBanco) 8 else 20)
+
+            for (alvo in 0 until contagem.chamadas) {
+                for (aposExecutar in listOf(false, true)) {
+                    val cenario = variante.cenario(pasta.newFolder())
+                    val locais = cenario.locais
+                    val antes = cenario.retrato()
+                    val queda = OperacoesComQueda(alvo, aposExecutar)
+                    val erro = runCatching {
+                        trocarEstadoLocal(locais, cenario.pacote(soBanco = variante.soBanco), queda.ops)
+                    }.exceptionOrNull()
+                    assertThat(erro).isInstanceOf(QuedaSimulada::class.java)
+                    val ponto = "${variante.nome}: queda ${if (aposExecutar) "depois" else "antes"} da operação " +
+                        "$alvo (${queda.ultima})"
+                    // Não há janela: se o diário em disco já diz TROCANDO, a guarda existe como pasta,
+                    // mesmo quando não havia nada a guardar.
+                    if (lerDiario(locais)?.fase == FaseRestauracao.TROCANDO) {
+                        assertWithMessage(ponto).that(locais.guarda(CenarioRestauracaoLocal.MARCA).isDirectory).isTrue()
+                    }
+
+                    val resultado = recuperarRestauracaoInterrompida(locais)
+
+                    // Queda limpa (sem perda de arquivo) nunca termina em falha: ou tudo de antes, ou tudo do backup.
+                    assertWithMessage(ponto).that(resultado).isNotEqualTo(Recuperacao.FALHOU)
+                    // O retrato vem antes de abrir o banco: abrir regrava o -shm.
+                    val depois = cenario.retrato()
+                    val ficouODeAntes =
+                        if (variante.comBanco) cenario.empregos() == listOf("Atual") else !locais.banco.exists()
+                    if (ficouODeAntes) {
+                        assertWithMessage(ponto).that(resultado).isNotEqualTo(Recuperacao.CONCLUIU_LIMPEZA)
+                        assertWithMessage(ponto).that(depois).isEqualTo(antes)
+                    } else {
+                        // Só fica o estado do backup se CONCLUIDA chegou ao disco.
+                        assertWithMessage(ponto).that(resultado).isAnyOf(Recuperacao.CONCLUIU_LIMPEZA, Recuperacao.NADA)
+                        assertWithMessage(ponto).that(cenario.empregos()).containsExactly("Do backup")
+                        val arquivos = depois.filterKeys { it.startsWith("files") }
+                        if (variante.soBanco) {
+                            // Pacote só com o banco: as pastas são as de antes.
+                            assertWithMessage(ponto).that(arquivos).isEqualTo(antes.filterKeys { it.startsWith("files") })
+                        } else {
+                            assertWithMessage(ponto).that(arquivos.keys)
+                                .containsExactly("files/comprovantes/novo.jpg", "files/logos/l.png")
+                        }
+                    }
+                    assertWithMessage(ponto).that(evidencia(locais) - "").isEmpty()
                 }
-                assertWithMessage(ponto).that(evidencia(cenario.locais) - "").isEmpty()
             }
         }
     }

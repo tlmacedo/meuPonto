@@ -761,6 +761,136 @@ class TrocaEstadoLocalTest {
         assertThat(cenario.retrato()).isEqualTo(antes)
     }
 
+    // ---- Guarda exigida como pasta em toda troca em curso (revisão do Codex, rodada 3) ----
+
+    /** Sem banco de antes: pacote só com o banco, e pacote completo sem nenhuma pasta anterior. */
+    private data class SemBanco(val nome: String, val soBanco: Boolean, val comPastas: Boolean)
+
+    private val variantesSemBanco = listOf(
+        SemBanco("pacote só com o banco", soBanco = true, comPastas = true),
+        SemBanco("pacote completo sem pasta anterior", soBanco = false, comPastas = false)
+    )
+
+    /** Estragos na guarda: some inteira, ou há um ARQUIVO no lugar dela. */
+    private val estragosNaGuarda: List<Pair<String, (File) -> Unit>> = listOf(
+        "guarda removida" to { guarda -> guarda.deleteRecursively() },
+        "guarda virou arquivo" to { guarda -> guarda.deleteRecursively(); guarda.writeText("não é pasta") }
+    )
+
+    private fun cenarioSemBanco(variante: SemBanco) =
+        CenarioRestauracaoLocal(pasta.newFolder(), comBancoAtual = false, comPastasAtuais = variante.comPastas)
+            .also { cenario = it; locais = it.locais }
+
+    @Test
+    fun `desfazer sem banco de antes e com a guarda perdida falha e preserva o banco oficial e o diario`() {
+        for (variante in variantesSemBanco) {
+            for ((estrago, estragar) in estragosNaGuarda) {
+                val ponto = "${variante.nome}, $estrago"
+                cenarioSemBanco(variante)
+                quedaEm(EtapaTroca.CONFERENCIA, cenario.pacote(soBanco = variante.soBanco))
+                val diario = lerDiario(locais)!!
+                assertWithMessage(ponto).that(diario.fase).isEqualTo(FaseRestauracao.TROCANDO)
+                assertWithMessage(ponto).that(diario.haviaBanco).isFalse()
+                assertWithMessage(ponto).that(diario.trocaPastas).isEqualTo(!variante.soBanco)
+                if (!variante.comPastas) assertWithMessage(ponto).that(diario.pastasQueExistiam).isEmpty()
+                estragar(locais.guarda(diario.marca))
+                val antes = cenario.retrato()
+                val evidenciaAntes = evidencia()
+                val contagem = OperacoesComQueda(alvo = -1, depois = false)
+
+                val desfez = desfazerTroca(locais, diario, contagem.ops)
+
+                assertWithMessage(ponto).that(desfez).isFalse()
+                // O banco restaurado é o único no caminho oficial: fica, byte a byte.
+                assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(antes)
+                assertWithMessage(ponto).that(cenario.empregos()).containsExactly("Do backup")
+                // Nada foi gravado, renomeado nem apagado: o diário continua TROCANDO, sem DESFEITA.
+                assertWithMessage(ponto).that(contagem.chamadas).isEqualTo(0)
+                assertWithMessage(ponto).that(lerDiario(locais)).isEqualTo(diario)
+                assertWithMessage(ponto).that(evidencia()).isEqualTo(evidenciaAntes)
+            }
+        }
+    }
+
+    @Test
+    fun `guarda perdida no meio da troca sem banco de antes vira falha grave e o banco restaurado fica`() {
+        for (variante in variantesSemBanco) {
+            for ((estrago, estragar) in estragosNaGuarda) {
+                val ponto = "${variante.nome}, $estrago"
+                cenarioSemBanco(variante)
+                var oficialNaFalha = emptyMap<String, String>()
+
+                val falha = falhaDe {
+                    trocarEstadoLocal(
+                        locais, cenario.pacote(soBanco = variante.soBanco),
+                        validarBanco = {
+                            estragar(locais.guarda(CenarioRestauracaoLocal.MARCA))
+                            oficialNaFalha = cenario.retrato()
+                            throw IOException("banco inválido")
+                        }
+                    )
+                }
+
+                assertWithMessage(ponto).that(falha.etapa).isEqualTo(EtapaTroca.CONFERENCIA)
+                assertWithMessage(ponto).that(falha.desfecho).isEqualTo(DesfechoFalha.GRAVE)
+                assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(oficialNaFalha)
+                assertWithMessage(ponto).that(cenario.empregos()).containsExactly("Do backup")
+                assertWithMessage(ponto).that(lerDiario(locais)?.fase).isEqualTo(FaseRestauracao.TROCANDO)
+            }
+        }
+    }
+
+    @Test
+    fun `guarda vazia mas presente sem banco de antes continua desfazendo`() {
+        for (variante in variantesSemBanco) {
+            cenarioSemBanco(variante)
+            val antes = cenario.retrato()
+            quedaEm(EtapaTroca.CONFERENCIA, cenario.pacote(soBanco = variante.soBanco))
+            val diario = lerDiario(locais)!!
+            val guarda = locais.guarda(diario.marca)
+            // Controle: nada havia para guardar, e mesmo assim a guarda existe como pasta (vazia).
+            assertWithMessage(variante.nome).that(guarda.isDirectory).isTrue()
+            assertWithMessage(variante.nome).that(guarda.list()!!.toList()).isEmpty()
+
+            assertWithMessage(variante.nome).that(desfazerTroca(locais, diario)).isTrue()
+
+            assertWithMessage(variante.nome).that(locais.banco.exists()).isFalse()
+            assertWithMessage(variante.nome).that(cenario.retrato()).isEqualTo(antes)
+            assertSemSobraDeTrabalho()
+        }
+    }
+
+    @Test
+    fun `a guarda existe como pasta e foi ao disco antes de o diario dizer TROCANDO, mesmo sem nada a guardar`() {
+        val todas = variantesSemBanco.map { Triple(it.nome, false, it) } +
+            Triple("com banco e pastas", true, SemBanco("", soBanco = false, comPastas = true))
+        for ((nome, comBanco, variante) in todas) {
+            cenario = CenarioRestauracaoLocal(pasta.newFolder(), comBanco, variante.comPastas)
+            locais = cenario.locais
+            val guarda = locais.guarda(CenarioRestauracaoLocal.MARCA)
+            val sincronizadas = mutableListOf<File>()
+            var gravouTrocando = false
+            val ops = OperacoesArquivo(
+                renomear = { origem, destino ->
+                    // O instante em que TROCANDO passa a valer é a renomeação do temporário do diário.
+                    if (destino == locais.diario && origem.readText().contains("fase=TROCANDO")) {
+                        gravouTrocando = true
+                        // AssertionError atravessa a troca (só `Exception` é tratada).
+                        assertWithMessage("$nome: guarda como pasta").that(guarda.isDirectory).isTrue()
+                        assertWithMessage("$nome: guarda e pasta da marca sincronizadas")
+                            .that(sincronizadas).containsAtLeast(guarda, guarda.parentFile)
+                    }
+                    origem.renameTo(destino)
+                },
+                sincronizarPasta = { sincronizadas += it }
+            )
+
+            trocarEstadoLocal(locais, cenario.pacote(soBanco = variante.soBanco), ops)
+
+            assertWithMessage(nome).that(gravouTrocando).isTrue()
+        }
+    }
+
     // ---- Renomeações duráveis (revisão do Codex, ponto 2) ----
 
     /** Registra, em ordem, renomeações (`ren:<destino>`), sincronizações (`sync:<pasta>`) e remoções de pasta. */

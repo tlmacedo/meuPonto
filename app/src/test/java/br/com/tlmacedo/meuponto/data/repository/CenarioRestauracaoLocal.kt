@@ -14,8 +14,14 @@ import java.security.MessageDigest
  * `files/datastore/p.preferences_pb`; não existem `files/logos` nem `files/chamados`.
  *
  * Pacote: banco real com o emprego "Do backup", `comprovantes/novo.jpg` e `logos/l.png`.
+ *
+ * Com `comPastasAtuais = false`, `files/` existe vazia: nenhuma das pastas restauradas existia antes.
  */
-internal class CenarioRestauracaoLocal(private val raiz: File, comBancoAtual: Boolean = true) {
+internal class CenarioRestauracaoLocal(
+    private val raiz: File,
+    comBancoAtual: Boolean = true,
+    comPastasAtuais: Boolean = true
+) {
 
     val locais = LocaisRestauracao(
         banco = File(raiz, "databases/${MeuPontoDatabase.DATABASE_NAME}"),
@@ -34,10 +40,13 @@ internal class CenarioRestauracaoLocal(private val raiz: File, comBancoAtual: Bo
             wal.writeText("")
             shm.writeText("shm-antigo")
         }
-        File(locais.arquivos, "comprovantes").mkdirs()
-        File(locais.arquivos, "comprovantes/atual.jpg").writeText("foto-atual")
-        File(locais.arquivos, "datastore").mkdirs()
-        File(locais.arquivos, "datastore/p.preferences_pb").writeText("preferencias-atuais")
+        locais.arquivos.mkdirs()
+        if (comPastasAtuais) {
+            File(locais.arquivos, "comprovantes").mkdirs()
+            File(locais.arquivos, "comprovantes/atual.jpg").writeText("foto-atual")
+            File(locais.arquivos, "datastore").mkdirs()
+            File(locais.arquivos, "datastore/p.preferences_pb").writeText("preferencias-atuais")
+        }
     }
 
     /** Pacote extraído em `trabalho/<marca>/novo`, como o preparo (etapa 1) vai deixar. */
