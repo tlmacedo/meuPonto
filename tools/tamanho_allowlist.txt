@@ -1,4 +1,4 @@
-components/AusenciaBanner.kt:1000
+components/AusenciaBanner.kt:998
 components/EdicaoPontoModal.kt:590
 components/FotoPontoModal.kt:523
 components/TimePickerDialog.kt:748

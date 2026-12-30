@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeBuscaDia.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTokens
 import androidx.compose.foundation.clickable
@@ -106,7 +107,7 @@ internal fun HomeDiaPreviewContent(
                     preview.carregando -> CircularProgressIndicator(modifier = Modifier.size(28.dp))
                     preview.isFeriado -> Text(stringResource(R.string.home_feriado), style = MaterialTheme.typography.bodyLarge)
                     preview.tipoAusencia != null -> Text(
-                        preview.tipoAusencia!!.descricao,
+                        stringResource(preview.tipoAusencia!!.rotuloRes()),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center
                     )

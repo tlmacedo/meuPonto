@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.ausencias.list
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -264,7 +265,7 @@ data class AusenciaFormUiState(
 
     fun tituloTela(res: Resources): String = res.getString(
         if (isEdicao) R.string.ausencia_titulo_editar_tipo else R.string.ausencia_titulo_nova_tipo,
-        tipo.descricao
+        res.getString(tipo.rotuloRes())
     )
 
     val totalDias: Int
@@ -389,7 +390,7 @@ data class AusenciaFormUiState(
         }
 
     fun mensagemValidacao(res: Resources): String? {
-        val nomeDoTipo = tipo.descricao.lowercase()
+        val nomeDoTipo = res.getString(tipo.rotuloRes()).lowercase()
         return when {
             empregoId <= 0 -> res.getString(R.string.ausencia_sem_emprego_ativo)
             tipo == TipoAusencia.Ferias -> {
@@ -427,14 +428,8 @@ data class AusenciaFormUiState(
     }
 
     // ========================================================================
-    // LABELS DINÂMICOS
+    // REGRAS DO TIPO
     // ========================================================================
-
-    val labelObservacao: String
-        get() = tipo.labelObservacao
-
-    val placeholderObservacao: String
-        get() = tipo.placeholderObservacao
 
     val permiteAnexo: Boolean
         get() = tipo.permiteAnexo
@@ -459,6 +454,7 @@ data class AusenciaFormUiState(
             tipoFolga = if (tipo == TipoAusencia.DayOff) tipoFolga else null,
             dataInicio = dataInicio,
             dataFim = if (tipo.usaPeriodo) dataFimFinal else dataInicio,
+            // Descrição padrão GRAVADA: em português fixo, igual à de sempre (não é o rótulo de tela).
             descricao = descricao.ifBlank { tipo.descricao },
             observacao = observacao.ifBlank { null },
             horaInicio = if (tipo.usaIntervaloHoras) horaInicio else null,

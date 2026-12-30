@@ -24,6 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.dicaObservacaoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloObservacaoRes
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoTexto
 import br.com.tlmacedo.meuponto.presentation.screen.ausencias.list.AusenciaFormUiState
@@ -54,8 +56,8 @@ internal fun CartaoObservacaoEComprovante(uiState: AusenciaFormUiState, onAction
         CampoTexto(
             valor = uiState.observacao,
             onValorChange = { onAction(AusenciaFormAction.AtualizarObservacao(it)) },
-            rotulo = uiState.labelObservacao,
-            dica = uiState.placeholderObservacao,
+            rotulo = stringResource(uiState.tipo.rotuloObservacaoRes()),
+            dica = stringResource(uiState.tipo.dicaObservacaoRes()),
             maxLinhas = 4,
             valorAnterior = uiState.anterior(CampoAusencia.OBSERVACAO),
             modifier = Modifier.fillMaxWidth(),

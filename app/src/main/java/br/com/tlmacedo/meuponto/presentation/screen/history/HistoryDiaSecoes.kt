@@ -16,8 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.core.texto.rotulos.impactoResumidoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloTipoCompleto
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.dia.TextoSituacaoDia
@@ -139,7 +143,7 @@ internal fun AusenciaInfoSection(ausencia: Ausencia) {
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    ausencia.tipoDescricaoCompleta,
+                    ausencia.rotuloTipoCompleto(LocalContext.current.resources),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -151,7 +155,7 @@ internal fun AusenciaInfoSection(ausencia: Ausencia) {
                     )
                 }
             }
-            Text(ausencia.tipo.impactoResumido, style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(ausencia.tipo.impactoResumidoRes()), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

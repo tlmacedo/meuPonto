@@ -4,15 +4,19 @@ package br.com.tlmacedo.meuponto.domain.model.ausencia
 /**
  * Subtipo de folga que define o impacto no banco de horas.
  *
+ * Rótulo e explicação que a pessoa vê ficam em `core/texto/rotulos/RotulosAusencia.kt` (C-88).
+ *
+ * @property descricaoCurta Nome curto em português fixo. Só compõe a descrição completa GRAVADA da folga
+ * ("Folga (Day-off)", "Folga (Compensação)"), que as telas comparam com `ausencias.descricao`. Não é rótulo
+ * de tela e não pode mudar de valor.
+ *
  * @author Thiago
  * @since 6.0.0
  */
 enum class TipoFolga(
-    val descricao: String,
     val descricaoCurta: String,
     val emoji: String,
-    val zeraJornada: Boolean,
-    val explicacao: String
+    val zeraJornada: Boolean
 ) {
     /**
      * Folga concedida pela empresa (day-off).
@@ -24,11 +28,9 @@ enum class TipoFolga(
      * - Compensação oferecida pela empresa
      */
     DAY_OFF(
-        descricao = "Day-off",
         descricaoCurta = "Day-off",
         emoji = "🎁",
-        zeraJornada = true,
-        explicacao = "Folga concedida pela empresa. Não desconta do banco de horas."
+        zeraJornada = true
     ),
 
     /**
@@ -41,11 +43,9 @@ enum class TipoFolga(
      * - Emenda de feriado usando banco
      */
     COMPENSACAO(
-        descricao = "Compensação de banco",
         descricaoCurta = "Compensação",
         emoji = "⏰",
-        zeraJornada = false,
-        explicacao = "Desconta as horas do banco. Use para reduzir saldo positivo."
+        zeraJornada = false
     );
 
     companion object {

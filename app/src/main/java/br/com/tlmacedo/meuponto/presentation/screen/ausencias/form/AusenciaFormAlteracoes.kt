@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraCriar
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BarraSalvar
@@ -83,8 +84,8 @@ fun AusenciaFormUiState.valorAnterior(res: Resources, campo: CampoAusencia, loca
     val s = base() ?: return null
     fun data(d: java.time.LocalDate?) = d?.let { FormatoCampos.formatarData(it, locale) } ?: res.getString(R.string.ausencia_nao_definida)
     return when (campo) {
-        CampoAusencia.TIPO -> s.tipo.descricao
-        CampoAusencia.TIPO_FOLGA -> s.tipoFolga.descricao
+        CampoAusencia.TIPO -> res.getString(s.tipo.rotuloRes())
+        CampoAusencia.TIPO_FOLGA -> res.getString(s.tipoFolga.rotuloRes())
         CampoAusencia.DATA_INICIO -> data(s.dataInicio)
         CampoAusencia.PERIODO -> "${data(s.dataInicio)} – ${data(s.dataFimCalculada)}"
         CampoAusencia.QUANTIDADE_DIAS -> res.getQuantityString(R.plurals.ausencia_dias, formaPlural(s.totalDias), s.totalDias)
@@ -136,7 +137,7 @@ internal fun BarraDaAusencia(estado: AusenciaFormUiState, onAction: (AusenciaFor
             texto = if (estado.tipo == TipoAusencia.Ferias) {
                 stringResource(R.string.ausencia_criar_ferias)
             } else {
-                stringResource(R.string.ausencia_criar_tipo, estado.tipo.descricao.lowercase())
+                stringResource(R.string.ausencia_criar_tipo, stringResource(estado.tipo.rotuloRes()).lowercase())
             },
             habilitado = estado.isFormValido,
             salvando = estado.isSalvando,

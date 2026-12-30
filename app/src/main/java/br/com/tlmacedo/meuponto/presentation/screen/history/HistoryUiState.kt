@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/history/HistoryUiState.kt
 package br.com.tlmacedo.meuponto.presentation.screen.history
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloTipoCompleto
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.annotation.StringRes
 import android.content.res.Resources
@@ -320,7 +321,7 @@ data class InfoDiaHistorico(
 
     fun descricaoCurta(res: Resources): String? = when {
             temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: res.getString(R.string.historico_feriado)
-            ausenciaPrincipal != null && !temDeclaracaoAbonada -> ausenciaPrincipal?.tipoDescricaoCompleta
+            ausenciaPrincipal != null && !temDeclaracaoAbonada -> ausenciaPrincipal?.rotuloTipoCompleto(res)
             isFolgaSemanal -> res.getString(R.string.historico_filtro_folga_semanal)
 
             /*

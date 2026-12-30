@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloTipoCompleto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.components.FotoPontoModal
 import br.com.tlmacedo.meuponto.presentation.screen.history.ESPACO_FIM_COM_FAB
@@ -122,7 +125,7 @@ fun AusenciasScreen(
                 Text(
                     stringResource(
                         R.string.ausencia_confirmar_exclusao_pergunta,
-                        uiState.ausenciaParaExcluir!!.tipoDescricao,
+                        stringResource(uiState.ausenciaParaExcluir!!.tipo.rotuloRes()),
                         uiState.ausenciaParaExcluir!!.formatarPeriodo()
                     )
                 )
@@ -146,7 +149,7 @@ fun AusenciasScreen(
         val path = uiState.ausenciaFotoPathResolvido
         if (!path.isNullOrBlank()) {
             FotoPontoModal(
-                tipoDescricao = ausencia.tipoDescricaoCompleta,
+                tipoDescricao = ausencia.rotuloTipoCompleto(LocalContext.current.resources),
                 fotoPath = path,
                 onDismiss = { viewModel.onAction(AusenciasAction.FecharModalFoto) },
                 onSalvarFoto = { novoPath ->

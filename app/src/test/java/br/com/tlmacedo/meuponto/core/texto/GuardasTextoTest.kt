@@ -76,6 +76,59 @@ class GuardasTextoTest {
     }
 
     @Test
+    fun `descricao gravada da ausencia so e lida nos arquivos conhecidos`() {
+        // TipoAusencia.descricao (e Ausencia.tipoDescricao / tipoDescricaoCompleta) é texto GRAVADO, em português
+        // fixo: serve para gravar e para comparar com o gravado. Tela nova usa rotuloRes() / rotuloTipoCompleto().
+        // Arquivo → quantas linhas podem ler a descrição gravada. Uma linha a mais (ou arquivo novo) falha o teste.
+        val permitidos = mapOf(
+            // Gravam: motivos e JSON de auditoria; fábricas e as duas propriedades derivadas; coluna descricao.
+            "data/repository/AusenciaRepositoryImpl.kt" to 6,
+            "domain/model/ausencia/Ausencia.kt" to 8,
+            "domain/usecase/ausencia/criacao/CriarAusenciaUseCase.kt" to 1,
+            "presentation/screen/ausencias/form/AusenciaFormViewModel.kt" to 1,
+            "presentation/screen/ausencias/list/AusenciasUiState.kt" to 1,
+            // Coluna descricao (:921) e log de importação (:746).
+            "domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt" to 2,
+            // Comparam o gravado com a descrição do tipo, para não repetir o título.
+            "presentation/components/AusenciaBanner.kt" to 1,
+            "presentation/screen/ausencias/components/LinhaDaAusencia.kt" to 2,
+            "presentation/screen/settings/backup/importacao/ImportarFormatacao.kt" to 1,
+            // Uma comparação com o gravado; as outras duas linhas são do tipo de FERIADO (outro enum).
+            "presentation/screen/home/search/DiaSearchIndex.kt" to 3,
+            // Chave técnica (detecta mudança na lista) e chave de ordenação: não são texto mostrado.
+            "presentation/screen/home/HomeObservadoresDaTela.kt" to 1,
+            "presentation/screen/settings/backup/importacao/ImportarRevisaoDia.kt" to 1,
+            // SOBRAS: ainda mostram a descrição gravada (igual ao rótulo em português). Saem nos PRs 16, 17 e 28
+            // do C-88 e na migração das frases fixas da Home.
+            "domain/usecase/ausencia/validacao/ValidarSobreposicaoAusenciaUseCase.kt" to 1,
+            "domain/usecase/ponto/ObterResumoDiaCompletoUseCase.kt" to 1,
+            "presentation/screen/home/HomeCompartilharDia.kt" to 1,
+            "presentation/screen/home/HomeUiState.kt" to 4,
+            // Não são de ausência (o leitor de fonte não distingue): tipo de feriado e tipo de ponto.
+            "presentation/components/CalendarDia.kt" to 1,
+            "presentation/screen/history/HistoryDiaSecoes.kt" to 1,
+            "presentation/screen/home/HomeRegistroPontoModal.kt" to 1,
+        )
+        val leitura = Regex(
+            """\.tipoDescricao(Completa)?\b|[tT]ipoAusencia\??\.descricao\b|TipoAusencia(\.\w+)+\.descricao\b|\btipo\.descricao\b"""
+        )
+        val encontrados = fontes
+            .filter { it.readText().contains("usencia") }
+            .associate { arquivo ->
+                caminho(arquivo) to arquivo.readLines().count { linha ->
+                    val texto = linha.trim()
+                    leitura.containsMatchIn(texto) && !texto.startsWith("*") && !texto.startsWith("//") && !texto.startsWith("/*")
+                }
+            }
+            .filterValues { it > 0 }
+        val aMais = encontrados
+            .filter { (arquivo, vezes) -> vezes > (permitidos[arquivo] ?: 0) }
+            .map { (arquivo, vezes) -> "$arquivo ($vezes)" }
+
+        assertEquals("Leitura nova da descrição GRAVADA da ausência (para tela, use rotuloRes())", emptyList<String>(), aMais)
+    }
+
+    @Test
     fun `nenhum arquivo de domain texto importa Android`() {
         val arquivos = fontes.filter { caminho(it).startsWith("domain/texto/") }
         assertTrue("domain/texto/ não encontrado", arquivos.isNotEmpty())

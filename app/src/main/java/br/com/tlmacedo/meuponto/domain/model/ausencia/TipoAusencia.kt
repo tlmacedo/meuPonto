@@ -7,19 +7,31 @@ import br.com.tlmacedo.meuponto.domain.model.calculo.RegraDiaNormal
 import br.com.tlmacedo.meuponto.domain.model.calculo.RegraFaltaInjustificada
 import br.com.tlmacedo.meuponto.domain.model.calculo.RegraJornadaZerada
 import br.com.tlmacedo.meuponto.domain.model.dia.ClassificacaoDia
+import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 
+/**
+ * Tipo de ausência. O tipo é a própria chave de texto (C-88): o rótulo que a pessoa vê sai de `rotuloRes()`
+ * (telas) ou de `tipo.texto()` (frase ou documento), no idioma do app. Explicação, exemplo, rótulo e dica da
+ * observação e o resumo do impacto também ficam em `core/texto/rotulos/RotulosAusencia.kt`.
+ *
+ * @property descricao Descrição padrão GRAVADA, em português fixo: é o valor que o app grava na coluna
+ * `ausencias.descricao` quando a pessoa não escreve outra, e o que entra na auditoria e no log de importação.
+ * As telas comparam o texto gravado com este valor para não repetir o título. Não muda com o idioma e não
+ * pode mudar de valor (há dado gravado com ele). Não é rótulo de tela: para mostrar, use `rotuloRes()`.
+ */
 sealed class TipoAusencia(
     open val descricao: String,
     open val emoji: String,
     open val classificacaoDia: ClassificacaoDia,
     open val requerDocumento: Boolean = false,
     open val permiteAnexo: Boolean = false,
-    open val isPlanejada: Boolean = false,
-    open val explicacaoImpacto: String,
-    open val exemploUso: String,
-    open val labelObservacao: String,
-    open val placeholderObservacao: String
-) {
+    open val isPlanejada: Boolean = false
+) : ChaveTexto {
+
+    /** Nome da chave (só para log): o mesmo identificador que [valueOf] aceita. */
+    override val name: String
+        get() = this::class.simpleName.orEmpty()
 
     abstract val regraCalculo: RegraCalculoSaldo
 
@@ -48,22 +60,11 @@ sealed class TipoAusencia(
     val isJustificada: Boolean
         get() = zeraJornada || this is Atestado || this is Falta.Justificada
 
-    val impactoResumido: String
-        get() = when {
-            zeraJornada -> "✅ Abonado"
-            descontaDoBanco -> "❌ Débito"
-            else -> "⏱️ Normal"
-        }
-
     object Folga : TipoAusencia(
         descricao = "Folga semanal",
         emoji = "😴",
         classificacaoDia = ClassificacaoDia.FOLGA,
-        isPlanejada = true,
-        explicacaoImpacto = "Dia sem jornada prevista. Se houver trabalho, pode gerar hora extra.",
-        exemploUso = "Sábado, domingo ou folga semanal sem expediente.",
-        labelObservacao = "Observação",
-        placeholderObservacao = "Ex: Folga semanal"
+        isPlanejada = true
     ) {
         override val regraCalculo = RegraJornadaZerada
     }
@@ -72,11 +73,7 @@ sealed class TipoAusencia(
         descricao = "Férias",
         emoji = "🏖️",
         classificacaoDia = ClassificacaoDia.DESCANSO,
-        isPlanejada = true,
-        explicacaoImpacto = "Jornada zerada durante o período de férias.",
-        exemploUso = "Férias anuais, férias coletivas ou recesso remunerado.",
-        labelObservacao = "Observação",
-        placeholderObservacao = "Ex: Período aquisitivo 2024/2025"
+        isPlanejada = true
     ) {
         override val regraCalculo = RegraJornadaZerada
         override val bloqueiaRegistroPonto = true
@@ -84,36 +81,28 @@ sealed class TipoAusencia(
 
     sealed class Feriado(
         override val descricao: String,
-        override val emoji: String,
-        override val exemploUso: String
+        override val emoji: String
     ) : TipoAusencia(
         descricao = descricao,
         emoji = emoji,
         classificacaoDia = ClassificacaoDia.DESCANSO,
-        isPlanejada = true,
-        explicacaoImpacto = "Jornada zerada. Se houver trabalho, pode gerar hora extra.",
-        exemploUso = exemploUso,
-        labelObservacao = "Observação",
-        placeholderObservacao = "Ex: Nome do feriado ou observação"
+        isPlanejada = true
     ) {
         override val regraCalculo = RegraJornadaZerada
 
         object Oficial : Feriado(
             descricao = "Feriado",
-            emoji = "🎉",
-            exemploUso = "Feriado nacional, estadual ou municipal."
+            emoji = "🎉"
         )
 
         object DiaPonte : Feriado(
             descricao = "Dia ponte",
-            emoji = "🌉",
-            exemploUso = "Emenda entre feriado e fim de semana."
+            emoji = "🌉"
         )
 
         object Facultativo : Feriado(
             descricao = "Facultativo",
-            emoji = "📌",
-            exemploUso = "Ponto facultativo definido pela empresa ou calendário."
+            emoji = "📌"
         )
     }
 
@@ -123,11 +112,7 @@ sealed class TipoAusencia(
         classificacaoDia = ClassificacaoDia.AUSENCIA,
         requerDocumento = true,
         permiteAnexo = true,
-        isPlanejada = false,
-        explicacaoImpacto = "Usado para repouso médico de dia inteiro. Pode abonar a jornada.",
-        exemploUso = "Doença, emergência médica ou afastamento médico.",
-        labelObservacao = "Motivo do atestado",
-        placeholderObservacao = "Ex: Repouso médico"
+        isPlanejada = false
     ) {
         override val regraCalculo = RegraAtestado
         override val abonoCondicional = true
@@ -139,11 +124,7 @@ sealed class TipoAusencia(
         classificacaoDia = ClassificacaoDia.AUSENCIA,
         requerDocumento = true,
         permiteAnexo = true,
-        isPlanejada = false,
-        explicacaoImpacto = "Abona apenas minutos ou horas da jornada, nunca acima da jornada total.",
-        exemploUso = "Consulta médica, exame, audiência, cartório ou reunião escolar.",
-        labelObservacao = "Motivo da declaração",
-        placeholderObservacao = "Ex: Consulta médica das 14h às 16h"
+        isPlanejada = false
     ) {
         override val regraCalculo = RegraDiaNormal
         override val usaIntervaloHoras = true
@@ -155,11 +136,7 @@ sealed class TipoAusencia(
         classificacaoDia = ClassificacaoDia.AUSENCIA,
         requerDocumento = true,
         permiteAnexo = true,
-        isPlanejada = false,
-        explicacaoImpacto = "Abona apenas minutos ou horas da jornada, com o mesmo comportamento de uma declaração.",
-        exemploUso = "Abono de horas, dia ou período concedido pela empresa.",
-        labelObservacao = "Motivo do abono",
-        placeholderObservacao = "Ex: Abono concedido pela empresa das 14h às 16h"
+        isPlanejada = false
     ) {
         /*
          * Abono é propositalmente equivalente à Declaração.
@@ -176,11 +153,7 @@ sealed class TipoAusencia(
         classificacaoDia = ClassificacaoDia.AUSENCIA,
         requerDocumento = false,
         permiteAnexo = true,
-        isPlanejada = true,
-        explicacaoImpacto = "Dia abonado concedido pela empresa. Jornada zerada, ponto bloqueado e banco não altera.",
-        exemploUso = "Day off de aniversário.",
-        labelObservacao = "Motivo do day off",
-        placeholderObservacao = "Ex: Day off de aniversário"
+        isPlanejada = true
     ) {
         override val regraCalculo = RegraJornadaZerada
         override val bloqueiaRegistroPonto = true
@@ -204,12 +177,7 @@ sealed class TipoAusencia(
         classificacaoDia = ClassificacaoDia.AUSENCIA,
         requerDocumento = false,
         permiteAnexo = true,
-        isPlanejada = true,
-        explicacaoImpacto = "Ponto registrado normalmente, mas o tempo trabalhado não altera " +
-                "o banco de horas (nem soma, nem desconta) — pago diretamente na folha.",
-        exemploUso = "Treinamento, capacitação ou evento remunerado fora do banco de horas.",
-        labelObservacao = "Observação",
-        placeholderObservacao = "Ex: Treinamento de integração"
+        isPlanejada = true
     ) {
         override val regraCalculo = RegraDiaNormal
     }
@@ -220,11 +188,7 @@ sealed class TipoAusencia(
         classificacaoDia = ClassificacaoDia.AUSENCIA,
         requerDocumento = false,
         permiteAnexo = true,
-        isPlanejada = true,
-        explicacaoImpacto = "Compensação planejada que usa saldo positivo do banco de horas e abate a jornada do dia.",
-        exemploUso = "Compensação usando saldo positivo do banco.",
-        labelObservacao = "Observação",
-        placeholderObservacao = "Ex: Compensação de banco"
+        isPlanejada = true
     ) {
         override val regraCalculo = RegraDiaNormal
         override val descontaDoBanco = true
@@ -236,22 +200,14 @@ sealed class TipoAusencia(
         override val emoji: String,
         override val requerDocumento: Boolean,
         override val permiteAnexo: Boolean,
-        override val isPlanejada: Boolean,
-        override val explicacaoImpacto: String,
-        override val exemploUso: String,
-        override val labelObservacao: String,
-        override val placeholderObservacao: String
+        override val isPlanejada: Boolean
     ) : TipoAusencia(
         descricao = descricao,
         emoji = emoji,
         classificacaoDia = ClassificacaoDia.AUSENCIA,
         requerDocumento = requerDocumento,
         permiteAnexo = permiteAnexo,
-        isPlanejada = isPlanejada,
-        explicacaoImpacto = explicacaoImpacto,
-        exemploUso = exemploUso,
-        labelObservacao = labelObservacao,
-        placeholderObservacao = placeholderObservacao
+        isPlanejada = isPlanejada
     ) {
 
         object Justificada : Falta(
@@ -259,11 +215,7 @@ sealed class TipoAusencia(
             emoji = "🩺",
             requerDocumento = true,
             permiteAnexo = true,
-            isPlanejada = true,
-            explicacaoImpacto = "Falta aceita mediante documento obrigatório. Jornada zerada e banco não altera.",
-            exemploUso = "Casamento, doação de sangue, nascimento de filho ou justificativa aceita.",
-            labelObservacao = "Motivo da falta",
-            placeholderObservacao = "Ex: Casamento, doação de sangue"
+            isPlanejada = true
         ) {
             override val regraCalculo = RegraJornadaZerada
             override val bloqueiaRegistroPonto = true
@@ -274,11 +226,7 @@ sealed class TipoAusencia(
             emoji = "❌",
             requerDocumento = false,
             permiteAnexo = true,
-            isPlanejada = false,
-            explicacaoImpacto = "Falta sem justificativa. Mantém a jornada normal e gera débito integral no banco de horas.",
-            exemploUso = "Falta sem aviso ou justificativa recusada.",
-            labelObservacao = "Motivo",
-            placeholderObservacao = "Informe o motivo, se desejar"
+            isPlanejada = false
         ) {
             override val regraCalculo = RegraFaltaInjustificada
             override val descontaDoBanco = true
@@ -329,7 +277,7 @@ sealed class TipoAusencia(
 
         fun valueOf(value: String): TipoAusencia {
             return todos.find { it::class.simpleName == value }
-                ?: throw IllegalArgumentException("No TipoAusencia with name $value")
+                ?: throw IllegalArgumentException(textoTecnico("No TipoAusencia with name $value"))
         }
     }
 }

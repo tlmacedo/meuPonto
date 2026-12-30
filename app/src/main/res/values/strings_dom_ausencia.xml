@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio das ausências (C-88): TipoAusencia e TipoFolga. -->
+<resources>
+
+    <!-- Rótulos de TipoAusencia. Em português são iguais à descrição padrão gravada (TipoAusencia.descricao) -->
+    <string name="dom_ausencia_tipo_folga">Folga semanal</string>
+    <string name="dom_ausencia_tipo_ferias">Férias</string>
+    <string name="dom_ausencia_tipo_feriado">Feriado</string>
+    <string name="dom_ausencia_tipo_dia_ponte">Dia ponte</string>
+    <string name="dom_ausencia_tipo_facultativo">Facultativo</string>
+    <string name="dom_ausencia_tipo_atestado">Atestado</string>
+    <string name="dom_ausencia_tipo_declaracao">Declaração</string>
+    <string name="dom_ausencia_tipo_abono">Abono</string>
+    <string name="dom_ausencia_tipo_day_off">Day off</string>
+    <string name="dom_ausencia_tipo_treinamento">Treinamento</string>
+    <string name="dom_ausencia_tipo_compensacao_banco">Diminuir banco de horas</string>
+    <string name="dom_ausencia_tipo_falta_justificada">Falta justificada</string>
+    <string name="dom_ausencia_tipo_falta_injustificada">Falta injustificada</string>
+
+    <!-- Resumo do impacto do tipo no saldo -->
+    <string name="dom_ausencia_impacto_abonado">✅ Abonado</string>
+    <string name="dom_ausencia_impacto_debito">❌ Débito</string>
+    <string name="dom_ausencia_impacto_normal">⏱️ Normal</string>
+
+    <!-- Explicação do impacto de cada tipo -->
+    <string name="dom_ausencia_explicacao_folga">Dia sem jornada prevista. Se houver trabalho, pode gerar hora extra.</string>
+    <string name="dom_ausencia_explicacao_ferias">Jornada zerada durante o período de férias.</string>
+    <string name="dom_ausencia_explicacao_feriado">Jornada zerada. Se houver trabalho, pode gerar hora extra.</string>
+    <string name="dom_ausencia_explicacao_atestado">Usado para repouso médico de dia inteiro. Pode abonar a jornada.</string>
+    <string name="dom_ausencia_explicacao_declaracao">Abona apenas minutos ou horas da jornada, nunca acima da jornada total.</string>
+    <string name="dom_ausencia_explicacao_abono">Abona apenas minutos ou horas da jornada, com o mesmo comportamento de uma declaração.</string>
+    <string name="dom_ausencia_explicacao_day_off">Dia abonado concedido pela empresa. Jornada zerada, ponto bloqueado e banco não altera.</string>
+    <string name="dom_ausencia_explicacao_treinamento">Ponto registrado normalmente, mas o tempo trabalhado não altera o banco de horas (nem soma, nem desconta) — pago diretamente na folha.</string>
+    <string name="dom_ausencia_explicacao_compensacao_banco">Compensação planejada que usa saldo positivo do banco de horas e abate a jornada do dia.</string>
+    <string name="dom_ausencia_explicacao_falta_justificada">Falta aceita mediante documento obrigatório. Jornada zerada e banco não altera.</string>
+    <string name="dom_ausencia_explicacao_falta_injustificada">Falta sem justificativa. Mantém a jornada normal e gera débito integral no banco de horas.</string>
+
+    <!-- Exemplo de uso de cada tipo -->
+    <string name="dom_ausencia_exemplo_folga">Sábado, domingo ou folga semanal sem expediente.</string>
+    <string name="dom_ausencia_exemplo_ferias">Férias anuais, férias coletivas ou recesso remunerado.</string>
+    <string name="dom_ausencia_exemplo_feriado">Feriado nacional, estadual ou municipal.</string>
+    <string name="dom_ausencia_exemplo_dia_ponte">Emenda entre feriado e fim de semana.</string>
+    <string name="dom_ausencia_exemplo_facultativo">Ponto facultativo definido pela empresa ou calendário.</string>
+    <string name="dom_ausencia_exemplo_atestado">Doença, emergência médica ou afastamento médico.</string>
+    <string name="dom_ausencia_exemplo_declaracao">Consulta médica, exame, audiência, cartório ou reunião escolar.</string>
+    <string name="dom_ausencia_exemplo_abono">Abono de horas, dia ou período concedido pela empresa.</string>
+    <string name="dom_ausencia_exemplo_day_off">Day off de aniversário.</string>
+    <string name="dom_ausencia_exemplo_treinamento">Treinamento, capacitação ou evento remunerado fora do banco de horas.</string>
+    <string name="dom_ausencia_exemplo_compensacao_banco">Compensação usando saldo positivo do banco.</string>
+    <string name="dom_ausencia_exemplo_falta_justificada">Casamento, doação de sangue, nascimento de filho ou justificativa aceita.</string>
+    <string name="dom_ausencia_exemplo_falta_injustificada">Falta sem aviso ou justificativa recusada.</string>
+
+    <!-- Rótulo do campo de observação, conforme o tipo -->
+    <string name="dom_ausencia_observacao_rotulo">Observação</string>
+    <string name="dom_ausencia_observacao_rotulo_atestado">Motivo do atestado</string>
+    <string name="dom_ausencia_observacao_rotulo_declaracao">Motivo da declaração</string>
+    <string name="dom_ausencia_observacao_rotulo_abono">Motivo do abono</string>
+    <string name="dom_ausencia_observacao_rotulo_day_off">Motivo do day off</string>
+    <string name="dom_ausencia_observacao_rotulo_falta_justificada">Motivo da falta</string>
+    <string name="dom_ausencia_observacao_rotulo_falta_injustificada">Motivo</string>
+
+    <!-- Dica (exemplo) do campo de observação, conforme o tipo -->
+    <string name="dom_ausencia_observacao_dica_folga">Ex: Folga semanal</string>
+    <string name="dom_ausencia_observacao_dica_ferias">Ex: Período aquisitivo 2024/2025</string>
+    <string name="dom_ausencia_observacao_dica_feriado">Ex: Nome do feriado ou observação</string>
+    <string name="dom_ausencia_observacao_dica_atestado">Ex: Repouso médico</string>
+    <string name="dom_ausencia_observacao_dica_declaracao">Ex: Consulta médica das 14h às 16h</string>
+    <string name="dom_ausencia_observacao_dica_abono">Ex: Abono concedido pela empresa das 14h às 16h</string>
+    <string name="dom_ausencia_observacao_dica_day_off">Ex: Day off de aniversário</string>
+    <string name="dom_ausencia_observacao_dica_treinamento">Ex: Treinamento de integração</string>
+    <string name="dom_ausencia_observacao_dica_compensacao_banco">Ex: Compensação de banco</string>
+    <string name="dom_ausencia_observacao_dica_falta_justificada">Ex: Casamento, doação de sangue</string>
+    <string name="dom_ausencia_observacao_dica_falta_injustificada">Informe o motivo, se desejar</string>
+
+    <!-- Rótulos de TipoFolga (subtipo de folga) -->
+    <string name="dom_ausencia_folga_day_off">Day-off</string>
+    <string name="dom_ausencia_folga_compensacao">Compensação de banco</string>
+    <string name="dom_ausencia_folga_compensacao_curta">Compensação</string>
+    <string name="dom_ausencia_folga_explicacao_day_off">Folga concedida pela empresa. Não desconta do banco de horas.</string>
+    <string name="dom_ausencia_folga_explicacao_compensacao">Desconta as horas do banco. Use para reduzir saldo positivo.</string>
+    <!-- Tipo completo da folga com subtipo: %1$s é o nome curto do subtipo -->
+    <string name="dom_ausencia_folga_com_subtipo">Folga (%1$s)</string>
+</resources>

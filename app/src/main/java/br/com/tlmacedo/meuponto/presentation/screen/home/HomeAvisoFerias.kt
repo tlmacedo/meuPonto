@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
@@ -159,5 +160,6 @@ internal fun FeriasCountdownHomeCard(
     }
 }
 
+@Composable
 internal fun rotuloAcaoAusenciaHome(tipo: TipoAusencia): String =
-    tipo.descricao.lowercase()
+    stringResource(tipo.rotuloRes()).lowercase()

@@ -238,7 +238,10 @@ data class Ausencia(
     // ========================================================================
 
     /**
-     * Descrição completa do tipo de ausência (inclui subtipo para folga).
+     * Descrição completa do tipo de ausência (inclui subtipo para folga), em português fixo: é a forma que
+     * pode estar GRAVADA em `ausencias.descricao` ("Folga (Day-off)", "Férias"…). Serve para comparar com o
+     * gravado. Para mostrar, a tela deve usar `rotuloTipoCompleto()` (`core/texto/rotulos/RotulosAusencia.kt`),
+     * no idioma do app; os leitores que ainda mostram este valor estão listados em `GuardasTextoTest`.
      */
     val tipoDescricaoCompleta: String
         get() = when {
@@ -298,7 +301,7 @@ data class Ausencia(
         get() = tipo.emoji
 
     /**
-     * Descrição do tipo de ausência.
+     * Descrição padrão gravada do tipo ([TipoAusencia.descricao]), em português fixo. Não é rótulo de tela.
      */
     val tipoDescricao: String
         get() = tipo.descricao

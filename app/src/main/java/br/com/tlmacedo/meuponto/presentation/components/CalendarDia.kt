@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
@@ -440,7 +441,7 @@ internal fun descreverDia(
             ausenciaDaCategoria(infoDia, CategoriaDia.FERIAS)?.let { falaDiasDeFerias(res, date, it.dataInicio, it.dataFim) }
         } else null
         infoDia.ausenciaPrincipal?.let {
-            if (!(falaFerias != null && it.tipo is TipoAusencia.Ferias)) add(it.tipo.descricao)
+            if (!(falaFerias != null && it.tipo is TipoAusencia.Ferias)) add(res.getString(it.tipo.rotuloRes()))
         }
         falaFerias?.let(::add)
     }

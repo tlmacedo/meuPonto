@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao
 
 import android.content.res.Resources
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.EventoBancoHorasResolvidoPontoFacil
@@ -202,7 +203,7 @@ internal fun formatarPreviaAusencia(
     }
     val duracao = formatarDuracaoHumana(ausencia.duracaoMinutos)
     return buildString {
-        append(ausencia.tipoAusencia.descricao)
+        append(resources.getString(ausencia.tipoAusencia.rotuloRes()))
         append(" • ")
         append(periodo)
         duracao?.let {
