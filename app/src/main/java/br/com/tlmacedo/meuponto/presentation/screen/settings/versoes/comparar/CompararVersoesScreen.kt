@@ -102,7 +102,7 @@ internal fun CompararVersoesCorpo(
         }
 
         else -> {
-            val secoes = montarSecoesComparacao(LocalContext.current.resources, v1, v2)
+            val secoes = montarSecoesComparacao(LocalContext.current, v1, v2)
             var abertas by rememberSaveable { mutableStateOf(secoesAbertasInicial.toList()) }
             LazyColumn(
                 modifier = modifier.fillMaxSize(),

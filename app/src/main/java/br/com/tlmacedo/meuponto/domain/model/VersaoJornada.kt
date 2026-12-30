@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/VersaoJornada.kt
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.TextoJornada
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -139,18 +142,27 @@ data class VersaoJornada(
         return aposInicio && antesFim
     }
 
-    val periodoFormatado: String
+    /**
+     * Período da versão, como texto do domínio (C-88): "início até fim" ou "início em diante". A frase é
+     * resolvida fora do domínio (`periodoTexto(context)`); o formato da data continua dd/MM/yyyy.
+     */
+    val textoPeriodo: TextoDominio
         get() {
             val inicio = dataInicio.format(FORMATTER_DATA)
             return if (dataFim != null) {
-                "$inicio até ${dataFim.format(FORMATTER_DATA)}"
+                TextoJornada.PERIODO_COM_FIM.texto(inicio, dataFim.format(FORMATTER_DATA))
             } else {
-                "$inicio em diante"
+                TextoJornada.PERIODO_EM_DIANTE.texto(inicio)
             }
         }
 
-    val titulo: String
-        get() = if (descricao != null) "Versão $numeroVersao - $descricao" else "Versão $numeroVersao"
+    /** Título da versão, como texto do domínio (C-88): "Versão N" ou "Versão N - descrição" (`tituloTexto(context)`). */
+    val textoTitulo: TextoDominio
+        get() = if (descricao != null) {
+            TextoJornada.TITULO_COM_DESCRICAO.texto(numeroVersao, descricao)
+        } else {
+            TextoJornada.TITULO.texto(numeroVersao)
+        }
 
     // ════════════════════════════════════════════════════════════════════════
     // PROPRIEDADES COMPUTADAS - CARGA HORÁRIA
@@ -219,19 +231,6 @@ data class VersaoJornada(
      */
     val periodoBancoEmDias: Int
         get() = periodoBancoDias + (periodoBancoSemanas * 7) + (periodoBancoMeses * 30) + (periodoBancoAnos * 365)
-
-    /**
-     * Retorna uma descrição legível do período do banco.
-     */
-    val periodoBancoDescricao: String
-        get() = when {
-            !temBancoHoras -> "Desabilitado"
-            periodoBancoDias > 0 -> if (periodoBancoDias == 1) "1 dia" else "$periodoBancoDias dias"
-            periodoBancoSemanas > 0 -> if (periodoBancoSemanas == 1) "1 semana" else "$periodoBancoSemanas semanas"
-            periodoBancoMeses > 0 -> if (periodoBancoMeses == 1) "1 mês" else "$periodoBancoMeses meses"
-            periodoBancoAnos > 0 -> if (periodoBancoAnos == 1) "1 ano" else "$periodoBancoAnos anos"
-            else -> "Não configurado"
-        }
 
     /**
      * Calcula a data de fim do ciclo atual do banco de horas.

@@ -5,6 +5,10 @@ import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
 import br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.TextoJornada
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -33,11 +37,11 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
     suspend operator fun invoke(params: Params): Result<VersaoJornada> {
         // Nulo preserva o valor armazenado; informado tem de estar na faixa (falha antes de tocar no banco).
         LimitesSimulacao.validar(params.divisorHoraMensal, params.adicionalHoraExtraPercentual, params.adicionalNoturnoPercentual)
-            ?.let { return Result.failure(VersaoJornadaException.ParametroSimulacaoInvalido(it)) }
+            ?.let { return it.comoFalha() }
         return try {
             // 1. Buscar versão existente
             val versaoExistente = versaoJornadaRepository.buscarPorId(params.versaoId)
-                ?: return Result.failure(VersaoJornadaException.VersaoNaoEncontrada())
+                ?: return TextoJornada.VERSAO_NAO_ENCONTRADA.texto().comoFalha()
 
             // 2. Buscar outras versões do mesmo emprego
             val outrasVersoes = versaoJornadaRepository
@@ -52,9 +56,7 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
                 versaoIdIgnorar = params.versaoId
             )
             if (sobreposicao != null) {
-                return Result.failure(
-                    VersaoJornadaException.SobreposicaoDatas(sobreposicao)
-                )
+                return falhaDeSobreposicao(sobreposicao)
             }
 
             // 4. Se está sendo definida como vigente, desativar outras
@@ -133,7 +135,7 @@ class AtualizarVersaoJornadaUseCase @Inject constructor(
 
         } catch (e: Exception) {
             Timber.e(e, "Erro ao atualizar versão de jornada")
-            Result.failure(VersaoJornadaException.ErroInterno(e.message ?: "Erro desconhecido"))
+            Result.failure(FalhaDominio(e.textoDeErroInterno(), e))
         }
     }
 

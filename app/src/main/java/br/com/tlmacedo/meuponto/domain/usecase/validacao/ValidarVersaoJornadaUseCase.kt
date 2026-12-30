@@ -2,6 +2,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.validacao
 
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.TextoJornada
 import javax.inject.Inject
 
 /**
@@ -18,52 +21,28 @@ class ValidarVersaoJornadaUseCase @Inject constructor() {
     sealed class ResultadoValidacao {
         data object Valido : ResultadoValidacao()
         data class Invalido(val erros: List<ErroValidacao>) : ResultadoValidacao() {
-            val mensagem: String get() = erros.joinToString("\n") { it.mensagem }
+            /** Um texto por erro, na ordem em que foram achados; quem mostra resolve cada um (C-88). */
+            val textos: List<TextoDominio> get() = erros.map { it.texto }
         }
 
         val isValido: Boolean get() = this is Valido
     }
 
-    sealed class ErroValidacao(val mensagem: String, val codigo: String) {
-        data object JornadaInvalida : ErroValidacao(
-            "Jornada máxima deve estar entre 1 e 24 horas",
-            "JORNADA_INVALIDA"
-        )
+    /**
+     * Erro de validação da versão. A [chave] é o código do erro: [codigo] devolve o nome dela, que é o mesmo
+     * valor que o erro já carregava antes da C-88 ("JORNADA_INVALIDA" etc.). A frase sai de [texto].
+     */
+    sealed class ErroValidacao(val chave: TextoJornada) {
+        val texto: TextoDominio get() = chave.texto()
+        val codigo: String get() = chave.name
 
-        data object IntervaloInvalido : ErroValidacao(
-            "Intervalo interjornada deve estar entre 0 e 24 horas",
-            "INTERVALO_INVALIDO"
-        )
-
-        data object DiaInicioFechamentoInvalido : ErroValidacao(
-            "Dia de início do fechamento deve estar entre 1 e 28",
-            "DIA_INICIO_INVALIDO"
-        )
-
-        data object PeriodoBancoInvalido : ErroValidacao(
-            "Período do banco de horas inválido",
-            "PERIODO_BANCO_INVALIDO"
-        )
-
-        data object CargaHorariaInvalida : ErroValidacao(
-            "Carga horária diária deve estar entre 1 e 24 horas",
-            "CARGA_HORARIA_INVALIDA"
-        )
-
-        data object TurnoMaximoInvalido : ErroValidacao(
-            "Turno máximo deve estar entre 1 e 12 horas",
-            "TURNO_MAXIMO_INVALIDO"
-        )
-
-        data object DataInicioObrigatoria : ErroValidacao(
-            "Data de início é obrigatória",
-            "DATA_INICIO_OBRIGATORIA"
-        )
-
-        data object DataFimAnteriorInicio : ErroValidacao(
-            "Data de fim deve ser posterior à data de início",
-            "DATA_FIM_ANTERIOR_INICIO"
-        )
+        data object JornadaInvalida : ErroValidacao(TextoJornada.JORNADA_INVALIDA)
+        data object IntervaloInvalido : ErroValidacao(TextoJornada.INTERVALO_INVALIDO)
+        data object DiaInicioFechamentoInvalido : ErroValidacao(TextoJornada.DIA_INICIO_INVALIDO)
+        data object PeriodoBancoInvalido : ErroValidacao(TextoJornada.PERIODO_BANCO_INVALIDO)
+        data object CargaHorariaInvalida : ErroValidacao(TextoJornada.CARGA_HORARIA_INVALIDA)
+        data object TurnoMaximoInvalido : ErroValidacao(TextoJornada.TURNO_MAXIMO_INVALIDO)
+        data object DataFimAnteriorInicio : ErroValidacao(TextoJornada.DATA_FIM_ANTERIOR_INICIO)
     }
 
     operator fun invoke(versaoJornada: VersaoJornada): ResultadoValidacao {
