@@ -1,11 +1,13 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.LocalDateTime
@@ -13,6 +15,15 @@ import java.time.LocalDateTime
 class ChamadoSearchIndexTest {
 
     private val agora = LocalDateTime.of(2026, 7, 18, 0, 30, 15)
+
+    // Rótulos reais do app em pt-BR (C-88): a busca casa com o texto que a pessoa vê.
+    private val textos = resolvedorDeTeste()
+
+    private fun pesquisar(
+        chamados: List<Chamado>,
+        historicos: Map<Long, List<HistoricoChamado>>,
+        query: String,
+    ) = pesquisarChamados(chamados, historicos, query) { textos.de(it.texto()) }
 
     @Test
     fun `normaliza acentos e encontra termos parciais em campos diferentes`() {
@@ -22,7 +33,7 @@ class ChamadoSearchIndexTest {
             descricao = "Falha ao consultar o espelho mensal",
         )
 
-        val resultado = pesquisarChamados(listOf(chamado), emptyMap(), "ausen hist mens")
+        val resultado = pesquisar(listOf(chamado), emptyMap(), "ausen hist mens")
 
         assertThat(resultado.map { it.chamado.id }).containsExactly(1L)
         assertThat(resultado.single().camposEncontrados).containsAtLeast(R.string.chamado_busca_campo_titulo, R.string.chamado_busca_campo_descricao)
@@ -35,7 +46,7 @@ class ChamadoSearchIndexTest {
         val porDescricao = chamado(id = 3, titulo = "Outro", descricao = "Falha no backup")
 
         val resultado =
-            pesquisarChamados(listOf(porDescricao, porTitulo, porId), emptyMap(), "backup")
+            pesquisar(listOf(porDescricao, porTitulo, porId), emptyMap(), "backup")
 
         assertThat(resultado.map { it.chamado.id }).containsExactly(1L, 2L, 3L).inOrder()
     }
@@ -68,7 +79,7 @@ class ChamadoSearchIndexTest {
         assertEncontrado(chamado, historico, "1 2 25")
         assertEncontrado(chamado, historico, "marcia")
         assertThat(
-            pesquisarChamados(
+            pesquisar(
                 listOf(chamado),
                 mapOf(9L to listOf(historico)),
                 "nao indexar 987"
@@ -81,7 +92,7 @@ class ChamadoSearchIndexTest {
     fun `json tecnico invalido nao interrompe a pesquisa`() {
         val chamado = chamado(id = 4, analise = "causa raiz: cache inconsistente {oops")
 
-        val resultado = pesquisarChamados(listOf(chamado), emptyMap(), "cache inconsistente")
+        val resultado = pesquisar(listOf(chamado), emptyMap(), "cache inconsistente")
 
         assertThat(resultado).hasSize(1)
         assertThat(resultado.single().camposEncontrados).contains(R.string.chamado_busca_campo_analise)
@@ -98,7 +109,7 @@ class ChamadoSearchIndexTest {
             chamado(id = 8, identificador = "CHM-008", titulo = "Backup", atualizadoEm = agora)
 
         val resultado =
-            pesquisarChamados(listOf(duplicadoAntigo, outro, duplicadoNovo), emptyMap(), "backup")
+            pesquisar(listOf(duplicadoAntigo, outro, duplicadoNovo), emptyMap(), "backup")
 
         assertThat(resultado.map { it.chamado.id }).containsExactly(7L, 8L)
         assertThat(resultado.first().chamado.identificador).isEqualTo("CHM-007-B")
@@ -114,7 +125,7 @@ class ChamadoSearchIndexTest {
             agora,
         )
 
-        val resultado = pesquisarChamados(filtrados, emptyMap(), "backup")
+        val resultado = pesquisar(filtrados, emptyMap(), "backup")
 
         assertThat(resultado.map { it.chamado.id }).containsExactly(1L)
     }
@@ -125,7 +136,7 @@ class ChamadoSearchIndexTest {
         query: String,
     ) {
         assertThat(
-            pesquisarChamados(
+            pesquisar(
                 listOf(chamado),
                 mapOf(chamado.id to listOf(historico)),
                 query

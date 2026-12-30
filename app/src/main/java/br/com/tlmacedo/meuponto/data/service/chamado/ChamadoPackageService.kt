@@ -24,6 +24,9 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_CHAMADO_USUARIO
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_CHAMADO_USUARIO
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_COMPLEMENTO_USUARIO
 import br.com.tlmacedo.meuponto.domain.model.chamado.UsuarioRelato
+import br.com.tlmacedo.meuponto.domain.texto.PtBrFixo
+import br.com.tlmacedo.meuponto.domain.texto.Textos
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import com.google.gson.Gson
@@ -44,7 +47,9 @@ class ChamadoPackageService @Inject constructor(
     @ApplicationContext private val context: Context,
     private val syncHasher: ChamadoSyncHasher,
     private val appLogCollector: AppLogCollector,
-    private val deviceInfoCollector: ChamadoDeviceInfoCollector
+    private val deviceInfoCollector: ChamadoDeviceInfoCollector,
+    // Ponte temporária (C-88): os rótulos de categoria e prioridade entram no pacote sempre em pt-BR, como antes.
+    @PtBrFixo private val textosPtBr: Textos
 ) {
     private val gson = Gson()
 
@@ -127,9 +132,9 @@ class ChamadoPackageService @Inject constructor(
                 criadoEm = params.criadoEm.toString(),
                 titulo = params.titulo,
                 categoria = params.categoria.name,
-                categoriaLabel = params.categoria.label,
+                categoriaLabel = textosPtBr.de(params.categoria.texto()),
                 prioridade = params.prioridade.name,
-                prioridadeLabel = params.prioridade.label,
+                prioridadeLabel = textosPtBr.de(params.prioridade.texto()),
                 descricao = params.descricao,
                 passosParaReproduzir = params.passosParaReproduzir?.takeIf { it.isNotBlank() },
                 empregoId = params.empregoId
@@ -183,8 +188,8 @@ class ChamadoPackageService @Inject constructor(
         appendLine()
         appendLine("## Informações Gerais")
         appendLine("- **Título**: ${params.titulo}")
-        appendLine("- **Categoria**: ${params.categoria.label}")
-        appendLine("- **Prioridade**: ${params.prioridade.label}")
+        appendLine("- **Categoria**: ${textosPtBr.de(params.categoria.texto())}")
+        appendLine("- **Prioridade**: ${textosPtBr.de(params.prioridade.texto())}")
         appendLine("- **Status Atual**: ${params.tipo}")
         appendLine("- **Criado em**: ${params.criadoEm}")
         appendLine()

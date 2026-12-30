@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
@@ -99,7 +100,7 @@ fun ChamadoListItem(
             )
 
             Text(
-                text = "${chamado.identificador} • ${chamado.categoria.label}",
+                text = "${chamado.identificador} • ${stringResource(chamado.categoria.rotuloRes())}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -110,7 +111,7 @@ fun ChamadoListItem(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 EtiquetaContornoChamado(
-                    texto = chamado.prioridade.label,
+                    texto = stringResource(chamado.prioridade.rotuloRes()),
                     icone = chamado.prioridade.icone()
                 )
                 ChamadoAttachmentSummaryChip(chamado = chamado)
@@ -154,7 +155,7 @@ private fun ChamadoStatusLinha(status: StatusChamado, modifier: Modifier = Modif
             modifier = Modifier.size(18.dp)
         )
         Text(
-            text = status.label,
+            text = stringResource(status.rotuloRes()),
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface

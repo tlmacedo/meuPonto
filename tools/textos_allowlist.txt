@@ -52,7 +52,6 @@ domain/model/VersaoJornada.kt:14
 domain/model/ausencia/Ausencia.kt:7
 domain/model/ausencia/TipoAusencia.kt:64
 domain/model/ausencia/TipoFolga.kt:6
-domain/model/chamado/Chamado.kt:22
 domain/model/feriado/AbrangenciaFeriado.kt:2
 domain/model/feriado/ConfiguracaoPontesAno.kt:2
 domain/model/feriado/RecorrenciaFeriado.kt:2
@@ -71,9 +70,9 @@ domain/usecase/ausencia/validacao/ValidarSobreposicaoAusenciaUseCase.kt:3
 domain/usecase/banco/FecharCicloUseCase.kt:4
 domain/usecase/banco/GerenciarCicloBancoHorasUseCase.kt:5
 domain/usecase/banco/InicializarCiclosRetroativosUseCase.kt:4
-domain/usecase/chamado/ExportarPacoteChamadoUseCase.kt:3
-domain/usecase/chamado/ExportarRespostaChamadoUseCase.kt:10
-domain/usecase/chamado/ImportarRespostaChamadoUseCase.kt:26
+domain/usecase/chamado/ExportarPacoteChamadoUseCase.kt:1
+domain/usecase/chamado/ExportarRespostaChamadoUseCase.kt:4
+domain/usecase/chamado/ImportarRespostaChamadoUseCase.kt:5
 domain/usecase/conciliacao/ConciliarExcedenteUseCase.kt:1
 domain/usecase/conciliacao/ReverterConciliacaoUseCase.kt:1
 domain/usecase/emprego/ArquivarEmpregoUseCase.kt:2

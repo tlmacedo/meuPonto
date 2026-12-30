@@ -38,6 +38,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.HistoricoChamado
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.formatarDuracaoMetricaChamado
@@ -227,7 +228,7 @@ fun TimelineItem(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = item.statusNovo.label,
+                    text = stringResource(item.statusNovo.rotuloRes()),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,

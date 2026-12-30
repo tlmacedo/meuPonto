@@ -15,6 +15,8 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_PACOTE_RETORNO_CHAMADO
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_RESPOSTA_SUPORTE
 import br.com.tlmacedo.meuponto.domain.model.chamado.VERSAO_MAX_SUPORTADA
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.util.ChamadoStatusParser
 import timber.log.Timber
 import java.time.LocalDateTime
@@ -52,37 +54,27 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         val envelopeV2 = pacote.envelopeV2
         if (envelopeV2 != null) {
             if (envelopeV2.tipoPacote == TIPO_PACOTE_PREENCHIMENTO_RETORNO) {
-                return Result.failure(
-                    Exception("Este pacote é destinado ao aplicativo desktop da equipe técnica e não pode ser importado no Meu Ponto.")
-                )
+                return TextoChamado.PACOTE_PARA_DESKTOP.texto().comoFalha()
             }
             if (envelopeV2.tipoPacote == TIPO_PACOTE_CHAMADO_USUARIO ||
                 envelopeV2.tipoPacote == TIPO_PACOTE_COMPLEMENTO_USUARIO
             ) {
-                return Result.failure(
-                    Exception("Este pacote é destinado à equipe técnica e não pode ser importado no app Meu Ponto.")
-                )
+                return TextoChamado.PACOTE_PARA_EQUIPE.texto().comoFalha()
             }
             if (envelopeV2.tipoPacote != TIPO_PACOTE_RETORNO_CHAMADO) {
-                return Result.failure(Exception("Tipo de pacote não suportado pelo Meu Ponto."))
+                return TextoChamado.TIPO_PACOTE_NAO_SUPORTADO.texto().comoFalha()
             }
             if (envelopeV2.destino != DESTINO_APP_MOBILE && envelopeV2.destino != DESTINO_AMBOS) {
-                return Result.failure(
-                    Exception("Este pacote é destinado à equipe técnica e não pode ser importado no app Meu Ponto.")
-                )
+                return TextoChamado.PACOTE_PARA_EQUIPE.texto().comoFalha()
             }
             val payloadName = envelopeV2.payload.arquivoPrincipal
             if (!pacote.entryNames.contains(payloadName) || pacote.retornoV2 == null) {
-                return Result.failure(
-                    Exception("Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte.")
-                )
+                return TextoChamado.RESPOSTA_CORROMPIDA.texto().comoFalha()
             }
 
             val retorno = pacote.retornoV2
             val novoStatus = mapearStatus(retorno.supportStatus)
-                ?: return Result.failure(
-                    Exception("Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte.")
-                )
+                ?: return TextoChamado.RESPOSTA_CORROMPIDA.texto().comoFalha()
             val mensagem = buildString {
                 val principal = retorno.mensagemUsuario?.mensagem
                     ?: retorno.analise?.resumo
@@ -131,45 +123,29 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         }
 
         val manifest = pacote.manifestEntrada
-            ?: return Result.failure(
-                Exception("Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte.")
-            )
+            ?: return TextoChamado.RESPOSTA_CORROMPIDA.texto().comoFalha()
 
         // Validar tipo
         if (manifest.tipo != TIPO_RESPOSTA_SUPORTE) {
-            return Result.failure(
-                Exception(
-                    "Tipo de documento inválido: este não é um arquivo de resposta do suporte. " +
-                            "Verifique se selecionou o arquivo correto."
-                )
-            )
+            return TextoChamado.TIPO_DOCUMENTO_INVALIDO.texto().comoFalha()
         }
 
         // Validar versão do protocolo
         val versao = manifest.versao ?: 0
         if (versao > VERSAO_MAX_SUPORTADA) {
-            return Result.failure(
-                Exception(
-                    "Versão do protocolo não suportada. Este arquivo de resposta requer uma versão mais recente do app. " +
-                        "Atualize o meuPonto e tente novamente."
-                )
-            )
+            return TextoChamado.VERSAO_PROTOCOLO_NAO_SUPORTADA.texto().comoFalha()
         }
 
         // Validar campos obrigatórios
         val identificador = manifest.identificador
-            ?: return Result.failure(Exception("Arquivo de resposta corrompido: identificador ausente. Solicite um novo envio à equipe de suporte."))
+            ?: return TextoChamado.RESPOSTA_SEM_IDENTIFICADOR.texto().comoFalha()
         val sequencia = manifest.sequencia
-            ?: return Result.failure(Exception("Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte."))
+            ?: return TextoChamado.RESPOSTA_CORROMPIDA.texto().comoFalha()
         val tokenSync = manifest.tokenSync
-            ?: return Result.failure(Exception("Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte."))
+            ?: return TextoChamado.RESPOSTA_CORROMPIDA.texto().comoFalha()
 
         // Validar status
-        val novoStatus = manifest.novoStatus?.let(::mapearStatus) ?: return Result.failure(
-            Exception(
-                "Status inválido no arquivo de resposta. Solicite um novo envio à equipe de suporte."
-            )
-        )
+        val novoStatus = manifest.novoStatus?.let(::mapearStatus) ?: return TextoChamado.STATUS_INVALIDO.texto().comoFalha()
 
         Timber.i(
             "Resposta de chamado parseada identificador=%s sequencia=%d status=%s",
@@ -218,7 +194,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
      */
     suspend fun aplicar(chamadoId: Long, resposta: RespostaChamado): Result<Chamado> {
         val chamado = chamadoRepository.buscarPorId(chamadoId)
-            ?: return Result.failure(Exception("Este retorno pertence ao chamado ${resposta.identificador}, mas ele não existe neste aparelho."))
+            ?: return TextoChamado.RETORNO_DE_OUTRO_CHAMADO.texto(resposta.identificador).comoFalha()
         Timber.i(
             "Aplicando resposta de chamado chamadoId=%d identificador=%s sequencia=%d",
             chamadoId,
@@ -228,11 +204,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
 
         // Validar identificador
         if (chamado.identificador != resposta.identificador) {
-            return Result.failure(
-                Exception(
-                    "Este retorno pertence ao chamado ${resposta.identificador}, mas ele não existe neste aparelho."
-                )
-            )
+            return TextoChamado.RETORNO_DE_OUTRO_CHAMADO.texto(resposta.identificador).comoFalha()
         }
 
         /*
@@ -247,11 +219,7 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
          * coincidir.
          */
         if (chamado.tokenSync.isBlank()) {
-            return Result.failure(
-                Exception(
-                    "Este pacote não corresponde ao chamado original deste aparelho."
-                )
-            )
+            return TextoChamado.PACOTE_NAO_CORRESPONDE.texto().comoFalha()
         }
 
         val tokenResposta = resposta.tokenSync.trim()
@@ -262,26 +230,16 @@ class ImportarRespostaChamadoUseCase @Inject constructor(
         }
 
         if (tokenInvalido) {
-            return Result.failure(
-                Exception(
-                    "Este pacote não corresponde ao chamado original deste aparelho."
-                )
-            )
+            return TextoChamado.PACOTE_NAO_CORRESPONDE.texto().comoFalha()
         }
 
         // Validar sequência — proteção anti-replay
         if (resposta.sequencia <= chamado.sequenciaSync) {
-            return Result.failure(
-                Exception(
-                    "Este pacote já foi importado ou pertence a uma revisão anterior do chamado."
-                )
-            )
+            return TextoChamado.PACOTE_JA_IMPORTADO.texto().comoFalha()
         }
 
         if (chamado.status == StatusChamado.RESOLVIDO || chamado.status == StatusChamado.CANCELADO) {
-            return Result.failure(
-                Exception("Chamados fechados ou cancelados não aceitam novos retornos importados.")
-            )
+            return TextoChamado.CHAMADO_FECHADO.texto().comoFalha()
         }
 
         return chamadoRepository.aplicarResposta(chamadoId, resposta)

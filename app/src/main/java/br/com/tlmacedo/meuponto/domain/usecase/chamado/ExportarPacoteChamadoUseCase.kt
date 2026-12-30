@@ -7,6 +7,8 @@ import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageService
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoUsuarioResolver
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -18,9 +20,9 @@ class ExportarPacoteChamadoUseCase @Inject constructor(
 ) {
     suspend fun executar(chamadoId: Long): Result<ChamadoPackageResult> {
         val chamado = chamadoRepository.buscarPorId(chamadoId)
-            ?: return Result.failure(Exception("Chamado não encontrado."))
+            ?: return TextoChamadoDados.CHAMADO_NAO_ENCONTRADO.texto().comoFalha()
         val usuario = chamadoUsuarioResolver.resolver()
-            ?: return Result.failure(Exception("Nenhum usuário encontrado no aplicativo."))
+            ?: return TextoChamado.USUARIO_NAO_ENCONTRADO.texto().comoFalha()
 
         val anexosSalvos = chamado.anexos
             .orEmpty()

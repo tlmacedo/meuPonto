@@ -12,7 +12,10 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_CHAMADO_RESPOSTA_USUARIO
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ExportarRespostaChamadoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.chamado.TextoChamado
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -64,8 +67,7 @@ class ExportarRespostaChamadoUseCaseTest {
         )
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message)
-            .contains("não permite resposta do usuário")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.RESPOSTA_NAO_PERMITIDA.texto(StatusChamado.RESOLVIDO_AGUARDANDO_VERSAO.texto()))
 
         coVerify(exactly = 0) {
             chamadoPackageService.criarPacote(any())
@@ -202,8 +204,7 @@ class ExportarRespostaChamadoUseCaseTest {
         )
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message)
-            .contains("não possui token de sincronização")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.SEM_TOKEN_SINCRONIZACAO.texto())
 
         coVerify(exactly = 0) {
             chamadoPackageService.criarPacote(any())

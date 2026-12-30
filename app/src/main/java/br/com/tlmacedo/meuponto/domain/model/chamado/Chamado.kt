@@ -1,6 +1,7 @@
 // path: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/chamado/Chamado.kt
 package br.com.tlmacedo.meuponto.domain.model.chamado
 
+import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
 import java.time.LocalDateTime
 
 data class Chamado(
@@ -79,35 +80,41 @@ data class AvaliacaoChamado(
     val avaliadoEm: LocalDateTime
 )
 
-enum class CategoriaChamado(val label: String) {
-    BUG("Erro / Bug"),
-    SUGESTAO("Sugestão"),
-    SUPORTE("Suporte"),
-    DUVIDA("Dúvida"),
-    DESEMPENHO("Desempenho"),
-    OUTRO("Outro"),
-    SUPORTE_TECNICO("Suporte Técnico")
+/**
+ * Categoria do chamado. O rótulo não fica aqui (C-88): a constante é a própria chave do texto. A tela usa
+ * `rotuloRes()`; o pacote do chamado resolve `categoria.texto()` pela porta `Textos` em pt-BR fixo.
+ */
+enum class CategoriaChamado : ChaveTexto {
+    BUG,
+    SUGESTAO,
+    SUPORTE,
+    DUVIDA,
+    DESEMPENHO,
+    OUTRO,
+    SUPORTE_TECNICO
 }
 
-enum class PrioridadeChamado(val label: String) {
-    BAIXA("Baixa"),
-    MEDIA("Média"),
-    ALTA("Alta"),
-    CRITICA("Crítica")
+/** Prioridade do chamado. Rótulo fora do domínio, como em [CategoriaChamado]. */
+enum class PrioridadeChamado : ChaveTexto {
+    BAIXA,
+    MEDIA,
+    ALTA,
+    CRITICA
 }
 
-enum class StatusChamado(val label: String) {
-    ABERTO("Aberto"),
-    PACOTE_EXPORTADO("Pacote exportado"),
-    ENVIADO_PARA_EQUIPE("Enviado para equipe"),
-    EM_ANALISE("Em análise"),
-    AGUARDANDO_USUARIO("Aguardando usuário"),
-    RESPONDIDO_PELO_USUARIO("Respondido pelo usuário"),
-    RESOLVIDO_AGUARDANDO_VERSAO("Resolvido, aguardando publicação da versão"),
-    AGUARDANDO_VALIDACAO_USUARIO("Aguardando validação do usuário"),
-    REABERTO("Reaberto"),
-    RESOLVIDO("Resolvido"),
-    CANCELADO("Cancelado");
+/** Status do chamado. Rótulo fora do domínio, como em [CategoriaChamado]; entra como argumento de frase de erro. */
+enum class StatusChamado : ChaveTexto {
+    ABERTO,
+    PACOTE_EXPORTADO,
+    ENVIADO_PARA_EQUIPE,
+    EM_ANALISE,
+    AGUARDANDO_USUARIO,
+    RESPONDIDO_PELO_USUARIO,
+    RESOLVIDO_AGUARDANDO_VERSAO,
+    AGUARDANDO_VALIDACAO_USUARIO,
+    REABERTO,
+    RESOLVIDO,
+    CANCELADO;
 
     companion object {
         const val CORRIGIDO_AGUARDANDO_RELEASE =
