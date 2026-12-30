@@ -51,17 +51,22 @@ enum class SeveridadeNotificacao {
     CRITICA
 }
 
-enum class AcaoNotificacao(val label: String) {
-    REGISTRAR_ENTRADA("Registrar entrada"),
-    REGISTRAR_SAIDA_INTERVALO("Registrar saída intervalo"),
-    REGISTRAR_VOLTA_INTERVALO("Registrar volta intervalo"),
-    REGISTRAR_SAIDA("Registrar saída"),
-    VER_RESUMO_DIA("Ver resumo do dia"),
-    VER_BANCO_HORAS("Ver banco de horas"),
-    VER_JORNADA("Ver jornada"),
-    VER_REGRAS("Ver regras"),
-    JUSTIFICAR("Justificar"),
-    ADIAR_LEMBRETE("Adiar lembrete")
+/**
+ * Ação oferecida na notificação. O rótulo do botão fica em recurso (`rotuloRes()` em
+ * `core/texto/rotulos/RotulosNotificacoesOrquestracao.kt`): o domínio não conhece `R`. A constante é gravada e
+ * lida pelo nome (catálogo, alarme e lista do dia); não renomear nem reordenar.
+ */
+enum class AcaoNotificacao {
+    REGISTRAR_ENTRADA,
+    REGISTRAR_SAIDA_INTERVALO,
+    REGISTRAR_VOLTA_INTERVALO,
+    REGISTRAR_SAIDA,
+    VER_RESUMO_DIA,
+    VER_BANCO_HORAS,
+    VER_JORNADA,
+    VER_REGRAS,
+    JUSTIFICAR,
+    ADIAR_LEMBRETE
 }
 
 data class ModeloMensagemNotificacao(

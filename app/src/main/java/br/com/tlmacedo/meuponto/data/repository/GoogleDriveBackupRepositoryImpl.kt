@@ -12,6 +12,10 @@ import br.com.tlmacedo.meuponto.domain.repository.GoogleDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TextoBackupNuvem
 import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveInvalidGrantException
 import br.com.tlmacedo.meuponto.util.oauth.GoogleDriveOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -50,7 +54,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     companion object {
         private const val API_URL = "https://www.googleapis.com/drive/v3"
         private const val UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
-        private const val ROOT_FOLDER_NAME = "Meu Ponto"
+        private val ROOT_FOLDER_NAME = textoTecnico("Meu Ponto")
         private const val MAX_BACKUPS = 5
         private const val PROVIDER_ID = "GOOGLE_DRIVE"
         private const val ENTITY_FOTO_COMPROVANTE = "FOTO_COMPROVANTE"
@@ -83,7 +87,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
             val req = Request.Builder()
                 .url("$API_URL/about?fields=user")
                 .header("Authorization", "Bearer $token")
@@ -98,7 +102,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                     "evento=backup_nuvem_teste_conexao_falha provider=GOOGLE_DRIVE httpStatus=%d",
                     resp.code
                 )
-                Result.failure(Exception("Google Drive testarConexao falhou: ${resp.code}"))
+                Result.failure(FalhaDominio(TextoBackupNuvem.GOOGLE_DRIVE_TESTE_CONEXAO_FALHOU.texto(resp.code)))
             }
         } catch (e: Exception) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -224,12 +228,12 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado no Google Drive"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO_NO_GOOGLE_DRIVE.texto()))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
             val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
@@ -238,7 +242,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
             checkpointManager.prepareForBackup()
             val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-            if (!dbFile.exists()) return@withContext Result.failure(Exception("Banco não encontrado"))
+            if (!dbFile.exists()) return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.BANCO_NAO_ENCONTRADO.texto()))
 
             val timestamp = System.currentTimeMillis()
             val zipName = "meuponto_db_$timestamp.zip"
@@ -280,12 +284,12 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
             val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
@@ -379,16 +383,16 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
                 val localFile = File(context.filesDir, "comprovantes/$relativePath")
                 if (!localFile.exists()) {
-                    return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
+                    return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.IMAGEM_NAO_ENCONTRADA.texto(relativePath)))
                 }
 
                 val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
                 val emprego = database.empregoDao().buscarPorId(empregoId)
-                    ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
                 val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
                 val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
@@ -426,12 +430,12 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
                 val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
                 val emprego = database.empregoDao().buscarPorId(empregoId)
-                    ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
                 val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
                 val raizId = resolverOuCriarPasta(token, ROOT_FOLDER_NAME, "root")
@@ -458,11 +462,11 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
                 val targetId = fileId ?: run {
                     listarBackupsNuvem().getOrNull()?.firstOrNull()?.id
-                } ?: return@withContext Result.failure(Exception("Nenhum backup encontrado"))
+                } ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_BACKUP_ENCONTRADO.texto()))
 
                 val req = Request.Builder()
                     .url("$API_URL/files/$targetId?alt=media")
@@ -471,7 +475,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
 
                 val resp = okHttpClient.newCall(req).execute()
                 if (!resp.isSuccessful) {
-                    return@withContext Result.failure(Exception("Download Google Drive falhou: ${resp.code}"))
+                    return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.GOOGLE_DRIVE_DOWNLOAD_FALHOU.texto(resp.code)))
                 }
 
                 val tempZip = File(context.cacheDir, "googledrive_restore.zip")
@@ -574,7 +578,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
                 val req = Request.Builder()
                     .url("$API_URL/files/$fileId")
@@ -595,7 +599,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                         "evento=backup_nuvem_excluir_falha provider=GOOGLE_DRIVE httpStatus=%d",
                         resp.code
                     )
-                    Result.failure(Exception("Google Drive delete falhou: ${resp.code}"))
+                    Result.failure(FalhaDominio(TextoBackupNuvem.GOOGLE_DRIVE_EXCLUSAO_FALHOU.texto(resp.code)))
                 }
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -749,7 +753,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     }
 
     private fun listarNomesArquivos(token: String, parentId: String): Set<String> {
-        val query = "'$parentId' in parents and trashed=false"
+        val query = textoTecnico("'$parentId' in parents and trashed=false")
         val url = "$API_URL/files".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
             .addQueryParameter("fields", "files(name)")
@@ -770,8 +774,10 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
     /** Busca uma pasta pelo nome dentro de [parentId]; cria se não existir. Retorna o id da pasta. */
     private fun resolverOuCriarPasta(token: String, nome: String, parentId: String): String {
         val query =
-            "name='${escaparQuery(nome)}' and mimeType='application/vnd.google-apps.folder' " +
-                    "and '$parentId' in parents and trashed=false"
+            textoTecnico(
+                "name='${escaparQuery(nome)}' and mimeType='application/vnd.google-apps.folder' " +
+                        "and '$parentId' in parents and trashed=false"
+            )
         val url = "$API_URL/files".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
             .addQueryParameter("fields", "files(id,name)")
@@ -803,14 +809,14 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                 "evento=backup_nuvem_criar_pasta_falha provider=GOOGLE_DRIVE nome=%s httpStatus=%d body=%s",
                 nome, createResp.code, body
             )
-            throw Exception("Criar pasta Google Drive falhou: ${createResp.code}")
+            throw FalhaDominio(TextoBackupNuvem.GOOGLE_DRIVE_CRIAR_PASTA_FALHOU.texto(createResp.code))
         }
         return JSONObject(body).getString("id")
     }
 
     /** Busca um arquivo pelo nome dentro de [parentId]. Retorna null se não existir. */
     private fun buscarArquivo(token: String, parentId: String, nome: String): String? {
-        val query = "name='${escaparQuery(nome)}' and '$parentId' in parents and trashed=false"
+        val query = textoTecnico("name='${escaparQuery(nome)}' and '$parentId' in parents and trashed=false")
         val url = "$API_URL/files".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
             .addQueryParameter("fields", "files(id,name)")
@@ -846,7 +852,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
             val resp = okHttpClient.newCall(req).execute()
             if (!resp.isSuccessful) {
                 val body = resp.body?.string().orEmpty()
-                throw Exception("Upload Google Drive falhou: ${resp.code} $body")
+                throw FalhaDominio(TextoBackupNuvem.GOOGLE_DRIVE_UPLOAD_FALHOU.texto(resp.code, body))
             }
             return existenteId
         }
@@ -868,13 +874,13 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
         val resp = okHttpClient.newCall(req).execute()
         val respBody = resp.body?.string().orEmpty()
         if (!resp.isSuccessful) {
-            throw Exception("Upload Google Drive falhou: ${resp.code} $respBody")
+            throw FalhaDominio(TextoBackupNuvem.GOOGLE_DRIVE_UPLOAD_FALHOU.texto(resp.code, respBody))
         }
         return JSONObject(respBody).getString("id")
     }
 
     private fun listarArquivos(token: String, parentId: String): List<CloudFile> {
-        val query = "'$parentId' in parents and trashed=false"
+        val query = textoTecnico("'$parentId' in parents and trashed=false")
         val url = "$API_URL/files".toHttpUrl().newBuilder()
             .addQueryParameter("q", query)
             .addQueryParameter("fields", "files(id,name,size,modifiedTime,mimeType)")
@@ -888,7 +894,7 @@ class GoogleDriveBackupRepositoryImpl @Inject constructor(
                 "evento=backup_nuvem_listar_falha_detalhe provider=GOOGLE_DRIVE httpStatus=%d body=%s",
                 resp.code, body
             )
-            throw Exception("Google Drive list falhou: ${resp.code}")
+            throw FalhaDominio(TextoBackupNuvem.GOOGLE_DRIVE_LISTAGEM_FALHOU.texto(resp.code))
         }
 
         val json = JSONObject(resp.body!!.string())

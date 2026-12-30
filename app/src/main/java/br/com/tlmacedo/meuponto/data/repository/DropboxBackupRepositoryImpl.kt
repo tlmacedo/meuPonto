@@ -11,6 +11,10 @@ import br.com.tlmacedo.meuponto.domain.repository.DropboxBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TextoBackupNuvem
 import br.com.tlmacedo.meuponto.util.oauth.DropboxInvalidGrantException
 import br.com.tlmacedo.meuponto.util.oauth.DropboxOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -58,7 +62,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
         // Estruturas antigas geradas pelo bug de aninhamento duplo — mantidas só para leitura,
         // para não "perder" backups que já foram enviados para lá antes da correção.
-        private const val LEGACY_ROOT_FOLDER_NESTED = "/Meu Ponto"
+        private val LEGACY_ROOT_FOLDER_NESTED = textoTecnico("/Meu Ponto")
         private const val LEGACY_ROOT_FOLDER_OLD = "/MeuPonto"
         private const val MAX_BACKUPS = 5
 
@@ -76,7 +80,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
     }
 
     private suspend fun autenticatedRequest(builder: Request.Builder): Request {
-        val token = getAccessToken() ?: error("Token Dropbox não encontrado")
+        val token = getAccessToken() ?: error(textoTecnico("Token Dropbox não encontrado"))
         return builder.header("Authorization", "Bearer $token").build()
     }
 
@@ -98,7 +102,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
             val body = "null".toRequestBody("application/json".toMediaType())
             val req = Request.Builder()
                 .url("$API_URL/users/get_current_account")
@@ -115,7 +119,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                     "evento=backup_nuvem_teste_conexao_falha provider=DROPBOX httpStatus=%d",
                     resp.code
                 )
-                Result.failure(Exception("Dropbox: ${resp.code}"))
+                Result.failure(FalhaDominio(TextoBackupNuvem.DROPBOX_TESTE_CONEXAO_FALHOU.texto(resp.code)))
             }
         } catch (e: Exception) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -245,18 +249,18 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado no Dropbox"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO_NO_DROPBOX.texto()))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
             garantirEstruturaBackup(token, hash)
 
             checkpointManager.prepareForBackup()
             val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-            if (!dbFile.exists()) return@withContext Result.failure(Exception("Banco não encontrado"))
+            if (!dbFile.exists()) return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.BANCO_NAO_ENCONTRADO.texto()))
 
             val timestamp = System.currentTimeMillis()
             val zipName = "meuponto_db_$timestamp.zip"
@@ -295,7 +299,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                         "evento=backup_nuvem_upload_falha provider=DROPBOX httpStatus=%d body=%s arg=%s",
                         resp.code, errorBody, arg
                     )
-                    return@withContext Result.failure(Exception("Upload Dropbox falhou: ${resp.code}"))
+                    return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.DROPBOX_UPLOAD_FALHOU.texto(resp.code)))
                 }
             } finally {
                 if (tempZip.exists()) tempZip.delete()
@@ -322,12 +326,12 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
             garantirEstruturaBackup(token, hash)
             detectarFotosApagadasRemotamente(token, hash)
@@ -434,16 +438,16 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
                 val localFile = File(context.filesDir, "comprovantes/$relativePath")
                 if (!localFile.exists()) {
-                    return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
+                    return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.IMAGEM_NAO_ENCONTRADA.texto(relativePath)))
                 }
 
                 val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
                 val emprego = database.empregoDao().buscarPorId(empregoId)
-                    ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
                 val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
                 val dropboxPath = if (ano != null && mes != null) {
@@ -470,7 +474,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 val resp = okHttpClient.newCall(req).execute()
                 val responseBody = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
-                    return@withContext Result.failure(Exception("Upload imagem Dropbox falhou: ${resp.code}"))
+                    return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.DROPBOX_UPLOAD_IMAGEM_FALHOU.texto(resp.code)))
                 }
                 Result.success(JSONObject(responseBody).optString("id", dropboxPath))
             } catch (e: Exception) {
@@ -488,12 +492,12 @@ class DropboxBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
             val files = listarBackupsDropbox(token, "$ROOT_FOLDER/$hash/backups") +
@@ -514,11 +518,11 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
                 val targetId = fileId ?: run {
                     listarBackupsNuvem().getOrNull()?.firstOrNull()?.id
-                } ?: return@withContext Result.failure(Exception("Nenhum backup encontrado"))
+                } ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_BACKUP_ENCONTRADO.texto()))
 
                 val arg = JSONObject().put("path", targetId).toString()
                 val req = Request.Builder()
@@ -530,7 +534,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
 
                 val resp = okHttpClient.newCall(req).execute()
                 if (!resp.isSuccessful) {
-                    return@withContext Result.failure(Exception("Download Dropbox falhou: ${resp.code}"))
+                    return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.DROPBOX_DOWNLOAD_FALHOU.texto(resp.code)))
                 }
 
                 val tempZip = File(context.cacheDir, "dropbox_restore.zip")
@@ -631,7 +635,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario().onFailure { return@withContext Result.failure(it) }
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
                 val body = JSONObject().put("path", fileId).toString()
                     .toRequestBody("application/json".toMediaType())
@@ -651,7 +655,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                         "evento=backup_nuvem_excluir_falha provider=DROPBOX httpStatus=%d",
                         resp.code
                     )
-                    Result.failure(Exception("Dropbox delete falhou: ${resp.code}"))
+                    Result.failure(FalhaDominio(TextoBackupNuvem.DROPBOX_EXCLUSAO_FALHOU.texto(resp.code)))
                 }
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -842,7 +846,7 @@ class DropboxBackupRepositoryImpl @Inject constructor(
                 "evento=backup_nuvem_listar_falha_detalhe provider=DROPBOX path=%s httpStatus=%d body=%s",
                 path, resp.code, errorBody
             )
-            throw Exception("Dropbox list falhou: ${resp.code}")
+            throw FalhaDominio(TextoBackupNuvem.DROPBOX_LISTAGEM_FALHOU.texto(resp.code))
         }
 
         val json = JSONObject(resp.body!!.string())

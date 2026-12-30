@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos da orquestração dos lembretes do dia (C-88, PR 27): rótulos dos botões de ação da notificação. Lidos
+     direto com context.getString, sem chave. Motivos, títulos e corpos gravados na lista do dia não estão aqui. -->
+<resources>
+
+    <!-- AcaoNotificacao: botões da notificação -->
+    <string name="dom_notificacoes_orquestracao_acao_registrar_entrada">Registrar entrada</string>
+    <string name="dom_notificacoes_orquestracao_acao_registrar_saida_intervalo">Registrar saída intervalo</string>
+    <string name="dom_notificacoes_orquestracao_acao_registrar_volta_intervalo">Registrar volta intervalo</string>
+    <string name="dom_notificacoes_orquestracao_acao_registrar_saida">Registrar saída</string>
+    <string name="dom_notificacoes_orquestracao_acao_ver_resumo_dia">Ver resumo do dia</string>
+    <string name="dom_notificacoes_orquestracao_acao_ver_banco_horas">Ver banco de horas</string>
+    <string name="dom_notificacoes_orquestracao_acao_ver_jornada">Ver jornada</string>
+    <string name="dom_notificacoes_orquestracao_acao_ver_regras">Ver regras</string>
+    <string name="dom_notificacoes_orquestracao_acao_justificar">Justificar</string>
+    <string name="dom_notificacoes_orquestracao_acao_adiar_lembrete">Adiar lembrete</string>
+
+</resources>
