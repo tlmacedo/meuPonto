@@ -61,13 +61,3 @@ object PontoConstants {
 
 /** Verifica se o próximo ponto será uma entrada */
 fun proximoPontoIsEntrada(quantidadePontos: Int): Boolean = quantidadePontos % 2 == 0
-
-/**
- * Retorna descrição do próximo tipo esperado.
- *
- * Sobra da C-88: nenhuma tela lê mais esta frase em português fixo. Ela só preenche `ProximoPonto.descricao`,
- * campo que o estado inicial da Home ainda constrói (sai junto com ele). Código novo usa
- * [TipoPonto.getProximoTipo] e o rótulo do tipo.
- */
-fun proximoPontoDescricao(quantidadePontos: Int): String =
-    if (proximoPontoIsEntrada(quantidadePontos)) "Entrada" else "Saída"
