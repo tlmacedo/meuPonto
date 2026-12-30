@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.repository.AjusteSaldoRepository
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -92,7 +93,8 @@ internal class HomeDaySearchViewModel @Inject constructor(
             try {
                 val emprego = when (val result = obterEmpregoAtivoUseCase()) {
                     is ObterEmpregoAtivoUseCase.Resultado.Sucesso -> result.emprego
-                    is ObterEmpregoAtivoUseCase.Resultado.Erro -> error(result.mensagem)
+                    // A frase da chave é resolvida no catch, por textos.mensagem.
+                    is ObterEmpregoAtivoUseCase.Resultado.Erro -> throw FalhaDominio(result.texto)
                     ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado ->
                         error(context.getString(R.string.home_nenhum_emprego_ativo_para_pesquisar))
                 }

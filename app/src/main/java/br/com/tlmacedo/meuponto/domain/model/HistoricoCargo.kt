@@ -21,12 +21,14 @@ data class HistoricoCargo(
 /**
  * Tipo de um lançamento salarial. Só [PREMIACAO] é pontual: não altera o
  * salário vigente, apenas registra o valor pago na data.
+ *
+ * O rótulo mostrado fica fora do domínio: `rotuloRes()` em `core/texto/rotulos/RotulosEmprego.kt` (C-88).
  */
-enum class TipoAjusteSalarial(val rotulo: String, val alteraSalario: Boolean) {
-    AUMENTO("Aumento", true),
-    AJUSTE("Ajuste", true),
-    PREMIACAO("Premiação", false),
-    DISSIDIO("Dissídio", true)
+enum class TipoAjusteSalarial(val alteraSalario: Boolean) {
+    AUMENTO(true),
+    AJUSTE(true),
+    PREMIACAO(false),
+    DISSIDIO(true)
 }
 
 /**

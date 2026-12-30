@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.feriado.AbrangenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
@@ -86,7 +87,7 @@ fun EditarFeriadoUiState.valorAnterior(resources: Resources, campo: CampoFeriado
     val s = salvo ?: return null
     return when (campo) {
         CampoFeriado.NOME -> s.nome.ifBlank { resources.getString(R.string.config_vazio) }
-        CampoFeriado.TIPO -> s.tipo.descricao
+        CampoFeriado.TIPO -> resources.getString(s.tipo.rotuloRes())
         CampoFeriado.RECORRENCIA -> resources.getString(rotuloRecorrencia(s.recorrencia))
         CampoFeriado.DIA_MES -> s.diaMes?.let { resources.getString(R.string.config_dia_de_mes, it.dayOfMonth, it.nomeDoMes()) }
             ?: resources.getString(R.string.config_nao_definido)

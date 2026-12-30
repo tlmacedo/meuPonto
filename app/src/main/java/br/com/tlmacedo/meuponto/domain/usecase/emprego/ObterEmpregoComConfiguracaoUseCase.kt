@@ -5,6 +5,9 @@ import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import javax.inject.Inject
 
 /**
@@ -43,9 +46,9 @@ class ObterEmpregoComConfiguracaoUseCase @Inject constructor(
         /**
          * Erro ao obter emprego.
          *
-         * @property mensagem Mensagem de erro
+         * @property texto Chave e causa do erro
          */
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 
     /**
@@ -67,7 +70,7 @@ class ObterEmpregoComConfiguracaoUseCase @Inject constructor(
                 configuracao = configuracao
             )
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao obter emprego: ${e.message}")
+            Resultado.Erro(TextoEmprego.OBTER_FALHOU.texto(e.comoArgumento()))
         }
     }
 }

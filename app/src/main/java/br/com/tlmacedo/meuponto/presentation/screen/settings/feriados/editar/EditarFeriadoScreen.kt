@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.feriados.editar
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -269,9 +270,9 @@ private fun EditarFeriadoForm(uiState: EditarFeriadoUiState, acoes: EditarFeriad
         )
 
         CampoSelecao(
-            valorExibido = "${uiState.tipo.emoji} ${uiState.tipo.descricao}",
+            valorExibido = "${uiState.tipo.emoji} ${stringResource(uiState.tipo.rotuloRes())}",
             opcoes = TipoFeriado.entries.toList(),
-            rotuloDaOpcao = { "${it.emoji} ${it.descricao}" },
+            rotuloDaOpcao = { "${it.emoji} ${recursos.getString(it.rotuloRes())}" },
             onSelecionar = acoes.onTipoChange,
             rotulo = stringResource(R.string.config_tipo),
             ajuda = stringResource(uiState.tipoDescricao),

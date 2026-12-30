@@ -18,6 +18,8 @@ import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.validacao.ValidarEmpregoUseCase
 import br.com.tlmacedo.meuponto.util.LogoImageStorage
 import java.time.LocalDate
@@ -89,7 +91,7 @@ class CriarEmpregoUseCase @Inject constructor(
 
     sealed class Resultado {
         data class Sucesso(val empregoId: Long) : Resultado()
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
         data class Validacao(val erros: List<TextoDominio>) : Resultado()
     }
 
@@ -193,7 +195,7 @@ class CriarEmpregoUseCase @Inject constructor(
 
             Resultado.Sucesso(empregoId)
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao criar emprego: ${e.message}")
+            Resultado.Erro(TextoEmprego.CRIAR_FALHOU.texto(e.comoArgumento()))
         }
     }
 

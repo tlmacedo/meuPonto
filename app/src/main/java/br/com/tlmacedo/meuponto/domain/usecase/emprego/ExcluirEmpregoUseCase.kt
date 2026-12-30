@@ -3,6 +3,9 @@ package br.com.tlmacedo.meuponto.domain.usecase.emprego
 
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import javax.inject.Inject
 
 class ExcluirEmpregoUseCase @Inject constructor(
@@ -12,7 +15,7 @@ class ExcluirEmpregoUseCase @Inject constructor(
 ) {
     sealed class Resultado {
         object Sucesso : Resultado()
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
         data class NaoEncontrado(val empregoId: Long) : Resultado()
     }
 
@@ -36,7 +39,7 @@ class ExcluirEmpregoUseCase @Inject constructor(
 
             Resultado.Sucesso
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao excluir emprego: ${e.message}")
+            Resultado.Erro(TextoEmprego.EXCLUIR_FALHOU.texto(e.comoArgumento()))
         }
     }
 }

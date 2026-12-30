@@ -26,8 +26,7 @@ data class ResultadoVerificacaoDia(
     val isFimDeSemana: Boolean = false,
     val isDiaUtil: Boolean = true,
     val permiteRegistroPonto: Boolean = true,
-    val cargaHorariaEsperadaMinutos: Int = 0,
-    val mensagem: String? = null
+    val cargaHorariaEsperadaMinutos: Int = 0
 ) {
     /**
      * Verifica se o dia é um feriado (qualquer tipo).
@@ -49,15 +48,5 @@ data class ResultadoVerificacaoDia(
             feriado != null -> feriado.tipo.emoji
             isFimDeSemana -> "🛋️"
             else -> "📅"
-        }
-
-    /**
-     * Retorna descrição do tipo de dia.
-     */
-    val descricaoTipoDia: String
-        get() = when {
-            feriado != null -> feriado.tipo.descricao
-            isFimDeSemana -> "Fim de Semana"
-            else -> "Dia Útil"
         }
 }

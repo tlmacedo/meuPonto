@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.search
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.descricaoRes
 import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloTipoCompleto
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
@@ -238,14 +239,14 @@ internal fun buildDiaSearchDocuments(
                         category = DiaSearchCategory.FERIADO,
                         value = listOfNotNull(
                             holiday.nome,
-                            holiday.tipo.descricao,
+                            res.getString(holiday.tipo.rotuloRes()),
                             note
                         ).joinToString(" • "),
                         searchableText = listOfNotNull(
                             res.getString(R.string.home_busca_palavra_feriado),
                             holiday.nome,
-                            holiday.tipo.descricao,
-                            holiday.recorrencia.descricao,
+                            res.getString(holiday.tipo.rotuloRes()),
+                            res.getString(holiday.recorrencia.descricaoRes()),
                             note
                         ).joinToString(" "),
                         targetItemKey = "feriados"

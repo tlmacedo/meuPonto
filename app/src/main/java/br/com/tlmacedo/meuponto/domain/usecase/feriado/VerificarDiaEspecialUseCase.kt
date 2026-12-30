@@ -106,13 +106,6 @@ class VerificarDiaEspecialUseCase @Inject constructor(
             else -> true
         }
 
-        // 7. Montar mensagem descritiva
-        val mensagem = when {
-            feriado != null -> "${feriado.tipo.emoji} ${feriado.nome}"
-            isFimDeSemana -> "🛋️ Fim de semana"
-            else -> null
-        }
-
         return ResultadoVerificacaoDia(
             data = data,
             feriado = feriado,
@@ -120,8 +113,7 @@ class VerificarDiaEspecialUseCase @Inject constructor(
             isFimDeSemana = isFimDeSemana,
             isDiaUtil = !isFimDeSemana && feriado == null,
             permiteRegistroPonto = permiteRegistro,
-            cargaHorariaEsperadaMinutos = cargaHorariaEsperada,
-            mensagem = mensagem
+            cargaHorariaEsperadaMinutos = cargaHorariaEsperada
         )
     }
 

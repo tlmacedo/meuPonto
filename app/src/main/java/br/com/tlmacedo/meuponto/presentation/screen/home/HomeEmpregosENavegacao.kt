@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeEmpregosENavegacao.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase
 import kotlinx.coroutines.CoroutineScope
@@ -19,6 +20,7 @@ import br.com.tlmacedo.meuponto.R
  */
 internal class HomeEmpregosENavegacao(
     private val context: Context,
+    private val textos: ResolvedorTextos,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -88,7 +90,7 @@ internal class HomeEmpregosENavegacao(
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.Erro -> {
-                    _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.mensagem))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(textos.de(resultado.texto)))
                 }
             }
         }

@@ -178,7 +178,7 @@ class ConciliacaoViewModel @Inject constructor(
             }
             is ObterEmpregoAtivoUseCase.Resultado.NenhumEmpregoCadastrado ->
                 falhaInicial(recursos.getString(R.string.conc_cadastre_emprego))
-            is ObterEmpregoAtivoUseCase.Resultado.Erro -> falhaInicial("${r.mensagem} ${recursos.getString(R.string.conc_acao_lista)}")
+            is ObterEmpregoAtivoUseCase.Resultado.Erro -> falhaInicial("${textos.de(r.texto)} ${recursos.getString(R.string.conc_acao_lista)}")
         }
     }
 

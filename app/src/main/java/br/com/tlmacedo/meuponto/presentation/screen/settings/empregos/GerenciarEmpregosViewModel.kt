@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/empregos/GerenciarEmpregosViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos
 
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -110,6 +111,7 @@ sealed interface GerenciarEmpregosAction {
 @HiltViewModel
 class GerenciarEmpregosViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val listarEmpregosUseCase: ListarEmpregosUseCase,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val trocarEmpregoAtivoUseCase: TrocarEmpregoAtivoUseCase,
@@ -207,7 +209,7 @@ class GerenciarEmpregosViewModel @Inject constructor(
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.Erro -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(resultado.mensagem))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(textos.de(resultado.texto)))
                 }
             }
         }
@@ -237,7 +239,7 @@ class GerenciarEmpregosViewModel @Inject constructor(
                 }
 
                 is ArquivarEmpregoUseCase.Resultado.Erro -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(resultado.mensagem))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(textos.de(resultado.texto)))
                 }
             }
         }
@@ -268,7 +270,7 @@ class GerenciarEmpregosViewModel @Inject constructor(
                 }
 
                 is ArquivarEmpregoUseCase.Resultado.Erro -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(resultado.mensagem))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(textos.de(resultado.texto)))
                 }
             }
         }
@@ -312,7 +314,7 @@ class GerenciarEmpregosViewModel @Inject constructor(
                 }
 
                 is ExcluirEmpregoUseCase.Resultado.Erro -> {
-                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(resultado.mensagem))
+                    _eventos.emit(GerenciarEmpregosEvent.MostrarMensagem(textos.de(resultado.texto)))
                 }
             }
         }
