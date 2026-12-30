@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -145,7 +146,7 @@ fun ProximoPontoCard(
                         )
                     }
                     Spacer(modifier = Modifier.width(6.dp))
-                    RotuloProximoPonto(proximo.descricao, desligado) { descricao ->
+                    RotuloProximoPonto(stringResource(proximo.tipo.rotuloRes()), desligado) { descricao ->
                         Text(
                             text = stringResource(R.string.comp_registrar, descricao),
                             style = MaterialTheme.typography.labelMedium,
