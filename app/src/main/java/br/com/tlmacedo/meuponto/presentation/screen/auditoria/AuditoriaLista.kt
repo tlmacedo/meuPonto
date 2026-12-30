@@ -43,6 +43,7 @@ import java.time.ZoneId
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 
 /** Estado vazio: ícone neutro e texto explicativo. */
 @Composable
@@ -122,6 +123,16 @@ private fun CartaoDoDia(logs: List<AuditLog>, onLogClick: (AuditLog) -> Unit) {
     }
 }
 
+/**
+ * Descrição mostrada de um registro: o motivo gravado ou, sem ele, a frase padrão no idioma do app (a mesma
+ * de [AuditLog.descricaoPadrao], que o ViewModel resolve para a busca e para o CSV).
+ */
+@Composable
+internal fun AuditLog.descricaoMostrada(): String =
+    motivo ?: stringResource(
+        R.string.dom_auditoria_descricao_padrao, stringResource(acao.rotuloRes()), entidade, entidadeId
+    )
+
 @Composable
 private fun AuditLogItem(log: AuditLog, onClick: () -> Unit) {
     val timeFormatter = remember { DateFormatters.HORA_COMPLETA }
@@ -142,7 +153,7 @@ private fun AuditLogItem(log: AuditLog, onClick: () -> Unit) {
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = log.description,
+                text = log.descricaoMostrada(),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis

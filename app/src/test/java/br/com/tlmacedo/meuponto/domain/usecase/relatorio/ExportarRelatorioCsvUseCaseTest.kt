@@ -1,21 +1,93 @@
 package br.com.tlmacedo.meuponto.domain.usecase.relatorio
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.DiaSemana
 import br.com.tlmacedo.meuponto.domain.model.HorarioDiaSemana
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
 
 class ExportarRelatorioCsvUseCaseTest {
 
-    private val useCase = ExportarRelatorioCsvUseCase()
+    // Resolvedor real sobre os textos pt-BR do app: o arquivo continua conferido em português (C-88).
+    private val useCase = ExportarRelatorioCsvUseCase(resolvedorDeTeste())
+
+    /** Linhas do arquivo sem o BOM e sem a data de geração (única parte que depende do relógio). */
+    private fun linhasFixas(csv: String): List<String> =
+        csv.removePrefix("\uFEFF").lines().map { if (it.startsWith("Gerado em;")) "Gerado em;<agora>" else it }
+
+    @Test
+    fun `resumo do periodo sai inteiro com os textos de antes`() {
+        val csv = useCase(criarResumo(listOf(criarDia("Normal"))))
+
+        val linhas = linhasFixas(csv)
+        assertThat(linhas).hasSize(12)
+        assertThat(linhas.take(8)).containsExactly(
+            "Relatório;Resumo do Período",
+            "Tipo;PERIODO",
+            "Período;01/08/2026 a 01/08/2026",
+            "Gerado em;<agora>",
+            "Codificação;UTF-8",
+            "Separador;Ponto e vírgula (;)",
+            "",
+            "Data;Dia da semana;Pontos reais;Pontos considerados;Jornada;Trabalhado real;Abonado;Considerado total;Saldo do dia;Saldo banco;Ocorrência"
+        ).inOrder()
+        // Linha do dia e totais: os valores vêm do cálculo; aqui só os textos e a posição das colunas.
+        assertThat(linhas[8]).startsWith("01/08/2026;Sábado;;;")
+        assertThat(linhas[8]).endsWith(";Normal")
+        assertThat(linhas[8].split(";")).hasSize(11)
+        assertThat(linhas[9]).isEmpty()
+        assertThat(linhas[10]).startsWith("TOTAL;;;;08h 00min;08h 00min;00h 00min;08h 00min;+00h 00min;")
+        assertThat(linhas[10]).endsWith(";")
+        assertThat(linhas[11]).isEmpty()
+    }
+
+    private fun criarRelatorioMensal() = GerarRelatorioMensalUseCase.RelatorioMensal(
+        empregoId = 1L,
+        mesRef = YearMonth.of(2026, 8),
+        dataInicio = LocalDate.of(2026, 8, 1),
+        dataFim = LocalDate.of(2026, 8, 31),
+        dias = emptyList(),
+        totalTrabalhadoMinutos = 0,
+        totalEsperadoMinutos = 0,
+        totalAbonadoMinutos = 0,
+        saldoMinutos = 0,
+        diasTrabalhados = 0,
+        diasUteis = 0
+    )
+
+    @Test
+    fun `relatorio mensal abre com o titulo, o tipo tecnico e o periodo de antes`() {
+        val padrao = useCase(criarRelatorioMensal())
+        val ciclo = useCase(
+            criarRelatorioMensal().copy(
+                tipoRelatorio = GerarRelatorioMensalUseCase.TipoRelatorio.CICLO_BANCO_HORAS,
+                titulo = TextoRelatorio.TITULO_ESPELHO_CICLO_BANCO.texto()
+            )
+        )
+
+        assertThat(linhasFixas(padrao).take(6)).containsExactly(
+            "Relatório;Espelho de Ponto",
+            "Tipo;PERIODO_RH",
+            "Período;01/08/2026 a 31/08/2026",
+            "Gerado em;<agora>",
+            "Codificação;UTF-8",
+            "Separador;Ponto e vírgula (;)"
+        ).inOrder()
+        assertThat(linhasFixas(ciclo).take(2)).containsExactly(
+            "Relatório;Espelho de Ponto - Ciclo do Banco de Horas",
+            "Tipo;CICLO_BANCO_HORAS"
+        ).inOrder()
+    }
 
     private fun criarDia(descricaoDiaEspecial: String?) = ResumoDiaCompleto(
         data = LocalDate.of(2026, 8, 1),

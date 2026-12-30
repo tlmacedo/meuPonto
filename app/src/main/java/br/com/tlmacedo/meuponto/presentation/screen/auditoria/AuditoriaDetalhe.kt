@@ -37,6 +37,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 
 /** Folha de detalhes do log: cabeçalho com ícone neutro, linhas rótulo/valor em cartão e diff neutro. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,7 +61,7 @@ internal fun LogDetalhesBottomSheet(log: AuditLog, onDismiss: () -> Unit) {
                 Spacer(modifier = Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = log.acao.descricao,
+                        text = stringResource(log.acao.rotuloRes()),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -81,7 +82,7 @@ internal fun LogDetalhesBottomSheet(log: AuditLog, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
-                    LinhaDetalhe(stringResource(R.string.audit_descricao), log.description)
+                    LinhaDetalhe(stringResource(R.string.audit_descricao), log.descricaoMostrada())
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     LinhaDetalhe(stringResource(R.string.audit_data_hora), logDateTime.format(dateTimeFormatter))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

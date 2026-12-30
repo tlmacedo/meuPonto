@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos das notificações montadas pelos serviços (C-88, PR 26): nomes e descrições de canais, lembretes e alertas
+     fixos, reserva do catálogo de mensagens, aviso de ciclo fechado e mensagens remotas. Lidos direto com
+     context.getString, sem chave. O catálogo de mensagens não está aqui. -->
+<resources>
+
+    <!-- SistemaNotificacaoService: canais -->
+    <string name="dom_notificacoes_servicos_canal_sistema_nome">Alertas do Sistema</string>
+    <string name="dom_notificacoes_servicos_canal_sistema_descricao">Alertas críticos sobre o funcionamento do aplicativo</string>
+    <string name="dom_notificacoes_servicos_canal_backup_progresso_nome">Progresso do Backup na Nuvem</string>
+    <string name="dom_notificacoes_servicos_canal_backup_progresso_descricao">Indica que um backup na nuvem está em andamento em segundo plano</string>
+
+    <!-- SistemaNotificacaoService: backup e chamado -->
+    <string name="dom_notificacoes_servicos_backup_progresso_titulo">Meu Ponto</string>
+    <!-- %1$s: detalhes da falha, já resolvidos por quem chama -->
+    <string name="dom_notificacoes_servicos_backup_erro_mensagem">Não foi possível realizar o backup: %1$s. Verifique sua conexão ou conta Google.</string>
+    <string name="dom_notificacoes_servicos_backup_erro_titulo">Falha no Backup na Nuvem</string>
+    <!-- %1$s: identificador do chamado; %2$s: status anterior; %3$s: status novo -->
+    <string name="dom_notificacoes_servicos_chamado_status_mensagem">Chamado %1$s: %2$s → %3$s</string>
+    <string name="dom_notificacoes_servicos_chamado_status_titulo">Atualização de Chamado</string>
+
+    <!-- LembreteNotificacaoService: canais -->
+    <string name="dom_notificacoes_servicos_canal_lembretes_nome">Lembretes de Ponto</string>
+    <string name="dom_notificacoes_servicos_canal_lembretes_descricao">Lembretes para registrar ponto no horário certo</string>
+    <string name="dom_notificacoes_servicos_canal_alertas_nome">Alertas de Jornada</string>
+    <string name="dom_notificacoes_servicos_canal_alertas_descricao">Alertas sobre jornada, saldo e metas</string>
+
+    <!-- LembreteNotificacaoService: lembretes de horário -->
+    <string name="dom_notificacoes_servicos_hora_comeca_titulo">Hora de começar</string>
+    <!-- %1$s: apelido da pessoa -->
+    <string name="dom_notificacoes_servicos_hora_comeca_mensagem">Bom dia %1$s, vamos começar a trabalhar!</string>
+    <string name="dom_notificacoes_servicos_hora_intervalo_titulo">Hora do intervalo</string>
+    <!-- %1$s: apelido da pessoa -->
+    <string name="dom_notificacoes_servicos_hora_intervalo_mensagem">Olá %1$s, lembrando você, para não esquecer de se alimentar</string>
+    <string name="dom_notificacoes_servicos_hora_retornar_titulo">Hora de retornar</string>
+    <string name="dom_notificacoes_servicos_hora_retornar_mensagem">Avise-me quando o tempo de intervalo estiver completo.</string>
+    <string name="dom_notificacoes_servicos_hora_ir_casa_titulo">Hora de ir para casa</string>
+    <string name="dom_notificacoes_servicos_hora_ir_casa_atrasado">Você ultrapassou o horário previsto de saída. Não se esqueça de bater o ponto!</string>
+    <string name="dom_notificacoes_servicos_hora_ir_casa_mensagem">Avise-me quando a carga horária estiver completa.</string>
+    <!-- Usado no lugar do apelido quando a pessoa não informou um -->
+    <string name="dom_notificacoes_servicos_apelido_padrao">Tudo bem</string>
+
+    <!-- LembreteNotificacaoService: saldo e metas -->
+    <string name="dom_notificacoes_servicos_saldo_mensal_titulo">Saldo mensal positivo</string>
+    <string name="dom_notificacoes_servicos_saldo_mensal_mensagem">O saldo do mês ficou positivo — parabéns!</string>
+    <string name="dom_notificacoes_servicos_meta_semanal_titulo">Meta semanal cumprida</string>
+    <string name="dom_notificacoes_servicos_meta_semanal_mensagem">Você atingiu a meta semanal de horas — ótimo trabalho!</string>
+    <string name="dom_notificacoes_servicos_meta_mensal_titulo">Meta mensal cumprida</string>
+    <string name="dom_notificacoes_servicos_meta_mensal_mensagem">Você atingiu a meta mensal de horas — parabéns!</string>
+
+    <!-- LembreteNotificacaoService: reserva quando o catálogo de mensagens não traz o texto -->
+    <string name="dom_notificacoes_servicos_banco_positivo_titulo">Banco de horas positivo</string>
+    <string name="dom_notificacoes_servicos_banco_positivo_mensagem">O banco de horas ficou positivo.</string>
+    <string name="dom_notificacoes_servicos_turno_maximo_titulo">Turno máximo de trabalho</string>
+    <!-- %1$d: minutos de antecedência. Frase simples, sem plural, igual à de antes. -->
+    <string name="dom_notificacoes_servicos_turno_maximo_faltam">Faltam %1$d minutos para atingir o turno máximo de trabalho.</string>
+    <string name="dom_notificacoes_servicos_turno_maximo_excedido">O turno máximo de trabalho foi excedido.</string>
+    <string name="dom_notificacoes_servicos_jornada_maxima_titulo">Jornada máxima excedida</string>
+    <!-- %1$d: minutos de antecedência. Frase simples, sem plural, igual à de antes. -->
+    <string name="dom_notificacoes_servicos_jornada_maxima_faltam">Faltam %1$d minutos para atingir a jornada máxima diária.</string>
+    <string name="dom_notificacoes_servicos_jornada_maxima_excedida">A jornada máxima de trabalho foi excedida.</string>
+
+    <!-- NotificarTransicaoCicloUseCase: ciclo do banco de horas fechado -->
+    <string name="dom_notificacoes_servicos_canal_ciclo_nome">Ciclo do Banco de Horas</string>
+    <string name="dom_notificacoes_servicos_canal_ciclo_descricao">Notificações sobre fechamentos de ciclo do banco de horas</string>
+    <string name="dom_notificacoes_servicos_ciclo_fechado_titulo">Ciclo do Banco de Horas Fechado</string>
+    <!-- %1$d: quantidade de ciclos fechados (sempre 2 ou mais) -->
+    <string name="dom_notificacoes_servicos_ciclos_fechados_titulo">%1$d Ciclos do Banco de Horas Fechados</string>
+    <!-- %1$s: início do período; %2$s: fim do período; %3$s: saldo final já formatado -->
+    <string name="dom_notificacoes_servicos_ciclo_fechado_mensagem">Período: %1$s ~ %2$s\nSaldo final: %3$s</string>
+    <!-- %1$d: quantidade de fechamentos (sempre 2 ou mais) -->
+    <string name="dom_notificacoes_servicos_ciclos_fechados_mensagem">Foram realizados %1$d fechamentos automáticos.\nToque para ver detalhes.</string>
+
+    <!-- MeuPontoFirebaseMessagingService: mensagens remotas -->
+    <string name="dom_notificacoes_servicos_canal_chamados_nome">Atualizações de Chamados</string>
+    <string name="dom_notificacoes_servicos_canal_chamados_descricao">Notificações sobre atualizações de status de chamados</string>
+    <!-- Título usado quando a mensagem remota chega sem título -->
+    <string name="dom_notificacoes_servicos_remota_titulo_padrao">MeuPonto</string>
+
+</resources>

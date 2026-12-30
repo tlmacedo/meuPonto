@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.DadosCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.TurnoCompartilhamento
@@ -12,7 +13,8 @@ import org.junit.Test
 /** Texto enviado à chefia/RH: cada linha segue exatamente o modelo aprovado na spec do chamado. */
 class GerarTextoCompartilhamentoDiaUseCaseTest {
 
-    private val gerar = GerarTextoCompartilhamentoDiaUseCase()
+    // Resolvedor real sobre os textos pt-BR do app: o texto enviado continua conferido em português (C-88).
+    private val gerar = GerarTextoCompartilhamentoDiaUseCase(resolvedorDeTeste())
     private val tudo = OpcoesCompartilhamentoDia(
         horarios = true, trabalhado = true, saldoDia = true, bancoHoras = true, comprovantes = false
     )

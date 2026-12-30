@@ -15,6 +15,12 @@ import br.com.tlmacedo.meuponto.domain.repository.BackupRepository
 import br.com.tlmacedo.meuponto.domain.usecase.backup.ImpressaoDigitalDadosBackup
 import br.com.tlmacedo.meuponto.domain.repository.LocalBackupFile
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TextoBackupLocal
+import br.com.tlmacedo.meuponto.domain.usecase.backup.exigirNoBackup
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -196,9 +202,9 @@ class BackupRepositoryImpl @Inject constructor(
                 )
 
                 val documento = pastaPublica.createFile("application/zip", fileName)
-                    ?: return@withContext Result.failure(Exception("Não foi possível criar o arquivo na pasta pública de backups"))
+                    ?: return@withContext TextoBackupLocal.ARQUIVO_PUBLICO_NAO_CRIADO.texto().comoFalha<Unit>()
                 val output = context.contentResolver.openOutputStream(documento.uri)
-                    ?: return@withContext Result.failure(Exception("Não foi possível abrir o arquivo na pasta pública de backups"))
+                    ?: return@withContext TextoBackupLocal.ARQUIVO_PUBLICO_NAO_ABRIU.texto().comoFalha<Unit>()
                 output.use { exportarBackupCompleto(it) }
 
                 Timber.tag(LOG_TAG).i(
@@ -340,7 +346,7 @@ class BackupRepositoryImpl @Inject constructor(
                         "backup_local_exclusao_falha nome=%s motivo=nao_encontrado_ou_delete_false",
                         nomeArquivo
                     )
-                    Result.failure(Exception("Arquivo não encontrado ou erro ao excluir"))
+                    TextoBackupLocal.EXCLUSAO_FALHOU.texto().comoFalha<Unit>()
                 }
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG)
@@ -398,7 +404,7 @@ class BackupRepositoryImpl @Inject constructor(
                 val input: InputStream = when {
                     documentoPublico != null ->
                         context.contentResolver.openInputStream(documentoPublico.uri)
-                            ?: return@withContext Result.failure(Exception("Não foi possível abrir o arquivo de backup"))
+                            ?: return@withContext TextoBackupLocal.ARQUIVO_NAO_ABRIU.texto().comoFalha<Unit>()
 
                     backupFile.exists() -> backupFile.inputStream()
 
@@ -407,7 +413,7 @@ class BackupRepositoryImpl @Inject constructor(
                             "backup_local_restore_falha nome=%s motivo=arquivo_nao_encontrado",
                             nomeArquivo
                         )
-                        return@withContext Result.failure(Exception("Arquivo de backup não encontrado"))
+                        return@withContext TextoBackupLocal.ARQUIVO_NAO_ENCONTRADO.texto().comoFalha<Unit>()
                     }
                 }
 
@@ -438,7 +444,7 @@ class BackupRepositoryImpl @Inject constructor(
 
         val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
         if (!dbFile.exists()) {
-            throw IllegalStateException("Arquivo de banco não encontrado")
+            throw FalhaDominio(TextoBackupLocal.ARQUIVO_DE_BANCO_NAO_ENCONTRADO.texto())
         }
 
         val comprovanteDir = File(context.filesDir, "comprovantes")
@@ -494,8 +500,8 @@ class BackupRepositoryImpl @Inject constructor(
                 inputStream.copyTo(output)
             }
 
-            require(sourceFile.exists() && sourceFile.length() > 0L) {
-                "Arquivo de backup vazio"
+            exigirNoBackup(sourceFile.exists() && sourceFile.length() > 0L) {
+                TextoBackupLocal.ARQUIVO_VAZIO.texto()
             }
 
             val isZip = sourceFile.inputStream().buffered().use { input ->
@@ -668,12 +674,12 @@ class BackupRepositoryImpl @Inject constructor(
             }
         }
 
-        require(manifestEncontrado) {
-            "Manifesto do backup não encontrado"
+        exigirNoBackup(manifestEncontrado) {
+            TextoBackupLocal.MANIFESTO_NAO_ENCONTRADO.texto()
         }
 
-        require(bancoEncontrado) {
-            "Banco de dados não encontrado no backup"
+        exigirNoBackup(bancoEncontrado) {
+            TextoBackupLocal.BANCO_NAO_ENCONTRADO_NO_BACKUP.texto()
         }
 
         validarManifestoBackup(
@@ -696,16 +702,16 @@ class BackupRepositoryImpl @Inject constructor(
             .split('/')
             .filter { it.isNotBlank() }
 
-        require(entryName.isNotBlank()) {
-            "Entrada vazia no arquivo ZIP"
+        exigirNoBackup(entryName.isNotBlank()) {
+            TextoBackupLocal.ENTRADA_VAZIA.texto()
         }
 
-        require(!entryName.startsWith("/")) {
-            "Entrada absoluta não permitida: $entryName"
+        exigirNoBackup(!entryName.startsWith("/")) {
+            TextoBackupLocal.ENTRADA_ABSOLUTA.texto(entryName)
         }
 
-        require(".." !in parts) {
-            "Entrada insegura no ZIP: $entryName"
+        exigirNoBackup(".." !in parts) {
+            TextoBackupLocal.ENTRADA_INSEGURA.texto(entryName)
         }
     }
 
@@ -722,21 +728,21 @@ class BackupRepositoryImpl @Inject constructor(
         val canonicalRoot = root.canonicalFile
         val destination = File(canonicalRoot, relativePath).canonicalFile
 
-        require(
+        exigirNoBackup(
             destination.path == canonicalRoot.path ||
                     destination.path.startsWith(
                         canonicalRoot.path + File.separator
                     )
         ) {
-            "Entrada fora do diretório permitido: $relativePath"
+            TextoBackupLocal.ENTRADA_FORA_DO_DIRETORIO.texto(relativePath)
         }
 
         return destination
     }
 
     private fun validarManifestoBackup(manifestFile: File) {
-        require(manifestFile.exists()) {
-            "Manifesto do backup não encontrado"
+        exigirNoBackup(manifestFile.exists()) {
+            TextoBackupLocal.MANIFESTO_NAO_ENCONTRADO.texto()
         }
 
         val values = manifestFile
@@ -752,23 +758,23 @@ class BackupRepositoryImpl @Inject constructor(
             }
             .toMap()
 
-        require(values["backup_type"] == "meuponto_full_zip") {
-            "Tipo de backup incompatível"
+        exigirNoBackup(values["backup_type"] == "meuponto_full_zip") {
+            TextoBackupLocal.TIPO_INCOMPATIVEL.texto()
         }
 
         val version = values["version"]?.toIntOrNull()
-            ?: throw IllegalArgumentException(
-                "Versão do backup ausente ou inválida"
+            ?: throw FalhaDominio(
+                TextoBackupLocal.VERSAO_AUSENTE_OU_INVALIDA.texto()
             )
 
-        require(version in 1..1) {
-            "Versão de backup não suportada: $version"
+        exigirNoBackup(version in 1..1) {
+            TextoBackupLocal.VERSAO_NAO_SUPORTADA.texto(version)
         }
 
-        require(
+        exigirNoBackup(
             values["database"] == MeuPontoDatabase.DATABASE_NAME
         ) {
-            "Banco declarado no manifesto é incompatível"
+            TextoBackupLocal.BANCO_DO_MANIFESTO_INCOMPATIVEL.texto()
         }
     }
 
@@ -906,8 +912,8 @@ class BackupRepositoryImpl @Inject constructor(
             File(dbFile.path + "-shm")
         ).forEach { file ->
             if (file.exists() && !file.delete()) {
-                throw IllegalStateException(
-                    "Não foi possível remover ${file.name}"
+                throw FalhaDominio(
+                    TextoBackupLocal.REMOCAO_FALHOU.texto(file.name)
                 )
             }
         }
@@ -922,8 +928,8 @@ class BackupRepositoryImpl @Inject constructor(
                 directory.exists() &&
                 !directory.deleteRecursively()
             ) {
-                throw IllegalStateException(
-                    "Não foi possível remover ${directory.name}"
+                throw FalhaDominio(
+                    TextoBackupLocal.REMOCAO_FALHOU.texto(directory.name)
                 )
             }
         }
@@ -944,8 +950,8 @@ class BackupRepositoryImpl @Inject constructor(
             overwrite = true
         )
 
-        require(copied) {
-            "Falha ao copiar diretório ${source.absolutePath}"
+        exigirNoBackup(copied) {
+            TextoBackupLocal.COPIA_DE_DIRETORIO_FALHOU.texto(source.absolutePath)
         }
     }
 
@@ -1020,7 +1026,7 @@ class BackupRepositoryImpl @Inject constructor(
             ?: context.getExternalFilesDir(null)
             ?: context.filesDir
 
-        val targetFolder = File(downloadsDir, "Meu Ponto/$hashEmprego/backups")
+        val targetFolder = File(downloadsDir, textoTecnico("Meu Ponto/$hashEmprego/backups"))
 
         Timber.tag(LOG_TAG).i(
             "backup_folder_resolvido empregoId=%d hash=%s downloadsDir=%s target=%s existe=%s",
@@ -1033,7 +1039,7 @@ class BackupRepositoryImpl @Inject constructor(
 
         // Migra backups gerados antes do chamado, quando a pasta ficava na raiz externa privada.
         // A migração é conservadora: copia apenas arquivos de backup ainda inexistentes no novo destino.
-        val legacyFolder = File(context.getExternalFilesDir(null), "Meu Ponto/$hashEmprego/backups")
+        val legacyFolder = File(context.getExternalFilesDir(null), textoTecnico("Meu Ponto/$hashEmprego/backups"))
         if (legacyFolder.absolutePath != targetFolder.absolutePath && legacyFolder.exists()) {
             targetFolder.mkdirs()
             val legacyFiles = legacyFolder.listFiles { file -> isBackupFile(file) }.orEmpty()
@@ -1076,8 +1082,8 @@ internal class BancoDeVersaoMaisNovaException(val versao: Int, val maxima: Int) 
     IllegalArgumentException()
 
 internal fun validarBancoSQLite(databaseFile: File) {
-    require(databaseFile.exists() && databaseFile.length() > 0L) {
-        "Banco de dados ausente ou vazio"
+    exigirNoBackup(databaseFile.exists() && databaseFile.length() > 0L) {
+        TextoBackupLocal.BANCO_AUSENTE_OU_VAZIO.texto()
     }
 
     var sqliteDatabase: SQLiteDatabase? = null
@@ -1100,14 +1106,14 @@ internal fun validarBancoSQLite(databaseFile: File) {
             "PRAGMA integrity_check(1)",
             null
         ).use { cursor ->
-            require(cursor.moveToFirst()) {
-                "Não foi possível verificar a integridade do banco"
+            exigirNoBackup(cursor.moveToFirst()) {
+                TextoBackupLocal.INTEGRIDADE_NAO_VERIFICADA.texto()
             }
 
             val status = cursor.getString(0)
 
-            require(status.equals("ok", ignoreCase = true)) {
-                "Banco de dados corrompido: $status"
+            exigirNoBackup(status.equals("ok", ignoreCase = true)) {
+                TextoBackupLocal.BANCO_CORROMPIDO.texto(status)
             }
         }
     } finally {

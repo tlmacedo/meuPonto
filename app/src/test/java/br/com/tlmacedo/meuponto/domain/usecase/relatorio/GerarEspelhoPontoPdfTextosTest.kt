@@ -130,6 +130,8 @@ class GerarEspelhoPontoPdfTextosTest {
         )
 
         assertThat(frases).containsAtLeast(
+            // Título padrão do relatório (chave de TextoRelatorio), resolvido e posto em maiúsculas.
+            "ESPELHO DE PONTO",
             "Empresa: Padaria São João",
             "01/08/2026 ~ 31/08/2026 [consolidado]",
             "Pág. 1",

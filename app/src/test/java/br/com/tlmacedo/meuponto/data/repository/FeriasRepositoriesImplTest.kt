@@ -7,6 +7,9 @@ import br.com.tlmacedo.meuponto.data.local.database.entity.PeriodoAquisitivoEnti
 import br.com.tlmacedo.meuponto.data.mapper.toEntity
 import br.com.tlmacedo.meuponto.domain.model.ferias.CicloFerias
 import br.com.tlmacedo.meuponto.domain.model.ferias.ConfiguracaoFerias
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.auditoria.TextoAuditoria
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -90,9 +93,11 @@ class FeriasRepositoriesImplTest {
         val dao = mockk<PeriodoAquisitivoDao>()
         coEvery { dao.buscarPorId(99L) } returns null
 
-        assertThrows(IllegalStateException::class.java) {
+        val falha = assertThrows(FalhaDominio::class.java) {
             kotlinx.coroutines.runBlocking { PeriodoAquisitivoRepositoryImpl(dao).salvar(ciclo(99)) }
         }
+        // A frase em português é conferida no TextosAuditoriaFidelidadeTest; aqui, a chave e o id.
+        assertThat(falha.texto).isEqualTo(TextoAuditoria.CICLO_FERIAS_INEXISTENTE_AO_ATUALIZAR.texto(99L))
         coVerify(exactly = 0) { dao.atualizar(any()) }
         coVerify(exactly = 0) { dao.inserir(any()) }
     }
