@@ -274,25 +274,45 @@ internal data class LocaisRestauracao(val banco: File, val arquivos: File, val t
 
 /** Operações de arquivo, trocáveis nos testes para simular falha em cada ponto. */
 internal class OperacoesArquivo(
-    val copiar: (File, File) -> Unit = { origem, destino -> origem.copyTo(destino, overwrite = true) },
+    val copiar: (File, File) -> Unit = ::copiarParaODisco,          // copia e faz fsync do arquivo
     val apagar: (File) -> Boolean = File::delete,
     val apagarPasta: (File) -> Boolean = File::deleteRecursively,
-    val renomear: (File, File) -> Boolean = File::renameTo
-)
+    val renomear: (File, File) -> Boolean = File::renameTo,          // renomeação crua
+    val sincronizarPasta: (File) -> Unit = ::sincronizarPastaNoDisco // fsync da pasta
+) {
+    /** Renomeia e sincroniza a pasta de destino e a de origem. É a que a troca usa. */
+    fun renomearDuravel(origem: File, destino: File): Boolean
+    /** Sincroniza em melhor esforço: `Exception` é registrada e a troca segue. */
+    fun sincronizar(pasta: File)
+}
 
 internal enum class FaseRestauracao { TROCANDO, CONCLUIDA }
-/** [haviaBanco]: existia banco no caminho oficial antes da troca. Sem isso, desfazer não apaga o banco oficial. */
-internal data class DiarioRestauracao(val marca: Long, val fase: FaseRestauracao, val haviaBanco: Boolean)
+/**
+ * [haviaBanco]: existia banco no caminho oficial antes da troca. Sem isso, desfazer não apaga o banco oficial.
+ * [trocaPastas]: a troca mexe nas pastas (`false` no pacote só com o banco, P4).
+ * [pastasQueExistiam]: manifesto de presença, quais das PASTAS_RESTAURADAS existiam antes. Sem valor padrão.
+ */
+internal data class DiarioRestauracao(
+    val marca: Long, val fase: FaseRestauracao, val haviaBanco: Boolean,
+    val trocaPastas: Boolean, val pastasQueExistiam: Set<String>
+)
 
-/** Grava em arquivo temporário, força a ida ao disco e renomeia: o diário nunca fica pela metade. */
-internal fun gravarDiario(locais: LocaisRestauracao, diario: DiarioRestauracao)
-/** `null` se não existe ou não dá para ler (tratado como "sem diário"). */
+/** Grava em arquivo temporário, força a ida ao disco, renomeia e sincroniza a pasta: nunca fica pela metade. */
+internal fun gravarDiario(locais: LocaisRestauracao, diario: DiarioRestauracao, ops: OperacoesArquivo = OperacoesArquivo())
+/** `null` se não existe ou não dá para ler. Para decidir o que apagar, `examinarDiario` (ausente ≠ ilegível). */
 internal fun lerDiario(locais: LocaisRestauracao): DiarioRestauracao?
-internal fun apagarDiario(locais: LocaisRestauracao)
+internal fun apagarDiario(locais: LocaisRestauracao, ops: OperacoesArquivo = OperacoesArquivo())
 ```
 
-Formato do diário: três linhas, `marca=<número>`, `fase=<nome>` e `haviaBanco=<true|false>`. Faltou qualquer uma:
-ilegível.
+Formato do diário (revisão do Codex, 30/12/2026): oito linhas, todas terminadas em `\n`: `marca=<número>`,
+`fase=<nome>`, `haviaBanco=<true|false>`, `trocaPastas=<true|false>` e uma `havia.<pasta>=<true|false>` para cada
+uma das quatro pastas. Faltou qualquer uma, sobrou linha ou o valor não é exato: ilegível. O formato antigo de três
+linhas também é ilegível (nada foi para produção com ele): diário sem manifesto nunca vira "nenhuma pasta existia".
+
+Durabilidade (revisão do Codex, 30/12/2026): `fsync` só do arquivo não torna a renomeação durável. Toda
+renomeação da troca passa por `renomearDuravel`; a guarda do banco é sincronizada antes do diário `TROCANDO`; a
+saída do diário é sincronizada antes de a guarda ser apagada. É melhor esforço (há plataforma que não deixa abrir
+pasta para isso): a recuperação continua tendo de tolerar qualquer estado intermediário.
 
 Testes: `grava e le de volta`; `regravar troca a fase`; `arquivo ausente devolve null`;
 `arquivo truncado ou com lixo devolve null`; `apagar remove o diario e o temporario`.
@@ -339,6 +359,8 @@ internal fun trocarEstadoLocal(
  * Devolve o estado guardado em trabalho/<marca>/guarda. Idempotente. `false` se algo não pôde ser devolvido.
  * Ordem do fim: devolve tudo, apaga o diário e só então limpa trabalho/<marca>. Só apaga o banco oficial se
  * `diario.haviaBanco == false`; guarda sem banco com `haviaBanco == true` é falha, não "não havia banco".
+ * Pastas: quem diz o que existia é o diário. Antes de tocar em qualquer coisa a guarda é conferida, só com
+ * leitura; se não fecha com o diário, devolve `false` e nada é apagado.
  */
 internal fun desfazerTroca(locais: LocaisRestauracao, diario: DiarioRestauracao, ops: OperacoesArquivo = OperacoesArquivo()): Boolean
 ```
@@ -376,6 +398,30 @@ Testes e asserções:
 
 - [ ] Escrever testes → falham → implementar → `--tests "*.TrocaEstadoLocalTest"` → commit
   `feat(backup): troca do estado local com guarda e desfazer (C-122)`.
+
+**Guarda de pasta perdida (revisão do Codex, 30/12/2026).** O desfazer não deduz mais "a pasta não existia" pela
+falta dela na guarda. Regras, por pasta, quando `trocaPastas == true`:
+
+| O diário diz | Na guarda | Marcadores em `trabalho/<marca>/` | O desfazer |
+| --- | --- | --- | --- |
+| existia | está | — | grava `<pasta>.devolvida`, apaga a oficial (a do pacote) e renomeia a guardada de volta |
+| existia | não está | nenhum, e a oficial existe | nada a fazer: a pasta ainda não tinha ido para a guarda |
+| existia | não está | `.guardada` e `.devolvida`, e a oficial existe | nada a fazer: já foi devolvida numa tentativa anterior |
+| existia | não está | `.guardada` sem `.devolvida` | **falha grave**: a guarda se perdeu; nada é apagado |
+| existia | não está | qualquer, e a oficial não existe | **falha grave**: a pasta não está em lugar nenhum |
+| não existia | não está | — | remove a pasta que estiver no lugar oficial (a do pacote) |
+| não existia | está | — | **falha grave**: guarda e diário se contradizem |
+
+Com `trocaPastas == false` nenhuma pasta é tocada; pasta na guarda é contradição e também falha. O marcador
+`<pasta>.guardada` é criado logo depois de a oficial ir para a guarda e **antes** de a pasta do pacote entrar; fica
+fora de `guarda/` para sobreviver à perda dela. Desvio da regra pedida na revisão ("existia e a guarda está ausente
+= falha"): ao pé da letra ela acusaria falha em dois estados sãos (pasta ainda não movida e pasta já devolvida), e
+os marcadores existem para separar os três. Testes novos: `guarda de pasta sumida nao declara sucesso e nada e
+apagado`, `guarda de pasta sumida durante a troca vira falha grave`, `pasta que existia e sumiu do lugar oficial e
+da guarda e falha grave`, `pasta que nao existia antes some no desfazer`, `guarda com pasta que o diario diz que
+nao existia e falha e nada e apagado`, `desfazer repetido depois de devolver uma pasta nao confunde devolvida com
+perdida`, e os de sincronização (`cada renomeacao da troca e seguida da sincronizacao...`, `falha da sincronizacao
+nao quebra a troca`).
 
 ### Tarefa 2.4: recuperação na partida
 
@@ -561,6 +607,58 @@ oito que existem continuam passando.
 
 - [ ] Testes → implementar → `--tests "*.RestaurarBackupComIntegridadeUseCaseTest"` → suíte completa → commit
   `fix(backup): falha local com banco fechado pede reinício (C-122)`.
+
+### Tarefa 3.5: uma restauração por vez (exigência da revisão do Codex, 30/12/2026)
+
+As peças do PR 2 **não** têm exclusão mútua: `trocarEstadoLocal`, `desfazerTroca` e
+`recuperarRestauracaoInterrompida` supõem que só uma roda por vez, e o KDoc de `trocarEstadoLocal` diz que quem
+garante é o chamador. Duas trocas ao mesmo tempo dividiriam o mesmo `diario` e moveriam as mesmas pastas. Esta
+tarefa detalha e endurece as duas travas da Tarefa 3.2 (`restauracaoEmCurso` e `travaDoBanco`); não cria uma
+terceira.
+
+- **O bloqueio cobre a restauração inteira:** preparo (etapa 1), fechamento, guarda, diário, troca, conferência e
+  limpeza, inclusive o desfazer em caso de falha. Só é solto depois de `trocarEstadoLocal` devolver ou lançar e de
+  a pasta `<marca>/` do preparo ter sido tratada.
+- **A segunda tentativa é recusada antes de tocar em qualquer estado:** o `compareAndSet` vem na primeira linha,
+  antes de copiar o pacote, criar `trabalho/<marca>/`, ler o diário, fazer checkpoint ou fechar o banco. A recusa
+  devolve `RESTAURACAO_JA_EM_ANDAMENTO` com `bancoFechado = false` e não espera.
+- **Não confundir com o `TrincoTrocaBanco`:** o trinco só barra o acesso direto ao banco enquanto ele está
+  fechado para a troca; não ordena restaurações entre si, não cobre o preparo nem a limpeza, e uma segunda
+  restauração passaria por ele. As duas proteções existem juntas.
+- A recuperação da partida roda antes de qualquer restauração ser possível (antes de `super.onCreate()`), então
+  não disputa o bloqueio; registrar isso no KDoc de `recuperarRestauracaoNaPartida`.
+- O bloqueio é do processo. O app tem um processo só; se isso mudar, o bloqueio tem de virar arquivo de trava.
+
+Teste de concorrência (em `RestauracaoLocalSeguraRepositorioTest`, amplia o `segunda restauracao simultanea e
+recusada` da 3.2): a primeira restauração fica presa **depois** do diário `TROCANDO` (gancho na conferência) e
+outra é disparada de outra thread; a segunda devolve `RESTAURACAO_JA_EM_ANDAMENTO`; enquanto a primeira está
+presa, o retrato de `trabalho/` (diário, guarda, marcadores) e o do estado oficial são idênticos antes e depois da
+segunda tentativa, e não existe segunda pasta `<marca>/`; solta a primeira e ela conclui com "Do backup". Repetir
+com a primeira presa no preparo (antes do fechamento): a segunda também é recusada e `database.isOpen`.
+
+- [ ] Testes → falham → implementar junto da 3.2 → `--tests "*.RestauracaoLocalSeguraRepositorioTest"` → commit
+  `fix(backup): uma restauração local por vez, do preparo à limpeza (C-122)`.
+
+### Pendências de decisão do dono (PR 3)
+
+Levantadas na revisão do Codex do PR 2 (30/12/2026). **Não implementadas**; cada uma vira pergunta ao dono antes
+de o PR 3 fechar.
+
+- **(a) `withTransaction` reabre o banco na janela e o trinco não cobre.** `LogImportacaoRepositoryImpl` e
+  `ConciliacaoRepositoryImpl` usam `withTransaction` do Room, que não passa pelo caminho que o `TrincoTrocaBanco`
+  barra (o trinco só cobre quem abre por `seLiberado`: `DatabaseCheckpointManager` e
+  `ImpressaoDigitalDadosBackup`). Apontamento do Codex: uma chamada dessas entre o fechamento (etapa 2) e a
+  conferência (etapa 7) reabre o banco oficial e pode deixar `-wal` com dados. A etapa 7 foi desenhada para
+  desfazer quando há auxiliar com dados, mas o caso com `withTransaction` **não foi medido**: o PR 3 começa por um
+  teste de caracterização dele (padrão `RoomDepoisDeFecharTest`). A decidir: estender o trinco a esses dois repositórios, barrar as telas que os chamam enquanto a
+  restauração roda, ou aceitar o limite (a restauração é desfeita e o usuário repete).
+- **(b) Nova restauração com diário ou guarda pendente.** Se a partida devolveu `FALHOU` (desfazer que não fechou,
+  diário ilegível com guarda ao lado), `trabalho/` continua com o diário e a guarda de antes, que podem ser a
+  única cópia do estado anterior. Uma nova restauração hoje gravaria outro `diario` por cima e a recuperação
+  perderia a referência à guarda antiga. A decidir: recusar a nova restauração enquanto houver pendência (com que
+  texto e que saída para o usuário), tentar a recuperação de novo antes de começar, ou guardar a pendência antiga
+  em outro lugar e seguir. Até a decisão, o PR 3 deve **recusar** (não tocar em nada) se `examinarDiario` não
+  devolver `Ausente` ou se `trabalho/` tiver alguma pasta.
 
 ---
 

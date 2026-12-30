@@ -308,9 +308,9 @@ entra no backup automático do Android. Dentro dela: `<marca>/pacote`, `<marca>/
 | 1 | Preparo | Copia o pacote, extrai, valida manifesto e banco, normaliza chamados, descarta as impressões digitais do pacote, grava o banco novo em disco (`fsync`) | Intocado, banco aberto |
 | 2 | Fechamento | `checkpointWithStats(TRUNCATE)`; se ocupado, desiste. Fecha o banco. Se sobrou dado em `-wal` ou `-journal`, desiste | Intocado; banco fechado a partir daqui |
 | 3 | Guarda do banco | Copia `.db` e os auxiliares que existirem para `guarda/` | Intocado |
-| 4 | Diário | Grava `diario` com a marca, a fase `TROCANDO` e se havia banco no destino (arquivo temporário, `fsync`, renomeia) | Intocado. **Daqui em diante, queda = desfazer na partida** |
+| 4 | Diário | Grava `diario` com a marca, a fase `TROCANDO`, se havia banco no destino, se as pastas entram na troca e quais delas existiam (arquivo temporário, `fsync`, renomeia, sincroniza a pasta) | Intocado. **Daqui em diante, queda = desfazer na partida** |
 | 5 | Troca do banco | Remove os auxiliares e renomeia o banco novo sobre o oficial (uma operação, atômica) | Banco novo, pastas antigas |
-| 6 | Troca das pastas | Para cada uma de `comprovantes`, `logos`, `chamados`, `datastore`: renomeia a oficial para `guarda/` (ou cria lá uma pasta vazia, se não existia) e renomeia a do pacote para o lugar oficial | Misto até a última |
+| 6 | Troca das pastas | Para cada uma de `comprovantes`, `logos`, `chamados`, `datastore`: se existia, renomeia a oficial para `guarda/` e grava o marcador `<marca>/<pasta>.guardada`; depois renomeia a do pacote para o lugar oficial | Misto até a última |
 | 7 | Conferência | Valida o banco no caminho oficial; exige que não exista `-wal` nem `-journal` com tamanho maior que zero ao lado dele | Tudo novo |
 | 8 | Conclusão | Diário passa a `CONCLUIDA`; apaga `<marca>/` e o diário | Tudo novo |
 | 9 | Reinício | A camada de tela mostra a mensagem e reinicia o app (seção 8) | — |
@@ -321,6 +321,16 @@ Regras:
   `guarda/meuponto.db` para um temporário ao lado, `fsync`, renomeia sobre o oficial e devolve os auxiliares da
   guarda; para cada pasta que tem entrada em `guarda/`, apaga a oficial e renomeia a da guarda de volta. É
   idempotente: pode ser repetido depois de outra queda.
+- **Quem diz o que existia é o diário, não a guarda** (revisão do Codex, 30/12/2026). O diário leva o manifesto
+  de presença das quatro pastas. Pasta que existia e não está na guarda só é "nada a devolver" se a oficial está
+  no lugar e ela ainda não tinha ido para a guarda (sem `.guardada`) ou já foi devolvida (`.devolvida`); guarda
+  perdida é falha grave. Pasta que não existia: o desfazer remove a do pacote. Guarda e diário que se
+  contradizem: falha grave. A conferência é só de leitura e vem antes de qualquer devolução; em falha, diário e
+  guarda ficam no lugar. Diário sem o manifesto é ilegível, nunca "nenhuma pasta existia".
+- **Durabilidade** (revisão do Codex, 30/12/2026): além do `fsync` dos arquivos, cada renomeação da troca
+  sincroniza a pasta de destino e a de origem; a guarda do banco é sincronizada antes do diário `TROCANDO` e a
+  saída do diário antes de a guarda ser apagada. É melhor esforço: se a plataforma não deixa sincronizar uma
+  pasta, a troca segue, e por isso a recuperação tolera qualquer estado intermediário.
 - **Ordem do fim do desfazer:** devolve tudo, **apaga o diário** e só então limpa `<marca>/`. Uma queda durante a
   limpeza deixa sobra sem diário, que a partida só apaga. O desfazer nunca deduz "não havia banco" pela guarda
   vazia: só apaga o banco oficial quando o diário diz que não havia banco antes.
