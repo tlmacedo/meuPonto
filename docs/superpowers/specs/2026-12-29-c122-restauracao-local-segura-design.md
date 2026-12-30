@@ -329,8 +329,16 @@ Regras:
   guarda ficam no lugar. Diário sem o manifesto é ilegível, nunca "nenhuma pasta existia".
 - **Durabilidade** (revisão do Codex, 30/12/2026): além do `fsync` dos arquivos, cada renomeação da troca
   sincroniza a pasta de destino e a de origem; a guarda do banco é sincronizada antes do diário `TROCANDO` e a
-  saída do diário antes de a guarda ser apagada. É melhor esforço: se a plataforma não deixa sincronizar uma
-  pasta, a troca segue, e por isso a recuperação tolera qualquer estado intermediário.
+  saída do diário antes de a guarda ser apagada; as remoções do desfazer (banco novo, pasta que não existia) são
+  sincronizadas antes de o diário sair. É melhor esforço: se a plataforma não deixa sincronizar uma pasta, a
+  troca segue, e por isso a recuperação tolera qualquer estado intermediário **quando há diário legível**.
+  **Risco residual:** sem diário em disco a partida trata `restauracao_local/` como sobra e apaga tudo, inclusive
+  a guarda; se numa queda de energia a criação do diário não ficou durável e as renomeações seguintes ficaram, o
+  estado de antes se perde. Esse estado não se distingue da sobra legítima de uma restauração concluída que não
+  conseguiu gravar `CONCLUIDA`. Fica como item de acompanhamento.
+- **Pasta que aparece depois do retrato do diário** (outro código do app criou uma das quatro pastas entre a
+  gravação do diário e a vez dela): a troca para e o desfazer **remove** essa pasta, porque para o diário ela não
+  existia. Antes desta revisão ela ia para a guarda e voltava. A janela é de instantes, na mesma thread.
 - **Ordem do fim do desfazer:** devolve tudo, **apaga o diário** e só então limpa `<marca>/`. Uma queda durante a
   limpeza deixa sobra sem diário, que a partida só apaga. O desfazer nunca deduz "não havia banco" pela guarda
   vazia: só apaga o banco oficial quando o diário diz que não havia banco antes.

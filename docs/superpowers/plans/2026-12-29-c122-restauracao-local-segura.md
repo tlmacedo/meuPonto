@@ -312,7 +312,10 @@ linhas também é ilegível (nada foi para produção com ele): diário sem mani
 Durabilidade (revisão do Codex, 30/12/2026): `fsync` só do arquivo não torna a renomeação durável. Toda
 renomeação da troca passa por `renomearDuravel`; a guarda do banco é sincronizada antes do diário `TROCANDO`; a
 saída do diário é sincronizada antes de a guarda ser apagada. É melhor esforço (há plataforma que não deixa abrir
-pasta para isso): a recuperação continua tendo de tolerar qualquer estado intermediário.
+pasta para isso): a recuperação continua tendo de tolerar qualquer estado intermediário. As remoções do desfazer
+são sincronizadas antes de o diário sair. Risco residual e limites conhecidos (diário que não ficou durável com
+renomeações que ficaram; `.devolvida` gravado antes de a pasta voltar; pasta que aparece depois do retrato do
+diário é removida pelo desfazer): spec §6.
 
 Testes: `grava e le de volta`; `regravar troca a fase`; `arquivo ausente devolve null`;
 `arquivo truncado ou com lixo devolve null`; `apagar remove o diario e o temporario`.
@@ -657,8 +660,9 @@ de o PR 3 fechar.
   única cópia do estado anterior. Uma nova restauração hoje gravaria outro `diario` por cima e a recuperação
   perderia a referência à guarda antiga. A decidir: recusar a nova restauração enquanto houver pendência (com que
   texto e que saída para o usuário), tentar a recuperação de novo antes de começar, ou guardar a pendência antiga
-  em outro lugar e seguir. Até a decisão, o PR 3 deve **recusar** (não tocar em nada) se `examinarDiario` não
-  devolver `Ausente` ou se `trabalho/` tiver alguma pasta.
+  em outro lugar e seguir. Padrão provisório, sugerido por quem escreveu o plano e **não decidido pelo dono**:
+  enquanto não houver resposta, o PR 3 recusa (não toca em nada) se `examinarDiario` não devolver `Ausente` ou se
+  `trabalho/` tiver alguma pasta.
 
 ---
 

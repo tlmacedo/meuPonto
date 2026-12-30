@@ -20,9 +20,15 @@ import java.nio.file.StandardOpenOption
  * Durabilidade: cada arquivo gravado aqui vai ao disco (`fsync`) e, depois de cada renomeação, criação
  * ou remoção que muda o estado da troca, a pasta que contém a entrada também é sincronizada (ver
  * [OperacoesArquivo.renomearDuravel]). É MELHOR ESFORÇO: há plataformas e sistemas de arquivos em que
- * sincronizar uma pasta não é possível, e nesse caso a troca segue. Por isso a recuperação não supõe
- * ordem nenhuma entre o que chegou e o que não chegou ao disco: ela tem de tolerar qualquer estado
- * intermediário, e o que não fecha com o diário vira falha que preserva a guarda.
+ * sincronizar uma pasta não é possível, e nesse caso a troca segue. Por isso a recuperação tem de
+ * tolerar qualquer estado intermediário: COM diário legível, o que não fecha com ele vira falha que
+ * preserva a guarda.
+ *
+ * Risco residual, não resolvido aqui: SEM diário em disco a recuperação trata `trabalho/` como sobra
+ * e apaga tudo, inclusive a guarda. Se, numa queda de energia, a criação do diário não ficou durável
+ * e as renomeações seguintes ficaram, o estado de antes se perde. Esse estado não se distingue da
+ * sobra legítima de uma restauração concluída que não conseguiu gravar `CONCLUIDA`; a sincronização
+ * da pasta de trabalho logo depois de gravar o diário é o que reduz a chance, não o que a elimina.
  */
 
 private const val LOG_TAG_RESTAURACAO_LOCAL = "MeuPontoBackup"
@@ -61,7 +67,11 @@ internal data class LocaisRestauracao(val banco: File, val arquivos: File, val t
      */
     fun marcadorGuardada(marca: Long, pasta: String): File = File(pastaDaMarca(marca), "$pasta.guardada")
 
-    /** Marcador de passo `trabalho/<marca>/<pasta>.devolvida`: o desfazer já começou a devolver a pasta. */
+    /**
+     * Marcador de passo `trabalho/<marca>/<pasta>.devolvida`: o desfazer já começou a devolver a pasta.
+     * É gravado ANTES de a pasta voltar. Limite conhecido: queda nesse instante somada à perda da
+     * guarda, entre uma tentativa e outra, seria lida como "já devolvida".
+     */
     fun marcadorDevolvida(marca: Long, pasta: String): File = File(pastaDaMarca(marca), "$pasta.devolvida")
 
     companion object {
@@ -555,6 +565,12 @@ internal fun desfazerTroca(
         conferirGuarda(locais, diario)
         devolverBanco(locais.banco, guarda, diario.haviaBanco, ops)
         if (diario.trocaPastas) devolverPastas(locais, diario, ops)
+        // As remoções do desfazer (banco novo quando não havia banco, pasta que não existia) não passam
+        // por renomeação: as duas pastas oficiais vão ao disco ANTES de o diário sair. Sem isso, uma
+        // queda de energia traria o banco ou a pasta do backup de volta sem diário que mande desfazer.
+        listOfNotNull(locais.banco.absoluteFile.parentFile, locais.arquivos)
+            .filter { it.isDirectory }
+            .forEach(ops::sincronizar)
         apagarDiario(locais, ops)
         check(!locais.diario.exists()) { textoTecnico("apagar:diario") }
     } catch (e: Exception) {
@@ -602,8 +618,6 @@ private fun devolverBanco(banco: File, guarda: File, haviaBanco: Boolean, ops: O
         val auxiliarGuardado = File(guarda, banco.name + sufixo)
         if (auxiliarGuardado.exists()) ops.copiar(auxiliarGuardado, File(banco.path + sufixo))
     }
-    // Os auxiliares voltaram por cópia: a entrada deles também tem de ir ao disco.
-    banco.absoluteFile.parentFile?.let(ops::sincronizar)
 }
 
 /**

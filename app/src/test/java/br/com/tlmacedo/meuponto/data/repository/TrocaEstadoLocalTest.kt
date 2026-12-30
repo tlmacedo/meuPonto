@@ -723,9 +723,9 @@ class TrocaEstadoLocalTest {
 
         assertThat(desfazerTroca(locais, diario, registro.ops)).isTrue()
 
-        // Banco: o temporário entra por renomeação; os auxiliares voltam por cópia e a pasta é sincronizada de novo.
-        assertThat(registro.depoisDeRenomear("databases/meuponto.db")).containsAtLeast("sync:databases", "sync:databases")
-        assertThat(registro.passos.filter { !it.startsWith("sync:databases") }.dropWhile { it != "sync:$marca" })
+        // Banco: o temporário entra por renomeação, e a pasta é sincronizada na hora.
+        assertThat(registro.depoisDeRenomear("databases/meuponto.db").first()).isEqualTo("sync:databases")
+        assertThat(registro.passos.dropWhile { it != "sync:$marca" })
             .containsExactly(
                 // comprovantes: marcador .devolvida, sai a do backup, volta a guardada.
                 "sync:$marca", "del:files/comprovantes", "ren:files/comprovantes", "sync:files", "sync:$marca/guarda",
@@ -733,9 +733,47 @@ class TrocaEstadoLocalTest {
                 "del:files/logos",
                 // datastore: o pacote não trouxe, não há o que apagar.
                 "sync:$marca", "ren:files/datastore", "sync:files", "sync:$marca/guarda",
+                // Auxiliares copiados e pastas removidas: as duas pastas oficiais vão ao disco antes de o diário sair.
+                "sync:databases", "sync:files",
                 // O diário sai e a saída vai ao disco ANTES de a guarda ser apagada.
                 "sync:no_backup/restauracao_local", "del:$marca"
             ).inOrder()
+    }
+
+    @Test
+    fun `desfazer sem banco de antes sincroniza as remocoes antes de o diario sair`() {
+        cenario = CenarioRestauracaoLocal(pasta.newFolder(), comBancoAtual = false)
+        locais = cenario.locais
+        // Só logos (que não existia) entra: a última coisa que o desfazer faz nas pastas é uma remoção.
+        File(locais.arquivos, "datastore").deleteRecursively()
+        File(locais.arquivos, "comprovantes").deleteRecursively()
+        val completo = cenario.pacote()
+        val pacote = PacotePreparado(completo.marca, completo.banco, completo.pastas.filterKeys { it == "logos" }, false)
+        quedaEm(EtapaTroca.CONFERENCIA, pacote)
+        val diario = lerDiario(locais)!!
+        assertThat(diario.haviaBanco).isFalse()
+        assertThat(diario.pastasQueExistiam).isEmpty()
+        val registro = registro()
+        var diarioNaSincronizacao: Boolean? = null
+        val ops = OperacoesArquivo(
+            apagarPasta = registro.ops.apagarPasta,
+            sincronizarPasta = { alvo ->
+                if (alvo == locais.arquivos) diarioNaSincronizacao = locais.diario.exists()
+                registro.ops.sincronizarPasta(alvo)
+            }
+        )
+
+        assertThat(desfazerTroca(locais, diario, ops)).isTrue()
+
+        val marca = "no_backup/restauracao_local/${CenarioRestauracaoLocal.MARCA}"
+        // Banco novo apagado e pasta do backup removida: nenhuma renomeação sincronizaria essas pastas.
+        assertThat(registro.passos).containsExactly(
+            "del:files/logos", "sync:databases", "sync:files", "sync:no_backup/restauracao_local", "del:$marca"
+        ).inOrder()
+        assertWithMessage("o diário ainda estava em disco quando as remoções foram sincronizadas")
+            .that(diarioNaSincronizacao).isTrue()
+        assertThat(locais.banco.exists()).isFalse()
+        assertThat(arquivo("logos").exists()).isFalse()
     }
 
     @Test
