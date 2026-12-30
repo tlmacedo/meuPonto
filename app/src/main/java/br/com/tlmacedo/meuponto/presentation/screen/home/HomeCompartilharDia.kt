@@ -5,6 +5,7 @@ import br.com.tlmacedo.meuponto.domain.model.DadosCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TurnoCompartilhamento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.GerarTextoCompartilhamentoDiaUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import java.io.File
@@ -50,7 +51,7 @@ internal fun HomeUiState.paraCompartilhamento(): DadosCompartilhamentoDia {
         nomeEmpresa = empregoAtivo?.nomeExibicao,
         data = dataSelecionada,
         turnos = turnos,
-        descricaoAusencia = resumoDia.tipoAusencia?.descricao,
+        descricaoAusencia = resumoDia.tipoAusencia?.texto(),
         trabalhadoMinutos = horasTrabalhadasDiaVisualMinutos,
         saldoDiaMinutos = saldoDiaVisualMinutos,
         bancoHorasMinutos = bancoHorasVisualMinutos,

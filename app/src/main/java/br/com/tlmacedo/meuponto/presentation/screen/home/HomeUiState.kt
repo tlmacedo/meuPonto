@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import android.net.Uri
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.extensions.isAtestadoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isDayOffOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isDescansoOrFalse
@@ -840,7 +841,7 @@ data class HomeUiState(
             }
 
             ausenciaDoDia?.let { ausencia ->
-                return ausencia.tipoDescricao.ifBlank { res.getString(R.string.home_busca_ausencia) }
+                return res.getString(ausencia.tipo.rotuloRes()).ifBlank { res.getString(R.string.home_busca_ausencia) }
             }
 
             return when {

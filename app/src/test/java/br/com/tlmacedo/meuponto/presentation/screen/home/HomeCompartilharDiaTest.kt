@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import com.google.common.truth.Truth.assertThat
 import java.io.File
 import java.time.LocalDate
@@ -120,7 +121,7 @@ class HomeCompartilharDiaTest {
         ).paraCompartilhamento()
         assertThat(dados.nomeUsuario).isEqualTo("Thiago")
         assertThat(dados.nomeEmpresa).isEqualTo("SIDIA")
-        assertThat(dados.descricaoAusencia).isEqualTo("Férias")
+        assertThat(dados.descricaoAusencia).isEqualTo(TipoAusencia.Ferias.texto())
         assertThat(dados.turnos).isEmpty()
     }
 
