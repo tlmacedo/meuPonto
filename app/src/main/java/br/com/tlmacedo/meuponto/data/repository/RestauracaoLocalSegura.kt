@@ -33,6 +33,12 @@ import java.nio.file.StandardOpenOption
  * exige a pasta antes de tocar em qualquer coisa: ausente ou arquivo é guarda perdida (falha que
  * preserva o banco oficial e o diário), nunca "não havia nada".
  *
+ * Ausência não prova desfazer concluído. Sem `trabalho/<marca>`, o desfazer devolve falha sem tocar em
+ * nada, haja ou não diário em disco: pasta e diário ausentes também é o retrato de um estado de
+ * trabalho perdido no meio da troca. A única prova de "já desfeito" é o diário `DESFEITA` lido do
+ * disco. O mesmo vale para as pastas: o que existe e não é pasta (na guarda, no lugar oficial ou no
+ * descarte) não vale como a pasta de antes nem como prova.
+ *
  * Resíduos reais (não há outros conhecidos):
  * 1. Diário que volta no tempo. Onde a plataforma não deixa sincronizar pasta, uma queda de energia
  *    pode desfazer a passagem `PREPARANDO` → `TROCANDO` e manter renomeações posteriores. A partida
@@ -53,6 +59,10 @@ import java.nio.file.StandardOpenOption
  *    energia pode manter o diário `TROCANDO` e perder a criação da guarda. Se não havia banco nem
  *    pasta a guardar, o estado oficial pode estar íntegro, mas não há como provar: a partida devolve
  *    falha em toda abertura, sem apagar nada (mesma saída do resíduo 3).
+ * 5. Pasta de trabalho perdida inteira (ou `trabalho/<marca>` e o diário juntos) com a troca em curso.
+ *    Quem está com a troca na memória recebe falha grave na hora, sem nada apagado. Já a próxima
+ *    abertura não acha diário nem pasta da marca, que é o estado normal de quem nunca restaurou:
+ *    devolve [Recuperacao.NADA] e o banco do pacote fica. Não há registro fora de `trabalho/`.
  */
 
 private const val LOG_TAG_RESTAURACAO_LOCAL = "MeuPontoBackup"
@@ -621,10 +631,11 @@ private fun concluirTroca(
  * do app. `false` se algo não pôde ser devolvido; nesse caso diário, guarda, marcadores e descarte
  * ficam no lugar.
  *
- * Idempotente: pode ser repetido depois de outra queda, em qualquer ponto. O banco e os auxiliares
- * voltam por CÓPIA (a guarda do banco continua inteira até a limpeza final, e é exigida em toda
- * tentativa: não há marcador que possa encobrir a perda dela). Cada pasta volta por renomeação, e o
- * estado dela é relido do disco a cada tentativa ([estadoDaPastaNoDesfazer]).
+ * Idempotente enquanto houver diário em disco: pode ser repetido depois de outra queda, em qualquer
+ * ponto, até a limpeza final. O banco e os auxiliares voltam por CÓPIA (a guarda do banco continua
+ * inteira até a limpeza final, e é exigida em toda tentativa: não há marcador que possa encobrir a
+ * perda dela). Cada pasta volta por renomeação, e o estado dela é relido do disco a cada tentativa
+ * ([estadoDaPastaNoDesfazer]).
  *
  * Antes de tocar em qualquer coisa, tudo é conferido contra o diário, só com leitura
  * ([conferirGuarda]). Se não fecha, devolve `false` sem apagar nada: a pasta do backup NUNCA é mantida
@@ -642,9 +653,13 @@ private fun concluirTroca(
  * `DESFEITA` não puder ser gravado, devolve `false` com tudo preservado (a repetição refaz).
  *
  * Como distingue "já desfeito" de "guarda perdida":
- * - o diário em disco diz `DESFEITA` para esta marca: já foi desfeito; termina a limpeza, `true`.
- * - `trabalho/<marca>` não existe e não há diário em disco: já foi desfeito; devolve `true`.
- * - `trabalho/<marca>` não existe mas há diário em disco: não há de onde devolver; devolve `false`.
+ * - o diário em disco diz `DESFEITA` para esta marca: já foi desfeito; termina a limpeza, `true`. É a
+ *   ÚNICA prova aceita de "já desfeito", com ou sem `trabalho/<marca>` em disco.
+ * - `trabalho/<marca>` não existe (e o diário em disco não diz `DESFEITA`): não há de onde devolver;
+ *   devolve `false` sem tocar em nada, haja ou não diário em disco. Pasta e diário ausentes NÃO provam
+ *   desfazer concluído: no desfazer imediato o diário vem da memória, e é assim que fica o disco se o
+ *   estado de trabalho se perder no meio da troca. Depois de um desfazer que terminou e limpou tudo,
+ *   quem repete é a partida, que não acha diário e devolve [Recuperacao.NADA].
  * - `trabalho/<marca>` existe mas a guarda não é uma pasta (sumiu, ou há um arquivo no lugar): devolve
  *   `false` sem tocar em nada, mesmo que o diário diga que não havia banco nem pastas.
  * - `trabalho/<marca>` existe sem o banco na guarda e `haviaBanco == true`: devolve `false` sem
@@ -670,8 +685,15 @@ internal fun desfazerTroca(
         return true
     }
 
-    val pastaDaMarca = locais.pastaDaMarca(diario.marca)
-    if (!pastaDaMarca.exists()) return !locais.diario.exists()
+    // Sem a pasta da marca não há de onde devolver, e a ausência dela (mesmo junto com a do diário)
+    // não prova que já foi desfeito: quem prova é só o diário DESFEITA, conferido acima.
+    if (!locais.pastaDaMarca(diario.marca).exists()) {
+        Timber.tag(LOG_TAG_RESTAURACAO_LOCAL).e(
+            "backup_local_restore_desfazer_falha marca=%d esperado=pasta da marca recebido=ausente diarioEmDisco=%s",
+            diario.marca, locais.diario.exists()
+        )
+        return false
+    }
 
     val guarda = locais.guarda(diario.marca)
     try {
@@ -761,15 +783,22 @@ internal enum class EstadoPastaNoDesfazer {
  * | não está | está | não está | sim | não | `NAO_FECHA`: a guarda se perdeu |
  * | não está | não está | não importa | não importa | não importa | `NAO_FECHA`: a pasta não está em lugar nenhum |
  *
+ * "Está" quer dizer que é uma PASTA. Se na guarda, no lugar oficial ou no descarte há algo que existe
+ * e não é pasta, o estado é `NAO_FECHA` antes de qualquer linha da tabela: um arquivo não é a pasta de
+ * antes, não prova a devolução e também não é "ausente".
+ *
  * Guarda, oficial e descarte presentes ao mesmo tempo: a pasta do pacote já foi para o descarte e
  * outra apareceu no lugar oficial antes de a guardada voltar (outro código do app a recriou). A
  * escolha é NÃO adivinhar: falha preservando as três. A versão de antes continua inteira na guarda,
  * mas a saída não é automática (resíduo 3 do topo do arquivo).
  */
 internal fun estadoDaPastaNoDesfazer(locais: LocaisRestauracao, marca: Long, nome: String): EstadoPastaNoDesfazer {
-    val naGuarda = File(locais.guarda(marca), nome).exists()
-    val oficial = File(locais.arquivos, nome).exists()
-    val descarte = locais.descarte(marca, nome).exists()
+    val entradas = listOf(
+        File(locais.guarda(marca), nome), File(locais.arquivos, nome), locais.descarte(marca, nome)
+    )
+    // Arquivo no lugar de pasta não é a pasta de antes, não é prova e não é "ausente".
+    if (entradas.any { it.exists() && !it.isDirectory }) return EstadoPastaNoDesfazer.NAO_FECHA
+    val (naGuarda, oficial, descarte) = entradas.map { it.isDirectory }
     val guardada = locais.marcadorGuardada(marca, nome).exists()
     val devolvida = locais.marcadorDevolvida(marca, nome).exists()
     return when {
