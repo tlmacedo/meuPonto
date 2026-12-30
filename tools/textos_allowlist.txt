@@ -42,8 +42,8 @@ domain/model/TipoPonto.kt:2
 domain/model/ToleranciasDia.kt:2
 domain/model/VersaoJornada.kt:14
 domain/model/ausencia/Ausencia.kt:7
-domain/model/ausencia/TipoAusencia.kt:64
-domain/model/ausencia/TipoFolga.kt:6
+domain/model/ausencia/TipoAusencia.kt:13
+domain/model/ausencia/TipoFolga.kt:2
 domain/model/feriado/AbrangenciaFeriado.kt:2
 domain/model/feriado/ConfiguracaoPontesAno.kt:2
 domain/model/feriado/RecorrenciaFeriado.kt:2
