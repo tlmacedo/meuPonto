@@ -31,6 +31,8 @@ Cada pergunta traz a opção recomendada primeiro. O desenho das seções 6 a 8 
   banco e pode travar o fechamento do próprio banco. Fica como reforço futuro, só se o teste do PR 1 mostrar que é
   preciso (seção 5).
 
+Decisão do dono (2026-12-29): opção A, mesmo protocolo da nuvem, com diário e desfazer.
+
 **P2. Se o app for encerrado no meio da troca (bateria, sistema, travamento), o que acontece na próxima abertura?**
 
 - **Desfazer e avisar (Recomendada).** O app volta ao estado de antes da restauração e mostra uma mensagem curta
@@ -40,6 +42,8 @@ Cada pergunta traz a opção recomendada primeiro. O desenho das seções 6 a 8 
   preparado estar inteiro depois da queda, e o usuário abre o app com dados diferentes sem ter visto a confirmação.
 - **Não tratar.** Só diminuir a janela. Mais barato, mas uma queda no meio pode deixar banco novo com fotos antigas
   (ou o contrário) sem ninguém perceber.
+
+Decisão do dono (2026-12-29): desfazer e avisar.
 
 **P3. O botão voltar durante a restauração:**
 
@@ -51,6 +55,8 @@ Cada pergunta traz a opção recomendada primeiro. O desenho das seções 6 a 8 
   componente novo: precisa de mockup e aprovação antes do código.
 - **Não bloquear.** Só garantir o reinício e a mensagem mesmo com a tela fechada. É o que a nuvem faz hoje.
 
+Decisão do dono (2026-12-29): bloquear o voltar sem mudar o visual, na restauração local e na da nuvem.
+
 **P4. Backup antigo que traz só o banco (arquivo `.db` solto, sem fotos nem preferências): o que fazer com as
 fotos de comprovante, logos, anexos de chamados e preferências que estão no aparelho?**
 
@@ -59,11 +65,15 @@ fotos de comprovante, logos, anexos de chamados e preferências que estão no ap
 - **Manter como hoje (apagar).** Nenhuma mudança de comportamento, mas o usuário perde fotos e preferências ao
   restaurar um backup antigo, sem aviso.
 
+Decisão do dono (2026-12-29): preservar.
+
 **P5. A restauração da nuvem tem versões menores de dois destes problemas (seção 2.5). Corrigir junto?**
 
 - **Depois, em correção própria (Recomendada).** Este trabalho não muda o comportamento da nuvem; os achados ficam
   registrados como correção nova no plano de correções. Mantém os PRs pequenos.
 - **Já neste trabalho.** Um PR a mais, mexendo nos três provedores, com teste no aparelho de cada um.
+
+Decisão do dono (2026-12-29): depois, em correção própria (opção recomendada, assumida).
 
 ## 1. Intenção
 
