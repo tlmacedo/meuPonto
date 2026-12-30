@@ -4,6 +4,10 @@ package br.com.tlmacedo.meuponto.domain.usecase.ausencia.exclusao
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.util.foto.DocumentoFeriasStorage
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
@@ -14,7 +18,8 @@ import javax.inject.Inject
  */
 sealed class ResultadoExcluirAusencia {
     data object Sucesso : ResultadoExcluirAusencia()
-    data class Erro(val mensagem: String) : ResultadoExcluirAusencia()
+    /** [texto]: a frase do erro, por chave (C-88); quem mostra resolve no idioma do app. */
+    data class Erro(val texto: TextoDominio) : ResultadoExcluirAusencia()
 }
 
 /**
@@ -40,7 +45,7 @@ class ExcluirAusenciaUseCase @Inject constructor(
      */
     suspend operator fun invoke(id: Long): ResultadoExcluirAusencia {
         if (id <= 0) {
-            return ResultadoExcluirAusencia.Erro("ID inválido")
+            return ResultadoExcluirAusencia.Erro(TextoAusencia.ID_INVALIDO.texto())
         }
 
         // Lista antes: depois da exclusão a cascata já levou as linhas.
@@ -58,7 +63,7 @@ class ExcluirAusenciaUseCase @Inject constructor(
             removerArquivos(caminhos)
             ResultadoExcluirAusencia.Sucesso
         } catch (e: Exception) {
-            ResultadoExcluirAusencia.Erro("Erro ao excluir ausência: ${e.message}")
+            ResultadoExcluirAusencia.Erro(TextoAusencia.EXCLUIR_FALHOU.texto(e.comoArgumento()))
         }
     }
 

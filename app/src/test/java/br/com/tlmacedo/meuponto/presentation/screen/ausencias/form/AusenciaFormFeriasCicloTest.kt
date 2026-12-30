@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.TextoFerias
@@ -310,14 +311,14 @@ class AusenciaFormFeriasCicloTest {
     }
 
     @Test
-    fun `erro da criacao da ausencia aparece como veio no campo de erro do formulario`() {
+    fun `erro da criacao da ausencia aparece no campo de erro do formulario`() {
         coEvery { registrarFerias(any(), any(), any(), any(), any(), any(), any()) } returns
-            ResultadoRegistroFerias.ErroDaAusencia("Já existe uma ausência neste período.")
+            ResultadoRegistroFerias.Erro(TextoAusencia.SOBREPOSICAO.texto())
 
         val vm = criarViewModel()
         vm.onAction(AusenciaFormAction.Salvar)
 
-        assertEquals("Já existe uma ausência neste período.", vm.uiState.value.erro)
+        assertEquals("Já existe uma ausência registrada neste período", vm.uiState.value.erro)
         assertFalse(vm.uiState.value.isSalvando)
     }
 
@@ -607,6 +608,6 @@ class AusenciaFormFeriasCicloTest {
         vm.onAction(AusenciaFormAction.Salvar)
 
         coVerify(exactly = 1) { registrarFerias(any(), any(), any(), any(), any(), any(), any(), any()) }
-        portao.complete(ResultadoRegistroFerias.ErroDaAusencia("x"))
+        portao.complete(ResultadoRegistroFerias.Erro(TextoAusencia.SOBREPOSICAO.texto()))
     }
 }

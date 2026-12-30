@@ -80,4 +80,27 @@
     <string name="dom_ausencia_folga_explicacao_compensacao">Desconta as horas do banco. Use para reduzir saldo positivo.</string>
     <!-- Tipo completo da folga com subtipo: %1$s é o nome curto do subtipo -->
     <string name="dom_ausencia_folga_com_subtipo">Folga (%1$s)</string>
+
+    <!-- Erros dos casos de uso de ausência (TextoAusencia) -->
+    <string name="dom_ausencia_erro_data_fim_anterior">A data de fim não pode ser anterior à data de início</string>
+    <string name="dom_ausencia_erro_id_nao_informado">Ausência inválida: ID não informado</string>
+    <string name="dom_ausencia_erro_nao_encontrada">Ausência não encontrada</string>
+    <string name="dom_ausencia_erro_periodo_ferias_invalido">Período de férias inválido</string>
+    <!-- %1$s é a causa da falha -->
+    <string name="dom_ausencia_erro_salvar_falhou">Erro ao salvar ausência: %1$s</string>
+    <string name="dom_ausencia_erro_atualizar_falhou">Erro ao atualizar ausência: %1$s</string>
+    <string name="dom_ausencia_erro_id_invalido">ID inválido</string>
+    <string name="dom_ausencia_erro_excluir_falhou">Erro ao excluir ausência: %1$s</string>
+    <!-- %1$s é o tipo da ausência que já existe; %2$s é o período dela -->
+    <string name="dom_ausencia_erro_sobreposicao_com_detalhe">Já existe uma ausência (%1$s) no período de %2$s</string>
+    <string name="dom_ausencia_erro_sobreposicao">Já existe uma ausência registrada neste período</string>
+
+    <!-- Contador de férias da Home e do widget (TextoAusencia) -->
+    <string name="dom_ausencia_ferias_comecam_amanha">Férias começam amanhã</string>
+    <!-- %1$d é quantos dias faltam (sempre 2 ou mais) -->
+    <string name="dom_ausencia_ferias_em_dias">Férias em %1$d dias</string>
+    <!-- %1$s e %2$s são o início e o fim das férias -->
+    <string name="dom_ausencia_ferias_periodo">%1$s até %2$s</string>
+    <!-- PA = período aquisitivo; %1$s e %2$s são o início e o fim dele -->
+    <string name="dom_ausencia_ferias_periodo_aquisitivo">PA %1$s a %2$s</string>
 </resources>

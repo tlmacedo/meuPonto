@@ -19,6 +19,9 @@ import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularContagemRegressivaPreFeriasUseCase
+import br.com.tlmacedo.meuponto.core.texto.rotulos.detalheTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.periodoTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.tituloTexto
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.selecionarProximaFeriasCountdown
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
@@ -308,11 +311,11 @@ class WidgetUpdateWorker @AssistedInject constructor(
                         state[KEY_ULTIMA_ATUALIZACAO] = ultimaAtualizacao
                         state[KEY_WIDGET_THEME] = widgetTheme
                         state[KEY_FERIAS_TITULO] =
-                            feriasCountdown?.titulo ?: applicationContext.getString(R.string.widget_sem_ferias_contador)
+                            feriasCountdown?.tituloTexto(applicationContext) ?: applicationContext.getString(R.string.widget_sem_ferias_contador)
                         state[KEY_FERIAS_DIAS] = feriasCountdown?.diasRestantes?.toString() ?: ""
                         state[KEY_FERIAS_PERIODO] =
-                            feriasCountdown?.periodo ?: applicationContext.getString(R.string.widget_ative_contador)
-                        state[KEY_FERIAS_DETALHE] = feriasCountdown?.detalhe ?: ""
+                            feriasCountdown?.periodoTexto(applicationContext) ?: applicationContext.getString(R.string.widget_ative_contador)
+                        state[KEY_FERIAS_DETALHE] = feriasCountdown?.detalheTexto(applicationContext) ?: ""
                         state[KEY_FERIAS_AUSENCIA_ID] =
                             feriasCountdown?.ausencia?.id?.toString() ?: ""
                         if (feriasContagem != null) {

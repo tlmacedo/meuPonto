@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.pendencias
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.R
 import android.content.Context
@@ -258,7 +260,7 @@ class PendenciasViewModelTest {
     fun `ausencia recusada nao e descrita como dia sem necessidade de acao`() {
         val vm = criar()
         val res = ResultadoLote(
-            ModoLote.AUSENCIA, emptyList(), 0, emptyList(), recusados = 2, motivoRecusa = "Sobreposição"
+            ModoLote.AUSENCIA, emptyList(), 0, emptyList(), recusados = 2, motivoRecusa = TextoAusencia.SOBREPOSICAO.texto()
         )
         coEvery { lote.registrarAusencia(any(), any(), any(), any()) } returns res
 
@@ -266,7 +268,7 @@ class PendenciasViewModelTest {
         vm.onEvent(PendenciasEvent.ConfirmarLote)
 
         val msg = vm.uiState.value.mensagemErro!!
-        assertThat(msg).isEqualTo("2 dias não puderam receber a ausência: Sobreposição")
+        assertThat(msg).isEqualTo("2 dias não puderam receber a ausência: Já existe uma ausência registrada neste período")
         assertThat(msg).doesNotContain("precisava")
         assertThat(vm.uiState.value.mensagemSucesso).isNull()
     }
@@ -294,7 +296,7 @@ class PendenciasViewModelTest {
         vm.prepararLote()
         vm.onEvent(PendenciasEvent.ConfirmarLote)
         val recusa = ResultadoLote(
-            ModoLote.AUSENCIA, emptyList(), 0, emptyList(), recusados = 2, motivoRecusa = "Sobreposição"
+            ModoLote.AUSENCIA, emptyList(), 0, emptyList(), recusados = 2, motivoRecusa = TextoAusencia.SOBREPOSICAO.texto()
         )
         coEvery { lote.registrarAusencia(any(), any(), any(), any()) } returns recusa
 
@@ -302,7 +304,7 @@ class PendenciasViewModelTest {
         vm.onEvent(PendenciasEvent.ConfirmarLote)
 
         val st = vm.uiState.value
-        assertThat(st.mensagemErro).isEqualTo("2 dias não puderam receber a ausência: Sobreposição")
+        assertThat(st.mensagemErro).isEqualTo("2 dias não puderam receber a ausência: Já existe uma ausência registrada neste período")
         assertThat(st.lote).isNotNull()
         assertThat(st.lote!!.motivo).isEqualTo("Atestado")
         assertThat(st.ultimoLote).isEqualTo(anterior)
@@ -332,7 +334,7 @@ class PendenciasViewModelTest {
     fun `lote parcial define o ultimo lote e o emprego do novo lote`() {
         val vm = criar()
         val parcial = ResultadoLote(
-            ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList(), recusados = 1, motivoRecusa = "Sobreposição"
+            ModoLote.JUSTIFICATIVA, listOf(ini), 0, emptyList(), recusados = 1, motivoRecusa = TextoAusencia.SOBREPOSICAO.texto()
         )
         coEvery { lote.justificar(any(), any(), any(), any()) } returns parcial
 
@@ -399,24 +401,24 @@ class PendenciasViewModelTest {
         assertThat(vm.uiState.value.ultimoLote).isNull()
     }
 
-    private fun lote(aplicados: Int, pulados: Int, recusados: Int = 0, motivo: String? = null) = ResultadoLote(
+    private fun lote(aplicados: Int, pulados: Int, recusados: Int = 0, motivo: TextoDominio? = null) = ResultadoLote(
         ModoLote.AUSENCIA, List(aplicados) { ini.plusDays(it.toLong()) }, pulados, emptyList(),
         recusados = recusados, motivoRecusa = motivo
     )
 
     @Test
     fun `texto do resultado do lote cobre todos os ramos`() {
-        assertThat(textoResultadoLote(lote(0, 0), recursos)).isEqualTo("Nenhum dia do período precisava de ação")
-        assertThat(textoResultadoLote(lote(0, 3), recursos)).isEqualTo("Nenhum dia do período precisava de ação")
-        assertThat(textoResultadoLote(lote(2, 0), recursos)).isEqualTo("2 dias resolvidos")
-        assertThat(textoResultadoLote(lote(1, 1), recursos))
+        assertThat(textoResultadoLote(lote(0, 0), recursos, resolvedorDeTeste())).isEqualTo("Nenhum dia do período precisava de ação")
+        assertThat(textoResultadoLote(lote(0, 3), recursos, resolvedorDeTeste())).isEqualTo("Nenhum dia do período precisava de ação")
+        assertThat(textoResultadoLote(lote(2, 0), recursos, resolvedorDeTeste())).isEqualTo("2 dias resolvidos")
+        assertThat(textoResultadoLote(lote(1, 1), recursos, resolvedorDeTeste()))
             .isEqualTo("1 dia resolvido; 1 dia do período não precisava de ação")
-        assertThat(textoResultadoLote(lote(2, 3), recursos))
+        assertThat(textoResultadoLote(lote(2, 3), recursos, resolvedorDeTeste()))
             .isEqualTo("2 dias resolvidos; 3 dias do período não precisavam de ação")
-        assertThat(textoResultadoLote(lote(0, 0, 1, "Sobreposição"), recursos))
-            .isEqualTo("1 dia não pôde receber a ausência: Sobreposição")
-        assertThat(textoResultadoLote(lote(2, 1, 2, "Sobreposição"), recursos))
-            .isEqualTo("2 dias resolvidos; 2 dias não puderam receber a ausência: Sobreposição; " +
+        assertThat(textoResultadoLote(lote(0, 0, 1, TextoAusencia.SOBREPOSICAO.texto()), recursos, resolvedorDeTeste()))
+            .isEqualTo("1 dia não pôde receber a ausência: Já existe uma ausência registrada neste período")
+        assertThat(textoResultadoLote(lote(2, 1, 2, TextoAusencia.SOBREPOSICAO.texto()), recursos, resolvedorDeTeste()))
+            .isEqualTo("2 dias resolvidos; 2 dias não puderam receber a ausência: Já existe uma ausência registrada neste período; " +
                 "1 dia do período não precisava de ação")
     }
 }

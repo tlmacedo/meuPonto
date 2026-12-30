@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ausencia
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -22,7 +24,7 @@ class AtualizarAusenciaUseCaseTest {
     private val ausenciaRepo = mockk<AusenciaRepository>()
     private val sobreposicao = mockk<ValidarSobreposicaoAusenciaUseCase>()
     private val periodoRepo = mockk<PeriodoAquisitivoRepository>()
-    private val useCase = AtualizarAusenciaUseCase(ausenciaRepo, sobreposicao, periodoRepo, resolvedorDeTeste())
+    private val useCase = AtualizarAusenciaUseCase(ausenciaRepo, sobreposicao, periodoRepo)
 
     private val ciclo = CicloFerias(
         id = 7, empregoId = 1, numero = 1,
@@ -54,7 +56,7 @@ class AtualizarAusenciaUseCaseTest {
         preparar(propria); prepararCiclo()
         val r = useCase(propria.copy(dataFim = LocalDate.of(2024, 1, 4)))
         r as ResultadoAtualizarAusencia.Erro
-        assertThat(r.mensagem).isEqualTo("Com mais de um período, nenhum pode ter menos de 5 dias.")
+        assertThat(resolvedorDeTeste().de(r.texto)).isEqualTo("Com mais de um período, nenhum pode ter menos de 5 dias.")
         coVerify(exactly = 0) { ausenciaRepo.atualizar(any()) }
     }
 

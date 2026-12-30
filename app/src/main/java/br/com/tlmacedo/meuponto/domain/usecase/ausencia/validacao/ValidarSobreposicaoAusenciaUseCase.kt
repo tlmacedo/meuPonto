@@ -2,6 +2,9 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao
 
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -10,7 +13,8 @@ import javax.inject.Inject
  */
 sealed class ResultadoValidacaoSobreposicao {
     data object SemSobreposicao : ResultadoValidacaoSobreposicao()
-    data class Sobreposicao(val mensagem: String) : ResultadoValidacaoSobreposicao()
+    /** [texto]: a frase da sobreposição, por chave (C-88); quem mostra resolve no idioma do app. */
+    data class Sobreposicao(val texto: TextoDominio) : ResultadoValidacaoSobreposicao()
 }
 
 /**
@@ -56,14 +60,14 @@ class ValidarSobreposicaoAusenciaUseCase @Inject constructor(
             ).filter { it.id != excluirId }
 
             val primeira = ausenciasSobrepostas.firstOrNull()
-            val mensagem = if (primeira != null) {
-                "Já existe uma ausência (${primeira.tipo.descricao}) " +
-                        "no período de ${primeira.formatarPeriodo()}"
+            // O tipo entra como texto aninhado: sai no idioma do app, não na descrição gravada.
+            val texto = if (primeira != null) {
+                TextoAusencia.SOBREPOSICAO_COM_DETALHE.texto(primeira.tipo.texto(), primeira.formatarPeriodo())
             } else {
-                "Já existe uma ausência registrada neste período"
+                TextoAusencia.SOBREPOSICAO.texto()
             }
 
-            ResultadoValidacaoSobreposicao.Sobreposicao(mensagem)
+            ResultadoValidacaoSobreposicao.Sobreposicao(texto)
         } else {
             ResultadoValidacaoSobreposicao.SemSobreposicao
         }

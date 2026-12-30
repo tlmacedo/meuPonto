@@ -98,9 +98,8 @@ class GuardasTextoTest {
             // Chave técnica (detecta mudança na lista) e chave de ordenação: não são texto mostrado.
             "presentation/screen/home/HomeObservadoresDaTela.kt" to 1,
             "presentation/screen/settings/backup/importacao/ImportarRevisaoDia.kt" to 1,
-            // SOBRAS: ainda mostram a descrição gravada (igual ao rótulo em português). Saem nos PRs 16, 17 e 28
-            // do C-88 e na migração das frases fixas da Home.
-            "domain/usecase/ausencia/validacao/ValidarSobreposicaoAusenciaUseCase.kt" to 1,
+            // SOBRAS: ainda mostram a descrição gravada (igual ao rótulo em português). Saem nos PRs 17 e 28
+            // do C-88 e na migração das frases fixas da Home. (A da sobreposição saiu no PR 16.)
             "domain/usecase/ponto/ObterResumoDiaCompletoUseCase.kt" to 1,
             "presentation/screen/home/HomeCompartilharDia.kt" to 1,
             "presentation/screen/home/HomeUiState.kt" to 4,

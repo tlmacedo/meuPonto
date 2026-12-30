@@ -119,7 +119,7 @@ class PendenciasViewModel @Inject constructor(
                     _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = textos.de(erro)) }
                 } else if (r.aplicados.isEmpty() && r.recusados > 0) {
                     // Recusa total: é erro; mantém o sheet aberto (com o motivo) e o último lote anterior.
-                    _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = textoResultadoLote(r, recursos)) }
+                    _uiState.update { it.copy(isAplicandoLote = false, mensagemErro = textoResultadoLote(r, recursos, textos)) }
                 } else {
                     _uiState.update {
                         it.copy(
@@ -128,7 +128,7 @@ class PendenciasViewModel @Inject constructor(
                             // Sem nada aplicado (e sem recusa) o Desfazer do lote anterior continua valendo.
                             ultimoLote = if (r.aplicados.isNotEmpty()) r else it.ultimoLote,
                             ultimoLoteEmpregoId = if (r.aplicados.isNotEmpty()) empregoId else it.ultimoLoteEmpregoId,
-                            mensagemSucesso = textoResultadoLote(r, recursos)
+                            mensagemSucesso = textoResultadoLote(r, recursos, textos)
                         )
                     }
                     carregarPendencias()

@@ -1,11 +1,16 @@
 package br.com.tlmacedo.meuponto.core.texto.rotulos
 
+import android.content.Context
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
+import br.com.tlmacedo.meuponto.core.texto.tabelas.TabelaTextosAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.FeriasCountdown
 
 /**
  * Rótulo do tipo de ausência, no idioma do app (C-88): o domínio não conhece `R`. Em português é igual à
@@ -136,3 +141,22 @@ fun Ausencia.rotuloTipoCompleto(res: Resources): String {
         res.getString(tipo.rotuloRes())
     }
 }
+
+/**
+ * Textos do contador de férias, já como frase, para a Home e o widget, que só têm o [Context] (C-88).
+ *
+ * Todo texto do contador nasce em `selecionarProximaFeriasCountdown` com chave de `TextoAusencia`, por isso
+ * basta a tabela das frases de ausência: a tela não depende de injeção e as capturas montam o composable direto.
+ */
+private fun TextoDominio.fraseDeAusencia(context: Context): String =
+    ResolvedorTextos(context, setOf(TabelaTextosAusencia)).de(this)
+
+/** Título do contador: "Férias começam amanhã" ou "Férias em N dias". */
+fun FeriasCountdown.tituloTexto(context: Context): String = titulo.fraseDeAusencia(context)
+
+/** Período das férias do contador: "início até fim". */
+fun FeriasCountdown.periodoTexto(context: Context): String = periodo.fraseDeAusencia(context)
+
+/** Período aquisitivo do contador: o texto gravado na ausência, como está; sem ele, "PA início a fim". */
+fun FeriasCountdown.detalheTexto(context: Context): String? =
+    periodoAquisitivoGravado ?: periodoAquisitivoCalculado?.fraseDeAusencia(context)

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ferias.ciclo
 
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
 import br.com.tlmacedo.meuponto.domain.usecase.ferias.TextoFerias
 import br.com.tlmacedo.meuponto.domain.texto.texto
@@ -209,12 +210,12 @@ class CicloFeriasViewModelTest {
     }
 
     @Test
-    fun `salvarPeriodo com erro da criacao da ausencia mostra a mensagem como veio`() {
+    fun `salvarPeriodo com erro da criacao da ausencia mostra a frase do erro`() {
         coEvery { registrar(any(), any(), any(), any(), any(), any()) } returns
-            ResultadoRegistroFerias.ErroDaAusencia("Falha ao registrar")
+            ResultadoRegistroFerias.Erro(TextoAusencia.SOBREPOSICAO.texto())
         val vm = criar()
         vm.salvarPeriodo(LocalDate.of(2026, 1, 5), LocalDate.of(2026, 1, 19))
-        assertEquals("Falha ao registrar", vm.uiState.value.mensagemValidacao)
+        assertEquals("Já existe uma ausência registrada neste período", vm.uiState.value.mensagemValidacao)
         assertEquals(OrigemMensagem.PERIODO, vm.uiState.value.origemMensagem)
     }
 
