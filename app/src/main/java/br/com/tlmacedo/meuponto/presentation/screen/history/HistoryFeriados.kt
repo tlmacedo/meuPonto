@@ -52,7 +52,7 @@ internal class HistoryFeriadosGestor(
                     res.getString(R.string.historico_nenhum_feriado_novo)
                 }
 
-            is ImportarFeriadosNacionaisUseCase.Resultado.Erro -> resultado.mensagem
+            is ImportarFeriadosNacionaisUseCase.Resultado.Erro -> res.getString(R.string.historico_erro_importar_feriados)
             ImportarFeriadosNacionaisUseCase.Resultado.SemConexao -> res.getString(R.string.historico_sem_conexao)
         }
 
