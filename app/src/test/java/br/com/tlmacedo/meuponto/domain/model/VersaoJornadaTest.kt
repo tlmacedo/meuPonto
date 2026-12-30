@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.TextoJornada
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -23,18 +25,28 @@ class VersaoJornadaTest {
     }
 
     @Test
-    fun `periodoFormatado deve diferenciar versao encerrada e aberta`() {
+    fun `textoPeriodo deve diferenciar versao encerrada e aberta`() {
+        // A frase em português ("… até …", "… em diante") é conferida em TextosJornadaFidelidadeTest.
         assertEquals(
-            "10/01/2026 até 10/02/2026",
+            TextoJornada.PERIODO_COM_FIM.texto("10/01/2026", "10/02/2026"),
             criarVersao(
                 dataInicio = LocalDate.of(2026, 1, 10),
                 dataFim = LocalDate.of(2026, 2, 10)
-            ).periodoFormatado
+            ).textoPeriodo
         )
 
         assertEquals(
-            "10/01/2026 em diante",
-            criarVersao(dataInicio = LocalDate.of(2026, 1, 10)).periodoFormatado
+            TextoJornada.PERIODO_EM_DIANTE.texto("10/01/2026"),
+            criarVersao(dataInicio = LocalDate.of(2026, 1, 10)).textoPeriodo
+        )
+    }
+
+    @Test
+    fun `textoTitulo leva o numero e, quando ha, a descricao`() {
+        assertEquals(TextoJornada.TITULO.texto(1), criarVersao().copy(numeroVersao = 1, descricao = null).textoTitulo)
+        assertEquals(
+            TextoJornada.TITULO_COM_DESCRICAO.texto(2, "Configuração inicial"),
+            criarVersao().copy(numeroVersao = 2, descricao = "Configuração inicial").textoTitulo
         )
     }
 
@@ -43,27 +55,6 @@ class VersaoJornadaTest {
         assertFalse(criarVersao(bancoHorasHabilitado = false, periodoBancoDias = 30).temBancoHoras)
         assertFalse(criarVersao(bancoHorasHabilitado = true).temBancoHoras)
         assertTrue(criarVersao(bancoHorasHabilitado = true, periodoBancoDias = 30).temBancoHoras)
-    }
-
-    @Test
-    fun `periodoBancoDescricao deve priorizar unidade configurada`() {
-        assertEquals("Desabilitado", criarVersao().periodoBancoDescricao)
-        assertEquals(
-            "1 dia",
-            criarVersao(bancoHorasHabilitado = true, periodoBancoDias = 1).periodoBancoDescricao
-        )
-        assertEquals(
-            "2 semanas",
-            criarVersao(bancoHorasHabilitado = true, periodoBancoSemanas = 2).periodoBancoDescricao
-        )
-        assertEquals(
-            "3 meses",
-            criarVersao(bancoHorasHabilitado = true, periodoBancoMeses = 3).periodoBancoDescricao
-        )
-        assertEquals(
-            "1 ano",
-            criarVersao(bancoHorasHabilitado = true, periodoBancoAnos = 1).periodoBancoDescricao
-        )
     }
 
     @Test

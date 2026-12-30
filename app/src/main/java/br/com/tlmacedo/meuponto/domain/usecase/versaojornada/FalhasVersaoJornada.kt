@@ -1,47 +1,28 @@
-// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/versaojornada/VersaoJornadaException.kt
+// Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/usecase/versaojornada/FalhasVersaoJornada.kt
 package br.com.tlmacedo.meuponto.domain.usecase.versaojornada
 
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.TextoJornada
 import java.time.LocalDate
 
 /**
- * Exceções específicas para operações com versões de jornada.
+ * Texto da falha inesperada de um caso de uso de versão de jornada (antes: `VersaoJornadaException.ErroInterno`).
  *
- * @author Thiago
- * @since 4.0.0
+ * Mesma frase de antes: a mensagem crua da exceção ou, sem ela, "Erro desconhecido". A [FalhaDominio] leva a
+ * própria frase (a mensagem dela é só a chave técnica, para log).
  */
-sealed class VersaoJornadaException(override val message: String) : Exception(message) {
-
-    class EmpregoNaoEncontrado : VersaoJornadaException(
-        "Nenhum emprego ativo encontrado. Configure um emprego antes de criar versões de jornada."
-    )
-
-    class VersaoNaoEncontrada : VersaoJornadaException(
-        "Versão de jornada não encontrada."
-    )
-
-    class UnicaVersao : VersaoJornadaException(
-        "Não é possível excluir a única versão de jornada. Crie outra versão antes de excluir esta."
-    )
-
-    data class SobreposicaoDatas(val versaoConflitante: VersaoJornada) : VersaoJornadaException(
-        "O período informado conflita com a versão ${versaoConflitante.numeroVersao} " +
-                "(${versaoConflitante.periodoFormatado})."
-    )
-
-    data class DataInicioInvalida(val motivo: String) : VersaoJornadaException(
-        "Data de início inválida: $motivo"
-    )
-
-    data class DataFimInvalida(val motivo: String) : VersaoJornadaException(
-        "Data de fim inválida: $motivo"
-    )
-
-    /** Divisor ou adicional da simulação de pagamento fora da faixa permitida ([br.com.tlmacedo.meuponto.domain.model.LimitesSimulacao]). */
-    data class ParametroSimulacaoInvalido(val motivo: String) : VersaoJornadaException(motivo)
-
-    data class ErroInterno(override val message: String) : VersaoJornadaException(message)
+internal fun Throwable.textoDeErroInterno(): TextoDominio = when {
+    this is FalhaDominio -> texto
+    else -> message?.let { TextoJornada.ERRO_COM_MENSAGEM.texto(it) } ?: TextoJornada.ERRO_DESCONHECIDO.texto()
 }
+
+/** Falha de período sobreposto: "O período informado conflita com a versão N (período)." */
+internal fun <T> falhaDeSobreposicao(versaoConflitante: VersaoJornada): Result<T> =
+    TextoJornada.SOBREPOSICAO_DATAS.texto(versaoConflitante.numeroVersao, versaoConflitante.textoPeriodo).comoFalha()
 
 /**
  * Verifica se há sobreposição de datas entre versões.

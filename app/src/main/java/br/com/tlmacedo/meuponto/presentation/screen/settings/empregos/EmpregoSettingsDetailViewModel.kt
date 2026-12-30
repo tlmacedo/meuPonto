@@ -138,7 +138,7 @@ class EmpregoSettingsDetailViewModel @Inject constructor(
                         empregoId = empregoId,
                         emprego = emprego,
                         totalVersoes = totalVersoes,
-                        versaoVigenteDescricao = versaoVigente?.titulo,
+                        versaoVigenteDescricao = versaoVigente?.let { textos.de(it.textoTitulo) },
                         cargos = cargos,
                         cargoAtual = cargoAtual?.funcao,
                         configuracao = configuracao

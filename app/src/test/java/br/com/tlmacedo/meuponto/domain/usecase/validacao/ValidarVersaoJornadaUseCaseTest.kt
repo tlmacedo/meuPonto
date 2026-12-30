@@ -1,6 +1,8 @@
 package br.com.tlmacedo.meuponto.domain.usecase.validacao
 
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.TextoJornada
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -147,7 +149,7 @@ class ValidarVersaoJornadaUseCaseTest {
     }
 
     @Test
-    fun `mensagem deve conter todos os erros separados por nova linha`() {
+    fun `textos devem trazer um texto por erro, na ordem em que foram achados`() {
         val resultado = useCase(
             versaoValida().copy(
                 jornadaMaximaDiariaMinutos = 0,
@@ -155,6 +157,52 @@ class ValidarVersaoJornadaUseCaseTest {
             )
         )
         val invalido = resultado as ValidarVersaoJornadaUseCase.ResultadoValidacao.Invalido
-        assertTrue(invalido.mensagem.contains("\n"))
+        // A junção por "\n" em português é conferida em TextosJornadaFidelidadeTest.
+        assertEquals(
+            listOf(TextoJornada.JORNADA_INVALIDA.texto(), TextoJornada.DIA_INICIO_INVALIDO.texto()),
+            invalido.textos
+        )
+    }
+
+    @Test
+    fun `codigo de cada erro continua com o valor de antes`() {
+        // O código passou a ser o nome da chave (C-88): os valores são os literais de antes da migração.
+        assertEquals(
+            listOf(
+                "JORNADA_INVALIDA", "INTERVALO_INVALIDO", "DIA_INICIO_INVALIDO", "PERIODO_BANCO_INVALIDO",
+                "CARGA_HORARIA_INVALIDA", "TURNO_MAXIMO_INVALIDO", "DATA_FIM_ANTERIOR_INICIO"
+            ),
+            listOf(
+                ValidarVersaoJornadaUseCase.ErroValidacao.JornadaInvalida,
+                ValidarVersaoJornadaUseCase.ErroValidacao.IntervaloInvalido,
+                ValidarVersaoJornadaUseCase.ErroValidacao.DiaInicioFechamentoInvalido,
+                ValidarVersaoJornadaUseCase.ErroValidacao.PeriodoBancoInvalido,
+                ValidarVersaoJornadaUseCase.ErroValidacao.CargaHorariaInvalida,
+                ValidarVersaoJornadaUseCase.ErroValidacao.TurnoMaximoInvalido,
+                ValidarVersaoJornadaUseCase.ErroValidacao.DataFimAnteriorInicio
+            ).map { it.codigo }
+        )
+    }
+
+    @Test
+    fun `a ordem das validacoes nao muda`() {
+        val resultado = useCase(
+            versaoValida().copy(
+                jornadaMaximaDiariaMinutos = 0,
+                intervaloMinimoInterjornadaMinutos = -1,
+                diaInicioFechamentoRH = 30,
+                bancoHorasHabilitado = true,
+                cargaHorariaDiariaMinutos = 0,
+                turnoMaximoMinutos = 0,
+                dataFim = LocalDate.of(2025, 12, 31)
+            )
+        ) as ValidarVersaoJornadaUseCase.ResultadoValidacao.Invalido
+        assertEquals(
+            listOf(
+                "JORNADA_INVALIDA", "INTERVALO_INVALIDO", "DIA_INICIO_INVALIDO", "PERIODO_BANCO_INVALIDO",
+                "CARGA_HORARIA_INVALIDA", "TURNO_MAXIMO_INVALIDO", "DATA_FIM_ANTERIOR_INICIO"
+            ),
+            resultado.erros.map { it.codigo }
+        )
     }
 }

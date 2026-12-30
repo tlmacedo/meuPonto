@@ -898,10 +898,4 @@ data class HomeUiState(
 
     val temVersaoJornada: Boolean
         get() = versaoJornadaAtual != null
-
-    val periodoVersaoJornadaFormatado: String?
-        get() = versaoJornadaAtual?.periodoFormatado
-
-    val tituloVersaoJornada: String?
-        get() = versaoJornadaAtual?.titulo
 }

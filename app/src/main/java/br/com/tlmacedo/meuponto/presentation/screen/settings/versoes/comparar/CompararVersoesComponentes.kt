@@ -4,7 +4,10 @@ import br.com.tlmacedo.meuponto.presentation.components.DivisorDeGrupo
 import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.compose.ui.platform.LocalContext
+import android.content.Context
 import android.content.res.Resources
+import br.com.tlmacedo.meuponto.core.texto.rotulos.periodoTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.tituloTexto
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -57,23 +60,23 @@ internal data class ComparacaoSecaoData(
 }
 
 /** Monta as duas seções a partir das versões (mesmas linhas de antes). */
-internal fun montarSecoesComparacao(resources: Resources, v1: VersaoJornada, v2: VersaoJornada): List<ComparacaoSecaoData> = listOf(
+internal fun montarSecoesComparacao(context: Context, v1: VersaoJornada, v2: VersaoJornada): List<ComparacaoSecaoData> = listOf(
     ComparacaoSecaoData(
-        titulo = resources.getString(R.string.config_dados_basicos),
+        titulo = context.getString(R.string.config_dados_basicos),
         icone = IconesApp.Documento,
         itens = listOf(
-            ComparacaoLinhaData(resources.getString(R.string.config_titulo), v1.titulo, v2.titulo),
-            ComparacaoLinhaData(resources.getString(R.string.config_periodo), v1.periodoFormatado, v2.periodoFormatado),
-            ComparacaoLinhaData(resources.getString(R.string.config_vigente_2), if (v1.vigente) resources.getString(R.string.config_sim) else resources.getString(R.string.config_nao), if (v2.vigente) resources.getString(R.string.config_sim) else resources.getString(R.string.config_nao))
+            ComparacaoLinhaData(context.getString(R.string.config_titulo), v1.tituloTexto(context), v2.tituloTexto(context)),
+            ComparacaoLinhaData(context.getString(R.string.config_periodo), v1.periodoTexto(context), v2.periodoTexto(context)),
+            ComparacaoLinhaData(context.getString(R.string.config_vigente_2), if (v1.vigente) context.getString(R.string.config_sim) else context.getString(R.string.config_nao), if (v2.vigente) context.getString(R.string.config_sim) else context.getString(R.string.config_nao))
         )
     ),
     ComparacaoSecaoData(
-        titulo = resources.getString(R.string.config_regras_de_jornada),
+        titulo = context.getString(R.string.config_regras_de_jornada),
         icone = IconesApp.HorasExtras,
         itens = listOf(
-            ComparacaoLinhaData(resources.getString(R.string.config_jornada_maxima), v1.jornadaMaximaFormatada, v2.jornadaMaximaFormatada),
-            ComparacaoLinhaData(resources.getString(R.string.config_interjornada), v1.intervaloInterjornadaFormatado, v2.intervaloInterjornadaFormatado),
-            ComparacaoLinhaData(resources.getString(R.string.config_carga_horaria), v1.cargaHorariaDiariaFormatada, v2.cargaHorariaDiariaFormatada)
+            ComparacaoLinhaData(context.getString(R.string.config_jornada_maxima), v1.jornadaMaximaFormatada, v2.jornadaMaximaFormatada),
+            ComparacaoLinhaData(context.getString(R.string.config_interjornada), v1.intervaloInterjornadaFormatado, v2.intervaloInterjornadaFormatado),
+            ComparacaoLinhaData(context.getString(R.string.config_carga_horaria), v1.cargaHorariaDiariaFormatada, v2.cargaHorariaDiariaFormatada)
         )
     )
 )
@@ -155,7 +158,7 @@ private fun ResumoVersao(versao: VersaoJornada, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = versao.descricao ?: versao.titulo,
+            text = versao.descricao ?: versao.tituloTexto(LocalContext.current),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

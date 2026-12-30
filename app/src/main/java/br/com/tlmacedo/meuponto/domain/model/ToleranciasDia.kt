@@ -45,13 +45,4 @@ data class ToleranciasDia(
     /** Verifica se há tolerância de intervalo configurada. */
     val temToleranciaIntervalo: Boolean
         get() = intervaloMaisMinutos > 0
-
-    /** Descrição resumida das tolerâncias. */
-    val descricao: String
-        get() = buildString {
-            append("Entrada: ${TOLERANCIA_ENTRADA_PADRAO}min (padrão)")
-            if (intervaloMaisMinutos > 0) {
-                append(" | Intervalo (+): ${intervaloMaisMinutos}min")
-            }
-        }
 }

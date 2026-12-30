@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio de jornada e de versão de jornada (C-88): chaves de TextoJornada. -->
+<resources>
+
+    <!-- Falhas dos casos de uso de versão de jornada -->
+    <string name="dom_jornada_emprego_nao_encontrado">Nenhum emprego ativo encontrado. Configure um emprego antes de criar versões de jornada.</string>
+    <string name="dom_jornada_versao_nao_encontrada">Versão de jornada não encontrada.</string>
+    <string name="dom_jornada_unica_versao">Não é possível excluir a única versão de jornada. Crie outra versão antes de excluir esta.</string>
+    <!-- %1$d é o número da versão que conflita; %2$s, o período dela -->
+    <string name="dom_jornada_sobreposicao_datas">O período informado conflita com a versão %1$d (%2$s).</string>
+    <!-- Mensagem crua de uma exceção inesperada, mostrada sem frase em volta (igual a antes da C-88). -->
+    <string name="dom_jornada_erro_com_mensagem" translatable="false">%1$s</string>
+    <string name="dom_jornada_erro_desconhecido">Erro desconhecido</string>
+
+    <!-- Faixas da simulação de pagamento; %1$d mínimo, %2$d máximo, %3$d valor recebido -->
+    <string name="dom_jornada_simulacao_divisor_fora_da_faixa">O divisor da hora mensal deve ficar entre %1$d e %2$d (recebido: %3$d).</string>
+    <string name="dom_jornada_simulacao_adicional_hora_extra_fora_da_faixa">O adicional de hora extra deve ficar entre %1$d%% e %2$d%% (recebido: %3$d%%).</string>
+    <string name="dom_jornada_simulacao_adicional_noturno_fora_da_faixa">O adicional noturno deve ficar entre %1$d%% e %2$d%% (recebido: %3$d%%).</string>
+
+    <!-- Período e título da versão; datas já formatadas, %1$d é o número da versão -->
+    <string name="dom_jornada_periodo_com_fim">%1$s até %2$s</string>
+    <string name="dom_jornada_periodo_em_diante">%1$s em diante</string>
+    <string name="dom_jornada_titulo">Versão %1$d</string>
+    <string name="dom_jornada_titulo_com_descricao">Versão %1$d - %2$s</string>
+
+    <!-- Validação da versão de jornada (ValidarVersaoJornadaUseCase) -->
+    <string name="dom_jornada_jornada_invalida">Jornada máxima deve estar entre 1 e 24 horas</string>
+    <string name="dom_jornada_intervalo_invalido">Intervalo interjornada deve estar entre 0 e 24 horas</string>
+    <string name="dom_jornada_dia_inicio_invalido">Dia de início do fechamento deve estar entre 1 e 28</string>
+    <string name="dom_jornada_periodo_banco_invalido">Período do banco de horas inválido</string>
+    <string name="dom_jornada_carga_horaria_invalida">Carga horária diária deve estar entre 1 e 24 horas</string>
+    <string name="dom_jornada_turno_maximo_invalido">Turno máximo deve estar entre 1 e 12 horas</string>
+    <string name="dom_jornada_data_fim_anterior_inicio">Data de fim deve ser posterior à data de início</string>
+</resources>

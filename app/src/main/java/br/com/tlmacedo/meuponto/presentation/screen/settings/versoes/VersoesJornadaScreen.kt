@@ -257,7 +257,7 @@ fun VersoesJornadaContent(
                 onDismissRequest = { onAction(VersoesJornadaAction.FecharDialogExcluir) },
                 title = { Text(stringResource(R.string.config_excluir_versao)) },
                 text = {
-                    Text(stringResource(R.string.config_tem_certeza_que_deseja_excluir_a_versao, versao.titulo))
+                    Text(stringResource(R.string.config_tem_certeza_que_deseja_excluir_a_versao, versao.titulo()))
                 },
                 confirmButton = {
                     if (uiState.isExcluindo) {
@@ -449,11 +449,11 @@ private fun VersaoJornadaCard(
                 .weight(1f)
                 .combinedClickable(
                     role = Role.Button,
-                    onClickLabel = if (modoSelecao) stringResource(R.string.config_alternar_selecao_de, versao.titulo) else stringResource(
+                    onClickLabel = if (modoSelecao) stringResource(R.string.config_alternar_selecao_de, versao.titulo()) else stringResource(
                         R.string.config_editar,
-                        versao.titulo,
+                        versao.titulo(),
                     ),
-                    onLongClickLabel = stringResource(R.string.config_selecionar_para_comparar, versao.titulo),
+                    onLongClickLabel = stringResource(R.string.config_selecionar_para_comparar, versao.titulo()),
                     onLongClick = onAlternarSelecao,
                     onClick = { if (modoSelecao) onAlternarSelecao() else onEditar() }
                 )
@@ -466,7 +466,7 @@ private fun VersaoJornadaCard(
                         .padding(top = 14.dp, end = if (modoSelecao) 16.dp else 0.dp)
                 ) {
                     Text(
-                        text = versao.titulo,
+                        text = versao.titulo(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -474,7 +474,7 @@ private fun VersaoJornadaCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = versao.periodoFormatado,
+                        text = versao.periodoFormatado(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -485,7 +485,7 @@ private fun VersaoJornadaCard(
                 }
                 if (!modoSelecao) {
                     BotaoMaisAcoes(
-                        nome = versao.titulo,
+                        nome = versao.titulo(),
                         aberto = menuAberto,
                         onAbrir = { menuAberto = true },
                         onFechar = { menuAberto = false }

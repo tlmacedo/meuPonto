@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -73,7 +74,7 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
 
             if (versao.empregoId != empregoId) {
                 return Resultado.Erro(
-                    mensagem = "A versão de jornada encontrada pertence a outro emprego. esperado=$empregoId, atual=${versao.empregoId}"
+                    mensagem = textoTecnico("A versão de jornada encontrada pertence a outro emprego. esperado=$empregoId, atual=${versao.empregoId}")
                 )
             }
 
@@ -86,7 +87,7 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
 
             if (horarioDia != null && horarioDia.versaoJornadaId != versao.id) {
                 return Resultado.Erro(
-                    mensagem = "O horário do dia pertence a outra versão. esperado=${versao.id}, atual=${horarioDia.versaoJornadaId}"
+                    mensagem = textoTecnico("O horário do dia pertence a outra versão. esperado=${versao.id}, atual=${horarioDia.versaoJornadaId}")
                 )
             }
 
@@ -146,7 +147,7 @@ class ObterContextoJornadaDiaUseCase @Inject constructor(
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Resultado.Erro(
-                mensagem = e.message ?: "Erro ao obter contexto da jornada do dia."
+                mensagem = e.message ?: textoTecnico("Erro ao obter contexto da jornada do dia.")
             )
         }
     }

@@ -3,6 +3,10 @@ package br.com.tlmacedo.meuponto.domain.usecase.versaojornada
 
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.TextoJornada
 import timber.log.Timber
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -32,12 +36,12 @@ class ExcluirVersaoJornadaUseCase @Inject constructor(
         return try {
             // 1. Buscar versão
             val versao = versaoJornadaRepository.buscarPorId(versaoId)
-                ?: return Result.failure(VersaoJornadaException.VersaoNaoEncontrada())
+                ?: return TextoJornada.VERSAO_NAO_ENCONTRADA.texto().comoFalha()
 
             // 2. Verificar se é a única versão do emprego
             val versoesEmprego = versaoJornadaRepository.buscarPorEmprego(versao.empregoId)
             if (versoesEmprego.size == 1) {
-                return Result.failure(VersaoJornadaException.UnicaVersao())
+                return TextoJornada.UNICA_VERSAO.texto().comoFalha()
             }
 
             // 3. Se é vigente, definir outra como vigente
@@ -69,7 +73,7 @@ class ExcluirVersaoJornadaUseCase @Inject constructor(
 
         } catch (e: Exception) {
             Timber.e(e, "Erro ao excluir versão de jornada")
-            Result.failure(VersaoJornadaException.ErroInterno(e.message ?: "Erro desconhecido"))
+            Result.failure(FalhaDominio(e.textoDeErroInterno(), e))
         }
     }
 }
