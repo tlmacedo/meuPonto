@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import java.time.LocalDate
@@ -70,7 +71,7 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
                 progressCallback?.onProgress(
                     atual = index + 1,
                     total = empregos.size,
-                    mensagem = "Recalculando ${emprego.nome}..."
+                    mensagem = textoTecnico("Recalculando ${emprego.nome}...")
                 )
 
                 try {
@@ -83,7 +84,7 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
                     totalPontosProcessados += resultadoEmprego.totalPontosProcessados
                     totalPontosAtualizados += resultadoEmprego.totalPontosAtualizados
                 } catch (e: Exception) {
-                    val erro = "Erro no emprego ${emprego.id} (${emprego.nome}): ${e.message}"
+                    val erro = textoTecnico("Erro no emprego ${emprego.id} (${emprego.nome}): ${e.message}")
                     Timber.e(e, erro)
                     erros.add(erro)
                 }
@@ -104,7 +105,7 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
                 erros = erros
             )
         } catch (e: Exception) {
-            val erro = "Erro geral no recálculo de tolerâncias: ${e.message}"
+            val erro = textoTecnico("Erro geral no recálculo de tolerâncias: ${e.message}")
             Timber.e(e, erro)
 
             Resultado(
@@ -153,7 +154,7 @@ class RecalcularToleranciasPontosUseCase @Inject constructor(
             progressCallback?.onProgress(
                 atual = totalDiasProcessados,
                 total = -1,
-                mensagem = "Processando $dataAtual..."
+                mensagem = textoTecnico("Processando $dataAtual...")
             )
 
             dataAtual = dataAtual.plusDays(1)

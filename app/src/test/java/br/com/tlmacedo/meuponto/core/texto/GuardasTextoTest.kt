@@ -98,15 +98,15 @@ class GuardasTextoTest {
             // Chave técnica (detecta mudança na lista) e chave de ordenação: não são texto mostrado.
             "presentation/screen/home/HomeObservadoresDaTela.kt" to 1,
             "presentation/screen/settings/backup/importacao/ImportarRevisaoDia.kt" to 1,
-            // SOBRAS: ainda mostram a descrição gravada (igual ao rótulo em português). Saem nos PRs 17 e 28
-            // do C-88 e na migração das frases fixas da Home. (A da sobreposição saiu no PR 16.)
+            // SOBRAS: ainda mostram a descrição gravada (igual ao rótulo em português). Saem no PR 28 do C-88
+            // (a do resumo do dia vai para CSV e PDF) e na migração das frases fixas da Home. (A da
+            // sobreposição saiu no PR 16.)
             "domain/usecase/ponto/ObterResumoDiaCompletoUseCase.kt" to 1,
             "presentation/screen/home/HomeCompartilharDia.kt" to 1,
             "presentation/screen/home/HomeUiState.kt" to 4,
-            // Não são de ausência (o leitor de fonte não distingue): tipo de feriado e tipo de ponto.
+            // Não são de ausência (o leitor de fonte não distingue): tipo de feriado.
             "presentation/components/CalendarDia.kt" to 1,
             "presentation/screen/history/HistoryDiaSecoes.kt" to 1,
-            "presentation/screen/home/HomeRegistroPontoModal.kt" to 1,
         )
         val leitura = Regex(
             """\.tipoDescricao(Completa)?\b|[tT]ipoAusencia\??\.descricao\b|TipoAusencia(\.\w+)+\.descricao\b|\btipo\.descricao\b"""

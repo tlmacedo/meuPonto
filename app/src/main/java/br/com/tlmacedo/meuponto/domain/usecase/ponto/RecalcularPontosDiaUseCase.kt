@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.ponto
 import br.com.tlmacedo.meuponto.domain.model.ContextoJornadaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import timber.log.Timber
 import java.time.LocalDate
@@ -40,7 +41,7 @@ class RecalcularPontosDiaUseCase @Inject constructor(
                 ?: return RecalcularPontosResultado.ContextoNaoEncontrado(
                     empregoId = empregoId,
                     data = data,
-                    motivo = "Não foi possível obter o contexto da jornada para o dia."
+                    motivo = textoTecnico("Não foi possível obter o contexto da jornada para o dia.")
                 )
 
             val pontos = pontoRepository
@@ -124,7 +125,7 @@ class RecalcularPontosDiaUseCase @Inject constructor(
         } catch (e: Exception) {
             Timber.e(e, "Erro ao recalcular horaConsiderada dos pontos do dia")
             RecalcularPontosResultado.Erro(
-                mensagem = e.message ?: "Erro ao recalcular hora considerada."
+                mensagem = e.message ?: textoTecnico("Erro ao recalcular hora considerada.")
             )
         }
     }

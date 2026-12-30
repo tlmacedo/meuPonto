@@ -14,6 +14,7 @@ import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -57,7 +58,7 @@ class RegistrarPontoSemUiUseCase @Inject constructor(
     }
 
     sealed class Resultado {
-        data class Sucesso(val ponto: Ponto, val mensagem: String) : Resultado()
+        data class Sucesso(val ponto: Ponto, val texto: TextoDominio) : Resultado()
         data class PrecisaAbrirApp(val motivo: Motivo) : Resultado()
         data class PrecisaConfirmarRegistroRapido(
             val empregoId: Long,
@@ -126,7 +127,7 @@ class RegistrarPontoSemUiUseCase @Inject constructor(
 
         return when (val resultado = registrarPontoUseCase(parametros)) {
             is RegistrarPontoUseCase.Resultado.Sucesso ->
-                Resultado.Sucesso(resultado.ponto, resultado.mensagem)
+                Resultado.Sucesso(resultado.ponto, resultado.texto)
 
             is RegistrarPontoUseCase.Resultado.IntervaloMinimo ->
                 Resultado.PrecisaAbrirApp(Motivo.INTERVALO_MINIMO)

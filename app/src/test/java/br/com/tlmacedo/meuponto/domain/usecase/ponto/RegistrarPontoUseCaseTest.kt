@@ -151,7 +151,7 @@ class RegistrarPontoUseCaseTest {
 
         assertTrue(resultado is RegistrarPontoUseCase.Resultado.Validacao)
         val validacao = resultado as RegistrarPontoUseCase.Resultado.Validacao
-        assertTrue(validacao.erros.first().contains("observação", ignoreCase = true))
+        assertEquals(TextoPonto.OBSERVACAO_OBRIGATORIA_HORA_EXTRA, validacao.erros.first().chave)
 
         coVerify(exactly = 0) {
             pontoRepository.inserir(any())
@@ -247,7 +247,7 @@ class RegistrarPontoUseCaseTest {
 
             assertTrue(resultado is RegistrarPontoUseCase.Resultado.Validacao)
             val validacao = resultado as RegistrarPontoUseCase.Resultado.Validacao
-            assertTrue(validacao.erros.first().contains("observação", ignoreCase = true))
+            assertEquals(TextoPonto.OBSERVACAO_OBRIGATORIA_HORA_EXTRA, validacao.erros.first().chave)
 
             coVerify(exactly = 0) {
                 pontoRepository.inserir(any())

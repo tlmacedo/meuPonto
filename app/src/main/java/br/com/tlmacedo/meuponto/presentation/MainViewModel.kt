@@ -19,8 +19,9 @@ import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.RemoteSplashRepository
 import br.com.tlmacedo.meuponto.domain.repository.SincronizadorCatalogoMensagens
 import br.com.tlmacedo.meuponto.domain.usecase.chamado.ImportarRespostaChamadoUseCase
-import br.com.tlmacedo.meuponto.domain.usecase.ponto.MENSAGEM_INTERVALO_MINIMO
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.TextoPonto
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashResolver
 import br.com.tlmacedo.meuponto.presentation.startup.ConditionalSplashUiState
 import br.com.tlmacedo.meuponto.presentation.widget.MeuPontoWidget
@@ -349,12 +350,12 @@ class MainViewModel @Inject constructor(
             )
             when (resultado) {
                 is RegistrarPontoUseCase.Resultado.Sucesso -> {
-                    Toast.makeText(context, resultado.mensagem, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, textos.de(resultado.texto), Toast.LENGTH_SHORT).show()
                     WidgetUpdateWorker.scheduleNow(context)
                 }
 
                 is RegistrarPontoUseCase.Resultado.IntervaloMinimo -> {
-                    Toast.makeText(context, MENSAGEM_INTERVALO_MINIMO, Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, textos.de(TextoPonto.INTERVALO_MINIMO.texto()), Toast.LENGTH_LONG).show()
                 }
 
                 else -> {

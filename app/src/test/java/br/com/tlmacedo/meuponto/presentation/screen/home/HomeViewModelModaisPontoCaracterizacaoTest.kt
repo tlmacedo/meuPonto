@@ -4,6 +4,8 @@ import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.TextoPonto
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -224,8 +226,10 @@ class HomeViewModelModaisPontoCaracterizacaoTest {
     fun `exclusao com erro, validacao e inexistente tratam o modal conforme o resultado`() {
         iniciarComPontoDoDia()
         coEvery { fixture.excluirPontoUseCase(any<ExcluirPontoUseCase.Parametros>()) } returnsMany listOf(
-            ExcluirPontoUseCase.Resultado.Erro("falha"),
-            ExcluirPontoUseCase.Resultado.Validacao(listOf("a", "b")),
+            ExcluirPontoUseCase.Resultado.Erro(TextoPonto.EXCLUIR_FALHOU.texto("falha")),
+            ExcluirPontoUseCase.Resultado.Validacao(
+                listOf(TextoPonto.MOTIVO_EXCLUSAO_OBRIGATORIO.texto(), TextoPonto.MOTIVO_EXCLUSAO_CURTO.texto())
+            ),
             ExcluirPontoUseCase.Resultado.NaoEncontrado(7)
         )
         fixture.agir(HomeAction.AbrirExclusaoModal(ponto))
@@ -239,8 +243,8 @@ class HomeViewModelModaisPontoCaracterizacaoTest {
 
         assertEquals(
             listOf<HomeUiEvent>(
-                HomeUiEvent.MostrarErro("falha"),
-                HomeUiEvent.MostrarErro("a\nb"),
+                HomeUiEvent.MostrarErro("Erro ao excluir ponto: falha"),
+                HomeUiEvent.MostrarErro("O motivo da exclusão é obrigatório\nO motivo deve ter pelo menos 5 caracteres"),
                 HomeUiEvent.MostrarErro("Ponto não encontrado")
             ),
             fixture.eventos

@@ -10,9 +10,11 @@ import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.state.PreferencesGlanceStateDefinition
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
-import br.com.tlmacedo.meuponto.domain.usecase.ponto.MENSAGEM_INTERVALO_MINIMO
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoSemUiUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.TextoPonto
 import br.com.tlmacedo.meuponto.presentation.MainActivity
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -33,6 +35,9 @@ import timber.log.Timber
 @InstallIn(SingletonComponent::class)
 interface RegistrarPontoWidgetEntryPoint {
     fun registrarPontoSemUiUseCase(): RegistrarPontoSemUiUseCase
+
+    /** Resolve as frases do registro (sucesso e intervalo mínimo) no idioma do app (C-88). */
+    fun resolvedorTextos(): ResolvedorTextos
 }
 
 /**
@@ -57,6 +62,7 @@ class WidgetRegistrarPontoActionCallback : ActionCallback {
             context.applicationContext,
             RegistrarPontoWidgetEntryPoint::class.java
         )
+        val textos = entryPoint.resolvedorTextos()
 
         val registroRapidoHabilitado = getAppWidgetState(
             context,
@@ -71,7 +77,7 @@ class WidgetRegistrarPontoActionCallback : ActionCallback {
                     resultado.ponto.id
                 )
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, resultado.mensagem, Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, textos.de(resultado.texto), Toast.LENGTH_SHORT).show()
                 }
                 WidgetUpdateWorker.scheduleNow(context)
             }
@@ -84,7 +90,7 @@ class WidgetRegistrarPontoActionCallback : ActionCallback {
                 if (resultado.motivo == RegistrarPontoSemUiUseCase.Motivo.INTERVALO_MINIMO) {
                     // Toque repetido: informa e não abre o modal, que só repetiria a recusa.
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(context, MENSAGEM_INTERVALO_MINIMO, Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, textos.de(TextoPonto.INTERVALO_MINIMO.texto()), Toast.LENGTH_LONG).show()
                     }
                 } else {
                     abrirAppParaRegistro(context)

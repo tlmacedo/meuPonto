@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
@@ -28,7 +29,7 @@ class RegistrarPontoSemUiUseCaseTest {
             horaConsiderada = LocalDateTime.now().toLocalTime()
         )
         coEvery { registrar(any()) } returns RegistrarPontoUseCase.Resultado.IntervaloMinimo(
-            ConflitoIntervalo(existente, "Entrada", 2)
+            ConflitoIntervalo(existente, TipoPonto.ENTRADA, 2)
         )
         val useCase = RegistrarPontoSemUiUseCase(
             preferencias, configuracoes, versoes, registrar,

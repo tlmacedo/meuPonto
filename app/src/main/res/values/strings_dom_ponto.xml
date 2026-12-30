@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio dos casos de uso de ponto (C-88): registrar, excluir, apagar de vez e restaurar. -->
+<resources>
+
+    <!-- Registrar. %1$s do "registrada às" é o rótulo do tipo do ponto (Entrada ou Saída) -->
+    <string name="dom_ponto_observacao_obrigatoria_hora_extra">A observação é obrigatória quando há horas extras acima de %1$d min.</string>
+    <string name="dom_ponto_registrada_as">%1$s registrada às %2$s</string>
+    <string name="dom_ponto_registrada_as_com_considerada">%1$s registrada às %2$s (considerado: %3$s)</string>
+    <string name="dom_ponto_registrar_falhou">Erro ao registrar ponto: %1$s</string>
+    <string name="dom_ponto_intervalo_minimo">Ponto não registrado: já existe um a menos de 5 minutos.</string>
+
+    <!-- Excluir -->
+    <string name="dom_ponto_motivo_exclusao_obrigatorio">O motivo da exclusão é obrigatório</string>
+    <string name="dom_ponto_motivo_exclusao_curto">O motivo deve ter pelo menos 5 caracteres</string>
+    <string name="dom_ponto_excluir_falhou">Erro ao excluir ponto: %1$s</string>
+
+    <!-- Lixeira: apagar de vez e restaurar. A da foto começa em minúscula: entra depois de "Erro ao restaurar: " -->
+    <string name="dom_ponto_nao_encontrado">Ponto não encontrado: %1$d</string>
+    <string name="dom_ponto_nao_esta_na_lixeira">Ponto não está na lixeira</string>
+    <string name="dom_ponto_restauracao_em_conflito">Não restaurado: já há um ponto às %1$s (menos de %2$d min).</string>
+    <string name="dom_ponto_foto_nao_recuperada">não foi possível recuperar a foto do comprovante.</string>
+</resources>
