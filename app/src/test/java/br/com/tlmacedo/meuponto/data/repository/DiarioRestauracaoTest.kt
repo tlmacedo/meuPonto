@@ -79,14 +79,26 @@ class DiarioRestauracaoTest {
 
     @Test
     fun `o maior diario possivel cabe no limite de leitura`() {
+        val faseMaisLonga = FaseRestauracao.entries.maxBy { it.name.length }
         val diario = diario(
-            marca = Long.MIN_VALUE, fase = FaseRestauracao.CONCLUIDA, haviaBanco = false,
+            marca = Long.MIN_VALUE, fase = faseMaisLonga, haviaBanco = false,
             trocaPastas = false, pastas = emptySet()
         )
 
         gravarDiario(locais, diario)
 
         assertThat(lerDiario(locais)).isEqualTo(diario)
+    }
+
+    @Test
+    fun `cada fase vai e volta`() {
+        assertThat(FaseRestauracao.entries.map { it.name })
+            .containsExactly("PREPARANDO", "TROCANDO", "CONCLUIDA", "DESFEITA").inOrder()
+
+        FaseRestauracao.entries.forEach { fase ->
+            gravarDiario(locais, diario(fase = fase))
+            assertThat(lerDiario(locais)).isEqualTo(diario(fase = fase))
+        }
     }
 
     @Test

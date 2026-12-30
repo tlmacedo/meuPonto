@@ -62,10 +62,14 @@ class RecuperacaoRestauracaoTest {
         assertThat(cenario.retrato()).isEqualTo(antes)
     }
 
+    /** Caminho relativo de tudo o que há em `trabalho/` (diário, guarda, marcadores, descarte, pacote). */
+    private fun evidencia(locais: LocaisRestauracao = this.locais): Set<String> =
+        locais.trabalho.walkTopDown().map { it.relativeTo(locais.trabalho).path }.toSet()
+
     @Test
-    fun `sobra sem diario e apagada`() {
+    fun `sobra sem diario e sem guarda e apagada`() {
         val antes = cenario.retrato()
-        // Restauração que morreu no preparo: pacote extraído, nada trocado, sem diário.
+        // Restauração que morreu no preparo: pacote extraído, nada trocado, sem diário e sem guarda.
         cenario.pacote()
 
         val resultado = recuperarRestauracaoInterrompida(locais)
@@ -78,6 +82,9 @@ class RecuperacaoRestauracaoTest {
     @Test
     fun `queda em cada etapa volta ao estado de antes`() {
         val esperado = mapOf(
+            // Sem diário e sem guarda: só o pacote extraído.
+            EtapaTroca.DIARIO_DE_PREPARO to Recuperacao.LIMPOU_SOBRAS,
+            // Diário PREPARANDO: nada oficial foi tocado.
             EtapaTroca.GUARDA_DO_BANCO to Recuperacao.LIMPOU_SOBRAS,
             EtapaTroca.DIARIO to Recuperacao.LIMPOU_SOBRAS,
             EtapaTroca.TROCA_DO_BANCO to Recuperacao.DESFEZ,
@@ -174,19 +181,22 @@ class RecuperacaoRestauracaoTest {
     }
 
     @Test
-    fun `restauracao que nao conseguiu gravar CONCLUIDA nao e desfeita na partida`() {
-        trocarEstadoLocal(
-            locais, cenario.pacote(),
-            antesDaEtapa = { if (it == EtapaTroca.CONCLUSAO) throw IOException("disco cheio") }
-        )
-        val novo = cenario.retrato()
+    fun `restauracao que nao conseguiu gravar CONCLUIDA ja foi desfeita e a partida nao acha nada`() {
+        val antes = cenario.retrato()
+        val erro = runCatching {
+            trocarEstadoLocal(
+                locais, cenario.pacote(),
+                antesDaEtapa = { if (it == EtapaTroca.CONCLUSAO) throw IOException("disco cheio") }
+            )
+        }.exceptionOrNull()
+        // Relatada como falha desfeita, na hora: nunca como concluída.
+        assertThat((erro as FalhaTrocaLocal).desfecho).isEqualTo(DesfechoFalha.DESFEITA)
 
         val resultado = recuperarRestauracaoInterrompida(locais)
 
-        // A restauração foi dada como concluída: a partida não pode devolver o estado antigo.
         assertThat(resultado).isEqualTo(Recuperacao.NADA)
-        assertThat(cenario.retrato()).isEqualTo(novo)
-        assertThat(cenario.empregos()).containsExactly("Do backup")
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertThat(cenario.empregos()).containsExactly("Atual")
     }
 
     @Test
@@ -243,10 +253,11 @@ class RecuperacaoRestauracaoTest {
 
     @Test
     fun `temporario do diario sem diario e sobra de troca que nao comecou`() {
-        // O app morreu ao gravar o primeiro diário, antes de renomear: nada oficial foi tocado.
+        // O app morreu ao gravar o primeiro diário, antes de renomear: não há guarda, nada foi tocado.
         val antes = cenario.retrato()
-        quedaEm(cenario, EtapaTroca.DIARIO)
-        locais.diarioTemporario.writeText("marca=1000\nfase=TROC")
+        quedaEm(cenario, EtapaTroca.DIARIO_DE_PREPARO)
+        locais.diarioTemporario.writeText("marca=1000\nfase=PREP")
+        assertThat(locais.guarda(CenarioRestauracaoLocal.MARCA).exists()).isFalse()
 
         val resultado = recuperarRestauracaoInterrompida(locais)
 
@@ -294,19 +305,20 @@ class RecuperacaoRestauracaoTest {
         val antes = cenario.retrato()
         quedaEm(cenario, EtapaTroca.CONFERENCIA)
         val pastaDaMarca = locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA)
-        // O app morre de novo, já na limpeza do desfazer: tudo foi devolvido e o diário já saiu.
+        // O app morre de novo, já na limpeza do desfazer: tudo foi devolvido e o diário diz DESFEITA.
         val ops = OperacoesArquivo(
             apagarPasta = { alvo -> if (alvo == pastaDaMarca) throw QuedaSimulada() else alvo.deleteRecursively() }
         )
         val queda = runCatching { recuperarRestauracaoInterrompida(locais, ops) }.exceptionOrNull()
         assertThat(queda).isInstanceOf(QuedaSimulada::class.java)
-        assertThat(locais.diario.exists()).isFalse()
+        // O diário não sai antes da guarda: fica dizendo que o desfazer terminou.
+        assertThat(lerDiario(locais)?.fase).isEqualTo(FaseRestauracao.DESFEITA)
         assertThat(pastaDaMarca.exists()).isTrue()
 
         val resultado = recuperarRestauracaoInterrompida(locais)
 
-        // Sobra sem diário: só apaga. A guarda vazia de sentido não pode virar "não havia banco".
-        assertThat(resultado).isEqualTo(Recuperacao.LIMPOU_SOBRAS)
+        // Só limpa: nada é devolvido de novo, e a guarda que sobrou não vira "não havia banco".
+        assertThat(resultado).isEqualTo(Recuperacao.DESFEZ)
         assertThat(cenario.retrato()).isEqualTo(antes)
         assertThat(cenario.empregos()).containsExactly("Atual")
         assertTrabalhoVazio()
@@ -379,5 +391,169 @@ class RecuperacaoRestauracaoTest {
         assertThat(File(locais.arquivos, "logos").exists()).isFalse()
         assertThat(cenario.retrato()).isEqualTo(antes)
         assertTrabalhoVazio()
+    }
+
+    // ---- Diário antes da guarda; guarda sem diário é diário perdido (revisão do Codex, rodada 2) ----
+
+    @Test
+    fun `diario PREPARANDO so limpa e o estado oficial fica intocado`() {
+        // Queda antes da guarda (só o diário) e queda depois dela (diário e cópia do banco).
+        listOf(EtapaTroca.GUARDA_DO_BANCO to false, EtapaTroca.DIARIO to true).forEach { (etapa, comGuarda) ->
+            val cenario = CenarioRestauracaoLocal(pasta.newFolder())
+            val antes = cenario.retrato()
+            quedaEm(cenario, etapa)
+            assertThat(lerDiario(cenario.locais)?.fase).isEqualTo(FaseRestauracao.PREPARANDO)
+            assertWithMessage("guarda em disco na queda em %s", etapa)
+                .that(File(cenario.locais.guarda(CenarioRestauracaoLocal.MARCA), cenario.locais.banco.name).exists())
+                .isEqualTo(comGuarda)
+            assertThat(cenario.retrato()).isEqualTo(antes)
+
+            val resultado = recuperarRestauracaoInterrompida(cenario.locais)
+
+            assertWithMessage("queda em %s", etapa).that(resultado).isEqualTo(Recuperacao.LIMPOU_SOBRAS)
+            assertThat(cenario.retrato()).isEqualTo(antes)
+            assertThat(cenario.empregos()).containsExactly("Atual")
+            assertTrabalhoVazio(cenario.locais)
+        }
+    }
+
+    @Test
+    fun `diario PREPARANDO com sinal de troca devolve FALHOU e preserva tudo`() {
+        // Diário que voltou no tempo: diz PREPARANDO, mas uma pasta já tinha ido para a guarda.
+        quedaEm(cenario, EtapaTroca.CONFERENCIA)
+        gravarDiario(locais, lerDiario(locais)!!.copy(fase = FaseRestauracao.PREPARANDO))
+        val oficial = cenario.retrato()
+        val evidenciaAntes = evidencia()
+
+        val resultado = recuperarRestauracaoInterrompida(locais)
+
+        assertThat(resultado).isEqualTo(Recuperacao.FALHOU)
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
+        assertThat(File(locais.guarda(CenarioRestauracaoLocal.MARCA), "comprovantes/atual.jpg").readText())
+            .isEqualTo("foto-atual")
+    }
+
+    @Test
+    fun `guarda sem diario devolve FALHOU e nada e apagado`() {
+        // Troca interrompida de verdade e o diário se perdeu: a guarda é a única cópia do estado de antes.
+        quedaEm(cenario, EtapaTroca.CONFERENCIA)
+        assertThat(locais.diario.delete()).isTrue()
+        val oficial = cenario.retrato()
+        val evidenciaAntes = evidencia()
+        val guarda = locais.guarda(CenarioRestauracaoLocal.MARCA)
+
+        val primeira = recuperarRestauracaoInterrompida(locais)
+        val segunda = recuperarRestauracaoInterrompida(locais)
+
+        assertThat(primeira).isEqualTo(Recuperacao.FALHOU)
+        assertThat(segunda).isEqualTo(Recuperacao.FALHOU)
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
+        assertThat(cenario.empregos(File(guarda, locais.banco.name))).containsExactly("Atual")
+        assertThat(File(guarda, "comprovantes/atual.jpg").readText()).isEqualTo("foto-atual")
+        assertThat(File(guarda, "datastore/p.preferences_pb").readText()).isEqualTo("preferencias-atuais")
+    }
+
+    @Test
+    fun `guarda, marcador ou descarte sozinhos sem diario tambem devolvem FALHOU`() {
+        val marca = CenarioRestauracaoLocal.MARCA
+        val sobras = mapOf<String, (LocaisRestauracao) -> Unit>(
+            "guarda vazia" to { it.guarda(marca).mkdirs() },
+            "marcador .guardada" to { it.pastaDaMarca(marca).mkdirs(); it.marcadorGuardada(marca, "logos").writeText("") },
+            "marcador .devolvida" to { it.pastaDaMarca(marca).mkdirs(); it.marcadorDevolvida(marca, "logos").writeText("") },
+            "descarte" to { it.descarte(marca, "comprovantes").mkdirs() }
+        )
+
+        sobras.forEach { (nome, plantar) ->
+            val cenario = CenarioRestauracaoLocal(pasta.newFolder())
+            cenario.pacote()
+            plantar(cenario.locais)
+            val oficial = cenario.retrato()
+            val evidenciaAntes = evidencia(cenario.locais)
+
+            val resultado = recuperarRestauracaoInterrompida(cenario.locais)
+
+            assertWithMessage(nome).that(resultado).isEqualTo(Recuperacao.FALHOU)
+            assertWithMessage(nome).that(cenario.retrato()).isEqualTo(oficial)
+            assertWithMessage(nome).that(evidencia(cenario.locais)).isEqualTo(evidenciaAntes)
+        }
+    }
+
+    @Test
+    fun `diario DESFEITA so limpa e devolve DESFEZ`() {
+        val antes = cenario.retrato()
+        quedaEm(cenario, EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        // O desfazer termina, mas a pasta da marca não sai: fica o diário DESFEITA.
+        val pastaDaMarca = locais.pastaDaMarca(diario.marca)
+        val ops = OperacoesArquivo(apagarPasta = { alvo -> if (alvo == pastaDaMarca) false else alvo.deleteRecursively() })
+        assertThat(recuperarRestauracaoInterrompida(locais, ops)).isEqualTo(Recuperacao.DESFEZ)
+        assertThat(lerDiario(locais)?.fase).isEqualTo(FaseRestauracao.DESFEITA)
+        assertThat(locais.guarda(diario.marca).exists()).isTrue()
+
+        val resultado = recuperarRestauracaoInterrompida(locais)
+
+        assertThat(resultado).isEqualTo(Recuperacao.DESFEZ)
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertTrabalhoVazio()
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.NADA)
+    }
+
+    @Test
+    fun `limpeza nao apaga a guarda de outra marca e ela vira guarda sem diario`() {
+        val antes = cenario.retrato()
+        quedaEm(cenario, EtapaTroca.CONFERENCIA)
+        // Guarda de uma restauração mais antiga, que o diário em disco não cobre.
+        val outra = locais.guarda(999L).apply { mkdirs() }
+        File(outra, "comprovantes").mkdirs()
+        File(outra, "comprovantes/antiga.jpg").writeText("foto-de-outra-guarda")
+
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.DESFEZ)
+
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertThat(locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).exists()).isFalse()
+        assertThat(File(outra, "comprovantes/antiga.jpg").readText()).isEqualTo("foto-de-outra-guarda")
+        // Sem diário que a explique, ela não é sobra: é falha, e continua em disco.
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.FALHOU)
+        assertThat(File(outra, "comprovantes/antiga.jpg").readText()).isEqualTo("foto-de-outra-guarda")
+    }
+
+    @Test
+    fun `queda em qualquer operacao da troca nunca deixa a partida em FALHOU nem com estado misto`() {
+        val referencia = CenarioRestauracaoLocal(pasta.newFolder())
+        val contagem = OperacoesComQueda(alvo = -1, depois = false)
+        trocarEstadoLocal(referencia.locais, referencia.pacote(), contagem.ops)
+        assertThat(contagem.chamadas).isGreaterThan(20)
+
+        for (alvo in 0 until contagem.chamadas) {
+            for (aposExecutar in listOf(false, true)) {
+                val cenario = CenarioRestauracaoLocal(pasta.newFolder())
+                val antes = cenario.retrato()
+                val queda = OperacoesComQueda(alvo, aposExecutar)
+                val erro = runCatching { trocarEstadoLocal(cenario.locais, cenario.pacote(), queda.ops) }.exceptionOrNull()
+                assertThat(erro).isInstanceOf(QuedaSimulada::class.java)
+                val ponto = "queda ${if (aposExecutar) "depois" else "antes"} da operação $alvo (${queda.ultima})"
+
+                val resultado = recuperarRestauracaoInterrompida(cenario.locais)
+
+                // Queda limpa (sem perda de arquivo) nunca termina em falha: ou tudo de antes, ou tudo do backup.
+                assertWithMessage(ponto).that(resultado).isNotEqualTo(Recuperacao.FALHOU)
+                // O retrato vem antes de abrir o banco: abrir regrava o -shm.
+                val depois = cenario.retrato()
+                if (cenario.empregos() == listOf("Atual")) {
+                    assertWithMessage(ponto).that(resultado).isNotEqualTo(Recuperacao.CONCLUIU_LIMPEZA)
+                    assertWithMessage(ponto).that(depois).isEqualTo(antes)
+                } else {
+                    // Só fica o estado do backup se CONCLUIDA chegou ao disco.
+                    assertWithMessage(ponto).that(resultado).isAnyOf(Recuperacao.CONCLUIU_LIMPEZA, Recuperacao.NADA)
+                    assertWithMessage(ponto).that(cenario.empregos()).containsExactly("Do backup")
+                    val arquivos = depois.keys.filter { it.startsWith("files") }
+                    assertWithMessage(ponto).that(arquivos)
+                        .containsExactly("files/comprovantes/novo.jpg", "files/logos/l.png")
+                }
+                assertWithMessage(ponto).that(evidencia(cenario.locais) - "").isEmpty()
+            }
+        }
     }
 }
