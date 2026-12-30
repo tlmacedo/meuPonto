@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio do backup na nuvem (C-88): erros do Google Drive, do Dropbox e do OneDrive (TextoBackupNuvem). -->
+<resources>
+
+    <string name="dom_backup_nuvem_nao_autenticado">Não autenticado</string>
+    <string name="dom_backup_nuvem_nao_autenticado_no_google_drive">Não autenticado no Google Drive</string>
+    <string name="dom_backup_nuvem_nao_autenticado_no_dropbox">Não autenticado no Dropbox</string>
+    <string name="dom_backup_nuvem_nao_autenticado_no_onedrive">Não autenticado no OneDrive</string>
+    <string name="dom_backup_nuvem_nenhum_emprego_ativo">Nenhum emprego ativo</string>
+    <string name="dom_backup_nuvem_emprego_nao_encontrado">Emprego não encontrado</string>
+    <string name="dom_backup_nuvem_banco_nao_encontrado">Banco não encontrado</string>
+    <string name="dom_backup_nuvem_nenhum_backup_encontrado">Nenhum backup encontrado</string>
+    <string name="dom_backup_nuvem_imagem_nao_encontrada">Imagem não encontrada: %1$s</string>
+    <string name="dom_backup_nuvem_google_drive_teste_conexao_falhou">Google Drive testarConexao falhou: %1$d</string>
+    <string name="dom_backup_nuvem_google_drive_download_falhou">Download Google Drive falhou: %1$d</string>
+    <string name="dom_backup_nuvem_google_drive_exclusao_falhou">Google Drive delete falhou: %1$d</string>
+    <string name="dom_backup_nuvem_google_drive_criar_pasta_falhou">Criar pasta Google Drive falhou: %1$d</string>
+    <string name="dom_backup_nuvem_google_drive_upload_falhou">Upload Google Drive falhou: %1$d %2$s</string>
+    <string name="dom_backup_nuvem_google_drive_listagem_falhou">Google Drive list falhou: %1$d</string>
+    <string name="dom_backup_nuvem_dropbox_teste_conexao_falhou">Dropbox: %1$d</string>
+    <string name="dom_backup_nuvem_dropbox_upload_falhou">Upload Dropbox falhou: %1$d</string>
+    <string name="dom_backup_nuvem_dropbox_upload_imagem_falhou">Upload imagem Dropbox falhou: %1$d</string>
+    <string name="dom_backup_nuvem_dropbox_download_falhou">Download Dropbox falhou: %1$d</string>
+    <string name="dom_backup_nuvem_dropbox_exclusao_falhou">Dropbox delete falhou: %1$d</string>
+    <string name="dom_backup_nuvem_dropbox_listagem_falhou">Dropbox list falhou: %1$d</string>
+    <string name="dom_backup_nuvem_onedrive_teste_conexao_falhou">OneDrive: %1$d</string>
+    <string name="dom_backup_nuvem_onedrive_upload_falhou">OneDrive upload falhou: %1$d</string>
+    <string name="dom_backup_nuvem_onedrive_upload_imagem_falhou">Upload imagem OneDrive falhou: %1$d</string>
+    <string name="dom_backup_nuvem_onedrive_download_falhou">OneDrive download falhou: %1$d</string>
+    <string name="dom_backup_nuvem_onedrive_exclusao_falhou">OneDrive delete falhou: %1$d</string>
+    <string name="dom_backup_nuvem_onedrive_listagem_falhou">OneDrive list falhou: %1$d</string>
+
+</resources>
