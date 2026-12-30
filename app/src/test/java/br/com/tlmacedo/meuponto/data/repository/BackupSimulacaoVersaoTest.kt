@@ -29,7 +29,9 @@ import java.util.zip.ZipOutputStream
  * restaura com os padrões 200/50/20, e valores personalizados (220/60/25) sobrevivem a exportar e restaurar.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+// Application vazia: a MeuPontoApplication real abre o Room do app no mesmo meuponto.db em segundo plano
+// e, com a máquina carregada, cria ou altera o arquivo no meio do teste (C-116).
+@Config(sdk = [35], application = android.app.Application::class)
 class BackupSimulacaoVersaoTest {
 
     private lateinit var context: Context
