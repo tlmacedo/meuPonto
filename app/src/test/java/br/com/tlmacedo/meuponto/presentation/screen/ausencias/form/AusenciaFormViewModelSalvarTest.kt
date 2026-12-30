@@ -172,6 +172,19 @@ class AusenciaFormViewModelSalvarTest {
     }
 
     @Test
+    fun `escolher o tipo preenche a descricao padrao gravada, em portugues fixo`() {
+        // Vai para a coluna ausencias.descricao: o valor é o de sempre (literal), não o rótulo de tela.
+        val vm = viewModel(declaracao.copy(id = 0))
+
+        vm.onAction(AusenciaFormAction.SelecionarTipo(TipoAusencia.Atestado))
+        assertEquals("Atestado", vm.uiState.value.descricao)
+
+        // Descrição já preenchida não é trocada ao mudar o tipo.
+        vm.onAction(AusenciaFormAction.SelecionarTipo(TipoAusencia.Falta.Injustificada))
+        assertEquals("Atestado", vm.uiState.value.descricao)
+    }
+
+    @Test
     fun `conta um por campo visivel e mostra o valor anterior`() {
         val vm = viewModel(declaracao)
 

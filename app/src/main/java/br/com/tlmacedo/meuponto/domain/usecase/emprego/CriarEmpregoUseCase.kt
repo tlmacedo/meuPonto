@@ -17,6 +17,7 @@ import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HistoricoCargoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
 import br.com.tlmacedo.meuponto.domain.usecase.validacao.ValidarEmpregoUseCase
 import br.com.tlmacedo.meuponto.util.LogoImageStorage
 import java.time.LocalDate
@@ -89,7 +90,7 @@ class CriarEmpregoUseCase @Inject constructor(
     sealed class Resultado {
         data class Sucesso(val empregoId: Long) : Resultado()
         data class Erro(val mensagem: String) : Resultado()
-        data class Validacao(val erros: List<String>) : Resultado()
+        data class Validacao(val erros: List<TextoDominio>) : Resultado()
     }
 
     suspend operator fun invoke(parametros: Parametros): Resultado {
@@ -108,7 +109,7 @@ class CriarEmpregoUseCase @Inject constructor(
 
         val resultadoValidacao = validarEmpregoUseCase(emprego)
         if (resultadoValidacao is ValidarEmpregoUseCase.ResultadoValidacao.Invalido) {
-            return Resultado.Validacao(resultadoValidacao.erros.map { it.mensagem })
+            return Resultado.Validacao(resultadoValidacao.textos)
         }
 
         return try {

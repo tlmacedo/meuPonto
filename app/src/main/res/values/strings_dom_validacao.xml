@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio da validação de ponto (C-88): rótulos das inconsistências (Inconsistencia) e erros da validação do emprego (TextoValidacao). -->
+<resources>
+
+    <!-- Rótulos das inconsistências (Inconsistencia) -->
+    <string name="dom_validacao_inconsistencia_entrada_sem_saida_passado">Entrada sem saída em dia passado</string>
+    <string name="dom_validacao_inconsistencia_registros_impares_passado">Quantidade ímpar de registros em dia passado</string>
+    <string name="dom_validacao_inconsistencia_registros_impares">Número ímpar de registros no dia</string>
+    <string name="dom_validacao_inconsistencia_registro_no_futuro">Registro com data/hora no futuro</string>
+    <string name="dom_validacao_inconsistencia_saida_sem_entrada">Saída registrada sem entrada correspondente</string>
+    <string name="dom_validacao_inconsistencia_entrada_duplicada">Entrada duplicada sem saída intermediária</string>
+    <string name="dom_validacao_inconsistencia_saida_duplicada">Saída duplicada sem entrada intermediária</string>
+    <string name="dom_validacao_inconsistencia_entrada_sem_saida">Entrada sem saída correspondente</string>
+    <string name="dom_validacao_inconsistencia_intervalo_minimo_insuficiente">Intervalo menor que o mínimo configurado</string>
+    <string name="dom_validacao_inconsistencia_intervalo_almoco_insuficiente">Intervalo de almoço menor que o mínimo legal</string>
+    <string name="dom_validacao_inconsistencia_turno_excedido_6h">Turno de trabalho maior que 6 horas</string>
+    <string name="dom_validacao_inconsistencia_jornada_excedida_10h">Jornada diária acima de 10 horas</string>
+    <string name="dom_validacao_inconsistencia_jornada_excedida">Jornada diária excedeu o limite permitido</string>
+    <string name="dom_validacao_inconsistencia_descanso_interjornada_insuficiente">Descanso entre jornadas menor que 11 horas</string>
+    <string name="dom_validacao_inconsistencia_intervalo_interjornada_insuficiente">Intervalo entre jornadas menor que 11 horas</string>
+    <string name="dom_validacao_inconsistencia_comprovante_ausente">Comprovante obrigatório não anexado</string>
+    <string name="dom_validacao_inconsistencia_fora_do_geofencing">Registro fora do raio de geofencing</string>
+    <string name="dom_validacao_inconsistencia_fora_area_permitida">Registro fora da área geográfica permitida</string>
+    <string name="dom_validacao_inconsistencia_trabalho_em_dia_especial">Trabalho em feriado ou dia de descanso</string>
+    <string name="dom_validacao_inconsistencia_saldo_negativo">Débito de horas</string>
+    <string name="dom_validacao_inconsistencia_jornada_reduzida">Jornada menor que 8 horas</string>
+    <string name="dom_validacao_inconsistencia_registro_editado">Registro foi editado manualmente</string>
+    <string name="dom_validacao_inconsistencia_registro_retroativo">Registro inserido retroativamente</string>
+    <string name="dom_validacao_inconsistencia_fora_horario_esperado">Registro fora do horário esperado de trabalho</string>
+    <string name="dom_validacao_inconsistencia_intervalo_muito_curto">Intervalo de trabalho muito curto</string>
+    <string name="dom_validacao_inconsistencia_intervalo_muito_longo">Intervalo de trabalho muito longo</string>
+    <string name="dom_validacao_inconsistencia_registro_muito_antigo">Registro anterior à data permitida</string>
+    <string name="dom_validacao_inconsistencia_localizacao_nao_capturada">Localização não foi capturada</string>
+    <string name="dom_validacao_inconsistencia_falta_sem_justificativa">Dia útil sem registro</string>
+
+    <!-- Erros da validação do emprego (ValidarEmpregoUseCase) -->
+    <string name="dom_validacao_emprego_nome_obrigatorio">Nome do emprego é obrigatório</string>
+    <string name="dom_validacao_emprego_nome_curto">Nome deve ter pelo menos 2 caracteres</string>
+    <string name="dom_validacao_emprego_nome_longo">Nome deve ter no máximo 100 caracteres</string>
+    <string name="dom_validacao_emprego_nome_duplicado">Já existe um emprego com o nome \'%1$s\'</string>
+
+</resources>

@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeCabecalhoData.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.detalhesTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
@@ -179,8 +181,8 @@ Column(
 
 uiState.justificativaInfoHome?.let { (detectada, justificativa) ->
     JustificativaInfoCard(
-        tituloPendencia = detectada.inconsistencia.descricao,
-        informacoesPendencia = detectada.detalhes,
+        tituloPendencia = stringResource(detectada.inconsistencia.rotuloRes()),
+        informacoesPendencia = detectada.detalhesTexto(LocalContext.current),
         justificativa = justificativa,
         onClick = onNavigateToPendencias,
         modifier = Modifier

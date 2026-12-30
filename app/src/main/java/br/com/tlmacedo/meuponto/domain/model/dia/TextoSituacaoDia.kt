@@ -11,10 +11,7 @@ enum class TextoSituacaoDia : ChaveTexto {
     // Tipo do dia (descricaoTipoDia e tituloResumo)
     DIA_NORMAL,
 
-    /**
-     * Rótulo da ausência do dia, recebido pronto como argumento (`TipoAusencia.descricao`). Ponte até o PR 15
-     * do C-88 (rótulos de ausência), que troca o argumento pelo texto do próprio tipo.
-     */
+    /** Rótulo da ausência do dia: o argumento é o texto do próprio tipo (`TipoAusencia.texto()`). */
     ROTULO_DA_AUSENCIA,
 
     // Subtítulo do resumo (subtituloResumo)

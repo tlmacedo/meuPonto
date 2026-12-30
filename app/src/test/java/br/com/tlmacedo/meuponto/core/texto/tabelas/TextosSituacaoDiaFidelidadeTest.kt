@@ -32,7 +32,7 @@ import java.time.LocalTime
 class TextosSituacaoDiaFidelidadeTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val textos = ResolvedorTextos(context, setOf(TabelaTextosSituacaoDia))
+    private val textos = ResolvedorTextos(context, setOf(TabelaTextosSituacaoDia, TabelaTiposAusencia))
 
     private fun frase(texto: TextoDominio): String = textos.de(texto)
     private fun frases(resumo: ResumoDia): List<String> = resumo.listaInconsistencias.map { context.getString(it.rotuloRes()) }
@@ -100,14 +100,20 @@ class TextosSituacaoDiaFidelidadeTest {
 
     @Test
     fun `rotulo da ausencia sai igual ao que o tipo traz`() {
-        // Sem literal próprio: é a ponte até o PR 15. A frase precisa ser a do tipo, sem nada a mais.
-        listOf(TipoAusencia.Ferias, TipoAusencia.Abono, TipoAusencia.Treinamento, TipoAusencia.Feriado.Oficial).forEach { tipo ->
-            assertEquals(tipo.descricao, frase(resumo(tipo).descricaoTipoDia))
-            assertEquals(tipo.descricao, frase(resumo(tipo).tituloResumo))
+        // Sem literal próprio: o argumento é o texto do próprio tipo (PR 15). A frase é a do tipo, sem nada a mais.
+        val esperado = mapOf(
+            TipoAusencia.Ferias to "Férias",
+            TipoAusencia.Abono to "Abono",
+            TipoAusencia.Treinamento to "Treinamento",
+            TipoAusencia.Feriado.Oficial to "Feriado",
+        )
+        esperado.forEach { (tipo, rotulo) ->
+            assertEquals(rotulo, frase(resumo(tipo).descricaoTipoDia))
+            assertEquals(rotulo, frase(resumo(tipo).tituloResumo))
         }
         // Tipos sem subtítulo próprio caem no rótulo do tipo, como antes.
-        assertEquals(TipoAusencia.Abono.descricao, frase(resumo(TipoAusencia.Abono).subtituloResumo))
-        assertEquals(TipoAusencia.Treinamento.descricao, frase(resumo(TipoAusencia.Treinamento).subtituloResumo))
+        assertEquals("Abono", frase(resumo(TipoAusencia.Abono).subtituloResumo))
+        assertEquals("Treinamento", frase(resumo(TipoAusencia.Treinamento).subtituloResumo))
         // O símbolo de formato dentro do rótulo não é interpretado.
         assertEquals("100% abonado", frase(TextoDominio(TextoSituacaoDia.ROTULO_DA_AUSENCIA, listOf("100% abonado"))))
     }

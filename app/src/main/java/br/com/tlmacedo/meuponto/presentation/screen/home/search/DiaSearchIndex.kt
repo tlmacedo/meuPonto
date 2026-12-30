@@ -1,12 +1,14 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.search
 
 import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloTipoCompleto
 import br.com.tlmacedo.meuponto.domain.model.AjusteSaldo
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.texto.Textos
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -114,6 +116,7 @@ internal fun determineDiaSearchPeriod(
  */
 internal fun buildDiaSearchDocuments(
     res: Resources,
+    textos: Textos,
     emprego: Emprego,
     pontos: List<Ponto>,
     ausencias: List<Ausencia>,
@@ -198,8 +201,8 @@ internal fun buildDiaSearchDocuments(
 
     pendencias.forEach { pendingDay ->
         pendingDay.inconsistencias.forEachIndexed { index, detected ->
-            val description = detected.inconsistencia.descricao
-            val detail = detected.detalhes?.takeIf { it.isNotBlank() }
+            val description = res.getString(detected.inconsistencia.rotuloRes())
+            val detail = detected.detalhes?.let(textos::de)?.takeIf { it.isNotBlank() }
             val justification = pendingDay.justificativa?.takeIf { it.isNotBlank() }
             documents += DiaSearchDocument(
                 id = "issue-${pendingDay.data}-${detected.inconsistencia.name}-$index",
@@ -256,8 +259,10 @@ internal fun buildDiaSearchDocuments(
         var absenceDate = maxOf(absence.dataInicio, period.start)
         val absenceEnd = minOf(absence.dataFim, period.end)
         while (!absenceDate.isAfter(absenceEnd)) {
+            // Compara com a descrição padrão GRAVADA (português fixo), nunca com o rótulo de tela.
             val description = absence.descricao
                 ?.takeIf { it.isNotBlank() && it != absence.tipoDescricaoCompleta }
+            val tipoNaTela = absence.rotuloTipoCompleto(res)
             val note = absence.observacao?.takeIf { it.isNotBlank() }
             val declarationTime = absence.horaInicio?.format(timeFormatter)
             documents += DiaSearchDocument(
@@ -265,13 +270,13 @@ internal fun buildDiaSearchDocuments(
                 data = absenceDate,
                 category = DiaSearchCategory.AUSENCIA,
                 value = listOfNotNull(
-                    absence.tipoDescricaoCompleta,
+                    tipoNaTela,
                     description,
                     note
                 ).joinToString(" • "),
                 searchableText = listOfNotNull(
                     res.getString(R.string.home_ausencia),
-                    absence.tipoDescricaoCompleta,
+                    tipoNaTela,
                     description,
                     note,
                     absence.formatarPeriodo(),

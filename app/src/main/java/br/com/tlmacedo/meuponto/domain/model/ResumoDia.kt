@@ -124,11 +124,11 @@ data class ResumoDia(
         get() = tipoAusencia?.zeraJornada == true
 
     /**
-     * Rótulo do tipo do dia. O rótulo da ausência ainda é texto do domínio (`TipoAusencia.descricao`, PR 15 do
-     * C-88): entra como argumento de [TextoSituacaoDia.ROTULO_DA_AUSENCIA] e sai igual ao que entrou.
+     * Rótulo do tipo do dia. O rótulo da ausência é o texto do próprio tipo (chave de texto, C-88): entra como
+     * argumento de [TextoSituacaoDia.ROTULO_DA_AUSENCIA] e é resolvido no idioma do app.
      */
     val descricaoTipoDia: TextoDominio
-        get() = tipoAusencia?.let { TextoSituacaoDia.ROTULO_DA_AUSENCIA.texto(it.descricao) }
+        get() = tipoAusencia?.let { TextoSituacaoDia.ROTULO_DA_AUSENCIA.texto(it.texto()) }
             ?: TextoSituacaoDia.DIA_NORMAL.texto()
 
     val emojiTipoDia: String

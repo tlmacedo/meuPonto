@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/ResultadoValidacao.kt
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
 import java.time.LocalDateTime
 
 /**
@@ -61,19 +62,6 @@ data class ResultadoValidacao(
     val contadorPorSeveridade: Map<Inconsistencia.Severidade, Int>
         get() = inconsistencias.groupingBy { it.inconsistencia.severidade }.eachCount()
 
-    /**
-     * Retorna a mensagem principal de erro ou sucesso.
-     */
-    val mensagemPrincipal: String
-        get() = when {
-            isValido && !temInconsistencias -> "Registro válido"
-            isValido && temApenasAlertas -> "Registro válido com alertas"
-            !isValido && temInconsistenciasBloqueantes ->
-                inconsistenciasBloqueantes.first().inconsistencia.descricao
-
-            else -> mensagens.firstOrNull() ?: "Validação concluída"
-        }
-
     companion object {
         /**
          * Cria um resultado de validação bem-sucedida.
@@ -115,12 +103,12 @@ data class ResultadoValidacao(
          * Cria um resultado de validação com falha para uma única inconsistência.
          *
          * @param inconsistencia Inconsistência detectada
-         * @param detalhes Detalhes adicionais sobre a inconsistência
+         * @param detalhes Detalhes adicionais sobre a inconsistência (chave com argumentos)
          * @return ResultadoValidacao indicando falha
          */
         fun falha(
             inconsistencia: Inconsistencia,
-            detalhes: String? = null
+            detalhes: TextoDominio? = null
         ): ResultadoValidacao {
             return falha(
                 inconsistencias = listOf(
@@ -141,7 +129,8 @@ data class ResultadoValidacao(
  * específicas da ocorrência.
  *
  * @property inconsistencia Tipo de inconsistência detectada
- * @property detalhes Informações adicionais sobre a ocorrência
+ * @property detalhes Informações adicionais sobre a ocorrência: chave com os números como argumentos (C-88).
+ *   A frase é resolvida fora do domínio, no idioma do app, na hora de mostrar.
  * @property pontoRelacionadoId ID do ponto relacionado à inconsistência (se houver)
  * @property detectadoEm Data/hora da detecção
  *
@@ -150,19 +139,10 @@ data class ResultadoValidacao(
  */
 data class InconsistenciaDetectada(
     val inconsistencia: Inconsistencia,
-    val detalhes: String? = null,
+    val detalhes: TextoDominio? = null,
     val pontoRelacionadoId: Long? = null,
     val detectadoEm: LocalDateTime = LocalDateTime.now()
 ) {
-    /**
-     * Descrição completa da inconsistência para exibição.
-     */
-    val descricaoCompleta: String
-        get() = buildString {
-            append(inconsistencia.descricao)
-            detalhes?.let { append(": $it") }
-        }
-
     /**
      * Verifica se esta inconsistência é bloqueante.
      */

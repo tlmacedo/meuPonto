@@ -13,6 +13,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloTipoCompleto
 import br.com.tlmacedo.meuponto.domain.extensions.prioridade
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
@@ -190,7 +191,7 @@ class WidgetUpdateWorker @AssistedInject constructor(
             val diaEspecialLabel = try {
                 ausenciaRepository.buscarPorData(empregoAtivo.id, hoje)
                     .maxByOrNull { it.tipo.prioridade }
-                    ?.tipoDescricaoCompleta
+                    ?.rotuloTipoCompleto(applicationContext.resources)
                     ?: ""
             } catch (e: Exception) {
                 Timber.e(e, "WidgetUpdateWorker: erro ao buscar ausência do dia")

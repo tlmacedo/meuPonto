@@ -36,6 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.exemploUsoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.explicacaoImpactoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.impactoResumidoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedModalBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedSectionSurface
@@ -154,7 +158,8 @@ private fun TipoAusenciaItem(
 
     val iconeDescricaoPrefix = stringResource(R.string.ausencia_icone_de)
     val estadoSelecionado = stringResource(R.string.estado_selecionado)
-    val clickLabel = stringResource(R.string.ausencia_selecionar_tipo, tipo.descricao)
+    val nomeDoTipo = stringResource(tipo.rotuloRes())
+    val clickLabel = stringResource(R.string.ausencia_selecionar_tipo, nomeDoTipo)
 
     ThemedSectionSurface(
         modifier = Modifier
@@ -191,14 +196,14 @@ private fun TipoAusenciaItem(
                         text = tipo.emoji,
                         style = MaterialTheme.typography.headlineMedium,
                         modifier = Modifier.semantics {
-                            contentDescription = "$iconeDescricaoPrefix ${tipo.descricao}"
+                            contentDescription = "$iconeDescricaoPrefix $nomeDoTipo"
                         }
                     )
 
                     Column {
                         // Nome do tipo
                         Text(
-                            text = tipo.descricao,
+                            text = nomeDoTipo,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -206,7 +211,7 @@ private fun TipoAusenciaItem(
 
                         // Badge de impacto
                         Text(
-                            text = tipo.impactoResumido,
+                            text = stringResource(tipo.impactoResumidoRes()),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (tipo.zeraJornada) {
                                 MaterialTheme.colorScheme.primary
@@ -256,7 +261,7 @@ private fun TipoAusenciaItem(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = tipo.explicacaoImpacto,
+                    text = stringResource(tipo.explicacaoImpactoRes()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -277,7 +282,7 @@ private fun TipoAusenciaItem(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = tipo.exemploUso,
+                    text = stringResource(tipo.exemploUsoRes()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     maxLines = 2,

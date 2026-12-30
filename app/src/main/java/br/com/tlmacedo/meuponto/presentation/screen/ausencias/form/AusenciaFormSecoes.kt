@@ -10,6 +10,10 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.explicacaoImpactoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.explicacaoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.impactoResumidoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.presentation.components.AusenciaBanner
@@ -39,28 +43,29 @@ private const val MAXIMO_MINUTOS_DECLARACAO = 720
 internal fun CartaoTipo(uiState: AusenciaFormUiState, onAction: (AusenciaFormAction) -> Unit) {
     CartaoFormulario {
         CampoSelecao(
-            valorExibido = uiState.tipo.descricao,
+            valorExibido = stringResource(uiState.tipo.rotuloRes()),
             onClick = { onAction(AusenciaFormAction.AbrirTipoSelector) },
             rotulo = stringResource(R.string.ausencia_tipo),
             valorAnterior = uiState.anterior(CampoAusencia.TIPO),
             modifier = Modifier.fillMaxWidth(),
         )
         if (uiState.mostrarTipoFolga) {
+            val rotulosDeFolga = TipoFolga.entries.associateWith { stringResource(it.rotuloRes()) }
             SeletorNeutro(
                 opcoes = TipoFolga.entries,
                 selecionada = uiState.tipoFolga,
-                rotuloDaOpcao = { it.descricao },
+                rotuloDaOpcao = { rotulosDeFolga.getValue(it) },
                 onSelecionar = { onAction(AusenciaFormAction.SelecionarTipoFolga(it)) },
                 valorAnterior = uiState.anterior(CampoAusencia.TIPO_FOLGA),
             )
-            AvisoNeutro(icone = IconesApp.Informacao, texto = uiState.tipoFolga.explicacao)
+            AvisoNeutro(icone = IconesApp.Informacao, texto = stringResource(uiState.tipoFolga.explicacaoRes()))
         }
         // Férias explicam o impacto no resumo do ciclo (abaixo); os demais tipos, aqui.
         if (uiState.tipo != TipoAusencia.Ferias) {
             AvisoNeutro(
                 icone = IconesApp.Informacao,
-                titulo = uiState.tipo.impactoResumido,
-                texto = uiState.tipo.explicacaoImpacto,
+                titulo = stringResource(uiState.tipo.impactoResumidoRes()),
+                texto = stringResource(uiState.tipo.explicacaoImpactoRes()),
             )
         }
     }

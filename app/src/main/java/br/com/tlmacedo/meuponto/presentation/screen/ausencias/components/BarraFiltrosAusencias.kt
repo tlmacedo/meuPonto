@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -57,7 +58,7 @@ fun BarraFiltrosAusencias(
             colors = AssistChipDefaults.assistChipColors(leadingIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant)
         )
         tipos.forEach { tipo ->
-            ChipFiltroAtivo(texto = tipo.descricao, acento = acento) { onRemoverTipo(tipo) }
+            ChipFiltroAtivo(texto = stringResource(tipo.rotuloRes()), acento = acento) { onRemoverTipo(tipo) }
         }
         if (ano != null) ChipFiltroAtivo(texto = stringResource(R.string.ausencia_filtros_chip_ano, ano), acento = acento, onRemover = onRemoverAno)
         if (tipos.isNotEmpty() || ano != null) BotaoTexto(texto = stringResource(R.string.btn_limpar), onClick = onLimpar)

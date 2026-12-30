@@ -532,7 +532,7 @@ class AusenciaFormViewModel @Inject constructor(
         _uiState.update { state ->
             state.copy(
                 tipo = tipo,
-                descricao = if (state.descricao.isBlank()) tipo.descricao else state.descricao,
+                descricao = if (state.descricao.isBlank()) tipo.descricao else state.descricao, // padrão GRAVADA, pt-BR fixo
                 showTipoSelector = false,
                 tipoFolga = state.tipoFolga,
                 horaInicio = if (tipo.usaIntervaloHoras) LocalTime.of(8, 0) else state.horaInicio,

@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeListaDoDia.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import androidx.compose.ui.res.stringResource
+import br.com.tlmacedo.meuponto.core.texto.rotulos.detalhesTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
@@ -227,11 +230,8 @@ LazyColumn(
         ) { (data, detectada) ->
             EntradaDoItem(baseInconsistencias + inconsistencias.indexOf(data to detectada), animarEntrada) {
                 val isOutroDia = data != uiState.dataSelecionada
-                val titulo = if (isOutroDia) {
-                    "${detectada.inconsistencia.descricao} (${data.format(DateFormatters.DATA)})"
-                } else {
-                    detectada.inconsistencia.descricao
-                }
+                val rotulo = stringResource(detectada.inconsistencia.rotuloRes())
+                val titulo = if (isOutroDia) "$rotulo (${data.format(DateFormatters.DATA)})" else rotulo
 
                 val tipo = when {
                     detectada.isBloqueante -> TipoAlertaInline.BLOQUEANTE
@@ -242,7 +242,7 @@ LazyColumn(
                 AlertaInlineCard(
                     tipo = tipo,
                     titulo = titulo,
-                    mensagem = detectada.detalhes ?: "",
+                    mensagem = detectada.detalhesTexto(LocalContext.current) ?: "",
                     modifier = Modifier.searchTargetHighlight(
                         highlightedItemKey == "${data}_${detectada.inconsistencia.name}",
                         acentoSecundario()
