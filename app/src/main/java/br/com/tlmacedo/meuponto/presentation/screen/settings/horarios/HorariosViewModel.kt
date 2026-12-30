@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/settings/horarios/HorariosViewModel.kt
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import dagger.hilt.android.qualifiers.ApplicationContext
 import android.content.Context
@@ -167,7 +168,7 @@ class HorariosViewModel @Inject constructor(
                 _uiState.update { it.copy(isSaving = false, mostrarDialogEdicao = false, horarioEmEdicao = null) }
                 _eventos.emit(HorariosEvent.MostrarMensagem(context.getString(
                     R.string.config_atualizado,
-                    horario.diaSemana.descricao,
+                    context.getString(horario.diaSemana.rotuloRes()),
                 )))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao salvar horário")

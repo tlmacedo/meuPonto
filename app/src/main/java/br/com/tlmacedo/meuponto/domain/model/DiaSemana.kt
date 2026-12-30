@@ -9,8 +9,10 @@ import java.time.DayOfWeek
  * Utilizado para configuração de horários e cálculos de jornada
  * independentes por dia da semana.
  *
- * @property descricao Nome completo do dia em português
- * @property descricaoCurta Abreviação de 3 letras
+ * @property descricao Nome completo do dia em português FIXO. É texto GRAVADO: entra nos motivos e no JSON de
+ * auditoria dos horários (`HorarioDiaSemanaRepositoryImpl`). Tela usa `rotuloRes()` (C-88), que segue o idioma.
+ * @property descricaoCurta Abreviação de 3 letras em português fixo. Sobra: só o onboarding ainda lê (arquivo no
+ * teto de tamanho); as outras telas usam `rotuloCurtoRes()`.
  * @property javaDayOfWeek Equivalente em java.time.DayOfWeek
  *
  * @author Thiago

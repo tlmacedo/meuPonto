@@ -6,10 +6,10 @@ package br.com.tlmacedo.meuponto.domain.model
  * 
  * Define se o campo NSR aceita apenas números ou também letras.
  */
-enum class TipoNsr(val descricao: String) {
+enum class TipoNsr {
     /** Aceita apenas caracteres numéricos (0-9) */
-    NUMERICO("Apenas números (0-9)"),
+    NUMERICO,
 
     /** Aceita caracteres alfanuméricos (A-Z, 0-9) */
-    ALFANUMERICO("Alfanumérico (letras e números)")
+    ALFANUMERICO
 }

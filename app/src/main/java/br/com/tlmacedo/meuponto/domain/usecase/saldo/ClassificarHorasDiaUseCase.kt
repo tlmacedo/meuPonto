@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.saldo
 
 import br.com.tlmacedo.meuponto.domain.model.HorasDiaClassificadas
 import br.com.tlmacedo.meuponto.domain.model.ModoLimiteExcedente
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import javax.inject.Inject
@@ -29,12 +30,14 @@ data class ParametrosClassificacao(
     val horaNoturnaSegundos: Int = 3150
 ) {
     init {
-        require(horaNoturnaSegundos > 0) { "A duração da hora noturna deve ser maior que zero." }
+        require(horaNoturnaSegundos > 0) {
+            textoTecnico("A duração da hora noturna deve ser maior que zero.")
+        }
         require(limiteDiarioMin >= 0 && cargaMin >= 0) {
-            "A carga e o limite diário não podem ser negativos."
+            textoTecnico("A carga e o limite diário não podem ser negativos.")
         }
         require(noturnoInicioMin in 0..1439 && noturnoFimMin in 0..1439) {
-            "O início e o fim do período noturno devem estar entre 0 e 1439 minutos."
+            textoTecnico("O início e o fim do período noturno devem estar entre 0 e 1439 minutos.")
         }
     }
 }

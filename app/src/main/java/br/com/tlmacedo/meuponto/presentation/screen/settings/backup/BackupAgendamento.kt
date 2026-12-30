@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -27,6 +29,7 @@ internal fun AgendamentoConteudo(
     uiState: BackupUiState,
     onAction: (BackupAction) -> Unit,
 ) {
+    val recursos = LocalContext.current.resources
     fun alterar(periodo: BackupPeriodo, hora: Int, minuto: Int) =
         onAction(BackupAction.AlterarAgendamentoBackup(periodo, hora, minuto))
 
@@ -47,7 +50,7 @@ internal fun AgendamentoConteudo(
             SeletorNeutro(
                 opcoes = BackupPeriodo.entries,
                 selecionada = uiState.backupPeriodo,
-                rotuloDaOpcao = { it.descricao },
+                rotuloDaOpcao = { recursos.getString(it.rotuloRes()) },
                 onSelecionar = { alterar(it, uiState.backupHora, uiState.backupMinuto) },
             )
             CampoHora(

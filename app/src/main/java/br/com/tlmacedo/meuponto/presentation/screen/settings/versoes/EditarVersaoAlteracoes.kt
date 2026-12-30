@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.annotation.PluralsRes
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import android.content.res.Resources
@@ -150,7 +151,7 @@ fun EditarVersaoUiState.valorAnterior(resources: Resources, campo: CampoVersao, 
         CampoVersao.INTERJORNADA -> minutos(originalIntervaloMinimoInterjornadaMinutos)
         CampoVersao.TURNO_MAXIMO -> minutos(originalTurnoMaximoMinutos)
         CampoVersao.DIA_INICIO_RH -> originalDiaInicioFechamentoRH.toString()
-        CampoVersao.PRIMEIRO_DIA_SEMANA -> originalPrimeiroDiaSemana.descricao
+        CampoVersao.PRIMEIRO_DIA_SEMANA -> resources.getString(originalPrimeiroDiaSemana.rotuloRes())
         CampoVersao.ZERAR_SALDO_RH -> ligado(originalZerarSaldoPeriodoRH)
         CampoVersao.OCULTAR_SALDO -> ligado(originalOcultarSaldoTotal)
         CampoVersao.BANCO_HABILITADO -> ligado(originalBancoHorasHabilitado)

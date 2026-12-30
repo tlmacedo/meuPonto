@@ -2,6 +2,7 @@
 
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.compose.foundation.BorderStroke
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -266,7 +267,7 @@ private fun HorarioDiaCard(
             val adaptive = LocalAdaptiveInfo.current
             val nomeDia: @Composable () -> Unit = {
                 Text(
-                    text = horario.diaSemana.descricao,
+                    text = stringResource(horario.diaSemana.rotuloRes()),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (horario.ativo) {

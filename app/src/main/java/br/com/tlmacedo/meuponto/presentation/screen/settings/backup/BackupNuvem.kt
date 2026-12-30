@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.compose.runtime.key
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,7 +40,7 @@ internal fun NuvemConteudo(
     val recursos = LocalContext.current.resources
     val conectados = listOf(uiState.isGoogleAutenticado, uiState.isDropboxAutenticado, uiState.isOneDriveAutenticado)
     val agendamentoResumo = stringResource(R.string.backup_s_as_02d_02d_s).format(
-        uiState.backupPeriodo.descricao,
+        stringResource(uiState.backupPeriodo.rotuloRes()),
         uiState.backupHora,
         uiState.backupMinuto,
         if (uiState.backupApenasWifi) stringResource(R.string.backup_so_no_wi_fi) else stringResource(R.string.backup_em_qualquer_rede),

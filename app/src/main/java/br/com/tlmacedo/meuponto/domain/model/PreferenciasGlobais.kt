@@ -84,10 +84,10 @@ data class PreferenciasGlobais(
     /**
      * Opções de tema escuro.
      */
-    enum class TemaEscuro(val descricao: String) {
-        SISTEMA("Seguir sistema"),
-        ATIVADO("Sempre escuro"),
-        DESATIVADO("Sempre claro");
+    enum class TemaEscuro {
+        SISTEMA,
+        ATIVADO,
+        DESATIVADO;
 
         companion object {
             fun fromOrdinal(ordinal: Int): TemaEscuro =
@@ -96,12 +96,13 @@ data class PreferenciasGlobais(
     }
 
     /**
-     * Período de recorrência do backup automático (local e/ou nuvem).
+     * Período de recorrência do backup automático (local e/ou nuvem). O rótulo de tela fica em `rotuloRes()`
+     * (C-88): o domínio não conhece `R`.
      */
-    enum class BackupPeriodo(val descricao: String, val intervaloDias: Int) {
-        DIARIO("Diário", 1),
-        SEMANAL("Semanal", 7),
-        MENSAL("Mensal", 30);
+    enum class BackupPeriodo(val intervaloDias: Int) {
+        DIARIO(1),
+        SEMANAL(7),
+        MENSAL(30);
 
         companion object {
             fun fromOrdinal(ordinal: Int): BackupPeriodo =
@@ -112,10 +113,10 @@ data class PreferenciasGlobais(
     /**
      * Formatos de data suportados.
      */
-    enum class FormatoData(val pattern: String, val descricao: String, val exemplo: String) {
-        DD_MM_YYYY("dd/MM/yyyy", "Dia/Mês/Ano", "04/03/2026"),
-        MM_DD_YYYY("MM/dd/yyyy", "Mês/Dia/Ano", "03/04/2026"),
-        YYYY_MM_DD("yyyy-MM-dd", "Ano-Mês-Dia", "2026-03-04");
+    enum class FormatoData(val pattern: String) {
+        DD_MM_YYYY("dd/MM/yyyy"),
+        MM_DD_YYYY("MM/dd/yyyy"),
+        YYYY_MM_DD("yyyy-MM-dd");
 
         val formatter: DateTimeFormatter get() = DateTimeFormatter.ofPattern(pattern)
 
@@ -128,9 +129,9 @@ data class PreferenciasGlobais(
     /**
      * Formatos de hora suportados.
      */
-    enum class FormatoHora(val pattern: String, val descricao: String, val exemplo: String) {
-        H24("HH:mm", "24 horas", "14:30"),
-        H12("hh:mm a", "12 horas", "02:30 PM");
+    enum class FormatoHora(val pattern: String) {
+        H24("HH:mm"),
+        H12("hh:mm a");
 
         val formatter: DateTimeFormatter
             get() = DateTimeFormatter.ofPattern(
@@ -147,30 +148,6 @@ data class PreferenciasGlobais(
     // Propriedades computadas
     val temLocalizacaoPadrao: Boolean
         get() = localizacaoPadraoLatitude != null && localizacaoPadraoLongitude != null
-
-    val localizacaoResumo: String
-        get() = if (temLocalizacaoPadrao && localizacaoPadraoNome.isNotBlank()) {
-            localizacaoPadraoNome
-        } else if (temLocalizacaoPadrao) {
-            "Lat: ${"%.4f".format(localizacaoPadraoLatitude)}, Long: ${
-                "%.4f".format(
-                    localizacaoPadraoLongitude
-                )
-            }"
-        } else {
-            "Não definida"
-        }
-
-    val primeiroDiaSemanaDescricao: String
-        get() = when (primeiroDiaSemana) {
-            DayOfWeek.SUNDAY -> "Domingo"
-            DayOfWeek.MONDAY -> "Segunda-feira"
-            else -> primeiroDiaSemana.name.lowercase().replaceFirstChar { it.uppercase() }
-        }
-
-    /** Resumo do agendamento do backup automático, ex.: "Semanal às 23:00". */
-    val backupAgendamentoResumo: String
-        get() = "${backupPeriodo.descricao} às %02d:%02d".format(backupHora, backupMinuto)
 
     companion object {
         val DEFAULT = PreferenciasGlobais()

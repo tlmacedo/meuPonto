@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.backup
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
 import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import br.com.tlmacedo.meuponto.presentation.components.CartaoDeGrupos
@@ -127,7 +128,7 @@ internal fun BackupCorpo(
                 titulo = stringResource(R.string.backup_agendamento),
                 icone = IconesApp.Historico,
                 resumo = stringResource(R.string.backup_s_as_02d_02d).format(
-                    uiState.backupPeriodo.descricao, uiState.backupHora, uiState.backupMinuto
+                    stringResource(uiState.backupPeriodo.rotuloRes()), uiState.backupHora, uiState.backupMinuto
                 ),
                 expandido = agendamentoAberto,
                 onAlternar = { agendamentoAberto = !agendamentoAberto },

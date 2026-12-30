@@ -252,7 +252,7 @@ internal fun LinhaLembreteNotificacoes(
     }
 }
 
-/** Alerta de limite: chave e, só com ela ligada, "Alertar em" recuado sob o item. [opcoes] vêm de AntecedenciaNotificacao. */
+/** Alerta de limite: chave e, só com ela ligada, "Alertar em" recuado sob o item. [opcoes] (minutos e recurso do rótulo) vêm de AntecedenciaNotificacao. */
 @Composable
 internal fun LinhaAlertaNotificacoes(
     titulo: String,
@@ -260,7 +260,7 @@ internal fun LinhaAlertaNotificacoes(
     icone: ImageVector,
     ativo: Boolean,
     minutos: Int,
-    opcoes: List<Pair<Int, String>>,
+    opcoes: List<Pair<Int, Int>>,
     onAtivoChange: (Boolean) -> Unit,
     onMinutosChange: (Int) -> Unit,
 ) {
@@ -272,7 +272,7 @@ internal fun LinhaAlertaNotificacoes(
                 rotulo = stringResource(R.string.config_alertar_em),
                 valor = minutos,
                 opcoes = opcoes.map { it.first },
-                rotuloDoValor = { v -> opcoes.firstOrNull { it.first == v }?.second ?: resources.getString(R.string.config_no_horario) },
+                rotuloDoValor = { v -> resources.getString(opcoes.firstOrNull { it.first == v }?.second ?: R.string.config_no_horario) },
                 onAlterar = onMinutosChange,
                 modifier = Modifier.padding(start = RECUO_DO_DEPENDENTE, end = 16.dp, bottom = 12.dp),
             )
