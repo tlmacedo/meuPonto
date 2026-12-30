@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.CartaoNeutro
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -224,7 +225,7 @@ internal fun ChamadoSearchContent(
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = "${status.label} · ${resultados.size}",
+                            text = "${stringResource(status.rotuloRes())} · ${resultados.size}",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -279,8 +280,8 @@ internal fun ChamadoSearchResultCard(
             Text(
                 text = stringResource(
                     R.string.chamado_busca_resumo_item,
-                    chamado.categoria.label,
-                    chamado.prioridade.label,
+                    stringResource(chamado.categoria.rotuloRes()),
+                    stringResource(chamado.prioridade.rotuloRes()),
                     UserDateTimeFormatter.formatDateTime(chamado.atualizadoEm),
                 ),
                 style = MaterialTheme.typography.bodySmall,

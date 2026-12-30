@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
 import android.content.res.Resources
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -58,7 +59,7 @@ internal fun formatarResumoFiltrosChamado(resources: Resources, filtros: Chamado
 
     if (filtros.categorias.isNotEmpty()) {
         partes += if (filtros.categorias.size == 1) {
-            filtros.categorias.first().label
+            resources.getString(filtros.categorias.first().rotuloRes())
         } else {
             resources.getString(R.string.chamado_resumo_categorias, filtros.categorias.size)
         }
@@ -66,7 +67,7 @@ internal fun formatarResumoFiltrosChamado(resources: Resources, filtros: Chamado
 
     if (filtros.prioridades.isNotEmpty()) {
         partes += if (filtros.prioridades.size == 1) {
-            filtros.prioridades.first().label
+            resources.getString(filtros.prioridades.first().rotuloRes())
         } else {
             resources.getString(R.string.chamado_resumo_prioridades, filtros.prioridades.size)
         }

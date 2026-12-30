@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.chamado.Chamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoPrincipal
@@ -75,7 +76,7 @@ internal fun LazyListScope.itemCabecalhoChamado(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = chamado.status.label,
+                    text = stringResource(chamado.status.rotuloRes()),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )

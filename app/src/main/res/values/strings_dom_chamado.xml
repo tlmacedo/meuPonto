@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio do chamado (C-88): frases de TextoChamado e rótulos de categoria, prioridade e status. -->
+<resources>
+
+    <!-- Gerar pacote e gerar resposta; %1$s é o rótulo do status atual -->
+    <string name="dom_chamado_usuario_nao_encontrado">Nenhum usuário encontrado no aplicativo.</string>
+    <string name="dom_chamado_resposta_nao_permitida">Este chamado não permite resposta do usuário neste momento (status atual: %1$s).</string>
+    <string name="dom_chamado_sem_token_sincronizacao">Este chamado não possui token de sincronização. Pode ser um chamado antigo criado antes desta funcionalidade.</string>
+
+    <!-- Leitura do retorno da equipe (formato do pacote) -->
+    <string name="dom_chamado_pacote_para_desktop">Este pacote é destinado ao aplicativo desktop da equipe técnica e não pode ser importado no Meu Ponto.</string>
+    <string name="dom_chamado_pacote_para_equipe">Este pacote é destinado à equipe técnica e não pode ser importado no app Meu Ponto.</string>
+    <string name="dom_chamado_tipo_pacote_nao_suportado">Tipo de pacote não suportado pelo Meu Ponto.</string>
+    <string name="dom_chamado_resposta_corrompida">Arquivo de resposta corrompido ou incompleto. Solicite um novo envio à equipe de suporte.</string>
+    <string name="dom_chamado_tipo_documento_invalido">Tipo de documento inválido: este não é um arquivo de resposta do suporte. Verifique se selecionou o arquivo correto.</string>
+    <string name="dom_chamado_versao_protocolo_nao_suportada">Versão do protocolo não suportada. Este arquivo de resposta requer uma versão mais recente do app. Atualize o meuPonto e tente novamente.</string>
+    <string name="dom_chamado_resposta_sem_identificador">Arquivo de resposta corrompido: identificador ausente. Solicite um novo envio à equipe de suporte.</string>
+    <string name="dom_chamado_status_invalido">Status inválido no arquivo de resposta. Solicite um novo envio à equipe de suporte.</string>
+
+    <!-- Aplicação do retorno; %1$s é o identificador do chamado a que o retorno pertence -->
+    <string name="dom_chamado_retorno_de_outro_chamado">Este retorno pertence ao chamado %1$s, mas ele não existe neste aparelho.</string>
+    <string name="dom_chamado_pacote_nao_corresponde">Este pacote não corresponde ao chamado original deste aparelho.</string>
+    <string name="dom_chamado_pacote_ja_importado">Este pacote já foi importado ou pertence a uma revisão anterior do chamado.</string>
+    <string name="dom_chamado_fechado">Chamados fechados ou cancelados não aceitam novos retornos importados.</string>
+
+    <!-- Rótulos da categoria -->
+    <string name="dom_chamado_categoria_bug">Erro / Bug</string>
+    <string name="dom_chamado_categoria_sugestao">Sugestão</string>
+    <string name="dom_chamado_categoria_suporte">Suporte</string>
+    <string name="dom_chamado_categoria_duvida">Dúvida</string>
+    <string name="dom_chamado_categoria_desempenho">Desempenho</string>
+    <string name="dom_chamado_categoria_outro">Outro</string>
+    <string name="dom_chamado_categoria_suporte_tecnico">Suporte Técnico</string>
+
+    <!-- Rótulos da prioridade -->
+    <string name="dom_chamado_prioridade_baixa">Baixa</string>
+    <string name="dom_chamado_prioridade_media">Média</string>
+    <string name="dom_chamado_prioridade_alta">Alta</string>
+    <string name="dom_chamado_prioridade_critica">Crítica</string>
+
+    <!-- Rótulos do status -->
+    <string name="dom_chamado_status_aberto">Aberto</string>
+    <string name="dom_chamado_status_pacote_exportado">Pacote exportado</string>
+    <string name="dom_chamado_status_enviado_para_equipe">Enviado para equipe</string>
+    <string name="dom_chamado_status_em_analise">Em análise</string>
+    <string name="dom_chamado_status_aguardando_usuario">Aguardando usuário</string>
+    <string name="dom_chamado_status_respondido_pelo_usuario">Respondido pelo usuário</string>
+    <string name="dom_chamado_status_resolvido_aguardando_versao">Resolvido, aguardando publicação da versão</string>
+    <string name="dom_chamado_status_aguardando_validacao_usuario">Aguardando validação do usuário</string>
+    <string name="dom_chamado_status_reaberto">Reaberto</string>
+    <string name="dom_chamado_status_resolvido">Resolvido</string>
+    <string name="dom_chamado_status_cancelado">Cancelado</string>
+
+</resources>
