@@ -155,6 +155,8 @@ class TrocaEstadoLocalTest {
         assertThat(falha.etapa).isEqualTo(EtapaTroca.DIARIO)
         assertThat(falha.desfecho).isEqualTo(DesfechoFalha.NADA_MUDOU)
         assertThat(cenario.retrato()).isEqualTo(antes)
+        // Nada foi trocado e não há diário legível: a pasta da marca não fica para trás.
+        assertThat(locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).exists()).isFalse()
         assertThat(cenario.empregos()).containsExactly("Atual")
     }
 

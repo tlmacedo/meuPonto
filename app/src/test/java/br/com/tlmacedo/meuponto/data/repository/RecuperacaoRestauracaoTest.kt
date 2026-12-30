@@ -190,10 +190,63 @@ class RecuperacaoRestauracaoTest {
     }
 
     @Test
-    fun `diario ilegivel com sobra e tratado como sem diario`() {
+    fun `diario ilegivel com guarda nao apaga nada e devolve FALHOU`() {
+        // Troca interrompida de verdade (banco e pastas já trocados) e o diário estragado em disco.
+        quedaEm(cenario, EtapaTroca.CONFERENCIA)
+        locais.diario.writeText("marca=1000\nfase=TROC")
+        val oficial = cenario.retrato()
+        val guarda = locais.guarda(CenarioRestauracaoLocal.MARCA)
+        val guardaAntes = guarda.walkTopDown().filter { it.isFile }.map { it.relativeTo(guarda).path }.toSet()
+        assertThat(guardaAntes).contains(locais.banco.name)
+
+        val primeira = recuperarRestauracaoInterrompida(locais)
+        val segunda = recuperarRestauracaoInterrompida(locais)
+
+        // Estado da troca desconhecido: a guarda pode ser a única cópia do estado de antes.
+        assertThat(primeira).isEqualTo(Recuperacao.FALHOU)
+        assertThat(segunda).isEqualTo(Recuperacao.FALHOU)
+        assertThat(guarda.walkTopDown().filter { it.isFile }.map { it.relativeTo(guarda).path }.toSet())
+            .isEqualTo(guardaAntes)
+        assertThat(cenario.empregos(File(guarda, locais.banco.name))).containsExactly("Atual")
+        assertThat(locais.diario.readText()).isEqualTo("marca=1000\nfase=TROC")
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+    }
+
+    @Test
+    fun `diario ilegivel com pacote extraido tambem nao apaga nada`() {
+        // Sem como saber se a pasta ao lado é só o pacote ou uma guarda: não apaga.
         val antes = cenario.retrato()
         cenario.pacote()
+        locais.diario.writeText("\u0000lixo")
+
+        val resultado = recuperarRestauracaoInterrompida(locais)
+
+        assertThat(resultado).isEqualTo(Recuperacao.FALHOU)
+        assertThat(locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).exists()).isTrue()
+        assertThat(locais.diario.exists()).isTrue()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+    }
+
+    @Test
+    fun `diario ilegivel sozinho e apagado`() {
+        val antes = cenario.retrato()
+        locais.trabalho.mkdirs()
         locais.diario.writeText("marca=1000\nfase=TROC")
+        locais.diarioTemporario.writeText("marca=")
+
+        val resultado = recuperarRestauracaoInterrompida(locais)
+
+        assertThat(resultado).isEqualTo(Recuperacao.LIMPOU_SOBRAS)
+        assertTrabalhoVazio()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+    }
+
+    @Test
+    fun `temporario do diario sem diario e sobra de troca que nao comecou`() {
+        // O app morreu ao gravar o primeiro diário, antes de renomear: nada oficial foi tocado.
+        val antes = cenario.retrato()
+        quedaEm(cenario, EtapaTroca.DIARIO)
+        locais.diarioTemporario.writeText("marca=1000\nfase=TROC")
 
         val resultado = recuperarRestauracaoInterrompida(locais)
 

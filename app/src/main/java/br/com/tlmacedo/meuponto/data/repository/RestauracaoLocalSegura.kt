@@ -107,30 +107,50 @@ internal fun gravarDiario(locais: LocaisRestauracao, diario: DiarioRestauracao) 
     check(temporario.renameTo(locais.diario)) { textoTecnico("renomear:diario") }
 }
 
-/**
- * Lê o diário. `null` se não existe ou não dá para ler (tratado como "sem diário"): faltou ou sobrou
- * qualquer linha, ou algum valor não é o esperado.
- */
-internal fun lerDiario(locais: LocaisRestauracao): DiarioRestauracao? = try {
+/** O que há no lugar do diário. "Não existe" e "existe mas não dá para ler" NÃO são a mesma coisa. */
+internal sealed interface LeituraDiario {
+    /** Não há arquivo de diário: nenhuma troca chegou a começar (ou já terminou e foi limpa). */
+    data object Ausente : LeituraDiario
+
+    /**
+     * Há algo no lugar do diário, mas não dá para ler: faltou ou sobrou linha, valor inesperado ou
+     * erro de leitura. O estado da troca é desconhecido; nada pode ser apagado com base nisso.
+     */
+    data object Ilegivel : LeituraDiario
+
+    data class Lido(val diario: DiarioRestauracao) : LeituraDiario
+}
+
+/** Lê o diário distinguindo ausente de ilegível. Não lança `Exception`. */
+internal fun examinarDiario(locais: LocaisRestauracao): LeituraDiario = try {
     val arquivo = locais.diario
-    if (!arquivo.isFile || arquivo.length() > TAMANHO_MAXIMO_DIARIO) {
-        null
-    } else {
-        val linhas = arquivo.readText(Charsets.UTF_8).split("\n").filter { it.isNotEmpty() }
-        val campos = linhas.associate { it.substringBefore("=") to it.substringAfter("=", "") }
-        val marca = campos["marca"]?.toLongOrNull()
-        val fase = FaseRestauracao.entries.firstOrNull { it.name == campos["fase"] }
-        val haviaBanco = campos["haviaBanco"]?.toBooleanStrictOrNull()
-        if (linhas.size != 3 || campos.size != 3 || marca == null || fase == null || haviaBanco == null) {
-            null
-        } else {
-            DiarioRestauracao(marca, fase, haviaBanco)
+    when {
+        !arquivo.exists() -> LeituraDiario.Ausente
+        !arquivo.isFile || arquivo.length() > TAMANHO_MAXIMO_DIARIO -> LeituraDiario.Ilegivel
+        else -> {
+            val linhas = arquivo.readText(Charsets.UTF_8).split("\n").filter { it.isNotEmpty() }
+            val campos = linhas.associate { it.substringBefore("=") to it.substringAfter("=", "") }
+            val marca = campos["marca"]?.toLongOrNull()
+            val fase = FaseRestauracao.entries.firstOrNull { it.name == campos["fase"] }
+            val haviaBanco = campos["haviaBanco"]?.toBooleanStrictOrNull()
+            if (linhas.size != 3 || campos.size != 3 || marca == null || fase == null || haviaBanco == null) {
+                LeituraDiario.Ilegivel
+            } else {
+                LeituraDiario.Lido(DiarioRestauracao(marca, fase, haviaBanco))
+            }
         }
     }
 } catch (e: Exception) {
     Timber.tag(LOG_TAG_RESTAURACAO_LOCAL).w(e, "backup_local_restore_diario_ilegivel")
-    null
+    LeituraDiario.Ilegivel
 }
+
+/**
+ * O diário, ou `null` se não existe ou não dá para ler. Para decidir o que APAGAR, use
+ * [examinarDiario]: diário ilegível não autoriza tratar a pasta de trabalho como sobra.
+ */
+internal fun lerDiario(locais: LocaisRestauracao): DiarioRestauracao? =
+    (examinarDiario(locais) as? LeituraDiario.Lido)?.diario
 
 /** Remove o diário e o temporário dele. Quem precisa saber se saiu confere [LocaisRestauracao.diario]. */
 internal fun apagarDiario(locais: LocaisRestauracao) {
@@ -249,13 +269,14 @@ private fun guardarBanco(locais: LocaisRestauracao, guarda: File, ops: Operacoes
 }
 
 /**
- * Falha antes de qualquer troca: apaga o que foi preparado. Se por algum motivo houver um diário que
- * não sai, a pasta da marca fica, para a próxima abertura ter de onde desfazer.
+ * Falha antes de qualquer troca: apaga o que foi preparado. Se por algum motivo ficar em disco um
+ * diário legível (que mandaria desfazer), a pasta da marca fica, para a próxima abertura ter de onde
+ * devolver. Nada oficial foi tocado, então sem diário legível a guarda desta marca é só uma cópia.
  */
 private fun descartarSemMudanca(locais: LocaisRestauracao, marca: Long, ops: OperacoesArquivo) {
     try {
         apagarDiario(locais)
-        if (!locais.diario.exists()) ops.apagarPasta(locais.pastaDaMarca(marca))
+        if (examinarDiario(locais) !is LeituraDiario.Lido) ops.apagarPasta(locais.pastaDaMarca(marca))
     } catch (e: Exception) {
         Timber.tag(LOG_TAG_RESTAURACAO_LOCAL).w(e, "backup_local_restore_sobra marca=%d", marca)
     }
@@ -462,9 +483,14 @@ internal enum class Recuperacao {
  * vira [Recuperacao.FALHOU].
  *
  * - sem pasta de trabalho, ou vazia: [Recuperacao.NADA], sem criar nada;
- * - sem diário legível: o que houver é sobra de restauração que não trocou nada; apaga;
+ * - sem diário: o que houver é sobra de restauração que não trocou nada; apaga;
  * - diário `TROCANDO`: desfaz ([desfazerTroca]) e apaga o que sobrar;
- * - diário `CONCLUIDA`: só limpa, mantendo o estado novo.
+ * - diário `CONCLUIDA`: só limpa, mantendo o estado novo;
+ * - diário ILEGÍVEL com alguma pasta ao lado (pode ser a guarda de uma troca pela metade): NÃO apaga
+ *   nada e devolve [Recuperacao.FALHOU]. O estado da troca é desconhecido e a guarda pode ser a
+ *   única cópia do estado de antes. O diário é gravado por temporário e renomeação, então isso só
+ *   acontece com disco danificado ou erro de leitura; mesmo assim, perder a guarda seria pior do que
+ *   repetir o aviso. Diário ilegível sozinho (sem pasta nenhuma) não guarda nada: é apagado.
  */
 internal fun recuperarRestauracaoInterrompida(
     locais: LocaisRestauracao,
@@ -474,18 +500,25 @@ internal fun recuperarRestauracaoInterrompida(
         Recuperacao.NADA
     } else {
         val sobras = checkNotNull(locais.trabalho.listFiles()) { textoTecnico("listar:trabalho") }
-        val diario = lerDiario(locais)
+        val leitura = examinarDiario(locais)
         when {
             sobras.isEmpty() -> Recuperacao.NADA
-            diario == null -> {
+            leitura is LeituraDiario.Ilegivel && sobras.any { it != locais.diario && it.isDirectory } -> {
+                Timber.tag(LOG_TAG_RESTAURACAO_LOCAL).e(
+                    "backup_local_restore_recuperacao_falha esperado=diario legivel recebido=ilegivel sobras=%s",
+                    sobras.map { it.name }
+                )
+                Recuperacao.FALHOU
+            }
+            leitura !is LeituraDiario.Lido -> {
                 limparSobras(locais, ops)
                 Recuperacao.LIMPOU_SOBRAS
             }
-            diario.fase == FaseRestauracao.CONCLUIDA -> {
+            leitura.diario.fase == FaseRestauracao.CONCLUIDA -> {
                 limparSobras(locais, ops)
                 Recuperacao.CONCLUIU_LIMPEZA
             }
-            desfazerTroca(locais, diario, ops) -> {
+            desfazerTroca(locais, leitura.diario, ops) -> {
                 limparSobras(locais, ops)
                 Recuperacao.DESFEZ
             }

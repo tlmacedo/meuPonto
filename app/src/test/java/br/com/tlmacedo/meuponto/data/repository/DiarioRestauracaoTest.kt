@@ -111,6 +111,23 @@ class DiarioRestauracaoTest {
     }
 
     @Test
+    fun `examinar distingue ausente, ilegivel e lido`() {
+        assertThat(examinarDiario(locais)).isEqualTo(LeituraDiario.Ausente)
+
+        gravarTexto("marca=7\nfase=TROC")
+        assertThat(examinarDiario(locais)).isEqualTo(LeituraDiario.Ilegivel)
+
+        locais.diario.delete()
+        File(locais.diario, "filho").apply { parentFile!!.mkdirs() }.writeText("x")
+        assertThat(examinarDiario(locais)).isEqualTo(LeituraDiario.Ilegivel)
+
+        locais.diario.deleteRecursively()
+        val diario = DiarioRestauracao(marca = 7L, fase = FaseRestauracao.CONCLUIDA, haviaBanco = false)
+        gravarDiario(locais, diario)
+        assertThat(examinarDiario(locais)).isEqualTo(LeituraDiario.Lido(diario))
+    }
+
+    @Test
     fun `gravacao interrompida antes de renomear mantem o diario anterior`() {
         val diario = DiarioRestauracao(marca = 7L, fase = FaseRestauracao.TROCANDO, haviaBanco = true)
         gravarDiario(locais, diario)
