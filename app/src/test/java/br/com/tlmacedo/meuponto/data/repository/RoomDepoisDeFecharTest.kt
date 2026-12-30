@@ -69,6 +69,10 @@ class RoomDepoisDeFecharTest {
      * thread estava parada, interrompe e **espera ela terminar** antes de devolver: sem isso a thread
      * seguiria viva usando o Room enquanto o `@After` fecha e apaga o banco, e vazaria para o
      * próximo teste (apontamento da revisão do Codex).
+     * Se nem interrompida ela terminar, o teste falha de forma explícita aqui; não há como matar
+     * uma thread na JVM. O banco usa o nome oficial de propósito (é o caminho que a restauração
+     * troca) e o Robolectric dá a cada teste um diretório de dados próprio, então os arquivos não
+     * são compartilhados com os outros testes.
      */
     private fun medir(consulta: () -> Any?): Medicao {
         val valor = AtomicReference<Any?>()

@@ -167,12 +167,15 @@ TRUNCATE e fechado; numa pasta nova, B copiado como `meuponto.db` e o `-wal` de 
 O arquivo mudou de 118.784 para 172.032 bytes: os dados de B deixaram de existir nele. O resultado foi o mesmo com
 o `-wal` de A já incorporado por checkpoint PASSIVE (não truncado).
 
-**Falta provar** no SQLite do Android e no do Robolectric. O teste JVM que prova está no plano (Tarefa 1.1,
+**Atualização (PR 1):** provado no SQLite do Robolectric (ver 2.4.1); segue sem prova no aparelho. Texto original, de antes do PR 1: faltava provar no SQLite do Android e no do Robolectric. O teste JVM que prova está no plano (Tarefa 1.1,
 `WalOrfaoSobreBancoRestauradoTest`): repete os passos acima com `SQLiteDatabase`, copia o `-wal` com a conexão de A
 ainda aberta, afirma antes que esse `-wal` tem tamanho maior que zero (para não passar em falso) e afirma as três
 linhas da tabela.
 
-### 2.4 O que continua hipótese
+### 2.4 O que era hipótese antes do PR 1 (histórico)
+
+> **Histórico.** Esta seção registra o diagnóstico de antes do PR 1 e não vale mais como estado atual. H1 e H2
+> foram medidas; o resultado que vale está em **2.4.1**. H3 continua hipótese.
 
 - **H1. Uma consulta depois de `database.close()` reabre o banco e, na janela, cria um banco vazio.** A favor: o
   APK de debug montado hoje traz `androidx.room:room-runtime` **2.7.0** (o catálogo `gradle/libs.versions.toml:15`
@@ -185,7 +188,7 @@ linhas da tabela.
 - **H3. A falha instável da C-116** (`BackupJustificativasDiaTest`, "o banco aberto não tinha o emprego do backup")
   **é esta corrida.** Combina com o sintoma, mas não foi investigada.
 
-O PR 2 em diante se justifica mesmo que H1 seja falsa: D3 a D8 não dependem dela.
+O PR 2 em diante se justifica qualquer que seja o resultado de H1: D3 a D8 não dependem dela.
 
 ### 2.4.1 O que o PR 1 mediu (29/12/2026, Robolectric SDK 35, Room 2.7.0)
 
@@ -233,8 +236,8 @@ continua como segunda barreira.
 - **Faltou um chamador.** Além dos dois do `BackupViewModel`, o primeiro uso do app
   (`OnboardingViewModel.kt:674`) também chama `importarBanco` no escopo da tela.
 - **"A restauração da nuvem não tem essa janela."** Tem uma bem menor. `data/repository/SubstituicaoSeguraBanco.kt`
-  nunca deixa o `.db` ausente, mas entre apagar os auxiliares (148–150) e renomear (151) uma reabertura (se H1 for
-  verdadeira) recria um `-wal`. Também não há limpeza de `restore_tmp_`/`pre_restore_` na partida, e a nuvem não
+  nunca deixa o `.db` ausente, mas entre apagar os auxiliares (148–150) e renomear (151) uma reabertura (pelo
+  `openHelper`, ver 2.4.1) recria um `-wal`. Também não há limpeza de `restore_tmp_`/`pre_restore_` na partida, e a nuvem não
   bloqueia o voltar. Fica na P5.
 - **"O `-wal` pode encobrir o banco restaurado (hipótese não executada)."** Agora executada em SQLite de mesa, com
   um agravante que o diagnóstico não trazia: o banco encoberto passa no `integrity_check` (D2).
@@ -289,7 +292,7 @@ banco logo depois da troca, e a restauração local precisa dela até as quatro 
 reaproveita é o **protocolo** (checkpoint TRUNCATE conferido, fechar, exigir `-wal` vazio, remover auxiliares,
 renomear) e a função de fechamento, extraída para uso dos dois lados sem mudar o comportamento da nuvem.
 
-**Recomendada: A.** A opção C fica descrita para o caso de o PR 1 confirmar H1 e mostrar que o intervalo de
+**Recomendada: A.** (Depois do PR 1: o acesso direto ao `openHelper` na janela passou a ser exigência dos PRs 2 e 3, ver 2.4.1.) A opção C ficou descrita para o caso de o PR 1 confirmar H1 e mostrar que o intervalo de
 microssegundos entre remover os auxiliares e renomear precisa ser fechado; a pós-condição da etapa 7 (seção 6)
 detecta esse caso e desfaz.
 
