@@ -368,9 +368,10 @@ Regras:
 - **Resíduos reais** (os que sobraram depois da rodada 2; não há outros conhecidos):
   1. *Diário que volta no tempo.* Onde a sincronização de pasta não funciona, uma queda de energia pode desfazer a
      passagem `PREPARANDO` → `TROCANDO` e manter renomeações posteriores. A partida lê `PREPARANDO`; se alguma
-     pasta já tinha sido mexida (marcador, descarte ou pasta dentro da guarda) a contradição vira falha que
-     preserva tudo. Se **só o banco** tinha sido trocado, não há como perceber: a guarda é apagada como sobra e o
-     banco do pacote fica com as pastas de antes.
+     pasta **que existia** já tinha ido para a guarda (marcador, descarte ou pasta dentro da guarda) a contradição
+     vira falha que preserva tudo. Enquanto nenhuma pasta que existia tiver ido para a guarda, não há como
+     perceber (pasta que não existia e o pacote trouxe entra sem deixar sinal): a guarda é apagada como sobra e
+     fica o banco do pacote, com as pastas do pacote que já tinham entrado e as demais de antes.
   2. *Prova por descarte.* "Guarda ausente, descarte presente, oficial presente" é lido como devolvida. Supõe que
      só a restauração cria a pasta oficial entre os passos 1 e 2. Se nesse intervalo a guarda se perder **e**
      outro código do app recriar a pasta oficial (só possível no desfazer com o app vivo, nunca na partida), a
@@ -404,7 +405,7 @@ Regras:
   | sem diário; sem guarda, marcador nem descarte (só restos do preparo) | apaga | `LIMPOU_SOBRAS` |
   | sem diário; com guarda, marcador ou descarte | **não apaga nada** (diário perdido) | `FALHOU` |
   | diário `PREPARANDO` | apaga (nada oficial foi tocado) | `LIMPOU_SOBRAS` |
-  | diário `PREPARANDO` com marcador, descarte ou pasta dentro da guarda | **não apaga nada** (resíduo 1) | `FALHOU` |
+  | diário `PREPARANDO` com marcador, descarte ou pasta dentro da guarda | **não apaga nada** (contradição; ver resíduo 1) | `FALHOU` |
   | diário `TROCANDO` | desfaz; se não fecha, não apaga nada | `DESFEZ` ou `FALHOU` |
   | diário `DESFEITA` | só limpa; o estado é o de antes | `DESFEZ` |
   | diário `CONCLUIDA` | só limpa; o estado é o do backup | `CONCLUIU_LIMPEZA` |

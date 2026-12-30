@@ -31,9 +31,11 @@ import java.nio.file.StandardOpenOption
  * Resíduos reais (não há outros conhecidos):
  * 1. Diário que volta no tempo. Onde a plataforma não deixa sincronizar pasta, uma queda de energia
  *    pode desfazer a passagem `PREPARANDO` → `TROCANDO` e manter renomeações posteriores. A partida
- *    lê `PREPARANDO`; se alguma pasta já tinha sido mexida (marcador, descarte ou pasta dentro da
- *    guarda), isso contradiz a fase e vira falha que preserva tudo. Se SÓ o banco tinha sido trocado,
- *    não há como perceber: a guarda é apagada como sobra e o banco do pacote fica com as pastas de antes.
+ *    lê `PREPARANDO`; se alguma pasta QUE EXISTIA já tinha ido para a guarda (marcador, descarte ou
+ *    pasta dentro da guarda), isso contradiz a fase e vira falha que preserva tudo. Enquanto nenhuma
+ *    pasta que existia tiver ido para a guarda, não há como perceber (pasta que não existia e o pacote
+ *    trouxe entra sem deixar sinal): a guarda é apagada como sobra e fica o banco do pacote, com as
+ *    pastas do pacote que já tinham entrado e as demais de antes.
  * 2. Prova por descarte. "Guarda ausente, descarte presente e oficial presente" é lido como pasta já
  *    devolvida. Isso supõe que só a restauração cria a pasta oficial entre a ida da pasta do pacote
  *    para o descarte e a volta da guarda. Se, nesse intervalo, a guarda se perder E outro código do
@@ -980,7 +982,9 @@ private fun temGuardaMarcadorOuDescarte(pastaDaMarca: File): Boolean =
 
 /**
  * [pastaDaMarca] tem algo que só existe DEPOIS de o diário dizer `TROCANDO`: marcador, descarte ou
- * pasta dentro da guarda. Com `PREPARANDO` a guarda só pode ter o banco e os auxiliares dele.
+ * pasta dentro da guarda. Com `PREPARANDO` a guarda só pode ter o banco e os auxiliares dele. Só
+ * enxerga pasta que existia antes: a troca do banco e a entrada de pasta que não existia não deixam
+ * sinal (resíduo 1 do topo do arquivo).
  */
 private fun temSinalDeTroca(pastaDaMarca: File): Boolean =
     File(pastaDaMarca, NOME_DESCARTE).exists() || temMarcador(pastaDaMarca) ||
