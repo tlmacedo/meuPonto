@@ -9,6 +9,7 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoNotificacoes
 import br.com.tlmacedo.meuponto.domain.model.notificacao.AcaoNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.MensagemNotificacaoRenderizada
@@ -322,7 +323,7 @@ class LembreteNotificacaoService @Inject constructor(
         acoes.take(2).forEachIndexed { index, acao ->
             builder.addAction(
                 0,
-                acao.label,
+                context.getString(acao.rotuloRes()),
                 criarPendingIntentAcao(id, index, acao)
             )
         }

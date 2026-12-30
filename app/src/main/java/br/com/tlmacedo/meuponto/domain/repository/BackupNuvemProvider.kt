@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.repository
 
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
+
 /**
  * Tag única de log para todo o fluxo de backup em nuvem (login, upload, download,
  * sincronização de fotos, listagem, exclusão, desconexão), nos 3 provedores.
@@ -22,10 +24,11 @@ fun String?.paraLogSeguro(): String {
     return "$visivel***$dominio"
 }
 
+/** [titulo] é o nome próprio do serviço: não se traduz (C-88). */
 enum class BackupNuvemProviderId(val titulo: String) {
-    GOOGLE_DRIVE("Google Drive"),
-    DROPBOX("Dropbox"),
-    ONEDRIVE("OneDrive")
+    GOOGLE_DRIVE(textoTecnico("Google Drive")),
+    DROPBOX(textoTecnico("Dropbox")),
+    ONEDRIVE(textoTecnico("OneDrive"))
 }
 
 interface BackupNuvemProvider {
