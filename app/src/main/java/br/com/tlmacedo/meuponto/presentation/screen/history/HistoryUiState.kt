@@ -330,7 +330,7 @@ data class InfoDiaHistorico(
             temDeclaracaoAbonada && jornadaCompletaComAbono -> descricaoJornadaComDeclaracao(res)
 
             temProblemas || pendenciaDia != null -> {
-                pendenciaDia?.inconsistencias?.firstOrNull()?.inconsistencia?.descricao
+                pendenciaDia?.inconsistencias?.firstOrNull()?.inconsistencia?.let { res.getString(it.rotuloRes()) }
                     // As chaves de `listaInconsistencias` nunca foram "Jornada incompleta": vale a primeira (C-88).
                     ?: resumoDia.listaInconsistencias.firstOrNull()?.let { res.getString(it.rotuloRes()) }
                     ?: if (resumoCompleto.isFalta) res.getString(R.string.historico_falta_injustificada)

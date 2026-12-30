@@ -334,7 +334,7 @@ internal fun DiaDetalhesCorpo(
         if (pendencia != null) {
             val ordenadas = pendencia.inconsistencias.sortedBy { it.inconsistencia.severidade.ordinal }
             AvisoDeInconsistencias(
-                descricoes = ordenadas.map { it.inconsistencia.descricao },
+                descricoes = ordenadas.map { stringResource(it.inconsistencia.rotuloRes()) },
                 bloqueante = ordenadas.any { it.isBloqueante }
             )
             Spacer(Modifier.height(12.dp))

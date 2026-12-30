@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.detalheJornadaExcedida
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -102,7 +103,8 @@ class HomeViewModelPendenciasGeraisTest {
             inconsistencias = listOf(
                 InconsistenciaDetectada(
                     inconsistencia = Inconsistencia.JORNADA_EXCEDIDA_10H,
-                    detalhes = "Total: 17h 15min | Máximo: 10h 0min"
+                    // "Total: 17h 15min | Máximo: 10h 0min"
+                    detalhes = detalheJornadaExcedida(1035, 600)
                 )
             ),
             quantidadePontos = 6,

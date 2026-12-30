@@ -2,6 +2,8 @@ package br.com.tlmacedo.meuponto.domain.usecase.validacao
 
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import javax.inject.Inject
 
 /**
@@ -13,22 +15,19 @@ class ValidarEmpregoUseCase @Inject constructor(
     sealed class ResultadoValidacao {
         data object Valido : ResultadoValidacao()
         data class Invalido(val erros: List<ErroValidacao>) : ResultadoValidacao() {
-            val mensagem: String get() = erros.joinToString("\n") { it.mensagem }
+            /** Um texto por erro, na ordem em que foram achados; quem mostra resolve cada um (C-88). */
+            val textos: List<TextoDominio> get() = erros.map { it.texto }
         }
 
         val isValido: Boolean get() = this is Valido
     }
 
-    sealed class ErroValidacao(val mensagem: String, val codigo: String) {
-        data object NomeVazio : ErroValidacao("Nome do emprego é obrigatório", "NOME_VAZIO")
-        data object NomeMuitoCurto :
-            ErroValidacao("Nome deve ter pelo menos 2 caracteres", "NOME_CURTO")
-
-        data object NomeMuitoLongo :
-            ErroValidacao("Nome deve ter no máximo 100 caracteres", "NOME_LONGO")
-
+    sealed class ErroValidacao(val texto: TextoDominio, val codigo: String) {
+        data object NomeVazio : ErroValidacao(TextoValidacao.EMPREGO_NOME_OBRIGATORIO.texto(), "NOME_VAZIO")
+        data object NomeMuitoCurto : ErroValidacao(TextoValidacao.EMPREGO_NOME_CURTO.texto(), "NOME_CURTO")
+        data object NomeMuitoLongo : ErroValidacao(TextoValidacao.EMPREGO_NOME_LONGO.texto(), "NOME_LONGO")
         data class NomeDuplicado(val nome: String) :
-            ErroValidacao("Já existe um emprego com o nome '$nome'", "NOME_DUPLICADO")
+            ErroValidacao(TextoValidacao.EMPREGO_NOME_DUPLICADO.texto(nome), "NOME_DUPLICADO")
     }
 
     suspend operator fun invoke(emprego: Emprego): ResultadoValidacao {

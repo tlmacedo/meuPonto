@@ -30,7 +30,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
-import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 
 /**
  * Caracteriza `MontarDiasHistoricoUseCase.invoke`, extraído sem alteração de lógica do
@@ -424,8 +423,7 @@ class MontarDiasHistoricoUseCaseTest {
             mockk(relaxed = true),
             mockk(relaxed = true),
             mockk(relaxed = true),
-            mockk(relaxed = true),
-            resolvedorDeTeste()
+            mockk(relaxed = true)
         ),
         pontoRepository,
         justificativaDiaRepository

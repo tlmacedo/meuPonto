@@ -302,7 +302,7 @@ class EditarEmpregoViewModel @Inject constructor(
                         _eventos.emit(EditarEmpregoEvent.SalvoComSucesso(context.getString(R.string.config_emprego_criado_com_sucesso)))
 
                     is CriarEmpregoUseCase.Resultado.Validacao ->
-                        _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.erros.first()))
+                        _eventos.emit(EditarEmpregoEvent.MostrarErro(textos.de(resultado.erros.first())))
 
                     is CriarEmpregoUseCase.Resultado.Erro ->
                         _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.mensagem))
