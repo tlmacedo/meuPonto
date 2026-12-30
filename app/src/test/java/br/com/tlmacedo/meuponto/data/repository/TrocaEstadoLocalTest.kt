@@ -49,6 +49,16 @@ class TrocaEstadoLocalTest {
         assertWithMessage("temporário do diário").that(locais.diarioTemporario.exists()).isFalse()
     }
 
+    /** O diário que a troca grava no cenário: havia banco, `comprovantes` e `datastore`. */
+    private fun diarioDoCenario() = DiarioRestauracao(
+        CenarioRestauracaoLocal.MARCA, FaseRestauracao.TROCANDO,
+        haviaBanco = true, trocaPastas = true, pastasQueExistiam = setOf("comprovantes", "datastore")
+    )
+
+    /** Caminho relativo de todo arquivo e pasta dentro de `trabalho/` (guarda, marcadores, diário). */
+    private fun evidencia(): Set<String> =
+        locais.trabalho.walkTopDown().map { it.relativeTo(locais.trabalho).path }.toSet()
+
     /** Deixa a troca interrompida em [etapa], como se o app tivesse sido encerrado ali. */
     private fun quedaEm(etapa: EtapaTroca, pacote: PacotePreparado = cenario.pacote()) {
         val erro = runCatching {
@@ -316,9 +326,7 @@ class TrocaEstadoLocalTest {
         assertThat(falha.desfecho).isEqualTo(DesfechoFalha.GRAVE)
         val guarda = locais.guarda(CenarioRestauracaoLocal.MARCA)
         assertThat(cenario.empregos(File(guarda, locais.banco.name))).containsExactly("Atual")
-        assertThat(lerDiario(locais)).isEqualTo(
-            DiarioRestauracao(CenarioRestauracaoLocal.MARCA, FaseRestauracao.TROCANDO, haviaBanco = true)
-        )
+        assertThat(lerDiario(locais)).isEqualTo(diarioDoCenario())
         // O banco oficial nunca fica ausente, e o temporário do desfazer não sobra.
         assertThat(cenario.empregos()).containsExactly("Atual")
         assertThat(File(locais.banco.path + SUFIXO_TEMPORARIO_DESFAZER).exists()).isFalse()
@@ -381,7 +389,7 @@ class TrocaEstadoLocalTest {
 
     @Test
     fun `desfazer sem a pasta da marca so e sucesso quando nao ha diario em disco`() {
-        val diario = DiarioRestauracao(CenarioRestauracaoLocal.MARCA, FaseRestauracao.TROCANDO, haviaBanco = true)
+        val diario = diarioDoCenario()
         val antes = cenario.retrato()
 
         // Sem pasta da marca e sem diário: já foi desfeito.
@@ -460,5 +468,314 @@ class TrocaEstadoLocalTest {
         assertThat(erro).isInstanceOf(IllegalArgumentException::class.java)
         assertThat(cenario.retrato()).isEqualTo(antes)
         assertThat(locais.diario.exists()).isFalse()
+    }
+
+    // ---- Manifesto de presença das pastas (revisão do Codex, ponto 1) ----
+
+    @Test
+    fun `diario registra quais pastas existiam e se elas entram na troca`() {
+        quedaEm(EtapaTroca.TROCA_DO_BANCO)
+        assertThat(lerDiario(locais)).isEqualTo(diarioDoCenario())
+
+        val soBanco = CenarioRestauracaoLocal(pasta.newFolder())
+        runCatching {
+            trocarEstadoLocal(
+                soBanco.locais, soBanco.pacote(soBanco = true),
+                antesDaEtapa = { if (it == EtapaTroca.CONFERENCIA) throw QuedaSimulada() }
+            )
+        }
+        assertThat(lerDiario(soBanco.locais)).isEqualTo(diarioDoCenario().copy(trocaPastas = false))
+    }
+
+    @Test
+    fun `guarda de pasta sumida nao declara sucesso e nada e apagado`() {
+        quedaEm(EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        // A pasta oficial foi para a guarda e a guarda dela se perdeu: no lugar está a do backup.
+        assertThat(File(locais.guarda(diario.marca), "comprovantes").deleteRecursively()).isTrue()
+        assertThat(arquivo("comprovantes").list()!!.toList()).containsExactly("novo.jpg")
+        val antes = cenario.retrato()
+        val evidenciaAntes = evidencia()
+
+        val primeira = desfazerTroca(locais, diario)
+        val segunda = desfazerTroca(locais, diario)
+
+        assertThat(primeira).isFalse()
+        assertThat(segunda).isFalse()
+        // Nem o banco é devolvido: nada oficial muda, e diário e guarda ficam como evidência.
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertThat(cenario.empregos()).containsExactly("Do backup")
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
+        assertThat(lerDiario(locais)).isEqualTo(diario)
+        assertThat(cenario.empregos(File(locais.guarda(diario.marca), locais.banco.name))).containsExactly("Atual")
+    }
+
+    @Test
+    fun `guarda de pasta sumida durante a troca vira falha grave`() {
+        // A guarda de comprovantes some logo depois de a pasta do backup entrar; a falha vem na conferência.
+        val falha = falhaDe {
+            trocarEstadoLocal(
+                locais, cenario.pacote(),
+                validarBanco = {
+                    File(locais.guarda(CenarioRestauracaoLocal.MARCA), "comprovantes").deleteRecursively()
+                    throw IOException("banco inválido")
+                }
+            )
+        }
+
+        assertThat(falha.desfecho).isEqualTo(DesfechoFalha.GRAVE)
+        assertThat(lerDiario(locais)).isEqualTo(diarioDoCenario())
+        assertThat(locais.guarda(CenarioRestauracaoLocal.MARCA).exists()).isTrue()
+        assertThat(arquivo("comprovantes").list()!!.toList()).containsExactly("novo.jpg")
+    }
+
+    @Test
+    fun `pasta que existia e sumiu do lugar oficial e da guarda e falha grave`() {
+        // Pacote sem datastore: a oficial saiu para a guarda e nada entrou no lugar.
+        quedaEm(EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        assertThat(arquivo("datastore").exists()).isFalse()
+        assertThat(File(locais.guarda(diario.marca), "datastore").deleteRecursively()).isTrue()
+        // Sem o marcador o caso continua sendo falha: a pasta não está em lugar nenhum.
+        locais.marcadorGuardada(diario.marca, "datastore").delete()
+        val antes = cenario.retrato()
+
+        assertThat(desfazerTroca(locais, diario)).isFalse()
+
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertThat(lerDiario(locais)).isEqualTo(diario)
+    }
+
+    @Test
+    fun `pasta que nao existia antes some no desfazer`() {
+        val antes = cenario.retrato()
+        quedaEm(EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        assertThat(diario.pastasQueExistiam).doesNotContain("logos")
+        assertThat(arquivo("logos/l.png").exists()).isTrue()
+        // Não há marca nenhuma na guarda para a pasta que não existia: quem manda é o diário.
+        assertThat(File(locais.guarda(diario.marca), "logos").exists()).isFalse()
+
+        assertThat(desfazerTroca(locais, diario)).isTrue()
+
+        assertThat(arquivo("logos").exists()).isFalse()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertSemSobraDeTrabalho()
+    }
+
+    @Test
+    fun `guarda com pasta que o diario diz que nao existia e falha e nada e apagado`() {
+        quedaEm(EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        File(locais.guarda(diario.marca), "logos").apply { mkdirs() }.resolve("antigo.png").writeText("logo-antigo")
+        val antes = cenario.retrato()
+        val evidenciaAntes = evidencia()
+
+        assertThat(desfazerTroca(locais, diario)).isFalse()
+
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
+    }
+
+    @Test
+    fun `guarda com banco que o diario diz que nao havia nao apaga o banco oficial`() {
+        cenario = CenarioRestauracaoLocal(pasta.newFolder(), comBancoAtual = false)
+        locais = cenario.locais
+        quedaEm(EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        assertThat(diario.haviaBanco).isFalse()
+        locais.banco.copyTo(File(locais.guarda(diario.marca), locais.banco.name))
+        val antes = cenario.retrato()
+
+        assertThat(desfazerTroca(locais, diario)).isFalse()
+
+        assertThat(locais.banco.exists()).isTrue()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+    }
+
+    @Test
+    fun `pacote so de banco nao toca nas pastas no desfazer mesmo com pasta nova no lugar`() {
+        quedaEm(EtapaTroca.CONFERENCIA, cenario.pacote(soBanco = true))
+        val diario = lerDiario(locais)!!
+        assertThat(diario.trocaPastas).isFalse()
+        // Uma pasta que não existia antes aparece (outro código do app): não é da troca, fica.
+        arquivo("logos").mkdirs()
+        arquivo("logos/depois.png").writeText("logo-novo")
+
+        assertThat(desfazerTroca(locais, diario)).isTrue()
+
+        assertThat(arquivo("logos/depois.png").readText()).isEqualTo("logo-novo")
+        assertThat(arquivo("comprovantes/atual.jpg").readText()).isEqualTo("foto-atual")
+        assertThat(cenario.empregos()).containsExactly("Atual")
+    }
+
+    @Test
+    fun `desfazer repetido depois de devolver uma pasta nao confunde devolvida com perdida`() {
+        val antes = cenario.retrato()
+        quedaEm(EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        // O app morre no desfazer logo depois de comprovantes voltar ao lugar (datastore ainda na guarda).
+        val queda = runCatching {
+            desfazerTroca(
+                locais, diario,
+                OperacoesArquivo(
+                    renomear = { origem, destino ->
+                        origem.renameTo(destino).also { if (destino == arquivo("comprovantes")) throw QuedaSimulada() }
+                    }
+                )
+            )
+        }.exceptionOrNull()
+        assertThat(queda).isInstanceOf(QuedaSimulada::class.java)
+        assertThat(File(locais.guarda(diario.marca), "comprovantes").exists()).isFalse()
+        assertThat(arquivo("comprovantes/atual.jpg").exists()).isTrue()
+
+        assertThat(desfazerTroca(locais, diario)).isTrue()
+
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertSemSobraDeTrabalho()
+    }
+
+    @Test
+    fun `pasta que nao existia e aparece antes da vez dela desfaz a troca`() {
+        val antes = cenario.retrato()
+        var anuncios = 0
+
+        val falha = falhaDe {
+            trocarEstadoLocal(
+                locais, cenario.pacote(),
+                antesDaEtapa = {
+                    // Segunda pasta da lista: logos, que não existia quando o diário foi gravado.
+                    if (it == EtapaTroca.TROCA_DAS_PASTAS && anuncios++ == 1) arquivo("logos").mkdirs()
+                }
+            )
+        }
+
+        assertThat(falha.etapa).isEqualTo(EtapaTroca.TROCA_DAS_PASTAS)
+        assertThat(falha.desfecho).isEqualTo(DesfechoFalha.DESFEITA)
+        assertThat(arquivo("logos").exists()).isFalse()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+    }
+
+    // ---- Renomeações duráveis (revisão do Codex, ponto 2) ----
+
+    /** Registra, em ordem, renomeações (`ren:<destino>`), sincronizações (`sync:<pasta>`) e remoções de pasta. */
+    private class Registro(private val raiz: File) {
+        val passos = mutableListOf<String>()
+        private fun nome(arquivo: File) = arquivo.absoluteFile.relativeTo(raiz).path
+        val ops = OperacoesArquivo(
+            renomear = { origem, destino -> origem.renameTo(destino).also { if (it) passos += "ren:${nome(destino)}" } },
+            apagarPasta = { alvo -> alvo.deleteRecursively().also { passos += "del:${nome(alvo)}" } },
+            sincronizarPasta = { alvo -> passos += "sync:${nome(alvo)}" }
+        )
+
+        /** Os passos entre a renomeação para [destino] e a renomeação seguinte. */
+        fun depoisDeRenomear(destino: String): List<String> =
+            passos.drop(passos.indexOf("ren:$destino") + 1).takeWhile { !it.startsWith("ren:") }
+    }
+
+    private fun registro() = Registro(locais.banco.parentFile!!.parentFile!!)
+
+    @Test
+    fun `cada renomeacao da troca e seguida da sincronizacao das pastas de origem e destino`() {
+        val registro = registro()
+        val marca = "no_backup/restauracao_local/${CenarioRestauracaoLocal.MARCA}"
+
+        trocarEstadoLocal(locais, cenario.pacote(), registro.ops)
+
+        val renomeacoes = registro.passos.filter { it.startsWith("ren:") }
+        assertThat(renomeacoes).containsExactly(
+            "ren:no_backup/restauracao_local/diario",
+            "ren:databases/meuponto.db",
+            "ren:$marca/guarda/comprovantes",
+            "ren:files/comprovantes",
+            "ren:files/logos",
+            "ren:$marca/guarda/datastore",
+            "ren:no_backup/restauracao_local/diario"
+        ).inOrder()
+        // A guarda do banco e as pastas criadas para ela vão ao disco ANTES de o diário dizer TROCANDO.
+        assertThat(registro.passos.takeWhile { !it.startsWith("ren:") }).containsExactly(
+            "sync:$marca/guarda", "sync:$marca", "sync:no_backup/restauracao_local", "sync:no_backup"
+        ).inOrder()
+        assertThat(registro.depoisDeRenomear("no_backup/restauracao_local/diario"))
+            .containsExactly("sync:no_backup/restauracao_local")
+        assertThat(registro.depoisDeRenomear("databases/meuponto.db"))
+            .containsExactly("sync:databases", "sync:$marca/novo/database").inOrder()
+        // Pasta para a guarda: as duas pastas e, depois, o marcador de passo.
+        assertThat(registro.depoisDeRenomear("$marca/guarda/comprovantes"))
+            .containsExactly("sync:$marca/guarda", "sync:files", "sync:$marca").inOrder()
+        assertThat(registro.depoisDeRenomear("files/comprovantes"))
+            .containsExactly("sync:files", "sync:$marca/novo/files").inOrder()
+        assertThat(registro.depoisDeRenomear("files/logos"))
+            .containsExactly("sync:files", "sync:$marca/novo/files").inOrder()
+        // Fim: CONCLUIDA durável, limpeza, diário apagado e a pasta de trabalho sincronizada de novo.
+        assertThat(registro.passos.takeLast(4)).containsExactly(
+            "ren:no_backup/restauracao_local/diario", "sync:no_backup/restauracao_local",
+            "del:$marca", "sync:no_backup/restauracao_local"
+        ).inOrder()
+    }
+
+    @Test
+    fun `desfazer sincroniza cada devolucao e a saida do diario antes de limpar a guarda`() {
+        quedaEm(EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        val registro = registro()
+        val marca = "no_backup/restauracao_local/${CenarioRestauracaoLocal.MARCA}"
+
+        assertThat(desfazerTroca(locais, diario, registro.ops)).isTrue()
+
+        // Banco: o temporário entra por renomeação; os auxiliares voltam por cópia e a pasta é sincronizada de novo.
+        assertThat(registro.depoisDeRenomear("databases/meuponto.db")).containsAtLeast("sync:databases", "sync:databases")
+        assertThat(registro.passos.filter { !it.startsWith("sync:databases") }.dropWhile { it != "sync:$marca" })
+            .containsExactly(
+                // comprovantes: marcador .devolvida, sai a do backup, volta a guardada.
+                "sync:$marca", "del:files/comprovantes", "ren:files/comprovantes", "sync:files", "sync:$marca/guarda",
+                // logos não existia: sai a do backup.
+                "del:files/logos",
+                // datastore: o pacote não trouxe, não há o que apagar.
+                "sync:$marca", "ren:files/datastore", "sync:files", "sync:$marca/guarda",
+                // O diário sai e a saída vai ao disco ANTES de a guarda ser apagada.
+                "sync:no_backup/restauracao_local", "del:$marca"
+            ).inOrder()
+    }
+
+    @Test
+    fun `falha da sincronizacao nao quebra a troca`() {
+        var tentativas = 0
+        val ops = OperacoesArquivo(sincronizarPasta = { tentativas++; throw IOException("pasta não abre") })
+
+        trocarEstadoLocal(locais, cenario.pacote(), ops)
+
+        assertThat(tentativas).isGreaterThan(0)
+        assertThat(cenario.empregos()).containsExactly("Do backup")
+        assertThat(arquivo("comprovantes").list()!!.toList()).containsExactly("novo.jpg")
+        assertSemSobraDeTrabalho()
+    }
+
+    @Test
+    fun `falha da sincronizacao nao quebra o desfazer`() {
+        val antes = cenario.retrato()
+        val ops = OperacoesArquivo(sincronizarPasta = { throw IOException("pasta não abre") })
+
+        val falha = falhaDe {
+            trocarEstadoLocal(locais, cenario.pacote(), ops, validarBanco = { throw IOException("banco inválido") })
+        }
+
+        assertThat(falha.desfecho).isEqualTo(DesfechoFalha.DESFEITA)
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertSemSobraDeTrabalho()
+    }
+
+    @Test
+    fun `queda dentro da sincronizacao atravessa e a recuperacao desfaz`() {
+        val antes = cenario.retrato()
+        var chamadas = 0
+        // Um `Error` não é tratado como falha de sincronização: é o app sendo encerrado.
+        val ops = OperacoesArquivo(sincronizarPasta = { if (chamadas++ == 8) throw QuedaSimulada() })
+
+        val erro = runCatching { trocarEstadoLocal(locais, cenario.pacote(), ops) }.exceptionOrNull()
+
+        assertThat(erro).isInstanceOf(QuedaSimulada::class.java)
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.DESFEZ)
+        assertThat(cenario.retrato()).isEqualTo(antes)
     }
 }

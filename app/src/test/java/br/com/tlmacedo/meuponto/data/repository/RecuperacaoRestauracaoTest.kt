@@ -324,4 +324,60 @@ class RecuperacaoRestauracaoTest {
         assertThat(segunda).isEqualTo(Recuperacao.NADA)
         assertThat(cenario.retrato()).isEqualTo(depoisDaPrimeira)
     }
+
+    @Test
+    fun `guarda de pasta sumida devolve FALHOU e preserva tudo`() {
+        quedaEm(cenario, EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        val guarda = locais.guarda(diario.marca)
+        assertThat(File(guarda, "comprovantes").deleteRecursively()).isTrue()
+        val oficial = cenario.retrato()
+        val trabalhoAntes = locais.trabalho.walkTopDown().map { it.relativeTo(locais.trabalho).path }.toSet()
+
+        val primeira = recuperarRestauracaoInterrompida(locais)
+        val segunda = recuperarRestauracaoInterrompida(locais)
+
+        // A pasta do backup não é aceita em silêncio no lugar da que se perdeu.
+        assertThat(primeira).isEqualTo(Recuperacao.FALHOU)
+        assertThat(segunda).isEqualTo(Recuperacao.FALHOU)
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(locais.trabalho.walkTopDown().map { it.relativeTo(locais.trabalho).path }.toSet())
+            .isEqualTo(trabalhoAntes)
+        assertThat(lerDiario(locais)).isEqualTo(diario)
+        assertThat(cenario.empregos(File(guarda, locais.banco.name))).containsExactly("Atual")
+        assertThat(File(guarda, "datastore/p.preferences_pb").readText()).isEqualTo("preferencias-atuais")
+    }
+
+    @Test
+    fun `diario sem manifesto de presenca devolve FALHOU e preserva tudo`() {
+        quedaEm(cenario, EtapaTroca.CONFERENCIA)
+        // Diário no formato de três linhas: não diz quais pastas existiam.
+        val semManifesto = "marca=${CenarioRestauracaoLocal.MARCA}\nfase=TROCANDO\nhaviaBanco=true\n"
+        locais.diario.writeText(semManifesto)
+        val oficial = cenario.retrato()
+        val trabalhoAntes = locais.trabalho.walkTopDown().map { it.relativeTo(locais.trabalho).path }.toSet()
+
+        val resultado = recuperarRestauracaoInterrompida(locais)
+
+        // Nunca "nenhuma pasta existia": isso mandaria apagar as pastas que estão no lugar.
+        assertThat(resultado).isEqualTo(Recuperacao.FALHOU)
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(locais.trabalho.walkTopDown().map { it.relativeTo(locais.trabalho).path }.toSet())
+            .isEqualTo(trabalhoAntes)
+        assertThat(locais.diario.readText()).isEqualTo(semManifesto)
+    }
+
+    @Test
+    fun `pasta que nao existia antes some na recuperacao`() {
+        val antes = cenario.retrato()
+        quedaEm(cenario, EtapaTroca.CONFERENCIA)
+        assertThat(File(locais.arquivos, "logos/l.png").exists()).isTrue()
+
+        val resultado = recuperarRestauracaoInterrompida(locais)
+
+        assertThat(resultado).isEqualTo(Recuperacao.DESFEZ)
+        assertThat(File(locais.arquivos, "logos").exists()).isFalse()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertTrabalhoVazio()
+    }
 }

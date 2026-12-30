@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.data.repository
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +29,15 @@ class DiarioRestauracaoTest {
         )
     }
 
+    /** Diário com manifesto de presença; por padrão, só `comprovantes` e `datastore` existiam. */
+    private fun diario(
+        marca: Long = 7L,
+        fase: FaseRestauracao = FaseRestauracao.TROCANDO,
+        haviaBanco: Boolean = true,
+        trocaPastas: Boolean = true,
+        pastas: Set<String> = setOf("comprovantes", "datastore")
+    ) = DiarioRestauracao(marca, fase, haviaBanco, trocaPastas, pastas)
+
     private fun gravarTexto(texto: String) {
         locais.trabalho.mkdirs()
         locais.diario.writeText(texto)
@@ -42,19 +52,53 @@ class DiarioRestauracaoTest {
 
     @Test
     fun `grava e le de volta`() {
-        val diario = DiarioRestauracao(marca = 1_735_000_000_000L, fase = FaseRestauracao.TROCANDO, haviaBanco = true)
+        val diario = diario(marca = 1_735_000_000_000L)
 
         gravarDiario(locais, diario)
 
         assertThat(lerDiario(locais)).isEqualTo(diario)
-        assertThat(locais.diario.readText())
-            .isEqualTo("marca=1735000000000\nfase=TROCANDO\nhaviaBanco=true\n")
+        assertThat(locais.diario.readText()).isEqualTo(
+            "marca=1735000000000\nfase=TROCANDO\nhaviaBanco=true\ntrocaPastas=true\n" +
+                "havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n"
+        )
         assertThat(locais.diarioTemporario.exists()).isFalse()
     }
 
     @Test
+    fun `manifesto de presenca vai e volta em cada combinacao`() {
+        val combinacoes = listOf(emptySet(), setOf("logos"), setOf("chamados", "datastore"), PASTAS_RESTAURADAS.toSet())
+
+        combinacoes.forEach { pastas ->
+            listOf(true, false).forEach { trocaPastas ->
+                val diario = diario(trocaPastas = trocaPastas, pastas = pastas)
+                gravarDiario(locais, diario)
+                assertThat(lerDiario(locais)).isEqualTo(diario)
+            }
+        }
+    }
+
+    @Test
+    fun `o maior diario possivel cabe no limite de leitura`() {
+        val diario = diario(
+            marca = Long.MIN_VALUE, fase = FaseRestauracao.CONCLUIDA, haviaBanco = false,
+            trocaPastas = false, pastas = emptySet()
+        )
+
+        gravarDiario(locais, diario)
+
+        assertThat(lerDiario(locais)).isEqualTo(diario)
+    }
+
+    @Test
+    fun `diario nao aceita pasta fora das restauradas`() {
+        val erro = runCatching { diario(pastas = setOf("shared_prefs")) }.exceptionOrNull()
+
+        assertThat(erro).isInstanceOf(IllegalArgumentException::class.java)
+    }
+
+    @Test
     fun `grava sem banco no destino`() {
-        val diario = DiarioRestauracao(marca = 7L, fase = FaseRestauracao.TROCANDO, haviaBanco = false)
+        val diario = diario(haviaBanco = false)
 
         gravarDiario(locais, diario)
 
@@ -63,7 +107,7 @@ class DiarioRestauracaoTest {
 
     @Test
     fun `regravar troca a fase`() {
-        val diario = DiarioRestauracao(marca = 7L, fase = FaseRestauracao.TROCANDO, haviaBanco = true)
+        val diario = diario()
         gravarDiario(locais, diario)
 
         gravarDiario(locais, diario.copy(fase = FaseRestauracao.CONCLUIDA))
@@ -81,24 +125,45 @@ class DiarioRestauracaoTest {
 
     @Test
     fun `arquivo truncado ou com lixo devolve null`() {
+        val cabeca = "marca=7\nfase=TROCANDO\nhaviaBanco=true\ntrocaPastas=true\n"
+        val pastas = "havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n"
+        // O texto inteiro é legível: garante que cada caso abaixo falha pelo defeito que carrega.
+        gravarTexto(cabeca + pastas)
+        assertThat(lerDiario(locais)).isEqualTo(diario())
+
         val ilegiveis = listOf(
             "",
             "marca=7\n",
             "marca=7\nfase=TROCANDO\n",
             "marca=7\nfase=TROCANDO\nhaviaBanco=",
-            "marca=7\nfase=TROCANDO\nhaviaBanco=sim\n",
-            "marca=sete\nfase=TROCANDO\nhaviaBanco=true\n",
-            "marca=7\nfase=DESCONHECIDA\nhaviaBanco=true\n",
-            "marca=7\nfase=trocando\nhaviaBanco=true\n",
-            "marca=7\nfase=TROCANDO\nhaviaBanco=true\nsobra=1\n",
-            "marca=7\nmarca=8\nfase=TROCANDO\nhaviaBanco=true\n",
+            "marca=7\nfase=TROCANDO\nhaviaBanco=sim\ntrocaPastas=true\n$pastas",
+            "marca=sete\nfase=TROCANDO\nhaviaBanco=true\ntrocaPastas=true\n$pastas",
+            "marca=7\nfase=DESCONHECIDA\nhaviaBanco=true\ntrocaPastas=true\n$pastas",
+            "marca=7\nfase=trocando\nhaviaBanco=true\ntrocaPastas=true\n$pastas",
+            "${cabeca}${pastas}sobra=1\n",
+            "marca=7\nmarca=8\nfase=TROCANDO\nhaviaBanco=true\ntrocaPastas=true\n$pastas",
             "marca=7\nfase=TROCANDO\nfase=CONCLUIDA\n",
+            // Formato antigo, sem o manifesto de presença: nunca "nenhuma pasta existia".
+            "marca=7\nfase=TROCANDO\nhaviaBanco=true\n",
+            // Sem dizer se as pastas entram na troca.
+            "marca=7\nfase=TROCANDO\nhaviaBanco=true\n$pastas",
+            // Manifesto cortado: falta pasta, valor pela metade, última linha sem o fim.
+            cabeca,
+            "${cabeca}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\n",
+            "${cabeca}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=tr",
+            (cabeca + pastas).dropLast(1),
+            // Valor que não é booleano estrito, pasta desconhecida, pasta repetida.
+            "${cabeca}havia.comprovantes=sim\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n",
+            "${cabeca}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.fotos=true\n",
+            "${cabeca}havia.comprovantes=true\nhavia.comprovantes=false\nhavia.chamados=false\nhavia.datastore=true\n",
+            "${cabeca}${pastas}havia.fotos=true\n",
             "\u0000\u0001\u0002lixo binario",
             "x".repeat(10_000)
         )
 
         ilegiveis.forEach { texto ->
             gravarTexto(texto)
+            assertWithMessage("diário: %s", texto.take(120)).that(examinarDiario(locais)).isEqualTo(LeituraDiario.Ilegivel)
             assertThat(lerDiario(locais)).isNull()
         }
     }
@@ -122,14 +187,14 @@ class DiarioRestauracaoTest {
         assertThat(examinarDiario(locais)).isEqualTo(LeituraDiario.Ilegivel)
 
         locais.diario.deleteRecursively()
-        val diario = DiarioRestauracao(marca = 7L, fase = FaseRestauracao.CONCLUIDA, haviaBanco = false)
+        val diario = diario(fase = FaseRestauracao.CONCLUIDA, haviaBanco = false)
         gravarDiario(locais, diario)
         assertThat(examinarDiario(locais)).isEqualTo(LeituraDiario.Lido(diario))
     }
 
     @Test
     fun `gravacao interrompida antes de renomear mantem o diario anterior`() {
-        val diario = DiarioRestauracao(marca = 7L, fase = FaseRestauracao.TROCANDO, haviaBanco = true)
+        val diario = diario()
         gravarDiario(locais, diario)
         // O app morreu depois de escrever o temporário e antes de renomear.
         locais.diarioTemporario.writeText("marca=7\nfase=CONC")
@@ -139,7 +204,7 @@ class DiarioRestauracaoTest {
 
     @Test
     fun `apagar remove o diario e o temporario`() {
-        gravarDiario(locais, DiarioRestauracao(marca = 7L, fase = FaseRestauracao.TROCANDO, haviaBanco = true))
+        gravarDiario(locais, diario())
         locais.diarioTemporario.writeText("pela metade")
 
         apagarDiario(locais)
@@ -151,8 +216,48 @@ class DiarioRestauracaoTest {
 
     @Test
     fun `apagar sem diario nao falha nem cria a pasta`() {
-        apagarDiario(locais)
+        val sincronizadas = mutableListOf<File>()
+
+        apagarDiario(locais, OperacoesArquivo(sincronizarPasta = { sincronizadas += it }))
 
         assertThat(locais.trabalho.exists()).isFalse()
+        assertThat(sincronizadas).isEmpty()
+    }
+
+    @Test
+    fun `gravar e apagar sincronizam o arquivo e a pasta de trabalho`() {
+        val sincronizadas = mutableListOf<File>()
+        val ops = OperacoesArquivo(sincronizarPasta = { sincronizadas += it })
+
+        gravarDiario(locais, diario(), ops)
+        // A renomeação do temporário é dentro da pasta de trabalho: uma sincronização só.
+        assertThat(sincronizadas).containsExactly(locais.trabalho)
+
+        apagarDiario(locais, ops)
+        assertThat(sincronizadas).containsExactly(locais.trabalho, locais.trabalho).inOrder()
+    }
+
+    @Test
+    fun `falha ao sincronizar a pasta nao impede gravar nem apagar o diario`() {
+        val ops = OperacoesArquivo(sincronizarPasta = { throw java.io.IOException("pasta não abre") })
+
+        gravarDiario(locais, diario(), ops)
+        assertThat(lerDiario(locais)).isEqualTo(diario())
+
+        apagarDiario(locais, ops)
+        assertThat(locais.diario.exists()).isFalse()
+    }
+
+    @Test
+    fun `sincronizacao de producao aceita uma pasta e recusa o que nao existe`() {
+        locais.trabalho.mkdirs()
+
+        // Nesta plataforma (JVM em macOS ou Linux) abrir a pasta para sincronizar funciona.
+        sincronizarPastaNoDisco(locais.trabalho)
+
+        val erro = runCatching { sincronizarPastaNoDisco(File(locais.trabalho, "nao-existe")) }.exceptionOrNull()
+        assertThat(erro).isInstanceOf(java.io.IOException::class.java)
+        // Pelo caminho de melhor esforço, a mesma falha é só registrada.
+        OperacoesArquivo().sincronizar(File(locais.trabalho, "nao-existe"))
     }
 }
