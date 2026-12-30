@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/presentation/screen/home/HomeAvisos.kt
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.core.texto.rotulos.detalhesTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.theme.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
@@ -127,8 +130,8 @@ internal fun InconsistenciaBottomSheet(
                 }
                 AlertaInlineCard(
                     tipo = tipo,
-                    titulo = detectada.inconsistencia.descricao,
-                    mensagem = detectada.detalhes ?: ""
+                    titulo = stringResource(detectada.inconsistencia.rotuloRes()),
+                    mensagem = detectada.detalhesTexto(LocalContext.current) ?: ""
                 )
             }
 

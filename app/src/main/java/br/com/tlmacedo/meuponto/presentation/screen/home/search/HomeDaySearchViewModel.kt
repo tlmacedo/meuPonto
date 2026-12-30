@@ -126,6 +126,7 @@ internal class HomeDaySearchViewModel @Inject constructor(
                 documents = withContext(Dispatchers.Default) {
                     buildDiaSearchDocuments(
                         res = context.resources,
+                        textos = textos,
                         emprego = emprego,
                         pontos = points,
                         ausencias = absences,

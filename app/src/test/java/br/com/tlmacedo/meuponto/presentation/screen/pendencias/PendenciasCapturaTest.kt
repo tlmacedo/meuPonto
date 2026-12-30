@@ -6,9 +6,13 @@ import androidx.compose.ui.test.onRoot
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
 import br.com.tlmacedo.meuponto.domain.usecase.backup.VerificarBackupSaudavelUseCase.StatusBackup
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.CalcularSaudeDoEmpregoUseCase.SaudeEmprego
 import br.com.tlmacedo.meuponto.domain.usecase.pendencias.ListarPendenciasPontoUseCase.ResultadoPendencias
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.detalheDistanciaDoLocal
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.detalheIntervaloRealizado
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.detalheJornadaExcedida
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -37,7 +41,7 @@ class PendenciasCapturaTest {
 
     private fun dia(
         dia: Int,
-        vararg itens: Pair<Inconsistencia, String?>,
+        vararg itens: Pair<Inconsistencia, TextoDominio?>,
         pontos: Int = 1,
         justificativa: String? = null
     ) = PendenciaDia(
@@ -60,12 +64,13 @@ class PendenciasCapturaTest {
         ),
         resultado = ResultadoPendencias(
             bloqueados = listOf(
-                dia(1, Inconsistencia.ENTRADA_SEM_SAIDA_PASSADO to "Sem registro de saída às 18:00")
+                // Detalhe é chave desde a C-88 (PR 19): os exemplos usam os detalhes que o domínio de fato produz.
+                dia(1, Inconsistencia.ENTRADA_SEM_SAIDA_PASSADO to detalheIntervaloRealizado(50, 60))
             ),
             pendentes = listOf(
                 dia(
                     3,
-                    Inconsistencia.COMPROVANTE_AUSENTE to "Entrada das 08:02",
+                    Inconsistencia.COMPROVANTE_AUSENTE to detalheDistanciaDoLocal(350),
                     Inconsistencia.INTERVALO_INTERJORNADA_INSUFICIENTE to null
                 ),
                 dia(
@@ -75,7 +80,7 @@ class PendenciasCapturaTest {
                 ),
                 dia(7, Inconsistencia.FALTA_SEM_JUSTIFICATIVA to null, pontos = 0)
             ),
-            informativos = listOf(dia(8, Inconsistencia.SALDO_NEGATIVO to "-00:35")),
+            informativos = listOf(dia(8, Inconsistencia.SALDO_NEGATIVO to detalheJornadaExcedida(720, 600))),
             emAndamento = emptyList(),
             normais = emptyList()
         )

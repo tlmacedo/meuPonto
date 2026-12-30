@@ -30,12 +30,10 @@ domain/model/FotoOrigem.kt:4
 domain/model/HistoricoCargo.kt:4
 domain/model/HorarioDiaSemana.kt:1
 domain/model/HorarioPadrao.kt:17
-domain/model/Inconsistencia.kt:29
 domain/model/IntervaloPonto.kt:1
 domain/model/LimitesSimulacao.kt:3
 domain/model/Ponto.kt:1
 domain/model/PreferenciasGlobais.kt:18
-domain/model/ResultadoValidacao.kt:3
 domain/model/SaldoHoras.kt:6
 domain/model/TipoAjusteSaldo.kt:1
 domain/model/TipoJornadaDia.kt:7
@@ -93,7 +91,6 @@ domain/usecase/ponto/RegistrarPontoUseCase.kt:5
 domain/usecase/ponto/RestaurarPontoUseCase.kt:7
 domain/usecase/relatorio/GerarEspelhoPontoPdfUseCase.kt:1
 domain/usecase/saldo/ClassificarHorasDiaUseCase.kt:3
-domain/usecase/validacao/ValidarEmpregoUseCase.kt:4
 domain/usecase/validacao/ValidarRegistroPontoUseCase.kt:8
 domain/usecase/validacao/ValidarVersaoJornadaUseCase.kt:8
 domain/usecase/versaojornada/AtualizarVersaoJornadaUseCase.kt:1

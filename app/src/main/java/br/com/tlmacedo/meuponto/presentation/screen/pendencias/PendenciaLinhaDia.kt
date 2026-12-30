@@ -23,11 +23,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.core.texto.rotulos.detalhesTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoTexto
@@ -39,7 +42,6 @@ import java.time.format.TextStyle
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
-import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.annotation.StringRes
@@ -62,7 +64,7 @@ internal fun rotuloDiaCurto(data: LocalDate): String {
 /** Descrição principal do dia: o motivo mais relevante, mais "justificada" e a quantidade de itens extras. */
 @Composable
 internal fun descricaoPrincipalDoDia(dia: PendenciaDia): String {
-    val motivo = dia.inconsistencias.firstOrNull()?.inconsistencia?.descricao
+    val motivo = dia.inconsistencias.firstOrNull()?.inconsistencia?.let { stringResource(it.rotuloRes()) }
         ?: stringResource(dia.status.rotuloRes())
     val extras = (dia.inconsistencias.size - 1).coerceAtLeast(0)
     return buildString {
@@ -168,11 +170,11 @@ private fun DetalhesDoDia(dia: PendenciaDia, recuo: Dp, onJustificar: () -> Unit
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = item.inconsistencia.descricao,
+                        text = stringResource(item.inconsistencia.rotuloRes()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    item.detalhes?.let { detalhe ->
+                    item.detalhesTexto(LocalContext.current)?.let { detalhe ->
                         Text(
                             text = detalhe,
                             style = MaterialTheme.typography.bodySmall,

@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.texto.Textos
 import java.text.Normalizer
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -114,6 +115,7 @@ internal fun determineDiaSearchPeriod(
  */
 internal fun buildDiaSearchDocuments(
     res: Resources,
+    textos: Textos,
     emprego: Emprego,
     pontos: List<Ponto>,
     ausencias: List<Ausencia>,
@@ -198,8 +200,8 @@ internal fun buildDiaSearchDocuments(
 
     pendencias.forEach { pendingDay ->
         pendingDay.inconsistencias.forEachIndexed { index, detected ->
-            val description = detected.inconsistencia.descricao
-            val detail = detected.detalhes?.takeIf { it.isNotBlank() }
+            val description = res.getString(detected.inconsistencia.rotuloRes())
+            val detail = detected.detalhes?.let(textos::de)?.takeIf { it.isNotBlank() }
             val justification = pendingDay.justificativa?.takeIf { it.isNotBlank() }
             documents += DiaSearchDocument(
                 id = "issue-${pendingDay.data}-${detected.inconsistencia.name}-$index",

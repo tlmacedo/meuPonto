@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home.search
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
@@ -8,6 +9,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.detalheIntervaloRealizado
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,7 +37,7 @@ class DiaSearchIndexTest {
 
     @Test
     fun `normaliza acentos datas e exige todos os termos no mesmo campo`() {
-        val documents = buildDiaSearchDocuments(recursos, 
+        val documents = buildDiaSearchDocuments(recursos, resolvedorDeTeste(), 
             emprego = emprego,
             pontos = emptyList(),
             ausencias = emptyList(),
@@ -77,13 +79,13 @@ class DiaSearchIndexTest {
             inconsistencias = listOf(
                 InconsistenciaDetectada(
                     Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
-                    "Intervalo de 10 minutos"
+                    detalheIntervaloRealizado(10, 60)
                 )
             ),
             quantidadePontos = 2
         )
 
-        val documents = buildDiaSearchDocuments(recursos, 
+        val documents = buildDiaSearchDocuments(recursos, resolvedorDeTeste(), 
             emprego = emprego,
             pontos = listOf(
                 point,
@@ -113,6 +115,14 @@ class DiaSearchIndexTest {
             DiaSearchCategory.INCONSISTENCIA,
             searchDiaDocuments(documents, "intervalo insuficiente").single().category
         )
+        // Rótulo e detalhe saem de recurso (C-88): a frase inteira, para um id ou uma chave nunca irem à busca.
+        val issue = documents.single { it.category == DiaSearchCategory.INCONSISTENCIA }
+        assertEquals("Intervalo menor que o mínimo configurado • Realizado: 10min | Mínimo: 60min", issue.value)
+        assertEquals(
+            "inconsistência pendência Intervalo menor que o mínimo configurado " +
+                "INTERVALO_MINIMO_INSUFICIENTE Realizado: 10min | Mínimo: 60min",
+            issue.searchableText
+        )
         assertEquals(
             DiaSearchCategory.FERIADO,
             searchDiaDocuments(documents, "festa nacional").single().category
@@ -133,7 +143,7 @@ class DiaSearchIndexTest {
             dataInicio = LocalDate.of(2027, 1, 2),
             dataFim = LocalDate.of(2027, 1, 4)
         )
-        val documents = buildDiaSearchDocuments(recursos, 
+        val documents = buildDiaSearchDocuments(recursos, resolvedorDeTeste(), 
             emprego = emprego.copy(dataInicioTrabalho = LocalDate.of(2025, 12, 1)),
             pontos = emptyList(),
             ausencias = listOf(absence),
@@ -161,7 +171,7 @@ class DiaSearchIndexTest {
         val employmentWithoutStart = emprego.copy(dataInicioTrabalho = null)
         val oldPoint = point(31, LocalDate.of(2025, 12, 30))
         val recentPoint = point(32, LocalDate.of(2026, 1, 2))
-        val documents = buildDiaSearchDocuments(recursos, 
+        val documents = buildDiaSearchDocuments(recursos, resolvedorDeTeste(), 
             emprego = employmentWithoutStart,
             pontos = listOf(oldPoint, recentPoint),
             ausencias = emptyList(),

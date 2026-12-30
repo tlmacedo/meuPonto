@@ -11,7 +11,6 @@ import br.com.tlmacedo.meuponto.domain.model.pendencias.ContextoDiaSemRegistro
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
-import br.com.tlmacedo.meuponto.domain.texto.Textos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -33,9 +32,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val pontoRepository: PontoRepository,
     private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase,
-    private val justificativaDiaRepository: JustificativaDiaRepository,
-    // Ponte (C-88): `InconsistenciaDetectada.detalhes` ainda é frase pronta; vira chave no PR 19 (validação).
-    private val textos: Textos
+    private val justificativaDiaRepository: JustificativaDiaRepository
 ) {
     /** Valida buscando todos os dados do banco (uso padrão pelo PendenciasViewModel). */
     suspend operator fun invoke(empregoId: Long, data: LocalDate): PendenciaDia? {
@@ -171,7 +168,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                     inconsistencias.add(
                         InconsistenciaDetectada(
                             Inconsistencia.TURNO_EXCEDIDO_6H,
-                            detalhes = textos.de(detalheTurnoExcedido(intervalo.duracaoTurnoMinutos, turnoMaximoMinutos))
+                            detalhes = detalheTurnoExcedido(intervalo.duracaoTurnoMinutos, turnoMaximoMinutos)
                         )
                     )
                 }
@@ -202,7 +199,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                 inconsistencias.add(
                     InconsistenciaDetectada(
                         Inconsistencia.JORNADA_EXCEDIDA_10H,
-                        detalhes = textos.de(detalhes)
+                        detalhes = detalhes
                     )
                 )
             }
@@ -219,8 +216,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                         inconsistencias.add(
                             InconsistenciaDetectada(
                                 Inconsistencia.DESCANSO_INTERJORNADA_INSUFICIENTE,
-                                detalhes = textos.de(
-                                    detalheDescansoEntreDias(descansoMinutos, intervaloMinimoInterjornadaMinutos))
+                                detalhes = detalheDescansoEntreDias(descansoMinutos, intervaloMinimoInterjornadaMinutos)
                             )
                         )
                     }
@@ -316,7 +312,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                             inconsistencias.add(
                                 InconsistenciaDetectada(
                                     Inconsistencia.FORA_DO_GEOFENCING,
-                                    detalhes = textos.de(detalheDistanciaDoLocal(dist.toInt())),
+                                    detalhes = detalheDistanciaDoLocal(dist.toInt()),
                                     pontoRelacionadoId = ponto.id
                                 )
                             )
@@ -540,7 +536,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
     ): InconsistenciaDetectada {
         return InconsistenciaDetectada(
             Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
-            detalhes = textos.de(detalheIntervaloRealizado(realizadoMinutos, minimoMinutos))
+            detalhes = detalheIntervaloRealizado(realizadoMinutos, minimoMinutos)
         )
     }
 

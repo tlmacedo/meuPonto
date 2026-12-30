@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
 import br.com.tlmacedo.meuponto.domain.model.dia.TextoSituacaoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -53,7 +54,7 @@ internal fun pendenciaHistorico(infoDia: InfoDiaHistorico): PendenciaDia? {
      * incompleta no restante do dia deixam de ser pendência útil no Histórico.
      */
     val filtradas = pendencia.inconsistencias.filterNot {
-        inconsistenciaCobertaPorAusenciaParcial(it.inconsistencia.descricao)
+        it.inconsistencia in INCONSISTENCIAS_COBERTAS_POR_AUSENCIA_PARCIAL
     }
 
     return if (filtradas.isEmpty()) {
@@ -68,23 +69,19 @@ internal fun inconsistenciasLegadoHistorico(infoDia: InfoDiaHistorico): List<Tex
     if (!infoDia.jornadaCompletaComAbono) return inconsistencias
 
     // Mesma regra de antes, agora pela chave (C-88): retorno do intervalo e saída ausentes são cobertos pela
-    // ausência parcial. A comparação por frase abaixo segue valendo só para as pendências (`Inconsistencia`).
+    // ausência parcial.
     return inconsistencias.filterNot {
         it == TextoSituacaoDia.RETORNO_INTERVALO_AUSENTE || it == TextoSituacaoDia.SAIDA_AUSENTE
     }
 }
 
-private fun inconsistenciaCobertaPorAusenciaParcial(descricao: String): Boolean {
-    val normalizada = descricao.trim().lowercase()
-
-    return normalizada == "retorno do intervalo ausente." ||
-            normalizada == "retorno do intervalo ausente" ||
-            normalizada == "saída ausente." ||
-            normalizada == "saída ausente" ||
-            normalizada == "saida ausente." ||
-            normalizada == "saida ausente" ||
-            normalizada == "jornada incompleta"
-}
+/**
+ * Tipos de pendência que a ausência parcial cobre no Histórico. Vazio de propósito (C-88): o filtro comparava a
+ * descrição da pendência com "retorno do intervalo ausente", "saída ausente" e "jornada incompleta", frases
+ * que nenhuma das 29 constantes de [Inconsistencia] tem, então nunca removeu nada. A comparação passou a ser
+ * por tipo sem mudar o resultado; escolher os tipos que deveriam entrar aqui é correção de regra, fora da C-88.
+ */
+private val INCONSISTENCIAS_COBERTAS_POR_AUSENCIA_PARCIAL: Set<Inconsistencia> = emptySet()
 
 
 @Composable

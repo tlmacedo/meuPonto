@@ -19,6 +19,7 @@ import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -56,6 +57,10 @@ class ValidarIntegridadeDiaUseCaseTest {
     private val empregoId = 1L
     private val dataPassada = LocalDate.now().minusDays(1)
 
+    // Textos reais em pt-BR: os detalhes das pendências são conferidos com a frase inteira.
+    private val textos = resolvedorDeTeste()
+    private fun frase(detalhe: TextoDominio?): String? = detalhe?.let(textos::de)
+
     @Before
     fun setup() {
         obterResumoDia = mockk()
@@ -73,9 +78,7 @@ class ValidarIntegridadeDiaUseCaseTest {
             configuracaoEmpregoRepository = configuracaoEmpregoRepository,
             pontoRepository = pontoRepository,
             calcularPrevisaoPontosUseCase = CalcularPrevisaoPontosUseCase(),
-            justificativaDiaRepository = justificativaDiaRepository,
-            // Textos reais em pt-BR: os detalhes das pendências são conferidos com a frase inteira.
-            textos = resolvedorDeTeste()
+            justificativaDiaRepository = justificativaDiaRepository
         )
     }
 
@@ -158,7 +161,7 @@ class ValidarIntegridadeDiaUseCaseTest {
             )
             assertTrue(
                 "Detalhes devem informar o excedente não contabilizado no banco de horas.",
-                inconsistencia!!.detalhes?.contains("Excedente não contabilizado no banco de horas: 2h 0min") == true
+                frase(inconsistencia!!.detalhes)?.contains("Excedente não contabilizado no banco de horas: 2h 0min") == true
             )
         }
 
@@ -192,7 +195,7 @@ class ValidarIntegridadeDiaUseCaseTest {
             )
             assertFalse(
                 "Com o toggle desativado, o excedente ESTÁ sendo contabilizado — não deve mencionar o contrário.",
-                inconsistencia!!.detalhes?.contains("Excedente não contabilizado") == true
+                frase(inconsistencia!!.detalhes)?.contains("Excedente não contabilizado") == true
             )
         }
 
@@ -433,7 +436,7 @@ class ValidarIntegridadeDiaUseCaseTest {
                 it.inconsistencia == Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE
             }
             assertNotNull("Pausa de 50min com mínimo de 60min deve gerar pendência.", pendencia)
-            assertEquals("Realizado: 50min | Mínimo: 60min", pendencia!!.detalhes)
+            assertEquals("Realizado: 50min | Mínimo: 60min", frase(pendencia!!.detalhes))
         }
 
     @Test
