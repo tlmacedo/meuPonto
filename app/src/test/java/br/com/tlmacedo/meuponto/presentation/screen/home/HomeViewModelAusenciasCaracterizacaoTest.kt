@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import android.net.Uri
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
@@ -211,7 +213,7 @@ class HomeViewModelAusenciasCaracterizacaoTest {
     @Test
     fun `confirmar exclusao com erro avisa e mantem a confirmacao aberta`() {
         val a = ausencia(id = 6)
-        coEvery { fixture.excluirAusenciaUseCase(a) } returns ResultadoExcluirAusencia.Erro("x")
+        coEvery { fixture.excluirAusenciaUseCase(a) } returns ResultadoExcluirAusencia.Erro(TextoAusencia.ID_INVALIDO.texto())
         fixture.iniciar()
         fixture.agir(HomeAction.SolicitarExcluirAusencia(a))
 

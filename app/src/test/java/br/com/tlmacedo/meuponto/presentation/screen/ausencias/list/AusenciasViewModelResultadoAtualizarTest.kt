@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.list
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import android.content.Context
@@ -54,11 +56,11 @@ class AusenciasViewModelResultadoAtualizarTest {
 
     @Test
     fun `reativar recusado mostra o erro e nao a mensagem de sucesso`() = runTest {
-        coEvery { atualizar(any()) } returns ResultadoAtualizarAusencia.Erro("Passa dos 30 dias de direito.")
+        coEvery { atualizar(any()) } returns ResultadoAtualizarAusencia.Erro(TextoAusencia.PERIODO_FERIAS_INVALIDO.texto())
         val vm = criar()
         vm.uiEvent.test {
             vm.onAction(AusenciasAction.ToggleAtivo(feriasInativa))
-            assertEquals(AusenciasUiEvent.MostrarErro("Passa dos 30 dias de direito."), awaitItem())
+            assertEquals(AusenciasUiEvent.MostrarErro("Período de férias inválido"), awaitItem())
             expectNoEvents()
         }
     }
@@ -75,11 +77,11 @@ class AusenciasViewModelResultadoAtualizarTest {
 
     @Test
     fun `foto editada recusada mostra o erro`() = runTest {
-        coEvery { atualizar(any()) } returns ResultadoAtualizarAusencia.Erro("Ciclo removido.")
+        coEvery { atualizar(any()) } returns ResultadoAtualizarAusencia.Erro(TextoAusencia.NAO_ENCONTRADA.texto())
         val vm = criar()
         vm.uiEvent.test {
             vm.onAction(AusenciasAction.SalvarFotoEditada(feriasInativa.copy(ativo = true), "comprovantes/x.jpg"))
-            assertEquals(AusenciasUiEvent.MostrarErro("Ciclo removido."), awaitItem())
+            assertEquals(AusenciasUiEvent.MostrarErro("Ausência não encontrada"), awaitItem())
         }
         assertNull(vm.uiState.value.ausenciaParaVerFoto)
     }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.pendencias
 
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.InconsistenciaDetectada
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
@@ -157,7 +158,7 @@ class ResolverDiasEmLoteUseCaseTest {
     fun `trecho recusado nao aborta os demais e conta como recusado`() = runTest {
         elegiveis(dia(0), dia(1), dia(3), dia(4))
         coEvery { criarAusencia(match<Ausencia> { it.dataInicio == dia(0) }) } returns
-            ResultadoCriarAusencia.Erro("Sobreposição")
+            ResultadoCriarAusencia.Erro(TextoAusencia.SOBREPOSICAO.texto())
         coEvery { criarAusencia(match<Ausencia> { it.dataInicio == dia(3) }) } answers {
             ResultadoCriarAusencia.Sucesso((firstArg<Ausencia>()).copy(id = 7L))
         }
@@ -165,7 +166,7 @@ class ResolverDiasEmLoteUseCaseTest {
         assertEquals(listOf(dia(3), dia(4)), r.aplicados)
         assertEquals(listOf(7L), r.ausenciasCriadas)
         assertEquals(2, r.recusados)
-        assertEquals("Sobreposição", r.motivoRecusa)
+        assertEquals(TextoAusencia.SOBREPOSICAO.texto(), r.motivoRecusa)
         assertEquals(1, r.pulados)
     }
 
@@ -191,12 +192,12 @@ class ResolverDiasEmLoteUseCaseTest {
     @Test
     fun `ausencia recusada em todos os trechos informa recusados e motivo`() = runTest {
         elegiveis(dia(0), dia(1), dia(3), dia(4))
-        coEvery { criarAusencia(any<Ausencia>()) } returns ResultadoCriarAusencia.Erro("Sobreposição")
+        coEvery { criarAusencia(any<Ausencia>()) } returns ResultadoCriarAusencia.Erro(TextoAusencia.SOBREPOSICAO.texto())
         val r = useCase.registrarAusencia(emprego, dia(0), dia(4), "Atestado")
         assertTrue(r.aplicados.isEmpty())
         assertTrue(r.ausenciasCriadas.isEmpty())
         assertEquals(4, r.recusados)
-        assertEquals("Sobreposição", r.motivoRecusa)
+        assertEquals(TextoAusencia.SOBREPOSICAO.texto(), r.motivoRecusa)
         assertEquals(1, r.pulados) // só o dia 2, sem pendência
     }
 
@@ -204,12 +205,12 @@ class ResolverDiasEmLoteUseCaseTest {
     fun `trecho recusado separa recusados de pulados e guarda o primeiro motivo`() = runTest {
         elegiveis(dia(0), dia(1), dia(3), dia(4))
         coEvery { criarAusencia(match<Ausencia> { it.dataInicio == dia(0) }) } returns
-            ResultadoCriarAusencia.Erro("Primeiro")
+            ResultadoCriarAusencia.Erro(TextoAusencia.SOBREPOSICAO.texto())
         coEvery { criarAusencia(match<Ausencia> { it.dataInicio == dia(3) }) } returns
-            ResultadoCriarAusencia.Erro("Segundo")
+            ResultadoCriarAusencia.Erro(TextoAusencia.DATA_FIM_ANTERIOR.texto())
         val r = useCase.registrarAusencia(emprego, dia(0), dia(4), "Atestado")
         assertEquals(4, r.recusados)
-        assertEquals("Primeiro", r.motivoRecusa)
+        assertEquals(TextoAusencia.SOBREPOSICAO.texto(), r.motivoRecusa)
     }
 
     @Test

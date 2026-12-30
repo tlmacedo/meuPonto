@@ -268,9 +268,12 @@ android {
             all {
                 // Permite ao MockK interceptar java.time (congelar o relógio nas capturas).
                 it.jvmArgs("--add-opens=java.base/java.time=ALL-UNNAMED")
-                // A suíte (≈1.800 testes, com Robolectric/Roborazzi) estoura o heap padrão de
-                // 512 MB do worker de testes (OutOfMemoryError esporádico); 2 GB resolve.
-                it.maxHeapSize = "2g"
+                // A suíte (com Robolectric/Roborazzi) estoura o heap padrão de 512 MB do worker de
+                // testes. Com ≈1.800 testes, 2 GB bastavam; com ≈4.100 (30/12/2026) o worker passou
+                // a bater no teto no fim da rodada: `DocumentoFeriasStorageTest` (PDF acima do
+                // limite) falhava com OutOfMemoryError e `ComprovanteImageStorageOrfaosTest`
+                // esgotava o tempo, só na suíte completa; isolados passavam. 3 GB resolve.
+                it.maxHeapSize = "3g"
             }
         }
     }

@@ -24,13 +24,9 @@ sealed class ResultadoRegistroFerias {
      * faz a pergunta de confirmação (`dom_ferias_confirmar_inicio_proximo_descanso`) e reenvia com `confirmarInicioProximoDescanso`.
      */
     data class ConfirmarInicioProximoDescanso(val validacao: ResultadoValidacaoFerias) : ResultadoRegistroFerias()
-    data class Erro(val texto: TextoDominio) : ResultadoRegistroFerias()
 
-    /**
-     * Transitório (C-88): a criação da ausência ainda devolve a frase pronta; repassada como veio. Some
-     * quando os casos de uso de ausência devolverem `TextoDominio` (PR 16) e este erro virar [Erro].
-     */
-    data class ErroDaAusencia(val mensagem: String) : ResultadoRegistroFerias()
+    /** Erro do registro ou da criação da ausência (repassado como veio do `CriarAusenciaUseCase`). */
+    data class Erro(val texto: TextoDominio) : ResultadoRegistroFerias()
 }
 
 /** Registra um período de gozo de férias ligado a um ciclo, aplicando as regras da CLT no domínio. */
@@ -117,7 +113,7 @@ class RegistrarFeriasNoCicloUseCase @Inject constructor(
         )
         return when (resultado) {
             is ResultadoCriarAusencia.Sucesso -> ResultadoRegistroFerias.Sucesso(resultado.ausencia, gravado)
-            is ResultadoCriarAusencia.Erro -> ResultadoRegistroFerias.ErroDaAusencia(resultado.mensagem)
+            is ResultadoCriarAusencia.Erro -> ResultadoRegistroFerias.Erro(resultado.texto)
         }
     }
 }

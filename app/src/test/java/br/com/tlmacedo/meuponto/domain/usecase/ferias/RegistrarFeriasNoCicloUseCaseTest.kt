@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ferias
 
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -205,11 +206,11 @@ class RegistrarFeriasNoCicloUseCaseTest {
     @Test fun `erro do criar ausencia e repassado como erro`() = runTest {
         coEvery { ausenciaRepo.buscarFeriasDoPeriodo(7) } returns emptyList()
         coEvery { ausenciaRepo.buscarAtivasPorEmprego(1) } returns emptyList()
-        coEvery { criar(any<Ausencia>()) } returns ResultadoCriarAusencia.Erro("falhou")
+        coEvery { criar(any<Ausencia>()) } returns ResultadoCriarAusencia.Erro(TextoAusencia.SOBREPOSICAO.texto())
 
         val r = useCase(gravado, LocalDate.of(2024, 1, 10), LocalDate.of(2024, 1, 29), semDescanso, hoje = hoje)
 
-        assertThat((r as ResultadoRegistroFerias.ErroDaAusencia).mensagem).isEqualTo("falhou")
+        assertThat((r as ResultadoRegistroFerias.Erro).texto).isEqualTo(TextoAusencia.SOBREPOSICAO.texto())
     }
 
     @Test fun `salvar lancando RuntimeException de banco devolve erro sem propagar`() = runTest {

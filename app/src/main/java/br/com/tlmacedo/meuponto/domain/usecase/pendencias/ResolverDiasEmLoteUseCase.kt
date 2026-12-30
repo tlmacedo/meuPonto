@@ -25,7 +25,7 @@ enum class ModoLote { JUSTIFICATIVA, AUSENCIA }
  * @property ausenciasCriadas ids das ausências criadas (modo [ModoLote.AUSENCIA])
  * @property erro texto da validação, quando nada foi feito
  * @property recusados dias de trechos cuja ausência foi recusada na criação
- * @property motivoRecusa mensagem da primeira recusa, quando houver
+ * @property motivoRecusa texto da primeira recusa, quando houver (por chave; a tela resolve)
  */
 data class ResultadoLote(
     val modo: ModoLote,
@@ -34,7 +34,7 @@ data class ResultadoLote(
     val ausenciasCriadas: List<Long>,
     val erro: TextoDominio? = null,
     val recusados: Int = 0,
-    val motivoRecusa: String? = null
+    val motivoRecusa: TextoDominio? = null
 )
 
 /**
@@ -76,7 +76,7 @@ class ResolverDiasEmLoteUseCase @Inject constructor(
         val aplicados = mutableListOf<LocalDate>()
         val ids = mutableListOf<Long>()
         var recusados = 0
-        var motivoRecusa: String? = null
+        var motivoRecusa: TextoDominio? = null
         for (trecho in agruparEmTrechos(elegiveis(empregoId, inicio, fim))) {
             val ausencia = Ausencia.criarFaltaJustificada(
                 empregoId = empregoId,
@@ -91,7 +91,7 @@ class ResolverDiasEmLoteUseCase @Inject constructor(
                 aplicados.addAll(trecho)
             } else if (resultado is ResultadoCriarAusencia.Erro) {
                 recusados += trecho.size
-                if (motivoRecusa == null) motivoRecusa = resultado.mensagem
+                if (motivoRecusa == null) motivoRecusa = resultado.texto
             }
         }
         return ResultadoLote(
