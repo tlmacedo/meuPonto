@@ -694,7 +694,9 @@ class SimularAdequacaoUseCase @Inject constructor(/* repositórios acima + Calcu
 }
 ```
 
-`dias` é a proposta já editada pela pessoa. Falhas (`Result.failure`, mensagem em pt-BR): `dataInicio > hoje` ("A nova
+`dias` é a proposta já editada pela pessoa. Falhas (`Result.failure` com `FalhaDominio`, como ficou
+na C-88: o domínio devolve a chave, `Chave.texto().comoFalha()`, no molde de `TextoJornada`, e a frase fica em
+`strings_adequacao.xml`): `dataInicio > hoje` ("A nova
 jornada não pode começar no futuro."); `dataInicio < proposta.versaoOrigem.dataInicio` ("A nova jornada não pode
 começar antes da jornada atual."). A lista simulada espelha `criarNovaVersao`: a versão de origem encerra na véspera;
 a nova (id `ID_VERSAO_SIMULADA`) termina na véspera da versão posterior, se houver, e só é `vigente` se não houver.
@@ -999,9 +1001,9 @@ A troca do texto de ajuda e do valor inicial é mostrada ao dono (antes × depoi
 
 **Arquivos:**
 - Criar: `domain/usecase/legal/DivisorEfetivo.kt`
-- Alterar: `domain/usecase/conciliacao/SimularPagamentoHorasExtrasUseCase.kt:130–148`,
-  `domain/usecase/versaojornada/AtualizarVersaoJornadaUseCase.kt:93`,
-  `domain/usecase/versaojornada/CriarVersaoJornadaUseCase.kt:85`
+- Alterar: `domain/usecase/conciliacao/SimularPagamentoHorasExtrasUseCase.kt:144–163`,
+  `domain/usecase/versaojornada/AtualizarVersaoJornadaUseCase.kt:95`,
+  `domain/usecase/versaojornada/CriarVersaoJornadaUseCase.kt:89`
 - Alterar (teste): `domain/usecase/conciliacao/SimularPagamentoHorasExtrasUseCaseTest.kt`,
   `domain/usecase/versaojornada/VersaoJornadaSimulacaoUseCasesTest.kt`
 
