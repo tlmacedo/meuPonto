@@ -27,7 +27,6 @@ class NotificarTransicaoCicloUseCase @Inject constructor(
 ) {
     companion object {
         private const val CHANNEL_ID = "banco_horas_ciclo"
-        private const val CHANNEL_NAME = "Ciclo do Banco de Horas"
         private const val NOTIFICATION_ID_BASE = 3000
     }
 
@@ -40,10 +39,10 @@ class NotificarTransicaoCicloUseCase @Inject constructor(
     private fun criarCanalNotificacao() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            CHANNEL_NAME,
+            context.getString(R.string.dom_notificacoes_servicos_canal_ciclo_nome),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Notificações sobre fechamentos de ciclo do banco de horas"
+            description = context.getString(R.string.dom_notificacoes_servicos_canal_ciclo_descricao)
             enableVibration(true)
         }
 
@@ -70,26 +69,22 @@ class NotificarTransicaoCicloUseCase @Inject constructor(
         )
 
         val titulo = if (ciclosFechados.size == 1) {
-            "Ciclo do Banco de Horas Fechado"
+            context.getString(R.string.dom_notificacoes_servicos_ciclo_fechado_titulo)
         } else {
-            "${ciclosFechados.size} Ciclos do Banco de Horas Fechados"
+            context.getString(R.string.dom_notificacoes_servicos_ciclos_fechados_titulo, ciclosFechados.size)
         }
 
-        val mensagem = buildString {
-            if (ciclosFechados.size == 1) {
-                val ciclo = ciclosFechados.first()
-                append(
-                    "Período: ${ciclo.dataInicioPeriodo.format(dateFormatter)} ~ ${
-                        ciclo.dataFimPeriodo.format(
-                            dateFormatter
-                        )
-                    }"
-                )
-                append("\nSaldo final: ${ciclo.saldoAnteriorFormatado}")
-            } else {
-                append("Foram realizados ${ciclosFechados.size} fechamentos automáticos.")
-                append("\nToque para ver detalhes.")
-            }
+        // Cada ramo é uma frase só no recurso, com a quebra de linha dentro.
+        val mensagem = if (ciclosFechados.size == 1) {
+            val ciclo = ciclosFechados.first()
+            context.getString(
+                R.string.dom_notificacoes_servicos_ciclo_fechado_mensagem,
+                ciclo.dataInicioPeriodo.format(dateFormatter),
+                ciclo.dataFimPeriodo.format(dateFormatter),
+                ciclo.saldoAnteriorFormatado
+            )
+        } else {
+            context.getString(R.string.dom_notificacoes_servicos_ciclos_fechados_mensagem, ciclosFechados.size)
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
