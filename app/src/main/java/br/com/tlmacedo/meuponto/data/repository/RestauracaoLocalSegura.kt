@@ -28,6 +28,11 @@ import java.nio.file.StandardOpenOption
  * (sucesso, desfazer e falha antes da troca). Por isso guarda, marcador ou descarte SEM diário legível
  * nunca é sobra: é diário perdido, e a recuperação devolve falha sem apagar nada.
  *
+ * A guarda existe como PASTA em toda troca em curso: é criada e sincronizada antes de o diário dizer
+ * `TROCANDO`, mesmo quando não há nada a guardar (sem banco e sem pasta anterior). Por isso o desfazer
+ * exige a pasta antes de tocar em qualquer coisa: ausente ou arquivo é guarda perdida (falha que
+ * preserva o banco oficial e o diário), nunca "não havia nada".
+ *
  * Resíduos reais (não há outros conhecidos):
  * 1. Diário que volta no tempo. Onde a plataforma não deixa sincronizar pasta, uma queda de energia
  *    pode desfazer a passagem `PREPARANDO` → `TROCANDO` e manter renomeações posteriores. A partida
@@ -44,6 +49,10 @@ import java.nio.file.StandardOpenOption
  * 3. Estados sem saída automática: diário perdido com guarda em disco, e guarda, oficial e descarte
  *    da mesma pasta presentes ao mesmo tempo. Os dois devolvem falha em toda abertura, sem apagar
  *    nada, até alguém decidir o que fazer com `trabalho/` (plano, pendência (b) do PR 3).
+ * 4. `TROCANDO` sem a pasta da guarda. Onde a plataforma não deixa sincronizar pasta, uma queda de
+ *    energia pode manter o diário `TROCANDO` e perder a criação da guarda. Se não havia banco nem
+ *    pasta a guardar, o estado oficial pode estar íntegro, mas não há como provar: a partida devolve
+ *    falha em toda abertura, sem apagar nada (mesma saída do resíduo 3).
  */
 
 private const val LOG_TAG_RESTAURACAO_LOCAL = "MeuPontoBackup"
@@ -362,6 +371,7 @@ internal class FalhaTrocaLocal(val etapa: EtapaTroca, val desfecho: DesfechoFalh
  *
  * 3a. diário `PREPARANDO`, durável, ANTES de existir qualquer guarda;
  * 3b. guarda: copia o banco oficial e os auxiliares que existirem para `trabalho/<marca>/guarda`;
+ *     A pasta da guarda é criada e sincronizada sempre, mesmo sem banco a copiar;
  * 4. diário `TROCANDO`, com o que havia antes (banco e cada pasta, fotografados de novo neste
  *    instante): daqui em diante, app encerrado = desfazer na próxima abertura;
  * 5. remove os auxiliares e renomeia o banco do pacote sobre o oficial (o caminho nunca fica vazio);
@@ -454,7 +464,10 @@ private fun retratoParaODiario(
     pastasQueExistiam = PASTAS_RESTAURADAS.filter { File(locais.arquivos, it).exists() }.toSet()
 )
 
-/** Etapa 3b. Devolve se havia banco no caminho oficial. */
+/**
+ * Etapa 3b. Devolve se havia banco no caminho oficial. A pasta da guarda é criada mesmo sem banco a
+ * copiar: o desfazer a exige ([conferirGuarda]), e ela tem de existir antes do diário `TROCANDO`.
+ */
 private fun guardarBanco(locais: LocaisRestauracao, guarda: File, ops: OperacoesArquivo): Boolean {
     check(guarda.mkdirs() || guarda.isDirectory) { textoTecnico("criar:guarda") }
     val haviaBanco = locais.banco.exists()
@@ -632,6 +645,8 @@ private fun concluirTroca(
  * - o diário em disco diz `DESFEITA` para esta marca: já foi desfeito; termina a limpeza, `true`.
  * - `trabalho/<marca>` não existe e não há diário em disco: já foi desfeito; devolve `true`.
  * - `trabalho/<marca>` não existe mas há diário em disco: não há de onde devolver; devolve `false`.
+ * - `trabalho/<marca>` existe mas a guarda não é uma pasta (sumiu, ou há um arquivo no lugar): devolve
+ *   `false` sem tocar em nada, mesmo que o diário diga que não havia banco nem pastas.
  * - `trabalho/<marca>` existe sem o banco na guarda e `haviaBanco == true`: devolve `false` sem
  *   tocar em nada. O banco oficial só é apagado quando o diário diz que não havia banco antes.
  * - pasta que o diário diz que existia: ver a tabela de [estadoDaPastaNoDesfazer]. "Guarda ausente"
@@ -780,6 +795,8 @@ private fun retratoDaPasta(locais: LocaisRestauracao, marca: Long, nome: String)
  * Confere, SÓ COM LEITURA e antes de o desfazer tocar em qualquer coisa, se o que há em disco fecha
  * com o diário. Lança (e o desfazer devolve `false`, preservando tudo) quando:
  *
+ * - a guarda não existe como pasta. Ela é criada antes do diário `TROCANDO` mesmo vazia, então a falta
+ *   dela é perda, e sem ela não se apaga o banco oficial nem com `haviaBanco == false`;
  * - o diário diz que havia banco e ele não está na guarda, ou diz que não havia e há um lá;
  * - uma pasta que existia está num estado que não fecha ([EstadoPastaNoDesfazer.NAO_FECHA]);
  * - há na guarda uma pasta que o diário diz que não existia, ou que não entrava na troca.
@@ -788,6 +805,9 @@ private fun retratoDaPasta(locais: LocaisRestauracao, marca: Long, nome: String)
  */
 private fun conferirGuarda(locais: LocaisRestauracao, diario: DiarioRestauracao) {
     val guarda = locais.guarda(diario.marca)
+    check(guarda.isDirectory) {
+        textoTecnico("esperado=guarda como pasta recebido=${if (guarda.exists()) "arquivo" else "ausente"}")
+    }
     val bancoGuardado = File(guarda, locais.banco.name)
     if (diario.haviaBanco) {
         check(bancoGuardado.isFile && bancoGuardado.length() > 0L) {
@@ -900,8 +920,10 @@ internal enum class Recuperacao {
  *   e devolve [Recuperacao.FALHOU];
  * - diário `PREPARANDO`: nada oficial foi tocado; apaga. Se houver marcador, descarte ou pasta dentro
  *   de alguma guarda, a fase e o disco se contradizem (resíduo 1 do topo do arquivo): NÃO apaga nada
- *   e devolve [Recuperacao.FALHOU];
- * - diário `TROCANDO`: desfaz ([desfazerTroca]) e apaga o que sobrar;
+ *   e devolve [Recuperacao.FALHOU]. O mesmo se uma guarda existe e não dá para listar;
+ * - diário `TROCANDO`: desfaz ([desfazerTroca]) e apaga o que sobrar. Se a guarda não existe como
+ *   pasta (ou qualquer outra coisa não fecha com o diário), NÃO apaga nada e devolve
+ *   [Recuperacao.FALHOU];
  * - diário `DESFEITA`: já foi desfeito; só limpa e devolve [Recuperacao.DESFEZ];
  * - diário `CONCLUIDA`: só limpa, mantendo o estado novo;
  * - diário ILEGÍVEL com alguma pasta ao lado (pode ser a guarda de uma troca pela metade): NÃO apaga
@@ -985,10 +1007,16 @@ private fun temGuardaMarcadorOuDescarte(pastaDaMarca: File): Boolean =
  * pasta dentro da guarda. Com `PREPARANDO` a guarda só pode ter o banco e os auxiliares dele. Só
  * enxerga pasta que existia antes: a troca do banco e a entrada de pasta que não existia não deixam
  * sinal (resíduo 1 do topo do arquivo).
+ *
+ * Guarda ausente é normal aqui (o diário `PREPARANDO` vem antes dela). Guarda que existe e não dá
+ * para listar (arquivo no lugar, erro de leitura) lança: "não consegui ler" não é "sem sinal", e a
+ * partida devolve falha sem apagar nada.
  */
-private fun temSinalDeTroca(pastaDaMarca: File): Boolean =
-    File(pastaDaMarca, NOME_DESCARTE).exists() || temMarcador(pastaDaMarca) ||
-        File(pastaDaMarca, NOME_GUARDA).listFiles().orEmpty().any { it.isDirectory }
+private fun temSinalDeTroca(pastaDaMarca: File): Boolean {
+    val guarda = File(pastaDaMarca, NOME_GUARDA)
+    return File(pastaDaMarca, NOME_DESCARTE).exists() || temMarcador(pastaDaMarca) ||
+        (guarda.exists() && checkNotNull(guarda.listFiles()) { textoTecnico("listar:guarda") }.any { it.isDirectory })
+}
 
 /**
  * Apaga as sobras da pasta de trabalho: primeiro as pastas e, só se todas saíram, os arquivos (o
