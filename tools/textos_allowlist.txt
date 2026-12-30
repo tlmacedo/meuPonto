@@ -53,11 +53,6 @@ domain/model/importacao/SessaoImportacaoAssistidaPontoFacil.kt:4
 domain/model/notificacao/CatalogoMensagensNotificacao.kt:288
 domain/model/notificacao/NotificacaoDia.kt:18
 domain/usecase/ajuste/DefinirSaldoInicialUseCase.kt:1
-domain/usecase/ausencia/criacao/AtualizarAusenciaUseCase.kt:5
-domain/usecase/ausencia/criacao/CriarAusenciaUseCase.kt:2
-domain/usecase/ausencia/exclusao/ExcluirAusenciaUseCase.kt:2
-domain/usecase/ausencia/ferias/SelecionarProximaFeriasCountdownUseCase.kt:4
-domain/usecase/ausencia/validacao/ValidarSobreposicaoAusenciaUseCase.kt:3
 domain/usecase/banco/FecharCicloUseCase.kt:4
 domain/usecase/banco/GerenciarCicloBancoHorasUseCase.kt:5
 domain/usecase/banco/InicializarCiclosRetroativosUseCase.kt:4
