@@ -218,7 +218,7 @@ class Leitor:
 
     def visivel(self, texto, antes, depois):
         estatico = FORMATO.sub(" ", texto.replace("\x00", " ")).strip()
-        if not any(c.isalpha() for c in estatico):
+        if not any(letra(c) for c in estatico):
             return False
         if self.preview_nivel is not None or self.preview_pendente:
             return False
@@ -249,8 +249,14 @@ class Leitor:
         return parece_linguagem(estatico)
 
 
+def letra(c):
+    """Letra de verdade. O bloco Unicode "Letterlike Symbols" (U+2100 a U+214F) fica fora: o "ℹ" do emoji
+    "ℹ️" é classificado como letra pelo Unicode, mas emoji não é texto (C-88, PR 31)."""
+    return c.isalpha() and not 0x2100 <= ord(c) <= 0x214F
+
+
 def parece_linguagem(t):
-    if any(c.isalpha() and ord(c) > 127 for c in t):
+    if any(letra(c) and ord(c) > 127 for c in t):
         return True
     if re.search(r"\s", t):
         return bool(re.search(r"[A-Za-z]{2}", t))

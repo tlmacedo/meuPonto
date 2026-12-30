@@ -29,7 +29,6 @@ domain/model/FotoOrigem.kt:4
 domain/model/IntervaloPonto.kt:1
 domain/model/PreferenciasGlobais.kt:1
 domain/model/SaldoHoras.kt:6
-domain/model/TipoAjusteSaldo.kt:1
 domain/model/TipoPonto.kt:2
 domain/model/ausencia/Ausencia.kt:7
 domain/model/ausencia/TipoAusencia.kt:13

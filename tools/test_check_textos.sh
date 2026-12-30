@@ -155,6 +155,15 @@ K
 conta "só símbolos ou só valores" 0 <<'K'
 fun f(a: Int) { Text("$a"); Text("—"); Text("${a} / ${a}"); val s = "%02d:%02d".format(a, a) }
 K
+# Emoji não é texto (C-88, PR 31): o "ℹ" de "ℹ️" é letra para o Unicode, mas não conta.
+conta "literal só com emoji fica fora" 0 <<'K'
+enum class T(val emoji: String) { A("ℹ️"), B("✅"), C("🅰️") }
+fun f() { Text("ℹ️") }
+K
+conta "emoji junto de frase continua contando" 2 <<'K'
+enum class T(val rotulo: String) { A("ℹ️ Informativo") }
+fun f() { Text("ℹ️ ok") }
+K
 conta "label de animação" 0 <<'K'
 val a = animateFloatAsState(1f, label = "Escala do botão")
 K
