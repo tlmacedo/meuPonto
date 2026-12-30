@@ -6,7 +6,7 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.jornadaAposEdicao
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import android.content.Context
-import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -110,7 +110,7 @@ class EditPontoViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         ponto = ponto,
-                        tipoDescricao = proximoPontoDescricao(anterioresNoDia),
+                        tipoPonto = TipoPonto.getProximoTipo(anterioresNoDia),
                         empregos = empregos,
                         marcadores = marcadores,
                         empregoSelecionado = empregoAtual,

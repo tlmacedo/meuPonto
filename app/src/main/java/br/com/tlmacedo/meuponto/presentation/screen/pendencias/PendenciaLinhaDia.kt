@@ -39,6 +39,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.annotation.StringRes
@@ -61,7 +62,8 @@ internal fun rotuloDiaCurto(data: LocalDate): String {
 /** Descrição principal do dia: o motivo mais relevante, mais "justificada" e a quantidade de itens extras. */
 @Composable
 internal fun descricaoPrincipalDoDia(dia: PendenciaDia): String {
-    val motivo = dia.inconsistencias.firstOrNull()?.inconsistencia?.descricao ?: dia.status.label
+    val motivo = dia.inconsistencias.firstOrNull()?.inconsistencia?.descricao
+        ?: stringResource(dia.status.rotuloRes())
     val extras = (dia.inconsistencias.size - 1).coerceAtLeast(0)
     return buildString {
         append(motivo)

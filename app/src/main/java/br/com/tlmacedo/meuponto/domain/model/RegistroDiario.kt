@@ -58,10 +58,6 @@ data class RegistroDiario(
     val proximoIsEntrada: Boolean
         get() = proximoPontoIsEntrada(quantidadePontos)
 
-    /** Descrição do próximo ponto esperado */
-    val proximoPontoDescricao: String
-        get() = proximoPontoDescricao(quantidadePontos)
-
     /** Verifica se ainda pode registrar mais pontos */
     val podeRegistrarMaisPontos: Boolean
         get() = quantidadePontos < PontoConstants.MAX_PONTOS

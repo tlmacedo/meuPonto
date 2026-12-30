@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.editponto
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Marcador
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -45,7 +46,7 @@ import java.time.LocalTime
 data class EditPontoUiState(
     val isLoading: Boolean = false,
     val ponto: Ponto? = null,
-    val tipoDescricao: String = "Entrada",
+    val tipoPonto: TipoPonto = TipoPonto.ENTRADA,
     val empregos: List<Emprego> = emptyList(),
     val marcadores: List<Marcador> = emptyList(),
     val empregoSelecionado: Emprego? = null,

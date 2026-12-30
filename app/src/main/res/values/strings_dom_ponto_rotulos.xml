@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio dos rótulos de ponto (C-88): TipoPonto, MotivoEdicao e StatusDiaPonto. -->
+<resources>
+
+    <!-- Rótulos de TipoPonto; também vão para o relógio como tipo do último ponto -->
+    <string name="dom_ponto_rotulos_tipo_entrada">Entrada</string>
+    <string name="dom_ponto_rotulos_tipo_saida">Saída</string>
+
+    <!-- Rótulos de MotivoEdicao; em português fixo, entram na observação gravada do ponto editado -->
+    <string name="dom_ponto_rotulos_motivo_nenhum">Selecione um motivo...</string>
+    <string name="dom_ponto_rotulos_motivo_esqueci_registrar">Esqueci de registrar o ponto</string>
+    <string name="dom_ponto_rotulos_motivo_erro_horario">Erro de digitação/horário incorreto</string>
+    <string name="dom_ponto_rotulos_motivo_sistema_indisponivel">Sistema indisponível no momento</string>
+    <string name="dom_ponto_rotulos_motivo_ajuste_autorizado">Ajuste de horário autorizado</string>
+    <string name="dom_ponto_rotulos_motivo_trabalho_externo">Trabalho externo/reunião fora</string>
+    <string name="dom_ponto_rotulos_motivo_horario_flexivel">Compensação de horário flexível</string>
+    <string name="dom_ponto_rotulos_motivo_falta_justificada">Falta justificada</string>
+    <string name="dom_ponto_rotulos_motivo_atestado_medico">Atestado médico</string>
+    <string name="dom_ponto_rotulos_motivo_ajuste_nsr">Ajuste de NSR</string>
+    <string name="dom_ponto_rotulos_motivo_outro">Outro motivo (especificar)</string>
+
+    <!-- Rótulos de StatusDiaPonto -->
+    <string name="dom_ponto_rotulos_status_normal">Normal</string>
+    <string name="dom_ponto_rotulos_status_em_andamento">Em andamento</string>
+    <string name="dom_ponto_rotulos_status_info">Informativo</string>
+    <string name="dom_ponto_rotulos_status_com_problemas">Com problemas</string>
+    <string name="dom_ponto_rotulos_status_pendente_justificativa">Pendente de justificativa</string>
+    <string name="dom_ponto_rotulos_status_bloqueado">Bloqueado</string>
+</resources>

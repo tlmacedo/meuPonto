@@ -1,8 +1,10 @@
 package br.com.tlmacedo.meuponto.domain.usecase.wear
 
-import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.service.wear.WearSyncService
+import br.com.tlmacedo.meuponto.domain.texto.Textos
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularBancoHorasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalculoResumoVisualDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
@@ -25,7 +27,8 @@ class SyncPontoStatusWithWearUseCase @Inject constructor(
     private val wearSyncService: WearSyncService,
     private val preferenciasRepository: PreferenciasRepository,
     private val obterResumoDiaCompletoUseCase: ObterResumoDiaCompletoUseCase,
-    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase
+    private val calcularBancoHorasUseCase: CalcularBancoHorasUseCase,
+    private val textos: Textos
 ) {
     suspend operator fun invoke(precisaAbrirApp: Boolean = false, motivoBloqueio: String? = null) {
         val empregoId = preferenciasRepository.obterEmpregoAtivoId() ?: return
@@ -79,7 +82,10 @@ class SyncPontoStatusWithWearUseCase @Inject constructor(
             saldoDia = saldoDiaMinutos.minutosParaSaldoFormatado(),
             saldoAtual = saldoTotalMinutos.minutosParaSaldoFormatado(),
             ultimoPonto = ultimoPonto?.dataHora?.format(HORA_FORMATTER),
-            ultimoTipo = ultimoPonto?.let { proximoPontoDescricao(pontosOrdenados.size - 1) },
+            // O relógio mostra o texto como chega: o rótulo é traduzido aqui, no idioma do app (C-88).
+            ultimoTipo = ultimoPonto?.let {
+                textos.de(TipoPonto.getTipoPorIndice(pontosOrdenados.size - 1).texto())
+            },
             emExpediente = emExpediente,
             precisaAbrirApp = precisaAbrirApp,
             motivoBloqueio = motivoBloqueio

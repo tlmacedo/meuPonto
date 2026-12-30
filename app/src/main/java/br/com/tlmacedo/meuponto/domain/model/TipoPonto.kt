@@ -1,6 +1,8 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/TipoPonto.kt
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
+
 /**
  * Enum que representa o tipo de ponto (ENTRADA ou SAÍDA).
  *
@@ -9,15 +11,16 @@ package br.com.tlmacedo.meuponto.domain.model
  * - Índice par (0, 2, 4...) = ENTRADA
  * - Índice ímpar (1, 3, 5...) = SAÍDA
  *
- * @property descricao Descrição para exibição na UI
+ * O rótulo não fica no domínio (C-88): a constante é a própria chave de texto. A tela usa `rotuloRes()`; o
+ * domínio que precisa da palavra pronta (relógio) resolve `tipo.texto()` com `Textos`.
  *
  * @author Thiago
  * @since 1.0.0
  * @updated 2.1.0 - Agora é apenas enum de apresentação (não armazenado no banco)
  */
-enum class TipoPonto(val descricao: String) {
-    ENTRADA("Entrada"),
-    SAIDA("Saída");
+enum class TipoPonto : ChaveTexto {
+    ENTRADA,
+    SAIDA;
 
     companion object {
         /** Quantidade mínima de pontos para calcular jornada */
@@ -59,6 +62,11 @@ object PontoConstants {
 /** Verifica se o próximo ponto será uma entrada */
 fun proximoPontoIsEntrada(quantidadePontos: Int): Boolean = quantidadePontos % 2 == 0
 
-/** Retorna descrição do próximo tipo esperado */
+/**
+ * Retorna descrição do próximo tipo esperado.
+ *
+ * Sobra do PR 18 da C-88: só os casos de uso de `domain/usecase/ponto/` (PR 17) ainda leem esta frase em
+ * português fixo. Código novo usa [TipoPonto.getProximoTipo] e o rótulo do tipo.
+ */
 fun proximoPontoDescricao(quantidadePontos: Int): String =
     if (proximoPontoIsEntrada(quantidadePontos)) "Entrada" else "Saída"

@@ -11,7 +11,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
 import br.com.tlmacedo.meuponto.presentation.components.botoes.DialogoSairSemSalvar
 
@@ -111,7 +113,7 @@ fun EditPontoScreen(
     if (mostrarConfirmacaoExclusao && pontoParaExcluir != null) {
         ExclusaoModal(
             ponto = pontoParaExcluir,
-            tipoDescricao = uiState.tipoDescricao,
+            tipoDescricao = stringResource(uiState.tipoPonto.rotuloRes()),
             onDismiss = { mostrarConfirmacaoExclusao = false },
             onConfirmar = { motivo ->
                 mostrarConfirmacaoExclusao = false

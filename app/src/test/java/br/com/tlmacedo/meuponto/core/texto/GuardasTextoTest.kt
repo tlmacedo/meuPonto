@@ -60,6 +60,8 @@ class GuardasTextoTest {
         val permitidosForaDaRegra = mapOf(
             // Uma injeção: grava a mensagem do erro na coluna ultimoErro da fila de sincronização (registro gravado).
             "worker/CloudSyncQueueWorker.kt" to 1,
+            // Uma injeção: o motivo da edição entra na observação gravada do ponto ("[Editado: …]"), montada na Home.
+            "presentation/screen/home/HomeViewModel.kt" to 1,
         )
         val foraDoLugar = fontes
             .map { caminho(it) to Regex("@PtBrFixo\\b").findAll(it.readText()).count() }
