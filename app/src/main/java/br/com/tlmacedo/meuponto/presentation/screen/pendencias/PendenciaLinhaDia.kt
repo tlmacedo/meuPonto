@@ -65,7 +65,7 @@ internal fun rotuloDiaCurto(data: LocalDate): String {
 @Composable
 internal fun descricaoPrincipalDoDia(dia: PendenciaDia): String {
     val motivo = dia.inconsistencias.firstOrNull()?.inconsistencia?.let { stringResource(it.rotuloRes()) }
-        ?: dia.status.label
+        ?: stringResource(dia.status.rotuloRes())
     val extras = (dia.inconsistencias.size - 1).coerceAtLeast(0)
     return buildString {
         append(motivo)

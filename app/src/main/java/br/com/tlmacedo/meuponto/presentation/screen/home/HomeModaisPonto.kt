@@ -7,6 +7,8 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.FotoComprovanteDao
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.Textos
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import br.com.tlmacedo.meuponto.util.ComprovanteImageStorage
 import java.time.LocalDateTime
@@ -28,6 +30,8 @@ import br.com.tlmacedo.meuponto.R
 internal class HomeModaisPonto(
     private val context: Context,
     private val textos: ResolvedorTextos,
+    /** Em português fixo: só para o motivo que entra na observação gravada do ponto editado. */
+    private val textosPtBr: Textos,
     private val _uiState: MutableStateFlow<HomeUiState>,
     private val _uiEvent: MutableSharedFlow<HomeUiEvent>,
     private val viewModelScope: CoroutineScope,
@@ -95,9 +99,9 @@ internal class HomeModaisPonto(
                 val motivoCompleto = when {
                     motivo == MotivoEdicao.OUTRO -> detalhes ?: ""
                     motivo.requerDetalhes && !detalhes.isNullOrBlank() ->
-                        "${motivo.descricao}: $detalhes"
+                        "${textosPtBr.de(motivo.texto())}: $detalhes"
 
-                    else -> motivo.descricao
+                    else -> textosPtBr.de(motivo.texto())
                 }
 
                 // Buscar o ponto atual

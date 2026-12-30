@@ -9,29 +9,27 @@ package br.com.tlmacedo.meuponto.domain.model
  * não significam que o usuário cadastrou manualmente esses nomes; eles podem
  * representar a pausa posterior que recebeu a tolerância transferida do almoço.
  *
- * @property descricao Descrição amigável do tipo de pausa
+ * O nome mostrado de cada pausa fica nos recursos da linha do tempo (`tituloDaPausa`), não no domínio (C-88).
  *
  * @author Thiago
  * @since 1.0.0
  */
-enum class TipoPausa(
-    val descricao: String
-) {
+enum class TipoPausa {
     /** Pausa curta para café ou lanche */
-    CAFE("Café"),
+    CAFE,
 
     /** Pausa principal para almoço ou jantar */
-    ALMOCO("Almoço"),
+    ALMOCO,
 
     /** Outras saídas rápidas (ex: banco, farmácia) */
-    SAIDA_RAPIDA("Saída rápida"),
+    SAIDA_RAPIDA,
 
     /** Pausa que recebeu o abono transferido do almoço, ocorrida antes das 16h */
-    SAIDA_COM_RETORNO("Saída com retorno"),
+    SAIDA_COM_RETORNO,
 
     /** Pausa que recebeu o abono transferido do almoço, ocorrida entre 16h e 18h */
-    LANCHE("Lanche"),
+    LANCHE,
 
     /** Pausa que recebeu o abono transferido do almoço, ocorrida a partir das 18h */
-    JANTAR("Jantar")
+    JANTAR
 }

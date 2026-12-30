@@ -142,6 +142,37 @@ class HomeViewModelModaisPontoCaracterizacaoTest {
         assertTrue(fixture.eventos.contains(HomeUiEvent.MostrarMensagem("Ponto atualizado com sucesso")))
     }
 
+    // C-88: a observação gravada continua em português, com o rótulo do motivo vindo do recurso.
+    @Test
+    fun `salvar edicao com motivo que pede detalhes grava o rotulo e os detalhes na observacao`() {
+        iniciarComPontoDoDia()
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        fixture.agir(
+            HomeAction.SalvarEdicaoModal(7, LocalTime.of(8, 30), null, MotivoEdicao.NENHUM, "ajuste pedido")
+        )
+
+        coVerify {
+            fixture.pontoRepository.atualizar(
+                match { it.observacao == "[Editado: Selecione um motivo...: ajuste pedido]" }
+            )
+        }
+    }
+
+    @Test
+    fun `salvar edicao com outro motivo grava so os detalhes na observacao`() {
+        iniciarComPontoDoDia()
+        fixture.agir(HomeAction.AbrirEdicaoModal(ponto))
+
+        fixture.agir(
+            HomeAction.SalvarEdicaoModal(7, LocalTime.of(8, 30), null, MotivoEdicao.OUTRO, "troca de turno")
+        )
+
+        coVerify {
+            fixture.pontoRepository.atualizar(match { it.observacao == "[Editado: troca de turno]" })
+        }
+    }
+
     @Test
     fun `editar ponto batido apos a meia-noite mantem o dia seguinte`() {
         iniciarComPontoDoDia()

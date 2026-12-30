@@ -31,6 +31,8 @@ Cada pergunta traz a opção recomendada primeiro. O desenho das seções 6 a 8 
   banco e pode travar o fechamento do próprio banco. Fica como reforço futuro, só se o teste do PR 1 mostrar que é
   preciso (seção 5).
 
+Decisão do dono (2026-12-29): opção A, mesmo protocolo da nuvem, com diário e desfazer.
+
 **P2. Se o app for encerrado no meio da troca (bateria, sistema, travamento), o que acontece na próxima abertura?**
 
 - **Desfazer e avisar (Recomendada).** O app volta ao estado de antes da restauração e mostra uma mensagem curta
@@ -40,6 +42,8 @@ Cada pergunta traz a opção recomendada primeiro. O desenho das seções 6 a 8 
   preparado estar inteiro depois da queda, e o usuário abre o app com dados diferentes sem ter visto a confirmação.
 - **Não tratar.** Só diminuir a janela. Mais barato, mas uma queda no meio pode deixar banco novo com fotos antigas
   (ou o contrário) sem ninguém perceber.
+
+Decisão do dono (2026-12-29): desfazer e avisar.
 
 **P3. O botão voltar durante a restauração:**
 
@@ -51,6 +55,8 @@ Cada pergunta traz a opção recomendada primeiro. O desenho das seções 6 a 8 
   componente novo: precisa de mockup e aprovação antes do código.
 - **Não bloquear.** Só garantir o reinício e a mensagem mesmo com a tela fechada. É o que a nuvem faz hoje.
 
+Decisão do dono (2026-12-29): bloquear o voltar sem mudar o visual, na restauração local e na da nuvem.
+
 **P4. Backup antigo que traz só o banco (arquivo `.db` solto, sem fotos nem preferências): o que fazer com as
 fotos de comprovante, logos, anexos de chamados e preferências que estão no aparelho?**
 
@@ -59,11 +65,15 @@ fotos de comprovante, logos, anexos de chamados e preferências que estão no ap
 - **Manter como hoje (apagar).** Nenhuma mudança de comportamento, mas o usuário perde fotos e preferências ao
   restaurar um backup antigo, sem aviso.
 
+Decisão do dono (2026-12-29): preservar.
+
 **P5. A restauração da nuvem tem versões menores de dois destes problemas (seção 2.5). Corrigir junto?**
 
 - **Depois, em correção própria (Recomendada).** Este trabalho não muda o comportamento da nuvem; os achados ficam
   registrados como correção nova no plano de correções. Mantém os PRs pequenos.
 - **Já neste trabalho.** Um PR a mais, mexendo nos três provedores, com teste no aparelho de cada um.
+
+Decisão do dono (2026-12-29): depois, em correção própria (opção recomendada, assumida).
 
 ## 1. Intenção
 
@@ -157,12 +167,15 @@ TRUNCATE e fechado; numa pasta nova, B copiado como `meuponto.db` e o `-wal` de 
 O arquivo mudou de 118.784 para 172.032 bytes: os dados de B deixaram de existir nele. O resultado foi o mesmo com
 o `-wal` de A já incorporado por checkpoint PASSIVE (não truncado).
 
-**Falta provar** no SQLite do Android e no do Robolectric. O teste JVM que prova está no plano (Tarefa 1.1,
+**Atualização (PR 1):** provado no SQLite do Robolectric (ver 2.4.1); segue sem prova no aparelho. Texto original, de antes do PR 1: faltava provar no SQLite do Android e no do Robolectric. O teste JVM que prova está no plano (Tarefa 1.1,
 `WalOrfaoSobreBancoRestauradoTest`): repete os passos acima com `SQLiteDatabase`, copia o `-wal` com a conexão de A
 ainda aberta, afirma antes que esse `-wal` tem tamanho maior que zero (para não passar em falso) e afirma as três
 linhas da tabela.
 
-### 2.4 O que continua hipótese
+### 2.4 O que era hipótese antes do PR 1 (histórico)
+
+> **Histórico.** Esta seção registra o diagnóstico de antes do PR 1 e não vale mais como estado atual. H1 e H2
+> foram medidas; o resultado que vale está em **2.4.1**. H3 continua hipótese.
 
 - **H1. Uma consulta depois de `database.close()` reabre o banco e, na janela, cria um banco vazio.** A favor: o
   APK de debug montado hoje traz `androidx.room:room-runtime` **2.7.0** (o catálogo `gradle/libs.versions.toml:15`
@@ -175,7 +188,43 @@ linhas da tabela.
 - **H3. A falha instável da C-116** (`BackupJustificativasDiaTest`, "o banco aberto não tinha o emprego do backup")
   **é esta corrida.** Combina com o sintoma, mas não foi investigada.
 
-O PR 2 em diante se justifica mesmo que H1 seja falsa: D3 a D8 não dependem dela.
+O PR 2 em diante se justifica qualquer que seja o resultado de H1: D3 a D8 não dependem dela.
+
+### 2.4.1 O que o PR 1 mediu (29/12/2026, Robolectric SDK 35, Room 2.7.0)
+
+Medido em teste JVM, não no aparelho; cada teste passou em rodadas repetidas. O que os testes provam é o que está
+escrito abaixo e nada além: "não terminou em 5 s" não é prova de travamento permanente nem do comportamento no
+Android real.
+
+- **H1 não se confirmou para os DAOs.** Depois de `database.close()`, uma consulta `suspend` de DAO **não termina
+  no limite de 5 s**: não retorna, não lança, não reabre o banco e, sem arquivo no caminho oficial, **não recria**
+  `.db` nem `-wal` (`RoomDepoisDeFecharTest`). A thread termina quando é interrompida. Isso combina com o
+  comentário de `BackupRestauracaoSemTela.kt:11` ("as consultas nunca retornariam"), que fica como está.
+- **H1 vale para o acesso direto, e ele existe em produção.** `database.openHelper.writableDatabase` depois de
+  `close()` reabre o banco e, sem arquivo, cria um banco novo vazio. Dois componentes de produção usam esse
+  caminho: `data/local/database/util/DatabaseCheckpointManager.kt:28` (`writableDatabase`, usado pelo
+  `BackupRepositoryImpl`) e `domain/usecase/backup/ImpressaoDigitalDadosBackup.kt:41` (`readableDatabase`, usado
+  por `VerificarAtividadeDesdeUltimoBackupUseCase`, ou seja, pelo backup automático). Um backup automático que
+  rode durante a janela pode, portanto, recriar um banco vazio ou deixar um `-wal` sobre o banco restaurado. Não
+  foi medido com os componentes reais; **o PR 2/3 precisa tratar esse caminho** (ver "Exigência nova" abaixo).
+- **Caso novo: outra instância do Room.** Uma segunda instância aberta sobre o mesmo arquivo durante a janela lê 0
+  linhas, deixa `-wal` e, depois de "reiniciar", o banco restaurado abre com 0 empregos
+  (`RestauracaoLocalJanelaTest`). Em produção o Room é único (Hilt, `@Singleton`); o caso real são os testes
+  (C-116) e qualquer código futuro que abra o arquivo por fora.
+- **H2 confirmada** no SQLite do Robolectric (`WalOrfaoSobreBancoRestauradoTest`, 4 testes): o `-wal` órfão faz o
+  banco abrir com 0 linhas, passa no `integrity_check` e o conteúdo se perde ao fechar.
+- **Queda na janela** deixa o caminho oficial sem banco e sem as pastas (confirmado no teste).
+
+Consequência: a linha "widget, lembrete ou tarefa de fundo consulta o banco durante a janela" da seção 3 continua
+valendo como perda de dados **para quem acessa pelo `openHelper`** (backup automático, checkpoint); para leitores
+por DAO (widget, lembretes) o medido é consulta que não termina. Os motivos da correção ficam: app encerrado no
+meio da troca (D3 a D8), segunda validação que não detecta banco encoberto (D2) e acesso direto ao `openHelper`
+na janela. A recomendação A e as decisões do dono (P1 a P4) não mudam.
+
+**Exigência nova para os PRs 2 e 3 (saída da revisão do Codex no PR 1):** auditar todos os usos de `openHelper`
+em produção e impedir que reabram o banco durante a troca (estado "restauração em andamento" consultado por esses
+dois componentes, ou equivalente), com teste concorrente usando os componentes reais; a pós-condição da etapa 7
+continua como segunda barreira.
 
 ### 2.5 O que o diagnóstico inicial dizia e o código não confirma
 
@@ -187,8 +236,8 @@ O PR 2 em diante se justifica mesmo que H1 seja falsa: D3 a D8 não dependem del
 - **Faltou um chamador.** Além dos dois do `BackupViewModel`, o primeiro uso do app
   (`OnboardingViewModel.kt:674`) também chama `importarBanco` no escopo da tela.
 - **"A restauração da nuvem não tem essa janela."** Tem uma bem menor. `data/repository/SubstituicaoSeguraBanco.kt`
-  nunca deixa o `.db` ausente, mas entre apagar os auxiliares (148–150) e renomear (151) uma reabertura (se H1 for
-  verdadeira) recria um `-wal`. Também não há limpeza de `restore_tmp_`/`pre_restore_` na partida, e a nuvem não
+  nunca deixa o `.db` ausente, mas entre apagar os auxiliares (148–150) e renomear (151) uma reabertura (pelo
+  `openHelper`, ver 2.4.1) recria um `-wal`. Também não há limpeza de `restore_tmp_`/`pre_restore_` na partida, e a nuvem não
   bloqueia o voltar. Fica na P5.
 - **"O `-wal` pode encobrir o banco restaurado (hipótese não executada)."** Agora executada em SQLite de mesa, com
   um agravante que o diagnóstico não trazia: o banco encoberto passa no `integrity_check` (D2).
@@ -197,7 +246,7 @@ O PR 2 em diante se justifica mesmo que H1 seja falsa: D3 a D8 não dependem del
 
 | Situação | O que acontece hoje | Perda |
 | --- | --- | --- |
-| Widget, lembrete ou tarefa de fundo consulta o banco durante a janela (se H1) | "Backup restaurado com sucesso", o app reabre vazio; o banco restaurado é sobrescrito no primeiro checkpoint | Os dados atuais (já apagados). O pacote continua no aparelho e dá para repetir, mas o usuário não sabe o que houve |
+| Widget, lembrete ou tarefa de fundo consulta o banco durante a janela (ver 2.4.1: vale para quem acessa pelo `openHelper`, como o backup automático; por DAO o medido é consulta que não termina) | "Backup restaurado com sucesso", o app reabre vazio; o banco restaurado é sobrescrito no primeiro checkpoint | Os dados atuais (já apagados). O pacote continua no aparelho e dá para repetir, mas o usuário não sabe o que houve |
 | App encerrado durante o passo 6 (bateria, sistema sem memória, travamento) | Banco ausente ou pela metade, pastas ausentes ou pela metade; na abertura o Room cria banco vazio | Dados atuais e fotos. Só volta quem tiver o pacote e repetir |
 | Erro no passo 6 (disco cheio ao copiar) e erro também no rollback | Mensagem de erro; o snapshot é apagado pelo `finally` | Tudo o que não estiver em outro backup |
 | Checkpoint bloqueado antes do snapshot, seguido de erro e rollback | Volta o `.db` sem o que estava no `-wal` | Os últimos registros de ponto antes da restauração |
@@ -243,7 +292,7 @@ banco logo depois da troca, e a restauração local precisa dela até as quatro 
 reaproveita é o **protocolo** (checkpoint TRUNCATE conferido, fechar, exigir `-wal` vazio, remover auxiliares,
 renomear) e a função de fechamento, extraída para uso dos dois lados sem mudar o comportamento da nuvem.
 
-**Recomendada: A.** A opção C fica descrita para o caso de o PR 1 confirmar H1 e mostrar que o intervalo de
+**Recomendada: A.** (Depois do PR 1: o acesso direto ao `openHelper` na janela passou a ser exigência dos PRs 2 e 3, ver 2.4.1.) A opção C ficou descrita para o caso de o PR 1 confirmar H1 e mostrar que o intervalo de
 microssegundos entre remover os auxiliares e renomear precisa ser fechado; a pós-condição da etapa 7 (seção 6)
 detecta esse caso e desfaz.
 
@@ -394,5 +443,5 @@ Teste de migração: não se aplica (sem mudança de esquema).
   sem bloqueio do voltar.
 - C-116: depois do PR 3, repetir a suíte sob carga e ver se `BackupJustificativasDiaTest` e
   `BackupDocumentosFeriasTest` deixam de falhar (H3).
-- Corrigir o comentário de `BackupRestauracaoSemTela.kt:11` conforme o resultado do teste de H1.
+- ~~Corrigir o comentário de `BackupRestauracaoSemTela.kt:11`~~: o PR 1 mostrou que o comentário está certo (2.4.1).
 - `RestauracaoNuvemException` passa a servir aos dois lados; renomear em PR de limpeza.

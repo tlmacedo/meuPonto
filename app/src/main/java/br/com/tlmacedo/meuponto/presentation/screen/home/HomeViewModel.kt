@@ -21,6 +21,8 @@ import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.PtBrFixo
+import br.com.tlmacedo.meuponto.domain.texto.Textos
 import br.com.tlmacedo.meuponto.domain.usecase.DeveExibirAvaliacaoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ajuste.RegistrarAjusteSaldoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.consulta.BuscarAusenciaPorDataUseCase
@@ -85,6 +87,8 @@ import kotlinx.coroutines.flow.update
 class HomeViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val textos: ResolvedorTextos,
+    // Ponte temporária: o motivo da edição entra na observação gravada do ponto, que fica em português.
+    @PtBrFixo private val textosPtBr: Textos,
     private val registrarPontoUseCase: RegistrarPontoUseCase,
     private val obterPontosDoDiaUseCase: ObterPontosDoDiaUseCase,
     private val calcularResumoDiaUseCase: CalcularResumoDiaUseCase,
@@ -247,6 +251,7 @@ class HomeViewModel @Inject constructor(
     private val modaisPonto: HomeModaisPonto = HomeModaisPonto(
         context = context,
         textos = textos,
+        textosPtBr = textosPtBr,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,
