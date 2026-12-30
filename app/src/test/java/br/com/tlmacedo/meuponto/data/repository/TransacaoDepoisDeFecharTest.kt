@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.entity.EmpregoEntity
 import com.google.common.truth.Truth.assertWithMessage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -137,6 +138,23 @@ class TransacaoDepoisDeFecharTest {
         listOf(arquivoDb, auxiliar("-wal"), auxiliar("-shm")).forEach { it.delete() }
 
         val medicao = medir { runBlocking { database.empregoDao().inserir(EmpregoEntity(nome = "Na janela")) } }
+
+        val estado = "medição=$medicao db=${arquivoDb.exists()} wal=${auxiliar("-wal").exists()}"
+        assertWithMessage(estado).that(medicao.desfecho).isEqualTo(Desfecho.LANCOU)
+        assertWithMessage(estado).that(arquivoDb.exists()).isFalse()
+        assertWithMessage(estado).that(auxiliar("-wal").exists()).isFalse()
+    }
+
+    /**
+     * DAO que devolve `Flow` (telas, widget). Medido em 2026-12-30: a coleta lança (o Room cancela a
+     * corrotina) e não recria o banco.
+     */
+    @Test
+    fun `flow do DAO coletado depois de fechar e sem arquivo lanca e nao recria o banco`() {
+        database.close()
+        listOf(arquivoDb, auxiliar("-wal"), auxiliar("-shm")).forEach { it.delete() }
+
+        val medicao = medir { runBlocking { database.empregoDao().listarTodos().first().size } }
 
         val estado = "medição=$medicao db=${arquivoDb.exists()} wal=${auxiliar("-wal").exists()}"
         assertWithMessage(estado).that(medicao.desfecho).isEqualTo(Desfecho.LANCOU)
