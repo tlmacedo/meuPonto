@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.chamado.list
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
@@ -99,8 +100,8 @@ class ChamadoListTextFormattersTest {
         val esperado = listOf(
             recursos.getString(ChamadoStatusFiltro.AGUARDANDO_VERSAO.labelRes),
             recursos.getString(ChamadoPeriodoFiltro.ULTIMOS_30_DIAS.labelRes),
-            CategoriaChamado.BUG.label,
-            PrioridadeChamado.ALTA.label
+            recursos.getString(CategoriaChamado.BUG.rotuloRes()),
+            recursos.getString(PrioridadeChamado.ALTA.rotuloRes())
         ).joinToString(separator = " • ")
 
         assertThat(resultado).isEqualTo(esperado)

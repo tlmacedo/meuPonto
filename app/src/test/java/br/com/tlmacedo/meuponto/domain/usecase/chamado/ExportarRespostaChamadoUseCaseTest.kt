@@ -12,6 +12,8 @@ import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_CHAMADO_RESPOSTA_USUARIO
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
 import io.mockk.every
@@ -76,7 +78,7 @@ class ExportarRespostaChamadoUseCaseTest {
         val resultado = useCase.executar(1L, "Resposta", emptyList())
 
         assertThat(resultado.isFailure).isTrue()
-        assertThat(resultado.exceptionOrNull()?.message).contains("não permite resposta")
+        assertThat((resultado.exceptionOrNull() as FalhaDominio).texto).isEqualTo(TextoChamado.RESPOSTA_NAO_PERMITIDA.texto(StatusChamado.ABERTO.texto()))
     }
 
     private fun chamado(

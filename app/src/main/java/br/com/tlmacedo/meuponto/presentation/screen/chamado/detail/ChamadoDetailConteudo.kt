@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.components.botoes.BotaoSecundario
 import br.com.tlmacedo.meuponto.presentation.screen.chamado.icone
@@ -316,7 +317,7 @@ private fun EtiquetaPrioridade(prioridade: PrioridadeChamado) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(prioridade.icone(), contentDescription = null, modifier = Modifier.size(14.dp))
-            Text(text = prioridade.label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text(text = stringResource(prioridade.rotuloRes()), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -335,7 +336,7 @@ internal fun CartaoSolicitacao(chamado: Chamado) {
     CartaoLeitura {
         TituloCartao(IconesApp.Documento, stringResource(R.string.chamado_solicitacao))
         LinhaRotuloValor(stringResource(R.string.chamado_categoria)) {
-            Text(text = chamado.categoria.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(text = stringResource(chamado.categoria.rotuloRes()), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
         }
         LinhaRotuloValor(stringResource(R.string.chamado_prioridade)) { EtiquetaPrioridade(chamado.prioridade) }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

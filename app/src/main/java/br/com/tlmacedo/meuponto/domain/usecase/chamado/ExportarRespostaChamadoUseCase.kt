@@ -9,6 +9,8 @@ import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoUsuarioResolver
 import br.com.tlmacedo.meuponto.domain.model.chamado.StatusChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.TIPO_CHAMADO_RESPOSTA_USUARIO
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import javax.inject.Inject
 
 /**
@@ -40,32 +42,22 @@ class ExportarRespostaChamadoUseCase @Inject constructor(
         novosAnexos: List<Uri>
     ): Result<ChamadoPackageResult> {
         val chamado = chamadoRepository.buscarPorId(chamadoId)
-            ?: return Result.failure(Exception("Chamado não encontrado."))
+            ?: return TextoChamadoDados.CHAMADO_NAO_ENCONTRADO.texto().comoFalha()
 
         val podeResponder = chamado.status == StatusChamado.AGUARDANDO_USUARIO ||
                 chamado.status == StatusChamado.AGUARDANDO_VALIDACAO_USUARIO ||
                 chamado.status == StatusChamado.REABERTO
 
         if (!podeResponder) {
-            return Result.failure(
-                Exception(
-                    "Este chamado não permite resposta do usuário neste momento " +
-                        "(status atual: ${chamado.status.label})."
-                )
-            )
+            return TextoChamado.RESPOSTA_NAO_PERMITIDA.texto(chamado.status.texto()).comoFalha()
         }
 
         if (chamado.tokenSync.isBlank()) {
-            return Result.failure(
-                Exception(
-                    "Este chamado não possui token de sincronização. " +
-                        "Pode ser um chamado antigo criado antes desta funcionalidade."
-                )
-            )
+            return TextoChamado.SEM_TOKEN_SINCRONIZACAO.texto().comoFalha()
         }
 
         val usuario = chamadoUsuarioResolver.resolver()
-            ?: return Result.failure(Exception("Nenhum usuário encontrado no aplicativo."))
+            ?: return TextoChamado.USUARIO_NAO_ENCONTRADO.texto().comoFalha()
 
         // Sequência do ZIP de saída = última importada + 1
         val proximaSequencia = chamado.sequenciaSync + 1

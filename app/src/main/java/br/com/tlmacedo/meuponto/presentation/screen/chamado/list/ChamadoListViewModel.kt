@@ -16,6 +16,7 @@ import br.com.tlmacedo.meuponto.domain.repository.ChamadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncDiagnostico
 import br.com.tlmacedo.meuponto.domain.repository.ChamadoSyncRepository
 import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.worker.ChamadoSyncScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -126,7 +127,7 @@ class ChamadoListViewModel @Inject constructor(
             val chamadosOrdenados = ordenarChamados(chamados, filtrosAtuais.ordenacao)
             val filtrados = filtrarChamados(chamadosOrdenados, filtrosAtuais)
             val historicosPorChamado = historico.groupBy { it.chamadoId }
-            val resultadosBusca = pesquisarChamados(filtrados, historicosPorChamado, query)
+            val resultadosBusca = pesquisarChamados(filtrados, historicosPorChamado, query) { textos.de(it.texto()) }
 
             if (chamados.isEmpty()) {
                 ChamadoListUiState.Empty
