@@ -328,6 +328,8 @@ de alguma pasta que existia ter ido para a guarda; prova por descarte com guarda
 outro código; estados sem saída automática; e, desde a rodada 3, diário `TROCANDO` sem a pasta da guarda (o desfazer
 exige `guarda/` como pasta mesmo sem banco nem pastas de antes; ausente ou arquivo é falha que preserva tudo). Continua valendo: pasta que aparece depois do retrato do diário é removida pelo desfazer.
 
+Rodada 4 (revisão adversária, 30/12/2026): sem `<marca>/` o desfazer devolve falha grave haja ou não diário em disco (ausência não prova desfazer concluído; a única prova é o diário `DESFEITA`), e o que existe e não é pasta na guarda, no lugar oficial ou no descarte é "não fecha". Resíduo novo na spec §6: pasta de trabalho perdida inteira é falha grave na hora e `NADA` na abertura seguinte.
+
 Testes: `grava e le de volta`; `regravar troca a fase`; `arquivo ausente devolve null`;
 `arquivo truncado ou com lixo devolve null`; `apagar remove o diario e o temporario`.
 

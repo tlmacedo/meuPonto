@@ -338,8 +338,8 @@ Regras:
   3. só então o marcador `<pasta>.devolvida` é gravado.
 
   No fim: grava `DESFEITA`, apaga `<marca>/` (guarda, descarte, marcadores) e, por último, o diário. Se `DESFEITA`
-  não puder ser gravado, o desfazer devolve falha com tudo preservado e a repetição refaz. É idempotente: pode ser
-  repetido depois de outra queda, em qualquer ponto.
+  não puder ser gravado, o desfazer devolve falha com tudo preservado e a repetição refaz. É idempotente enquanto
+  houver diário em disco: pode ser repetido depois de outra queda, em qualquer ponto, até a limpeza final.
 - **Quem diz o que existia é o diário, não a guarda** (revisão do Codex, 30/12/2026). O diário leva o manifesto
   de presença das quatro pastas. Para cada pasta que existia, o estado é relido do disco por uma regra só, usada
   pela conferência (só leitura, antes de qualquer devolução) e pela devolução:
@@ -367,12 +367,20 @@ Regras:
   com o diário dizendo que não havia banco nem pastas. Sem isso, a perda da guarda viraria "desfeito" e apagaria o
   único banco do caminho oficial. Na partida, diário `PREPARANDO` com uma guarda que existe e não dá para listar
   também é falha que não apaga nada.
+- **Ausência não prova desfazer concluído** (revisão adversária, rodada 4, 30/12/2026). Sem `<marca>/`, o desfazer
+  devolve falha grave sem tocar em nada, haja ou não diário em disco. Antes, "sem `<marca>/` e sem diário" era lido
+  como já desfeito; mas no desfazer imediato o diário vem da memória, e é assim que o disco fica se o estado de
+  trabalho se perder no meio da troca (o banco do pacote ficava no caminho oficial e a falha saía como "desfeita").
+  A única prova de "já desfeito" é o diário `DESFEITA` lido do disco, com ou sem `<marca>/`. Depois de um desfazer
+  que terminou e limpou tudo, quem repete é a partida (`NADA`). Na mesma linha, na tabela acima "está" quer dizer
+  que é **pasta**: algo que existe e não é pasta, na guarda, no lugar oficial ou no descarte, é "não fecha" (falha
+  grave), nunca a pasta de antes, uma prova ou "ausente".
 - **Durabilidade** (revisão do Codex, 30/12/2026): além do `fsync` dos arquivos, cada renomeação da troca e do
   desfazer sincroniza a pasta de destino e a de origem; o diário `PREPARANDO` é sincronizado antes de a guarda ser
   criada, a guarda do banco antes do diário `TROCANDO`, as remoções do desfazer (banco novo, pasta que não existia)
   antes do diário `DESFEITA`, e a saída de `<marca>/` antes de o diário sair. É melhor esforço: se a plataforma não
   deixa sincronizar uma pasta, a troca segue.
-- **Resíduos reais** (os que sobraram depois das rodadas 2 e 3; não há outros conhecidos):
+- **Resíduos reais** (os que sobraram depois das rodadas 2, 3 e 4; não há outros conhecidos):
   1. *Diário que volta no tempo.* Onde a sincronização de pasta não funciona, uma queda de energia pode desfazer a
      passagem `PREPARANDO` → `TROCANDO` e manter renomeações posteriores. A partida lê `PREPARANDO`; se alguma
      pasta **que existia** já tinha ido para a guarda (marcador, descarte ou pasta dentro da guarda) a contradição
@@ -391,6 +399,10 @@ Regras:
      oficial pode estar íntegro, mas não há como provar: a partida devolve falha em toda abertura, sem apagar nada
      (mesma saída do resíduo 3). Em queda do app (sem perda de energia) isso não acontece: a guarda é criada antes
      do `TROCANDO`.
+  5. *Pasta de trabalho perdida inteira* (ou `<marca>/` e o diário juntos) com a troca em curso. Quem está com a
+     troca na memória recebe falha grave na hora, sem nada apagado. Já a abertura seguinte não acha diário nem
+     `<marca>/`, que é o estado normal de quem nunca restaurou: devolve `NADA` e o banco do pacote fica. Não há
+     registro fora de `restauracao_local/`.
 - **Pasta que aparece depois do retrato do diário** (outro código do app criou uma das quatro pastas entre a
   gravação do diário e a vez dela): a troca para e o desfazer **remove** essa pasta, porque para o diário ela não
   existia. Antes desta revisão ela ia para a guarda e voltava. A janela é de instantes, na mesma thread.
