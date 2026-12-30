@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.importacao.DiaImportacaoAssistidaPontoFacil
@@ -236,7 +237,7 @@ internal fun DadosAtuaisAppCard(
                                         Arrangement.spacedBy(3.dp),
                                 ) {
                                     Text(
-                                        text = ausencia.tipo.descricao,
+                                        text = stringResource(ausencia.tipo.rotuloRes()),
                                         style =
                                             MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold,

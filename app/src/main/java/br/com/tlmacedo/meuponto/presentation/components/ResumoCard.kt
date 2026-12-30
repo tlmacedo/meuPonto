@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.BancoHoras
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedCard
@@ -68,7 +69,7 @@ fun ResumoCard(
     val entrada = EntradaDestaque(
         turnoDesde = turnoDesde,
         intervaloDesde = intervaloDesde,
-        ausencia = if (resumoDia.isNormal) null else resumoDia.tipoAusencia?.descricao,
+        ausencia = if (resumoDia.isNormal) null else resumoDia.tipoAusencia?.let { stringResource(it.rotuloRes()) },
         classificacao = classificacaoDia,
         temPontos = temPontos,
         isHoje = isHoje,

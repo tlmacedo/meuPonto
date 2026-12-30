@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.semantics.invisibleToUser
 import androidx.compose.ui.semantics.semantics
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.screen.ferias.documentos.TextosDocumentosFerias
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -121,7 +122,7 @@ fun AusenciaBanner(
     val titulo = when {
         isDeclaracao -> stringResource(R.string.comp_declaracao)
         isAbono -> stringResource(R.string.comp_abono)
-        else -> ausencia.tipo.descricao
+        else -> stringResource(ausencia.tipo.rotuloRes())
     }
 
     val subtituloPrincipal = when {
@@ -249,7 +250,7 @@ fun AusenciaBanner(
                         isParcialComAbono -> subtituloPrincipal
                             ?: stringResource(R.string.comp_ausencia_parcial_com_abono_de_jornada)
 
-                        else -> stringResource(R.string.banner_ausencia_hoje, ausencia.tipo.descricao)
+                        else -> stringResource(R.string.banner_ausencia_hoje, stringResource(ausencia.tipo.rotuloRes()))
                     }
                     Text(
                         text = subtituloText,
@@ -292,7 +293,7 @@ fun AusenciaBanner(
                 }
 
                 AusenciaBannerMenuActions(
-                    rotuloAcao = rotuloAcaoAusencia(ausencia.tipo),
+                    rotuloAcao = stringResource(ausencia.tipo.rotuloRes()).lowercase(),
                     possuiImagem = possuiImagem,
                     contentColor = contentColor,
                     onVerAnexo = onVerAnexo,
@@ -374,9 +375,6 @@ private fun BotaoDocumentosFerias(
         }
     }
 }
-
-private fun rotuloAcaoAusencia(tipo: TipoAusencia): String =
-    tipo.descricao.lowercase()
 
 @Composable
 private fun AusenciaBannerMenuActions(
@@ -893,7 +891,7 @@ private fun DefaultAusenciaContent(
         }
     }
 
-    // Descrição (se houver e diferente do tipo)
+    // Descrição (se houver e diferente da padrão gravada do tipo, em português fixo; nunca o rótulo de tela)
     ausencia.descricao?.takeIf { it != ausencia.tipo.descricao }?.let { desc ->
         Spacer(modifier = Modifier.height(6.dp))
         Text(

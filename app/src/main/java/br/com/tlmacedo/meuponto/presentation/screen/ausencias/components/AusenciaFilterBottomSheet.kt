@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterBottomSheet
 import br.com.tlmacedo.meuponto.presentation.components.filter.AppFilterChip
@@ -73,7 +74,7 @@ fun AusenciaFilterBottomSheet(
                 TipoAusencia.todos.forEach { tipo ->
                     AppFilterChip(
                         selected = tipo in draftTipos,
-                        label = "${tipo.emoji} ${tipo.descricao}",
+                        label = "${tipo.emoji} ${stringResource(tipo.rotuloRes())}",
                         onClick = {
                             draftTipos = if (tipo in draftTipos) {
                                 draftTipos - tipo

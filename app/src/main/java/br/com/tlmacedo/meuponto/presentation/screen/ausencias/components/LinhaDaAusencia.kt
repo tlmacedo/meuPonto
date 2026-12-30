@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.presentation.components.BotaoMaisAcoes
@@ -70,7 +71,7 @@ fun LinhaDaAusencia(
     var showMenu by remember { mutableStateOf(false) }
     val descAcessibilidade = stringResource(
         R.string.ausencia_acessibilidade_card,
-        ausencia.tipo.descricao,
+        stringResource(ausencia.tipo.rotuloRes()),
         formatarDataComDiaSemana(ausencia)
     )
 

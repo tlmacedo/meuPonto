@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloTipoCompleto
 import br.com.tlmacedo.meuponto.presentation.components.AvisoRegistroDialog
 import br.com.tlmacedo.meuponto.presentation.components.EdicaoModal
 import br.com.tlmacedo.meuponto.presentation.components.ExclusaoModal
@@ -199,7 +200,7 @@ internal fun HomeDialogs(
         val path = uiState.ausenciaAnexoPathResolvido
         if (!path.isNullOrBlank()) {
             FotoPontoModal(
-                tipoDescricao = ausencia.tipoDescricaoCompleta,
+                tipoDescricao = ausencia.rotuloTipoCompleto(LocalContext.current.resources),
                 fotoPath = path,
                 onDismiss = { onAction(HomeAction.FecharVisualizacaoAnexoAusencia) },
                 onSalvarFoto = { novoPath ->
