@@ -11,8 +11,7 @@ import java.time.DayOfWeek
  *
  * @property descricao Nome completo do dia em português FIXO. É texto GRAVADO: entra nos motivos e no JSON de
  * auditoria dos horários (`HorarioDiaSemanaRepositoryImpl`). Tela usa `rotuloRes()` (C-88), que segue o idioma.
- * @property descricaoCurta Abreviação de 3 letras em português fixo. Sobra: só o onboarding ainda lê (arquivo no
- * teto de tamanho); as outras telas usam `rotuloCurtoRes()`.
+ * A abreviação de três letras não fica no domínio: a tela usa `rotuloCurtoRes()`.
  * @property javaDayOfWeek Equivalente em java.time.DayOfWeek
  *
  * @author Thiago
@@ -21,16 +20,15 @@ import java.time.DayOfWeek
  */
 enum class DiaSemana(
     val descricao: String,
-    val descricaoCurta: String,
     val javaDayOfWeek: DayOfWeek
 ) {
-    DOMINGO("Domingo", "Dom", DayOfWeek.SUNDAY),
-    SEGUNDA("Segunda-feira", "Seg", DayOfWeek.MONDAY),
-    TERCA("Terça-feira", "Ter", DayOfWeek.TUESDAY),
-    QUARTA("Quarta-feira", "Qua", DayOfWeek.WEDNESDAY),
-    QUINTA("Quinta-feira", "Qui", DayOfWeek.THURSDAY),
-    SEXTA("Sexta-feira", "Sex", DayOfWeek.FRIDAY),
-    SABADO("Sábado", "Sáb", DayOfWeek.SATURDAY);
+    DOMINGO("Domingo", DayOfWeek.SUNDAY),
+    SEGUNDA("Segunda-feira", DayOfWeek.MONDAY),
+    TERCA("Terça-feira", DayOfWeek.TUESDAY),
+    QUARTA("Quarta-feira", DayOfWeek.WEDNESDAY),
+    QUINTA("Quinta-feira", DayOfWeek.THURSDAY),
+    SEXTA("Sexta-feira", DayOfWeek.FRIDAY),
+    SABADO("Sábado", DayOfWeek.SATURDAY);
 
     companion object {
         /**

@@ -1294,7 +1294,7 @@ private fun SuaJornadaPage(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    resumoEscala(uiState.horarios),
+                    resumoEscala(uiState.horarios, abreviacoesDosDias()::getValue),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -1426,16 +1426,16 @@ private fun SuaJornadaPage(
     }
 }
 
-private fun resumoEscala(horarios: List<OnboardingHorarioDia>): String {
+private fun resumoEscala(horarios: List<OnboardingHorarioDia>, abreviacao: (DiaSemana) -> String): String {
     val ativos = horarios.filter { it.ativo }
     if (ativos.isEmpty()) return "Nenhum dia de trabalho selecionado"
-    val primeiro = ativos.first().diaSemana.descricaoCurta
-    val ultimo = ativos.last().diaSemana.descricaoCurta
+    val primeiro = abreviacao(ativos.first().diaSemana)
+    val ultimo = abreviacao(ativos.last().diaSemana)
     val dias = when {
         ativos.size == 1 -> primeiro
         ativos.size == ativos.last().diaSemana.ordinal - ativos.first().diaSemana.ordinal + 1 ->
             "$primeiro–$ultimo"
-        else -> ativos.joinToString(", ") { it.diaSemana.descricaoCurta }
+        else -> ativos.joinToString(", ") { abreviacao(it.diaSemana) }
     }
     val padroes = ativos.map { it.resumo }.distinct()
     val horas = if (padroes.size == 1) padroes.first() else "horários variados"
@@ -1499,7 +1499,7 @@ private fun EditarHorarioDialog(
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            horario.diaSemana.descricao,
+                            horario.diaSemana.nomeNoIdioma(),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -1713,7 +1713,7 @@ private fun HorarioDiaRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    horario.diaSemana.descricaoCurta.take(1),
+                    horario.diaSemana.abreviacaoNoIdioma().take(1),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (horario.ativo) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
@@ -1722,7 +1722,7 @@ private fun HorarioDiaRow(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    horario.diaSemana.descricao,
+                    horario.diaSemana.nomeNoIdioma(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -1794,7 +1794,7 @@ private fun CopiarHorarioOnboardingDialog(
 
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Copiar ${diaOrigem.descricao}") },
+        title = { Text("Copiar ${diaOrigem.nomeNoIdioma()}") },
         text = {
             Column(
                 modifier = Modifier
@@ -1828,7 +1828,7 @@ private fun CopiarHorarioOnboardingDialog(
                                 }
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(dia.descricao)
+                            Text(dia.nomeNoIdioma())
                         }
                     }
                 Spacer(Modifier.height(8.dp))
@@ -2047,7 +2047,7 @@ private fun FechamentoBancoPage(
                     FilterChip(
                         selected = uiState.primeiroDiaSemana == dia,
                         onClick = { onPrimeiroDiaSemanaChange(dia) },
-                        label = { Text(dia.descricaoCurta) })
+                        label = { Text(dia.abreviacaoNoIdioma()) })
                 }
             }
             Spacer(Modifier.height(12.dp))

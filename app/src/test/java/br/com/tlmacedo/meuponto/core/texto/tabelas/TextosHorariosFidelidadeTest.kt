@@ -49,7 +49,6 @@ class TextosHorariosFidelidadeTest {
     fun `o rotulo de tela e o texto em portugues fixo do dia sao iguais em portugues`() {
         DiaSemana.entries.forEach { dia ->
             assertEquals(dia.descricao, context.getString(dia.rotuloRes()))
-            assertEquals(dia.descricaoCurta, context.getString(dia.rotuloCurtoRes()))
         }
     }
 
