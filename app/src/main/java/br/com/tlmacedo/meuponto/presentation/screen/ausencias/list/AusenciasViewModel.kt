@@ -249,7 +249,7 @@ class AusenciasViewModel @Inject constructor(
                 // Reativar férias revalida o fracionamento: a recusa não pode virar "Ausência ativada".
                 val resultado = atualizarAusenciaUseCase(ausenciaAtualizada)
                 if (resultado is ResultadoAtualizarAusencia.Erro) {
-                    _uiEvent.emit(AusenciasUiEvent.MostrarErro(resultado.mensagem))
+                    _uiEvent.emit(AusenciasUiEvent.MostrarErro(textos.de(resultado.texto)))
                     return@launch
                 }
                 reagendarLembretesDeHoje()
@@ -293,7 +293,7 @@ class AusenciasViewModel @Inject constructor(
                 }
 
                 is ResultadoExcluirAusencia.Erro -> {
-                    _uiEvent.emit(AusenciasUiEvent.MostrarErro(resultado.mensagem))
+                    _uiEvent.emit(AusenciasUiEvent.MostrarErro(textos.de(resultado.texto)))
                 }
             }
             cancelarExclusao()
@@ -330,7 +330,7 @@ class AusenciasViewModel @Inject constructor(
             _uiState.update { it.copy(ausenciaParaVerFoto = null, ausenciaFotoPathResolvido = null) }
             // Sem isso a foto editada era descartada em silêncio quando o Atualizar recusava.
             if (resultado is ResultadoAtualizarAusencia.Erro) {
-                _uiEvent.emit(AusenciasUiEvent.MostrarErro(resultado.mensagem))
+                _uiEvent.emit(AusenciasUiEvent.MostrarErro(textos.de(resultado.texto)))
             }
         }
     }

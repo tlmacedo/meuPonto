@@ -143,10 +143,6 @@ class CicloFeriasViewModel @Inject constructor(
 
                     is ResultadoRegistroFerias.Erro ->
                         _uiState.update { it.copy(salvando = false, mensagemValidacao = textos.de(r.texto), origemMensagem = OrigemMensagem.PERIODO) }
-
-                    // A criação da ausência ainda devolve a frase pronta (C-88, PR 16).
-                    is ResultadoRegistroFerias.ErroDaAusencia ->
-                        _uiState.update { it.copy(salvando = false, mensagemValidacao = r.mensagem, origemMensagem = OrigemMensagem.PERIODO) }
                 }
             } catch (e: CancellationException) {
                 throw e

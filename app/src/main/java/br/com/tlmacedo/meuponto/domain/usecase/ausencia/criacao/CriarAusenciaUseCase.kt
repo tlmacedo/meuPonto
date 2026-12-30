@@ -5,6 +5,10 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ResultadoValidacaoSobreposicao
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ValidarSobreposicaoAusenciaUseCase
 import java.time.LocalDate
@@ -17,7 +21,8 @@ import javax.inject.Inject
  */
 sealed class ResultadoCriarAusencia {
     data class Sucesso(val ausencia: Ausencia) : ResultadoCriarAusencia()
-    data class Erro(val mensagem: String) : ResultadoCriarAusencia()
+    /** [texto]: a frase do erro, por chave (C-88); quem mostra resolve no idioma do app. */
+    data class Erro(val texto: TextoDominio) : ResultadoCriarAusencia()
 }
 
 /**
@@ -54,9 +59,7 @@ class CriarAusenciaUseCase @Inject constructor(
         periodoAquisitivoId: Long? = null
     ): ResultadoCriarAusencia {
         if (dataFim < dataInicio) {
-            return ResultadoCriarAusencia.Erro(
-                "A data de fim não pode ser anterior à data de início"
-            )
+            return ResultadoCriarAusencia.Erro(TextoAusencia.DATA_FIM_ANTERIOR.texto())
         }
 
         val resultadoSobreposicao = validarSobreposicaoUseCase(
@@ -66,7 +69,7 @@ class CriarAusenciaUseCase @Inject constructor(
         )
 
         if (resultadoSobreposicao is ResultadoValidacaoSobreposicao.Sobreposicao) {
-            return ResultadoCriarAusencia.Erro(resultadoSobreposicao.mensagem)
+            return ResultadoCriarAusencia.Erro(resultadoSobreposicao.texto)
         }
 
         val agora = LocalDateTime.now()
@@ -76,6 +79,7 @@ class CriarAusenciaUseCase @Inject constructor(
             tipoFolga = tipoFolga,
             dataInicio = dataInicio,
             dataFim = dataFim,
+            // Texto GRAVADO na coluna ausencias.descricao: português fixo, não passa pelo idioma do app.
             descricao = descricao ?: tipo.descricao,
             observacao = observacao,
             horaInicio = horaInicio,
@@ -97,7 +101,7 @@ class CriarAusenciaUseCase @Inject constructor(
             val ausenciaSalva = ausencia.copy(id = id)
             ResultadoCriarAusencia.Sucesso(ausenciaSalva)
         } catch (e: Exception) {
-            ResultadoCriarAusencia.Erro("Erro ao salvar ausência: ${e.message}")
+            ResultadoCriarAusencia.Erro(TextoAusencia.SALVAR_FALHOU.texto(e.comoArgumento()))
         }
     }
 

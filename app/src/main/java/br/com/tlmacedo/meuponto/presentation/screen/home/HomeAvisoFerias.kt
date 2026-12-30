@@ -37,7 +37,11 @@ import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurf
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import br.com.tlmacedo.meuponto.core.texto.rotulos.detalheTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.periodoTexto
+import br.com.tlmacedo.meuponto.core.texto.rotulos.tituloTexto
 import androidx.compose.ui.res.stringResource
 
 @Composable
@@ -49,6 +53,7 @@ internal fun FeriasCountdownHomeCard(
     modifier: Modifier = Modifier
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     ThemedOutlinedSurface(
         modifier = modifier
@@ -76,19 +81,19 @@ internal fun FeriasCountdownHomeCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = countdown.titulo,
+                    text = countdown.tituloTexto(context),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
-                    text = countdown.periodo,
+                    text = countdown.periodoTexto(context),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                countdown.detalhe?.let { detalhe ->
+                countdown.detalheTexto(context)?.let { detalhe ->
                     Text(
                         text = detalhe,
                         style = MaterialTheme.typography.bodySmall,

@@ -33,8 +33,6 @@ internal fun validarIntervalos(
 internal fun ResultadoRegistroFerias.mensagemDeErro(textos: ResolvedorTextos, res: Resources): String? = when (this) {
     is ResultadoRegistroFerias.Recusado -> validacao.texto?.let(textos::de) ?: res.getString(R.string.ausencia_falha_registro)
     is ResultadoRegistroFerias.Erro -> textos.de(texto)
-    // A criação da ausência ainda devolve a frase pronta (C-88, PR 16).
-    is ResultadoRegistroFerias.ErroDaAusencia -> mensagem
     is ResultadoRegistroFerias.Sucesso, is ResultadoRegistroFerias.ConfirmarInicioProximoDescanso -> null
 }
 

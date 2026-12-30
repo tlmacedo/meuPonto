@@ -754,7 +754,7 @@ class AusenciaFormViewModel @Inject constructor(
                     }
 
                     is ResultadoCriarAusencia.Erro -> {
-                        _uiState.update { it.copy(erro = resultado.mensagem, isSalvando = false) }
+                        _uiState.update { it.copy(erro = textos.de(resultado.texto), isSalvando = false) }
                     }
 
                     is ResultadoAtualizarAusencia.Sucesso -> {
@@ -779,7 +779,7 @@ class AusenciaFormViewModel @Inject constructor(
                     }
 
                     is ResultadoAtualizarAusencia.Erro -> {
-                        _uiState.update { it.copy(erro = resultado.mensagem, isSalvando = false) }
+                        _uiState.update { it.copy(erro = textos.de(resultado.texto), isSalvando = false) }
                     }
                 }
             } catch (e: CancellationException) {
@@ -818,7 +818,7 @@ class AusenciaFormViewModel @Inject constructor(
                         _uiEvent.emit(AusenciaFormUiEvent.SalvoComSucesso)
                     }
 
-                    is ResultadoRegistroFerias.Recusado, is ResultadoRegistroFerias.Erro, is ResultadoRegistroFerias.ErroDaAusencia ->
+                    is ResultadoRegistroFerias.Recusado, is ResultadoRegistroFerias.Erro ->
                         _uiState.update { it.copy(isSalvando = false, erro = resultado.mensagemDeErro(textos, context.resources)) }
 
                     // Aviso do art. 134 §3º: nada gravado; a tela pergunta "Registrar mesmo assim?".
