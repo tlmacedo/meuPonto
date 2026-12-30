@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.versoes
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloCurtoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.components.CamposDoGrupo
 import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import androidx.compose.ui.platform.LocalContext
@@ -33,13 +35,14 @@ import br.com.tlmacedo.meuponto.presentation.components.ItemDeGrupo
 /** Seção "Fechamento e Saldo": dia de início do mês RH (campo numérico) e primeiro dia da semana (seleção). */
 @Composable
 internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (EditarVersaoAction) -> Unit) {
+    val recursos = LocalContext.current.resources
     GrupoRecolhivel(
         titulo = stringResource(R.string.config_fechamento_e_saldo),
         icone = IconesApp.EventosSaldo,
         resumo = stringResource(
             R.string.config_rh_dia,
             uiState.diaInicioFechamentoRH,
-            uiState.primeiroDiaSemana.descricaoCurta,
+            stringResource(uiState.primeiroDiaSemana.rotuloCurtoRes()),
         ),
         expandido = uiState.secaoExpandida == SecaoVersao.FECHAMENTO_SALDO,
         onAlternar = { onAction(EditarVersaoAction.ToggleSecao(SecaoVersao.FECHAMENTO_SALDO)) },
@@ -60,9 +63,9 @@ internal fun SecaoFechamentoSaldo(uiState: EditarVersaoUiState, onAction: (Edita
                 )
 
                 CampoSelecao(
-                    valorExibido = uiState.primeiroDiaSemana.descricao,
+                    valorExibido = stringResource(uiState.primeiroDiaSemana.rotuloRes()),
                     opcoes = DiaSemana.entries.toList(),
-                    rotuloDaOpcao = { it.descricao },
+                    rotuloDaOpcao = { recursos.getString(it.rotuloRes()) },
                     onSelecionar = { onAction(EditarVersaoAction.AlterarPrimeiroDiaSemana(it)) },
                     rotulo = stringResource(R.string.config_primeiro_dia_da_semana),
                     valorAnterior = uiState.anterior(CampoVersao.PRIMEIRO_DIA_SEMANA),

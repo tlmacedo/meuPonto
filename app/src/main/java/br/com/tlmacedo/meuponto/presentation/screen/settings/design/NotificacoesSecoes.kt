@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.design
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.components.ESPERA_DA_EXPANSAO_MS
 import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
 import br.com.tlmacedo.meuponto.presentation.components.ItemDeChave
@@ -33,10 +34,10 @@ import kotlinx.coroutines.delay
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
-/** Opções de "Alertar em": só as antecedências reais (>= 0 minutos). */
+/** Opções de "Alertar em": só as antecedências reais (>= 0 minutos), cada uma com o recurso do rótulo. */
 private val opcoesAlerta = AntecedenciaNotificacao.entries
     .filter { it.minutos >= 0 }
-    .map { it.minutos to it.label }
+    .map { it.minutos to it.rotuloRes() }
 
 /**
  * Ações da tela. As que abrem telas do Android ficam na tela (precisam de Context); as demais vêm do ViewModel.

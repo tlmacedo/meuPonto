@@ -101,17 +101,4 @@ data class HorarioDiaSemana(
             append(" → ")
             append(saidaIdeal?.format(FORMATTER_HORA) ?: "--:--")
         }
-
-    val descricaoCompleta: String
-        get() = buildString {
-            append(diaSemana.descricao)
-            if (!ativo) {
-                append(" (Folga)")
-            } else {
-                append(" - $cargaHorariaFormatada")
-                if (temHorarioIdeal) {
-                    append(" ($resumoHorariosIdeais)")
-                }
-            }
-        }
 }
