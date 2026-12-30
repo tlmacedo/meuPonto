@@ -21,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.core.texto.rotulos.impactoResumidoRes
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloTipoCompleto
 import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.PendenciaDia
@@ -106,7 +107,7 @@ internal fun FeriadoInfoSection(feriado: Feriado) {
                     color = PurpleFeriado
                 )
                 Text(
-                    feriado.tipo.descricao,
+                    stringResource(feriado.tipo.rotuloRes()),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -4,6 +4,9 @@ package br.com.tlmacedo.meuponto.domain.usecase.emprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
@@ -49,9 +52,9 @@ class ObterEmpregoAtivoUseCase @Inject constructor(
         /**
          * Erro durante a operação.
          *
-         * @property mensagem Descrição do erro ocorrido
+         * @property texto Chave e causa do erro ocorrido
          */
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 
     /**
@@ -88,7 +91,7 @@ class ObterEmpregoAtivoUseCase @Inject constructor(
 
             Resultado.Sucesso(primeiroEmprego)
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao obter emprego ativo: ${e.message}")
+            Resultado.Erro(TextoEmprego.OBTER_ATIVO_FALHOU.texto(e.comoArgumento()))
         }
     }
 

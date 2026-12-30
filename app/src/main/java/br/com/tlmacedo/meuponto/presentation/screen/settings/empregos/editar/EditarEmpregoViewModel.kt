@@ -144,7 +144,7 @@ class EditarEmpregoViewModel @Inject constructor(
 
                 is ObterEmpregoComConfiguracaoUseCase.Resultado.Erro -> {
                     _uiState.update { it.copy(isLoading = false) }
-                    _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.mensagem))
+                    _eventos.emit(EditarEmpregoEvent.MostrarErro(textos.de(resultado.texto)))
                 }
             }
         }
@@ -242,7 +242,7 @@ class EditarEmpregoViewModel @Inject constructor(
 
                     is AtualizarEmpregoUseCase.Resultado.Erro -> _eventos.emit(
                         EditarEmpregoEvent.MostrarErro(
-                            resultado.mensagem
+                            textos.de(resultado.texto)
                         )
                     )
                 }
@@ -305,7 +305,7 @@ class EditarEmpregoViewModel @Inject constructor(
                         _eventos.emit(EditarEmpregoEvent.MostrarErro(textos.de(resultado.erros.first())))
 
                     is CriarEmpregoUseCase.Resultado.Erro ->
-                        _eventos.emit(EditarEmpregoEvent.MostrarErro(resultado.mensagem))
+                        _eventos.emit(EditarEmpregoEvent.MostrarErro(textos.de(resultado.texto)))
                 }
             } catch (e: Exception) {
                 _eventos.emit(EditarEmpregoEvent.MostrarErro(context.getString(

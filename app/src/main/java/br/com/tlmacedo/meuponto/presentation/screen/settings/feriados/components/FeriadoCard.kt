@@ -5,6 +5,7 @@ import android.content.res.Resources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -220,7 +221,7 @@ private fun TipoBadge(tipo: TipoFeriado) {
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
         Text(
-            text = tipo.descricao,
+            text = stringResource(tipo.rotuloRes()),
             style = MaterialTheme.typography.labelSmall,
             color = tipo.cor
         )

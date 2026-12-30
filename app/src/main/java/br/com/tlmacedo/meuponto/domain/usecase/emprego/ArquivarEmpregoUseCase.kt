@@ -3,6 +3,9 @@ package br.com.tlmacedo.meuponto.domain.usecase.emprego
 
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import javax.inject.Inject
 
 /**
@@ -50,9 +53,9 @@ class ArquivarEmpregoUseCase @Inject constructor(
         /**
          * Erro durante a operação.
          *
-         * @property mensagem Descrição do erro ocorrido
+         * @property texto Chave e causa do erro ocorrido
          */
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 
     /**
@@ -97,7 +100,7 @@ class ArquivarEmpregoUseCase @Inject constructor(
 
             Resultado.Sucesso
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao arquivar emprego: ${e.message}")
+            Resultado.Erro(TextoEmprego.ARQUIVAR_FALHOU.texto(e.comoArgumento()))
         }
     }
 
@@ -121,7 +124,7 @@ class ArquivarEmpregoUseCase @Inject constructor(
 
             Resultado.Sucesso
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao desarquivar emprego: ${e.message}")
+            Resultado.Erro(TextoEmprego.DESARQUIVAR_FALHOU.texto(e.comoArgumento()))
         }
     }
 }

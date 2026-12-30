@@ -434,7 +434,7 @@ internal fun descreverDia(
             }
         }
         infoDia.feriado?.let {
-            add(if (descreverTipoFeriado) res.getString(R.string.comp_feriado_2, it.nome, it.tipo.descricao) else res.getString(R.string.comp_feriado_3, it.nome))
+            add(if (descreverTipoFeriado) res.getString(R.string.comp_feriado_2, it.nome, res.getString(it.tipo.rotuloRes())) else res.getString(R.string.comp_feriado_3, it.nome))
         }
         // Férias: "dia 3 de 20 de férias" já diz o tipo (não repete "Férias"); mesma busca da célula (principal + lista).
         val falaFerias = if (descreverTipoFeriado) {

@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.TipoAjusteSalarial
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
 import br.com.tlmacedo.meuponto.presentation.components.campos.CampoData
@@ -61,7 +62,7 @@ internal fun AjusteFormCard(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             if (situacao != null) PontoDeNaoSalvo()
             Text(
-                text = "${ajuste.tipo.rotulo} ${index + 1}" + (situacao?.let { " · $it" } ?: ""),
+                text = "${stringResource(ajuste.tipo.rotuloRes())} ${index + 1}" + (situacao?.let { " · $it" } ?: ""),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f)
@@ -69,7 +70,7 @@ internal fun AjusteFormCard(
             IconButton(onClick = onRemover) {
                 Icon(
                     imageVector = IconesApp.Lixeira,
-                    contentDescription = stringResource(R.string.config_remover, ajuste.tipo.rotulo.lowercase()),
+                    contentDescription = stringResource(R.string.config_remover, stringResource(ajuste.tipo.rotuloRes()).lowercase()),
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(20.dp)
                 )
@@ -79,7 +80,7 @@ internal fun AjusteFormCard(
         var menuTipo by remember { mutableStateOf(false) }
         Box {
             CampoSelecao(
-                valorExibido = ajuste.tipo.rotulo,
+                valorExibido = stringResource(ajuste.tipo.rotuloRes()),
                 onClick = { menuTipo = true },
                 rotulo = stringResource(R.string.config_tipo),
                 modifier = Modifier.fillMaxWidth()
@@ -87,7 +88,7 @@ internal fun AjusteFormCard(
             DropdownMenu(expanded = menuTipo, onDismissRequest = { menuTipo = false }) {
                 TipoAjusteSalarial.entries.forEach { tipo ->
                     DropdownMenuItem(
-                        text = { Text(tipo.rotulo) },
+                        text = { Text(stringResource(tipo.rotuloRes())) },
                         onClick = {
                             menuTipo = false
                             onAlterarTipo(tipo)
