@@ -56,7 +56,7 @@ domain/model/feriado/ResultadoVerificacaoDia.kt:2
 domain/model/feriado/TipoFeriado.kt:5
 domain/model/importacao/SessaoImportacaoAssistidaPontoFacil.kt:4
 domain/model/notificacao/CatalogoMensagensNotificacao.kt:288
-domain/model/notificacao/NotificacaoDia.kt:28
+domain/model/notificacao/NotificacaoDia.kt:18
 domain/usecase/ajuste/DefinirSaldoInicialUseCase.kt:1
 domain/usecase/ausencia/criacao/AtualizarAusenciaUseCase.kt:5
 domain/usecase/ausencia/criacao/CriarAusenciaUseCase.kt:2
