@@ -36,17 +36,14 @@ domain/model/HorarioPadrao.kt:17
 domain/model/Inconsistencia.kt:29
 domain/model/IntervaloPonto.kt:1
 domain/model/LimitesSimulacao.kt:3
-domain/model/MotivoEdicao.kt:11
 domain/model/Ponto.kt:1
 domain/model/PreferenciasGlobais.kt:18
 domain/model/ResultadoValidacao.kt:3
 domain/model/SaldoHoras.kt:6
-domain/model/StatusDiaPonto.kt:6
 domain/model/TipoAjusteSaldo.kt:1
 domain/model/TipoJornadaDia.kt:7
 domain/model/TipoNsr.kt:2
-domain/model/TipoPausa.kt:6
-domain/model/TipoPonto.kt:4
+domain/model/TipoPonto.kt:2
 domain/model/ToleranciasDia.kt:2
 domain/model/VersaoJornada.kt:14
 domain/model/ausencia/Ausencia.kt:7
@@ -126,7 +123,6 @@ presentation/screen/chamado/detail/ChamadoDetailViewModel.kt:6
 presentation/screen/chamado/list/ChamadoListScreen.kt:3
 presentation/screen/chamado/list/ChamadoSearchIndex.kt:11
 presentation/screen/conciliacao/ConciliacaoUiState.kt:1
-presentation/screen/editponto/EditPontoUiState.kt:1
 presentation/screen/graficos/GraficosFormatacao.kt:2
 presentation/screen/history/HistoryCelulaDescricao.kt:21
 presentation/screen/history/HistoryJanela.kt:1
