@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.home.captura
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ConflitoIntervalo
 import br.com.tlmacedo.meuponto.presentation.components.AvisoRegistroDialog
 import br.com.tlmacedo.meuponto.presentation.screen.home.AvisoRegistro
@@ -33,7 +34,7 @@ class AvisoRegistroCapturaTest {
             id = 1, empregoId = 1, dataHora = LocalDateTime.of(2026, 10, 12, 13, 0),
             horaConsiderada = LocalDateTime.of(2026, 10, 12, 13, 0).toLocalTime()
         ),
-        "Entrada", 3
+        TipoPonto.ENTRADA, 3
     )
 
     private fun capturar(nome: String, aviso: AvisoRegistro, fonte: Float = 1f) {

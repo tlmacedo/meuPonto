@@ -5,6 +5,8 @@ import br.com.tlmacedo.meuponto.domain.model.AcaoAuditoria
 import br.com.tlmacedo.meuponto.domain.model.AuditLog
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager
 import com.google.gson.Gson
 import timber.log.Timber
@@ -41,10 +43,10 @@ class ExcluirPontoPermanenteUseCase @Inject constructor(
             Timber.d("Excluindo permanentemente ponto ID: $pontoId")
 
             val ponto = pontoRepository.buscarPorIdIncluindoDeletados(pontoId)
-                ?: return Result.failure(IllegalArgumentException("Ponto não encontrado: $pontoId"))
+                ?: return TextoPonto.NAO_ENCONTRADO.texto(pontoId).comoFalha()
 
             if (!ponto.isDeleted) {
-                return Result.failure(IllegalStateException("Ponto não está na lixeira"))
+                return TextoPonto.NAO_ESTA_NA_LIXEIRA.texto().comoFalha()
             }
 
             // Registra na auditoria ANTES de excluir (para manter os dados)

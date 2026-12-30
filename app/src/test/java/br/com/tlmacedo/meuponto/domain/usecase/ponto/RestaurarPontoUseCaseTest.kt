@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager
@@ -55,7 +56,11 @@ class RestaurarPontoUseCaseTest {
         val erro = useCase(2).exceptionOrNull()
 
         assertTrue(erro is RestauracaoEmConflito)
-        assertEquals("Não restaurado: já há um ponto às 12:46 (menos de 5 min).", erro?.message)
+        // A frase em português é conferida no TextosPontoFidelidadeTest; aqui, a chave e os argumentos.
+        assertEquals(
+            TextoPonto.RESTAURACAO_EM_CONFLITO.texto("12:46", 5L),
+            (erro as RestauracaoEmConflito).texto
+        )
         coVerify(exactly = 0) { pontos.atualizar(any()) }
         coVerify(exactly = 0) { lixeiraDeFotos.restoreFromTrash(any()) }
     }

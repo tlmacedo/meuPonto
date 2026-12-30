@@ -8,6 +8,9 @@ import br.com.tlmacedo.meuponto.domain.model.FonteLocalizacao
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.Localizacao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.TextoPonto
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ConflitoIntervalo
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.RegistrarPontoUseCase
 import br.com.tlmacedo.meuponto.util.DateFormatters
@@ -64,10 +67,13 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
         fixture.agir(HomeAction.AbrirRegistrarPontoModal(oito))
     }
 
+    /** O texto de sucesso do caso de uso; a Home monta a própria frase e só lê o tipo. */
+    private fun textoRegistrada(tipo: TipoPonto) = TextoPonto.REGISTRADA_AS.texto(tipo.texto(), "08:00")
+
     private fun recusarPorIntervalo() {
         val existente = Ponto(id = 1, empregoId = 5, dataHora = oito.minusMinutes(3), horaConsiderada = oito.toLocalTime())
         coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
-                RegistrarPontoUseCase.Resultado.IntervaloMinimo(ConflitoIntervalo(existente, "Entrada", 3))
+                RegistrarPontoUseCase.Resultado.IntervaloMinimo(ConflitoIntervalo(existente, TipoPonto.ENTRADA, 3))
     }
 
     @Test
@@ -189,7 +195,7 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
     fun `confirmar com sucesso registra, fecha o modal e reagenda lembretes`() {
         val registrado = Ponto(id = 70, empregoId = 5, dataHora = oito, horaConsiderada = oito.toLocalTime())
         coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
-            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok", "Entrada")
+            RegistrarPontoUseCase.Resultado.Sucesso(registrado, textoRegistrada(TipoPonto.ENTRADA), TipoPonto.ENTRADA)
         abrirModal()
         fixture.agir(HomeAction.AtualizarObservacaoRegistroModal("anotacao"))
 
@@ -212,7 +218,7 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
     fun `aviso usa o tipo do ponto gravado e nao o proximo da tela`() {
         val registrado = Ponto(id = 72, empregoId = 5, dataHora = oito, horaConsiderada = oito.toLocalTime())
         coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
-            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok", "Saída")
+            RegistrarPontoUseCase.Resultado.Sucesso(registrado, textoRegistrada(TipoPonto.SAIDA), TipoPonto.SAIDA)
         abrirModal()
 
         fixture.agir(HomeAction.ConfirmarRegistroPontoModal)
@@ -228,8 +234,10 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
         coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returnsMany listOf(
             RegistrarPontoUseCase.Resultado.LimiteAtingido(4),
             RegistrarPontoUseCase.Resultado.HorarioInvalido("hora ruim"),
-            RegistrarPontoUseCase.Resultado.Validacao(listOf("e1", "e2")),
-            RegistrarPontoUseCase.Resultado.Erro("falhou"),
+            RegistrarPontoUseCase.Resultado.Validacao(
+                listOf(TextoPonto.OBSERVACAO_OBRIGATORIA_HORA_EXTRA.texto(30), TextoPonto.INTERVALO_MINIMO.texto())
+            ),
+            RegistrarPontoUseCase.Resultado.Erro(TextoPonto.REGISTRAR_FALHOU.texto("falhou")),
             RegistrarPontoUseCase.Resultado.SemEmpregoAtivo
         )
         abrirModal()
@@ -243,8 +251,11 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
             listOf<HomeUiEvent>(
                 HomeUiEvent.MostrarErro("Limite de registros diários atingido."),
                 HomeUiEvent.MostrarErro("hora ruim"),
-                HomeUiEvent.MostrarErro("e1\ne2"),
-                HomeUiEvent.MostrarErro("falhou"),
+                HomeUiEvent.MostrarErro(
+                    "A observação é obrigatória quando há horas extras acima de 30 min.\n" +
+                        "Ponto não registrado: já existe um a menos de 5 minutos."
+                ),
+                HomeUiEvent.MostrarErro("Erro ao registrar ponto: falhou"),
                 HomeUiEvent.MostrarErro("Erro ao registrar ponto.")
             ),
             fixture.eventos
@@ -276,7 +287,7 @@ class HomeViewModelRegistroPontoCaracterizacaoTest {
         val registrado = Ponto(id = 71, empregoId = 5, dataHora = oito, horaConsiderada = oito.toLocalTime())
         coEvery { fixture.fotoComprovanteDao.buscarPorHash(any()) } returns null
         coEvery { fixture.registrarPontoUseCase(any<RegistrarPontoUseCase.Parametros>()) } returns
-            RegistrarPontoUseCase.Resultado.Sucesso(registrado, "ok", "Entrada")
+            RegistrarPontoUseCase.Resultado.Sucesso(registrado, textoRegistrada(TipoPonto.ENTRADA), TipoPonto.ENTRADA)
         coEvery { fixture.comprovanteImageStorage.saveFromUri(uri, 5L, 71L, oito) } returns "rel.jpg"
         abrirModal()
         fixture.agir(HomeAction.AtualizarFotoRegistroModal(uri, FotoOrigem.GALERIA))

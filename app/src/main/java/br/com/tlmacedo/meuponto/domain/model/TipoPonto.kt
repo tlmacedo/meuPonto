@@ -65,8 +65,9 @@ fun proximoPontoIsEntrada(quantidadePontos: Int): Boolean = quantidadePontos % 2
 /**
  * Retorna descrição do próximo tipo esperado.
  *
- * Sobra do PR 18 da C-88: só os casos de uso de `domain/usecase/ponto/` (PR 17) ainda leem esta frase em
- * português fixo. Código novo usa [TipoPonto.getProximoTipo] e o rótulo do tipo.
+ * Sobra da C-88: nenhuma tela lê mais esta frase em português fixo. Ela só preenche `ProximoPonto.descricao`,
+ * campo que o estado inicial da Home ainda constrói (sai junto com ele). Código novo usa
+ * [TipoPonto.getProximoTipo] e o rótulo do tipo.
  */
 fun proximoPontoDescricao(quantidadePontos: Int): String =
     if (proximoPontoIsEntrada(quantidadePontos)) "Entrada" else "Saída"

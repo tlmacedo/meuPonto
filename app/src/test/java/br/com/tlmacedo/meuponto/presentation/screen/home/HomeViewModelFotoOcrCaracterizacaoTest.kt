@@ -12,6 +12,9 @@ import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.FotoOrigem
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.usecase.ponto.TextoPonto
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.model.PontoOcrResult
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
@@ -158,8 +161,8 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
             val p = firstArg<RegistrarPontoUseCase.Parametros>()
             RegistrarPontoUseCase.Resultado.Sucesso(
                 Ponto(id = 90, empregoId = 5, dataHora = p.dataHora!!, horaConsiderada = p.dataHora!!.toLocalTime()),
-                "ok",
-                "Entrada"
+                TextoPonto.REGISTRADA_AS.texto(TipoPonto.ENTRADA.texto(), "08:00"),
+                TipoPonto.ENTRADA
             )
         }
     }
@@ -289,8 +292,8 @@ class HomeViewModelFotoOcrCaracterizacaoTest {
             val p = firstArg<RegistrarPontoUseCase.Parametros>()
             RegistrarPontoUseCase.Resultado.Sucesso(
                 Ponto(id = 90, empregoId = 5, dataHora = p.dataHora!!, horaConsiderada = p.dataHora!!.toLocalTime()),
-                "ok",
-                "Entrada"
+                TextoPonto.REGISTRADA_AS.texto(TipoPonto.ENTRADA.texto(), "08:00"),
+                TipoPonto.ENTRADA
             )
         }
         abrirModalComFoto(

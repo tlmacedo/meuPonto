@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
  * listado (27); o comentário de cada grupo diz o arquivo e as linhas de origem.
  *
  * Dos 27: 19 viraram recurso; 6 (`TipoPausa`) não tinham leitor e foram apagados, e aqui se confere que o
- * texto que a tela já mostrava é o mesmo; 2 (`proximoPontoDescricao`) ficam no domínio até o PR 17.
+ * texto que a tela já mostrava é o mesmo; 2 (`proximoPontoDescricao`) ficam no domínio, sem leitor de tela desde o PR 17.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "pt-rBR")

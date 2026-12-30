@@ -32,6 +32,7 @@ import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.CalcularMetadataFeriasUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.MetadataFerias
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.domain.usecase.jornada.ObterContextoJornadaDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.ClassificarHorasDiaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.saldo.ParametrosClassificacao
@@ -684,19 +685,19 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
 
             is ObterContextoJornadaDiaUseCase.Resultado.EmpregoNaoEncontrado -> {
                 throw IllegalStateException(
-                    "Emprego não encontrado para id=${resultado.empregoId}."
+                    textoTecnico("Emprego não encontrado para id=${resultado.empregoId}.")
                 )
             }
 
             is ObterContextoJornadaDiaUseCase.Resultado.ConfiguracaoNaoEncontrada -> {
                 throw IllegalStateException(
-                    "Configuração não encontrada para empregoId=${resultado.empregoId}."
+                    textoTecnico("Configuração não encontrada para empregoId=${resultado.empregoId}.")
                 )
             }
 
             is ObterContextoJornadaDiaUseCase.Resultado.VersaoNaoEncontrada -> {
                 throw IllegalStateException(
-                    "Versão de jornada não encontrada para empregoId=${resultado.empregoId} em ${resultado.data}."
+                    textoTecnico("Versão de jornada não encontrada para empregoId=${resultado.empregoId} em ${resultado.data}.")
                 )
             }
 

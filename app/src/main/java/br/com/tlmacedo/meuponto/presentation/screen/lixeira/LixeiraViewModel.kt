@@ -263,7 +263,7 @@ class LixeiraViewModel @Inject constructor(
                             showConfirmacaoRestaurar = false,
                             pontoParaAcao = null,
                             mensagemErro = if (e is RestauracaoEmConflito) {
-                                textos.deFalha(e)
+                                textos.de(e.texto)
                             } else {
                                 recursos.getString(R.string.lix_erro_restaurar, textos.deFalha(e))
                             }

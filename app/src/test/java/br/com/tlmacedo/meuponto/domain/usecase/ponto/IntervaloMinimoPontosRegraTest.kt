@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -67,7 +68,7 @@ class IntervaloMinimoPontosRegraTest {
         val conflito = IntervaloMinimoPontosRegra.conflito(dia.atTime(8, 4), vizinhos)
 
         assertEquals(2L, conflito?.ponto?.id)
-        assertEquals("Saída", conflito?.descricao)
+        assertEquals(TipoPonto.SAIDA, conflito?.tipo)
     }
 
     @Test

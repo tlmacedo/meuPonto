@@ -397,7 +397,7 @@ internal class HomeRegistroPontoModal(
                     // Não usar proximoTipo da tela: após gravar ele já aponta para o ponto seguinte.
                     _uiEvent.emit(
                         HomeUiEvent.MostrarMensagem(context.getString(
-                            R.string.home_registrada_as, resultado.tipoDescricao, horaFormatada, sufixoDia, emQualDia(context.resources, modalState.dataCompetencia, LocalDate.now())
+                            R.string.home_registrada_as, textos.de(resultado.tipo.texto()), horaFormatada, sufixoDia, emQualDia(context.resources, modalState.dataCompetencia, LocalDate.now())
                         ))
                     )
 
@@ -453,12 +453,12 @@ internal class HomeRegistroPontoModal(
 
                 is RegistrarPontoUseCase.Resultado.Validacao -> {
                     pararSalvamento()
-                    _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.erros.joinToString("\n")))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.erros.joinToString("\n") { textos.de(it) }))
                 }
 
                 is RegistrarPontoUseCase.Resultado.Erro -> {
                     pararSalvamento()
-                    _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.mensagem))
+                    _uiEvent.emit(HomeUiEvent.MostrarErro(textos.de(resultado.texto)))
                 }
 
                 else -> {

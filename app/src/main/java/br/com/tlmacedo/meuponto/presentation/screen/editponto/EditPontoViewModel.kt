@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ponto.IntervaloMinimoPontosRegra
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import android.content.Context
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ExcluirPontoUseCase
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
@@ -314,7 +315,7 @@ class EditPontoViewModel @Inject constructor(
                             it.copy(
                                 isSalvando = false,
                                 erro = context.resources.getString(
-                                    R.string.edit_conflito, conflito.descricao,
+                                    R.string.edit_conflito, textos.de(conflito.tipo.texto()),
                                     existente.format(DateFormatters.HORA), existente.format(DateFormatters.DATA)
                                 )
                             )
@@ -352,8 +353,8 @@ class EditPontoViewModel @Inject constructor(
                 is ExcluirPontoUseCase.Resultado.Sucesso ->
                     _uiState.update { it.copy(isLoading = false, isSalvo = true) }
 
-                is ExcluirPontoUseCase.Resultado.Erro -> falharExclusao(resultado.mensagem)
-                is ExcluirPontoUseCase.Resultado.Validacao -> falharExclusao(resultado.erros.joinToString("\n"))
+                is ExcluirPontoUseCase.Resultado.Erro -> falharExclusao(textos.de(resultado.texto))
+                is ExcluirPontoUseCase.Resultado.Validacao -> falharExclusao(resultado.erros.joinToString("\n") { textos.de(it) })
                 is ExcluirPontoUseCase.Resultado.NaoEncontrado -> falharExclusao(context.resources.getString(R.string.home_ponto_nao_encontrado))
             }
         }
