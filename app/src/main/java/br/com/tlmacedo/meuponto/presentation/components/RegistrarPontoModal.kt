@@ -52,6 +52,7 @@ import br.com.tlmacedo.meuponto.presentation.components.relogio.FaixaOutroDia
 import br.com.tlmacedo.meuponto.presentation.components.relogio.dataReal
 import br.com.tlmacedo.meuponto.presentation.components.relogio.diaPorExtenso
 import br.com.tlmacedo.meuponto.presentation.components.relogio.marcadorOutroDia
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.components.relogio.rotuloConfirmar
 import java.time.LocalDate
 import androidx.compose.ui.text.style.TextAlign
@@ -138,7 +139,7 @@ fun RegistrarPontoModal(
         FolhaInferiorContainer(
             header = {
                 RegistrarModalHeader(
-                    title = stringResource(R.string.comp_registrar, proximoTipo.descricao),
+                    title = stringResource(R.string.comp_registrar, stringResource(proximoTipo.tipo.rotuloRes())),
                     date = diaPorExtenso(recursos, state.dataCompetencia, hoje),
                     accentColor = corPrincipal,
                     iconContainerColor = corContainer,
@@ -149,7 +150,7 @@ fun RegistrarPontoModal(
             },
             footer = {
                 BotaoConfirmarRegistro(
-                    rotulo = rotuloConfirmar(recursos, proximoTipo.descricao, marcador),
+                    rotulo = rotuloConfirmar(recursos, recursos.getString(proximoTipo.tipo.rotuloRes()), marcador),
                     confirmEnabled = podeConfirmar,
                     isSaving = state.isSaving,
                     accentColor = corPrincipal,

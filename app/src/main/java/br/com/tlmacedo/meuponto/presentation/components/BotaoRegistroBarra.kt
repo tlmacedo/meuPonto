@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ProximoPonto
 import br.com.tlmacedo.meuponto.presentation.theme.*
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
@@ -81,7 +82,7 @@ fun BotaoRegistroBarra(
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(
-                    text = stringResource(R.string.comp_registrar, proximo.descricao.lowercase()),
+                    text = stringResource(R.string.comp_registrar, stringResource(proximo.tipo.rotuloRes()).lowercase()),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )

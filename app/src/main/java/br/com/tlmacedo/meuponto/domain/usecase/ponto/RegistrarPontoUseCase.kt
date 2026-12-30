@@ -3,12 +3,15 @@ package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.PontoConstants
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.model.auditoria.OrigemRegistro
-import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.time.LocalDate
@@ -36,9 +39,10 @@ class RegistrarPontoUseCase @Inject constructor(
     sealed class Resultado {
         data class Sucesso(
             val ponto: Ponto,
-            val mensagem: String,
-            /** "Entrada" ou "Saída" do ponto gravado, na ordem do dia dele. */
-            val tipoDescricao: String
+            /** "Entrada registrada às 08:00", com a hora considerada quando a tolerância ajustou. */
+            val texto: TextoDominio,
+            /** Entrada ou saída do ponto gravado, na ordem do dia dele. */
+            val tipo: TipoPonto
         ) : Resultado() {
             val pontoId: Long get() = ponto.id
         }
@@ -47,13 +51,13 @@ class RegistrarPontoUseCase @Inject constructor(
         data class HorarioInvalido(val motivo: String) : Resultado()
         data class LimiteAtingido(val limite: Int) : Resultado()
         data class IntervaloMinimo(val conflito: ConflitoIntervalo) : Resultado()
-        data class Validacao(val erros: List<String>) : Resultado()
+        data class Validacao(val erros: List<TextoDominio>) : Resultado()
         data class NsrObrigatorio(val tipoNsr: br.com.tlmacedo.meuponto.domain.model.TipoNsr) :
             Resultado()
 
         data object LocalizacaoObrigatoria : Resultado()
         data object VersaoNaoEncontrada : Resultado()
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
     }
 
     data class Parametros(
@@ -130,7 +134,7 @@ class RegistrarPontoUseCase @Inject constructor(
 
             // 6. Determina o índice correto baseado na ordem cronológica (mesmo se inserido fora de ordem)
             val indicePonto = pontosNoDia.count { it.dataHora.isBefore(dataHora) }
-            val tipoDescricao = proximoPontoDescricao(indicePonto)
+            val tipo = TipoPonto.getTipoPorIndice(indicePonto)
 
             // 7. Calcula hora considerada com tolerância (usa a versão encontrada no passo 1)
             val horaConsiderada: LocalTime = calcularHoraConsideradaUseCase(
@@ -159,8 +163,9 @@ class RegistrarPontoUseCase @Inject constructor(
             ) {
                 return Resultado.Validacao(
                     listOf(
-                        "A observação é obrigatória quando há horas extras acima de " +
-                                "${configuracao?.limiteHoraExtraSemComentario ?: 0} min."
+                        TextoPonto.OBSERVACAO_OBRIGATORIA_HORA_EXTRA.texto(
+                            configuracao?.limiteHoraExtraSemComentario ?: 0
+                        )
                     )
                 )
             }
@@ -209,17 +214,18 @@ class RegistrarPontoUseCase @Inject constructor(
             )
 
             // Mensagem inclui informação de tolerância se aplicada
-            val mensagem = buildString {
-                append("$tipoDescricao registrada às ${pontoSalvo.horaFormatada}")
-                if (pontoSalvo.temAjusteTolerancia) {
-                    append(" (considerado: ${pontoSalvo.horaConsideradaFormatada})")
-                }
+            val texto = if (pontoSalvo.temAjusteTolerancia) {
+                TextoPonto.REGISTRADA_AS_COM_CONSIDERADA.texto(
+                    tipo.texto(), pontoSalvo.horaFormatada, pontoSalvo.horaConsideradaFormatada
+                )
+            } else {
+                TextoPonto.REGISTRADA_AS.texto(tipo.texto(), pontoSalvo.horaFormatada)
             }
 
-            Resultado.Sucesso(pontoSalvo, mensagem, tipoDescricao)
+            Resultado.Sucesso(pontoSalvo, texto, tipo)
         } catch (e: Exception) {
             Timber.e(e, "Erro ao registrar ponto")
-            Resultado.Erro("Erro ao registrar ponto: ${e.message}")
+            Resultado.Erro(TextoPonto.REGISTRAR_FALHOU.texto(e.comoArgumento()))
         }
     }
 

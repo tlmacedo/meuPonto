@@ -6,6 +6,9 @@ import br.com.tlmacedo.meuponto.domain.model.AuditLog
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.util.foto.ImageTrashManager
 import br.com.tlmacedo.meuponto.util.foto.TrashResult
 import com.google.gson.Gson
@@ -46,21 +49,21 @@ class ExcluirPontoUseCase @Inject constructor(
             val trashPath: String? = null
         ) : Resultado()
 
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
         data class NaoEncontrado(val pontoId: Long) : Resultado()
-        data class Validacao(val erros: List<String>) : Resultado()
+        data class Validacao(val erros: List<TextoDominio>) : Resultado()
     }
 
     suspend operator fun invoke(parametros: Parametros): Resultado {
         // Validações
-        val erros = mutableListOf<String>()
+        val erros = mutableListOf<TextoDominio>()
 
         if (parametros.motivo.isBlank()) {
-            erros.add("O motivo da exclusão é obrigatório")
+            erros.add(TextoPonto.MOTIVO_EXCLUSAO_OBRIGATORIO.texto())
         }
 
         if (parametros.motivo.length < 5) {
-            erros.add("O motivo deve ter pelo menos 5 caracteres")
+            erros.add(TextoPonto.MOTIVO_EXCLUSAO_CURTO.texto())
         }
 
         if (erros.isNotEmpty()) {
@@ -128,20 +131,8 @@ class ExcluirPontoUseCase @Inject constructor(
             throw e
         } catch (e: Exception) {
             Timber.e(e, "Erro ao excluir ponto")
-            Resultado.Erro("Erro ao excluir ponto: ${e.message}")
+            Resultado.Erro(TextoPonto.EXCLUIR_FALHOU.texto(e.comoArgumento()))
         }
-    }
-
-    /**
-     * Sobrecarga para manter compatibilidade com código existente.
-     * @deprecated Use invoke(Parametros) com motivo obrigatório
-     */
-    @Deprecated(
-        "Use invoke(Parametros) com motivo obrigatório",
-        ReplaceWith("invoke(Parametros(pontoId, motivo))")
-    )
-    suspend operator fun invoke(pontoId: Long): Resultado {
-        return Resultado.Validacao(listOf("O motivo da exclusão é obrigatório"))
     }
 
     private fun Ponto.toAuditMapLocal(): Map<String, Any?> = mapOf(

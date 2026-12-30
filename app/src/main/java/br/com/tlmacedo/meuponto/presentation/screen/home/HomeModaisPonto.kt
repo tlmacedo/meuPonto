@@ -236,7 +236,7 @@ internal class HomeModaisPonto(
                                 exclusaoModal = state.exclusaoModal?.copy(isDeleting = false)
                             )
                         }
-                        _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.mensagem))
+                        _uiEvent.emit(HomeUiEvent.MostrarErro(textos.de(resultado.texto)))
                     }
 
                     is ExcluirPontoUseCase.Resultado.NaoEncontrado -> {
@@ -250,7 +250,7 @@ internal class HomeModaisPonto(
                                 exclusaoModal = state.exclusaoModal?.copy(isDeleting = false)
                             )
                         }
-                        _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.erros.joinToString("\n")))
+                        _uiEvent.emit(HomeUiEvent.MostrarErro(resultado.erros.joinToString("\n") { textos.de(it) }))
                     }
                 }
             } catch (e: Exception) {

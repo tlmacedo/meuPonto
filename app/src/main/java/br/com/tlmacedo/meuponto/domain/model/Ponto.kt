@@ -185,15 +185,6 @@ data class Ponto(
     val dataHoraFormatada: String
         get() = dataHora.format(dateTimeFormatter)
 
-    /**
-     * Descrição da tolerância aplicada.
-     * Ex: "Batido: 13:24 → Considerado: 13:00"
-     */
-    val descricaoTolerancia: String?
-        get() = if (temAjusteTolerancia) {
-            "Batido: $horaFormatada → Considerado: $horaConsideradaFormatada"
-        } else null
-
     // ========================================================================
     // MÉTODOS AUXILIARES
     // ========================================================================

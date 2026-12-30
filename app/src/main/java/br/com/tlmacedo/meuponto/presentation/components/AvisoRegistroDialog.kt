@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.screen.home.AvisoRegistro
 import br.com.tlmacedo.meuponto.util.DateFormatters
 import java.time.format.DateTimeFormatter
@@ -96,7 +97,7 @@ private fun ConteudoIntervaloMinimo(
     Cabecalho(stringResource(R.string.comp_ponto_nao_registrado), MaterialTheme.colorScheme.error)
     Texto(
         stringResource(
-            R.string.comp_ja_existe_as_em_o_novo, aviso.conflito.descricao, existente.format(DateFormatters.HORA), existente.format(DIA).replace(".", ""), aviso.tentativa.format(DateFormatters.HORA), distancia
+            R.string.comp_ja_existe_as_em_o_novo, stringResource(aviso.conflito.tipo.rotuloRes()), existente.format(DateFormatters.HORA), existente.format(DIA).replace(".", ""), aviso.tentativa.format(DateFormatters.HORA), distancia
         )
     )
     Texto(stringResource(R.string.comp_sao_necessarios_pelo_menos_5_minutos), secundario = true)

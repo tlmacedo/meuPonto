@@ -2,17 +2,14 @@ package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import kotlinx.coroutines.sync.Mutex
 import br.com.tlmacedo.meuponto.domain.model.Ponto
-import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 import kotlin.math.abs
 
-/** Aviso curto dos canais sem tela de registro (widget e registro rápido). */
-const val MENSAGEM_INTERVALO_MINIMO = "Ponto não registrado: já existe um a menos de 5 minutos."
-
-/** Ponto já gravado que impede o novo horário. */
-data class ConflitoIntervalo(val ponto: Ponto, val descricao: String, val minutos: Long)
+/** Ponto já gravado que impede o novo horário; [tipo] é a entrada ou saída dele, na ordem do dia. */
+data class ConflitoIntervalo(val ponto: Ponto, val tipo: TipoPonto, val minutos: Long)
 
 /**
  * C-61: um ponto não pode ficar a menos de [MINUTOS_MINIMOS] de outro do mesmo emprego.
@@ -45,7 +42,7 @@ object IntervaloMinimoPontosRegra {
         val posicaoNoDia = vizinhos.count {
             it.data == maisProximo.data && it.dataHora.isBefore(maisProximo.dataHora)
         }
-        return ConflitoIntervalo(maisProximo, proximoPontoDescricao(posicaoNoDia), distancia(maisProximo))
+        return ConflitoIntervalo(maisProximo, TipoPonto.getTipoPorIndice(posicaoNoDia), distancia(maisProximo))
     }
 
     /**
