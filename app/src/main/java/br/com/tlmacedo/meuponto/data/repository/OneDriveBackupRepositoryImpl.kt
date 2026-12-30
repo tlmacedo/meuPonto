@@ -11,6 +11,10 @@ import br.com.tlmacedo.meuponto.domain.repository.LOG_TAG_BACKUP_NUVEM
 import br.com.tlmacedo.meuponto.domain.repository.OneDriveBackupRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.repository.paraLogSeguro
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
+import br.com.tlmacedo.meuponto.domain.usecase.backup.TextoBackupNuvem
 import br.com.tlmacedo.meuponto.util.oauth.OneDriveOAuthHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -44,7 +48,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
 
     companion object {
         private const val GRAPH_URL = "https://graph.microsoft.com/v1.0"
-        private const val ROOT_FOLDER = "Meu Ponto"
+        private val ROOT_FOLDER = textoTecnico("Meu Ponto")
         private const val LEGACY_ROOT_FOLDER = "MeuPonto"
         private const val MAX_BACKUPS = 5
         // Limite para usar upload simples vs upload em sessão (4 MB)
@@ -80,7 +84,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario()
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado no OneDrive"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO_NO_ONEDRIVE.texto()))
             val req = Request.Builder()
                 .url("$GRAPH_URL/me/drive")
                 .get()
@@ -96,7 +100,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     "evento=backup_nuvem_teste_conexao_falha provider=ONEDRIVE httpStatus=%d",
                     resp.code
                 )
-                Result.failure(Exception("OneDrive: ${resp.code}"))
+                Result.failure(FalhaDominio(TextoBackupNuvem.ONEDRIVE_TESTE_CONEXAO_FALHOU.texto(resp.code)))
             }
         } catch (e: Exception) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -203,18 +207,18 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario()
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado no OneDrive"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO_NO_ONEDRIVE.texto()))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
             garantirEstruturaBackup(token, hash)
 
             checkpointManager.prepareForBackup()
             val dbFile = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME)
-            if (!dbFile.exists()) return@withContext Result.failure(Exception("Banco não encontrado"))
+            if (!dbFile.exists()) return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.BANCO_NAO_ENCONTRADO.texto()))
 
             val timestamp = System.currentTimeMillis()
             val zipName = "meuponto_db_$timestamp.zip"
@@ -248,7 +252,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                             "evento=backup_nuvem_upload_falha provider=ONEDRIVE httpStatus=%d",
                             resp.code
                         )
-                        return@withContext Result.failure(Exception("OneDrive upload falhou: ${resp.code}"))
+                        return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.ONEDRIVE_UPLOAD_FALHOU.texto(resp.code)))
                     }
                 }
             } finally {
@@ -307,12 +311,12 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario()
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
             garantirEstruturaBackup(token, hash)
             detectarFotosApagadasRemotamente(token, hash)
@@ -411,16 +415,16 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario()
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
                 val localFile = File(context.filesDir, "comprovantes/$relativePath")
                 if (!localFile.exists()) {
-                    return@withContext Result.failure(Exception("Imagem não encontrada: $relativePath"))
+                    return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.IMAGEM_NAO_ENCONTRADA.texto(relativePath)))
                 }
 
                 val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                    ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
                 val emprego = database.empregoDao().buscarPorId(empregoId)
-                    ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
                 val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
                 val oneDrivePath = if (ano != null && mes != null) {
@@ -444,7 +448,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                     val resp = okHttpClient.newCall(req).execute()
                     val responseBody = resp.body?.string().orEmpty()
                     if (!resp.isSuccessful) {
-                        return@withContext Result.failure(Exception("Upload imagem OneDrive falhou: ${resp.code}"))
+                        return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.ONEDRIVE_UPLOAD_IMAGEM_FALHOU.texto(resp.code)))
                     }
                     Result.success(JSONObject(responseBody).optString("id", oneDrivePath))
                 }
@@ -463,12 +467,12 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         try {
             refreshTokenSeNecessario()
             val token = getAccessToken()
-                ?: return@withContext Result.failure(Exception("Não autenticado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
             val empregoId = preferencesRepository.obterEmpregoAtivoId()
-                ?: return@withContext Result.failure(Exception("Nenhum emprego ativo"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_EMPREGO_ATIVO.texto()))
             val emprego = database.empregoDao().buscarPorId(empregoId)
-                ?: return@withContext Result.failure(Exception("Emprego não encontrado"))
+                ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.EMPREGO_NAO_ENCONTRADO.texto()))
             val hash = (emprego.apelido ?: emprego.nome).hashCode().toString(16).take(10)
 
             val files = listarBackupsOneDrive(token, "$ROOT_FOLDER/$hash/backups") +
@@ -488,11 +492,11 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario()
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
                 val targetId = fileId ?: run {
                     listarBackupsNuvem().getOrNull()?.firstOrNull()?.id
-                } ?: return@withContext Result.failure(Exception("Nenhum backup encontrado"))
+                } ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NENHUM_BACKUP_ENCONTRADO.texto()))
 
                 val downloadUrl = "$GRAPH_URL/me/drive/items/$targetId/content"
                 val req = Request.Builder()
@@ -503,7 +507,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
 
                 val resp = okHttpClient.newCall(req).execute()
                 if (!resp.isSuccessful) {
-                    return@withContext Result.failure(Exception("OneDrive download falhou: ${resp.code}"))
+                    return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.ONEDRIVE_DOWNLOAD_FALHOU.texto(resp.code)))
                 }
 
                 val tempZip = File(context.cacheDir, "onedrive_restore.zip")
@@ -602,7 +606,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
             try {
                 refreshTokenSeNecessario()
                 val token = getAccessToken()
-                    ?: return@withContext Result.failure(Exception("Não autenticado"))
+                    ?: return@withContext Result.failure(FalhaDominio(TextoBackupNuvem.NAO_AUTENTICADO.texto()))
 
                 val req = Request.Builder()
                     .url("$GRAPH_URL/me/drive/items/$fileId")
@@ -623,7 +627,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
                         "evento=backup_nuvem_excluir_falha provider=ONEDRIVE httpStatus=%d",
                         resp.code
                     )
-                    Result.failure(Exception("OneDrive delete falhou: ${resp.code}"))
+                    Result.failure(FalhaDominio(TextoBackupNuvem.ONEDRIVE_EXCLUSAO_FALHOU.texto(resp.code)))
                 }
             } catch (e: Exception) {
                 Timber.tag(LOG_TAG_BACKUP_NUVEM)
@@ -817,7 +821,7 @@ class OneDriveBackupRepositoryImpl @Inject constructor(
         val resp = okHttpClient.newCall(req).execute()
         if (!resp.isSuccessful) {
             if (resp.code == 404) return emptyList()
-            throw Exception("OneDrive list falhou: ${resp.code}")
+            throw FalhaDominio(TextoBackupNuvem.ONEDRIVE_LISTAGEM_FALHOU.texto(resp.code))
         }
 
         val json = JSONObject(resp.body!!.string())
