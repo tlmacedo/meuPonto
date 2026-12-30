@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 
 /** Dias úteis sem registro entram na lista de pendências depois da 1ª batida do emprego. */
 class ListarPendenciasPontoUseCaseTest {
@@ -50,7 +51,8 @@ class ListarPendenciasPontoUseCaseTest {
             configuracaoEmpregoRepository = configuracaoRepository,
             pontoRepository = pontoRepository,
             calcularPrevisaoPontosUseCase = CalcularPrevisaoPontosUseCase(),
-            justificativaDiaRepository = justificativaDiaRepository
+            justificativaDiaRepository = justificativaDiaRepository,
+            textos = resolvedorDeTeste()
         )
         useCase = ListarPendenciasPontoUseCase(
             validarIntegridadeDia = validar,

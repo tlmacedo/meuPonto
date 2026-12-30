@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio das pendências (C-88): erros da justificativa, detalhes das pendências do dia e sugestões de justificativa (TextoPendencias). -->
+<resources>
+
+    <!-- Erros ao justificar -->
+    <string name="dom_pendencias_motivo_do_lote_obrigatorio">Informe o motivo para justificar os dias.</string>
+    <string name="dom_pendencias_justificativa_nao_salva">Não foi possível salvar a justificativa. Tente de novo.</string>
+
+    <!-- Detalhes de uma pendência do dia (ValidarIntegridadeDiaUseCase) -->
+    <string name="dom_pendencias_detalhe_turno_excedido">Turno de %1$dh %2$dmin | Máximo: %3$dh %4$dmin</string>
+    <string name="dom_pendencias_detalhe_jornada_excedida">Total: %1$dh %2$dmin | Máximo: %3$dh %4$dmin</string>
+    <string name="dom_pendencias_detalhe_excedente_nao_contabilizado">%1$s | Excedente não contabilizado no banco de horas: %2$dh %3$dmin (a pagar em folha)</string>
+    <string name="dom_pendencias_detalhe_descanso_entre_dias">Intervalo de %1$dh %2$dmin entre dias | Mínimo: %3$dh %4$dmin</string>
+    <string name="dom_pendencias_detalhe_distancia_do_local">%1$dm do local</string>
+    <string name="dom_pendencias_detalhe_intervalo_realizado">Realizado: %1$dmin | Mínimo: %2$dmin</string>
+
+    <!-- Sugestões de justificativa (SugerirJustificativaUseCase) -->
+    <string name="dom_pendencias_sugestao_correcao_manual_de_registro">Correção manual de registro</string>
+    <string name="dom_pendencias_sugestao_esquecimento_de_registro">Esquecimento de registro</string>
+    <string name="dom_pendencias_sugestao_saida_antecipada_por_emergencia">Saída antecipada por emergência</string>
+    <string name="dom_pendencias_sugestao_falha_tecnica_no_dispositivo">Falha técnica no dispositivo</string>
+    <string name="dom_pendencias_sugestao_intervalo_reduzido_por_demanda">Intervalo reduzido por demanda operacional</string>
+    <string name="dom_pendencias_sugestao_retorno_antecipado_para_reuniao">Retorno antecipado para reunião</string>
+    <string name="dom_pendencias_sugestao_necessidade_urgente_de_atendimento">Necessidade urgente de atendimento</string>
+    <string name="dom_pendencias_sugestao_finalizacao_de_tarefa_critica">Finalização de tarefa crítica</string>
+    <string name="dom_pendencias_sugestao_cobertura_de_escala">Cobertura de escala</string>
+    <string name="dom_pendencias_sugestao_atraso_em_intervalo_por_demanda">Atraso em intervalo por demanda</string>
+    <string name="dom_pendencias_sugestao_trabalho_extra_autorizado">Trabalho extra autorizado</string>
+    <string name="dom_pendencias_sugestao_demanda_excepcional_de_projeto">Demanda excepcional de projeto</string>
+    <string name="dom_pendencias_sugestao_plantao_estendido">Plantão estendido</string>
+    <string name="dom_pendencias_sugestao_convocacao_emergencial">Convocação emergencial</string>
+    <string name="dom_pendencias_sugestao_troca_de_turno_autorizada">Troca de turno autorizada</string>
+    <string name="dom_pendencias_sugestao_escala_especial_de_trabalho">Escala especial de trabalho</string>
+    <string name="dom_pendencias_sugestao_extravio_de_comprovante_fisico">Extravio de comprovante físico</string>
+    <string name="dom_pendencias_sugestao_problema_na_camera">Problema na câmera do dispositivo</string>
+    <string name="dom_pendencias_sugestao_comprovante_com_a_gerencia">Comprovante em posse da gerência</string>
+    <string name="dom_pendencias_sugestao_trabalho_externo_autorizado">Trabalho externo autorizado</string>
+    <string name="dom_pendencias_sugestao_visita_a_cliente">Visita a cliente/parceiro</string>
+    <string name="dom_pendencias_sugestao_deslocamento_entre_unidades">Deslocamento entre unidades</string>
+    <string name="dom_pendencias_sugestao_trabalho_em_feriado_autorizado">Trabalho em feriado autorizado</string>
+    <string name="dom_pendencias_sugestao_escala_de_folga_alterada">Escala de folga alterada</string>
+    <string name="dom_pendencias_sugestao_compensacao_de_horas">Compensação de horas</string>
+    <string name="dom_pendencias_sugestao_atraso_compensado_em_outro_dia">Atraso compensado em outro dia</string>
+    <string name="dom_pendencias_sugestao_saida_antecipada_autorizada">Saída antecipada autorizada</string>
+    <string name="dom_pendencias_sugestao_problema_pessoal">Problema pessoal</string>
+    <string name="dom_pendencias_sugestao_liberacao_antecipada_pela_chefia">Liberação antecipada pela chefia</string>
+    <string name="dom_pendencias_sugestao_compensacao_de_banco_de_horas">Compensação de banco de horas</string>
+    <string name="dom_pendencias_sugestao_falta_parcial_justificada">Falta parcial justificada</string>
+    <string name="dom_pendencias_sugestao_correcao_de_erro_de_digitacao">Correção de erro de digitação</string>
+    <string name="dom_pendencias_sugestao_ajuste_conforme_comprovante">Ajuste conforme comprovante</string>
+    <string name="dom_pendencias_sugestao_correcao_manual_de_horario">Correção manual de horário</string>
+    <string name="dom_pendencias_sugestao_registro_de_ponto_esquecido">Registro de ponto esquecido</string>
+    <string name="dom_pendencias_sugestao_ajuste_retroativo_autorizado">Ajuste retroativo autorizado</string>
+    <string name="dom_pendencias_sugestao_correcao_de_fuso_ou_data">Correção de fuso horário/data do aparelho</string>
+    <string name="dom_pendencias_sugestao_erro_de_registro_corrigido">Erro de registro corrigido manualmente</string>
+    <string name="dom_pendencias_sugestao_falha_no_sistema_de_ponto">Falha no sistema de ponto</string>
+    <string name="dom_pendencias_sugestao_ajuste_autorizado_pelo_gestor">Ajuste autorizado pelo gestor</string>
+    <string name="dom_pendencias_sugestao_necessidade_de_servico">Necessidade de serviço</string>
+    <string name="dom_pendencias_sugestao_escala_de_trabalho_alterada">Escala de trabalho alterada</string>
+    <string name="dom_pendencias_sugestao_retorno_antecipado_autorizado">Retorno antecipado autorizado</string>
+    <string name="dom_pendencias_sugestao_demanda_excessiva_de_trabalho">Demanda excessiva de trabalho</string>
+    <string name="dom_pendencias_sugestao_finalizacao_de_tarefa_urgente">Finalização de tarefa urgente</string>
+    <string name="dom_pendencias_sugestao_hora_extra_autorizada">Hora extra autorizada</string>
+    <string name="dom_pendencias_sugestao_ajuste_para_conformidade">Ajuste de registro para conformidade</string>
+    <string name="dom_pendencias_sugestao_correcao_manual">Correção manual</string>
+    <string name="dom_pendencias_sugestao_informacao_adicional_anexada">Informação adicional anexada</string>
+    <string name="dom_pendencias_sugestao_outro_motivo">Outro motivo</string>
+
+</resources>

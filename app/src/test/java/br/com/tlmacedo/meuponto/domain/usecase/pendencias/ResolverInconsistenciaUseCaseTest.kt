@@ -15,6 +15,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.domain.texto.texto
 
 class ResolverInconsistenciaUseCaseTest {
 
@@ -100,7 +101,10 @@ class ResolverInconsistenciaUseCaseTest {
         val resultado = useCase(empregoId, data, "Motivo")
 
         assertTrue(resultado is ResolverInconsistenciaUseCase.Resultado.Erro)
-        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem == "Não foi possível salvar a justificativa. Tente de novo.")
+        assertEquals(
+            TextoPendencias.JUSTIFICATIVA_NAO_SALVA.texto(),
+            (resultado as ResolverInconsistenciaUseCase.Resultado.Erro).texto
+        )
     }
 
     @Test
@@ -111,7 +115,10 @@ class ResolverInconsistenciaUseCaseTest {
         val resultado = useCase(empregoId, data, null)
 
         assertTrue(resultado is ResolverInconsistenciaUseCase.Resultado.Erro)
-        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem == "Não foi possível salvar a justificativa. Tente de novo.")
+        assertEquals(
+            TextoPendencias.JUSTIFICATIVA_NAO_SALVA.texto(),
+            (resultado as ResolverInconsistenciaUseCase.Resultado.Erro).texto
+        )
     }
 
     @Test
@@ -149,7 +156,10 @@ class ResolverInconsistenciaUseCaseTest {
 
         val resultado = useCase(empregoId, data, "Justificativa")
         assertTrue(resultado is ResolverInconsistenciaUseCase.Resultado.Erro)
-        assertTrue((resultado as ResolverInconsistenciaUseCase.Resultado.Erro).mensagem == "Não foi possível salvar a justificativa. Tente de novo.")
+        assertEquals(
+            TextoPendencias.JUSTIFICATIVA_NAO_SALVA.texto(),
+            (resultado as ResolverInconsistenciaUseCase.Resultado.Erro).texto
+        )
     }
 
     @Test
@@ -159,7 +169,7 @@ class ResolverInconsistenciaUseCaseTest {
         val resultado = useCase(empregoId, data, "x")
 
         assertEquals(
-            ResolverInconsistenciaUseCase.Resultado.Erro("Não foi possível salvar a justificativa. Tente de novo."),
+            ResolverInconsistenciaUseCase.Resultado.Erro(TextoPendencias.JUSTIFICATIVA_NAO_SALVA.texto()),
             resultado
         )
     }
