@@ -12,6 +12,8 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.ferias.FeriasCountdown
 import br.com.tlmacedo.meuponto.presentation.screen.home.HomeUiState
 import java.time.LocalDate
@@ -122,9 +124,10 @@ object HomeFixtures {
             feriasCountdown = FeriasCountdown(
                 ausencia = aus,
                 diasRestantes = 20L,
-                titulo = "Férias em 20 dias",
-                periodo = "01/11/2026 a 15/11/2026",
-                detalhe = "15 dias",
+                titulo = TextoAusencia.FERIAS_EM_DIAS.texto(20L),
+                // Como a produção monta: "início até fim" (a captura antiga trazia "a", que o app nunca mostrou).
+                periodo = TextoAusencia.FERIAS_PERIODO.texto("01/11/2026", "15/11/2026"),
+                periodoAquisitivoGravado = "15 dias",
             ),
         )
     }

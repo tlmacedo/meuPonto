@@ -1,5 +1,8 @@
 package br.com.tlmacedo.meuponto.domain.usecase.ausencia
 
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
@@ -8,6 +11,7 @@ import br.com.tlmacedo.meuponto.domain.usecase.ausencia.validacao.ValidarSobrepo
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -59,8 +63,10 @@ class ValidarSobreposicaoAusenciaUseCaseTest {
         val resultado = useCase(empregoId, dataInicio, dataFim)
 
         assertTrue(resultado is ResultadoValidacaoSobreposicao.Sobreposicao)
-        val mensagem = (resultado as ResultadoValidacaoSobreposicao.Sobreposicao).mensagem
-        assertTrue(mensagem.contains(ausenciaExistente.tipo.descricao))
+        val texto = (resultado as ResultadoValidacaoSobreposicao.Sobreposicao).texto
+        // O tipo vai como texto aninhado (rótulo no idioma do app), nunca como a descrição gravada.
+        assertEquals(TextoAusencia.SOBREPOSICAO_COM_DETALHE.texto(TipoAusencia.Ferias.texto(), "12/06 - 20/06/2024"), texto)
+        assertEquals("Já existe uma ausência (Férias) no período de 12/06 - 20/06/2024", resolvedorDeTeste().de(texto))
     }
 
     @Test
@@ -76,8 +82,9 @@ class ValidarSobreposicaoAusenciaUseCaseTest {
         val resultado = useCase(empregoId, dataInicio, dataFim)
 
         assertTrue(resultado is ResultadoValidacaoSobreposicao.Sobreposicao)
-        val mensagem = (resultado as ResultadoValidacaoSobreposicao.Sobreposicao).mensagem
-        assertTrue(mensagem.contains("Já existe uma ausência registrada neste período"))
+        val texto = (resultado as ResultadoValidacaoSobreposicao.Sobreposicao).texto
+        assertEquals(TextoAusencia.SOBREPOSICAO.texto(), texto)
+        assertEquals("Já existe uma ausência registrada neste período", resolvedorDeTeste().de(texto))
     }
 
     @Test

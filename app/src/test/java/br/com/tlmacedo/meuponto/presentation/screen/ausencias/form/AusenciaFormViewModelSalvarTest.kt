@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.ausencias.form
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import io.mockk.every
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
@@ -312,13 +314,13 @@ class AusenciaFormViewModelSalvarTest {
     fun `erro do dominio mantem as alteracoes e nao sai`() {
         val vm = viewModel(declaracao)
         val (eventos, job) = coletar(vm)
-        coEvery { atualizarAusencia(any()) } returns ResultadoAtualizarAusencia.Erro("conflito")
+        coEvery { atualizarAusencia(any()) } returns ResultadoAtualizarAusencia.Erro(TextoAusencia.SOBREPOSICAO.texto())
 
         vm.onAction(AusenciaFormAction.AtualizarObservacao("Dentista"))
         vm.onAction(AusenciaFormAction.SalvarESair)
 
         assertEquals(1, vm.uiState.value.totalAlteracoes)
-        assertEquals("conflito", vm.uiState.value.erro)
+        assertEquals("Já existe uma ausência registrada neste período", vm.uiState.value.erro)
         assertFalse(vm.uiState.value.isSalvando)
         assertFalse(eventos.any { it is AusenciaFormUiEvent.SalvoComSucesso })
         job.cancel()
