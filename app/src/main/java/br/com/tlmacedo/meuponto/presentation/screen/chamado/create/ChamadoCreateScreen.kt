@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.chamado.CategoriaChamado
 import br.com.tlmacedo.meuponto.domain.model.chamado.PrioridadeChamado
 import br.com.tlmacedo.meuponto.presentation.components.MeuPontoTopBar
@@ -393,14 +394,14 @@ internal fun CategoriaCampo(
     var expandido by remember { mutableStateOf(false) }
     Box(modifier = Modifier.fillMaxWidth()) {
         CampoSelecao(
-            valorExibido = selecionada.label,
+            valorExibido = stringResource(selecionada.rotuloRes()),
             onClick = { expandido = true },
             rotulo = stringResource(R.string.chamado_categoria),
         )
         DropdownMenu(expanded = expandido, onDismissRequest = { expandido = false }) {
             CategoriaChamado.entries.forEach { cat ->
                 DropdownMenuItem(
-                    text = { Text(cat.label) },
+                    text = { Text(stringResource(cat.rotuloRes())) },
                     onClick = {
                         onSelecionada(cat)
                         expandido = false
@@ -440,7 +441,7 @@ internal fun SeletorPrioridade(
                             .semantics { role = Role.RadioButton; this.selected = ativa },
                     ) {
                         Text(
-                            text = p.label,
+                            text = stringResource(p.rotuloRes()),
                             style = MaterialTheme.typography.labelLarge,
                             color = if (ativa) acentoSecundario() else MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,

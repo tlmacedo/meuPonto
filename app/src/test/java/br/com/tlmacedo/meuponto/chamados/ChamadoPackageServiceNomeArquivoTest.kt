@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.chamados
 import android.content.Context
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoDeviceInfoCollector
 import br.com.tlmacedo.meuponto.data.service.chamado.ChamadoPackageService
+import br.com.tlmacedo.meuponto.domain.texto.Textos
 import br.com.tlmacedo.meuponto.util.logging.AppLogCollector
 import br.com.tlmacedo.meuponto.util.security.ChamadoSyncHasher
 import com.google.common.truth.Truth.assertThat
@@ -20,7 +21,8 @@ class ChamadoPackageServiceNomeArquivoTest {
             context = mockk<Context>(relaxed = true),
             syncHasher = mockk<ChamadoSyncHasher>(relaxed = true),
             appLogCollector = mockk<AppLogCollector>(relaxed = true),
-            deviceInfoCollector = mockk<ChamadoDeviceInfoCollector>(relaxed = true)
+            deviceInfoCollector = mockk<ChamadoDeviceInfoCollector>(relaxed = true),
+            textosPtBr = mockk<Textos>(relaxed = true)
         )
     }
 
