@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
@@ -19,6 +20,8 @@ import br.com.tlmacedo.meuponto.presentation.screen.home.search.DiaSearchCategor
 import br.com.tlmacedo.meuponto.presentation.screen.home.search.buildDiaSearchDocuments
 import br.com.tlmacedo.meuponto.presentation.screen.settings.backup.importacao.formatarPeriodoAusencia
 import br.com.tlmacedo.meuponto.presentation.theme.MeuPontoTheme
+import io.mockk.every
+import io.mockk.spyk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -107,9 +110,9 @@ class DescricaoGravadaNasTelasTest {
 
     // ------------------------------------------------------------------ busca da Home (DiaSearchIndex)
 
-    private fun valorNaBusca(ausencia: Ausencia): String =
+    private fun valorNaBusca(ausencia: Ausencia, res: Resources = recursos): String =
         buildDiaSearchDocuments(
-            recursos, resolvedorDeTeste(),
+            res, resolvedorDeTeste(),
             emprego = Emprego(id = 7, nome = "Empresa", dataInicioTrabalho = LocalDate.of(2026, 7, 1)),
             pontos = emptyList(),
             ausencias = listOf(ausencia),
@@ -128,6 +131,17 @@ class DescricaoGravadaNasTelasTest {
             "Folga (Compensação)",
             valorNaBusca(ausencia(TipoAusencia.Folga, "Folga (Compensação)", TipoFolga.COMPENSACAO))
         )
+    }
+
+    @Test
+    fun `busca compara com o gravado em portugues mesmo com o rotulo de tela em outro idioma`() {
+        // Simula o app em outro idioma: o rótulo de Férias vira "Vacation". O "Férias" gravado continua
+        // reconhecido como descrição padrão (não aparece ao lado do rótulo).
+        val emIngles = spyk(recursos)
+        every { emIngles.getString(R.string.dom_ausencia_tipo_ferias) } returns "Vacation"
+
+        assertEquals("Vacation", valorNaBusca(ausencia(TipoAusencia.Ferias, "Férias"), emIngles))
+        assertEquals("Vacation • Viagem", valorNaBusca(ausencia(TipoAusencia.Ferias, "Viagem"), emIngles))
     }
 
     @Test
