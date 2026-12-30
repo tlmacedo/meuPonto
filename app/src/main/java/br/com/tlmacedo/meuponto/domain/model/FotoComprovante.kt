@@ -8,8 +8,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 
 /**
  * Modelo de domínio para foto de comprovante de ponto.
@@ -119,7 +117,8 @@ data class FotoComprovante(
         get() = indicePontoDia % 2 == 0
 
     /**
-     * Texto descritivo do tipo de ponto.
+     * Tipo do ponto em português fixo. É texto GRAVADO: entra na descrição EXIF do arquivo compartilhado
+     * (`metadataDoComprovante`). A tela usa `tipoPontoRotuloRes()`, que segue o idioma do app (C-88).
      */
     val tipoPontoDescricao: String
         get() = if (isEntrada) "Entrada" else "Saída"
@@ -180,28 +179,11 @@ data class FotoComprovante(
     val horaFormatada: String
         get() = hora.format(timeFormatter)
 
-    /** Dia da semana formatado em português (ex: "Quarta-feira") */
-    val diaSemanaFormatado: String
-        get() = diaSemana.getDisplayName(TextStyle.FULL, Locale.forLanguageTag("pt-BR"))
-            .replaceFirstChar { it.uppercase() }
-
     /** Timestamp da foto formatado */
     val fotoTimestampFormatado: String
         get() = fotoTimestamp
             .atZone(ZoneId.systemDefault())
             .format(dateTimeFormatter)
-
-    /** Horas trabalhadas formatadas (ex: "4h 36min") */
-    val horasTrabalhadasFormatada: String
-        get() = formatarDuracao(horasTrabalhadasDia)
-
-    /** Saldo do dia formatado (ex: "+1h 30min" ou "-2h 15min") */
-    val saldoDiaFormatado: String
-        get() = formatarDuracaoComSinal(saldoDia)
-
-    /** Saldo do banco formatado (ex: "+10h 45min" ou "-5h 30min") */
-    val saldoBancoHorasFormatado: String
-        get() = formatarDuracaoComSinal(saldoBancoHoras)
 
     /** Tamanho da foto formatado (ex: "256.5 KB" ou "1.2 MB") */
     val fotoTamanhoFormatado: String
@@ -216,82 +198,6 @@ data class FotoComprovante(
         get() = if (temLocalizacao) {
             String.format("%.6f, %.6f", latitude, longitude)
         } else null
-
-    /** Precisão formatada (ex: "±10m") */
-    val precisaoFormatada: String?
-        get() = precisaoMetros?.let { "±${it.toInt()}m" }
-
-    // ════════════════════════════════════════════════════════════════════════
-    // MÉTODOS AUXILIARES
-    // ════════════════════════════════════════════════════════════════════════
-
-    private fun formatarDuracao(duracao: Duration): String {
-        val horas = duracao.toHours()
-        val minutos = duracao.toMinutes() % 60
-        return when {
-            horas == 0L && minutos == 0L -> "0min"
-            horas == 0L -> "${minutos}min"
-            minutos == 0L -> "${horas}h"
-            else -> "${horas}h ${minutos}min"
-        }
-    }
-
-    private fun formatarDuracaoComSinal(duracao: Duration): String {
-        val sinal = if (duracao.isNegative) "-" else "+"
-        val duracaoAbsoluta = duracao.abs()
-        return "$sinal${formatarDuracao(duracaoAbsoluta)}"
-    }
-
-    /**
-     * Gera um JSON compacto com os metadados principais.
-     * Usado para embutir no EXIF da imagem.
-     */
-    fun toMetadataJson(): String {
-        return buildString {
-            append("{")
-            append("\"app\":\"MeuPonto\",")
-            append("\"ponto\":{")
-            append("\"id\":$pontoId,")
-            append("\"data\":\"$data\",")
-            append("\"hora\":\"$hora\",")
-            append("\"idx\":$indicePontoDia,")
-            append("\"tipo\":\"${if (isEntrada) "E" else "S"}\"")
-            nsr?.let { append(",\"nsr\":\"$it\"") }
-            append("},")
-
-            if (temLocalizacao) {
-                append("\"loc\":{")
-                append("\"lat\":$latitude,")
-                append("\"lon\":$longitude")
-                altitude?.let { append(",\"alt\":$it") }
-                append("},")
-            }
-
-            append("\"jornada\":{")
-            append("\"ver\":$versaoJornada,")
-            append("\"tipo\":\"${tipoJornadaDia.name}\",")
-            append("\"trab\":$horasTrabalhadasDiaMinutos,")
-            append("\"saldoDia\":$saldoDiaMinutos,")
-            append("\"saldoTotal\":$saldoBancoHorasMinutos")
-            append("},")
-
-            append("\"hash\":\"$fotoHashSha256\"")
-            append("}")
-        }
-    }
-
-    /**
-     * Gera o UserComment para EXIF.
-     * Formato: "ponto:ID;emprego:ID;idx:N;nsr:VALOR"
-     */
-    fun toExifUserComment(): String {
-        return buildString {
-            append("ponto:$pontoId")
-            append(";emprego:$empregoId")
-            append(";idx:$indicePontoDia")
-            nsr?.let { append(";nsr:$it") }
-        }
-    }
 
     companion object {
         /**
