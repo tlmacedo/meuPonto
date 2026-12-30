@@ -144,6 +144,13 @@ Testes:
   spec §2.4 (H1) e que a Tarefa 1.3 perde o teste da consulta na janela.
 - [ ] **Passo 3:** commit `test(backup): mede o Room depois de close() (C-122)`.
 
+> **Resultado (29/12/2026):** DAO depois de `close()` = `TRAVOU` (com e sem arquivo; não recria o banco);
+> `openHelper.writableDatabase` = `REABRIU` (e cria banco novo se não houver arquivo). Os testes afirmam o medido e
+> ganharam um quarto caso (openHelper sem arquivo). Na Tarefa 1.3 o teste da consulta na janela virou "consulta do
+> DAO na janela trava e não recria o banco" e entrou "outra instância do Room na janela encobre o banco restaurado".
+> Ver spec §2.4.1. No PR 3, a inversão das asserções vale para: caminho oficial sem banco, queda na janela e outra
+> instância do Room (que passa a ser detectada pela pós-condição).
+
 ### Tarefa 1.3: o fluxo de hoje, na janela
 
 **Arquivos:**

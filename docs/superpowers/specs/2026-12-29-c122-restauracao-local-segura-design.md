@@ -187,6 +187,29 @@ linhas da tabela.
 
 O PR 2 em diante se justifica mesmo que H1 seja falsa: D3 a D8 não dependem dela.
 
+### 2.4.1 O que o PR 1 mediu (29/12/2026, Robolectric SDK 35, Room 2.7.0)
+
+Medido em teste JVM, não no aparelho; cada teste passou em três rodadas seguidas.
+
+- **H1 não se confirma para os DAOs.** Depois de `database.close()`, uma consulta `suspend` de DAO **trava**: não
+  retorna, não lança, não reabre o banco e, sem arquivo no caminho oficial, **não recria** `.db` nem `-wal`
+  (`RoomDepoisDeFecharTest`). O comentário de `BackupRestauracaoSemTela.kt:11` ("as consultas nunca retornariam")
+  está certo e fica como está.
+- **H1 vale só para o acesso direto.** `database.openHelper.writableDatabase` depois de `close()` reabre o banco e,
+  sem arquivo, cria um banco novo vazio. Nenhum leitor de produção conhecido usa esse caminho durante a restauração.
+- **Caso novo: outra instância do Room.** Uma segunda instância aberta sobre o mesmo arquivo durante a janela lê 0
+  linhas, deixa `-wal` e, depois de "reiniciar", o banco restaurado abre com 0 empregos
+  (`RestauracaoLocalJanelaTest`). Em produção o Room é único (Hilt, `@Singleton`); o caso real são os testes
+  (C-116) e qualquer código futuro que abra o arquivo por fora.
+- **H2 confirmada** no SQLite do Robolectric (`WalOrfaoSobreBancoRestauradoTest`, 4 testes): o `-wal` órfão faz o
+  banco abrir com 0 linhas, passa no `integrity_check` e o conteúdo se perde ao fechar.
+- **Queda na janela** deixa o aparelho sem banco e sem as pastas (confirmado).
+
+Consequência: a linha "widget, lembrete ou tarefa de fundo consulta o banco durante a janela" da seção 3 deixa de
+ser perda de dados e passa a ser consulta travada até o reinício. O motivo principal da correção passa a ser o app
+encerrado no meio da troca (D3 a D8) e a segunda validação que não detecta banco encoberto (D2). A opção C da
+seção 5 não é necessária. A recomendação A e as decisões do dono (P1 a P4) não mudam.
+
 ### 2.5 O que o diagnóstico inicial dizia e o código não confirma
 
 - **"Sair da tela no meio pode interromper a troca."** Não interrompe. Depois de `database.close()` (555) só há
@@ -207,7 +230,7 @@ O PR 2 em diante se justifica mesmo que H1 seja falsa: D3 a D8 não dependem del
 
 | Situação | O que acontece hoje | Perda |
 | --- | --- | --- |
-| Widget, lembrete ou tarefa de fundo consulta o banco durante a janela (se H1) | "Backup restaurado com sucesso", o app reabre vazio; o banco restaurado é sobrescrito no primeiro checkpoint | Os dados atuais (já apagados). O pacote continua no aparelho e dá para repetir, mas o usuário não sabe o que houve |
+| Widget, lembrete ou tarefa de fundo consulta o banco durante a janela (H1 não confirmada para DAOs, ver 2.4.1: a consulta trava; a linha vale só para quem abrir o arquivo por fora) | "Backup restaurado com sucesso", o app reabre vazio; o banco restaurado é sobrescrito no primeiro checkpoint | Os dados atuais (já apagados). O pacote continua no aparelho e dá para repetir, mas o usuário não sabe o que houve |
 | App encerrado durante o passo 6 (bateria, sistema sem memória, travamento) | Banco ausente ou pela metade, pastas ausentes ou pela metade; na abertura o Room cria banco vazio | Dados atuais e fotos. Só volta quem tiver o pacote e repetir |
 | Erro no passo 6 (disco cheio ao copiar) e erro também no rollback | Mensagem de erro; o snapshot é apagado pelo `finally` | Tudo o que não estiver em outro backup |
 | Checkpoint bloqueado antes do snapshot, seguido de erro e rollback | Volta o `.db` sem o que estava no `-wal` | Os últimos registros de ponto antes da restauração |
@@ -404,5 +427,5 @@ Teste de migração: não se aplica (sem mudança de esquema).
   sem bloqueio do voltar.
 - C-116: depois do PR 3, repetir a suíte sob carga e ver se `BackupJustificativasDiaTest` e
   `BackupDocumentosFeriasTest` deixam de falhar (H3).
-- Corrigir o comentário de `BackupRestauracaoSemTela.kt:11` conforme o resultado do teste de H1.
+- ~~Corrigir o comentário de `BackupRestauracaoSemTela.kt:11`~~: o PR 1 mostrou que o comentário está certo (2.4.1).
 - `RestauracaoNuvemException` passa a servir aos dois lados; renomear em PR de limpeza.
