@@ -1,0 +1,391 @@
+# Restauração de backup local segura — C-122 (desenho)
+
+Status: rascunho para leitura do dono. As decisões do dono estão na seção "Perguntas para o dono" e ainda não
+foram respondidas; o desenho abaixo segue a opção recomendada de cada uma.
+Base de código: `master` em `4bffb6ba`, banco Room na versão 80.
+Caminhos de código são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`. Toda referência `arquivo:linha`
+foi conferida nessa base, por leitura. Nada foi compilado nem rodado no projeto (sem Gradle); o único experimento
+executado foi feito fora do projeto, com SQLite de mesa (seção 2.3).
+Origem: correção C-122 (diagnóstico de 2026-12-29). A C-123 (importação do Ponto Fácil e salvamento de versão de
+jornada abandonados no meio) **não** entra aqui.
+
+Vocabulário: **restauração local** é a restauração de um backup da lista da tela de Backup, de um arquivo escolhido
+("Importar") ou do arquivo escolhido no primeiro uso do app. **Restauração da nuvem** é a do Google Drive, Dropbox e
+OneDrive. **Auxiliares** são os arquivos que o SQLite mantém ao lado do banco: `-wal`, `-shm` e `-journal`.
+
+## Perguntas para o dono
+
+Cada pergunta traz a opção recomendada primeiro. O desenho das seções 6 a 8 supõe a recomendada.
+
+**P1. Qual caminho de correção?**
+
+- **A. Mesmo protocolo da nuvem, com diário e desfazer (Recomendada).** O banco é trocado por renomeação (nunca
+  fica ausente), as quatro pastas são trocadas por renomeação para uma pasta de guarda, e um diário gravado em disco
+  permite desfazer tudo se algo falhar ou se o app morrer no meio. Custo: quatro PRs pequenos. Risco: médio (código
+  novo de troca de arquivos), coberto por teste de cada ponto de falha.
+- **B. Corrigir o código atual no lugar.** Só reordena: copia o banco novo ao lado e renomeia, mantendo o
+  apagar-e-copiar das pastas e o snapshot em cache. Custo: um PR. Fecha a janela do banco, mas não resolve app morto
+  no meio da troca das pastas, o snapshot que o próprio fluxo apaga e o gasto de espaço em dobro.
+- **C. Bloquear toda consulta ao banco durante a troca.** Um portão na abertura do banco segura widget, lembretes e
+  tarefas de fundo até o app reiniciar. Fecha a corrida por completo, mas mexe no ponto por onde passa todo acesso ao
+  banco e pode travar o fechamento do próprio banco. Fica como reforço futuro, só se o teste do PR 1 mostrar que é
+  preciso (seção 5).
+
+**P2. Se o app for encerrado no meio da troca (bateria, sistema, travamento), o que acontece na próxima abertura?**
+
+- **Desfazer e avisar (Recomendada).** O app volta ao estado de antes da restauração e mostra uma mensagem curta
+  ("A restauração foi interrompida. Seus dados estão como antes. Repita a restauração."). É o caminho mais simples
+  de provar: o estado antigo está inteiro na pasta de guarda.
+- **Concluir a restauração sozinho.** O app termina a troca na abertura. Poupa repetir, mas depende de o pacote
+  preparado estar inteiro depois da queda, e o usuário abre o app com dados diferentes sem ter visto a confirmação.
+- **Não tratar.** Só diminuir a janela. Mais barato, mas uma queda no meio pode deixar banco novo com fotos antigas
+  (ou o contrário) sem ninguém perceber.
+
+**P3. O botão voltar durante a restauração:**
+
+- **Bloquear o voltar (seta e gesto), sem mudar o visual, e garantir o reinício mesmo sem tela (Recomendada).**
+  Vale para as três restaurações locais e para as três da nuvem, que hoje também deixam sair. Não cria componente
+  novo: a tela continua mostrando o indicador de andamento que já existe.
+- **Bloquear com aviso em tela cheia ("Restaurando, não feche o app").** Mais claro para o usuário, mas é
+  componente novo: precisa de mockup e aprovação antes do código.
+- **Não bloquear.** Só garantir o reinício e a mensagem mesmo com a tela fechada. É o que a nuvem faz hoje.
+
+**P4. Backup antigo que traz só o banco (arquivo `.db` solto, sem fotos nem preferências): o que fazer com as
+fotos de comprovante, logos, anexos de chamados e preferências que estão no aparelho?**
+
+- **Preservar (Recomendada).** O pacote não tem com o que substituí-los. Hoje a restauração apaga as quatro pastas
+  mesmo assim (seção 2.2, D8). Preservar pode deixar foto sem dono no aparelho, que a limpeza de órfãos já trata.
+- **Manter como hoje (apagar).** Nenhuma mudança de comportamento, mas o usuário perde fotos e preferências ao
+  restaurar um backup antigo, sem aviso.
+
+**P5. A restauração da nuvem tem versões menores de dois destes problemas (seção 2.5). Corrigir junto?**
+
+- **Depois, em correção própria (Recomendada).** Este trabalho não muda o comportamento da nuvem; os achados ficam
+  registrados como correção nova no plano de correções. Mantém os PRs pequenos.
+- **Já neste trabalho.** Um PR a mais, mexendo nos três provedores, com teste no aparelho de cada um.
+
+## 1. Intenção
+
+Restaurar um backup local nunca pode deixar o aparelho pior do que estava. Em qualquer momento, por qualquer
+motivo (erro, disco cheio, tela fechada, app encerrado), o resultado é um de dois: os dados do backup inteiros, ou
+os dados de antes inteiros. Nunca banco vazio, nunca banco de um com fotos do outro, nunca "restaurado com sucesso"
+com dados que somem na próxima abertura.
+
+## 2. O problema, com evidência
+
+### 2.1 O fluxo de hoje
+
+`data/repository/BackupRepositoryImpl.kt`, função `importarBackupCompleto` (linha 486), chamada por
+`importarBanco` (81) e `restaurarBackupLocal` (388):
+
+| Passo | Linha | O que faz |
+| --- | --- | --- |
+| 1 | 487–533 | Copia o pacote para `cacheDir/backup_restore_<hora>/`, extrai e valida o manifesto |
+| 2 | 535–544 | Normaliza status antigos de chamados e valida o banco do pacote (`validarBancoSQLite`) |
+| 3 | 548 | `checkpointManager.prepareForBackup()` — o retorno não é lido |
+| 4 | 550 | `criarSnapshotAtual`: copia o `.db` e as quatro pastas para `rollback/` (dentro do cache) |
+| 5 | 555 | `database.close()` |
+| 6 | 573 | `aplicarStaging`: apaga tudo e copia o pacote por cima |
+| 7 | 579 | Valida de novo o banco, já no caminho oficial |
+| 8 | 596–614 | Em erro: `restaurarSnapshot` (apaga tudo e copia o snapshot de volta) |
+| 9 | 616–618 | `finally`: apaga `backup_restore_<hora>/` inteiro, inclusive o snapshot |
+
+O passo 6, por dentro (`aplicarStaging`, 835; `limparDestinosAtuais`, 904):
+
+```kotlin
+// 909–919: apaga o banco e dois auxiliares
+listOf(dbFile, File(dbFile.path + "-wal"), File(dbFile.path + "-shm")).forEach { ... file.delete() ... }
+// 921–935: apaga as quatro pastas, arquivo por arquivo
+listOf("comprovantes", "logos", "chamados", "datastore") ... directory.deleteRecursively()
+// 844: só então o banco novo chega
+stagedDb.copyTo(targetDb, overwrite = true)
+```
+
+### 2.2 Defeitos confirmados por leitura
+
+- **D1. Janela sem banco.** Entre a linha 914 e a 844 o caminho oficial `databases/meuponto.db` não existe. A
+  janela inclui apagar as quatro pastas (921–935), então dura tanto quanto houver fotos para apagar.
+- **D2. A segunda validação não detecta banco encoberto.** A linha 579 só confere versão e `integrity_check`. Um
+  banco vazio criado por cima passa nos dois (seção 2.3), o fluxo devolve sucesso e o rollback não dispara.
+- **D3. Nada recupera uma restauração interrompida.** O snapshot fica em `cacheDir` (489), pasta que o sistema pode
+  esvaziar quando falta espaço, e nenhum código olha para ela na partida: `backup_restore_` só aparece na linha 489.
+  Se o processo morre no passo 6, o que estiver no disco é o que fica.
+- **D4. O snapshot é apagado mesmo quando o rollback falha.** O `finally` (616–618) remove `rollback/` depois de
+  "Falha crítica ao executar rollback do backup" (606–610). Nessa situação não sobra cópia nenhuma no aparelho.
+- **D5. O snapshot pode não ter os dados mais recentes.** `prepareForBackup()` devolve `true` mesmo quando o
+  checkpoint foi bloqueado (`data/local/database/util/DatabaseCheckpointManager.kt:142–147`), e a linha 548 nem lê
+  o retorno. O snapshot copia só o `.db` (805–812), com o banco ainda aberto: o que estiver no `-wal` fica de fora.
+- **D6. O rollback repete a janela.** `restaurarSnapshot` (867) começa por `limparDestinosAtuais()` (868).
+- **D7. Sair da tela perde o resultado.** Os três chamadores rodam no escopo da tela, sem proteção:
+  `presentation/screen/settings/backup/BackupViewModel.kt:849–860` (importar arquivo) e `1168–1179` (backup da
+  lista), e `presentation/screen/onboarding/OnboardingViewModel.kt:664–700` (primeiro uso). A restauração da nuvem
+  se protege com `withContext(NonCancellable)` (`BackupViewModel.kt:976–988`). Não há `BackHandler` em
+  `presentation/screen/settings/backup/`. O que exatamente se perde está na seção 2.5.
+- **D8. Pacote só com o banco apaga as quatro pastas.** `limparDestinosAtuais()` é incondicional; a cópia de volta
+  (`copiarDiretorioSeExistir`, 938) pula a pasta que o pacote não trouxe. Um `.db` solto (formato antigo, ramo
+  `else` em 523–531) apaga fotos, logos, anexos de chamados e arquivos de preferências.
+- **D9 (vizinho, fora do escopo).** A pasta `files/datastore` é trocada com os DataStore do app ainda em memória.
+  Uma gravação de preferência depois da troca e antes do reinício regrava o arquivo com o conteúdo antigo da
+  memória. O primeiro uso faz exatamente isso: `OnboardingViewModel.kt:678` chama `marcarOnboardingConcluido()`
+  logo depois de importar (`data/repository/PreferenciasRepositoryImpl.kt:403–408`). Por leitura; o efeito
+  depende do cache do DataStore e não foi executado.
+
+### 2.3 Experimento: o `-wal` órfão encobre o banco restaurado
+
+Pergunta: se um banco vazio é criado no caminho oficial durante a janela e o banco restaurado é copiado só por cima
+do arquivo principal, o SQLite aplica o `-wal` que sobrou?
+
+**Raciocínio.** O `-wal` não guarda nenhuma ligação com o arquivo principal: o cabeçalho tem número mágico, tamanho
+de página, dois valores de sal e soma de verificação; cada quadro confere só contra o próprio `-wal`. Na primeira
+abertura sem `-shm` válido, o SQLite refaz o índice lendo o `-wal` e passa a servir as páginas dele no lugar das
+do arquivo principal. O tamanho do banco passa a ser o gravado no último quadro de commit. Logo: (a) as consultas
+veem o banco vazio; (b) no próximo checkpoint as páginas vazias são gravadas **dentro** do arquivo restaurado, que
+é truncado; (c) isso vale também para um `-wal` já incorporado mas não truncado, porque a recuperação relê todos os
+quadros.
+
+**Executado** fora do projeto, em 2026-12-29, com SQLite 3.53.4 (módulo `sqlite3` do Python, macOS): banco A em
+WAL com 41 tabelas vazias e `user_version = 80`, conexão ainda aberta; banco B com 5.000 linhas, checkpoint
+TRUNCATE e fechado; numa pasta nova, B copiado como `meuponto.db` e o `-wal` de A copiado ao lado, sem `-shm`.
+
+| Leitura | Linhas | `user_version` | `integrity_check` |
+| --- | --- | --- | --- |
+| B sozinho | 5.000 | 80 | ok |
+| B com o `-wal` de A, 1ª abertura | **0** | 80 | **ok** |
+| O mesmo arquivo, 2ª abertura (o `-wal` já foi incorporado e removido) | **0** | 80 | ok |
+
+O arquivo mudou de 118.784 para 172.032 bytes: os dados de B deixaram de existir nele. O resultado foi o mesmo com
+o `-wal` de A já incorporado por checkpoint PASSIVE (não truncado).
+
+**Falta provar** no SQLite do Android e no do Robolectric. O teste JVM que prova está no plano (Tarefa 1.1,
+`WalOrfaoSobreBancoRestauradoTest`): repete os passos acima com `SQLiteDatabase`, copia o `-wal` com a conexão de A
+ainda aberta, afirma antes que esse `-wal` tem tamanho maior que zero (para não passar em falso) e afirma as três
+linhas da tabela.
+
+### 2.4 O que continua hipótese
+
+- **H1. Uma consulta depois de `database.close()` reabre o banco e, na janela, cria um banco vazio.** A favor: o
+  APK de debug montado hoje traz `androidx.room:room-runtime` **2.7.0** (o catálogo `gradle/libs.versions.toml:15`
+  diz 2.6.1, que vale para o compilador; o WorkManager 2.11.1 puxa o 2.7.0), e nesse runtime
+  `RoomDatabase.query()` vai direto a `openHelper.writableDatabase`, sem conferir se o banco foi fechado (lido no
+  bytecode). Contra: o comentário de `presentation/screen/settings/backup/BackupRestauracaoSemTela.kt:11` diz que,
+  com o banco fechado, "as consultas nunca retornariam". Não executado. O PR 1 mede os três desfechos possíveis
+  (reabre, lança ou trava).
+- **H2. O `-wal` órfão encobre o banco também no Android.** Executado só em SQLite de mesa (2.3).
+- **H3. A falha instável da C-116** (`BackupJustificativasDiaTest`, "o banco aberto não tinha o emprego do backup")
+  **é esta corrida.** Combina com o sintoma, mas não foi investigada.
+
+O PR 2 em diante se justifica mesmo que H1 seja falsa: D3 a D8 não dependem dela.
+
+### 2.5 O que o diagnóstico inicial dizia e o código não confirma
+
+- **"Sair da tela no meio pode interromper a troca."** Não interrompe. Depois de `database.close()` (555) só há
+  funções comuns, sem ponto de suspensão; a única função `suspend` é `limparReferenciasBackup()` (592), dentro de
+  `runCatching`. A troca vai até o fim no disco. O que se perde é o que vem **depois**: o `withContext` devolve
+  cancelamento ao escopo já cancelado, e o ViewModel não pede o reinício (sucesso) nem mostra a mensagem (falha). O
+  app segue aberto com o banco fechado e os arquivos trocados por baixo.
+- **Faltou um chamador.** Além dos dois do `BackupViewModel`, o primeiro uso do app
+  (`OnboardingViewModel.kt:674`) também chama `importarBanco` no escopo da tela.
+- **"A restauração da nuvem não tem essa janela."** Tem uma bem menor. `data/repository/SubstituicaoSeguraBanco.kt`
+  nunca deixa o `.db` ausente, mas entre apagar os auxiliares (148–150) e renomear (151) uma reabertura (se H1 for
+  verdadeira) recria um `-wal`. Também não há limpeza de `restore_tmp_`/`pre_restore_` na partida, e a nuvem não
+  bloqueia o voltar. Fica na P5.
+- **"O `-wal` pode encobrir o banco restaurado (hipótese não executada)."** Agora executada em SQLite de mesa, com
+  um agravante que o diagnóstico não trazia: o banco encoberto passa no `integrity_check` (D2).
+
+## 3. O que o usuário perde, e quando
+
+| Situação | O que acontece hoje | Perda |
+| --- | --- | --- |
+| Widget, lembrete ou tarefa de fundo consulta o banco durante a janela (se H1) | "Backup restaurado com sucesso", o app reabre vazio; o banco restaurado é sobrescrito no primeiro checkpoint | Os dados atuais (já apagados). O pacote continua no aparelho e dá para repetir, mas o usuário não sabe o que houve |
+| App encerrado durante o passo 6 (bateria, sistema sem memória, travamento) | Banco ausente ou pela metade, pastas ausentes ou pela metade; na abertura o Room cria banco vazio | Dados atuais e fotos. Só volta quem tiver o pacote e repetir |
+| Erro no passo 6 (disco cheio ao copiar) e erro também no rollback | Mensagem de erro; o snapshot é apagado pelo `finally` | Tudo o que não estiver em outro backup |
+| Checkpoint bloqueado antes do snapshot, seguido de erro e rollback | Volta o `.db` sem o que estava no `-wal` | Os últimos registros de ponto antes da restauração |
+| Usuário sai da tela (ou o sistema a destrói) durante a restauração | A troca termina, o app não reinicia | Nada no disco; o app fica com telas paradas e pode regravar preferências antigas por cima (D9) até ser fechado |
+| Restaurar um `.db` antigo solto | Fotos, logos, anexos e preferências apagados | Esses arquivos, sem aviso |
+
+## 4. Objetivos e não-objetivos
+
+**Objetivos**
+
+1. O caminho oficial do banco nunca fica sem arquivo, e nunca sobra auxiliar com dados ao lado do banco novo.
+2. Falha em qualquer etapa devolve o estado de antes, inteiro (banco, `-wal` e as quatro pastas), e a mensagem diz
+   a verdade ("nada foi alterado" só quando nada foi alterado).
+3. App encerrado em qualquer etapa: a próxima abertura desfaz antes de qualquer leitura do banco ou das
+   preferências (P2).
+4. Sair da tela não perde o reinício nem a mensagem, nos três chamadores; o voltar fica bloqueado (P3).
+5. A restauração gasta menos espaço do que hoje (sem a cópia das pastas para o snapshot).
+
+**Não-objetivos**
+
+- C-123 (Ponto Fácil e versão de jornada).
+- Mudar o comportamento da restauração da nuvem (P5).
+- Consertar D9 (DataStore em memória). Entra como correção nova.
+- Portão de consultas ao banco (opção C da P1), salvo se o PR 1 mostrar necessidade.
+- Renomear `RestauracaoNuvemException`, que passa a servir também à restauração local.
+
+## 5. Abordagens consideradas
+
+| | A. Protocolo da nuvem + diário (recomendada) | B. Corrigir `aplicarStaging` no lugar | C. Bloquear consultas |
+| --- | --- | --- | --- |
+| O que muda | Fechamento conferido como na nuvem; `.db` por renomeação; pastas por renomeação para uma guarda; diário em disco; recuperação na partida | Banco novo copiado ao lado e renomeado; resto igual | Fábrica própria do `SupportSQLiteOpenHelper` que segura `writableDatabase` enquanto o portão está fechado |
+| Fecha D1 | Sim | Sim | Sim (ninguém abre) |
+| Fecha D3, D4, D6 | Sim | Não | Não |
+| Fecha D5 | Sim | Só se copiar a conferência do checkpoint | Não |
+| Espaço em disco | Pacote + extraído + uma cópia do banco | Pacote + extraído + snapshot inteiro (como hoje) | Igual ao de hoje |
+| Custo | 4 PRs pequenos, ≈ 400 linhas de produção | 1 PR, ≈ 60 linhas | 1 PR, ≈ 80 linhas, mas em `di/DatabaseModule.kt` |
+| Risco | Médio: código novo de arquivos. Mitigado por teste de cada ponto de falha e por "desfazer" único | Baixo para o banco; deixa a troca das pastas e a queda do app como estão | Alto: todo acesso ao banco passa por ali; no Room 2.7 o `close()` espera as operações em curso, e uma operação presa no portão pode travar o próprio fechamento; sozinho não resolve queda do app |
+
+**Por que "reaproveitar `SubstituicaoSeguraBanco`" não é só chamar `restaurarBancoDoZip`:** ela espera o banco na
+raiz do zip (`meuponto.db`), e o pacote local traz `database/meuponto.db` mais manifesto; não conhece o `.db` solto
+nem a normalização de chamados; as mensagens falam em "arquivo baixado" e "conexão"; apaga a cópia de segurança do
+banco logo depois da troca, e a restauração local precisa dela até as quatro pastas estarem trocadas. O que se
+reaproveita é o **protocolo** (checkpoint TRUNCATE conferido, fechar, exigir `-wal` vazio, remover auxiliares,
+renomear) e a função de fechamento, extraída para uso dos dois lados sem mudar o comportamento da nuvem.
+
+**Recomendada: A.** A opção C fica descrita para o caso de o PR 1 confirmar H1 e mostrar que o intervalo de
+microssegundos entre remover os auxiliares e renomear precisa ser fechado; a pós-condição da etapa 7 (seção 6)
+detecta esse caso e desfaz.
+
+## 6. Desenho: a ordem das etapas
+
+Pasta de trabalho: `noBackupFilesDir/restauracao_local/`. Fica no mesmo sistema de arquivos de `databases/` e
+`files/` (a renomeação entre elas é imediata e não gasta espaço), não é esvaziada pelo sistema como o cache e não
+entra no backup automático do Android. Dentro dela: `<marca>/pacote`, `<marca>/novo/` (o pacote extraído),
+`<marca>/guarda/` (o estado de antes) e o arquivo `diario`.
+
+| # | Etapa | O que faz | Estado oficial |
+| --- | --- | --- | --- |
+| 1 | Preparo | Copia o pacote, extrai, valida manifesto e banco, normaliza chamados, descarta as impressões digitais do pacote, grava o banco novo em disco (`fsync`) | Intocado, banco aberto |
+| 2 | Fechamento | `checkpointWithStats(TRUNCATE)`; se ocupado, desiste. Fecha o banco. Se sobrou dado em `-wal` ou `-journal`, desiste | Intocado; banco fechado a partir daqui |
+| 3 | Guarda do banco | Copia `.db` e os auxiliares que existirem para `guarda/` | Intocado |
+| 4 | Diário | Grava `diario` com a marca e a fase `TROCANDO` (arquivo temporário, `fsync`, renomeia) | Intocado. **Daqui em diante, queda = desfazer na partida** |
+| 5 | Troca do banco | Remove os auxiliares e renomeia o banco novo sobre o oficial (uma operação, atômica) | Banco novo, pastas antigas |
+| 6 | Troca das pastas | Para cada uma de `comprovantes`, `logos`, `chamados`, `datastore`: renomeia a oficial para `guarda/` (ou cria lá uma pasta vazia, se não existia) e renomeia a do pacote para o lugar oficial | Misto até a última |
+| 7 | Conferência | Valida o banco no caminho oficial; exige que não exista `-wal` nem `-journal` com tamanho maior que zero ao lado dele | Tudo novo |
+| 8 | Conclusão | Diário passa a `CONCLUIDA`; apaga `<marca>/` e o diário | Tudo novo |
+| 9 | Reinício | A camada de tela mostra a mensagem e reinicia o app (seção 8) | — |
+
+Regras:
+
+- **Desfazer é um só**, usado em erro nas etapas 5 a 7 e na partida: para o banco, remove os auxiliares, copia
+  `guarda/meuponto.db` para um temporário ao lado, `fsync`, renomeia sobre o oficial e devolve os auxiliares da
+  guarda; para cada pasta que tem entrada em `guarda/`, apaga a oficial e renomeia a da guarda de volta. É
+  idempotente: pode ser repetido depois de outra queda. Só apaga o diário quando termina.
+- **Pacote só com o banco (P4):** a etapa 6 é pulada; as quatro pastas ficam como estão.
+- **Pasta que o pacote completo não trouxe:** continua significando "não havia arquivos" e a oficial sai (vai para
+  a guarda), como hoje.
+- **Sem banco no destino** (aparelho novo): a etapa 3 não copia nada, e desfazer apaga o banco novo.
+- **Uma restauração por vez:** uma trava no `BackupRepositoryImpl` cobre restaurar e gerar backup local. Segunda
+  restauração simultânea falha na hora, sem tocar em nada.
+- As etapas 2 a 8 rodam em `withContext(NonCancellable)`.
+- **Na partida**, antes de `super.onCreate()` em `MeuPontoApplication` (antes de o Hilt criar qualquer coisa que
+  leia banco ou preferências): sem diário, apaga sobras em `restauracao_local/`; diário `TROCANDO`, desfaz; diário
+  `CONCLUIDA`, só limpa.
+
+## 7. Falhas e interrupções
+
+"Nada mudou" = banco e pastas oficiais idênticos aos de antes.
+
+| Ponto | Erro (o fluxo continua vivo) | App encerrado nesse ponto |
+| --- | --- | --- |
+| Etapa 1 (inclui **disco cheio** ao copiar ou extrair, pacote inválido, versão mais nova) | Nada mudou; banco aberto; mensagem do motivo; limpa `<marca>/` | Nada mudou; a partida apaga a sobra |
+| Etapa 2, **checkpoint bloqueado** | Nada mudou; banco aberto; "O app ainda estava gravando dados…" | Igual |
+| Etapa 2, sobrou `-wal` depois de fechar | Nada mudou; banco fechado: a falha pede reinício | Nada mudou |
+| Etapa 3 (**disco cheio** na cópia do banco) | Nada mudou; banco fechado: pede reinício; "Não foi possível criar a cópia de segurança…" | Nada mudou; a partida apaga a sobra |
+| Etapa 4 | Nada mudou; pede reinício | Sem diário válido: nada mudou. Com diário: desfazer não encontra nada trocado |
+| Etapas 5 e 6 | Desfaz na hora; "A restauração não foi concluída. Nada foi alterado…"; pede reinício | A partida desfaz e avisa (P2) |
+| Etapa 7 (banco inválido no destino ou auxiliar com dados) | Desfaz na hora; mesma mensagem | A partida desfaz |
+| Desfazer falha | Guarda e diário ficam no lugar; "A restauração falhou e pode ter afetado os dados… há uma cópia de segurança no aparelho" | A partida tenta desfazer de novo |
+| Etapa 8 | Sucesso já garantido; sobra é só lixo | Diário `CONCLUIDA`: a partida limpa. Diário ainda `TROCANDO`: a partida desfaz (o usuário repete) |
+| **Tela fechada** em qualquer etapa | A operação segue; no fim, reinicia (sucesso ou falha com banco fechado) ou avisa por Toast | — |
+
+Limite conhecido: a troca das pastas não é atômica entre si; quem garante o "tudo ou nada" é o diário. Se outro
+código do app recriar uma das quatro pastas no instante entre as duas renomeações da etapa 6, a segunda falha e a
+restauração é desfeita.
+
+## 8. Camada de tela
+
+- Os três chamadores passam por uma única função, `restaurarSemInterromper`, que roda a restauração e trata o
+  resultado em `NonCancellable`: sucesso pede o reinício; falha com banco fechado e sem tela avisa por Toast e
+  reinicia (regra que a nuvem já usa, `BackupRestauracaoSemTela.kt`); as outras falhas mostram a mensagem.
+- A falha da restauração local passa a dizer se o banco foi fechado (`FalhaRestauracaoLocal.bancoFechado`), e
+  `RestaurarBackupComIntegridadeUseCase` repassa isso em `Resultado.Erro.exigeReinicio`, como já faz para a nuvem.
+- `BackHandler` ligado enquanto houver restauração em andamento (local ou da nuvem), na tela de Backup e no
+  primeiro uso; a seta da barra superior segue a mesma regra (P3). Sem componente novo.
+- Textos novos (pt-BR e en-US quando a pasta existir), em `TextoBackupLocal`: restauração já em andamento;
+  restauração interrompida e desfeita (aviso da partida). As demais reusam as frases que a nuvem já tem para
+  banco ocupado, cópia de segurança, troca não concluída e falha grave.
+
+## 9. O que não muda
+
+- **Formato do backup:** manifesto (`backup_type=meuponto_full_zip`, `version=1`), nomes das entradas do zip e o que
+  entra nele. Nenhum backup gerado antes ou depois deixa de abrir.
+- **Compatibilidade:** zip completo, `.db` solto antigo, banco de versão anterior (as migrações rodam na abertura),
+  recusa de banco de versão mais nova, normalização dos status antigos de chamados, proteção contra `..` e caminho
+  absoluto no zip.
+- **Esquema do banco:** nenhuma entidade, nenhuma migração. Continua na versão 80.
+- **Restauração da nuvem:** mesmo comportamento e mesmas mensagens. `SubstituicaoSeguraBanco.kt` só ganha uma
+  função extraída; `SubstituicaoSeguraBancoTest` tem de passar sem edição.
+- **Exportação e backup automático:** só passam a esperar a trava quando há restauração em curso.
+- **Impressão digital do backup automático:** continua descartada na restauração.
+
+## 10. Testes
+
+Todos na JVM (Robolectric, SDK 35), com arquivos reais em pasta temporária.
+
+1. Caracterização do SQLite: `-wal` órfão sobre banco restaurado (H2).
+2. Caracterização do Room: consulta depois de `close()` (H1), com tempo limite.
+3. Caracterização do fluxo de hoje: consulta na janela e queda na janela. No PR da troca, as asserções invertem.
+4. Troca: cada etapa com erro injetado e com queda simulada, seguida de recuperação; estado final comparado byte a
+   byte com o de antes. Pós-condição "nenhum auxiliar com dados ao lado do banco".
+5. Repositório: os testes de backup que já existem continuam passando; restauração sem banco no destino; pacote só
+   com o banco preserva as pastas; segunda restauração simultânea é recusada.
+6. Tela: escopo cancelado no meio ainda pede o reinício; falha com banco fechado sem tela reinicia; voltar
+   bloqueado.
+
+Teste de migração: não se aplica (sem mudança de esquema).
+
+## 11. Riscos
+
+- **Renomear entre `no_backup/`, `files/` e `databases/` falhar em algum aparelho.** São a mesma partição no
+  Android; se falhar, a restauração é desfeita e nada se perde. Conferir no aparelho do dono.
+- **Recuperação na partida com erro de lógica** afetaria toda abertura do app. Mitigação: sem diário ela só confere
+  se a pasta existe; qualquer exceção é registrada e engolida; tem teste próprio para cada estado.
+- **`-shm` devolvido da guarda ficar velho.** O SQLite o refaz quando não confere; com o `-wal` vazio não há o que
+  aplicar.
+- **Extração da função de fechamento mudar a nuvem sem querer.** Mitigação: `SubstituicaoSeguraBancoTest` intacto.
+- **D9 continua aberto** até a correção própria; o reinício garantido (seção 8) diminui a exposição.
+
+## 12. Entregas
+
+| PR | Conteúdo | Muda comportamento? |
+| --- | --- | --- |
+| 0 | Esta spec e o plano | Não |
+| 1 | Três testes de caracterização (H1, H2, fluxo de hoje) | Não |
+| 2 | Fechamento extraído da nuvem; diário, troca, desfazer e recuperação, ainda não ligados | Não |
+| 3 | Repositório passa a usar a troca nova; recuperação na partida; textos | Sim |
+| 4 | Três chamadores protegidos; voltar bloqueado | Sim |
+
+## 13. Critérios de aceite
+
+- Consulta ao banco em qualquer etapa da restauração não cria banco vazio nem deixa `-wal` com dados ao lado do
+  banco restaurado.
+- Erro ou queda em qualquer etapa de 1 a 7: banco, `-wal` e as quatro pastas voltam idênticos (comparação por
+  hash) e o app abre normalmente.
+- Sair da tela durante a restauração não impede o reinício.
+- Backup antigo (`.db` solto, banco de versão anterior) continua restaurando.
+- `SubstituicaoSeguraBancoTest` passa sem edição; suíte completa com 0 falhas.
+- No aparelho: restauração normal, restauração com o app encerrado no meio, e hashes de `meuponto.db` e
+  `meuponto.db-wal` conferidos depois de devolver o backup do aparelho.
+
+## 14. Itens de acompanhamento
+
+- Registrar a C-122 no `plano-correcoes.md` (ainda não está na master) com esta spec como destino.
+- Correção nova: D9, preferências regravadas por DataStore em memória depois da restauração (inclui a chamada do
+  primeiro uso).
+- Correção nova (P5): nuvem sem limpeza de sobras na partida, com o intervalo entre remover auxiliares e renomear, e
+  sem bloqueio do voltar.
+- C-116: depois do PR 3, repetir a suíte sob carga e ver se `BackupJustificativasDiaTest` e
+  `BackupDocumentosFeriasTest` deixam de falhar (H3).
+- Corrigir o comentário de `BackupRestauracaoSemTela.kt:11` conforme o resultado do teste de H1.
+- `RestauracaoNuvemException` passa a servir aos dois lados; renomear em PR de limpeza.
