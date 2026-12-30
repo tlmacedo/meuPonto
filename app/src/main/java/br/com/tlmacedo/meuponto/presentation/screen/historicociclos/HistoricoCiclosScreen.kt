@@ -141,9 +141,11 @@ internal fun CartaoNeutroCiclos(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth(),
-        content = conteudo
-    )
+        modifier = modifier.fillMaxWidth()
+    ) {
+        // A Surface empilha os filhos no mesmo lugar; a coluna põe um ciclo abaixo do outro (C-118).
+        Column { conteudo() }
+    }
 }
 
 /** Estado vazio em cartão neutro (só nesta tela; o EmptyState compartilhado não muda). */
