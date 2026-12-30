@@ -6,42 +6,43 @@ import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
 /**
  * Tipos de feriado disponíveis no sistema.
  *
+ * O rótulo mostrado fica fora do domínio: `rotuloRes()` em `core/texto/rotulos/RotulosFeriado.kt` (C-88).
+ *
  * @author Thiago
  * @since 3.0.0
  */
 enum class TipoFeriado(
-    val descricao: String,
     val emoji: String
 ) {
     /**
      * Feriado nacional - aplicado em todo o país.
      * Ex: Natal, Ano Novo, Independência
      */
-    NACIONAL("Nacional", "🇧🇷"),
+    NACIONAL("🇧🇷"),
 
     /**
      * Feriado estadual - aplicado apenas no estado específico.
      * Ex: Data Magna do estado
      */
-    ESTADUAL("Estadual", "🏛️"),
+    ESTADUAL("🏛️"),
 
     /**
      * Feriado municipal - aplicado apenas no município específico.
      * Ex: Aniversário da cidade, padroeiro
      */
-    MUNICIPAL("Municipal", "🏙️"),
+    MUNICIPAL("🏙️"),
 
     /**
      * Ponto facultativo - não é feriado oficial, mas pode ser folga.
      * Ex: Carnaval, Quarta-feira de Cinzas
      */
-    FACULTATIVO("Ponto Facultativo", "📋"),
+    FACULTATIVO("📋"),
 
     /**
      * Feriado ponte - dia útil entre feriado e fim de semana.
      * A carga horária é distribuída ao longo do ano.
      */
-    PONTE("Ponte", "🌉");
+    PONTE("🌉");
 
     /**
      * Converte o tipo de feriado para o tipo de dia especial usado nos cálculos.

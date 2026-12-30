@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio de feriado (C-88): rótulos de TipoFeriado e descrições de RecorrenciaFeriado. -->
+<resources>
+
+    <!-- Rótulos de TipoFeriado -->
+    <string name="dom_feriado_tipo_nacional">Nacional</string>
+    <string name="dom_feriado_tipo_estadual">Estadual</string>
+    <string name="dom_feriado_tipo_municipal">Municipal</string>
+    <string name="dom_feriado_tipo_facultativo">Ponto Facultativo</string>
+    <string name="dom_feriado_tipo_ponte">Ponte</string>
+
+    <!-- Descrições de RecorrenciaFeriado (entram no texto pesquisável da busca de dias) -->
+    <string name="dom_feriado_recorrencia_anual">Anual - Repete todo ano</string>
+    <string name="dom_feriado_recorrencia_unico">Único - Apenas este ano</string>
+</resources>

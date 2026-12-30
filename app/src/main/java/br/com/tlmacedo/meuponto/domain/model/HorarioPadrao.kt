@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.time.LocalDateTime
 import java.time.LocalTime
 
@@ -60,38 +61,8 @@ data class HorarioPadrao(
             return java.time.Duration.between(horaSaidaAlmoco, horaRetornoAlmoco).toMinutes()
         }
 
-    /**
-     * Retorna o nome do dia da semana.
-     */
-    val nomeDiaSemana: String
-        get() = when (diaSemana) {
-            1 -> "Segunda-feira"
-            2 -> "Terça-feira"
-            3 -> "Quarta-feira"
-            4 -> "Quinta-feira"
-            5 -> "Sexta-feira"
-            6 -> "Sábado"
-            7 -> "Domingo"
-            else -> "Desconhecido"
-        }
-
-    /**
-     * Retorna o nome abreviado do dia da semana.
-     */
-    val nomeDiaSemanaAbreviado: String
-        get() = when (diaSemana) {
-            1 -> "Seg"
-            2 -> "Ter"
-            3 -> "Qua"
-            4 -> "Qui"
-            5 -> "Sex"
-            6 -> "Sáb"
-            7 -> "Dom"
-            else -> "???"
-        }
-
     init {
-        require(diaSemana in 1..7) { "Dia da semana deve estar entre 1 (Segunda) e 7 (Domingo)" }
-        require(jornadaMinutos >= 0) { "Jornada não pode ser negativa" }
+        require(diaSemana in 1..7) { textoTecnico("Dia da semana deve estar entre 1 (Segunda) e 7 (Domingo)") }
+        require(jornadaMinutos >= 0) { textoTecnico("Jornada não pode ser negativa") }
     }
 }

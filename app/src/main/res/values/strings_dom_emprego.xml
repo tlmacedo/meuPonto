@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio de emprego e cargo (C-88): erros de TextoEmprego e rótulos de TipoAjusteSalarial. -->
+<resources>
+
+    <!-- Erros dos casos de uso de emprego (TextoEmprego); %1$s é a causa da falha -->
+    <string name="dom_emprego_arquivar_falhou">Erro ao arquivar emprego: %1$s</string>
+    <string name="dom_emprego_desarquivar_falhou">Erro ao desarquivar emprego: %1$s</string>
+    <string name="dom_emprego_atualizar_falhou">Erro ao atualizar emprego: %1$s</string>
+    <string name="dom_emprego_criar_falhou">Erro ao criar emprego: %1$s</string>
+    <string name="dom_emprego_excluir_falhou">Erro ao excluir emprego: %1$s</string>
+    <string name="dom_emprego_obter_ativo_falhou">Erro ao obter emprego ativo: %1$s</string>
+    <string name="dom_emprego_obter_falhou">Erro ao obter emprego: %1$s</string>
+    <string name="dom_emprego_trocar_ativo_falhou">Erro ao trocar emprego ativo: %1$s</string>
+
+    <!-- Rótulos de TipoAjusteSalarial (lançamentos salariais do cargo) -->
+    <string name="dom_emprego_ajuste_salarial_aumento">Aumento</string>
+    <string name="dom_emprego_ajuste_salarial_ajuste">Ajuste</string>
+    <string name="dom_emprego_ajuste_salarial_premiacao">Premiação</string>
+    <string name="dom_emprego_ajuste_salarial_dissidio">Dissídio</string>
+</resources>

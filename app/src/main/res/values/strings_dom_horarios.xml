@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos de domínio de horários (C-88): dias da semana, antecedência dos alertas e período do backup. -->
+<resources>
+
+    <!-- Rótulos de DiaSemana (nome completo) -->
+    <string name="dom_horarios_dia_domingo">Domingo</string>
+    <string name="dom_horarios_dia_segunda">Segunda-feira</string>
+    <string name="dom_horarios_dia_terca">Terça-feira</string>
+    <string name="dom_horarios_dia_quarta">Quarta-feira</string>
+    <string name="dom_horarios_dia_quinta">Quinta-feira</string>
+    <string name="dom_horarios_dia_sexta">Sexta-feira</string>
+    <string name="dom_horarios_dia_sabado">Sábado</string>
+
+    <!-- Rótulos curtos de DiaSemana (abreviação de 3 letras) -->
+    <string name="dom_horarios_dia_curto_domingo">Dom</string>
+    <string name="dom_horarios_dia_curto_segunda">Seg</string>
+    <string name="dom_horarios_dia_curto_terca">Ter</string>
+    <string name="dom_horarios_dia_curto_quarta">Qua</string>
+    <string name="dom_horarios_dia_curto_quinta">Qui</string>
+    <string name="dom_horarios_dia_curto_sexta">Sex</string>
+    <string name="dom_horarios_dia_curto_sabado">Sáb</string>
+
+    <!-- Rótulos de AntecedenciaNotificacao ("Alertar em", nas Notificações) -->
+    <string name="dom_horarios_antecedencia_nao_notificar">Não notificar</string>
+    <string name="dom_horarios_antecedencia_no_horario">No horário</string>
+    <string name="dom_horarios_antecedencia_5_minutos">5 minutos antes</string>
+    <string name="dom_horarios_antecedencia_10_minutos">10 minutos antes</string>
+    <string name="dom_horarios_antecedencia_15_minutos">15 minutos antes</string>
+    <string name="dom_horarios_antecedencia_20_minutos">20 minutos antes</string>
+    <string name="dom_horarios_antecedencia_30_minutos">30 minutos antes</string>
+    <string name="dom_horarios_antecedencia_1_hora">1 hora antes</string>
+
+    <!-- Rótulos de PreferenciasGlobais.BackupPeriodo (agendamento do backup automático) -->
+    <string name="dom_horarios_backup_periodo_diario">Diário</string>
+    <string name="dom_horarios_backup_periodo_semanal">Semanal</string>
+    <string name="dom_horarios_backup_periodo_mensal">Mensal</string>
+</resources>

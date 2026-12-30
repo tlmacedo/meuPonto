@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.presentation.screen.settings.main
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ListarEmpregosUseCase
@@ -88,6 +89,7 @@ sealed interface SettingsMainEvent {
 @HiltViewModel
 class SettingsMainViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val textos: ResolvedorTextos,
     private val savedStateHandle: SavedStateHandle,
     private val obterEmpregoAtivoUseCase: ObterEmpregoAtivoUseCase,
     private val listarEmpregosUseCase: ListarEmpregosUseCase,
@@ -279,7 +281,7 @@ class SettingsMainViewModel @Inject constructor(
                 }
 
                 is TrocarEmpregoAtivoUseCase.Resultado.Erro -> {
-                    _eventos.emit(SettingsMainEvent.MostrarMensagem(resultado.mensagem))
+                    _eventos.emit(SettingsMainEvent.MostrarMensagem(textos.de(resultado.texto)))
                 }
             }
         }

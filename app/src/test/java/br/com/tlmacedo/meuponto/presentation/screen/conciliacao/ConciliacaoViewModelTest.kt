@@ -1,6 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
 import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.emprego.TextoEmprego
 import br.com.tlmacedo.meuponto.presentation.screen.home.recursosDeArquivo
 import br.com.tlmacedo.meuponto.R
 import app.cash.turbine.test
@@ -355,11 +357,11 @@ class ConciliacaoViewModelTest {
     @Test
     fun `recarregar recupera de falha do emprego ativo no inicio`() = runTest {
         coEvery { obterEmprego() } returnsMany listOf(
-            ObterEmpregoAtivoUseCase.Resultado.Erro("Falha ao ler o emprego."),
+            ObterEmpregoAtivoUseCase.Resultado.Erro(TextoEmprego.OBTER_ATIVO_FALHOU.texto("banco fechado")),
             ObterEmpregoAtivoUseCase.Resultado.Sucesso(emprego)
         )
         val vm = criar()
-        assertEquals("Falha ao ler o emprego. ${recursosDeArquivo().getString(R.string.conc_acao_lista)}", vm.uiState.value.erroLista)
+        assertEquals("Erro ao obter emprego ativo: banco fechado ${recursosDeArquivo().getString(R.string.conc_acao_lista)}", vm.uiState.value.erroLista)
 
         vm.onAction(ConciliacaoAction.Recarregar)
 

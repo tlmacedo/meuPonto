@@ -1,6 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.conciliacao
 
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.ListarDiasParaConciliacaoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.emprego.TextoEmprego
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -214,7 +216,7 @@ class ConciliacaoViewModelGravacaoTest {
     @Test
     fun `abrir dia sem emprego carregado mostra erro em vez de silencio`() = runTest {
         coEvery { fx.obterEmprego() } returns
-            br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase.Resultado.Erro("falhou")
+            br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase.Resultado.Erro(TextoEmprego.OBTER_ATIVO_FALHOU.texto("falhou"))
         val vm = fx.criar(); advanceUntilIdle()
 
         vm.onAction(ConciliacaoAction.AbrirDia(d(15)))

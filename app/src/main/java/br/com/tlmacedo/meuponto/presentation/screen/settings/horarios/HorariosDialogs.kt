@@ -2,6 +2,7 @@
 
 package br.com.tlmacedo.meuponto.presentation.screen.settings.horarios
 
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import androidx.compose.ui.platform.LocalContext
 import android.content.res.Resources
 import br.com.tlmacedo.meuponto.presentation.theme.acentoSecundario
@@ -100,7 +101,7 @@ fun EditarHorarioDialog(
                     .padding(24.dp)
             ) {
                 Text(
-                    text = horario.diaSemana.descricao,
+                    text = stringResource(horario.diaSemana.rotuloRes()),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -301,7 +302,7 @@ fun CopiarHorarioDialog(
 
     ThemedAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.config_copiar, diaOrigem.descricao)) },
+        title = { Text(stringResource(R.string.config_copiar, stringResource(diaOrigem.rotuloRes()))) },
         text = {
             Column(
                 modifier = Modifier
@@ -333,7 +334,7 @@ fun CopiarHorarioDialog(
                                 }
                             )
                             Spacer(Modifier.width(8.dp))
-                            Text(dia.descricao)
+                            Text(stringResource(dia.rotuloRes()))
                         }
                     }
                 Spacer(Modifier.height(8.dp))

@@ -4,6 +4,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.feriado
 import br.com.tlmacedo.meuponto.data.remote.api.BrasilApiService
 import br.com.tlmacedo.meuponto.domain.model.feriado.RecorrenciaFeriado
 import br.com.tlmacedo.meuponto.domain.repository.FeriadoRepository
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
 import javax.inject.Inject
@@ -102,7 +103,8 @@ class ImportarFeriadosNacionaisUseCase @Inject constructor(
         val response = brasilApiService.buscarFeriadosNacionais(ano)
 
         if (!response.isSuccessful) {
-            throw Exception("Erro na API: ${response.code()} - ${response.message()}")
+            // Só chega ao log: quem chama troca por uma frase fixa e guarda esta exceção em Resultado.Erro.exception.
+            throw Exception(textoTecnico("Erro na API: ${response.code()} - ${response.message()}"))
         }
 
         val feriadosDto = response.body() ?: emptyList()

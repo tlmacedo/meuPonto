@@ -9,6 +9,10 @@ import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.HorarioDiaSemanaRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoFalha
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.jornada.TextoJornada
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -30,10 +34,10 @@ class CriarVersaoJornadaUseCase @Inject constructor(
     suspend operator fun invoke(params: Params): Result<VersaoJornada> {
         // Divisor e adicionais da simulação: falha antes de tocar no banco (a UI já valida, mas o domínio não confia nela).
         LimitesSimulacao.validar(params.divisorHoraMensal, params.adicionalHoraExtraPercentual, params.adicionalNoturnoPercentual)
-            ?.let { return Result.failure(VersaoJornadaException.ParametroSimulacaoInvalido(it)) }
+            ?.let { return it.comoFalha() }
         return try {
             val emprego = empregoRepository.buscarAtivos().firstOrNull()
-                ?: return Result.failure(VersaoJornadaException.EmpregoNaoEncontrado())
+                ?: return TextoJornada.EMPREGO_NAO_ENCONTRADO.texto().comoFalha()
 
             val versoesExistentes = versaoJornadaRepository.buscarPorEmprego(emprego.id)
 
@@ -44,7 +48,7 @@ class CriarVersaoJornadaUseCase @Inject constructor(
                 versaoIdIgnorar = null
             )
             if (versaoConflitante != null) {
-                return Result.failure(VersaoJornadaException.SobreposicaoDatas(versaoConflitante))
+                return falhaDeSobreposicao(versaoConflitante)
             }
 
             val proximoNumero = (versoesExistentes.maxOfOrNull { it.numeroVersao } ?: 0) + 1
@@ -127,7 +131,7 @@ class CriarVersaoJornadaUseCase @Inject constructor(
 
         } catch (e: Exception) {
             Timber.e(e, "Erro ao criar versão de jornada")
-            Result.failure(VersaoJornadaException.ErroInterno(e.message ?: "Erro desconhecido"))
+            Result.failure(FalhaDominio(e.textoDeErroInterno(), e))
         }
     }
 

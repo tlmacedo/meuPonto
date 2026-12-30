@@ -6,6 +6,9 @@ import br.com.tlmacedo.meuponto.domain.model.TipoNsr
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.util.LogoImageStorage
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -55,7 +58,7 @@ class AtualizarEmpregoUseCase @Inject constructor(
 
     sealed class Resultado {
         data object Sucesso : Resultado()
-        data class Erro(val mensagem: String) : Resultado()
+        data class Erro(val texto: TextoDominio) : Resultado()
         data object NaoEncontrado : Resultado()
     }
 
@@ -117,7 +120,7 @@ class AtualizarEmpregoUseCase @Inject constructor(
 
             Resultado.Sucesso
         } catch (e: Exception) {
-            Resultado.Erro("Erro ao atualizar emprego: ${e.message}")
+            Resultado.Erro(TextoEmprego.ATUALIZAR_FALHOU.texto(e.comoArgumento()))
         }
     }
 }

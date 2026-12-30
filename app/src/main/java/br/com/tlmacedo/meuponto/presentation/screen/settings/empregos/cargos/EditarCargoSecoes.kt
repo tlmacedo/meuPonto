@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.cargos
 
 import androidx.compose.ui.platform.LocalContext
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.presentation.util.formaPlural
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.animation.AnimatedVisibility
@@ -195,7 +196,7 @@ internal fun SecaoReajustes(uiState: EditarCargoUiState, onAction: (EditarCargoA
             DropdownMenu(expanded = menuAberto, onDismissRequest = { menuAberto = false }) {
                 TipoAjusteSalarial.entries.forEach { tipo ->
                     DropdownMenuItem(
-                        text = { Text(tipo.rotulo) },
+                        text = { Text(stringResource(tipo.rotuloRes())) },
                         onClick = {
                             menuAberto = false
                             onAction(EditarCargoAction.AdicionarAjuste(tipo))

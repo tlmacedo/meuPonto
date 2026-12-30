@@ -109,7 +109,7 @@ class ReprocessamentoViewModel @Inject constructor(
                         return@launch
                     }
                     is ObterEmpregoAtivoUseCase.Resultado.Erro -> {
-                        falhar(minha, r.mensagem)
+                        falhar(minha, textos.de(r.texto))
                         return@launch
                     }
                 }

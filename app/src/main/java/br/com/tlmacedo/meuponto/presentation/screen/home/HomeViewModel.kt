@@ -240,6 +240,7 @@ class HomeViewModel @Inject constructor(
 
     private val empregos: HomeEmpregosENavegacao = HomeEmpregosENavegacao(
         context = context,
+        textos = textos,
         _uiState = _uiState,
         _uiEvent = _uiEvent,
         viewModelScope = viewModelScope,

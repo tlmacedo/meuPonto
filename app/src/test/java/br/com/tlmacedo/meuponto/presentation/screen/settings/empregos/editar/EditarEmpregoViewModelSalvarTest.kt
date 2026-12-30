@@ -1,6 +1,8 @@
 package br.com.tlmacedo.meuponto.presentation.screen.settings.empregos.editar
 
 import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.emprego.TextoEmprego
 import org.robolectric.annotation.Config
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
@@ -148,7 +150,7 @@ class EditarEmpregoViewModelSalvarTest {
         assertTrue(eventos.any { it is EditarEmpregoEvent.Voltar })
 
         eventos.clear()
-        coEvery { atualizarEmprego(any()) } returns AtualizarEmpregoUseCase.Resultado.Erro("falhou")
+        coEvery { atualizarEmprego(any()) } returns AtualizarEmpregoUseCase.Resultado.Erro(TextoEmprego.ATUALIZAR_FALHOU.texto("falhou"))
         vm.onAction(EditarEmpregoAction.AlterarNome("Outra"))
         vm.onAction(EditarEmpregoAction.SalvarESair)
         assertFalse(eventos.any { it is EditarEmpregoEvent.Voltar })

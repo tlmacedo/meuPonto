@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.domain.model.PeriodoRH
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.VersaoJornadaRepository
+import br.com.tlmacedo.meuponto.domain.texto.paraLog
 import br.com.tlmacedo.meuponto.domain.usecase.banco.periodoDoCicloBanco
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.relatorio.DiaComHoraExtra
@@ -150,8 +151,8 @@ class HorasExtrasViewModel @Inject constructor(
                     Timber.w("HorasExtras: sem emprego cadastrado; tela abre sem datas")
 
                 is ObterEmpregoAtivoUseCase.Resultado.Erro -> {
-                    Timber.w("HorasExtras: erro ao obter emprego: %s", resultado.mensagem)
-                    _eventos.emit(HorasExtrasEvent.MostrarMensagem(resultado.mensagem))
+                    Timber.w("HorasExtras: erro ao obter emprego: %s", resultado.texto.paraLog())
+                    _eventos.emit(HorasExtrasEvent.MostrarMensagem(textos.de(resultado.texto)))
                 }
             }
         }
@@ -271,7 +272,7 @@ class HorasExtrasViewModel @Inject constructor(
 
                 is ObterEmpregoAtivoUseCase.Resultado.Erro -> {
                     _uiState.update { it.copy(isLoading = false) }
-                    _eventos.emit(HorasExtrasEvent.MostrarMensagem(resultado.mensagem))
+                    _eventos.emit(HorasExtrasEvent.MostrarMensagem(textos.de(resultado.texto)))
                 }
             }
         }

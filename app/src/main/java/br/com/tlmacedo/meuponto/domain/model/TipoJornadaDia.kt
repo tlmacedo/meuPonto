@@ -10,49 +10,41 @@ package br.com.tlmacedo.meuponto.domain.model
  * @author Thiago
  * @since 10.0.0
  * @updated 12.0.0 - Centralizada lógica de descrição e emojis
+ * @updated C-88 (PR 3) - Descrição e emoji saíram: nenhuma tela lia; nomes e ordem das constantes não mudam
  */
-enum class TipoJornadaDia(
-    val descricao: String,
-    val emoji: String
-) {
+enum class TipoJornadaDia {
     /**
      * Dia útil com jornada normal de trabalho.
      */
-    NORMAL("Normal", "📅"),
+    NORMAL,
 
     /**
      * Feriado nacional, estadual ou municipal.
      */
-    FERIADO("Feriado", "🎉"),
+    FERIADO,
 
     /**
      * Dia de folga configurado (ex: sábado, domingo).
      */
-    FOLGA("Folga", "😴"),
+    FOLGA,
 
     /**
      * Dia de compensação de horas.
      */
-    COMPENSACAO("Compensação", "⚖️"),
+    COMPENSACAO,
 
     /**
      * Dia dentro de período de férias.
      */
-    FERIAS("Férias", "🏖️"),
+    FERIAS,
 
     /**
      * Dia de licença (médica, maternidade, etc).
      */
-    LICENCA("Licença", "🏥"),
+    LICENCA,
 
     /**
      * Ponto facultativo.
      */
-    PONTO_FACULTATIVO("Ponto Facultativo", "📌");
-
-    /**
-     * Retorna a descrição formatada com emoji.
-     */
-    val descricaoCompleta: String
-        get() = "$emoji $descricao"
+    PONTO_FACULTATIVO
 }

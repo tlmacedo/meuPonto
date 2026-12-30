@@ -2,6 +2,8 @@ package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.Ponto
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.emprego.TextoEmprego
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.TrocarEmpregoAtivoUseCase
 import io.mockk.coEvery
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,7 +60,7 @@ class HomeViewModelEmpregosCaracterizacaoTest {
         coEvery { fixture.trocarEmpregoAtivoUseCase(any<Emprego>()) } returnsMany listOf(
             TrocarEmpregoAtivoUseCase.Resultado.NaoEncontrado(6),
             TrocarEmpregoAtivoUseCase.Resultado.EmpregoIndisponivel(outro),
-            TrocarEmpregoAtivoUseCase.Resultado.Erro("boom")
+            TrocarEmpregoAtivoUseCase.Resultado.Erro(TextoEmprego.TROCAR_ATIVO_FALHOU.texto("boom"))
         )
         fixture.iniciar()
 
@@ -68,7 +70,7 @@ class HomeViewModelEmpregosCaracterizacaoTest {
             listOf<HomeUiEvent>(
                 HomeUiEvent.MostrarErro("Emprego não encontrado"),
                 HomeUiEvent.MostrarErro("Emprego indisponível"),
-                HomeUiEvent.MostrarErro("boom")
+                HomeUiEvent.MostrarErro("Erro ao trocar emprego ativo: boom")
             ),
             fixture.eventos
         )

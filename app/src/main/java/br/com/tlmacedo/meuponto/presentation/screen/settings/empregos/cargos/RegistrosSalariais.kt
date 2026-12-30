@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import br.com.tlmacedo.meuponto.R
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.AjusteSalarial
 import br.com.tlmacedo.meuponto.domain.usecase.cargo.CalculosSalariais
 import br.com.tlmacedo.meuponto.presentation.components.GrupoRecolhivel
@@ -124,9 +125,10 @@ private fun AjusteRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 val rotuloPontual = stringResource(R.string.config_pontual)
+                val rotuloTipo = stringResource(ajuste.tipo.rotuloRes())
                 Text(
                     text = buildString {
-                        append(ajuste.tipo.rotulo)
+                        append(rotuloTipo)
                         if (!ajuste.alteraSalario) append(rotuloPontual)
                         ajuste.percentual?.let {
                             append(" · ${MascaraCampo.formatarPercentual((it * 100).roundToInt())}%")
