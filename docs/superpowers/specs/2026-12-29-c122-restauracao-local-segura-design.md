@@ -189,26 +189,39 @@ O PR 2 em diante se justifica mesmo que H1 seja falsa: D3 a D8 não dependem del
 
 ### 2.4.1 O que o PR 1 mediu (29/12/2026, Robolectric SDK 35, Room 2.7.0)
 
-Medido em teste JVM, não no aparelho; cada teste passou em três rodadas seguidas.
+Medido em teste JVM, não no aparelho; cada teste passou em rodadas repetidas. O que os testes provam é o que está
+escrito abaixo e nada além: "não terminou em 5 s" não é prova de travamento permanente nem do comportamento no
+Android real.
 
-- **H1 não se confirma para os DAOs.** Depois de `database.close()`, uma consulta `suspend` de DAO **trava**: não
-  retorna, não lança, não reabre o banco e, sem arquivo no caminho oficial, **não recria** `.db` nem `-wal`
-  (`RoomDepoisDeFecharTest`). O comentário de `BackupRestauracaoSemTela.kt:11` ("as consultas nunca retornariam")
-  está certo e fica como está.
-- **H1 vale só para o acesso direto.** `database.openHelper.writableDatabase` depois de `close()` reabre o banco e,
-  sem arquivo, cria um banco novo vazio. Nenhum leitor de produção conhecido usa esse caminho durante a restauração.
+- **H1 não se confirmou para os DAOs.** Depois de `database.close()`, uma consulta `suspend` de DAO **não termina
+  no limite de 5 s**: não retorna, não lança, não reabre o banco e, sem arquivo no caminho oficial, **não recria**
+  `.db` nem `-wal` (`RoomDepoisDeFecharTest`). A thread termina quando é interrompida. Isso combina com o
+  comentário de `BackupRestauracaoSemTela.kt:11` ("as consultas nunca retornariam"), que fica como está.
+- **H1 vale para o acesso direto, e ele existe em produção.** `database.openHelper.writableDatabase` depois de
+  `close()` reabre o banco e, sem arquivo, cria um banco novo vazio. Dois componentes de produção usam esse
+  caminho: `data/local/database/util/DatabaseCheckpointManager.kt:28` (`writableDatabase`, usado pelo
+  `BackupRepositoryImpl`) e `domain/usecase/backup/ImpressaoDigitalDadosBackup.kt:41` (`readableDatabase`, usado
+  por `VerificarAtividadeDesdeUltimoBackupUseCase`, ou seja, pelo backup automático). Um backup automático que
+  rode durante a janela pode, portanto, recriar um banco vazio ou deixar um `-wal` sobre o banco restaurado. Não
+  foi medido com os componentes reais; **o PR 2/3 precisa tratar esse caminho** (ver "Exigência nova" abaixo).
 - **Caso novo: outra instância do Room.** Uma segunda instância aberta sobre o mesmo arquivo durante a janela lê 0
   linhas, deixa `-wal` e, depois de "reiniciar", o banco restaurado abre com 0 empregos
   (`RestauracaoLocalJanelaTest`). Em produção o Room é único (Hilt, `@Singleton`); o caso real são os testes
   (C-116) e qualquer código futuro que abra o arquivo por fora.
 - **H2 confirmada** no SQLite do Robolectric (`WalOrfaoSobreBancoRestauradoTest`, 4 testes): o `-wal` órfão faz o
   banco abrir com 0 linhas, passa no `integrity_check` e o conteúdo se perde ao fechar.
-- **Queda na janela** deixa o aparelho sem banco e sem as pastas (confirmado).
+- **Queda na janela** deixa o caminho oficial sem banco e sem as pastas (confirmado no teste).
 
-Consequência: a linha "widget, lembrete ou tarefa de fundo consulta o banco durante a janela" da seção 3 deixa de
-ser perda de dados e passa a ser consulta travada até o reinício. O motivo principal da correção passa a ser o app
-encerrado no meio da troca (D3 a D8) e a segunda validação que não detecta banco encoberto (D2). A opção C da
-seção 5 não é necessária. A recomendação A e as decisões do dono (P1 a P4) não mudam.
+Consequência: a linha "widget, lembrete ou tarefa de fundo consulta o banco durante a janela" da seção 3 continua
+valendo como perda de dados **para quem acessa pelo `openHelper`** (backup automático, checkpoint); para leitores
+por DAO (widget, lembretes) o medido é consulta que não termina. Os motivos da correção ficam: app encerrado no
+meio da troca (D3 a D8), segunda validação que não detecta banco encoberto (D2) e acesso direto ao `openHelper`
+na janela. A recomendação A e as decisões do dono (P1 a P4) não mudam.
+
+**Exigência nova para os PRs 2 e 3 (saída da revisão do Codex no PR 1):** auditar todos os usos de `openHelper`
+em produção e impedir que reabram o banco durante a troca (estado "restauração em andamento" consultado por esses
+dois componentes, ou equivalente), com teste concorrente usando os componentes reais; a pós-condição da etapa 7
+continua como segunda barreira.
 
 ### 2.5 O que o diagnóstico inicial dizia e o código não confirma
 
@@ -230,7 +243,7 @@ seção 5 não é necessária. A recomendação A e as decisões do dono (P1 a P
 
 | Situação | O que acontece hoje | Perda |
 | --- | --- | --- |
-| Widget, lembrete ou tarefa de fundo consulta o banco durante a janela (H1 não confirmada para DAOs, ver 2.4.1: a consulta trava; a linha vale só para quem abrir o arquivo por fora) | "Backup restaurado com sucesso", o app reabre vazio; o banco restaurado é sobrescrito no primeiro checkpoint | Os dados atuais (já apagados). O pacote continua no aparelho e dá para repetir, mas o usuário não sabe o que houve |
+| Widget, lembrete ou tarefa de fundo consulta o banco durante a janela (ver 2.4.1: vale para quem acessa pelo `openHelper`, como o backup automático; por DAO o medido é consulta que não termina) | "Backup restaurado com sucesso", o app reabre vazio; o banco restaurado é sobrescrito no primeiro checkpoint | Os dados atuais (já apagados). O pacote continua no aparelho e dá para repetir, mas o usuário não sabe o que houve |
 | App encerrado durante o passo 6 (bateria, sistema sem memória, travamento) | Banco ausente ou pela metade, pastas ausentes ou pela metade; na abertura o Room cria banco vazio | Dados atuais e fotos. Só volta quem tiver o pacote e repetir |
 | Erro no passo 6 (disco cheio ao copiar) e erro também no rollback | Mensagem de erro; o snapshot é apagado pelo `finally` | Tudo o que não estiver em outro backup |
 | Checkpoint bloqueado antes do snapshot, seguido de erro e rollback | Volta o `.db` sem o que estava no `-wal` | Os últimos registros de ponto antes da restauração |

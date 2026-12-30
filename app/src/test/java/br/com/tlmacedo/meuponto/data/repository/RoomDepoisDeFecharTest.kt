@@ -18,12 +18,15 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Caracterização da C-122, hipótese H1 (spec §2.4): o que o Room faz com uma consulta que chega
- * depois de `database.close()`. Três desfechos possíveis: reabre o banco, lança ou trava.
+ * depois de `database.close()`. Três desfechos possíveis: reabre o banco, lança ou não termina no
+ * limite de 5 s.
  *
- * Medido em 2026-12-29 (Room 2.7.0 no Robolectric): a consulta suspensa de um DAO TRAVA (nunca
- * retorna) e não recria o arquivo; só a consulta direta pelo `openHelper` reabre o banco. Ou seja,
- * H1 não vale para os DAOs da mesma instância: quem recria um banco vazio na janela é uma conexão
- * aberta por fora do DAO ou OUTRA instância do Room (ver `RestauracaoLocalJanelaTest`).
+ * Medido em 2026-12-29 (Room 2.7.0 no Robolectric): a consulta suspensa de um DAO NÃO TERMINA no
+ * limite e não recria o arquivo; só a consulta direta pelo `openHelper` reabre o banco. O teste
+ * prova "não terminou em 5 s", não "trava para sempre", e não vale como prova do aparelho. Ou seja,
+ * H1 não se confirmou para os DAOs da mesma instância: quem recria um banco vazio na janela é uma
+ * conexão aberta por fora do DAO (em produção: `DatabaseCheckpointManager` e
+ * `ImpressaoDigitalDadosBackup`) ou OUTRA instância do Room (ver `RestauracaoLocalJanelaTest`).
  *
  * O banco é montado como em `di/DatabaseModule.kt` (mesmas migrações e a mesma regra de downgrade),
  * sem `allowMainThreadQueries`. A Application é vazia para que o Room do app não abra o mesmo
@@ -33,7 +36,7 @@ import java.util.concurrent.atomic.AtomicReference
 @Config(sdk = [35], application = android.app.Application::class)
 class RoomDepoisDeFecharTest {
 
-    enum class Desfecho { REABRIU, LANCOU, TRAVOU }
+    enum class Desfecho { REABRIU, LANCOU, NAO_TERMINOU }
 
     /** O que a consulta devolveu ([valor]) ou lançou ([erro]), para a mensagem da asserção. */
     data class Medicao(val desfecho: Desfecho, val valor: Any? = null, val erro: Throwable? = null)
@@ -61,7 +64,12 @@ class RoomDepoisDeFecharTest {
         context.deleteDatabase(MeuPontoDatabase.DATABASE_NAME)
     }
 
-    /** Roda [consulta] em outra thread, com join de 5 s. */
+    /**
+     * Roda [consulta] em outra thread, com join de 5 s. Se não terminar no limite, registra onde a
+     * thread estava parada, interrompe e **espera ela terminar** antes de devolver: sem isso a thread
+     * seguiria viva usando o Room enquanto o `@After` fecha e apaga o banco, e vazaria para o
+     * próximo teste (apontamento da revisão do Codex).
+     */
     private fun medir(consulta: () -> Any?): Medicao {
         val valor = AtomicReference<Any?>()
         val erro = AtomicReference<Throwable?>()
@@ -76,8 +84,12 @@ class RoomDepoisDeFecharTest {
         thread.join(LIMITE_MS)
         return when {
             thread.isAlive -> {
+                val ondeParou = thread.stackTrace.take(6).joinToString(" <- ")
                 thread.interrupt()
-                Medicao(Desfecho.TRAVOU)
+                thread.join(LIMITE_MS)
+                assertWithMessage("a thread da consulta terminou depois de interrompida (parada em: %s)", ondeParou)
+                    .that(thread.isAlive).isFalse()
+                Medicao(Desfecho.NAO_TERMINOU, erro = IllegalStateException("parada em: $ondeParou"))
             }
             erro.get() != null -> Medicao(Desfecho.LANCOU, erro = erro.get())
             else -> Medicao(Desfecho.REABRIU, valor = valor.get())
@@ -87,13 +99,13 @@ class RoomDepoisDeFecharTest {
     private fun auxiliar(sufixo: String) = File(arquivoDb.path + sufixo)
 
     @Test
-    fun `consulta suspensa do DAO depois de fechar trava e nao reabre`() {
+    fun `consulta suspensa do DAO depois de fechar nao termina no limite e nao reabre`() {
         database.close()
 
         val medicao = medir { runBlocking { database.empregoDao().contarTodos() } }
 
         assertWithMessage("desfecho da consulta do DAO depois de close(): %s", medicao)
-            .that(medicao.desfecho).isEqualTo(Desfecho.TRAVOU)
+            .that(medicao.desfecho).isEqualTo(Desfecho.NAO_TERMINOU)
     }
 
     @Test
@@ -110,7 +122,7 @@ class RoomDepoisDeFecharTest {
     }
 
     @Test
-    fun `sem arquivo no caminho oficial a consulta do DAO trava e nao recria o banco`() {
+    fun `sem arquivo no caminho oficial a consulta do DAO nao termina no limite e nao recria o banco`() {
         database.close()
         listOf(arquivoDb, auxiliar("-wal"), auxiliar("-shm")).forEach { it.delete() }
         assertWithMessage("o banco oficial foi apagado").that(arquivoDb.exists()).isFalse()
@@ -118,7 +130,7 @@ class RoomDepoisDeFecharTest {
         val medicao = medir { runBlocking { database.empregoDao().contarTodos() } }
 
         val estado = "medição=$medicao db=${arquivoDb.exists()} wal=${auxiliar("-wal").exists()}"
-        assertWithMessage(estado).that(medicao.desfecho).isEqualTo(Desfecho.TRAVOU)
+        assertWithMessage(estado).that(medicao.desfecho).isEqualTo(Desfecho.NAO_TERMINOU)
         assertWithMessage(estado).that(arquivoDb.exists()).isFalse()
         assertWithMessage(estado).that(auxiliar("-wal").exists()).isFalse()
     }

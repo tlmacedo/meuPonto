@@ -170,9 +170,10 @@ class RestauracaoLocalJanelaTest {
     }
 
     @Test
-    fun `hoje consulta do DAO na janela trava e nao recria o banco`() {
+    fun `hoje consulta do DAO na janela nao termina no limite e nao recria o banco`() {
         var consultaTerminou = true
         var bancoExisteDepoisDaConsulta = true
+        var consultaEncerrouAoInterromper = true
         val contexto = ContextoComGanchoNaJanela(context) {
             // Um widget, lembrete ou tarefa de fundo da MESMA instância do Room, já fechada.
             val consulta = Thread({
@@ -181,15 +182,22 @@ class RestauracaoLocalJanelaTest {
             consulta.start()
             consulta.join(LIMITE_MS)
             consultaTerminou = !consulta.isAlive
-            if (!consultaTerminou) consulta.interrupt()
+            if (!consultaTerminou) {
+                // Interrompe e espera terminar: a thread não pode seguir viva usando o Room
+                // enquanto a restauração continua e o @After apaga o banco.
+                consulta.interrupt()
+                consulta.join(LIMITE_MS)
+                consultaEncerrouAoInterromper = !consulta.isAlive
+            }
             bancoExisteDepoisDaConsulta = arquivoDb.exists()
         }
 
         val resultado = restaurar(contexto)
 
-        // Medido em 2026-12-29: a consulta do DAO depois de close() nunca retorna (H1 não vale para os DAOs).
+        // Medido em 2026-12-29: a consulta do DAO depois de close() não termina no limite de 5 s (H1 não vale para os DAOs).
         assertWithMessage("a consulta na janela terminou em %s ms", LIMITE_MS).that(consultaTerminou).isFalse()
         assertWithMessage("a consulta recriou o banco no caminho oficial").that(bancoExisteDepoisDaConsulta).isFalse()
+        assertWithMessage("a thread da consulta terminou depois de interrompida").that(consultaEncerrouAoInterromper).isTrue()
         assertWithMessage("resultado: %s", resultado.exceptionOrNull()).that(resultado.isSuccess).isTrue()
         assertWithMessage("empregos no banco restaurado").that(empregosNoArquivo(arquivoDb)).isEqualTo(1)
     }
