@@ -9,7 +9,7 @@ screen/camera/CameraCaptureScreen.kt:588
 screen/chamado/detail/ChamadoDetailViewModel.kt:555
 screen/graficos/GraficosViewModel.kt:580
 screen/home/HomeScreen.kt:831
-screen/home/HomeUiState.kt:901
+screen/home/HomeUiState.kt:864
 screen/onboarding/OnboardingScreen.kt:2900
 screen/onboarding/OnboardingViewModel.kt:928
 screen/settings/backup/BackupViewModel.kt:1278
