@@ -45,7 +45,8 @@ Cada pergunta traz a opção recomendada primeiro. O desenho das seções 6 a 8 
 
 - **Bloquear o voltar (seta e gesto), sem mudar o visual, e garantir o reinício mesmo sem tela (Recomendada).**
   Vale para as três restaurações locais e para as três da nuvem, que hoje também deixam sair. Não cria componente
-  novo: a tela continua mostrando o indicador de andamento que já existe.
+  novo: a tela continua mostrando o indicador de andamento que já existe, e a seta fica com a mesma aparência,
+  só não responde ao toque enquanto a restauração roda.
 - **Bloquear com aviso em tela cheia ("Restaurando, não feche o app").** Mais claro para o usuário, mas é
   componente novo: precisa de mockup e aprovação antes do código.
 - **Não bloquear.** Só garantir o reinício e a mensagem mesmo com a tela fechada. É o que a nuvem faz hoje.
@@ -80,8 +81,8 @@ com dados que somem na próxima abertura.
 
 | Passo | Linha | O que faz |
 | --- | --- | --- |
-| 1 | 487–533 | Copia o pacote para `cacheDir/backup_restore_<hora>/`, extrai e valida o manifesto |
-| 2 | 535–544 | Normaliza status antigos de chamados e valida o banco do pacote (`validarBancoSQLite`) |
+| 1 | 487–531 | Copia o pacote para `cacheDir/backup_restore_<hora>/`, extrai e valida o manifesto |
+| 2 | 533–542 | Normaliza status antigos de chamados e valida o banco do pacote (`validarBancoSQLite`) |
 | 3 | 548 | `checkpointManager.prepareForBackup()` — o retorno não é lido |
 | 4 | 550 | `criarSnapshotAtual`: copia o `.db` e as quatro pastas para `rollback/` (dentro do cache) |
 | 5 | 555 | `database.close()` |
@@ -165,7 +166,7 @@ linhas da tabela.
 
 - **H1. Uma consulta depois de `database.close()` reabre o banco e, na janela, cria um banco vazio.** A favor: o
   APK de debug montado hoje traz `androidx.room:room-runtime` **2.7.0** (o catálogo `gradle/libs.versions.toml:15`
-  diz 2.6.1, que vale para o compilador; o WorkManager 2.11.1 puxa o 2.7.0), e nesse runtime
+  diz 2.6.1, que vale para o compilador; o `work-runtime` 2.11.1 declara que exige o `room-runtime` 2.7.0), e nesse runtime
   `RoomDatabase.query()` vai direto a `openHelper.writableDatabase`, sem conferir se o banco foi fechado (lido no
   bytecode). Contra: o comentário de `presentation/screen/settings/backup/BackupRestauracaoSemTela.kt:11` diz que,
   com o banco fechado, "as consultas nunca retornariam". Não executado. O PR 1 mede os três desfechos possíveis
@@ -258,7 +259,7 @@ entra no backup automático do Android. Dentro dela: `<marca>/pacote`, `<marca>/
 | 1 | Preparo | Copia o pacote, extrai, valida manifesto e banco, normaliza chamados, descarta as impressões digitais do pacote, grava o banco novo em disco (`fsync`) | Intocado, banco aberto |
 | 2 | Fechamento | `checkpointWithStats(TRUNCATE)`; se ocupado, desiste. Fecha o banco. Se sobrou dado em `-wal` ou `-journal`, desiste | Intocado; banco fechado a partir daqui |
 | 3 | Guarda do banco | Copia `.db` e os auxiliares que existirem para `guarda/` | Intocado |
-| 4 | Diário | Grava `diario` com a marca e a fase `TROCANDO` (arquivo temporário, `fsync`, renomeia) | Intocado. **Daqui em diante, queda = desfazer na partida** |
+| 4 | Diário | Grava `diario` com a marca, a fase `TROCANDO` e se havia banco no destino (arquivo temporário, `fsync`, renomeia) | Intocado. **Daqui em diante, queda = desfazer na partida** |
 | 5 | Troca do banco | Remove os auxiliares e renomeia o banco novo sobre o oficial (uma operação, atômica) | Banco novo, pastas antigas |
 | 6 | Troca das pastas | Para cada uma de `comprovantes`, `logos`, `chamados`, `datastore`: renomeia a oficial para `guarda/` (ou cria lá uma pasta vazia, se não existia) e renomeia a do pacote para o lugar oficial | Misto até a última |
 | 7 | Conferência | Valida o banco no caminho oficial; exige que não exista `-wal` nem `-journal` com tamanho maior que zero ao lado dele | Tudo novo |
@@ -270,16 +271,22 @@ Regras:
 - **Desfazer é um só**, usado em erro nas etapas 5 a 7 e na partida: para o banco, remove os auxiliares, copia
   `guarda/meuponto.db` para um temporário ao lado, `fsync`, renomeia sobre o oficial e devolve os auxiliares da
   guarda; para cada pasta que tem entrada em `guarda/`, apaga a oficial e renomeia a da guarda de volta. É
-  idempotente: pode ser repetido depois de outra queda. Só apaga o diário quando termina.
+  idempotente: pode ser repetido depois de outra queda.
+- **Ordem do fim do desfazer:** devolve tudo, **apaga o diário** e só então limpa `<marca>/`. Uma queda durante a
+  limpeza deixa sobra sem diário, que a partida só apaga. O desfazer nunca deduz "não havia banco" pela guarda
+  vazia: só apaga o banco oficial quando o diário diz que não havia banco antes.
 - **Pacote só com o banco (P4):** a etapa 6 é pulada; as quatro pastas ficam como estão.
 - **Pasta que o pacote completo não trouxe:** continua significando "não havia arquivos" e a oficial sai (vai para
   a guarda), como hoje.
-- **Sem banco no destino** (aparelho novo): a etapa 3 não copia nada, e desfazer apaga o banco novo.
-- **Uma restauração por vez:** uma trava no `BackupRepositoryImpl` cobre restaurar e gerar backup local. Segunda
-  restauração simultânea falha na hora, sem tocar em nada.
+- **Sem banco no destino** (aparelho novo): a etapa 3 não copia nada, o diário registra que não havia banco, e
+  desfazer apaga o banco novo.
+- **Uma restauração por vez:** uma trava no `BackupRepositoryImpl` cobre restaurar e gerar backup local. A
+  restauração espera um backup local que esteja sendo gerado; uma segunda restauração simultânea falha na hora,
+  sem tocar em nada.
 - As etapas 2 a 8 rodam em `withContext(NonCancellable)`.
 - **Na partida**, antes de `super.onCreate()` em `MeuPontoApplication` (antes de o Hilt criar qualquer coisa que
-  leia banco ou preferências): sem diário, apaga sobras em `restauracao_local/`; diário `TROCANDO`, desfaz; diário
+  leia banco ou preferências; conferido: a classe não tem `attachBaseContext`, e o manifesto só declara o
+  `FileProvider` e o `InitializationProvider` com o inicializador do WorkManager removido): sem diário, apaga sobras em `restauracao_local/`; diário `TROCANDO`, desfaz; diário
   `CONCLUIDA`, só limpa.
 
 ## 7. Falhas e interrupções

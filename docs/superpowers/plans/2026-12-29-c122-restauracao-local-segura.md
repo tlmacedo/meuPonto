@@ -193,7 +193,7 @@ Branch `feat/c122-troca-segura`. Nada aqui é chamado pelo app ainda.
 ### Tarefa 2.1: fechamento do banco compartilhado com a nuvem
 
 **Arquivos:**
-- Modificar: `data/repository/SubstituicaoSeguraBanco.kt` (linhas 16 e 46–58)
+- Modificar: `data/repository/SubstituicaoSeguraBanco.kt` (linhas 16 e 46–59)
 - Criar (teste): `data/repository/FechamentoBancoParaTrocaTest.kt`
 - **Não modificar:** `data/repository/SubstituicaoSeguraBancoTest.kt`
 
@@ -271,7 +271,8 @@ internal class OperacoesArquivo(
 )
 
 internal enum class FaseRestauracao { TROCANDO, CONCLUIDA }
-internal data class DiarioRestauracao(val marca: Long, val fase: FaseRestauracao)
+/** [haviaBanco]: existia banco no caminho oficial antes da troca. Sem isso, desfazer não apaga o banco oficial. */
+internal data class DiarioRestauracao(val marca: Long, val fase: FaseRestauracao, val haviaBanco: Boolean)
 
 /** Grava em arquivo temporário, força a ida ao disco e renomeia: o diário nunca fica pela metade. */
 internal fun gravarDiario(locais: LocaisRestauracao, diario: DiarioRestauracao)
@@ -280,7 +281,8 @@ internal fun lerDiario(locais: LocaisRestauracao): DiarioRestauracao?
 internal fun apagarDiario(locais: LocaisRestauracao)
 ```
 
-Formato do diário: duas linhas, `marca=<número>` e `fase=<nome>`.
+Formato do diário: três linhas, `marca=<número>`, `fase=<nome>` e `haviaBanco=<true|false>`. Faltou qualquer uma:
+ilegível.
 
 Testes: `grava e le de volta`; `regravar troca a fase`; `arquivo ausente devolve null`;
 `arquivo truncado ou com lixo devolve null`; `apagar remove o diario e o temporario`.
@@ -323,8 +325,12 @@ internal fun trocarEstadoLocal(
     antesDaEtapa: (EtapaTroca) -> Unit = {}
 )
 
-/** Devolve o estado guardado em trabalho/<marca>/guarda. Idempotente. `false` se algo não pôde ser devolvido. */
-internal fun desfazerTroca(locais: LocaisRestauracao, marca: Long, ops: OperacoesArquivo = OperacoesArquivo()): Boolean
+/**
+ * Devolve o estado guardado em trabalho/<marca>/guarda. Idempotente. `false` se algo não pôde ser devolvido.
+ * Ordem do fim: devolve tudo, apaga o diário e só então limpa trabalho/<marca>. Só apaga o banco oficial se
+ * `diario.haviaBanco == false`; guarda sem banco com `haviaBanco == true` é falha, não "não havia banco".
+ */
+internal fun desfazerTroca(locais: LocaisRestauracao, diario: DiarioRestauracao, ops: OperacoesArquivo = OperacoesArquivo()): Boolean
 ```
 
 Cenário comum dos testes: `TemporaryFolder` com `databases/meuponto.db` (banco real, emprego "Atual", fechado com
@@ -335,8 +341,8 @@ TRUNCATE), `-wal` de 0 byte, `-shm`, `files/comprovantes/atual.jpg`, `files/data
 Testes e asserções:
 
 - `sucesso troca banco e pastas e nao deixa sobra` — banco tem "Do backup"; `comprovantes` só tem `novo.jpg`;
-  `logos/l.png` existe; `datastore` não existe (o pacote não trouxe); em `databases/` só `meuponto.db`; `trabalho/`
-  sem `<marca>` e sem diário.
+  `logos/l.png` existe; `datastore` não existe (o pacote não trouxe); em `databases/` nenhum `-wal` nem `-journal`
+  com tamanho maior que zero, nenhum temporário e nenhuma cópia; `trabalho/` sem `<marca>` e sem diário.
 - `pacote so com o banco preserva as pastas` — `soBanco = true`; retrato das pastas igual ao de antes.
 - `restaura sem banco atual no destino` — sem `.db` antes; sucesso.
 - `falha ao copiar o banco para a guarda nao muda nada` — `copiar` lança; `FalhaTrocaLocal(GUARDA_DO_BANCO,
@@ -351,6 +357,8 @@ Testes e asserções:
   `meuponto.db-wal`; `(CONFERENCIA, DESFEITA)`; retrato igual.
 - `desfazer que falha preserva guarda e diario` — `renomear` falha também na volta; `desfecho == GRAVE`; a guarda
   e o diário `TROCANDO` existem.
+- `guarda sem banco com haviaBanco verdadeiro nao apaga o banco oficial` — apaga `guarda/meuponto.db` à mão e
+  chama `desfazerTroca`: devolve `false` e `databases/meuponto.db` continua existindo.
 - `desfazer e idempotente` — queda simulada em `TROCA_DAS_PASTAS` (lança `Error` em `antesDaEtapa`), depois
   `desfazerTroca` duas vezes: as duas devolvem `true` e o retrato é o de antes.
 - `diario fica TROCANDO do inicio da troca ate a conferencia e CONCLUIDA antes da limpeza` — lido dentro de
@@ -380,6 +388,8 @@ Testes: `sem pasta de trabalho devolve NADA e nao cria nada`; `sobra sem diario 
 `antesDaEtapa`, depois recuperar; retrato igual ao de antes; resultado `DESFEZ` de `TROCA_DO_BANCO` a `CONFERENCIA`,
 `LIMPOU_SOBRAS` antes disso); `diario CONCLUIDA so limpa e mantem o estado novo` (`CONCLUIU_LIMPEZA`);
 `diario ilegivel com sobra e tratado como sem diario`; `falha ao desfazer devolve FALHOU e preserva a guarda`;
+`queda depois de desfazer e antes de limpar a guarda nao apaga o banco` (queda simulada em `ops.apagarPasta` na
+limpeza do desfazer; recuperar devolve `LIMPOU_SOBRAS` e o banco "Atual" está inteiro);
 `recuperar duas vezes devolve NADA na segunda`.
 
 - [ ] Escrever testes → falham → implementar → `--tests "*.RecuperacaoRestauracaoTest"` → suíte completa → commit
@@ -442,6 +452,8 @@ Contrato público sem mudança: `importarBanco(InputStream): Result<Unit>` e
 ```kotlin
 /** Uma restauração ou geração de backup local por vez. */
 private val travaDoBanco = Mutex()
+/** Segunda restauração simultânea é recusada na hora. */
+private val restauracaoEmCurso = AtomicBoolean(false)
 
 /** Etapa 1 da spec §6: copia, extrai, valida e prepara em trabalho/<marca>/. Não toca em nada oficial. */
 private fun prepararPacote(inputStream: InputStream, locais: LocaisRestauracao, marca: Long): PacotePreparado
@@ -454,8 +466,10 @@ Regras:
 
 - Staging em `LocaisRestauracao.de(context).pastaDaMarca(marca)` (sai de `cacheDir`). O descarte das impressões
   digitais do pacote (hoje nas linhas 558–571) passa para o preparo; ele só mexe no arquivo extraído.
-- `travaDoBanco.tryLock()` falhou → `FalhaRestauracaoLocal(RESTAURACAO_JA_EM_ANDAMENTO, bancoFechado = false)`.
-  `exportarBackupCompleto` usa `withLock` (espera).
+- Duas travas: `restauracaoEmCurso` (`AtomicBoolean`; `compareAndSet` falhou →
+  `FalhaRestauracaoLocal(RESTAURACAO_JA_EM_ANDAMENTO, bancoFechado = false)`) e `travaDoBanco` (`Mutex`), que a
+  restauração e `exportarBackupCompleto` tomam com `withLock`: a restauração espera um backup em geração, e o
+  backup espera a restauração.
 - Fechamento: `fecharBancoParaTroca(dbFile, { checkpointManager.checkpointWithStats(CheckpointMode.TRUNCATE) },
   { database.close() })`. `OCUPADO` → `RESTAURACAO_BANCO_OCUPADO`, `bancoFechado = false`; `SOBROU_WAL` → mesma
   frase, `bancoFechado = true`.
@@ -608,7 +622,8 @@ private fun restaurar(operacao: String, @StringRes erro: Int, executar: suspend 
 bancoFechado = res.exigeReinicio))`, como a linha 994 já faz. `importarBackup` usa a mensagem
 `backup_erro_ao_importar_pacote_completo` e mantém o log da linha 855.
 
-Tela: `BackHandler(enabled = uiState.restaurando) {}` e seta da barra desabilitada enquanto `restaurando`.
+Tela: `BackHandler(enabled = uiState.restaurando) {}`; a seta da barra mantém a aparência e ignora o toque
+enquanto `restaurando` (sem estado visual novo; se a implementação pedir estado desabilitado, vira mockup).
 
 Testes:
 
@@ -660,8 +675,9 @@ backup do aparelho usa `adb shell -T` e só termina com os hashes conferidos.
 - [ ] **Cenário 3, tela em segundo plano:** iniciar a restauração e apertar Home; o app reinicia sozinho ou, ao
   voltar, está com os dados do backup.
 - [ ] **Cenário 4, app encerrado no meio:** com um backup que tenha muitas fotos, iniciar a restauração e rodar
-  `adb shell am force-stop <pkg>` em seguida. Abrir: os dados são os de antes (o ponto de teste existe), a mensagem
-  de restauração interrompida aparece se a queda pegou a troca, e `no_backup/restauracao_local` está vazia. Repetir
+  `adb shell am force-stop <pkg>` em seguida. Abrir: os dados são os de antes (o ponto de teste existe, com a mensagem de
+  restauração interrompida se a queda pegou a troca) **ou** os do backup (a queda caiu depois da conclusão),
+  sempre inteiros, nunca banco de um com fotos do outro; `no_backup/restauracao_local` está vazia. Repetir
   três vezes. Registrar em qual etapa cada queda caiu (log `backup_local_restore_etapa`).
 - [ ] **Cenário 5, widget durante a restauração:** tocar no widget de registrar ponto enquanto restaura. Depois do
   reinício os dados são os do backup.
