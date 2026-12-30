@@ -156,7 +156,7 @@ que a empresa mudou o horário. O mecanismo existe. Falta o app perceber, avisar
    problema: olha `ativo` (`CalcularBancoHorasUseCase.kt:529–530`).
 7. **Criação de versão sem transação.** `criarNovaVersao` faz várias gravações em sequência e o arquivo do
    repositório não abre transação. Uma falha no meio deixaria a versão anterior encerrada e a nova sem horários.
-8. **Excluir uma versão não reabre a anterior.** `ExcluirVersaoJornadaUseCase.kt:47–63` passa a marca `vigente`
+8. **Excluir uma versão não reabre a anterior.** `ExcluirVersaoJornadaUseCase.kt:48–71` passa a marca `vigente`
    para a versão mais recente que sobrar e não limpa o `dataFim` dela. Os dias a partir da data ficam sem versão
    pela consulta por data. O contexto do dia cai então na versão mais antiga
    (`ObterContextoJornadaDiaUseCase.kt:66–69`; a lista vem por início decrescente) e o banco escolhe a mais
@@ -172,9 +172,9 @@ que a empresa mudou o horário. O mecanismo existe. Falta o app perceber, avisar
 | --- | --- | --- |
 | Saldo do dia ignora `ativo` | `CalcularSaldoDiaUseCase.kt:72–80` | **Sim** (D7, PR 3) |
 | Saldo do dia presume sábado e domingo de folga | `CalcularSaldoDiaUseCase.kt:162–164` | Não. Dívida registrada (seção 13) |
-| Marca `vigente` sem data | `VersaoJornadaRepositoryImpl.kt:203–208`; `CriarVersaoJornadaUseCase.kt:56–68` | Não. O app não cria versão futura |
+| Marca `vigente` sem data | `VersaoJornadaRepositoryImpl.kt:203–208`; `CriarVersaoJornadaUseCase.kt:55–67` | Não. O app não cria versão futura |
 | Dois caminhos de criar versão | `CriarVersaoJornadaUseCase` e `criarNovaVersao` | Não. O fluxo novo usa só o do repositório, que copia horários |
-| Excluir versão não reabre o `dataFim` da anterior | `ExcluirVersaoJornadaUseCase.kt:47–63` | Só no desfazer do fluxo, com caso de uso próprio. A exclusão comum fica como está |
+| Excluir versão não reabre o `dataFim` da anterior | `ExcluirVersaoJornadaUseCase.kt:48–71` | Só no desfazer do fluxo, com caso de uso próprio. A exclusão comum fica como está |
 | Banco escolhe a versão sem olhar `dataFim` | `CalcularBancoHorasUseCase.kt:524` | Não. Só erra se houver lacuna entre versões |
 | `cargaHorariaSemanalMinutos` gravado e não usado em cálculo | modelo e entidade da versão | Não. A detecção usa a soma dos dias ativos, nunca esse campo |
 | Divisor 220 na Calculadora e 200 na versão | `CalculadoraSalarioViewModel.kt:32`; `LimitesSimulacao.kt:18` | **Sim** (D6, PR 9) |
@@ -554,7 +554,7 @@ da etapa 1, com banco de horas. Nelas a regra nova só aparece quando alguém tr
    injetado.
 3. **Presunção de sábado e domingo** em `CalcularSaldoDiaUseCase.kt:162–164`: dívida registrada. Quem trabalha
    sábado continua com a semana do widget e o alerta errados.
-4. **Exclusão comum de versão** não reabre o `dataFim` da anterior (`ExcluirVersaoJornadaUseCase.kt:47–63`).
+4. **Exclusão comum de versão** não reabre o `dataFim` da anterior (`ExcluirVersaoJornadaUseCase.kt:48–71`).
 5. **Marca `vigente` sem data.** Corrigir antes de qualquer função que agende versão futura.
 6. **Spec da frente seguinte** (seção 12), depois desta aprovada.
 
