@@ -399,7 +399,7 @@ class TrocaEstadoLocalTest {
     }
 
     @Test
-    fun `desfazer e idempotente`() {
+    fun `desfazer termina e, depois da limpeza completa, a repeticao sem prova nao e sucesso`() {
         val antes = cenario.retrato()
         quedaEm(EtapaTroca.TROCA_DAS_PASTAS)
         // A queda não limpa nada: é da guarda e do diário que a próxima abertura desfaz.
@@ -409,10 +409,42 @@ class TrocaEstadoLocalTest {
         assertThat(cenario.empregos()).containsExactly("Do backup")
 
         val primeira = desfazerTroca(locais, diario)
-        val segunda = desfazerTroca(locais, diario)
 
         assertThat(primeira).isTrue()
-        assertThat(segunda).isTrue()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertSemSobraDeTrabalho()
+
+        // Limpeza concluída: não sobra prova em disco. Repetir com o diário TROCANDO velho é igual a
+        // "estado de trabalho perdido": não é sucesso, e nada é tocado nem criado. Quem repete de
+        // verdade é a partida, que não acha diário e devolve NADA.
+        val contagem = OperacoesComQueda(alvo = -1, depois = false)
+        assertThat(desfazerTroca(locais, diario, contagem.ops)).isFalse()
+        assertThat(contagem.chamadas).isEqualTo(0)
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertSemSobraDeTrabalho()
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.NADA)
+    }
+
+    @Test
+    fun `diario DESFEITA em disco e a prova de ja desfeito, com ou sem a pasta da marca`() {
+        val antes = cenario.retrato()
+        quedaEm(EtapaTroca.CONFERENCIA)
+        val diario = lerDiario(locais)!!
+        // O desfazer termina e a limpeza para depois de a pasta da marca sair, antes de o diário sair.
+        val pastaDaMarca = locais.pastaDaMarca(diario.marca)
+        val ops = OperacoesArquivo(
+            sincronizarPasta = {
+                if (lerDiario(locais)?.fase == FaseRestauracao.DESFEITA && !pastaDaMarca.exists()) throw QuedaSimulada()
+            }
+        )
+        val queda = runCatching { desfazerTroca(locais, diario, ops) }.exceptionOrNull()
+        assertThat(queda).isInstanceOf(QuedaSimulada::class.java)
+        assertThat(pastaDaMarca.exists()).isFalse()
+        assertThat(lerDiario(locais)).isEqualTo(diario.copy(fase = FaseRestauracao.DESFEITA))
+
+        // A prova é o diário DESFEITA lido do disco, e não a ausência da pasta: sucesso, e só limpa.
+        assertThat(desfazerTroca(locais, diario)).isTrue()
+
         assertThat(cenario.retrato()).isEqualTo(antes)
         assertSemSobraDeTrabalho()
     }
@@ -438,16 +470,22 @@ class TrocaEstadoLocalTest {
     }
 
     @Test
-    fun `desfazer sem a pasta da marca so e sucesso quando nao ha diario em disco`() {
+    fun `desfazer sem a pasta da marca nunca e sucesso, com ou sem diario em disco`() {
         val diario = diarioDoCenario()
         val antes = cenario.retrato()
+        val contagem = OperacoesComQueda(alvo = -1, depois = false)
 
-        // Sem pasta da marca e sem diário: já foi desfeito.
-        assertThat(desfazerTroca(locais, diario)).isTrue()
+        // Sem pasta da marca e sem diário: não prova que já foi desfeito (pode ser a guarda perdida
+        // antes do desfazer). Falha sem tocar em nada e sem criar a pasta de trabalho.
+        assertThat(desfazerTroca(locais, diario, contagem.ops)).isFalse()
+        assertThat(contagem.chamadas).isEqualTo(0)
+        assertThat(locais.trabalho.exists()).isFalse()
+        assertThat(cenario.retrato()).isEqualTo(antes)
 
         // Com diário em disco e sem a guarda: não há de onde devolver.
         gravarDiario(locais, diario)
-        assertThat(desfazerTroca(locais, diario)).isFalse()
+        assertThat(desfazerTroca(locais, diario, contagem.ops)).isFalse()
+        assertThat(contagem.chamadas).isEqualTo(0)
         assertThat(lerDiario(locais)).isEqualTo(diario)
         assertThat(cenario.retrato()).isEqualTo(antes)
     }
@@ -857,6 +895,104 @@ class TrocaEstadoLocalTest {
             assertWithMessage(variante.nome).that(locais.banco.exists()).isFalse()
             assertWithMessage(variante.nome).that(cenario.retrato()).isEqualTo(antes)
             assertSemSobraDeTrabalho()
+        }
+    }
+
+    // ---- Estado de trabalho perdido no desfazer imediato (revisão adversária, rodada 4) ----
+
+    /** Destino da restauração: com ou sem banco de antes, pacote completo ou só com o banco. */
+    private data class Destino(val nome: String, val comBanco: Boolean, val comPastas: Boolean, val soBanco: Boolean)
+
+    private val destinos = listOf(
+        Destino("com banco, pacote completo", comBanco = true, comPastas = true, soBanco = false),
+        Destino("com banco, pacote só com o banco", comBanco = true, comPastas = true, soBanco = true),
+        Destino("sem banco, pacote completo", comBanco = false, comPastas = false, soBanco = false),
+        Destino("sem banco, pacote só com o banco", comBanco = false, comPastas = true, soBanco = true)
+    )
+
+    /** O que se perde com o banco do pacote já no caminho oficial e o diário `TROCANDO` só na memória. */
+    private val perdasDoTrabalho: List<Pair<String, () -> Unit>> = listOf(
+        "trabalho/<marca> removida" to { locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).deleteRecursively() },
+        "trabalho/<marca> e diário removidos" to {
+            locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).deleteRecursively()
+            locais.diario.delete()
+        },
+        "trabalho/ inteira removida" to { locais.trabalho.deleteRecursively() }
+    )
+
+    private fun cenarioDo(destino: Destino) =
+        CenarioRestauracaoLocal(pasta.newFolder(), comBancoAtual = destino.comBanco, comPastasAtuais = destino.comPastas)
+            .also { cenario = it; locais = it.locais }
+
+    @Test
+    fun `estado de trabalho perdido no desfazer imediato e falha grave, nunca DESFEITA, e nada e tocado`() {
+        for (destino in destinos) {
+            for ((perda, perder) in perdasDoTrabalho) {
+                val ponto = "${destino.nome}, $perda"
+                cenarioDo(destino)
+                val contagem = OperacoesComQueda(alvo = -1, depois = false)
+                var oficialNaFalha = emptyMap<String, String>()
+                var evidenciaNaFalha = emptySet<String>()
+                var chamadasNaFalha = -1
+
+                val falha = falhaDe {
+                    trocarEstadoLocal(
+                        locais, cenario.pacote(soBanco = destino.soBanco), contagem.ops,
+                        validarBanco = {
+                            // O banco do pacote e as pastas dele já estão no lugar oficial.
+                            perder()
+                            oficialNaFalha = cenario.retrato()
+                            evidenciaNaFalha = evidencia()
+                            chamadasNaFalha = contagem.chamadas
+                            throw IOException("banco inválido")
+                        }
+                    )
+                }
+
+                assertWithMessage(ponto).that(falha.etapa).isEqualTo(EtapaTroca.CONFERENCIA)
+                // Sem a guarda não há de onde devolver: nunca "desfeita".
+                assertWithMessage(ponto).that(falha.desfecho).isEqualTo(DesfechoFalha.GRAVE)
+                // O banco do pacote fica, byte a byte; nada oficial é apagado nem devolvido.
+                assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(oficialNaFalha)
+                assertWithMessage(ponto).that(cenario.empregos()).containsExactly("Do backup")
+                // Nenhuma operação de arquivo depois da falha, e a pasta de trabalho não é recriada.
+                assertWithMessage(ponto).that(contagem.chamadas).isEqualTo(chamadasNaFalha)
+                assertWithMessage(ponto).that(evidencia()).isEqualTo(evidenciaNaFalha)
+                assertWithMessage(ponto).that(locais.trabalho.exists()).isEqualTo(perda != "trabalho/ inteira removida")
+            }
+        }
+    }
+
+    @Test
+    fun `estado de trabalho perdido ao gravar CONCLUIDA e falha grave, nunca DESFEITA`() {
+        for (destino in destinos) {
+            for ((perda, perder) in perdasDoTrabalho) {
+                val ponto = "${destino.nome}, $perda"
+                cenarioDo(destino)
+                var oficialNaFalha = emptyMap<String, String>()
+                var evidenciaNaFalha = emptySet<String>()
+
+                val falha = falhaDe {
+                    trocarEstadoLocal(
+                        locais, cenario.pacote(soBanco = destino.soBanco),
+                        antesDaEtapa = {
+                            if (it == EtapaTroca.CONCLUSAO) {
+                                perder()
+                                oficialNaFalha = cenario.retrato()
+                                evidenciaNaFalha = evidencia()
+                                throw IOException("disco cheio")
+                            }
+                        }
+                    )
+                }
+
+                assertWithMessage(ponto).that(falha.etapa).isEqualTo(EtapaTroca.CONCLUSAO)
+                assertWithMessage(ponto).that(falha.desfecho).isEqualTo(DesfechoFalha.GRAVE)
+                assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(oficialNaFalha)
+                assertWithMessage(ponto).that(cenario.empregos()).containsExactly("Do backup")
+                assertWithMessage(ponto).that(evidencia()).isEqualTo(evidenciaNaFalha)
+                assertWithMessage(ponto).that(locais.trabalho.exists()).isEqualTo(perda != "trabalho/ inteira removida")
+            }
         }
     }
 

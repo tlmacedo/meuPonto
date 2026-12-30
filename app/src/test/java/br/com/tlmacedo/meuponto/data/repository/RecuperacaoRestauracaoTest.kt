@@ -62,6 +62,41 @@ class RecuperacaoRestauracaoTest {
         assertThat(cenario.retrato()).isEqualTo(antes)
     }
 
+    @Test
+    fun `pasta de trabalho vazia, sem diario e sem pasta de marca, devolve NADA em toda abertura`() {
+        // Estado normal de quem já restaurou (ou desfez) e limpou: sobra só a pasta de trabalho vazia.
+        locais.trabalho.mkdirs()
+        val antes = cenario.retrato()
+
+        repeat(2) { assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.NADA) }
+
+        assertThat(locais.trabalho.list()!!.toList()).isEmpty()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+    }
+
+    @Test
+    fun `pasta de trabalho perdida inteira no meio da troca e falha grave na hora e NADA na partida`() {
+        var oficialNaFalha = emptyMap<String, String>()
+        val erro = runCatching {
+            trocarEstadoLocal(
+                locais, cenario.pacote(),
+                validarBanco = {
+                    locais.trabalho.deleteRecursively()
+                    oficialNaFalha = cenario.retrato()
+                    throw IOException("banco inválido")
+                }
+            )
+        }.exceptionOrNull()
+        // Quem estava com a troca na memória sabe que não desfez.
+        assertThat((erro as FalhaTrocaLocal).desfecho).isEqualTo(DesfechoFalha.GRAVE)
+
+        // Resíduo 5: sem diário e sem pasta da marca, a partida não tem como distinguir isto de quem
+        // nunca restaurou. Não apaga nada e o banco do pacote fica.
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.NADA)
+        assertThat(cenario.retrato()).isEqualTo(oficialNaFalha)
+        assertThat(cenario.empregos()).containsExactly("Do backup")
+    }
+
     /** Caminho relativo de tudo o que há em `trabalho/` (diário, guarda, marcadores, descarte, pacote). */
     private fun evidencia(locais: LocaisRestauracao = this.locais): Set<String> =
         locais.trabalho.walkTopDown().map { it.relativeTo(locais.trabalho).path }.toSet()

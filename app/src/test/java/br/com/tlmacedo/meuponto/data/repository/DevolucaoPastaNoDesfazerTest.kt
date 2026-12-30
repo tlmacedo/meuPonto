@@ -166,9 +166,9 @@ class DevolucaoPastaNoDesfazerTest {
         assertThat(locais.marcadorDevolvida(marca, "comprovantes").exists()).isFalse()
         assertThat(estado("comprovantes")).isEqualTo(EstadoPastaNoDesfazer.DEVOLVIDA_SEM_MARCADOR)
 
-        // Repetir termina, e repetir de novo não muda nada.
+        // Repetir termina, e a partida seguinte não acha nada a fazer.
         assertThat(desfazerTroca(locais, diario)).isTrue()
-        assertThat(desfazerTroca(locais, diario)).isTrue()
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.NADA)
         assertThat(cenario.retrato()).isEqualTo(antes)
         assertThat(evidencia()).isEmpty()
     }
@@ -192,15 +192,80 @@ class DevolucaoPastaNoDesfazerTest {
     }
 
     @Test
-    fun `desfazer completo repetido e idempotente`() {
+    fun `desfazer completo deixa a partida sem nada a fazer e a repeticao sem prova nao e sucesso`() {
         val antes = cenario.retrato()
         val diario = trocaInterrompida()
 
-        repeat(3) { assertWithMessage("tentativa %s", it).that(desfazerTroca(locais, diario)).isTrue() }
+        assertThat(desfazerTroca(locais, diario)).isTrue()
 
         assertThat(cenario.retrato()).isEqualTo(antes)
         assertThat(evidencia()).isEmpty()
-        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.NADA)
+        // A repetição legítima é a da partida: sem diário e sem pasta da marca, NADA, quantas vezes for.
+        repeat(2) { assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.NADA) }
+        // Com a limpeza concluída não há prova em disco: o diário TROCANDO velho não vale como sucesso.
+        repeat(2) { assertWithMessage("tentativa %s", it).that(desfazerTroca(locais, diario)).isFalse() }
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertThat(evidencia()).isEmpty()
+    }
+
+    @Test
+    fun `o que existe e nao e pasta na guarda, no lugar oficial ou no descarte nunca fecha`() {
+        // guarda, oficial, descarte: "pasta", "arquivo" ou "nada". Marcadores: .guardada, .devolvida.
+        val linhas = listOf(
+            // Arquivo no lugar da guardada: não é a pasta de antes, e também não é "guarda ausente".
+            Triple(listOf("arquivo", "pasta", "nada"), listOf(true, false), "arquivo na guarda, do pacote no lugar"),
+            Triple(listOf("arquivo", "nada", "nada"), listOf(true, false), "arquivo na guarda, lugar oficial vazio"),
+            Triple(listOf("arquivo", "pasta", "nada"), listOf(false, false), "arquivo na guarda sem marcador (seria não mexida)"),
+            Triple(listOf("arquivo", "pasta", "nada"), listOf(true, true), "arquivo na guarda com .devolvida (seria devolvida)"),
+            Triple(listOf("arquivo", "pasta", "pasta"), listOf(true, false), "arquivo na guarda com descarte (seria devolvida sem marcador)"),
+            // Arquivo no descarte não prova que a pasta do pacote saiu do lugar oficial.
+            Triple(listOf("nada", "pasta", "arquivo"), listOf(true, false), "arquivo no descarte como prova da volta"),
+            Triple(listOf("pasta", "nada", "arquivo"), listOf(true, false), "arquivo no descarte com a guardada na guarda"),
+            // Arquivo no lugar oficial não é a pasta devolvida nem a que nunca saiu.
+            Triple(listOf("nada", "arquivo", "nada"), listOf(false, false), "arquivo no lugar oficial (seria não mexida)"),
+            Triple(listOf("nada", "arquivo", "pasta"), listOf(true, true), "arquivo no lugar oficial (seria devolvida)"),
+            Triple(listOf("pasta", "arquivo", "nada"), listOf(true, false), "arquivo no lugar oficial com a guardada na guarda")
+        )
+
+        linhas.forEach { (entradas, marcadores, caso) ->
+            val locais = CenarioRestauracaoLocal(pasta.newFolder()).locais
+            fun por(arquivo: File, tipo: String) {
+                arquivo.deleteRecursively()
+                arquivo.parentFile!!.mkdirs()
+                when (tipo) {
+                    "pasta" -> arquivo.mkdirs()
+                    "arquivo" -> arquivo.writeText("não é pasta")
+                }
+            }
+            por(File(locais.guarda(marca), "comprovantes"), entradas[0])
+            por(File(locais.arquivos, "comprovantes"), entradas[1])
+            por(locais.descarte(marca, "comprovantes"), entradas[2])
+            if (marcadores[0]) locais.marcadorGuardada(marca, "comprovantes").writeText("")
+            if (marcadores[1]) locais.marcadorDevolvida(marca, "comprovantes").writeText("")
+
+            assertWithMessage(caso)
+                .that(estadoDaPastaNoDesfazer(locais, marca, "comprovantes")).isEqualTo(EstadoPastaNoDesfazer.NAO_FECHA)
+        }
+    }
+
+    @Test
+    fun `arquivo no lugar da pasta guardada e falha no desfazer e nada e apagado`() {
+        val diario = trocaInterrompida()
+        val guardada = File(locais.guarda(marca), "comprovantes")
+        assertThat(guardada.deleteRecursively()).isTrue()
+        guardada.writeText("não é pasta")
+        val oficial = cenario.retrato()
+        val evidenciaAntes = evidencia()
+        val contagem = OperacoesComQueda(alvo = -1, depois = false)
+
+        // Antes: o arquivo era devolvido como se fosse a pasta de antes, e o desfazer dava sucesso.
+        assertThat(desfazerTroca(locais, diario, contagem.ops)).isFalse()
+
+        assertThat(contagem.chamadas).isEqualTo(0)
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
+        assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.FALHOU)
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
     }
 
     @Test
@@ -287,9 +352,12 @@ class DevolucaoPastaNoDesfazerTest {
                 assertWithMessage(ponto).that(resultado).isAnyOf(Recuperacao.DESFEZ, Recuperacao.NADA)
                 assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(antes)
                 assertWithMessage(ponto).that(evidencia(cenario.locais)).isEmpty()
-                // Repetir o desfazer depois disso continua sendo sucesso, sem mudar nada.
-                assertWithMessage(ponto).that(desfazerTroca(cenario.locais, diario)).isTrue()
+                // Repetir a partida depois disso não acha nada a fazer, sem mudar nada.
+                assertWithMessage(ponto).that(recuperarRestauracaoInterrompida(cenario.locais)).isEqualTo(Recuperacao.NADA)
+                // E o diário TROCANDO velho, sem prova em disco, não vale como sucesso nem toca em nada.
+                assertWithMessage(ponto).that(desfazerTroca(cenario.locais, diario)).isFalse()
                 assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(antes)
+                assertWithMessage(ponto).that(evidencia(cenario.locais)).isEmpty()
             }
         }
     }
