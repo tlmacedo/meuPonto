@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.domain.usecase.emprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.just
@@ -65,8 +66,9 @@ class ExcluirEmpregoUseCaseTest {
         val resultado = useCase(2L)
 
         assertTrue(resultado is ExcluirEmpregoUseCase.Resultado.Erro)
-        assertTrue(
-            (resultado as ExcluirEmpregoUseCase.Resultado.Erro).mensagem.contains("Erro ao excluir emprego")
+        assertEquals(
+            TextoEmprego.EXCLUIR_FALHOU.texto("Falha de banco"),
+            (resultado as ExcluirEmpregoUseCase.Resultado.Erro).texto
         )
     }
 

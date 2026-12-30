@@ -5,11 +5,13 @@ import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.ConciliacaoMovimento
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.DiaReprocessado
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.FakeConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.FakeContextoConciliacao
 import br.com.tlmacedo.meuponto.domain.usecase.conciliacao.PreverReprocessamentoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.emprego.ObterEmpregoAtivoUseCase
+import br.com.tlmacedo.meuponto.domain.usecase.emprego.TextoEmprego
 import br.com.tlmacedo.meuponto.util.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -237,12 +239,12 @@ class ReprocessamentoViewModelTest {
 
     @Test
     fun `erro do emprego ativo mostra a mensagem dele`() = runTest {
-        coEvery { obterEmprego() } returns ObterEmpregoAtivoUseCase.Resultado.Erro("Banco indisponível")
+        coEvery { obterEmprego() } returns ObterEmpregoAtivoUseCase.Resultado.Erro(TextoEmprego.OBTER_ATIVO_FALHOU.texto("Banco indisponível"))
         val vm = criar()
 
         vm.onAction(ReprocessamentoAction.Calcular)
 
-        assertEquals("Banco indisponível", vm.uiState.value.erro)
+        assertEquals("Erro ao obter emprego ativo: Banco indisponível", vm.uiState.value.erro)
         assertFalse(vm.uiState.value.carregando)
     }
 

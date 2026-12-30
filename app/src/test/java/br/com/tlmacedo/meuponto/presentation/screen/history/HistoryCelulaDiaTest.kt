@@ -318,7 +318,7 @@ class HistoryCelulaDiaTest {
         comporCelula(infoCelula(comPontos = false, feriado = Feriado(nome = "Independência", tipo = TipoFeriado.NACIONAL)))
         composeRule.onNodeWithText("Feriado", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithText("Indep.", useUnmergedTree = true).assertExists()
-        composeRule.onNode(hasContentDescription("feriado Independência, ${TipoFeriado.NACIONAL.descricao}", substring = true)).assertExists()
+        composeRule.onNode(hasContentDescription("feriado Independência, Nacional", substring = true)).assertExists()
     }
 
     @Test

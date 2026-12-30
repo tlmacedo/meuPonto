@@ -93,8 +93,8 @@ class GuardasTextoTest {
             "presentation/components/AusenciaBanner.kt" to 1,
             "presentation/screen/ausencias/components/LinhaDaAusencia.kt" to 2,
             "presentation/screen/settings/backup/importacao/ImportarFormatacao.kt" to 1,
-            // Uma comparação com o gravado; as outras duas linhas são do tipo de FERIADO (outro enum).
-            "presentation/screen/home/search/DiaSearchIndex.kt" to 3,
+            // Uma comparação com o gravado (as duas leituras do tipo de FERIADO saíram no PR 22).
+            "presentation/screen/home/search/DiaSearchIndex.kt" to 1,
             // Chave técnica (detecta mudança na lista) e chave de ordenação: não são texto mostrado.
             "presentation/screen/home/HomeObservadoresDaTela.kt" to 1,
             "presentation/screen/settings/backup/importacao/ImportarRevisaoDia.kt" to 1,
@@ -104,9 +104,6 @@ class GuardasTextoTest {
             "domain/usecase/ponto/ObterResumoDiaCompletoUseCase.kt" to 1,
             "presentation/screen/home/HomeCompartilharDia.kt" to 1,
             "presentation/screen/home/HomeUiState.kt" to 4,
-            // Não são de ausência (o leitor de fonte não distingue): tipo de feriado.
-            "presentation/components/CalendarDia.kt" to 1,
-            "presentation/screen/history/HistoryDiaSecoes.kt" to 1,
         )
         val leitura = Regex(
             """\.tipoDescricao(Completa)?\b|[tT]ipoAusencia\??\.descricao\b|TipoAusencia(\.\w+)+\.descricao\b|\btipo\.descricao\b"""

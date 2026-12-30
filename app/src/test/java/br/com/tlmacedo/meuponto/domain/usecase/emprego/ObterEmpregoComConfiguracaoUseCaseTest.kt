@@ -4,6 +4,7 @@ import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
 import br.com.tlmacedo.meuponto.domain.model.Emprego
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.EmpregoRepository
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -73,9 +74,9 @@ class ObterEmpregoComConfiguracaoUseCaseTest {
         val resultado = useCase(1L)
 
         assertTrue(resultado is ObterEmpregoComConfiguracaoUseCase.Resultado.Erro)
-        assertTrue(
-            (resultado as ObterEmpregoComConfiguracaoUseCase.Resultado.Erro).mensagem
-                .contains("Erro ao obter emprego")
+        assertEquals(
+            TextoEmprego.OBTER_FALHOU.texto("Erro de banco"),
+            (resultado as ObterEmpregoComConfiguracaoUseCase.Resultado.Erro).texto
         )
     }
 
