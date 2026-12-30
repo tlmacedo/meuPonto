@@ -5,6 +5,8 @@ import br.com.tlmacedo.meuponto.domain.model.Inconsistencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.CriarAusenciaUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.criacao.ResultadoCriarAusencia
 import java.time.DayOfWeek
@@ -21,7 +23,7 @@ enum class ModoLote { JUSTIFICATIVA, AUSENCIA }
  * @property aplicados datas efetivamente resolvidas
  * @property pulados dias do intervalo que não precisavam de ação (exclui os recusados)
  * @property ausenciasCriadas ids das ausências criadas (modo [ModoLote.AUSENCIA])
- * @property erro mensagem de validação, quando nada foi feito
+ * @property erro texto da validação, quando nada foi feito
  * @property recusados dias de trechos cuja ausência foi recusada na criação
  * @property motivoRecusa mensagem da primeira recusa, quando houver
  */
@@ -30,7 +32,7 @@ data class ResultadoLote(
     val aplicados: List<LocalDate>,
     val pulados: Int,
     val ausenciasCriadas: List<Long>,
-    val erro: String? = null,
+    val erro: TextoDominio? = null,
     val recusados: Int = 0,
     val motivoRecusa: String? = null
 )
@@ -113,7 +115,7 @@ class ResolverDiasEmLoteUseCase @Inject constructor(
 
     private fun validar(modo: ModoLote, motivo: String, total: Int): ResultadoLote? = when {
         motivo.trim().isEmpty() -> ResultadoLote(
-            modo, emptyList(), total, emptyList(), "Informe o motivo para justificar os dias."
+            modo, emptyList(), total, emptyList(), TextoPendencias.MOTIVO_DO_LOTE_OBRIGATORIO.texto()
         )
         total == 0 -> ResultadoLote(modo, emptyList(), 0, emptyList())
         else -> null
