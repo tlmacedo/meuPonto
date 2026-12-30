@@ -10,14 +10,16 @@ package br.com.tlmacedo.meuponto.domain.model
  * - Tem PENDENTE_JUSTIFICATIVA -> PENDENTE_JUSTIFICATIVA
  * - Tem BLOQUEANTE -> BLOQUEADO
  *
+ * O rótulo não fica no domínio (C-88): a tela usa `rotuloRes()`.
+ *
  * @author Thiago
  * @since 14.0.0
  */
-enum class StatusDiaPonto(val label: String) {
-    NORMAL("Normal"),
-    EM_ANDAMENTO("Em andamento"),
-    INFO("Informativo"),
-    COM_PROBLEMAS("Com problemas"), // Reservado para inconsistências genéricas
-    PENDENTE_JUSTIFICATIVA("Pendente de justificativa"),
-    BLOQUEADO("Bloqueado")
+enum class StatusDiaPonto {
+    NORMAL,
+    EM_ANDAMENTO,
+    INFO,
+    COM_PROBLEMAS, // Reservado para inconsistências genéricas
+    PENDENTE_JUSTIFICATIVA,
+    BLOQUEADO
 }

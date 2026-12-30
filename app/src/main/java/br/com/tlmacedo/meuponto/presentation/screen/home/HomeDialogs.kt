@@ -29,6 +29,7 @@ import br.com.tlmacedo.meuponto.util.helper.toDatePickerMillis
 import br.com.tlmacedo.meuponto.util.helper.toLocalDateFromDatePicker
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
@@ -107,7 +108,7 @@ internal fun HomeDialogs(
     uiState.edicaoModal?.let { modal ->
         EdicaoModal(
             ponto = modal.ponto,
-            tipoDescricao = modal.tipoDescricao,
+            tipo = modal.tipoPonto,
             isSaving = modal.isSaving,
             nsrHabilitado = uiState.nsrHabilitado,
             tipoNsr = uiState.tipoNsr,
@@ -163,7 +164,7 @@ internal fun HomeDialogs(
 
     uiState.exclusaoModal?.let { modal ->
         ExclusaoModal(
-            ponto = modal.ponto, tipoDescricao = modal.tipoDescricao, isDeleting = modal.isDeleting,
+            ponto = modal.ponto, tipoDescricao = stringResource(modal.tipoPonto.rotuloRes()), isDeleting = modal.isDeleting,
             onConfirmar = {
                 onAction(
                     HomeAction.ConfirmarExclusaoModal(
@@ -179,7 +180,7 @@ internal fun HomeDialogs(
     uiState.localizacaoModal?.let { modal ->
         LocalizacaoModal(
             ponto = modal.ponto,
-            tipoDescricao = modal.tipoDescricao,
+            tipoDescricao = stringResource(modal.tipoPonto.rotuloRes()),
             onDismiss = { onAction(HomeAction.FecharLocalizacaoModal) })
     }
 
@@ -187,7 +188,7 @@ internal fun HomeDialogs(
         val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
         val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
         FotoPontoModal(
-            tipoDescricao = stringResource(R.string.home_comprovante, modal.tipoDescricao),
+            tipoDescricao = stringResource(R.string.home_comprovante, stringResource(modal.tipoPonto.rotuloRes())),
             subtitulo = "${modal.ponto.hora.format(timeFormatter)} • ${modal.ponto.dataHora.format(dateFormatter)}",
             fotoPath = modal.fotoPath,
             onDismiss = { onAction(HomeAction.FecharFotoModal) },

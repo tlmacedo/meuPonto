@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
+import br.com.tlmacedo.meuponto.core.texto.tabelas.TabelaMotivosEdicao
 import br.com.tlmacedo.meuponto.core.texto.tabelas.TabelaTextosAjuste
 import br.com.tlmacedo.meuponto.core.texto.tabelas.TabelaTextosBancoHoras
 import android.content.Context
@@ -185,6 +186,7 @@ internal class HomeViewModelFixture(
         viewModel = HomeViewModel(
             context = context,
             textos = ResolvedorTextos(context, setOf(TabelaTextosAjuste, TabelaTextosBancoHoras)),
+            textosPtBr = ResolvedorTextos(context, setOf(TabelaMotivosEdicao)),
             registrarPontoUseCase = registrarPontoUseCase,
             obterPontosDoDiaUseCase = obterPontosDoDiaUseCase,
             calcularResumoDiaUseCase = calcularResumoDiaUseCase,

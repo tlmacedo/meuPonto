@@ -158,6 +158,7 @@ class HomeViewModelTest {
         viewModel = HomeViewModel(
             context = context,
             textos = ResolvedorTextos(context, setOf(TabelaTextosAjuste)),
+            textosPtBr = ResolvedorTextos(context, emptySet()),
             registrarPontoUseCase = registrarPontoUseCase,
             obterPontosDoDiaUseCase = obterPontosDoDiaUseCase,
             calcularResumoDiaUseCase = calcularResumoDiaUseCase,

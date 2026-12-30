@@ -59,6 +59,7 @@ import androidx.compose.ui.window.DialogProperties
 import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoNsr
+import br.com.tlmacedo.meuponto.domain.model.TipoPonto
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedIconTile
 import br.com.tlmacedo.meuponto.presentation.components.theme.ThemedOutlinedSurface
 import br.com.tlmacedo.meuponto.presentation.components.theme.safeDialogBounds
@@ -68,6 +69,7 @@ import java.io.File
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import br.com.tlmacedo.meuponto.presentation.theme.icones.IconesApp
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.R
 import androidx.compose.ui.res.stringResource
 
@@ -81,7 +83,7 @@ import androidx.compose.ui.res.stringResource
  * - Detalhar o motivo (quando exigido)
  *
  * @param ponto Ponto a ser editado
- * @param tipoDescricao Descrição do tipo (Entrada/Saída) - calculada dinamicamente pelo índice
+ * @param tipo Entrada ou saída, calculado pelo índice do ponto no dia; define o título e a cor
  * @param onDismiss Callback ao fechar o dialog
  * @param onConfirmar Callback ao confirmar a edição
  * @param isSaving Se está processando a gravação
@@ -89,13 +91,12 @@ import androidx.compose.ui.res.stringResource
  *
  * @author Thiago
  * @since 7.1.0
- * @updated 7.2.0 - Adicionado parâmetro tipoDescricao para determinação dinâmica do tipo
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EdicaoModal(
     ponto: Ponto,
-    tipoDescricao: String,
+    tipo: TipoPonto,
     onDismiss: () -> Unit,
     onConfirmar: (hora: LocalTime, nsr: String?, motivo: MotivoEdicao, detalhes: String?, observacao: String?) -> Unit,
     isSaving: Boolean = false,
@@ -126,8 +127,7 @@ fun EdicaoModal(
     var horaAutoFilled by remember { mutableStateOf(ponto.horaAutoFilled) }
     var dataAutoFilled by remember { mutableStateOf(ponto.dataAutoFilled) }
 
-    val corPrincipal =
-        if (tipoDescricao.contains("Entrada", ignoreCase = true)) corEntrada() else corSaida()
+    val corPrincipal = if (tipo == TipoPonto.ENTRADA) corEntrada() else corSaida()
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("dd/MM/yyyy") }
 
@@ -223,7 +223,7 @@ fun EdicaoModal(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = stringResource(R.string.comp_editar, tipoDescricao),
+                                text = stringResource(R.string.comp_editar, stringResource(tipo.rotuloRes())),
                                 style = MaterialTheme.typography.headlineSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -492,7 +492,7 @@ fun EdicaoModal(
                     onExpandedChange = { expandedDropdown = it }
                 ) {
                     OutlinedTextField(
-                        value = if (motivoSelecionado == MotivoEdicao.NENHUM) "" else motivoSelecionado.descricao,
+                        value = if (motivoSelecionado == MotivoEdicao.NENHUM) "" else stringResource(motivoSelecionado.rotuloRes()),
                         onValueChange = {},
                         readOnly = true,
                         singleLine = true,
@@ -528,7 +528,7 @@ fun EdicaoModal(
                                     text = {
                                         Column {
                                             Text(
-                                                text = motivo.descricao,
+                                                text = stringResource(motivo.rotuloRes()),
                                                 style = MaterialTheme.typography.bodyLarge
                                             )
                                             if (motivo.requerDetalhes) {

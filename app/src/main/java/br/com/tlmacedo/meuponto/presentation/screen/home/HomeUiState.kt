@@ -113,9 +113,6 @@ data class EdicaoModalState(
     /** Determina o tipo do ponto baseado no índice (ímpar = entrada, par = saída) */
     val tipoPonto: TipoPonto
         get() = TipoPonto.getTipoPorIndice(indicePonto)
-
-    val tipoDescricao: String
-        get() = tipoPonto.descricao
 }
 
 /**
@@ -131,9 +128,6 @@ data class ExclusaoModalState(
 ) {
     val tipoPonto: TipoPonto
         get() = TipoPonto.getTipoPorIndice(indicePonto)
-
-    val tipoDescricao: String
-        get() = tipoPonto.descricao
 }
 
 /**
@@ -148,9 +142,6 @@ data class LocalizacaoModalState(
 ) {
     val tipoPonto: TipoPonto
         get() = TipoPonto.getTipoPorIndice(indicePonto)
-
-    val tipoDescricao: String
-        get() = tipoPonto.descricao
 }
 
 /**
@@ -166,9 +157,6 @@ data class FotoModalState(
 ) {
     val tipoPonto: TipoPonto
         get() = TipoPonto.getTipoPorIndice(indicePonto)
-
-    val tipoDescricao: String
-        get() = tipoPonto.descricao
 }
 
 /**
@@ -498,11 +486,6 @@ data class HomeUiState(
     fun getTipoPonto(pontoId: Long): TipoPonto {
         val indice = getIndicePonto(pontoId)
         return if (indice >= 0) TipoPonto.getTipoPorIndice(indice) else TipoPonto.ENTRADA
-    }
-
-    /** Obtém a descrição do tipo do ponto */
-    fun getTipoPontoDescricao(pontoId: Long): String {
-        return getTipoPonto(pontoId).descricao
     }
 
     // ========================================================================

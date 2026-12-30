@@ -1,27 +1,31 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/MotivoEdicao.kt
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
+
 /**
  * Motivos pré-definidos para edição/exclusão de ponto.
+ *
+ * O rótulo não fica no domínio (C-88): a constante é a própria chave de texto, porque o rótulo também entra
+ * na observação gravada do ponto editado. A tela usa `rotuloRes()`.
  *
  * @author Thiago
  * @since 3.6.0
  */
 enum class MotivoEdicao(
-    val descricao: String,
     val requerDetalhes: Boolean = false
-) {
-    NENHUM("Selecione um motivo...", requerDetalhes = true),
-    ESQUECI_REGISTRAR("Esqueci de registrar o ponto"),
-    ERRO_HORARIO("Erro de digitação/horário incorreto"),
-    SISTEMA_INDISPONIVEL("Sistema indisponível no momento"),
-    AJUSTE_AUTORIZADO("Ajuste de horário autorizado"),
-    TRABALHO_EXTERNO("Trabalho externo/reunião fora"),
-    HORARIO_FLEXIVEL("Compensação de horário flexível"),
-    FALTA_JUSTIFICADA("Falta justificada"),
-    ATESTADO_MEDICO("Atestado médico"),
-    AJUSTE_NSR("Ajuste de NSR"),
-    OUTRO("Outro motivo (especificar)", requerDetalhes = true);
+) : ChaveTexto {
+    NENHUM(requerDetalhes = true),
+    ESQUECI_REGISTRAR,
+    ERRO_HORARIO,
+    SISTEMA_INDISPONIVEL,
+    AJUSTE_AUTORIZADO,
+    TRABALHO_EXTERNO,
+    HORARIO_FLEXIVEL,
+    FALTA_JUSTIFICADA,
+    ATESTADO_MEDICO,
+    AJUSTE_NSR,
+    OUTRO(requerDetalhes = true);
 
     companion object {
         /**

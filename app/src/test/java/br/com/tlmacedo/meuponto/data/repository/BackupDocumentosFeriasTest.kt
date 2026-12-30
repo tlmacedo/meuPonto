@@ -30,7 +30,9 @@ import java.util.zip.ZipOutputStream
  * caminhos relativos, sem permitir que uma entrada com `..` escape da pasta.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [35])
+// Application vazia: a MeuPontoApplication real abre o Room do app no mesmo meuponto.db em segundo plano
+// e, com a máquina carregada, cria ou altera o arquivo no meio do teste (C-116).
+@Config(sdk = [35], application = android.app.Application::class)
 class BackupDocumentosFeriasTest {
 
     private lateinit var context: Context
