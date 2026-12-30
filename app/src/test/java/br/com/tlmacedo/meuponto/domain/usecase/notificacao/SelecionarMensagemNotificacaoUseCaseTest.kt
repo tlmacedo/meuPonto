@@ -41,7 +41,8 @@ class SelecionarMensagemNotificacaoUseCaseTest {
             assertThat(mensagens).hasSize(8)
             assertThat(mensagens.all { it.titulo.isNotBlank() }).isTrue()
             assertThat(mensagens.all { it.corpo.isNotBlank() }).isTrue()
-            assertThat(mensagens.all { it.acaoPrincipal.label.isNotBlank() }).isTrue()
+            // O rótulo da ação saiu do domínio (C-88, PR 27): toda ação tem rótulo por construção (`when`
+            // exaustivo em rotuloRes()) e o texto é conferido em TextosNotificacoesOrquestracaoFidelidadeTest.
         }
     }
 

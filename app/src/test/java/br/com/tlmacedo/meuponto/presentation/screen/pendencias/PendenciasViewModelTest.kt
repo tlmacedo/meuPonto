@@ -28,6 +28,9 @@ import kotlinx.coroutines.flow.flowOf
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
+import br.com.tlmacedo.meuponto.domain.usecase.pendencias.TextoPendencias
+import br.com.tlmacedo.meuponto.domain.texto.texto
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class PendenciasViewModelTest {
@@ -61,10 +64,12 @@ class PendenciasViewModelTest {
             emAndamento = emptyList(),
             normais = emptyList()
         )
-        every { sugerir(any()) } returns listOf("Falta")
+        every { sugerir(any()) } returns listOf(TextoPendencias.SUGESTAO_OUTRO_MOTIVO.texto())
         coEvery { resolver(any(), any(), any()) } returns ResolverInconsistenciaUseCase.Resultado.Sucesso(0)
         val contexto = mockk<Context> { every { resources } returns recursos }
-        return PendenciasViewModel(contexto, obterEmprego, listar, sugerir, resolver, saude, sincronizar, lote)
+        return PendenciasViewModel(
+            contexto, obterEmprego, listar, sugerir, resolver, saude, sincronizar, lote, resolvedorDeTeste()
+        )
     }
 
     @Test
@@ -174,7 +179,9 @@ class PendenciasViewModelTest {
     fun `motivo em branco mostra erro e nada e gravado`() {
         val vm = criar()
         coEvery { lote.justificar(any(), any(), any(), any()) } returns
-            ResultadoLote(ModoLote.JUSTIFICATIVA, emptyList(), 5, emptyList(), "Informe o motivo para justificar os dias.")
+            ResultadoLote(
+                ModoLote.JUSTIFICATIVA, emptyList(), 5, emptyList(), TextoPendencias.MOTIVO_DO_LOTE_OBRIGATORIO.texto()
+            )
 
         vm.prepararLote(motivo = "  ")
         vm.onEvent(PendenciasEvent.ConfirmarLote)

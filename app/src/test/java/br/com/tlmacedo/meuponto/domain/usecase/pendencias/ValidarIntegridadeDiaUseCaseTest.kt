@@ -35,6 +35,7 @@ import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 
 /**
  * Testes de regressão das regras de inconsistência/status do dia.
@@ -72,7 +73,9 @@ class ValidarIntegridadeDiaUseCaseTest {
             configuracaoEmpregoRepository = configuracaoEmpregoRepository,
             pontoRepository = pontoRepository,
             calcularPrevisaoPontosUseCase = CalcularPrevisaoPontosUseCase(),
-            justificativaDiaRepository = justificativaDiaRepository
+            justificativaDiaRepository = justificativaDiaRepository,
+            // Textos reais em pt-BR: os detalhes das pendências são conferidos com a frase inteira.
+            textos = resolvedorDeTeste()
         )
     }
 

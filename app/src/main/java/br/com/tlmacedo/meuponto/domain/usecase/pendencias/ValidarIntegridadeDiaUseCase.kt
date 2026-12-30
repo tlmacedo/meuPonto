@@ -11,6 +11,7 @@ import br.com.tlmacedo.meuponto.domain.model.pendencias.ContextoDiaSemRegistro
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.JustificativaDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
+import br.com.tlmacedo.meuponto.domain.texto.Textos
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.CalcularPrevisaoPontosUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -32,7 +33,9 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
     private val configuracaoEmpregoRepository: ConfiguracaoEmpregoRepository,
     private val pontoRepository: PontoRepository,
     private val calcularPrevisaoPontosUseCase: CalcularPrevisaoPontosUseCase,
-    private val justificativaDiaRepository: JustificativaDiaRepository
+    private val justificativaDiaRepository: JustificativaDiaRepository,
+    // Ponte (C-88): `InconsistenciaDetectada.detalhes` ainda é frase pronta; vira chave no PR 19 (validação).
+    private val textos: Textos
 ) {
     /** Valida buscando todos os dados do banco (uso padrão pelo PendenciasViewModel). */
     suspend operator fun invoke(empregoId: Long, data: LocalDate): PendenciaDia? {
@@ -168,7 +171,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                     inconsistencias.add(
                         InconsistenciaDetectada(
                             Inconsistencia.TURNO_EXCEDIDO_6H,
-                            detalhes = "Turno de ${intervalo.duracaoTurnoMinutos / 60}h ${intervalo.duracaoTurnoMinutos % 60}min | Máximo: ${turnoMaximoMinutos / 60}h ${turnoMaximoMinutos % 60}min"
+                            detalhes = textos.de(detalheTurnoExcedido(intervalo.duracaoTurnoMinutos, turnoMaximoMinutos))
                         )
                     )
                 }
@@ -186,21 +189,20 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
              */
             // Jornada acima de 10h
             if (resumo.horasTrabalhadasMinutos > jornadaMaximaDiariaMinutos) {
-                val detalhesBase =
-                    "Total: ${resumo.horasTrabalhadasMinutos / 60}h ${resumo.horasTrabalhadasMinutos % 60}min | Máximo: ${jornadaMaximaDiariaMinutos / 60}h ${jornadaMaximaDiariaMinutos % 60}min"
+                val detalhesBase = detalheJornadaExcedida(resumo.horasTrabalhadasMinutos, jornadaMaximaDiariaMinutos)
                 val excedenteNaoContabiliza =
                     contextoJornada?.excedenteJornadaNaoContabilizaBanco == true
                 val detalhes = if (excedenteNaoContabiliza) {
                     val excedenteMinutos =
                         resumo.horasTrabalhadasMinutos - jornadaMaximaDiariaMinutos
-                    "$detalhesBase | Excedente não contabilizado no banco de horas: ${excedenteMinutos / 60}h ${excedenteMinutos % 60}min (a pagar em folha)"
+                    detalheExcedenteNaoContabilizado(detalhesBase, excedenteMinutos)
                 } else {
                     detalhesBase
                 }
                 inconsistencias.add(
                     InconsistenciaDetectada(
                         Inconsistencia.JORNADA_EXCEDIDA_10H,
-                        detalhes = detalhes
+                        detalhes = textos.de(detalhes)
                     )
                 )
             }
@@ -217,7 +219,8 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                         inconsistencias.add(
                             InconsistenciaDetectada(
                                 Inconsistencia.DESCANSO_INTERJORNADA_INSUFICIENTE,
-                                detalhes = "Intervalo de ${descansoMinutos / 60}h ${descansoMinutos % 60}min entre dias | Mínimo: ${intervaloMinimoInterjornadaMinutos / 60}h ${intervaloMinimoInterjornadaMinutos % 60}min"
+                                detalhes = textos.de(
+                                    detalheDescansoEntreDias(descansoMinutos, intervaloMinimoInterjornadaMinutos))
                             )
                         )
                     }
@@ -313,7 +316,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
                             inconsistencias.add(
                                 InconsistenciaDetectada(
                                     Inconsistencia.FORA_DO_GEOFENCING,
-                                    detalhes = "${dist.toInt()}m do local",
+                                    detalhes = textos.de(detalheDistanciaDoLocal(dist.toInt())),
                                     pontoRelacionadoId = ponto.id
                                 )
                             )
@@ -537,8 +540,7 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
     ): InconsistenciaDetectada {
         return InconsistenciaDetectada(
             Inconsistencia.INTERVALO_MINIMO_INSUFICIENTE,
-            detalhes =
-                "Realizado: ${realizadoMinutos}min | Mínimo: ${minimoMinutos}min"
+            detalhes = textos.de(detalheIntervaloRealizado(realizadoMinutos, minimoMinutos))
         )
     }
 
@@ -562,6 +564,4 @@ class ValidarIntegridadeDiaUseCase @Inject constructor(
     private fun Ponto.dataHoraReal(): LocalDateTime {
         return LocalDateTime.of(data, hora)
     }
-
-
 }
