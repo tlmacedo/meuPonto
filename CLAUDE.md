@@ -7,7 +7,11 @@ Contexto de produto em `PRODUCT.md`, visual em `DESIGN.md`, visão geral em `REA
 ## Idioma e estilo
 
 - Conversa, KDoc e comentários em **português do Brasil**. Nomes de domínio também (`Ausencia`, `CicloFerias`,
-  `PeriodoAquisitivo`); mensagens de erro de `Result.failure` em português, voltadas ao usuário.
+  `PeriodoAquisitivo`).
+- **Texto mostrado à pessoa nunca é frase fixa no código.** O domínio devolve uma chave (`TextoDominio`; falha com
+  `chave.texto().comoFalha()`), a frase fica em `res/values/strings*.xml` e é resolvida por `ResolvedorTextos`. Mensagem
+  técnica (log, `require`, diagnóstico) fica em português, dentro de `textoTecnico("…")`. `.message` de exceção não
+  vira texto de tela (`MensagemCruaTest`).
 - Pacote raiz: `br.com.tlmacedo.meuponto`. Kotlin `official` code style.
 
 ## Módulos (`settings.gradle.kts`)
@@ -28,6 +32,8 @@ Clean Architecture + MVVM/UDF, injeção com Hilt:
   Casos de uso são classes `@Inject constructor` e devolvem `Result` quando podem falhar.
 - `data/` — `local/` (Room: `database/MeuPontoDatabase.kt`, `entity`, `dao`, `migration`, `converter`, `datastore`,
   `preferences`), `repository/` (implementações), `remote/`, `service/` (nuvem: Drive/Dropbox/OneDrive, billing), `mapper/`.
+- `core/texto/` — resolve as chaves de `domain/texto/` em frases: `ResolvedorTextos`, `tabelas/` (chave → `R.string`, por
+  assunto) e `rotulos/` (`rotuloRes()` de enums).
 - `presentation/` — `screen/<assunto>/` (Screen + ViewModel por tela), `components/` (≈96), `navigation/`,
   `theme/` (inclui `ResponsiveLayout.kt`), `widget/`.
 - `di/` (módulos Hilt), `worker/` (WorkManager: backups, lembretes, sync de chamados), `receiver/`, `util/`.
@@ -50,7 +56,7 @@ Sempre com JDK 21:
 ```bash
 export JAVA_HOME=/Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home
 ./gradlew :app:compileDebugKotlin        # verificação rápida de compilação
-./gradlew :app:testDebugUnitTest         # suíte JVM (≈1.800 testes; esperado 0 falhas)
+./gradlew :app:testDebugUnitTest         # suíte JVM (≈4.200 testes; esperado 0 falhas)
 ./gradlew :app:assembleDebug
 ./gradlew :app:lintDebug
 tools/check_tokens.sh                    # catraca: barra novos Color(0x…) e RoundedCornerShape(N.dp) fora do tema
