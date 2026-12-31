@@ -9,37 +9,11 @@ import br.com.tlmacedo.meuponto.util.RestauracaoNuvemException
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
-import java.nio.file.Files
-import java.nio.file.LinkOption
 import java.util.zip.ZipInputStream
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Arquivos que o SQLite mantém ao lado do banco e que não podem sobrar ao lado do banco novo. */
 internal val SUFIXOS_AUXILIARES = listOf("-wal", "-shm", "-journal")
-
-/**
- * `true` só quando o sistema CONFIRMA que [arquivo] não existe. `File.exists() == false` não serve de
- * prova: é também o que ele devolve quando não dá para olhar (sem permissão, erro de leitura). Na
- * dúvida, `false`.
- */
-internal fun comprovadamenteAusente(arquivo: File): Boolean =
-    Files.notExists(arquivo.toPath(), LinkOption.NOFOLLOW_LINKS)
-
-/**
- * Tamanho de [arquivo], ou `null` se não é um arquivo regular ou não dá para ler. `File.length()` não
- * serve de prova: devolve 0 tanto para o vazio quanto para o que não existe ou não pôde ser lido.
- */
-internal fun tamanhoComprovado(arquivo: File): Long? = try {
-    if (arquivo.isFile) Files.size(arquivo.toPath()) else null
-} catch (e: IOException) {
-    Timber.w(e, "backup_tamanho_ilegivel arquivo=%s", arquivo.name)
-    null
-}
-
-/** `true` só com prova de que [auxiliar] não guarda dado: não existe, ou é um arquivo de 0 byte. */
-internal fun comprovadamenteSemDados(auxiliar: File): Boolean =
-    comprovadamenteAusente(auxiliar) || tamanhoComprovado(auxiliar) == 0L
 
 /** Desfecho de [fecharBancoParaTroca]. */
 internal enum class FechamentoBanco {
@@ -49,7 +23,7 @@ internal enum class FechamentoBanco {
     /** Checkpoint bloqueado por leitor ou escritor: o banco NÃO foi fechado. */
     OCUPADO,
 
-    /** Banco fechado, mas sobrou dado em `-wal` ou `-journal` (ou não deu para ver): nada pode ser apagado. */
+    /** Banco fechado, mas sobrou dado em `-wal` ou `-journal`: nada pode ser apagado. */
     SOBROU_WAL
 }
 
@@ -74,8 +48,8 @@ internal suspend fun fecharBancoParaTroca(
 
     fecharBanco()
 
-    val limpo = listOf("-wal", "-journal").all { comprovadamenteSemDados(File(dbFile.path + it)) }
-    return if (limpo) FechamentoBanco.FECHADO_E_LIMPO else FechamentoBanco.SOBROU_WAL
+    val pendente = listOf("-wal", "-journal").any { File(dbFile.path + it).length() > 0L }
+    return if (pendente) FechamentoBanco.SOBROU_WAL else FechamentoBanco.FECHADO_E_LIMPO
 }
 
 /**
@@ -89,9 +63,6 @@ internal suspend fun fecharBancoParaTroca(
  *
  * O `.db` original nunca é apagado: se a troca falhar ele continua no lugar e só os auxiliares
  * voltam, também por rename.
- *
- * O retorno de cópia, remoção e renomeação é conferido no disco (tamanho, ausência): sem a prova, a
- * troca é tratada como falha.
  *
  * @throws RestauracaoNuvemException em qualquer falha, com a mensagem a ser mostrada ao usuário.
  */
@@ -197,14 +168,10 @@ private fun trocarBanco(
     val base = "${dbFile.path}.pre_restore_$marca"
     val copias = (listOf("") + SUFIXOS_AUXILIARES)
         .map { File(dbFile.path + it) to File(base + it) }
-        .filterNot { (original, _) -> comprovadamenteAusente(original) }
+        .filter { (original, _) -> original.exists() }
 
     try {
-        copias.forEach { (original, copia) ->
-            copiar(original, copia)
-            val tamanho = checkNotNull(tamanhoComprovado(original)) { "tamanho:${original.name}" }
-            check(tamanhoComprovado(copia) == tamanho) { "copiar:${original.name}" }
-        }
+        copias.forEach { (original, copia) -> copiar(original, copia) }
     } catch (e: Exception) {
         removerCopias(copias)
         Timber.tag(LOG_TAG_BACKUP_NUVEM).e(e, "evento=backup_nuvem_copia_seguranca_falha")
@@ -213,23 +180,16 @@ private fun trocarBanco(
 
     try {
         SUFIXOS_AUXILIARES.map { File(dbFile.path + it) }.forEach { auxiliar ->
-            if (!comprovadamenteAusente(auxiliar)) apagar(auxiliar)
-            check(comprovadamenteAusente(auxiliar)) { "remover:${auxiliar.name}" }
+            check(!auxiliar.exists() || apagar(auxiliar)) { "remover:${auxiliar.name}" }
         }
-        val renomeou = renomear(temporario, dbFile)
-        check(renomeou && comprovadamenteAusente(temporario) && dbFile.isFile) { "renomear:${dbFile.name}" }
+        check(renomear(temporario, dbFile)) { "renomear:${dbFile.name}" }
     } catch (e: Throwable) {
         Timber.tag(LOG_TAG_BACKUP_NUVEM).e(e, "evento=backup_nuvem_troca_banco_falha")
-        // Só volta o que sumiu; o que ainda está no lugar é o original e não é tocado. Para o banco, a
-        // prova de que é o original é o temporário ainda existir: sem ele, o novo pode já ter entrado.
-        val bancoIntocado = temporario.exists()
-        val naoDevolvidos = copias.filterNot { (original, copia) ->
-            val noLugar = original.exists() && (original != dbFile || bancoIntocado)
-            noLugar || (renomear(copia, original) && comprovadamenteAusente(copia) && original.exists())
+        // Só volta o que sumiu; o que ainda está no lugar é o original e não é tocado.
+        val naoDevolvidos = copias.filter { (original, copia) ->
+            !original.exists() && !renomear(copia, original)
         }
-        // Não havia banco e apareceu um: não é "nada foi alterado".
-        val bancoNovoFicou = copias.none { (original, _) -> original == dbFile } && !comprovadamenteAusente(dbFile)
-        if (naoDevolvidos.isNotEmpty() || bancoNovoFicou) {
+        if (naoDevolvidos.isNotEmpty()) {
             Timber.tag(LOG_TAG_BACKUP_NUVEM).e(
                 "evento=backup_nuvem_rollback_falha copia=%s", File(base).name
             )

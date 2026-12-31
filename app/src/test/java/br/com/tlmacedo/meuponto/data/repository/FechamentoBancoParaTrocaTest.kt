@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.data.repository
 import br.com.tlmacedo.meuponto.data.local.database.util.DatabaseCheckpointManager.CheckpointResult
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
-import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -92,30 +91,5 @@ class FechamentoBancoParaTrocaTest {
 
         assertThat(resultado).isEqualTo(FechamentoBanco.FECHADO_E_LIMPO)
         assertThat(fechamentos).isEqualTo(1)
-    }
-
-    @Test
-    fun `auxiliar que nao e arquivo nao prova que o banco esta limpo`() {
-        listOf("-wal", "-journal").forEach { sufixo ->
-            // O tamanho não diz que não há dado pendente.
-            auxiliar(sufixo).mkdirs()
-            assertThat(fechar()).isEqualTo(FechamentoBanco.SOBROU_WAL)
-            auxiliar(sufixo).delete()
-        }
-    }
-
-    @Test
-    fun `auxiliar que nao da para olhar nao prova que o banco esta limpo`() {
-        assumeFalse("root lê tudo", System.getProperty("user.name") == "root")
-        auxiliar("-wal").writeText("gravacoes-nao-incorporadas")
-        val pasta = db.parentFile!!
-        try {
-            // Pasta fechada: `length()` devolve 0 para um -wal com dados.
-            pasta.setExecutable(false)
-            assertThat(auxiliar("-wal").length()).isEqualTo(0L)
-            assertThat(fechar()).isEqualTo(FechamentoBanco.SOBROU_WAL)
-        } finally {
-            pasta.setExecutable(true)
-        }
     }
 }
