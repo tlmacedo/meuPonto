@@ -270,10 +270,11 @@ A decisão do "401" nos workers de backup precisa deixar de depender do texto.
 **Onde a mensagem crua chega à pessoa hoje** (levantado em 2026-12-30, por leitura de código):
 
 1. **Fallback do resolvedor**, o maior volume: `ResolvedorTextos.deFalha`/`mensagem` devolvem `erro.message` para
-   exceção que não é `FalhaDominio`. São 135 linhas com essas chamadas (124 em `presentation/`, 11 em `worker/`, estas
-   com notificações de backup); nem toda recebe exceção com texto cru. As maiores: `BackupViewModel` 22,
-   `ChamadoDetailViewModel` 8, `OnboardingViewModel` 7. Listar com
-   `grep -rnE "textos(\.|::)(deFalha|mensagem)" app/src/main/java`. `MensagemCruaTest` não confere essas chamadas.
+   exceção que não é `FalhaDominio`. `grep -rnE "textos\w*(\.|::)(deFalha|mensagem)\b" app/src/main/java` dá 135
+   linhas (124 em `presentation/`, 11 em `worker/`); nem toda recebe exceção com texto cru, uma é comentário e duas são
+   as de Chamados já contadas no item 2. Em `worker/`, as dos três workers de backup vão para notificação; a de
+   `CloudSyncQueueWorker` só grava. As maiores: `BackupViewModel` 22, `ChamadoDetailViewModel` 8,
+   `OnboardingViewModel` 7. `MensagemCruaTest` não confere essas chamadas.
 2. **Acesso direto** (9 usos, `Destino.CHEGA_A_PESSOA` em `MensagemCruaTest`; o teto só desce):
 
 | Arquivo | Onde a pessoa vê |
@@ -285,7 +286,7 @@ A decisão do "401" nos workers de backup precisa deixar de depender do texto.
 | `domain/usecase/backup/RestaurarBackupComIntegridadeUseCase.kt` | Backup e dados, "Erro na restauração: …" |
 | `domain/usecase/ferias/ResolverCicloAtual.kt` | Ciclo de férias, Ajustes de férias e Formulário de ausência |
 | `data/service/chamado/ChamadoRespostaParser.kt` | Diálogo ao abrir um retorno de chamado e Detalhe do chamado |
-| `domain/usecase/jornada/ObterContextoJornadaDiaUseCase.kt` | Explicação do saldo e exportação em Relatórios |
+| `domain/usecase/jornada/ObterContextoJornadaDiaUseCase.kt` | Pelo menos Explicação do saldo e exportação em Relatórios (outras telas que calculam o banco também podem) |
 | `domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt` | Relatório compartilhado da importação |
 
 Não chegam à tela hoje, mas viram dívida se forem ligados: `ReverterFechamentoIncorretoUseCase` e a cadeia de
