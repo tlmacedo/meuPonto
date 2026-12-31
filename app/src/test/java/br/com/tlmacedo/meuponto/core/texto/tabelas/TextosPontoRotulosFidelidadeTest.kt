@@ -8,7 +8,6 @@ import br.com.tlmacedo.meuponto.domain.model.MotivoEdicao
 import br.com.tlmacedo.meuponto.domain.model.StatusDiaPonto
 import br.com.tlmacedo.meuponto.domain.model.TipoPausa
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
-import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
 import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.presentation.components.tituloDaPausa
 import org.junit.Assert.assertEquals
@@ -23,7 +22,8 @@ import org.robolectric.annotation.Config
  * listado (27); o comentário de cada grupo diz o arquivo e as linhas de origem.
  *
  * Dos 27: 19 viraram recurso; 6 (`TipoPausa`) não tinham leitor e foram apagados, e aqui se confere que o
- * texto que a tela já mostrava é o mesmo; 2 (`proximoPontoDescricao`) ficam no domínio, sem leitor de tela desde o PR 17.
+ * texto que a tela já mostrava é o mesmo; 2 (`proximoPontoDescricao`) ficaram sem leitor no PR 17 e
+ * foram apagados no PR 31; aqui se confere que o rótulo do tipo dá a mesma frase.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "pt-rBR")
@@ -83,11 +83,14 @@ class TextosPontoRotulosFidelidadeTest {
     }
 
     @Test
-    fun `descricao do proximo ponto continua a mesma ate o PR 17`() {
-        // TipoPonto.kt:64: os dois literais ficam no domínio para os casos de uso de ponto.
-        assertEquals("Entrada", proximoPontoDescricao(0))
-        assertEquals("Saída", proximoPontoDescricao(1))
+    fun `o rotulo do proximo tipo e a frase que proximoPontoDescricao dava`() {
+        // TipoPonto.kt:64: os dois literais saíram do domínio (PR 31); o rótulo do tipo dá a mesma frase.
+        assertEquals("Entrada", context.getString(TipoPonto.getProximoTipo(0).rotuloRes()))
+        assertEquals("Saída", context.getString(TipoPonto.getProximoTipo(1).rotuloRes()))
     }
+
+    /** Frase fixa que `proximoPontoDescricao(indice)` devolvia antes de ser apagada (PR 31). */
+    private fun proximoPontoDescricao(indice: Int): String = if (indice % 2 == 0) "Entrada" else "Saída"
 
     @Test
     fun `tipo de ponto e motivo de edicao resolvem como chave, igual ao rotulo da tela`() {

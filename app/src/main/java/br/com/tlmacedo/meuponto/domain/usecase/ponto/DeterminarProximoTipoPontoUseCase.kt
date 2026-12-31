@@ -2,7 +2,6 @@ package br.com.tlmacedo.meuponto.domain.usecase.ponto
 
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
-import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
 import br.com.tlmacedo.meuponto.domain.model.proximoPontoIsEntrada
 import javax.inject.Inject
 
@@ -25,7 +24,6 @@ class DeterminarProximoTipoPontoUseCase @Inject constructor() {
         val quantidade = pontosExistentes.size
         return ProximoPonto(
             isEntrada = proximoPontoIsEntrada(quantidade),
-            descricao = proximoPontoDescricao(quantidade),
             indice = quantidade
         )
     }
@@ -34,12 +32,10 @@ class DeterminarProximoTipoPontoUseCase @Inject constructor() {
 /**
  * Próximo registro esperado no dia.
  *
- * [descricao] é sobra em português fixo (C-88): só existe porque o estado inicial da Home ainda a preenche;
- * nenhuma tela a lê. Para mostrar, use o rótulo de [tipo].
+ * Não carrega frase (C-88): quem mostra usa o rótulo de [tipo], que segue o idioma do app.
  */
 data class ProximoPonto(
     val isEntrada: Boolean,
-    val descricao: String,
     val indice: Int
 ) {
     /** Entrada ou saída, para a tela resolver o rótulo no idioma do app. */

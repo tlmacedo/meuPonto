@@ -4,6 +4,9 @@ import br.com.tlmacedo.meuponto.core.texto.resolvedorDeTeste
 import br.com.tlmacedo.meuponto.domain.model.DadosCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.OpcoesCompartilhamentoDia
 import br.com.tlmacedo.meuponto.domain.model.TurnoCompartilhamento
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
 import java.time.LocalDate
 import java.time.LocalTime
 import org.junit.Assert.assertEquals
@@ -26,7 +29,7 @@ class GerarTextoCompartilhamentoDiaUseCaseTest {
         ),
         nome: String? = "Thiago",
         empresa: String? = "SIDIA",
-        ausencia: String? = null,
+        ausencia: TextoDominio? = null,
         trabalhado: Int = 492,
         saldo: Int = 0,
         banco: Int = 377,
@@ -75,7 +78,7 @@ class GerarTextoCompartilhamentoDiaUseCaseTest {
 
     @Test
     fun `ausencia mostra o tipo do dia e os itens marcados sem linha de horarios`() {
-        val texto = gerar(dados(turnos = emptyList(), ausencia = "Férias"), tudo)
+        val texto = gerar(dados(turnos = emptyList(), ausencia = TipoAusencia.Ferias.texto()), tudo)
         val linhas = texto.lines()
         assertEquals("Dia: Férias", linhas[1])
         assertFalse(linhas.any { it.startsWith("Horários:") })

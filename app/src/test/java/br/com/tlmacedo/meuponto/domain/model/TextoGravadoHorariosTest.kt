@@ -21,8 +21,8 @@ import java.time.LocalTime
  *
  * - [DiaSemana.descricao]: entra nos motivos e nos dados de auditoria dos horários do dia
  *   (`HorarioDiaSemanaRepositoryImpl`). A tela usa `rotuloRes()`, que segue o idioma.
- * - Sobra: o onboarding ainda mostra [DiaSemana.descricao] e [DiaSemana.descricaoCurta] (o arquivo está no teto de
- *   tamanho e fora do plano de textos do domínio). As guardas contam as leituras para nenhuma tela nova entrar.
+ * - Nenhuma tela lê mais [DiaSemana.descricao]: o onboarding passou a usar os rótulos (PR 31) e a abreviação em
+ *   português fixo (`descricaoCurta`) foi apagada. A guarda conta as leituras para nenhuma tela nova entrar.
  * - Os textos dos `require` de horário e da classificação de horas são técnicos (só vão para log) e não mudam.
  *
  * Os valores esperados são literais copiados do código de antes da migração.
@@ -58,14 +58,6 @@ class TextoGravadoHorariosTest {
                 "SABADO" to "Sábado",
             ),
             DiaSemana.entries.map { it.name to it.descricao }
-        )
-    }
-
-    @Test
-    fun `a abreviacao em portugues fixo do dia da semana continua igual`() {
-        assertEquals(
-            listOf("Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"),
-            DiaSemana.entries.map { it.descricaoCurta }
         )
     }
 
@@ -119,9 +111,6 @@ class TextoGravadoHorariosTest {
         val permitidos = mapOf(
             // Gravam: mapa de auditoria (diaSemanaDescricao), três motivos e a lista do lote.
             "data/repository/HorarioDiaSemanaRepositoryImpl.kt" to 5,
-            // SOBRA: o onboarding ainda mostra o nome do dia (arquivo no teto de tamanho, sem `R` nem
-            // stringResource). Sai quando o onboarding for migrado (PR 31 do C-88 lista a sobra).
-            "presentation/screen/onboarding/OnboardingScreen.kt" to 4,
         )
         val leitura = Regex("""[dD]iaSemana\.descricao\b|\b(dia|diaOrigem)\.descricao\b|DiaSemana(\.\w+)+\.descricao\b""")
 
@@ -129,14 +118,11 @@ class TextoGravadoHorariosTest {
     }
 
     @Test
-    fun `abreviacao em portugues fixo do dia da semana so e lida pelo onboarding`() {
+    fun `abreviacao em portugues fixo do dia da semana nao volta ao codigo`() {
+        // Apagada no PR 31 (o onboarding era o último leitor). A abreviação de tela é `rotuloCurtoRes()`.
         val leitura = Regex("""[dD]iaSemana\.descricaoCurta\b|\bdia\.descricaoCurta\b|DiaSemana(\.\w+)+\.descricaoCurta\b""")
 
-        assertEquals(
-            "Leitura de DiaSemana.descricaoCurta (sobra do onboarding; para tela, use rotuloCurtoRes())",
-            mapOf("presentation/screen/onboarding/OnboardingScreen.kt" to 5),
-            leitores(leitura)
-        )
+        assertEquals("Leitura de DiaSemana.descricaoCurta (use rotuloCurtoRes())", emptyMap<String, Int>(), leitores(leitura))
     }
 
     @Test

@@ -21,17 +21,12 @@ data/service/chamado/ChamadoIntegridadeV2.kt:7
 data/service/chamado/ChamadoPackageService.kt:15
 data/service/chamado/ChamadoRespostaParser.kt:1
 data/update/AppUpdateChecker.kt:3
-domain/extensions/AusenciaRegras.kt:13
 domain/model/AjusteSaldo.kt:3
-domain/model/DiaSemana.kt:14
+domain/model/DiaSemana.kt:7
 domain/model/FotoComprovante.kt:3
 domain/model/FotoOrigem.kt:4
 domain/model/IntervaloPonto.kt:1
-domain/model/PreferenciasGlobais.kt:1
-domain/model/SaldoHoras.kt:6
-domain/model/TipoAjusteSaldo.kt:1
-domain/model/TipoPonto.kt:2
-domain/model/ausencia/Ausencia.kt:7
+domain/model/ausencia/Ausencia.kt:5
 domain/model/ausencia/TipoAusencia.kt:13
 domain/model/ausencia/TipoFolga.kt:2
 domain/model/feriado/ConfiguracaoPontesAno.kt:2
@@ -48,7 +43,6 @@ domain/usecase/chamado/ImportarRespostaChamadoUseCase.kt:5
 domain/usecase/conciliacao/ConciliarExcedenteUseCase.kt:1
 domain/usecase/conciliacao/ReverterConciliacaoUseCase.kt:1
 domain/usecase/emprego/CriarEmpregoUseCase.kt:1
-domain/usecase/feriado/ImportarFeriadosNacionaisUseCase.kt:1
 domain/usecase/importacao/AnalisarImportacaoPontoFacilUseCase.kt:12
 domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt:25
 domain/usecase/importacao/SalvarLogImportacaoUseCase.kt:3
@@ -86,7 +80,6 @@ presentation/screen/history/HistoryUiState.kt:1
 presentation/screen/home/HomeDialogs.kt:2
 presentation/screen/home/HomeFotoComprovante.kt:4
 presentation/screen/home/HomeModaisPonto.kt:1
-presentation/screen/home/HomeUiState.kt:17
 presentation/screen/onboarding/OnboardingScreen.kt:246
 presentation/screen/onboarding/OnboardingViewModel.kt:36
 presentation/screen/settings/backup/BackupTopo.kt:2

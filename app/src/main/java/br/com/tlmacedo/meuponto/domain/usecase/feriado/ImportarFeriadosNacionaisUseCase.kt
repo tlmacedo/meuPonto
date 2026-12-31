@@ -24,11 +24,6 @@ class ImportarFeriadosNacionaisUseCase @Inject constructor(
     private val feriadoRepository: FeriadoRepository
 ) {
 
-    private companion object {
-        const val MENSAGEM_ERRO_IMPORTACAO =
-            "Não foi possível importar os feriados. Verifique a conexão e tente de novo."
-    }
-
     /**
      * Resultado da importação.
      */
@@ -39,7 +34,8 @@ class ImportarFeriadosNacionaisUseCase @Inject constructor(
             val anos: List<Int>
         ) : Resultado()
 
-        data class Erro(val mensagem: String, val exception: Throwable? = null) : Resultado()
+        /** Falha sem frase no domínio (C-88): a tela escolhe o texto, no idioma do app; a causa técnica vai em [exception]. */
+        data class Erro(val exception: Throwable? = null) : Resultado()
         data object SemConexao : Resultado()
     }
 
@@ -88,8 +84,8 @@ class ImportarFeriadosNacionaisUseCase @Inject constructor(
         } catch (e: java.net.SocketTimeoutException) {
             Resultado.SemConexao
         } catch (e: Exception) {
-            // Texto fixo para o usuário; a causa técnica segue só em [Resultado.Erro.exception].
-            Resultado.Erro(MENSAGEM_ERRO_IMPORTACAO, e)
+            // A tela mostra uma frase fixa; a causa técnica segue só em [Resultado.Erro.exception].
+            Resultado.Erro(e)
         }
     }
 

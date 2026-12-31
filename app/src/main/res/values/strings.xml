@@ -338,24 +338,6 @@
     <string name="horario_carga">Carga horária</string>
 
     <!-- ====================================================================
-         DIAS DA SEMANA
-         ==================================================================== -->
-    <string name="dia_segunda">Segunda-feira</string>
-    <string name="dia_terca">Terça-feira</string>
-    <string name="dia_quarta">Quarta-feira</string>
-    <string name="dia_quinta">Quinta-feira</string>
-    <string name="dia_sexta">Sexta-feira</string>
-    <string name="dia_sabado">Sábado</string>
-    <string name="dia_domingo">Domingo</string>
-    <string name="dia_segunda_curto">Seg</string>
-    <string name="dia_terca_curto">Ter</string>
-    <string name="dia_quarta_curto">Qua</string>
-    <string name="dia_quinta_curto">Qui</string>
-    <string name="dia_sexta_curto">Sex</string>
-    <string name="dia_sabado_curto">Sáb</string>
-    <string name="dia_domingo_curto">Dom</string>
-
-    <!-- ====================================================================
          PERMISSÕES — Racionais para exibição ao usuário
          ==================================================================== -->
     <string name="permissao_camera_titulo">Permissão de câmera</string>
