@@ -131,8 +131,22 @@ etapa_corrida() {
     { echo "== $grupo volta $volta: $1"; a shell dumpsys jobscheduler | tr -d '\r' | grep -E "^  JOB .*$PKG/"; } >> "$bruto"
     trabalhos | paste -sd, -
   }
+  # Sumiu um trabalho: sem abrir o app, a tarefa dele ainda roda? Guarda o banco do WorkManager e espera 90 s.
+  acompanhar_sumido() {
+    local n; n=$(resultado | grep -a '"medicao":"M9"' | wc -l | tr -d ' ')
+    for f in androidx.work.workdb androidx.work.workdb-wal; do
+      a exec-out run-as $PKG cat no_backup/$f > "$AQUI/coleta/corrida-$NOME-$grupo-$volta-$f"
+    done
+    matar
+    sleep 90
+    fotografar "90 s depois, sem abrir o app" >/dev/null
+    resultado | grep -a '"medicao":"M9"' | tail -n +$((n + 1)) | python3 -I -c '
+import json, sys
+vistas = [(d["tarefa"][0], d["tentativa"]) for d in map(json.loads, sys.stdin)]
+print(json.dumps({"medicao": "M9-corrida-sumido", "grupo": sys.argv[1], "volta": int(sys.argv[2]), "rodaram_em_90s_sem_abrir_o_app": vistas}))' "$grupo" "$volta" | tee -a "$saida"
+  }
   quantos() { echo "$1" | tr ',' '\n' | grep -c .; }
-  for grupo in fechado aberto; do for volta in ${RODADAS:-1 2 3 4 5}; do
+  for grupo in ${GRUPOS:-fechado aberto}; do for volta in ${RODADAS:-1 2 3 4 5}; do
     a shell am force-stop $PKG
     medir abrir-portao 30
     a shell am force-stop $PKG
@@ -145,6 +159,7 @@ etapa_corrida() {
     esperar_linhas M9 $((antes + 2)) 120 || respostas=nao
     sleep 2
     retry=$(fotografar "após o retry")
+    [ "$(quantos "$retry")" -lt 2 ] && acompanhar_sumido
     matar
     medir m9-estado 30; sleep 2
     aberto_=$(fotografar "após abrir o app")
