@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">MeuPonto</string>
     <string name="hello_world">Olá, Relógio!</string>
+    <!-- Aviso quando o celular pede para abrir o app e não manda o motivo (C-88). -->
+    <string name="complete_registro_no_celular">Complete o registro pelo celular</string>
 </resources>
