@@ -1,8 +1,9 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 6 de 2026-12-31. Status: **em revisão**. Decisões do dono incorporadas (seção 2); revisões adversárias
-do Codex, rodadas 1 a 5, incorporadas (seção 20). A revisão 3 cortou mais do que acrescentou (seção 21); as revisões 4 e 5
-aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5 (seção 24). Há uma pergunta aberta, a P16 (seção 19). Nenhum código antes da aprovação e da
+Data: 2026-12-30, revisão 7 de 2026-12-31. Status: **em revisão**. Decisões do dono incorporadas (seção 2); revisões adversárias
+do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou mais do que acrescentou (seção 21); as revisões 4 e 5
+aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5 (seção 24) e a 7, à rodada 6
+(seção 25). Não há pergunta aberta (seção 19). Nenhum código antes da aprovação e da
 medição de M1, M2 e M4 no aparelho (P14, seção 15). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -1287,6 +1288,12 @@ o caso "não havia banco antigo" saiu, porque o preparo exige o banco; e as cél
 | Média | `datastore-recriada-<n>` não tinha regra para mais de uma | **Aceito.** Zero, uma ou várias são estados previstos, com tabela própria; elas não entram na decisão (7.3) |
 | Média | Origem que não é ZIP sem contrato, e `.db` solto aceito sem separar a garantia | **Aceito.** Recusa antes de criar `preparando/`; garantia separada pela origem; aviso na confirmação, por decisão do dono (P15, 6.3, 18) |
 
+**Codex, revisão adversária, rodada 6 (31/12/2026): não aprovou. Um apontamento alto.**
+
+| Gravidade | Apontamento | Como foi resolvido |
+| --- | --- | --- |
+| Alta | Com `preparando/`, a seção 7.6 não dizia que ações e migrações são proibidas; uma `pacote.lista` completa podia ser executada sobre o estado antigo | **Aceito, com uma precisão.** Bifurcação normativa por estado, com teste (7.6, 17, 18). A precisão: `executarMigracoesPendentes()` não é proibida com `preparando/`, porque toda partida do app já a executa, com ou sem restauração. Proibir mudaria o uso normal. O que é da restauração, esperar as ações e desmarcar recálculos, só existe com `aplicado/`. O diálogo e os textos já distinguiam concluída de não concluída (14) e não mudaram |
+
 ## 21. O que a revisão 3 cortou e por quê
 
 | Contagem | Antes (revisão 2) | Depois |
@@ -1352,3 +1359,15 @@ Não entrou estado, pasta de controle, contador nem arquivo de controle.
 | Contrato do arquivo que não é ZIP nem banco; garantia separada para ZIP e `.db` solto | 4, 6, 6.3, R11, 17, 18 | Codex, rodada 5 |
 | P15 virou decisão; P16 aberta, respondida depois (seção 2) | 2, 14, 19 | Dono; leitura do primeiro uso no código |
 | O rebaixamento destrutivo do banco ganhou correção própria, a C-134 | 12, R6 | Dono |
+
+## 25. O que a revisão 7 mudou
+
+Não entrou estado, pasta, contador nem arquivo de controle.
+
+| Mudança | Onde | Origem |
+| --- | --- | --- |
+| Bifurcação por estado depois que o portão abre: com `preparando/`, a lista não é lida, nada da restauração roda e nada é apagado antes do "Entendi" | 5, 6.2, 7.2, 7.6, 12, 17, 18 | Codex, rodada 6 |
+| Com `preparando/`, a lista presente não é ação pendente e não segura a limpeza; a data do backup só é lida com `aplicado/` | 7.6 | Procura de guardas implícitas |
+| A `MainActivity` ignora o estado salvo também quando a partida **produziu** `aplicado/`, que é o caso comum | 7.6 | Idem |
+| P16 virou decisão: confirmação no primeiro uso só para `.db` solto | 2, 6.3, 14, 18, 19 | Dono |
+| O backup gerado sem os últimos registros ganhou correção própria, a C-135 | 6.3, R11 | Dono |
