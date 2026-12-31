@@ -8,8 +8,9 @@ import java.io.File
 /**
  * Guarda de fonte do funil de erro (C-88, PR 2). Uma `FalhaDominio` tem como `message` a chave técnica
  * (`TextoAjuste.X[10]`); quem transforma exceção em texto precisa passar pelo `ResolvedorTextos`
- * (`mensagem`/`deFalha`). Este teste lê `presentation/` e `worker/` e barra `.message`/`.localizedMessage`
- * fora de chamada do `Timber`, salvo a lista fixa abaixo.
+ * (`mensagem`/`deFalha`) ou, dentro do domínio, por `comoArgumento()`. Este teste lê `presentation/`, `worker/`,
+ * `domain/`, `data/` e `util/` e barra `.message`/`.localizedMessage` fora de chamada do `Timber`, salvo as listas
+ * fixas abaixo (uma para a tela e os workers, outra para o resto; PR 32).
  */
 class MensagemCruaTest {
 
@@ -18,29 +19,45 @@ class MensagemCruaTest {
     private fun caminho(arquivo: File): String = arquivo.relativeTo(raiz).invariantSeparatorsPath
 
     @Test
-    fun `nenhuma mensagem crua de excecao fora do Timber em presentation e worker`() {
+    fun `nenhuma mensagem crua de excecao fora do Timber em presentation e worker`() = conferir(
+        pastas = listOf("presentation/", "worker/"),
+        // Anúncios: erro do SDK de anúncios, fora do plano (seção 7.1, PR 2).
+        ignorar = "presentation/components/ads/",
+        permitidos = PERMITIDOS
+    )
+
+    @Test
+    fun `nenhuma mensagem crua de excecao fora do Timber em domain, data e util`() = conferir(
+        pastas = listOf("domain/", "data/", "util/"),
+        permitidos = PERMITIDOS_FORA_DA_TELA
+    )
+
+    private fun conferir(pastas: List<String>, permitidos: List<Permitido>, ignorar: String? = null) {
         val fontes = raiz.walkTopDown()
             .filter { it.extension == "kt" }
-            .filter { caminho(it).startsWith("presentation/") || caminho(it).startsWith("worker/") }
-            // Anúncios: erro do SDK de anúncios, fora do plano (seção 7.1, PR 2).
-            .filterNot { caminho(it).startsWith("presentation/components/ads/") }
+            .filter { f -> pastas.any { caminho(f).startsWith(it) } }
+            .filterNot { ignorar != null && caminho(it).startsWith(ignorar) }
             .toList()
+        pastas.forEach { pasta ->
+            assertTrue("$pasta sem fontes: o caminho do teste mudou?", fontes.any { caminho(it).startsWith(pasta) })
+        }
         assertTrue("fontes não encontradas: o caminho do teste mudou?", fontes.size > 100)
 
         val encontrados = fontes
             .flatMap { f -> mensagensCruas(f.readText()).map { caminho(f) to it } }
             .groupingBy { it }.eachCount()
-        val permitidos = PERMITIDOS.associate { (it.arquivo to it.trecho) to it.vezes }
+        val teto = permitidos.associate { (it.arquivo to it.trecho) to it.vezes }
 
         assertEquals(
-            "Exceção virando texto sem passar por textos.mensagem/deFalha (seção 4, item 11 do plano C-88)",
+            "Exceção virando texto fora do funil: na tela, textos.mensagem/deFalha; no domínio, comoArgumento() " +
+                "(FalhaDominio.message é só a chave técnica)",
             emptyMap<Pair<String, String>, Int>(),
-            encontrados.filter { (chave, vezes) -> vezes > (permitidos[chave] ?: 0) }
+            encontrados.filter { (chave, vezes) -> vezes > (teto[chave] ?: 0) }
         )
         assertEquals(
             "Entrada da lista fixa que não existe mais na fonte: apague-a",
             emptyMap<Pair<String, String>, Int>(),
-            permitidos.filter { (chave, vezes) -> vezes > (encontrados[chave] ?: 0) }
+            teto.filter { (chave, vezes) -> vezes > (encontrados[chave] ?: 0) }
         )
     }
 
@@ -151,6 +168,135 @@ class MensagemCruaTest {
                 "presentation/components/FotoPontoModal.kt",
                 "Toast.makeText(context, context.getString(R.string.comp_erro_ao_compartilhar, e.message), " +
                     "Toast.LENGTH_SHORT).show()"
+            ),
+        )
+
+        /**
+         * Lista fixa de `domain/`, `data/` e `util/` (PR 32). Cada ponto foi conferido: ou a FalhaDominio já é
+         * tratada na mesma expressão, ou nenhuma chega ao `catch`, ou o texto só vai para log ou registro gravado.
+         */
+        val PERMITIDOS_FORA_DA_TELA = listOf(
+            // A FalhaDominio leva a própria frase no ramo ao lado; aqui só passa outra exceção, com a mensagem crua
+            // de hoje e reserva própria quando ela é nula (`comoArgumento()` escreveria "null").
+            Permitido(
+                "domain/usecase/banco/ReverterFechamentoIncorretoUseCase.kt",
+                "else -> e.message?.let { TextoBancoHoras.ERRO_COM_MENSAGEM.texto(it) }"
+            ),
+            Permitido(
+                "domain/usecase/backup/RestaurarBackupComIntegridadeUseCase.kt",
+                "else -> erro?.message?.let { TextoBackupLocal.ERRO_COM_MENSAGEM.texto(it) } ?: reserva.texto()"
+            ),
+            Permitido(
+                "domain/usecase/ferias/ResolverCicloAtual.kt",
+                "val causa: Any = (e as? FalhaDominio)?.texto ?: e.message ?: TextoFerias.ERRO_INESPERADO.texto()"
+            ),
+            Permitido(
+                "data/service/chamado/ChamadoRespostaParser.kt",
+                "val causa: Any = (e as? FalhaDominio)?.texto ?: (e.message ?: e::class.java.simpleName)"
+            ),
+            // Detecção de cancelamento de corrotina pelo texto da exceção: é comparação, não frase.
+            Permitido(
+                "domain/usecase/ponto/ObterResumoDiaCompletoUseCase.kt", "throwable.message?.contains(", vezes = 2
+            ),
+            Permitido(
+                "domain/usecase/ponto/ObterResumoDiaCompletoUseCase.kt",
+                "throwable.message?.contains(\"was cancelled\", ignoreCase = true) == true"
+            ),
+            // Consultas do contexto do dia: nenhum dos quatro repositórios chamados lança FalhaDominio. O texto é
+            // técnico e também serve à detecção de cancelamento acima.
+            Permitido(
+                "domain/usecase/jornada/ObterContextoJornadaDiaUseCase.kt",
+                "mensagem = e.message ?: textoTecnico(\"Erro ao obter contexto da jornada do dia.\")"
+            ),
+            // Recálculo de tolerâncias: os textos só são lidos pelo log (MigracaoManager e o próprio caso de uso).
+            Permitido(
+                "domain/usecase/ponto/RecalcularPontosDiaUseCase.kt",
+                "mensagem = e.message ?: textoTecnico(\"Erro ao recalcular hora considerada.\")"
+            ),
+            Permitido(
+                "domain/usecase/ponto/RecalcularToleranciasPontosUseCase.kt",
+                "val erro = textoTecnico(\"Erro no emprego \${emprego.id} (\${emprego.nome}): \${e.message}\")"
+            ),
+            Permitido(
+                "domain/usecase/ponto/RecalcularToleranciasPontosUseCase.kt",
+                "val erro = textoTecnico(\"Erro geral no recálculo de tolerâncias: \${e.message}\")"
+            ),
+            // Não é exceção: frase de status da resposta HTTP.
+            Permitido(
+                "domain/usecase/feriado/ImportarFeriadosNacionaisUseCase.kt",
+                "throw Exception(textoTecnico(\"Erro na API: \${response.code()} - \${response.message()}\"))"
+            ),
+            // Texto GRAVADO (log de importação, fila do chamado, falhas.txt do pacote): fica em português fixo até o
+            // plano dos gravados (PLANEJAMENTO 0.4). Hoje só chegam falhas de banco, rede e arquivo, sem FalhaDominio.
+            Permitido(
+                "domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt",
+                "erros += ErroImportacao(dia.data, \"Erro ao aplicar dia \${dia.data}: \${t.message}\")"
+            ),
+            Permitido("data/repository/ChamadoSyncRepositoryImpl.kt", "ultimoErro = e.message"),
+            Permitido(
+                "data/service/chamado/ChamadoPackageService.kt",
+                "falhasAnexos += \"Anexo \${index + 1} (\${anexo.sourceDescription}): " +
+                    "\${erro.message ?: erro::class.java.simpleName}\""
+            ),
+            // RestauracaoNuvemException (tipo próprio): a mensagem já é a frase resolvida do recurso.
+            Permitido(
+                "data/repository/SubstituicaoSeguraBanco.kt",
+                "throw if (bancoFechado) RestauracaoNuvemException(falha.message.orEmpty(), falha.cause ?: e, true) else falha"
+            ),
+            // Diagnóstico interno: erro do SDK, da rede ou do SQLite que só vai para log ou controla o fluxo.
+            Permitido(
+                "data/update/AppUpdateChecker.kt",
+                "val message = textoTecnico(\"Falha ao consultar a Play Store: " +
+                    "\${erro.localizedMessage ?: \"erro desconhecido\"}\")"
+            ),
+            Permitido(
+                "data/update/AppUpdateChecker.kt",
+                "\"Falha ao verificar atualização no Remote Config: \${erro.localizedMessage ?: \"erro desconhecido\"}\""
+            ),
+            Permitido(
+                "data/notificacao/CatalogoMensagensRemoto.kt",
+                "RespostaCatalogo.Falha(e.message ?: e::class.java.simpleName)"
+            ),
+            Permitido(
+                "data/notificacao/CatalogoMensagensParser.kt",
+                "descartadas += textoTecnico(\"item \$indice: \${e.message}\")"
+            ),
+            Permitido(
+                "data/local/database/util/DatabaseCheckpointManager.kt",
+                "CheckpointResult(success = false, error = e.message)"
+            ),
+            // Não é exceção: `message` é campo String dos resultados de foto, já resolvido do recurso.
+            Permitido("util/foto/ImageProcessor.kt", "fun errorMessageOrNull(): String? = (this as? Error)?.message"),
+            Permitido("util/foto/FotoStorageManager.kt", "fun errorMessageOrNull(): String? = (this as? Error)?.message"),
+            Permitido("util/foto/FotoStorageManager.kt", "SavePhotoResult.Error(result.message)"),
+            Permitido("util/foto/PhotoCaptureManager.kt", "_captureState.value = CaptureState.Error(result.message)"),
+            Permitido("util/foto/PhotoCaptureManager.kt", "_captureState.value = CaptureState.Error(error.message)"),
+            // Frase em recurso com a causa crua no fim: E/S de arquivo, Bitmap e câmera, sem caso de uso no bloco.
+            // Nenhuma FalhaDominio chega aqui; a troca por frase amigável é da frente de erros com código.
+            Permitido(
+                "util/foto/ImageProcessor.kt",
+                "ImageProcessingResult.Error(context.getString(R.string.foto_erro_processamento, e.message))", vezes = 2
+            ),
+            Permitido(
+                "util/foto/ImageTrashManager.kt",
+                "TrashResult.Error(context.getString(R.string.foto_erro_mover_lixeira, e.message))"
+            ),
+            Permitido(
+                "util/foto/ImageTrashManager.kt",
+                "RestoreResult.Error(context.getString(R.string.foto_erro_restaurar, e.message))", vezes = 2
+            ),
+            Permitido(
+                "util/foto/FotoStorageManager.kt",
+                "SavePhotoResult.Error(context.getString(R.string.foto_erro_salvar_detalhe, e.message))", vezes = 2
+            ),
+            Permitido(
+                "util/foto/PhotoCaptureManager.kt",
+                "_captureState.value = CaptureState.Error(" +
+                    "context.getString(R.string.foto_erro_preparar_camera, e.message))"
+            ),
+            Permitido(
+                "util/foto/PhotoCaptureManager.kt",
+                "val error = SavePhotoResult.Error(context.getString(R.string.foto_erro_processar_detalhe, e.message))"
             ),
         )
 
