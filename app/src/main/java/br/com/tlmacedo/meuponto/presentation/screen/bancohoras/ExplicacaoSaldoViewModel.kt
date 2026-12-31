@@ -80,7 +80,7 @@ class ExplicacaoSaldoViewModel @Inject constructor(
                             minutosPrevistos = resumo.resumoDia.jornadaPrevistaMinutos,
                             saldoDiaMinutos = resumo.saldoDiaMinutos,
                             tipoAusencia = resumo.tipoAusencia,
-                            motivo = resumo.descricaoDiaEspecial,
+                            motivo = resumo.descricaoDiaEspecial?.resolver(textos),
                             isFuturo = data.isAfter(hoje),
                             isDiaUtil = resumo.isDiaUtil
                         )

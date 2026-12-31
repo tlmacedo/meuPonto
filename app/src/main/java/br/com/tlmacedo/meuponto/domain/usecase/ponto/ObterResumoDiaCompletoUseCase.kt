@@ -24,6 +24,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.dia.DescricaoDiaEspecial
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.toTipoAusencia
 import br.com.tlmacedo.meuponto.domain.model.inconsistencia.StatusDiaResumo
@@ -70,7 +71,7 @@ data class ResumoDiaCompleto(
     val feriadosDoDia: List<Feriado> = listOfNotNull(feriado),
     val horarioDiaSemana: HorarioDiaSemana? = null,
     val tipoAusencia: TipoAusencia? = resumoDia.tipoAusencia,
-    val descricaoDiaEspecial: String? = null,
+    val descricaoDiaEspecial: DescricaoDiaEspecial? = null,
     val contextoJornadaDia: ContextoJornadaDia? = null,
     val metadataFerias: MetadataFerias? = null,
 
@@ -838,7 +839,10 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         if (ausenciaPrioritaria != null) {
             return ResultadoTipoDia(
                 tipoAusencia = ausenciaPrioritaria.tipo,
-                descricao = montarDescricaoAusencia(ausenciaPrioritaria)
+                descricao = DescricaoDiaEspecial(
+                    rotulo = ausenciaPrioritaria.textoTipoCompleto,
+                    digitado = ausenciaPrioritaria.observacao?.takeIf { it.isNotBlank() }
+                )
             )
         }
 
@@ -847,7 +851,7 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         if (feriado != null) {
             return ResultadoTipoDia(
                 tipoAusencia = feriado.tipo.toTipoAusencia(),
-                descricao = feriado.nome
+                descricao = DescricaoDiaEspecial(digitado = feriado.nome)
             )
         }
 
@@ -857,23 +861,8 @@ class ObterResumoDiaCompletoUseCase @Inject constructor(
         )
     }
 
-    private fun montarDescricaoAusencia(
-        ausencia: Ausencia
-    ): String {
-        return buildString {
-            append(ausencia.tipoDescricaoCompleta)
-
-            ausencia.observacao
-                ?.takeIf { it.isNotBlank() }
-                ?.let { observacao ->
-                    append(" - ")
-                    append(observacao)
-                }
-        }
-    }
-
     private data class ResultadoTipoDia(
         val tipoAusencia: TipoAusencia?,
-        val descricao: String?
+        val descricao: DescricaoDiaEspecial?
     )
 }

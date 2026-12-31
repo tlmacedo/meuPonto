@@ -320,7 +320,7 @@ data class InfoDiaHistorico(
     }
 
     fun descricaoCurta(res: Resources): String? = when {
-            temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: res.getString(R.string.historico_feriado)
+            temFeriado -> feriado?.nome ?: res.getString(R.string.historico_feriado)
             ausenciaPrincipal != null && !temDeclaracaoAbonada -> ausenciaPrincipal?.rotuloTipoCompleto(res)
             isFolgaSemanal -> res.getString(R.string.historico_filtro_folga_semanal)
 

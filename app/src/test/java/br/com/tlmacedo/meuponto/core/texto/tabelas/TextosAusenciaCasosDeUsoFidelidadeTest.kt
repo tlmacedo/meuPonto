@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.core.texto.rotulos.periodoTexto
 import br.com.tlmacedo.meuponto.core.texto.rotulos.tituloTexto
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.repository.AusenciaRepository
 import br.com.tlmacedo.meuponto.domain.repository.DocumentoFeriasRepository
 import br.com.tlmacedo.meuponto.domain.repository.PeriodoAquisitivoRepository
@@ -47,7 +48,7 @@ class TextosAusenciaCasosDeUsoFidelidadeTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     // A tabela dos tipos entra porque a sobreposição leva o tipo como texto aninhado.
-    private val textos = ResolvedorTextos(context, setOf(TabelaTiposAusencia, TabelaTextosAusencia))
+    private val textos = ResolvedorTextos(context, setOf(TabelaTiposAusencia, TabelaTiposFolga, TabelaTextosAusencia))
 
     private val inicio = LocalDate.of(2024, 6, 12)
     private val fim = LocalDate.of(2024, 6, 20)
@@ -80,7 +81,10 @@ class TextosAusenciaCasosDeUsoFidelidadeTest {
             "PA 15/03/2022 a 14/03/2023",
             textos.de(TextoAusencia.FERIAS_PERIODO_AQUISITIVO.texto("15/03/2022", "14/03/2023"))
         )
-        assertEquals(14, TextoAusencia.entries.size)
+        // Ausencia.kt (tipoDescricaoCompleta), lida pelo resumo do dia até o PR 31b
+        assertEquals("Folga (Day-off)", textos.de(TextoAusencia.FOLGA_COM_SUBTIPO.texto(TipoFolga.DAY_OFF.texto())))
+        assertEquals("Folga (Compensação)", textos.de(TextoAusencia.FOLGA_COM_SUBTIPO.texto(TipoFolga.COMPENSACAO.texto())))
+        assertEquals(15, TextoAusencia.entries.size)
     }
 
     @Test

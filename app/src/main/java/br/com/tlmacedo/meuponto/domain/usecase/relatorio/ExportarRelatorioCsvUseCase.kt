@@ -189,7 +189,7 @@ class ExportarRelatorioCsvUseCase @Inject constructor(private val textos: Textos
         val ocorrencia = if (dia.isSemRegistroPassadoEmDiaUtil) {
             textos.de(TextoRelatorio.SEM_REGISTRO.texto())
         } else {
-            dia.descricaoDiaEspecial ?: ""
+            dia.descricaoDiaEspecial?.resolver(textos) ?: ""
         }
 
         return listOf(
