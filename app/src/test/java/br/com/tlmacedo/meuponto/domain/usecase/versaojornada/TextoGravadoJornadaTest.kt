@@ -8,6 +8,7 @@ import br.com.tlmacedo.meuponto.domain.model.AuditLog
 import br.com.tlmacedo.meuponto.domain.model.VersaoJornada
 import br.com.tlmacedo.meuponto.domain.repository.AuditLogRepository
 import br.com.tlmacedo.meuponto.domain.service.AuditService
+import br.com.tlmacedo.meuponto.presentation.screen.onboarding.OnboardingUiState
 import io.mockk.coEvery
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -113,8 +114,13 @@ class TextoGravadoJornadaTest {
             fonte("domain/usecase/emprego/CriarEmpregoUseCase.kt").contains("descricao = \"Configuração inicial\",")
         )
         val onboarding = fonte("presentation/screen/onboarding/OnboardingViewModel.kt")
-        assertTrue(onboarding.contains("val versaoDescricao: String = \"Jornada Inicial\","))
-        assertTrue(onboarding.contains("descricao = state.versaoDescricao.ifBlank { \"Jornada Inicial\" },"))
+        assertEquals("Jornada Inicial", OnboardingUiState().versaoDescricao)
+        assertTrue(onboarding.contains("val versaoDescricao: String = DESCRICAO_JORNADA_INICIAL_GRAVADA,"))
+        assertTrue(onboarding.contains("descricao = state.versaoDescricao.ifBlank { DESCRICAO_JORNADA_INICIAL_GRAVADA },"))
+        assertTrue(
+            fonte("presentation/screen/onboarding/OnboardingTextosGravados.kt")
+                .contains("const val DESCRICAO_JORNADA_INICIAL_GRAVADA = \"Jornada Inicial\"")
+        )
     }
 
     @Test

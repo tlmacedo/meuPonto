@@ -83,16 +83,10 @@ class AppUpdateViewModel @Inject constructor(
             initialValue = null
         )
 
-    private fun sourceLabel(source: AppUpdateSource): String = when (source) {
-        AppUpdateSource.PLAY_STORE    -> "Play Store"
-        AppUpdateSource.REMOTE_CONFIG -> "Firebase Remote Config"
-        AppUpdateSource.ERROR         -> "Erro na verificação"
-    }
-
     fun verificarAtualizacaoAgora() {
         viewModelScope.launch {
             val resultado = appUpdateChecker.verificarAtualizacaoDisponivel()
-            val label = sourceLabel(resultado.source)
+            val label = resultado.source.rotuloGravado
 
             if (resultado.errorMessage != null) {
                 // Persiste o timestamp mesmo em caso de erro, para registrar a tentativa.
@@ -125,7 +119,7 @@ class AppUpdateViewModel @Inject constructor(
             }.onSuccess { resultado ->
                 val checkedAtMillis = System.currentTimeMillis()
                 val source          = resultado.source
-                val label           = sourceLabel(source)
+                val label           = source.rotuloGravado
 
                 if (resultado.errorMessage != null) {
                     // Persiste o timestamp para que o card "Última verificação" fique
@@ -186,11 +180,11 @@ class AppUpdateViewModel @Inject constructor(
             }.onFailure {
                 val checkedAtMillis = System.currentTimeMillis()
                 appUpdateDataStore.salvarResultadoVerificacao(
-                    sourceLabel = "Erro na verificação"
+                    sourceLabel = AppUpdateSource.ERROR.rotuloGravado
                 )
                 _manualUpdateCheck.value = ManualUpdateCheckUiState(
                     errorMessage     = context.getString(R.string.atualizacao_nao_foi_possivel),
-                    sourceLabel      = "Erro na verificação",
+                    sourceLabel      = AppUpdateSource.ERROR.rotuloGravado,
                     checkedAtMillis  = checkedAtMillis,
                     canOpenPlayStore = true
                 )

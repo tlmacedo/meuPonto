@@ -6,6 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import br.com.tlmacedo.meuponto.data.local.datastore.update.AppUpdateDataStore
 import br.com.tlmacedo.meuponto.data.update.AppUpdateChecker
+import br.com.tlmacedo.meuponto.data.update.AppUpdateSource
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import timber.log.Timber
@@ -25,15 +26,11 @@ class CheckAppUpdateWorker @AssistedInject constructor(
             if (resultado.errorMessage != null) {
                 Timber.w("Falha ao verificar atualização: ${resultado.errorMessage}")
                 // Persiste o timestamp para registrar a tentativa, mesmo sem sucesso.
-                appUpdateDataStore.salvarResultadoVerificacao(sourceLabel = "Erro na verificação")
+                appUpdateDataStore.salvarResultadoVerificacao(sourceLabel = AppUpdateSource.ERROR.rotuloGravado)
                 return Result.retry()
             }
 
-            val sourceLabel = when (resultado.source.name) {
-                "PLAY_STORE"    -> "Play Store"
-                "REMOTE_CONFIG" -> "Firebase Remote Config"
-                else            -> resultado.source.name
-            }
+            val sourceLabel = resultado.source.rotuloGravado
 
             if (resultado.updateAvailable && resultado.availableVersionCode != null) {
                 appUpdateDataStore.salvarAtualizacaoDisponivel(

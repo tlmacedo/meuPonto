@@ -1,5 +1,7 @@
 package br.com.tlmacedo.meuponto.core.texto
 
+import br.com.tlmacedo.meuponto.data.update.AppUpdateSource
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -35,13 +37,36 @@ class TextoGravadoSobrasTest {
 
     @Test
     fun `rotulos da origem da verificacao de atualizacao gravados nas preferencias continuam iguais`() {
-        // DataStore de atualização (sourceLabel)
+        // DataStore de atualização (sourceLabel): o valor é literal no enum e quem grava só lê do enum.
+        assertEquals(
+            mapOf(
+                AppUpdateSource.PLAY_STORE to "Play Store",
+                AppUpdateSource.REMOTE_CONFIG to "Firebase Remote Config",
+                AppUpdateSource.ERROR to "Erro na verificação",
+            ),
+            AppUpdateSource.entries.associateWith { it.rotuloGravado }
+        )
+        travado("data/update/AppUpdateChecker.kt", "PLAY_STORE(\"Play Store\")")
         travado(
             "worker/CheckAppUpdateWorker.kt",
-            "sourceLabel = \"Erro na verificação\"",
-            "\"PLAY_STORE\"    -> \"Play Store\"",
-            "\"REMOTE_CONFIG\" -> \"Firebase Remote Config\"",
+            "salvarResultadoVerificacao(sourceLabel = AppUpdateSource.ERROR.rotuloGravado)",
+            "val sourceLabel = resultado.source.rotuloGravado",
         )
+        travado(
+            "presentation/startup/AppUpdateViewModel.kt",
+            "val label = resultado.source.rotuloGravado",
+            "= source.rotuloGravado",
+            "sourceLabel = AppUpdateSource.ERROR.rotuloGravado",
+        )
+        // Todo sourceLabel desses arquivos sai do enum (direto ou pela variável), nunca de um literal ou recurso.
+        val daFonteUnica = setOf("label", "sourceLabel", "AppUpdateSource.ERROR.rotuloGravado", "s.lastCheckSourceLabel")
+        listOf("worker/CheckAppUpdateWorker.kt", "presentation/startup/AppUpdateViewModel.kt").forEach { arquivo ->
+            val foraDaFonte = Regex("""(?<!val )\bsourceLabel\s*=\s*([\w.("]+)""").findAll(fonte(arquivo))
+                .map { it.groupValues[1] }.filterNot { it in daFonteUnica }.toList()
+            assertEquals("$arquivo grava rótulo fora de AppUpdateSource", emptyList<String>(), foraDaFonte)
+        }
+        // Versão sem nome, gravada pelo mesmo DataStore.
+        travado("data/local/datastore/update/AppUpdateDataStore.kt", "\"versão \$versionCode\"", "\"versão \$checkedVersionCode\"")
     }
 
     @Test

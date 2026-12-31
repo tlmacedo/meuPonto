@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import br.com.tlmacedo.meuponto.BuildConfig
+import br.com.tlmacedo.meuponto.data.update.AppUpdateSource
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -97,7 +98,7 @@ class AppUpdateDataStore @Inject constructor(
     suspend fun salvarAtualizacaoDisponivel(
         versionCode: Int,
         versionName: String?,
-        sourceLabel: String = "Play Store"
+        sourceLabel: String = AppUpdateSource.PLAY_STORE.rotuloGravado
     ) {
         context.appUpdateDataStore.edit { prefs ->
             prefs[Keys.UPDATE_AVAILABLE]       = true
@@ -111,7 +112,7 @@ class AppUpdateDataStore @Inject constructor(
     }
 
     suspend fun salvarSemAtualizacaoDisponivel(
-        sourceLabel: String = "Play Store",
+        sourceLabel: String = AppUpdateSource.PLAY_STORE.rotuloGravado,
         checkedVersionCode: Int? = null,
         checkedVersionName: String? = null
     ) {
