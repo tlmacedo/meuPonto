@@ -7,16 +7,17 @@ nada e sem abrir os dados.
 para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContext` troca item a item, abre e confere o
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 5), citada como
-"spec §n"; decisões como P1 a P14, medições como M1 a M12, suposições como S1 a S21 (S16
+**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 6), citada como
+"spec §n"; decisões como P1 a P15, medições como M1 a M12, suposições como S1 a S21 (S16
 retirada), resíduos como R1 a R12.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
 continua valendo; os PRs 2 a 4 dele não serão feitos.
 
 **Nenhum código de produção antes de:** (a) o dono aprovar a spec; (b) M1, M2 e M4 medidas **no aparelho do dono** (P14). As
-outras medições no aparelho são exigidas antes do PR 5, que é o que liga. P1 a P14 estão decididas: P11 e P13 estão na Tarefa 1.3,
-P12 na Tarefa 4.3 e P14 na Tarefa 0.2.
+outras medições no aparelho são exigidas antes do PR 5, que é o que liga. P1 a P15 estão decididas: P11 e P13 estão na Tarefa 1.3,
+P12 na Tarefa 4.3, P14 na Tarefa 0.2 e P15 nas Tarefas 2.2, 4.0 e 5.3. A **P16** (aviso do `.db` solto no primeiro uso, spec §19) está
+aberta e precisa de resposta antes da Tarefa 4.0.
 
 O que o emulador mostrou é **evidência preliminar**: não derrubou nada do que mediu e não libera nenhum PR sozinho.
 
@@ -26,7 +27,7 @@ O que o emulador mostrou é **evidência preliminar**: não derrubou nada do que
 | PR 1 | M1, M2 e M4 no aparelho, com a troca fria até 5 s (P14) | **Falta.** Evidência preliminar no emulador, API 36 e 26; pior caso frio 4.944 ms, na 36 |
 | PR 1 | M3, M6, M10, M11 e S15 no emulador | Evidência preliminar, API 36 e 26. O aparelho fica para antes do PR 5 |
 | PR 3 | M9 no emulador, com o caso em que nenhum trabalho sobrevive | **Falta esse caso** (Tarefa 0.1). Portão e `corrida`: evidência preliminar, API 36 e 26 |
-| PR 4 | M12 no emulador; mockup aprovado | M12: evidência preliminar, API 36 e 26. Mockup: **falta** |
+| PR 4 | M12 no emulador; P16 respondida; mockup aprovado | M12: evidência preliminar, API 36 e 26. P16 e mockup: **faltam** |
 | PR 5 | Todas no aparelho, inclusive a M7 | **Falta** |
 | Merge do PR 5 | Partida real por lembrete sem ANR (S13) | **Falta** (Tarefa 5.4) |
 
@@ -66,8 +67,8 @@ de editar e, se divergir, para e relata.
 | 1 | Aplicação na abertura: estados, lista, etapas do banco e das pastas, conferência do banco novo | Não | **Sim** | Não | Não | 0 (M1, M2 e M4 no aparelho) |
 | 2 | Preparo: extração, conferência, migração na cópia, `pronto/`; trava; limpeza na exclusão de conta | Só a limpeza na exclusão | **Sim** | Não | Não | 1 |
 | 3 | Partida, portão, WorkManager, receptores, serviço do relógio e widgets | Ligado e **inerte**: nada cria `pronto/` | **Sim** | Não | Sim, uso normal | 1 |
-| 4 | Tela de parada, notificação, avisos, fim da restauração | Ligado e inerte | **Sim** | **Sim, antes do código** (T1 a T5) | Sim, uso normal | 3 e mockup |
-| 5 | Restauração local passa a usar o preparo; reinício; trava com a nuvem; voltar bloqueado | **Sim** | **Sim** | T5 aprovado junto com o 4 | **Sim, roteiro completo** | 2 e 4 |
+| 4 | Tela de parada, notificação, avisos, fim da restauração | Ligado e inerte | **Sim** | **Sim, antes do código** (T1 a T6) | Sim, uso normal | 3 e mockup |
+| 5 | Restauração local passa a usar o preparo; reinício; trava com a nuvem; voltar bloqueado | **Sim** | **Sim** | T5 e T6 aprovados junto com o 4 | **Sim, roteiro completo** | 2 e 4 |
 
 **Cinco PRs de código.** Eram seis: o PR do "Voltar ao estado antigo" saiu com a decisão do dono de 30/12/2026 (P2). Não há
 flag: até o PR 5, nenhum código de produção cria `pronto/`.
@@ -125,8 +126,9 @@ spec §15.2 e o que eles acionam na §15.3.
 Falta no emulador:
 
 - [ ] **M9, antes do PR 3: nenhum trabalho sobrevive.** Tarefas `ENQUEUED` sem trabalho no `JobScheduler` e sem número de trabalho no
-  banco do WorkManager, como na perda medida; processo morto; app aberto com o portão liberado e uma tarefa nova enfileirada.
-  Esperado: todas voltam a rodar (spec §8.2, R12). Se não voltarem, rever a §8.2 antes do PR 3. Tarefa de biblioteca e descarte do
+  banco do WorkManager, como na perda medida, depois de uma Parada; Parada resolvida; processo morto; partida com o portão aberto e
+  uma tarefa nova enfileirada. Esperado: todas voltam a ter trabalho no `JobScheduler` e a rodar (spec §8.2, R12). Medir também o
+  complementar: partida que termina em Parada não enfileira nada, e as tarefas seguem sem trabalho. Isso é o esperado, não falha. Se não voltarem, rever a §8.2 antes do PR 3. Tarefa de biblioteca e descarte do
   `GeofenceWorker` não estão na M9: ficam na Tarefa 3.3.
 
 ### Tarefa 0.2: aparelho do dono
@@ -283,8 +285,12 @@ internal sealed interface EtapaDoBanco {
 - [ ] Casos próprios: pasta que não existia; arquivo no lugar de pasta vai para `antigo/`; `SO_BANCO` não toca nas pastas;
   `datastore` com arquivo regravado e arquivo a mais é aceita; foto cortada é Parada.
 - [ ] **`datastore` recriada:** recusa em "pôr a nova", pasta recriada, nova partida: a recriada vai para
-  `antigo/datastore-recriada-1` e a troca conclui; duas recriações seguidas; queda depois de mover a recriada. O mesmo quadro
-  em `comprovantes` é Parada.
+  `antigo/datastore-recriada-1` e a troca conclui. O mesmo quadro em `comprovantes` é Parada.
+- [ ] **Zero, uma e várias recriadas** (tabela da spec §7.3, linha a linha, com `k` = 0, 1 e 3). Duas recriações seguidas: a segunda vai
+  para `datastore-recriada-2`, a troca conclui e as duas continuam em `antigo/`, com o conteúdo intacto. Queda antes e depois de mover:
+  a retomada escolhe o mesmo nome ou o seguinte, sem substituir nada. Mover sem sincronização, com nova recriação: as quatro
+  combinações depois da queda de energia concluem.
+- [ ] Recriada sem `antigo/datastore`, em `SO_BANCO`, ou com nome fora do padrão (`-0`, `-01`, `-x`): Parada, com o disco idêntico.
 - [ ] Implementar → commit.
 
 ### Tarefa 1.6: conferência do banco novo
@@ -332,7 +338,7 @@ Branch `feat/c122-preparo`.
 `TravaRestauracao.kt`.
 **Alterar:** `data/repository/BackupRepositoryImpl.kt` (extrair, sem mudar comportamento, validação de nome e manifesto e
 `normalizarStatusLegadosChamados`), `data/service/LimpezaDadosUsuario.kt`, `domain/usecase/backup/TextoBackupLocal.kt`,
-a tabela de textos do assunto e `res/values/strings_dom_backup_local.xml`.
+a tabela de textos do assunto, `res/values/strings_dom_backup_local.xml` e `res/values/strings_backup.xml` (só a chave da P15).
 **Criar (teste):** `LeitorDeZipConferidoTest.kt`, `PreparoRestauracaoTest.kt`, `QuedaNoPreparoTest.kt`,
 `MigracaoDoPacoteTest.kt`, `TravaRestauracaoTest.kt`. **Alterar (teste):** `LimpezaDadosUsuarioTest.kt`.
 
@@ -346,6 +352,12 @@ a tabela de textos do assunto e `res/values/strings_dom_backup_local.xml`.
 
 ### Tarefa 2.2: extração direta e espaço
 
+- [ ] **Que arquivo é este** (spec §6.3), numa função só, que a tela usa no PR 5: ZIP, `.db` solto ou inválido, pelo começo do
+  conteúdo. Texto, imagem, arquivo menor que o cabeçalho e arquivo vazio são recusados com `ZIP_INVALIDO` ou `ARQUIVO_VAZIO`,
+  **sem criar `preparando/`**, sem apagar uma sobra que já existia e com a trava livre. `.db` com nome `.zip`, e o contrário, seguem o
+  conteúdo. Começo certo e resto ruim: falha do preparo, `preparando/` apagada.
+- [ ] A chave do aviso do `.db` solto (P15) nasce aqui, em `res/values/strings_backup.xml`; a redação final sai na Tarefa 4.0 e o uso é
+  do PR 5.
 - [ ] Testes: banco e fotos chegam idênticos; nenhuma cópia do pacote em `cache/` ou na pasta de trabalho; caminho
   inseguro, manifesto errado, vazio, sem banco; byte trocado dentro de uma entrada (CRC); entrada `-wal` no ZIP é ignorada; `.db` solto vira `SO_BANCO`; pouco espaço antes e durante; cancelamento no
   meio apaga `preparando/`. Em todos os erros, hashes oficiais iguais e **banco ainda aberto e consultável**.
@@ -458,8 +470,11 @@ internal class FabricaConformePortao(
 - [ ] Fábrica: portão fechado, classe do app ou de biblioteca → `retry`; `GeofenceWorker` → `failure`, sem ponto criado
   depois (P9); aberto e sem injeção → `retry`; aberto e injetado → `HiltWorkerFactory`, inclusive quando ela devolve nulo.
   Uma configuração lida antes da injeção serve depois dela.
-- [ ] Enfileirar uma tarefa com o portão aberto traz de volta as pendentes: é o que `scheduleNow` já faz
-  depois de uma restauração (spec §7.6 e §8.2). Nenhuma chamada nova.
+- [ ] **Parada resolvida:** nenhuma tarefa com trabalho no `JobScheduler`; partida com o portão aberto; `scheduleNow` chamado; as tarefas
+  voltam a ter trabalho (spec §8.2). A chamada no passo 4 da spec §7.6 só entra no PR 4: aqui o teste a faz direto.
+- [ ] **Partida que termina em Parada:** o app não enfileira nada, e as tarefas sem trabalho continuam sem. É o esperado, e o teste o
+  fixa. `scheduleNow` não é solução para esse caso (R5, R12).
+- [ ] Se o Robolectric não reproduzir o `JobScheduler` de forma confiável, os dois ficam cobertos pela medição da Tarefa 0.1, com o motivo no PR.
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
 
@@ -485,9 +500,11 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 ### Tarefa 4.0: mockup (antes de qualquer código deste PR)
 
-- [ ] Skill `/taste-skill:design-taste-frontend` e modelos de T1 a T5 (spec §14), **todos juntos**: tela de parada com duas
-  ações, diálogo de conclusão, diálogo de não concluída, notificação e botão da nuvem indisponível. Claro, escuro, 360dp com
-  fonte 2,0×. Junto, a lista de textos da spec §14, inclusive o do aparelho que não confirma a gravação, criado no PR 2. Mostrar ao
+- [ ] Skill `/taste-skill:design-taste-frontend` e modelos de T1 a T6 (spec §14), **todos juntos**: tela de parada com duas
+  ações, diálogo de conclusão, diálogo de não concluída, notificação, botão da nuvem indisponível e a confirmação de hoje com a frase do
+  `.db` solto (P15; no primeiro uso, conforme a P16). Claro, escuro, 360dp com
+  fonte 2,0×. Junto, a lista de textos da spec §14, inclusive os dois criados no PR 2 (aparelho que não confirma a gravação e aviso do `.db` solto) e as frases da
+  T1 e da T4 que dizem que lembretes e backup automático ficam parados. Mostrar ao
   dono, com a pergunta de aprovação. Vale a redação aprovada, não a proposta da spec.
 
 **Criar:** `data/local/restauracao/ConclusaoDaRestauracao.kt`, `DiagnosticoRestauracao.kt`, `NotificacaoDeParada.kt`;
@@ -501,12 +518,14 @@ Branch `feat/c122-telas`. Ligado e inerte.
 - [ ] `ConclusaoDaRestauracaoTest`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera as ações; em
   `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda; repetir as ações duas vezes dá o mesmo
   resultado; `pacote.lista` só some com todas feitas;
-  `conferindo/` sem a lista conclui; `scheduleNow` roda também com `preparando/`; falha numa ação a repete na próxima partida; sem a lista, nada é
+  `conferindo/` sem a lista conclui; `scheduleNow` roda também com `preparando/`, com a pasta de trabalho vazia (que é removida
+  depois) e quando um passo anterior falha; não roda com o portão fechado; falha numa ação a repete na próxima partida; sem a lista, nada é
   refeito (S20).
 - [ ] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
   próxima partida e o app abre; limpeza que falha não impede a abertura.
 - [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e
-  o "Entendi" espera a limpeza e as ações. Apaga só a pasta do estado encontrado.
+  o "Entendi" espera os passos 1 a 4 da spec §7.6. Apaga só a pasta do estado encontrado. Queda antes de enfileirar: a pasta ainda
+  existe e a partida seguinte enfileira.
 - [ ] Aviso: decidido na partida; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi";
   preparo em curso não o dispara; queda durante a limpeza final pode repeti-lo, sem outro efeito.
 - [ ] Implementar → commit.
@@ -517,6 +536,8 @@ Branch `feat/c122-telas`. Ligado e inerte.
 - [ ] "Tentar de novo" reinicia por `reiniciarParaAplicar()` (spec §9); não chama a aplicação no processo atual. Encerramento
   injetável no teste; é chamado mesmo se abrir a tela lançar.
 - [ ] Abrir, tentar e enviar diagnóstico não apagam nem movem nada: retrato por hash de `antigo/` e do pacote.
+- [ ] "Tentar de novo" que dá certo: a partida nova abre o portão e passa pelo passo 4 da spec §7.6, partindo de cada estado que
+  pode sair da Parada (`preparando/`, `pronto/`, `aplicando/`, `conferindo/`, `aplicado/` e pasta que não podia ser listada).
 - [ ] Aberta com o portão aberto, segue para a `MainActivity`.
 - [ ] As três telas do app vão para ela com o portão fechado, inclusive quando recriadas com estado salvo; com
   `AGUARDANDO_DESBLOQUEIO`, reiniciam o processo. S8: criá-las não
@@ -542,6 +563,7 @@ Branch `feat/c122-liga-restauracao`.
 **Alterar:** `domain/repository/BackupRepository.kt`, `data/repository/BackupRepositoryImpl.kt`,
 `domain/usecase/backup/RestaurarBackupComIntegridadeUseCase.kt`, `presentation/screen/settings/backup/BackupViewModel.kt`
 (importar, restaurar da lista e a trava em `restaurarDaNuvem`), `BackupScreen.kt`, `BackupTopo.kt`, `BackupEfeitos.kt`,
+`BackupDialogosTela.kt`,
 `presentation/screen/onboarding/OnboardingViewModel.kt:664-710`, `OnboardingScreen.kt`,
 `data/repository/AuthRepositoryImpl.kt`.
 **Criar:** `presentation/screen/settings/backup/RestauracaoLocalFluxo.kt`, para os ViewModels não crescerem.
@@ -572,6 +594,8 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Voltar (seta e gesto) bloqueado durante a restauração local, com a mesma aparência. Na nuvem **não** muda: C-132 (P7).
 - [ ] Trava no chamador da nuvem (P6), nos dois sentidos, e em `AuthRepositoryImpl.executarExclusao`. Conferir se há outro
   chamador além de `restaurarDaNuvem`. A nuvem só solta se falhar com o banco ainda aberto.
+- [ ] T6 (P15): a tela lê o começo do arquivo antes de abrir a confirmação de "Importar" e a da lista, e mostra a frase só para `.db`
+  solto. ZIP: confirmação igual à de hoje. Cancelar não cria nada. No primeiro uso, conforme a resposta da P16. Capturas.
 - [ ] T5: botões indisponíveis com a explicação, observando a trava; toque simultâneo nos dois inicia só um. Capturas.
 - [ ] Catracas, suíte completa → commit.
 
@@ -585,8 +609,8 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] `am force-stop` logo depois da confirmação e, se possível, durante a aplicação: conclui ao abrir.
 - [ ] Partida por lembrete com `pronto/` no disco: medir o tempo, procurar ANR no logcat, aviso na tela seguinte (S13).
 - [ ] Medições do aparelho (Tarefa 0.2, rodadas A e B) já feitas antes deste roteiro.
-- [ ] Backup antigo que exige migração; `.db` solto preserva fotos.
-- [ ] Widget, relógio e backup automático depois de restaurar. Depois de uma Parada com várias tarefas adiadas, abrir o app e conferir
+- [ ] Backup antigo que exige migração; `.db` solto avisa antes e preserva fotos; um arquivo qualquer é recusado e nada muda.
+- [ ] Widget, relógio e backup automático depois de restaurar. Depois de uma Parada **resolvida**, com várias tarefas adiadas, abrir o app e conferir
   que as tarefas periódicas voltam a rodar (R12). Repetir uma restauração da nuvem, sem mudança.
 - [ ] `no_backup/restauracao_local/` ausente no fim. **Devolver o backup do aparelho** com o app parado, removendo antes
   essa pasta se existir, e conferir hashes.
@@ -623,5 +647,7 @@ Branch `feat/c122-liga-restauracao`.
 | F20 | Sincronização recusada, ou queda antes dela, esquecida na partida seguinte | O disco já mostra a renomeação feita | 1.3, 1.7 |
 | F21 | Destino existente substituído em silêncio | O nome `ATOMIC_MOVE` sugere que o sistema recusa | 1.1 |
 | F22 | `antigo/` apagada com o nome `aplicado/` ainda sem confirmação | O app já abriu e parece tudo pronto | 2.4, 4.1 |
+| F23 | Partida que abre depois de uma Parada e não enfileira nada | As tarefas seguem na lista do WorkManager e parecem vivas | 0.1, 3.3, 4.1, 4.2 |
+| F24 | `.db` solto tratado como se tivesse a mesma prova do ZIP | Passa em todas as conferências | 2.2, 5.3 |
 
 F15 e F16 saíram na revisão 3, com a volta e o contador de quedas.
