@@ -7,16 +7,25 @@ nada e sem abrir os dados.
 para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContext` troca item a item, abre e confere o
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 3), citada como
-"spec §n"; decisões como P1 a P10, perguntas abertas como P11 e P12, medições como M1 a M12, suposições como S1 a S20 (S16 retirada), resíduos como R1 a R10.
+**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 4), citada como
+"spec §n"; decisões como P1 a P12, perguntas abertas como P13 e P14, medições como M1 a M12, suposições como S1 a S21 (S16
+retirada), resíduos como R1 a R10.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
 continua valendo; os PRs 2 a 4 dele não serão feitos.
 
-**Nenhum código de produção antes de:** (a) o dono aprovar a spec; (b) M1, M2, M4, M6, M10 e M11 confirmadas no
-emulador. A M9 é exigida antes do PR 3, e a M12, antes do PR 4. As mesmas medições no aparelho do dono (P8) têm de estar
-confirmadas antes do PR 5, que é o que liga. P1 a P10 estão respondidas; P11 (Tarefa 1.3) e
-P12 (Tarefa 4.3) supõem as recomendadas.
+**Nenhum código de produção antes de:** (a) o dono aprovar a spec e responder a P13 e a P14; (b) as medições exigidas no
+emulador. As mesmas medições no aparelho do dono (P8) são exigidas antes do PR 5, que é o que liga; a P14 pergunta se M1, M2
+e M4 no aparelho passam para antes do PR 1. P1 a P12 estão decididas: P11 está na Tarefa 1.3 e P12 na Tarefa 4.3.
+
+| Exigida antes de | Medição | Estado em 31/12/2026 |
+| --- | --- | --- |
+| PR 1 | M1, M2, M10 | Medidas no emulador, API 36 e 26 |
+| PR 1 | M4, M11 | Fria e quente na API 36, só quente na 26. Pior caso frio 4.944 ms, na faixa aceita de 2 a 5 s |
+| PR 1 | M6 | Medida na API 36; parcial na 26, sem a ordem dos provedores das bibliotecas |
+| PR 3 | M9 | **Parcial nas duas.** Repetir antes do PR 3 (Tarefa 0.1) |
+| PR 4 | M12 | Medida só na API 36 |
+| PR 5 | Todas no aparelho, inclusive a M7 | Falta |
 
 Caminhos de produção são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`; os de teste, a
 `app/src/test/java/br/com/tlmacedo/meuponto/`. Linhas citadas valem para `3efdd2f2`; cada tarefa confere o trecho antes
@@ -70,7 +79,7 @@ Branch `feat/c122-pr2-pecas-troca-segura`, a partir de `be2fc2a6`. Os commits mi
 | Arquivo no #320 | Destino | Como |
 | --- | --- | --- |
 | `data/repository/RestauracaoLocalSegura.kt`: `LocaisRestauracao` | PR 1, `PastasRestauracao.kt` | Cópia adaptada: caem marca, guarda, descarte, diário e marcadores; entram os cinco nomes |
-| Idem: `copiarParaODisco`, `sincronizarPastaNoDisco`, `OperacoesArquivo` | PR 1, `OperacoesDisco.kt` | Cópia adaptada: renomeação passa a `Files.move(ATOMIC_MOVE)` e guarda o motivo da recusa; sincronização conforme M1 |
+| Idem: `copiarParaODisco`, `sincronizarPastaNoDisco`, `OperacoesArquivo` | PR 1, `OperacoesDisco.kt` | Cópia adaptada: renomeação passa a `Files.move(ATOMIC_MOVE)` e guarda o motivo da recusa; sincronização por `FileChannel.force`, aceita na M1, e recusa vira erro, nunca só registro |
 | Idem: `conferirPacote`, `exigirSemAuxiliarComDados` | PR 1 e PR 2 | Reescrita curta, com a mesma ideia |
 | Idem: diário, fases, `trocarEstadoLocal`, `desfazerTroca`, marcadores, `recuperarRestauracaoInterrompida` | — | Não se aproveita |
 | `data/repository/SubstituicaoSeguraBanco.kt`: `comprovadamenteAusente`, `tamanhoComprovado`, `comprovadamenteSemDados` | PR 1, `OperacoesDisco.kt` | **Copiar só as três funções**, trocando o log. O arquivo ainda traz o endurecimento da nuvem e não pode vir inteiro (decisão 5) |
@@ -99,14 +108,22 @@ em `tools/medicao-c122/`, fora do build do app. O diretório é apagado no fecha
 
 ### Tarefa 0.1: emulador
 
-- [ ] M1 a M8 como na spec §15, cinco repetições de cada tempo, com mediana e pior caso. Também no emulador API 26: M1, M2,
-  M3 e M6.
-- [ ] M9: fábrica conforme o portão, `onCreate` que volta antes de `super`, tarefa agendada, `am kill`,
-  `cmd jobscheduler run -f`, com `pronto/` e com `aplicando/` presentes.
-- [ ] M10: Room por caminho absoluto, com migração e com outro banco aberto. M11: Room em `attachBaseContext`. M12:
-  notificação com o portão fechado. M9, M10 e M11 também na API 26.
-- [ ] M9 a M12 entraram na revisão 2 da spec: se a primeira rodada já tiver terminado, são uma segunda rodada. A revisão 3
-  não dispensou nenhuma medição nem mudou a numeração.
+Feito em 30 e 31/12/2026, no PR #330 (branch `chore/c122-medicoes`). Números em `tools/medicao-c122/RESULTADOS.md`; resumo na
+spec §15.2 e o que eles acionam na §15.3.
+
+- [x] API 36: M1 a M6, M8 e M10 a M12, com a troca fria da M4 e da M11.
+- [x] API 26: M1, M2, M3 e M10; M4 e M11 com troca quente; M6 com o provedor de medição.
+- [x] M9, parte do portão: 1 rodada limpa na API 36 e 1 ciclo por estado na 26.
+
+Falta no emulador:
+
+- [ ] **M9, antes do PR 3.** (a) Parte `corrida` na API 36, guardando a saída do terminal: a contagem de trabalhos no
+  `JobScheduler` não foi guardada. (b) Parte `corrida` na API 26, onde não rodou. (c) Segunda rodada limpa do portão na API 36:
+  a rodada 1 foi contaminada por reagendamento e só a 2 vale. Tarefa de biblioteca e descarte do `GeofenceWorker` não estão na
+  M9: ficam na Tarefa 3.3.
+- [ ] Troca fria (M4 e M11) na API 26.
+- [ ] M6 na API 26: ordem dos provedores de Firebase, AdMob e ML Kit, que a 26 não deixa ver por `AppComponentFactory`.
+- [ ] Repetir a etapa `aviso` do roteiro (M12) depois da correção do `am kill`.
 
 ### Tarefa 0.2: aparelho do dono
 
@@ -114,6 +131,8 @@ em `tools/medicao-c122/`, fora do build do app. O diretório é apagado no fecha
 - [ ] Backup, com o app parado: `adb shell am force-stop <pacote>` e depois
   `adb exec-out run-as <pacote> tar -cf - databases files no_backup > <arquivo>`; conferir o tar e anotar os hashes de
   `meuponto.db` e `-wal`. `<pacote>` é o da instalação do dia a dia (debug: `br.com.tlmacedo.meuponto.debug`).
+- [ ] Todas as medições, com atenção à M4 fria (depois de reiniciar o aparelho): é o número que decide. Acima de 5 s,
+  **parar** e levar ao dono. A P14 pode antecipar M1, M2 e M4 para antes do PR 1.
 - [ ] M7, só leitura. Forçar parada e abrir o app muda arquivos dele por uso normal; anotar.
 - [ ] Instalar o app de medição, rodar, trazer o resultado e desinstalar **só ele**.
 - [ ] Conferir que o Meu Ponto abre, com o mesmo `user_version`. Restaurar só se algo mudou fora do uso normal.
@@ -121,7 +140,8 @@ em `tools/medicao-c122/`, fora do build do app. O diretório é apagado no fecha
 ### Tarefa 0.3: resultado
 
 - [ ] Ler o manifesto mesclado de **release** e comparar provedores e componentes com a spec §7.1 e §8.4 (S5).
-- [ ] Preencher a spec §15.2 e atualizar a §16. Copiar a revisão de desenho para a master.
+- [x] Preencher a spec §15.2 e atualizar a §16 com o emulador (revisão 4).
+- [ ] Completar as duas com o que falta no emulador e com o aparelho. Copiar a revisão de desenho para a master.
 - [ ] M1, M2, M4, M6, M9, M10 ou M11 derrubadas: **parar** e levar ao dono com a mudança prevista na spec §15.1.
 
 ---
@@ -154,7 +174,11 @@ internal class PastasRestauracao(val banco: File, val arquivos: File, val trabal
 
 /** Trocável nos testes: cada operação é um ponto de queda e de recusa. */
 internal interface OperacoesDisco {
-    /** Atômica; lança com o motivo. Nunca copia. Sincroniza destino e origem. */
+    /**
+     * Atômica; nunca copia. Recusa qualquer destino que já exista, porque o sistema o substituiria sem erro (spec §7.3).
+     * Depois sincroniza destino e origem. Lança com o motivo; [SincronizacaoRecusadaException] diz que a renomeação já
+     * aconteceu e só a sincronização foi recusada.
+     */
     fun renomear(origem: File, destino: File)
     fun criarPasta(pasta: File)
     fun apagarTudo(alvo: File): Boolean
@@ -163,8 +187,9 @@ internal interface OperacoesDisco {
 }
 ```
 
-- [ ] Testes: renomeia arquivo e pasta; recusa sobre pasta com arquivos e nada muda; origem ausente lança; "não dá para
-  ver" não é "não existe"; falha ao sincronizar é registrada e não vira falha da renomeação.
+- [ ] Testes: renomeia arquivo e pasta; recusa **qualquer** destino existente (arquivo, pasta vazia, pasta com arquivos) e nada
+  muda; origem ausente lança; "não dá para ver" não é "não existe"; falha ao sincronizar **lança**
+  `SincronizacaoRecusadaException`, com a renomeação já visível no disco.
 - [ ] Falham → implementar → passam → commit.
 
 ### Tarefa 1.2: lista do pacote
@@ -197,9 +222,9 @@ internal sealed interface ResultadoDaPartida {
     ) : ResultadoDaPartida
 }
 
-/** Nunca lança: todo Throwable vira resultado (spec §7.4). [versaoDoApp]: versão do banco deste app. */
+/** Nunca lança: todo Throwable vira resultado (spec §7.4). [codigoDoApp]: versionCode; [versaoDoBanco]: a deste app. */
 internal fun aplicarRestauracaoPendente(
-    pastas: PastasRestauracao, versaoDoApp: Int, disco: OperacoesDisco,
+    pastas: PastasRestauracao, codigoDoApp: Int, versaoDoBanco: Int, disco: OperacoesDisco,
     conferirBanco: () -> ResultadoDaConferencia
 ): ResultadoDaPartida
 ```
@@ -207,10 +232,14 @@ internal fun aplicarRestauracaoPendente(
 - [ ] `DecisaoNaAberturaTest`: a tabela da spec §7.2 escrita à mão, com as 32 combinações dos cinco nomes. Dois nomes, nome
   desconhecido, ou conteúdo em `antigo/` com `preparando/` ou `pronto/`: Parada, sem nada movido nem apagado (retrato por
   hash). `antigo/` **vazia** não é contradição.
-- [ ] `pronto/` recusado por: lista ilegível, foto a menos, a mais ou cortada, hash do banco, auxiliar ao lado, versão maior
-  **ou menor** que a do app. Todos: `preparando/`, estado antigo idêntico.
+- [ ] `pronto/` recusado por: lista ilegível, foto a menos, a mais ou cortada, hash do banco, auxiliar ao lado, versão do
+  banco maior **ou menor** que a do app, ou `app` da lista diferente do instalado, mesmo com a mesma versão do banco (P11).
+  Todos: `preparando/`, estado antigo idêntico.
 - [ ] Recusa ao renomear `pronto/` para `preparando/` é **Parada**, não abertura. Pasta de trabalho que não pode ser listada
   também. `OutOfMemoryError` numa operação é Parada na mesma chamada.
+- [ ] A partida sincroniza `restauracao_local/` antes de agir com `preparando/`, `pronto/`, `aplicando/` e `conferindo/`; em
+  `aplicando/`, também as seis pastas das renomeações (spec §7.3). Recusa: Parada, nada movido. `preparando/` segue a P13. Em
+  `aplicado/` a recusa não fecha o portão.
 - [ ] Sem pasta de trabalho: nenhuma criação de arquivo.
 - [ ] Implementar → commit.
 
@@ -239,8 +268,9 @@ internal sealed interface EtapaDoBanco {
 
 ### Tarefa 1.5: as pastas
 
-- [ ] `TrocaDePastaTest`: as 12 combinações para cada pasta e a tabela de queda da spec §7.3. As fora da tabela são Parada, com
-  o disco idêntico. Item trocado, ou guardado, com o anterior por trocar: Parada.
+- [ ] `TrocaDePastaTest`: as 12 combinações para cada pasta, também com pasta **vazia** no lugar oficial e em `antigo/`
+  (conta como existente), e a tabela de queda da spec §7.3. As fora da tabela são Parada, com o disco idêntico. Item
+  trocado, ou guardado, com o anterior por trocar: Parada.
 - [ ] Casos próprios: pasta que não existia; arquivo no lugar de pasta vai para `antigo/`; `SO_BANCO` não toca nas pastas;
   `datastore` com arquivo regravado e arquivo a mais é aceita; foto cortada é Parada.
 - [ ] **`datastore` recriada:** recusa em "pôr a nova", pasta recriada, nova partida: a recriada vai para
@@ -252,7 +282,11 @@ internal sealed interface EtapaDoBanco {
 
 - [ ] `ConferenciaDoBancoTest`, com o Room real: banco bom passa; banco de versão menor migra; danificado, sem versão,
   ausente, vazio, de versão maior e migração que lança **não passam**, e em nenhum deles um arquivo é apagado ou criado
-  (S15). Antes, um teste mostra que a abertura comum **apaga** o banco danificado.
+  (S15). Antes, um teste mostra que a abertura comum **esvazia** o banco danificado na mesma abertura e ainda responde "ok".
+- [ ] O que a medição não cobriu: dano que deixa o banco abrir e só o `quick_check` percebe (página de dados no meio do arquivo,
+  com o esquema bom); `onCreate` que lança num banco sem versão; `allowDataLossOnRecovery` falso.
+- [ ] Falha ao abrir é tentada duas vezes pela biblioteca, com 500 ms entre elas (spec §15.3): a migração que lança roda duas
+  vezes e a cópia continua na versão anterior.
 - [ ] `getApplicationContext()` nulo no contexto recebido: continua funcionando.
 - [ ] Queda antes de abrir, no meio da migração (imagem copiada com a transação aberta), depois de migrar e antes da
   renomeação: a abertura seguinte conclui.
@@ -264,6 +298,9 @@ internal sealed interface EtapaDoBanco {
 - [ ] `QuedaNaAplicacaoTest`: conta as operações de uma aplicação inteira, inclusive a conferência, e, para cada uma, cai
   **antes** e **depois**; chama de novo; exige estado novo inteiro e estado antigo inteiro em `aplicado/antigo/`.
 - [ ] Queda dupla em todos os pares. Recusa em cada operação: Parada ou pacote recusado, nada apagado; sem a recusa, conclui.
+- [ ] Recusa em cada **sincronização**, e queda entre renomear e sincronizar: Parada na mesma partida (na queda, processo
+  encerrado); a partida seguinte sincroniza **antes** da primeira renomeação e conclui. Em `conferindo/` para `aplicado/`, a
+  primeira partida fica fechada e a seguinte abre.
 - [ ] Repetir em `COMPLETO`, `SO_BANCO` e sem pastas antigas.
 - [ ] Suíte completa → commit → PR.
 
@@ -315,7 +352,10 @@ a tabela de textos do assunto e `res/values/strings_dom_backup_local.xml`.
 class PreparoRestauracao @Inject constructor(...) {
     /** Passos 1 a 9 da spec §6. Falha: nada mudou e a trava foi solta. */
     suspend fun preparar(origem: InputStream, tamanho: Long?, primeiroUso: Boolean): Result<Unit>
-    /** Passo 10, só a renomeação. Sucesso: a trava NÃO é solta; quem chama encerra o processo. */
+    /**
+     * Passo 10, só a renomeação. Sucesso: a trava NÃO é solta; quem chama encerra o processo. Sincronização recusada depois
+     * de renomear também é sucesso aqui: `pronto/` existe e a abertura decide (spec §6).
+     */
     suspend fun confirmar(): Result<Unit>
     suspend fun descartar()
 }
@@ -323,8 +363,10 @@ class PreparoRestauracao @Inject constructor(...) {
 
 - [ ] Testes: lista bate com os bytes finais; impressões digitais saem antes da lista; `aoConcluir` conforme tipo e
   primeiro uso; pasta ausente vira vazia; recusa com cada estado ativo, com exclusão de conta em andamento e sem
-  `databases/meuponto.db` (S19: no primeiro uso ele existe); `antigo/banco/` nasce vazia; `preparando/` e `aplicado/` que sobraram são apagadas antes, e a
-  recusa em apagá-las impede o começo.
+  `databases/meuponto.db` (S19: no primeiro uso ele existe); `antigo/banco/` nasce vazia; `preparando/` e `aplicado/` que
+  sobraram são apagadas antes, e a recusa em apagá-las impede o começo.
+- [ ] Sincronização recusada: no passo 1 e até o passo 9, falha do preparo, `preparando/` apagada e nada mudou; no passo 10, com
+  `pronto/` já no disco, o processo é encerrado.
 - [ ] `QuedaNoPreparoTest`: queda antes e depois de cada operação, seguida de `aplicarRestauracaoPendente` (PR 1): antigo
   inteiro até `pronto/`, novo inteiro depois.
 - [ ] Implementar → commit.
@@ -393,9 +435,9 @@ internal class FabricaConformePortao(
   `workManagerConfiguration`. Um caso com `pronto/` que não pode ser aplicado nem recusado, outro com `aplicando/`
   parado. Deve lançar `UninitializedPropertyAccessException` com o código atual.
 - [ ] Partida simulada: `WorkManager.getInstance(app)` com o portão fechado inicia sem lançar.
-- [ ] Fábrica: portão fechado, classe do app ou de biblioteca → `retry`; `GeofenceWorker` → `failure`, sem ponto criado depois (P9); aberto e sem
-  injeção → `retry`; aberto e injetado → `HiltWorkerFactory`, inclusive quando ela devolve nulo. Uma configuração lida antes
-  da injeção serve depois dela.
+- [ ] Fábrica: portão fechado, classe do app ou de biblioteca → `retry`; `GeofenceWorker` → `failure`, sem ponto criado
+  depois (P9); aberto e sem injeção → `retry`; aberto e injetado → `HiltWorkerFactory`, inclusive quando ela devolve nulo.
+  Uma configuração lida antes da injeção serve depois dela.
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
 
@@ -435,8 +477,10 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 - [ ] `ConclusaoDaRestauracaoTest`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera as ações; em
   `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda; repetir as ações duas vezes dá o mesmo
-  resultado; `pacote.lista` só some com todas feitas; falha numa ação a repete na próxima partida; sem a lista, nada é refeito (S20).
-- [ ] `antigo/` só sai em `aplicado/`; limpeza que falha não impede a abertura.
+  resultado; `pacote.lista` só some com todas feitas; falha numa ação a repete na próxima partida; sem a lista, nada é
+  refeito (S20).
+- [ ] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
+  próxima partida e o app abre; limpeza que falha não impede a abertura.
 - [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e
   o "Entendi" espera a limpeza e as ações. Apaga só a pasta do estado encontrado.
 - [ ] Aviso: decidido na partida; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi";
@@ -459,8 +503,8 @@ Branch `feat/c122-telas`. Ligado e inerte.
 ### Tarefa 4.3: notificação (P4, P9)
 
 - [ ] Testes com a `Application` sem `super.onCreate()`: canal criado, texto dos recursos (registro automático suspenso),
-  toque para a T1; nada com `AGUARDANDO_DESBLOQUEIO`; segunda partida atualiza a mesma notificação, sem outra; sem permissão
-  não lança; a T1 e a partida com o portão aberto a cancelam.
+  toque para a T1; nada com `AGUARDANDO_DESBLOQUEIO`; segunda partida atualiza a mesma notificação, sem outra, e a mostra de
+  novo se foi dispensada (P12); sem permissão não lança; a T1 e a partida com o portão aberto a cancelam.
 - [ ] Implementar → commit. Catracas, suíte completa → PR.
 
 **Aparelho (PR 4):** só uso normal, com backup e restauração. T1, notificação e diálogos são forçados em **emulador**.
@@ -509,7 +553,8 @@ Branch `feat/c122-liga-restauracao`.
 
 ### Tarefa 5.4: aparelho (obrigatória antes do merge)
 
-- [ ] `am force-stop` e só então backup por adb de `databases files no_backup`, hashes anotados. Backup do próprio app guardado **fora** do aparelho.
+- [ ] `am force-stop` e só então backup por adb de `databases files no_backup`, hashes anotados. Backup do próprio app
+  guardado **fora** do aparelho.
 - [ ] Instalar por cima (`adb install -r`), `PRAGMA user_version` = 80.
 - [ ] Restaurar um backup real da lista e um por "Importar": conferir contagens, fotos, logo, preferências e aviso.
 - [ ] `am force-stop` durante o preparo: dados antigos e aviso.
@@ -545,10 +590,12 @@ Branch `feat/c122-liga-restauracao`.
 | F10 | Mudança acidental na nuvem | O arquivo do #320 traz o endurecimento junto | Restrição global |
 | F11 | Configuração do WorkManager lida antes da injeção | Só quebra em partida em segundo plano | 3.3, M9 |
 | F12 | Auxiliar antigo ainda no lugar tratado como defeito | Só aparece numa queda entre duas renomeações do banco | 1.4 |
-| F13 | Banco danificado apagado pela própria conferência; a tentativa seguinte cria um vazio e passa | O apagamento está dentro da biblioteca | 1.6 |
+| F13 | Banco danificado apagado pela própria conferência, que na mesma abertura cria um vazio e passa | O apagamento está dentro da biblioteca | 1.6 |
 | F14 | Hash da lista exigido depois de o banco novo ter sido aberto | O teste sem migração passa | 1.6 |
 | F17 | Tarefa de geofence repetida horas depois | `retry` parece sempre seguro | 3.3 |
 | F18 | Combinação fora da sequência "consertada" em vez de parar | Parece ajudar, e é a dedução do passado voltando | 1.3 a 1.5 |
 | F19 | Limpeza da partida apagando o preparo que acabou de começar | Os dois usam `preparando/`; a guarda é o diálogo que não se dispensa | 4.1 |
+| F20 | Sincronização recusada, ou queda antes dela, esquecida na partida seguinte | O disco já mostra a renomeação feita | 1.3, 1.7 |
+| F21 | Destino existente substituído em silêncio | O nome `ATOMIC_MOVE` sugere que o sistema recusa | 1.1 |
 
 F15 e F16 saíram na revisão 3, com a volta e o contador de quedas.
