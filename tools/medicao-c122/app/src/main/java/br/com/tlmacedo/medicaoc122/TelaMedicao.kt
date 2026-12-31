@@ -66,6 +66,7 @@ class TelaMedicao : Activity() {
                     "abrir-portao" -> Agenda.abrirPortao(this)
                     "m10" -> MedicaoBanco.caminhoAbsoluto(this)
                     "s15" -> MedicaoBanco.bancoDanificado(this)
+                    "s15b" -> BancoDanificado(this).medir(intent.getIntExtra("voltas", 2))
                     "limpar" -> Aplicacao.limpar(this)
                     else -> error("medição desconhecida: $medicao")
                 }

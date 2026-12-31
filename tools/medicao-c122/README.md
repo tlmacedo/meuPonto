@@ -14,7 +14,8 @@ tools/medicao-c122/rodar.sh emulator-5580                 # todas as etapas comu
 tools/medicao-c122/rodar.sh emulator-5580 disco troca     # só algumas (a troca precisa de "dados" antes)
 ```
 
-Os dados brutos ficam em `tools/medicao-c122/coleta/` (fora do git).
+Os dados brutos ficam em `tools/medicao-c122/coleta/` (fora do git). Cada execução cria arquivos com serial, data e hora:
+`resultado-*.jsonl` (só as linhas novas), `terminal-*.txt` e, na `corrida`, `corrida-*.jsonl`. Nada é regravado.
 
 ## Rodar no aparelho do dono
 

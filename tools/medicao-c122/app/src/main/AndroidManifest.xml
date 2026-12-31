@@ -27,6 +27,12 @@
             android:initOrder="200" />
 
         <provider
+            android:name=".ProvedorFinal"
+            android:authorities="${applicationId}.medicaofinal"
+            android:exported="false"
+            android:initOrder="-100" />
+
+        <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
             android:exported="false"

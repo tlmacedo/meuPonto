@@ -64,6 +64,31 @@ class ProvedorMedicao : ContentProvider() {
     override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
 }
 
+/** `initOrder` menor que o de qualquer biblioteca: cerca as delas entre ele e o [ProvedorMedicao]. */
+class ProvedorFinal : ContentProvider() {
+    override fun onCreate(): Boolean {
+        LinhaDoTempo.marcar("ProvedorFinal.onCreate")
+        return true
+    }
+
+    override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?) = null
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+    override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
+}
+
+/**
+ * API 26 e 27 não têm `AppComponentFactory`, mas o sistema cria cada provedor com `application.classLoader.loadClass(nome)`.
+ * Este carregador só carimba o pedido e repassa: mostra a ordem real, inclusive a das bibliotecas. Só para medir.
+ */
+class CarregadorQueCarimba(private val original: ClassLoader) : ClassLoader(original) {
+    override fun loadClass(name: String): Class<*> {
+        LinhaDoTempo.marcar("sistema carrega $name")
+        return original.loadClass(name)
+    }
+}
+
 /** Carimba o momento em que o androidx.startup executa os inicializadores. */
 class InicializadorMedicao : Initializer<Unit> {
     override fun create(context: Context) = LinhaDoTempo.marcar("androidx.startup executa inicializador")

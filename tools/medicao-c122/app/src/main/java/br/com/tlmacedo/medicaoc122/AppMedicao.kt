@@ -2,6 +2,7 @@ package br.com.tlmacedo.medicaoc122
 
 import android.app.Application
 import android.content.Context
+import android.os.Build
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
@@ -20,9 +21,14 @@ class AppMedicao : Application(), Configuration.Provider {
                 .build()
         }
 
+    private var carregador: ClassLoader? = null
+
+    override fun getClassLoader(): ClassLoader = carregador ?: super.getClassLoader()
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         LinhaDoTempo.marcar("Application.attachBaseContext (applicationContext nulo=${base.applicationContext == null})")
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) carregador = CarregadorQueCarimba(super.getClassLoader())
         Reinicio.aoNascer(base)
         Aplicacao.aplicar(base)
         Portao.decidir(base)
@@ -31,6 +37,7 @@ class AppMedicao : Application(), Configuration.Provider {
     }
 
     override fun onCreate() {
+        carregador = null // os provedores já foram criados
         LinhaDoTempo.marcar("Application.onCreate (antes do super)")
         if (!Portao.aberto) {
             Aviso.notificar(this, 2, "onCreate sem super")

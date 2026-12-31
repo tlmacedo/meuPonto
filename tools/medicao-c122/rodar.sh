@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Roda as medições da C-122. Uso: ./rodar.sh <serial> [etapa...]
-# Etapas: disco partida banco reinicio dados troca troca-fria preparo portao corrida aviso limpar.
+# Etapas: disco partida banco danos reinicio dados troca troca-fria preparo portao corrida aviso limpar.
+# Cada execução grava arquivos com serial, data e hora em coleta/ e só as linhas novas do resultado. Nunca regrava.
 # Sem etapa, roda todas menos troca-fria (reinicia o aparelho a cada volta) e corrida (demorada).
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 shift
-ETAPAS="${*:-disco partida banco reinicio dados troca preparo portao aviso limpar}"
+ETAPAS="${*:-disco partida banco danos reinicio dados troca preparo portao aviso limpar}"
 
 instalar() {
   a install -r "$AQUI/app/build/outputs/apk/debug/app-debug.apk" >/dev/null
@@ -21,7 +22,7 @@ matar() { a shell input keyevent HOME; sleep 2; a shell am kill --user 0 $PKG; e
 
 medir_e_sair() { medir "$@" --ez sair true; esperar_sair; }
 
-contar() { resultado | grep -c "\"medicao\":\"$1\""; }
+contar() { resultado | grep -a -c "\"medicao\":\"$1\""; }
 
 # esperar_linhas <medicao> <total> <limite_s>
 esperar_linhas() {
@@ -38,6 +39,9 @@ etapa_partida() {
 
 etapa_banco() { medir m10; medir s15; }
 
+# S15 ampliada: cada dano com três embrulhos, com e sem allowDataLossOnRecovery.
+etapa_danos() { medir s15b 1200 --ei voltas "${VOLTAS:-2}"; }
+
 etapa_reinicio() {
   a shell am force-stop $PKG
   for forma in startActivity+exit startActivity+kill alarme+exit; do
@@ -48,7 +52,7 @@ etapa_reinicio() {
       a logcat -d | grep -iE 'background activity|BAL_|Abort.*background' | tail -5
     fi
     echo "$forma: $(( $(contar M5) - antes )) de 20 voltas reabriram sozinhas"
-    a logcat -b events -d | grep -E "am_proc_(start|died)|am_kill" | grep $PKG > "$AQUI/coleta/m5-eventos-$forma.txt"
+    a logcat -b events -d | grep -E "am_proc_(start|died)|am_kill" | grep $PKG > "$AQUI/coleta/m5-eventos-$forma-$NOME.txt"
     a shell am force-stop $PKG
     a shell run-as $PKG rm -f no_backup/medicao/m5
   done
@@ -61,6 +65,8 @@ troca() {
   local antes; antes=$(contar M4)
   medir_e_sair m4-repor 200 --ei versao "$1" || return 1
   if [ "${2:-}" = fria ]; then
+    # Sem isto o reinício pode levar as últimas linhas gravadas (já deixou bytes nulos no resultado).
+    a shell sync
     a reboot; sleep 5; a wait-for-device
     until [ "$(a shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do sleep 2; done
     sleep 25
@@ -70,8 +76,10 @@ troca() {
   esperar_linhas M4 $((antes + 1)) 60
   sleep 1
 }
+carga() { echo "carga do computador, $(date +%H:%M:%S): $(uptime)"; top -l 1 -o cpu | head -22; }
+
 etapa_troca() { for v in 2 1; do for _ in 1 2 3 4 5; do troca $v; done; done; }
-etapa_troca-fria() { for v in 2 1; do for _ in ${RODADAS:-1 2 3 4 5}; do troca $v fria; done; done; }
+etapa_troca-fria() { for v in 2 1; do carga; for _ in ${RODADAS:-1 2 3 4 5}; do troca $v fria; done; done; }
 
 etapa_preparo() { medir m8 900; }
 
@@ -115,21 +123,34 @@ etapa_portao() {
 }
 
 # Depois de um "retry" numa partida pela tarefa, os dois trabalhos continuam no JobScheduler? Com o portão fechado e aberto.
+# A contagem logo após agendar é o controle do filtro: sem "2" ali, as outras não valem.
 etapa_corrida() {
+  local saida="$AQUI/coleta/corrida-$NOME.jsonl" bruto="$AQUI/coleta/corrida-dumpsys-$NOME.txt"
+  local agendado retry aberto_
+  fotografar() {
+    { echo "== $grupo volta $volta: $1"; a shell dumpsys jobscheduler | tr -d '\r' | grep -E "^  JOB .*$PKG/"; } >> "$bruto"
+    trabalhos | paste -sd, -
+  }
+  quantos() { echo "$1" | tr ',' '\n' | grep -c .; }
   for grupo in fechado aberto; do for volta in ${RODADAS:-1 2 3 4 5}; do
     a shell am force-stop $PKG
     medir abrir-portao 30
     a shell am force-stop $PKG
     medir m9-agendar 30 --ei espera_s 8 --ez real_repete true
+    agendado=$(fotografar "logo após agendar")
     [ $grupo = fechado ] && medir fechar-portao 30 --es estado aplicando
     local antes; antes=$(contar M9)
     matar
-    esperar_linhas M9 $((antes + 2)) 120
+    local respostas=sim
+    esperar_linhas M9 $((antes + 2)) 120 || respostas=nao
     sleep 2
-    local depois; depois=$(trabalhos | wc -l | tr -d ' ')
+    retry=$(fotografar "após o retry")
     matar
     medir m9-estado 30; sleep 2
-    echo "$grupo volta $volta: trabalhos após o retry: $depois de 2; após abrir o app: $(trabalhos | wc -l | tr -d ' ') de 2"
+    aberto_=$(fotografar "após abrir o app")
+    printf '{"medicao":"M9-corrida","serial":"%s","grupo":"%s","volta":%s,"duas_respostas":"%s","agendados":%s,"apos_retry":%s,"apos_abrir":%s,"ids_agendados":"%s","ids_apos_retry":"%s","ids_apos_abrir":"%s"}\n' \
+      "$SERIAL" "$grupo" "$volta" "$respostas" "$(quantos "$agendado")" "$(quantos "$retry")" "$(quantos "$aberto_")" \
+      "$agendado" "$retry" "$aberto_" | tee -a "$saida"
     medir m9-cancelar 30
   done; done
 }
@@ -147,7 +168,7 @@ etapa_aviso() {
     # Só tarefas e toque daqui em diante: o toque precisa iniciar um processo novo.
     a shell am kill --user 0 $PKG; esperar_sair
     a shell cmd statusbar expand-notifications; sleep 2
-    a exec-out screencap -p > "$AQUI/coleta/m12-gaveta-$volta.png"
+    a exec-out screencap -p > "$AQUI/coleta/m12-gaveta-$volta-$NOME.png"
   done
   a shell uiautomator dump /data/local/tmp/tela.xml >/dev/null 2>&1
   local xy; xy=$(a exec-out cat /data/local/tmp/tela.xml | grep -oE 'text="Restauração parada \(onCreate[^>]*bounds="[^"]*"' | head -1 | grep -oE '[0-9]+' | tail -4 | tr '\n' ' ')
@@ -155,7 +176,7 @@ etapa_aviso() {
   echo "posição da notificação: ${xy:-não achada}"
   if [ -n "$xy" ]; then set -- $xy; a shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); fi
   sleep 3
-  a exec-out screencap -p > "$AQUI/coleta/m12-toque.png"
+  a exec-out screencap -p > "$AQUI/coleta/m12-toque-$NOME.png"
   echo "telas abertas pelo toque: $(contar M12-toque)"
   medir abrir-portao 30
 }
@@ -163,10 +184,30 @@ etapa_aviso() {
 etapa_limpar() { medir limpar 60; }
 
 mkdir -p "$AQUI/coleta"
+NOME="$SERIAL-$(date +%Y-%m-%d-%H%M%S)"
+exec > >(tee -a "$AQUI/coleta/terminal-$NOME.txt") 2>&1
+
+# Guarda só as linhas desta execução e confere se todas são JSON.
+guardar() {
+  local destino="$AQUI/coleta/resultado-$NOME.jsonl"
+  a shell sync
+  resultado | tail -n +$((ANTES + 1)) > "$destino"
+  python3 -I -c '
+import json, sys
+dados = open(sys.argv[1], "rb").read()
+linhas = dados.splitlines()
+for n, l in enumerate(linhas, 1):
+    try: json.loads(l)
+    except ValueError: print(f"ERRO: linha {n} não é JSON")
+print(f"{len(linhas)} linhas guardadas, bytes nulos: {dados.count(0)}")' "$destino"
+}
+
 instalar
+ANTES=$(resultado | wc -l | tr -d ' ')
+echo "Linhas já existentes no aparelho: $ANTES"
 for e in $ETAPAS; do
   echo "== $e ($(date +%H:%M:%S))"
   "etapa_$e"
+  guardar
 done
-resultado > "$AQUI/coleta/resultado-$SERIAL.jsonl"
-echo "Resultados em $AQUI/coleta/resultado-$SERIAL.jsonl"
+echo "Resultados em $AQUI/coleta/resultado-$NOME.jsonl"
