@@ -455,7 +455,7 @@ repositório principal.
 
 ## 7. Série de PRs
 
-São **33 PRs** (0 a 32). "Recurso", "Técnico" e "Não tocar" são estimativas da seção 1, já sem os arquivos do PR 0.
+São **34 PRs** (0 a 32, mais o 31b). "Recurso", "Técnico" e "Não tocar" são estimativas da seção 1, já sem os arquivos do PR 0.
 "Redução" é a queda esperada em `tools/textos_allowlist.txt` (recurso + técnico).
 
 | PR | Assunto | Onda | Recurso | Técnico | Não tocar (V) | Redução | Revisão adversária | Aparelho (dono confere) |
@@ -492,6 +492,7 @@ São **33 PRs** (0 a 32). "Recurso", "Técnico" e "Não tocar" são estimativas 
 | 29 | PDF do espelho | 1 | 32 | 0 | 0 | 32 (entram 33) | sim (documento que sai do app) | sim: PDF comparado com um de antes |
 | 30 | Relógio (mensagens enviadas) | 1 | 7 | 0 | 0 | 7 | não | sim: relógio |
 | 31 | Sobras achadas pelos PRs anteriores | fim | — | — | — | — | conforme o conteúdo | conforme o conteúdo |
+| 31b | Sobras que o PR 31 deixou (descrição do dia, relógio, travas de gravados) | fim | 1 (relógio) | 0 | — | 8 | sim (documento que sai do app) | relógio: aviso de completar o registro |
 | 32 | Fechamento: catraca, documentos | fim | 0 | 0 | 0 | 0 | não | não |
 
 Soma dos PRs 1 a 30: 1.084 para recurso, 136 marcados, **1.220 de redução**; 204 textos V ficam nos mesmos arquivos,
@@ -607,6 +608,23 @@ Cada PR também cria os arquivos do seu assunto (3.1) e mexe nos consumidores qu
   `res/values/strings_wear.xml`. O serviço resolve no celular antes de enviar. O módulo `:wear` não muda.
 - **PR 31.** O que os PRs anteriores registrarem como sobra (arquivo que mudou de dono, `const` obrigatório, emoji
   contado).
+- **PR 31b.** O que o PR 31 (#325) deixou:
+  - `ObterResumoDiaCompletoUseCase`: `descricaoDiaEspecial` deixa de ser a descrição gravada do tipo e passa a
+    `DescricaoDiaEspecial` (rótulo por chave + texto digitado); CSV, PDF e explicação do saldo resolvem por `Textos`.
+    `TipoFolga` vira `ChaveTexto` ("Folga (…)"). `GuardasTextoTest` perde a última entrada de sobra e passa a falhar
+    também quando o teto fica maior que o uso. O que é gravado e as comparações com o gravado não mudam.
+  - Relógio: "Complete o registro pelo celular" vai para `strings.xml` do `:wear`.
+  - Gravados com fonte única e trava: rótulos da verificação de atualização (`AppUpdateSource.rotuloGravado`, lido
+    pelo worker, pela tela e pelo DataStore) e "Jornada Inicial" (`OnboardingTextosGravados.kt`).
+  - `ConciliarExcedenteUseCase.aplicar`: só `FalhaDominio` com chave de `TextoConciliacao` passa com a própria frase;
+    a de outro assunto vira a frase genérica, como na prévia.
+  - "Provider OAuth desconhecido" fica como recurso: chega à tela de Backup (seção 6, passo 2: mostrou, é R).
+  - **`const` obrigatórios (seção 4, item 12):** não há nenhum. Os `const` ainda contados pela catraca fora de
+    `presentation/` não são argumento de anotação; são valores gravados e ficam com os V: `ENTIDADE` em
+    `data/repository/{Ausencia,Emprego,Lixeira,Marcador,Ponto}RepositoryImpl.kt`, `ENTIDADE_FERIADO` em
+    `FeriadoRepositoryImpl.kt` e `SOFTWARE_TAG` (EXIF) em `util/foto/ExifDataWriter.kt`.
+  - **Continua de fora:** os demais textos fixos da tela do relógio (`wear/…/MainActivity.kt`: "Trabalhado",
+    "Saldo", "Banco", "Último: …", "TRABALHANDO", "FORA", "ENTRADA", "SAÍDA"); a catraca não lê o `:wear`.
 - **PR 32.** Seção 8.
 
 ### 7.2 O que pode andar em paralelo
