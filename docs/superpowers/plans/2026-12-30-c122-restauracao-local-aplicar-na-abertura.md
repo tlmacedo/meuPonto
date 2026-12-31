@@ -547,7 +547,7 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 ### Tarefa 4.3: notificação (P4, P9)
 
-- [ ] Testes com a `Application` sem `super.onCreate()`: canal criado, texto dos recursos (registro automático suspenso),
+- [ ] Testes com a `Application` sem `super.onCreate()`: canal criado, texto dos recursos (registro automático, lembretes e backup automático suspensos),
   toque para a T1; nada com `AGUARDANDO_DESBLOQUEIO`; segunda partida atualiza a mesma notificação, sem outra, e a mostra de
   novo se foi dispensada (P12); sem permissão não lança; a T1 e a partida com o portão aberto a cancelam.
 - [ ] Implementar → commit. Catracas, suíte completa → PR.

@@ -278,7 +278,7 @@ Quem decide é o **começo do conteúdo**, não o nome. A leitura acontece no pa
 
 | Origem | O que é conferido | O que não se prova |
 | --- | --- | --- |
-| Pacote ZIP | Fim do arquivo e quantidade de entradas, CRC de cada entrada, manifesto, cabeçalho, versão e esquema do banco, `integrity_check` e o hash do que foi preparado. Prova que o pacote está inteiro, como foi gerado | Que o app que o gerou incorporou o `-wal`: hoje a geração segue mesmo se o checkpoint falhar (R11) |
+| Pacote ZIP | Fim do arquivo e quantidade de entradas, CRC de cada entrada, manifesto, cabeçalho, versão e esquema do banco, `integrity_check` e o hash do que foi preparado. Prova que o pacote está inteiro, como foi gerado | Que o app que o gerou incorporou o `-wal`: hoje a geração segue mesmo se o checkpoint falhar (leitura de `exportarBackupCompleto`, não testado; R11) |
 | `.db` solto | Cabeçalho, versão, esquema, `integrity_check` e o hash do que foi preparado | Que o arquivo está completo. Se foi copiado sem o `-wal` dele, os últimos registros faltam e nada acusa (R11) |
 
 **O aviso do `.db` solto (P15).** É uma frase a mais nas duas confirmações que já existem na tela de backup: a de "Importar" e a da
@@ -458,7 +458,7 @@ deixar mais uma.
 
 - **Não entram na decisão.** A etapa sai só das três colunas da tabela. Quantas recriadas existem e que números têm não muda a ação.
 - **Onde podem existir.** Só com `antigo/datastore` presente, em pacote `COMPLETO` e de `aplicando/` em diante. Recriada sem
-  `antigo/datastore`, ou em `SO_BANCO`, é Parada. Em `preparando/` e `pronto/`, `antigo/` tem de estar vazia (seção 7.2). Em
+  `antigo/datastore`, ou em `SO_BANCO`, é Parada. Em `preparando/` e `pronto/`, `antigo/` só tem a pasta vazia `antigo/banco/`, e qualquer recriada é Parada (seção 7.2). Em
   `aplicado/`, a limpeza pode ter deixado qualquer parte delas, e isso não é conferido.
 - **Nome.** `<n>` é um inteiro a partir de 1, sem zero à esquerda. Outro nome parecido é Parada.
 - **Próximo nome.** O primeiro `<n>` cujo nome não existe, contado no disco na hora de mover. Não é guardado. Se houver queda na
@@ -469,7 +469,8 @@ Com `k` recriadas já guardadas (`k` = 0, 1 ou mais):
 
 | Queda ou recusa em | Lugar oficial | Recriadas | Próxima abertura |
 | --- | --- | --- | --- |
-| Guardar a antiga, ou pôr a nova, sem biblioteca escrevendo depois | Nada | `k` | P1, guardada: põe a nova |
+| Guardar a antiga, recusado ou não feito | A antiga | nenhuma | P0, intacta: guarda |
+| Guardar a antiga, feito; ou pôr a nova, recusado ou não feito; sem biblioteca escrevendo depois | Nada | `k` | P1, guardada: põe a nova |
 | O mesmo, e uma biblioteca recria a pasta na Parada | Algo | `k` | P1, recriada: move para o próximo nome |
 | Mover a recriada, recusado ou não feito | Algo | `k` | P1, recriada: escolhe o mesmo nome e move |
 | Mover a recriada, feito | Nada | `k + 1` | P1, guardada: põe a nova |
@@ -477,7 +478,7 @@ Com `k` recriadas já guardadas (`k` = 0, 1 ou mais):
 | Pôr a nova, feito | A nova | `k` | P2: feito |
 | Apagar `antigo/`, já em `aplicado/` | A nova | Qualquer parte delas | Apaga o resto |
 
-Na primeira linha, `k` é sempre zero quando a operação é guardar a antiga. Na quinta, uma queda de energia pode desfazer o mover, a
+Logo depois de guardar a antiga, `k` é zero. Na linha do mover com sincronização recusada, uma queda de energia pode desfazer o mover, a
 recriação ou os dois. O lugar oficial fica com algo ou com nada, e a última recriada existe ou não: as quatro combinações são linhas
 desta tabela.
 
@@ -674,7 +675,7 @@ Com `aplicado/`, na `Application.onCreate` normal, depois de `super.onCreate()`,
    queda de energia trouxer `conferindo/` de volta sem a lista, a conferência da seção 7.4 não a usa, e as ações já foram feitas.
 3. `executarMigracoesPendentes()`, que hoje é disparada à parte, passa a esperar o passo 2.
 4. **Widgets, relógio e tarefas adiadas:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio.
-   Enfileirar devolve ao agendador as tarefas adiadas numa Parada (seção 8.2). Roda mesmo que os passos 1 a 3 falhem ou fiquem para
+   O esperado é que enfileirar devolva ao agendador as tarefas adiadas numa Parada (seção 8.2, ainda a medir). Roda mesmo que os passos 1 a 3 falhem ou fiquem para
    depois, e em toda partida com o portão aberto que encontrou `restauracao_local/`: com `aplicado/`, com `preparando/` ou vazia. Se
    ela estava vazia, é removida depois deste passo, com uma remoção que só aceita pasta vazia: nunca atinge um preparo que começou.
 
@@ -698,7 +699,8 @@ emprego, a marca atrasada não muda nada; num backup sem emprego, a navegação 
 produziu `aplicado/`; não concluída, se encontrou ou produziu `preparando/`. O resultado fica na memória do processo, como o
 do portão. A data do backup é lida na partida e só aparece se a lista ainda existir. O diálogo só fecha no "Entendi", que
 espera os passos 1 a 4 terminarem, apaga a pasta do estado encontrado e remove `restauracao_local/` se ela ficar vazia. Esperar o
-passo 4 importa: sem a pasta, uma queda antes dele deixaria a partida seguinte sem motivo para enfileirar. Com ação
+passo 4 importa: sem a pasta, uma queda antes dele deixaria a partida seguinte sem motivo para enfileirar. O custo é o
+diálogo esperar também os recálculos do passo 3, que em `SO_BANCO` rodam de novo; o tempo deles não foi medido. Com ação
 pendente, com falha ao enfileirar no passo 4, ou com `antigo/` retida pelo passo 1, não apaga. Se a limpeza cair ou for recusada, o aviso pode aparecer de novo
 na próxima abertura: repetição inofensiva, que não vale um marcador. Limpeza que não termina nunca impede o app de abrir.
 
@@ -1198,7 +1200,6 @@ pessoa escolhe o arquivo e a restauração começa. Precisa de resposta antes da
 | --- | --- | --- |
 | **Mostrar no primeiro uso a mesma confirmação de "Importar", só para `.db` solto (Recomendada)** | Cumpre a P15 em todos os caminhos e reaproveita um diálogo que já existe | Um toque a mais, só para quem escolhe um `.db`. O ZIP continua sem confirmação. Entra no mockup da Tarefa 4.0 |
 | Não avisar no primeiro uso | Nada muda na tela, e ali ainda não há dados para substituir | A pessoa pode começar com um backup sem os últimos registros e não saber |
-| Não aceitar `.db` solto no primeiro uso | Evita o caso sem diálogo | Quem só tem um backup antigo em `.db` precisa concluir o primeiro uso e importar depois, pela tela de backup |
 
 ## 20. Registro de revisão
 
@@ -1323,7 +1324,7 @@ Não entrou estado, pasta de controle, contador nem arquivo de controle.
 | Mudança | Onde | Origem |
 | --- | --- | --- |
 | Durante a Parada, backup automático, lembretes, avisos e sincronizações não rodam, e nada promete que voltem sozinhos | 7.6, 8, 8.2, R5, R12, 14 | Codex, rodada 5 |
-| O passo 4 da 7.6 roda também com a pasta de trabalho vazia, e o "Entendi" espera por ele | 7.6 | Conferência do caminho de "Tentar de novo" |
+| O passo 4 da 7.6 roda também com a pasta de trabalho vazia, e o "Entendi" espera por ele | 7.2, 7.6, 8 | Conferência do caminho de "Tentar de novo" |
 | Zero, uma ou várias `datastore-recriada-<n>`: onde podem existir, próximo nome, queda e limpeza | 7.3 | Codex, rodada 5 |
 | Contrato do arquivo que não é ZIP nem banco; garantia separada para ZIP e `.db` solto | 4, 6, 6.3, R11, 17, 18 | Codex, rodada 5 |
 | P15 virou decisão; P16 aberta | 2, 14, 19 | Dono; leitura do primeiro uso no código |
