@@ -1,7 +1,8 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 2. Status: **em revisão**. Decisões do dono incorporadas (seção 2); revisão adversária do Codex,
-rodada 1, incorporada (seção 20). Nenhum código antes da aprovação e das medições (seção 15).
+Data: 2026-12-30, revisão 3. Status: **em revisão**. Decisões do dono incorporadas (seção 2); revisões adversárias do
+Codex, rodadas 1 e 2, incorporadas (seção 20). A revisão 3 corta mais do que acrescenta (seção 21). Nenhum código antes da
+aprovação e das medições (seção 15).
 Base de código: `master` em `3efdd2f2`, banco Room na versão 80, `minSdk` 26, `targetSdk` 36.
 Substitui `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação
 entre alternativas está em `2026-12-30-c122-revisao-de-desenho.md`, hoje só na branch `feat/c122-pr2-pecas-troca-segura`.
@@ -22,9 +23,9 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 2. Uma renomeação, `preparando/` para `pronto/`, é o ponto de decisão. Logo depois o processo termina.
 3. Na abertura seguinte, antes de qualquer leitura, o app guarda cada item antigo e põe o novo no lugar.
 4. Ainda antes de liberar o app, abre o banco novo e confere. **Só então** o portão abre e o estado antigo é apagado.
-5. Se cair no meio, a abertura seguinte continua do ponto em que está. Não há desfazer automático nem diário regravado.
+5. Se cair no meio, a abertura seguinte continua do ponto em que está. Não há desfazer nem diário.
 6. Se não conseguir continuar, o app não abre os dados, não apaga nada, notifica e mostra a tela de restauração parada,
-   com três ações: tentar de novo, enviar diagnóstico e voltar ao estado antigo.
+   com duas ações: tentar de novo e enviar diagnóstico.
 
 ## 2. Decisões do dono
 
@@ -40,13 +41,15 @@ Todas de 30/12/2026, pela ferramenta de perguntas.
 | 6 | O PR #320 é fechado sem mesclar quando esta spec for aprovada |
 | 7 | Nenhum código antes da aprovação e das medições |
 | P1 | O estado antigo fica guardado **até o banco novo abrir e passar na conferência**; aí é apagado |
-| P2 | A tela de parada oferece **"Tentar de novo", "Enviar diagnóstico" e "Voltar ao estado antigo"**. O voltar é manual e só aparece enquanto `antigo/` existir (seção 7.7) |
+| P2 | **Revista em 30/12/2026.** A tela de parada oferece só **"Tentar de novo" e "Enviar diagnóstico"**. "Voltar ao estado antigo", da resposta anterior, saiu desta frente (seção 3). No lugar fica a garantia: em Parada, `antigo/` e o pacote **nunca** são apagados |
 | P3 | A migração do banco do pacote roda **no preparo, na cópia**, com o app aberto. Se falhar, a restauração é recusada antes do ponto sem volta (seções 6 e 12) |
 | P4 | Se a aplicação parar com o app fechado, o app **notifica**; o toque abre a tela de parada (seção 8.5) |
 | P5 | O aviso de conclusão é um **diálogo curto com "Entendi"**, com mockup aprovado antes do código |
 | P6 | **Trava mínima com a nuvem**: com uma restauração local em preparo ou pronta, o botão de restaurar da nuvem fica indisponível, com explicação, e vice-versa. O código da restauração da nuvem não muda (seção 10) |
 | P7 | Bloquear o voltar na restauração da nuvem vai para a **C-132**. Não entra nesta frente |
 | P8 | Medições **no emulador já e no aparelho do dono depois**, com app de medição à parte, de pacote próprio (seção 15) |
+| P9 | Chegada ou saída detectada pelo local durante a Parada é **descartada**. A notificação avisa que o registro automático está suspenso. Nenhum ponto é criado depois (seções 8.2, 8.3 e 8.5) |
+| P10 | O apagamento, pelo Room/SQLite, de banco corrompido **em uso normal** é correção própria: **C-133**. Aqui fica só o que a restauração precisa (abertura conservadora, seção 7.4) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -60,13 +63,16 @@ preserva as quatro pastas.
 3. O app nunca abre com aplicação pendente ou parada. Nunca nasce um banco vazio no lugar do banco da pessoa.
 4. "Restaurado" só é dito depois de o estado novo ter sido conferido no lugar oficial **e de o banco novo ter aberto**.
 5. O estado antigo só é apagado depois disso.
-6. De toda Parada prevista no modelo há uma saída que não depende do suporte: tentar de novo ou voltar.
+6. Em Parada, o estado antigo e o pacote continuam no aparelho. A falha passageira se resolve tentando de novo. A falha
+   definitiva **não tem saída dentro do app** nesta frente: os dados ficam guardados e o caminho é o diagnóstico (R5).
 
 **Não objetivos**
 
 - Mudar a restauração da nuvem (C-132) ou o formato do backup (`backup_type=meuponto_full_zip`, `version=1`).
 - Mudar o esquema do banco. Não há migração nova.
-- "Voltar atrás" depois de uma restauração que deu certo. O voltar da P2 só existe durante a Parada.
+- **"Voltar ao estado antigo"**, durante a Parada ou depois dela. Pode virar frente própria. Saiu porque obriga o app a
+  deduzir, pelo que está em cada pasta, qual cópia é a antiga e qual é a nova: é a mesma dedução do passado que derrubou o
+  desenho anterior em seis rodadas, e dois dos três apontamentos da rodada 2 do Codex estavam nela.
 - Tratar `files/.trash` (lixeira de fotos), que hoje não entra no backup nem é trocada. Continua assim.
 - Trocar as mensagens cruas de exceção já existentes (C-131). Os textos **novos** seguem a regra do CLAUDE.md.
 
@@ -85,11 +91,14 @@ revisa recebe esta seção junto com o diff. Defeito alto dentro do modelo em du
 **Consequência usada no desenho.** Dentro do modelo, um item conferido em `novo/` só sai de lá pela renomeação que o põe
 no lugar oficial. A ausência em `novo/` prova que ele foi movido; conferir o lugar oficial é defesa adicional.
 
+**Regra de corte.** Todo estado, pasta, arquivo de controle ou contador precisa dizer qual promessa desta seção deixaria de
+valer sem ele. O que só dá conforto sai.
+
 ## 5. Onde fica cada coisa
 
 ```
 no_backup/restauracao_local/
-  preparando/ | pronto/ | aplicando/ | conferindo/ | aplicado/ | voltando/ | descartado/     <- o nome é o estado
+  preparando/ | pronto/ | aplicando/ | conferindo/ | aplicado/     <- o nome é o estado; existe no máximo um
     pacote.lista            lista do pacote; escrita uma vez, nunca regravada
     novo/
       banco/meuponto.db     um arquivo só, sem auxiliares
@@ -97,15 +106,10 @@ no_backup/restauracao_local/
     antigo/                 criada vazia no preparo, com antigo/banco/
       banco/meuponto.db (e -wal, -journal, -shm, se existirem)
       comprovantes/ logos/ chamados/ datastore/
-    deixado/                criada vazia no preparo; só recebe o que reapareceu no lugar oficial (seção 7.3)
-    acoes_feitas            só em aplicado/ (seção 7.6)
-    aviso_visto             só em aplicado/ e descartado/ (seção 7.6)
-  partidas_sem_fim          disjuntor contra queda repetida na abertura (seção 7.8)
-  aviso_parada              hora da última notificação (seção 8.5)
-  aplicacao.log             texto para diagnóstico; nenhuma decisão lê este arquivo
+      datastore-recriada-<n>/   só depois de uma Parada (seção 7.3)
 ```
 
-`antigo/` e `deixado/` nascem no preparo para que a aplicação não precise criar pasta: na abertura só há renomeações.
+`antigo/` nasce no preparo para que a aplicação não precise criar pasta: na abertura só há renomeações.
 
 | Lugar | O que fica | Por quê |
 | --- | --- | --- |
@@ -114,38 +118,42 @@ no_backup/restauracao_local/
 | `no_backup/` | A pasta de trabalho | O sistema não a esvazia, como faz com `cacheDir`; não vai para o backup do Android; o projeto já guarda ali `MarcadorExclusaoConta`, e o WorkManager, o banco dele |
 | `cache/` | Nada desta frente | O sistema pode esvaziá-la. SUPOSIÇÃO: em Android recente, renomear de `cache/` para `files/` também pode ser recusado por cota de projeto |
 
-**Significado dos nomes**
+**Os cinco estados**
 
 | Nome | Significa | Quem cria | O app abre? |
 | --- | --- | --- | --- |
-| `preparando/` | Extraindo, migrando e conferindo. Nada oficial foi tocado | Preparo | Sim |
+| `preparando/` | Nada oficial foi tocado e o pacote não está aprovado: em preparo, interrompido ou recusado | Preparo; ou renomeação de `pronto/` recusado | Sim |
 | `pronto/` | Pacote inteiro, conferido e gravado. Nada oficial foi tocado | Renomeação de `preparando/` | Não |
 | `aplicando/` | A troca pode ter começado. **Ninguém abriu o banco novo** | Renomeação de `pronto/`, na abertura | Não |
-| `conferindo/` | Tudo no lugar, conferido byte a byte. O banco novo **pode ter sido aberto e migrado** | Renomeação de `aplicando/` | Não |
+| `conferindo/` | Tudo no lugar, conferido. O banco novo **pode ter sido aberto e migrado** | Renomeação de `aplicando/` | Não |
 | `aplicado/` | O banco novo abriu e passou. Falta apagar o antigo, avisar e limpar | Renomeação de `conferindo/` | Sim |
-| `voltando/` | A pessoa pediu o estado antigo. A volta pode ter começado | Renomeação de `aplicando/` ou `conferindo/`, pelo botão | Não |
-| `descartado/` | O pacote não foi usado; o estado antigo vale. Falta avisar e limpar | Renomeação de `preparando/`, `pronto/` ou `voltando/` | Sim |
 
-`pronto/`, `aplicando/`, `conferindo/` e `voltando/` são os **estados ativos**: enquanto um deles existir, o portão fica
-fechado, a não ser que a própria abertura o leve a `aplicado/` ou `descartado/`.
+`pronto/`, `aplicando/` e `conferindo/` são os **estados ativos**: enquanto um deles existir, o portão fica fechado, a não
+ser que a própria abertura o leve a `aplicado/` ou o devolva a `preparando/`.
 
-**Por que `conferindo/` existe.** Antes de o banco novo abrir, ele é provado por hash e um auxiliar ao lado dele é
-defeito. Depois de abrir, os bytes mudam (migração, tabela de controle do Room) e um `-wal` ao lado é dele e tem dados.
-As duas regras são opostas; o nome da pasta diz qual vale.
+**Por que cada um fica**
 
-`aplicado/` e `descartado/` ficam, já sem `novo/` e `antigo/`, até o aviso ser visto. A aplicação pode acontecer numa
-partida em segundo plano (lembrete, tarefa), sem ninguém olhando.
+| Fica | Promessa que cairia sem ele |
+| --- | --- |
+| `preparando/` | Pacote cortado por queda ou disco cheio seria tomado por pronto e aplicado |
+| `pronto/` | Queda no fim do preparo não teria ponto de decisão. Separado de `aplicando/`, permite recusar o pacote e abrir o app com o estado antigo, sem deduzir se a troca começou |
+| `aplicando/` | Queda no meio da troca abriria o app com estado misto |
+| `conferindo/` | Antes de o banco novo abrir, ele é provado por hash e um auxiliar ao lado é defeito; depois, os bytes mudam e o `-wal` ao lado é dele e tem dados. Sem o nome, uma queda na conferência viraria Parada para sempre, ou um `-wal` alheio seria aceito |
+| `aplicado/` | Não haveria prova de que o banco novo abriu: ou `antigo/` seria apagada cedo demais, ou o app nunca abriria. Guarda também o resultado até alguém vê-lo, porque a aplicação pode acontecer em segundo plano |
+| `novo/` e `antigo/` | Sem elas a troca seria por cima, e uma recusa no meio perderia dado |
+| `antigo/datastore-recriada-<n>` | Uma recusa passageira na troca de `datastore` viraria Parada para sempre, ou conteúdo seria apagado sem prova |
+| `pacote.lista` | Pacote incompleto ou alterado não seria percebido, e as ações da seção 7.6 se perderiam numa queda |
+
+Não há outro arquivo de controle: nem contador, nem marcador de aviso, nem registro próprio.
 
 **Invariantes**
 
 - `antigo/` com conteúdo só pode ser apagada dentro de `aplicado/`.
-- No máximo um estado ativo existe por vez.
-- Um preparo novo exige que não exista estado ativo, e apaga antes `preparando/`, `aplicado/` e `descartado/`. Se não
-  conseguir apagar, falha sem começar. Ele só roda com o app aberto, ou seja, depois de o banco ter aberto.
-- O `meuponto.db` **antigo** nunca fica no lugar oficial sem os auxiliares dele: é o primeiro a sair e, na volta, o último
-  a chegar.
-- Enquanto `novo/banco/meuponto.db` existir, tudo em `databases/meuponto.db*` é antigo. Quando ele não existir ali, o que
-  está em `databases/` é novo. É essa única pergunta que separa os dois lados, na ida e na volta.
+- **No máximo um nome existe por vez.** O preparo recusa se houver estado ativo; apaga `preparando/` e `aplicado/` que
+  sobraram, sincroniza `restauracao_local/` e só então cria a pasta dele. Se não conseguir apagar, falha sem começar. Ele só
+  roda com o app aberto, ou seja, depois de o banco ter aberto.
+- O `meuponto.db` **antigo** nunca fica no lugar oficial sem os auxiliares dele: é o primeiro a sair.
+- Combinação que a sequência da seção 7.3 não produz é Parada: nada é movido nem apagado.
 
 ## 6. Preparo, com o app aberto
 
@@ -153,7 +161,7 @@ O banco em uso **não é fechado**. Cancelar ou falhar em qualquer passo até o 
 
 | # | Passo | Detalhe |
 | --- | --- | --- |
-| 1 | Trava e recusas | Pega a trava (seção 10). Recusa se há estado ativo ou exclusão de conta em andamento. Cria `preparando/` com `novo/`, `antigo/banco/` e `deixado/` |
+| 1 | Trava e recusas | Pega a trava (seção 10). Recusa se há estado ativo, exclusão de conta em andamento ou se `databases/meuponto.db` não existe. Cria `preparando/` com `novo/` e `antigo/banco/` |
 | 2 | Espaço | Checagem prévia (seção 11) |
 | 3 | Extração direta | Lê o fluxo e grava em `preparando/novo/`, sem copiar o pacote antes. Aplica as validações de nome e de manifesto que já existem. Cada arquivo é gravado com `fsync` |
 | 4 | Fim do ZIP | Confere o registro final do ZIP e a quantidade de entradas (seção 6.1) |
@@ -165,7 +173,11 @@ O banco em uso **não é fechado**. Cancelar ou falhar em qualquer passo até o 
 | 10 | Confirmação | Mostra "o app vai reabrir" e espera a mensagem aparecer; só então renomeia para `pronto/`, sincroniza e encerra o processo |
 
 A lista é calculada **depois** dos passos 5 a 8, sobre os bytes finais. O passo 6 roda mesmo quando a versão já é a atual:
-o Room confere a identidade do esquema ao abrir, e um banco que ele recusaria é descoberto aqui.
+o Room confere a identidade do esquema ao abrir, e um banco que ele recusaria é descoberto aqui. O arquivo que a abertura
+seguinte vai abrir já passou, byte a byte, pela mesma abertura neste aparelho.
+
+No uso real o banco oficial sempre existe no passo 1: a navegação o consulta (`MainViewModel.isPrimeiraExecucao`) antes de a
+pessoa chegar ao "Importar". Exigi-lo tira da troca o caso "não havia banco antigo".
 
 A mensagem vem antes da renomeação de propósito. Hoje a espera de 700 ms (`BackupViewModel.solicitarReinicioAposRestauracao`)
 ficaria dentro da janela em que algo gravado seria substituído. Assim a janela cai para o tempo de encerrar o processo.
@@ -229,12 +241,14 @@ das pastas que trocamos (nomes lidos no AAR). O Glance também guarda o estado d
 
 **Restrições desse ponto da partida.**
 
-- Não há Hilt, Timber nem Crashlytics. Registro só em `aplicacao.log`.
+- Não há Hilt, Timber nem Crashlytics. O registro vai para `android.util.Log`, e o motivo da Parada fica na memória do
+  processo, para a tela e o diagnóstico.
 - A parte que move arquivos usa só `java.io`/`java.nio`. SQLite só é aberto na conferência (seção 7.4), com `conferindo/`
   no disco.
 - `getApplicationContext()` devolve nulo aqui: a `Application` ainda não foi publicada (`ContextImpl`, SDK 36). Todo código
   desta fase recebe o `base` e não pede o contexto da aplicação. O `Room.databaseBuilder` 2.7.0 não o pede (bytecode).
-- Exceção é sempre capturada. Sem estado ativo, o app abre; com estado ativo, vira Parada.
+- Todo `Throwable` é capturado, inclusive falta de memória. Sem estado ativo, o app abre; com estado ativo, vira Parada
+  **na mesma partida**.
 - Pasta de trabalho que existe mas não pode ser listada fecha o portão: "não dá para ver" não é "não existe".
 - Sem pasta de trabalho, o custo é uma consulta ao disco.
 
@@ -248,49 +262,37 @@ SUPOSIÇÃO: na prática o app não recebe esse tipo de mensagem.
 | Encontrado | Ação | O app abre? |
 | --- | --- | --- |
 | Nada | Nada | Sim |
-| Só `preparando/` | Renomeia para `descartado/`. Se não der, deixa | Sim, estado antigo |
+| `preparando/` | Nada; aviso de não concluída e limpeza ficam para depois | Sim, estado antigo |
 | `pronto/`, tudo confere | Renomeia para `aplicando/` e aplica | Sim, no fim |
-| `pronto/`, algo não confere | Renomeia para `descartado/`. **Se a renomeação falhar, Parada** | Sim, estado antigo |
+| `pronto/`, algo não confere ou não pode ser lido | Renomeia para `preparando/`. **Se a renomeação falhar, Parada** | Sim, estado antigo |
 | `aplicando/` | Continua a aplicação (seção 7.3) | Sim, no fim |
 | `conferindo/` | Abre e confere o banco novo (seção 7.4) | Sim, se passar |
-| `voltando/` | Continua a volta (seção 7.7) | Sim, estado antigo, no fim |
-| `aplicado/` ou `descartado/` | Nada; aviso e limpeza ficam para depois | Sim |
-| Um estado ativo com `preparando/`, `aplicado/` ou `descartado/` | Trata o ativo; as outras são sobra e são apagadas antes da renomeação que usaria o nome delas | Conforme o ativo |
-| Dois estados ativos; ou `pronto/`, `preparando/` ou `descartado/` com algo dentro de `antigo/` | Contradição: Parada, nada é apagado | Não |
+| `aplicado/` | Nada; limpeza, ações e aviso ficam para depois | Sim |
+| Qualquer outra coisa: dois nomes, nome desconhecido, ou `preparando/` ou `pronto/` com algo dentro de `antigo/` | Parada, nada é movido nem apagado | Não |
 
 O pacote recusado precisa sair do nome `pronto/` antes de o app abrir. Se ficasse, uma falha passageira de leitura o
-recusaria hoje e ele seria aceito amanhã, por cima dos pontos registrados no intervalo.
+recusaria hoje e ele seria aceito amanhã, por cima dos pontos registrados no intervalo. `preparando/` diz exatamente o que
+ele é: nada oficial foi tocado e o pacote não está aprovado.
 
-A conferência de `pronto/`: lista inteira; `formato` conhecido; `user_version` da lista não maior que a do app instalado
-(cobre app rebaixado; versão **menor** é aceita, seção 12); tamanho e SHA-256 do banco, sem auxiliares ao lado; e, em cada
-pasta, exatamente os arquivos da lista, com os tamanhos certos.
+A conferência de `pronto/`: lista inteira; `formato` conhecido; `user_version` da lista **igual** à do app instalado (seção
+12); tamanho e SHA-256 do banco, sem auxiliares ao lado; e, em cada pasta, exatamente os arquivos da lista, com os tamanhos
+certos.
 
 ### 7.3 A troca, um item de cada vez
 
 Ordem: **banco, `comprovantes`, `logos`, `chamados`, `datastore`**. `datastore` por último porque é a pasta em que
 bibliotecas escrevem se o app ficar parado. Em `SO_BANCO` só há o banco.
 
+**Regra única.** As tabelas "combinações válidas" abaixo foram tiradas da sequência: o começo, mais o que existe depois de
+cada renomeação. São **fechadas**. Todo o resto é Parada, sem mover nem apagar nada. Vale também entre itens: um item só pode
+ter saído do começo se todos os anteriores estiverem trocados, e `antigo/` só pode conter os itens da lista e
+`datastore-recriada-<n>`.
+
 #### Banco: uma operação só, em etapas
 
 O banco antigo são até quatro arquivos e não há como movê-los numa renomeação só. Renomear a pasta `databases/` inteira
 levaria junto bancos de bibliotecas; incorporar o `-wal` antes exigiria abrir um banco que pode ser justamente o que está
-danificado. Por isso o conjunto é tratado como **uma operação com etapas**, e a etapa é deduzida do disco.
-
-Três perguntas bastam: `meuponto.db` está em `novo/banco/` (N)? No lugar oficial (L)? Em `antigo/banco/` (A)?
-
-| N | L | A | Etapa | Ação |
-| --- | --- | --- | --- | --- |
-| Sim | Sim | Não | **B0, intacto** | Move `meuponto.db` para `antigo/banco/` |
-| Sim | Não | Sim, com auxiliar em L | **B1, saindo** | O auxiliar é do banco antigo e era esperado: move o próximo |
-| Sim | Não | Sim, sem auxiliar em L | **B2, vazio** | Confirma que nenhum auxiliar existe em `databases/` e põe o novo |
-| Sim | Não | Não | Não havia banco antigo | Move auxiliares órfãos, se houver, e põe o novo |
-| Sim | Sim | Sim | Alguém criou um banco com o portão fechado | Parada `BANCO_RECRIADO`; nada é movido |
-| Não | Sim, confere por hash, sem auxiliares | Tanto faz | **B3, trocado** | Feito |
-| Não | Sim, não confere ou tem auxiliar | Tanto faz | Não previsto | Parada |
-| Não | Não | Tanto faz | Não previsto | Parada |
-
-O mesmo auxiliar em L e em A ao mesmo tempo também é `BANCO_RECRIADO`. Auxiliar em A com o `meuponto.db` antigo ainda em L
-não é produzido por esta ordem: Parada.
+danificado. Por isso o conjunto é tratado como **uma operação com etapas**, e a etapa é lida do disco.
 
 **Ordem das renomeações, e por quê**
 
@@ -308,6 +310,18 @@ não é produzido por esta ordem: Parada.
 - **`-wal` e `-journal` antes de `-shm`** porque têm dados; o `-shm` é índice e o SQLite o refaz.
 - **O novo entra por último, e só com o lugar limpo.** Um `-wal` órfão ao lado do banco novo o encobre (provado no PR 1
   da spec anterior, em Robolectric).
+
+**Combinações válidas do banco.** `meuponto.db` está em `novo/banco/` (N)? No lugar oficial (L)? Em `antigo/banco/` (A)?
+
+| Etapa | N | L | A | Auxiliares | Ação |
+| --- | --- | --- | --- | --- | --- |
+| **B0, intacto** | Sim | Sim | Não | Nenhum em A | Move `meuponto.db` para `antigo/banco/` |
+| **B1, saindo** | Sim | Não | Sim | Algum em L; todos os que estão em A vêm antes, na ordem, dos que estão em L | Move o próximo |
+| **B2, vazio** | Sim | Não | Sim | Nenhum em L | Põe o novo |
+| **B3, trocado** | Não | Sim, confere por hash | Sim | Nenhum em L | Feito |
+
+Exemplos do que cai na Parada: N, L e A ao mesmo tempo (alguém criou um banco com o portão fechado); o mesmo auxiliar em L e
+em A; auxiliar em A com o principal ainda em L; `meuponto.db` fora de N e de L; ou fora de L e de A.
 
 **Queda depois de cada renomeação do banco**
 
@@ -328,30 +342,41 @@ abre dali com os dados do `-wal`.
 Cada pasta é uma renomeação para sair e uma para entrar. Não há etapa por arquivo: os arquivos do DataStore nunca se
 separam, e nenhum DataStore está aberto nesse ponto da partida.
 
-| Em `novo/`? | No lugar oficial | Em `antigo/`? | Etapa | Ação |
-| --- | --- | --- | --- | --- |
-| Sim | Algo | Não | **P0, intacta** | Guarda em `antigo/` |
-| Sim | Nada | Sim | **P1, guardada** | Põe a nova |
-| Sim | Nada | Não | Não existia | Põe a nova |
-| Sim | Algo | Sim | Recriada durante uma parada | Move para `deixado/<item>.<n>` e põe a nova |
-| Não | Confere | Tanto faz | **P2, trocada** | Feito |
-| Não | Não confere, ou não existe | Tanto faz | Não previsto | Parada, sem apagar nada |
+**Combinações válidas de cada pasta**
+
+| Etapa | Em `novo/`? | No lugar oficial | Em `antigo/`? | Quem produz | Ação |
+| --- | --- | --- | --- | --- | --- |
+| **P0, intacta** | Sim | Algo | Não | Começo | Guarda em `antigo/` |
+| **P0, não existia** | Sim | Nada | Não | Começo, em aparelho que nunca usou a pasta | Põe a nova |
+| **P1, guardada** | Sim | Nada | Sim | Guardar | Põe a nova |
+| **P1, recriada, só `datastore`** | Sim | Algo | Sim | Guardar, Parada, e uma biblioteca escreve no processo parado | Move para `antigo/datastore-recriada-<n>`, no primeiro número livre |
+| **P2, trocada** | Não | Confere | Sim ou não | Pôr a nova; o "não" é de quem não tinha a pasta | Feito |
+
+O resto é Parada: em `comprovantes`, `logos` e `chamados`, algo nos três lugares; em qualquer pasta, item fora de `novo/` que
+não confere ou não existe no lugar oficial.
 
 | Queda depois de | Lugar oficial | `antigo/` | `novo/` | Próxima abertura |
 | --- | --- | --- | --- | --- |
 | Nenhuma | antiga | — | nova | P0: guarda |
 | Guardar | — | antiga | nova | P1: põe a nova |
-| Guardar, seguida de Parada em que uma biblioteca recria a pasta | recriada | antiga | nova | Recriada vai para `deixado/`; põe a nova |
-| Mover a recriada para `deixado/` | — | antiga | nova | P1: põe a nova |
+| Guardar `datastore`, seguida de Parada em que uma biblioteca recria a pasta | recriada | antiga | nova | Recriada vai para `antigo/`; põe a nova |
+| Mover a recriada | — | antiga e recriada | nova | P1: põe a nova |
 | Pôr a nova | nova | antiga | — | P2: feito |
 
-A quarta linha da tabela de etapas é o que impede que uma pasta recriada bloqueie o app para sempre. O caso é real em
-`datastore`: num processo parado, o Firebase e o Glance ainda escrevem ali. Se a pasta antiga **não existia** e uma
-biblioteca a criou durante a parada, ela é lida como P0 e vai para `antigo/`: nada se perde.
+**Quem recria `files/datastore`.** Não é a aplicação: ela termina antes dos provedores. É o processo que **fica vivo depois
+de uma Parada**, em que o Firebase e o Glance escrevem ali. O caso não era só da volta: se o sistema recusar "pôr a nova"
+logo depois de "guardar", a recusa seguinte já encontra a pasta recriada. Tratá-lo como Parada tornaria permanente uma recusa
+passageira.
+
+**Por que a linha "recriada" não deduz o passado.** A nova está em `novo/`, então nunca foi posta; a antiga está em
+`antigo/`, então já foi guardada. O que está no lugar oficial não é nenhuma das duas. Com o portão fechado nenhum código do
+app grava ali: é estado de biblioteca escrito durante a Parada. Mesmo assim nada é apagado nesse momento. Ele vai para
+`antigo/`, que só é apagada em `aplicado/`, depois de o banco novo abrir. Se a pasta antiga **não existia** e uma biblioteca
+a criou durante a Parada, ela é lida como P0 e vai para `antigo/`: nada se perde.
 
 **Conferência do que já foi movido.** Banco: tamanho e SHA-256. `comprovantes`, `logos` e `chamados`: todo arquivo da
 lista presente com o tamanho certo. `datastore`: a pasta existe e tem os arquivos da lista; o tamanho não conta, porque
-uma biblioteca pode ter regravado um deles durante a parada. Arquivo a mais não é falha nas pastas.
+uma biblioteca pode ter regravado um deles durante a Parada. Arquivo a mais não é falha nas pastas.
 
 **Renomeação durável.** Usa `Files.move` com `ATOMIC_MOVE`, que lança o motivo da recusa, em vez de `File.renameTo`, que
 só devolve `false`. Depois sincroniza a pasta de destino e a de origem, antes da próxima renomeação. Não há plano B de
@@ -364,7 +389,8 @@ copiar e apagar: se o sistema recusar a renomeação, é Parada.
 Ainda em `attachBaseContext`, com `conferindo/` no disco e o portão fechado:
 
 1. `databases/meuponto.db` existe e começa com o cabeçalho do SQLite. Sem isso, Parada: abrir criaria um banco vazio.
-2. Abre pelo Room, no caminho oficial, com a **abertura conservadora**. Se a versão for menor que a do app, migra aqui.
+2. Abre pelo Room, no caminho oficial, com a **abertura conservadora**. Se a versão for menor que a do app
+   (só com o app atualizado durante uma Parada, seção 12), migra aqui.
 3. `PRAGMA quick_check(1)` devolve `ok`, `user_version` é a do app e uma leitura de `empregos` responde.
 4. `wal_checkpoint(TRUNCATE)` e fecha. O checkpoint não concluído não é falha: o `-wal` é do banco novo e fica com ele.
 5. Renomeia `conferindo/` para `aplicado/`. **Só aqui o portão abre.** Se a renomeação falhar, Parada.
@@ -395,7 +421,21 @@ As duas últimas são um embrulho do `Callback`, na fábrica do `openHelper`.
 Em `conferindo/` o hash da lista **não** é usado e um auxiliar ao lado do banco é normal.
 
 Falha em qualquer passo (não abre, não migra, `quick_check` ruim, disco cheio) é Parada, com `antigo/` inteira. Falha
-passageira se resolve com "Tentar de novo"; falha definitiva, com "Voltar ao estado antigo".
+passageira se resolve com "Tentar de novo". Falha definitiva não tem saída dentro do app (R5), e por isso o preparo faz antes
+esta mesma abertura: o banco que chega aqui já abriu, migrou e passou no `quick_check` neste aparelho.
+
+**Por que não há contador de quedas.** A revisão 2 contava as partidas que não terminavam (`partidas_sem_fim`), com medo de
+uma queda que se repetisse a cada abertura sem nunca mostrar a tela. O contador saiu:
+
+- Erro que se manifesta como exceção vira Parada na mesma partida. Não precisa de memória entre partidas.
+- A troca (7.3) lê hashes em blocos e renomeia. Nada ali derruba o processo sempre no mesmo ponto.
+- A conferência abre um arquivo que já passou pela mesma abertura no preparo, com o app em uso. O que derrubasse o processo
+  aqui teria derrubado lá, antes de `pronto/`, com o estado antigo valendo.
+- A exceção é a migração que só roda aqui: app atualizado **durante uma Parada**. Se ela derrubar o processo sempre, o app
+  não abre, como em qualquer atualização com migração defeituosa. Nada se perde e uma versão corrigida retoma do mesmo ponto
+  (R10).
+- O contador só trocaria isso por uma tela que oferece repetir a mesma tentativa, e era ele mesmo uma gravação que podia
+  falhar: foi o apontamento A da rodada 2.
 
 ### 7.5 Queda em cada passo, do começo ao fim
 
@@ -403,11 +443,11 @@ passageira se resolve com "Tentar de novo"; falha definitiva, com "Voltar ao est
 
 | Passo em que cai | No disco | Abertura seguinte | Dados que valem |
 | --- | --- | --- | --- |
-| Preparo, 1 a 9 | `preparando/` parcial | Vira `descartado/`, avisa, limpa | Antigos |
+| Preparo, 1 a 9 | `preparando/` parcial | Abre, avisa, limpa | Antigos |
 | Confirmação, antes da renomeação | `preparando/` completo | Igual | Antigos |
 | Depois de `pronto/`, antes de o processo sair | `pronto/` | Confere e aplica | Novos |
 | Conferindo `pronto/` | `pronto/` | Confere de novo | Novos |
-| Descartando pacote que não confere | `pronto/` ou `descartado/` | Confere de novo, ou só avisa | Antigos |
+| Recusando pacote que não confere | `pronto/` ou `preparando/` | Confere de novo, ou só avisa | Antigos |
 | Depois de `aplicando/`, antes do primeiro item | Tudo em `novo/` | Aplica | Novos |
 | Entre as renomeações do banco | Etapas B0 a B3 | Tabela do banco, 7.3 | Novos |
 | Entre as renomeações de uma pasta | Etapas P0 a P2 | Tabela das pastas, 7.3 | Novos |
@@ -416,144 +456,57 @@ passageira se resolve com "Tentar de novo"; falha definitiva, com "Voltar ao est
 | Abrindo, migrando ou conferindo o banco novo | `conferindo/` | Tabela da 7.4 | Novos |
 | Depois de `aplicado/` | `aplicado/` com `antigo/` | Abre, limpa, avisa | Novos |
 | Apagando `antigo/` | `aplicado/` com parte de `antigo/` | Termina de apagar | Novos |
-| Nas ações da lista | `aplicado/` sem `acoes_feitas` | Repete as ações | Novos |
-| Depois do "Entendi" | `aplicado/` ou `descartado/` com `aviso_visto`, ou vazia | Termina de apagar, sem avisar de novo | Os do estado |
-| Pedido de voltar, antes da renomeação | `aplicando/` ou `conferindo/` | Continua a aplicação, como se o botão não tivesse sido tocado | Novos |
-| Durante a volta | `voltando/` | Tabela da 7.7 | Antigos |
-| Depois da volta | `descartado/` | Abre, avisa, limpa | Antigos |
+| Nas ações da lista | `aplicado/` com `pacote.lista` | Repete as ações | Novos |
+| Depois do "Entendi", limpando | `aplicado/` ou `preparando/` com parte do conteúdo | Pode avisar de novo; termina de apagar | Os do estado |
 
 Erro no lugar de queda (disco cheio, recusa): até a confirmação, mensagem e estado antigo; dali em diante, Parada, e a
 próxima abertura tenta de novo do ponto em que está.
 
-**Por que é idempotente.** Cada passo de arquivo é uma renomeação atômica: aconteceu ou não. A próxima ação sai só do que
-está no disco, pelas tabelas acima. Nada é apagado antes de `aplicado/` ou `descartado/`, exceto sobras de outros nomes.
+**Por que é idempotente.** Cada passo de arquivo é uma renomeação atômica: aconteceu ou não. A próxima ação sai só das
+tabelas fechadas da seção 7.3. Nada é apagado enquanto houver estado ativo.
 
 ### 7.6 Depois que o portão abre
 
-Com `aplicado/` ou `descartado/` presente, na `Application.onCreate` normal, depois de `super.onCreate()`, numa única
-corrotina e nesta ordem:
+Na `Application.onCreate` normal, depois de `super.onCreate()`, numa única corrotina e nesta ordem:
 
-1. **Estado antigo:** em `aplicado/`, apaga `antigo/`, `deixado/` e `novo/`. O banco novo já abriu e passou (P1). Em
-   `descartado/`, `novo/` e `deixado/` só são apagadas depois de o banco em uso responder a uma leitura.
-2. **Ações da lista**, só em `aplicado/` e sem `acoes_feitas`: `onboarding_concluido` chama `marcarOnboardingConcluido()`;
-   `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção 12. Todas podem ser
-   repetidas. Com todas feitas, cria `acoes_feitas`: sem ele, cada partida até o "Entendi" refaria os recálculos.
+1. **Conteúdo que não serve mais.** Em `aplicado/`, apaga `antigo/` e `novo/`: o banco novo já abriu e passou (P1). Em
+   `preparando/`, apaga `novo/`: nada oficial foi tocado e o arquivo de backup original também não. A pasta do estado fica.
+2. **Ações da lista**, em `aplicado/` enquanto `pacote.lista` existir: `onboarding_concluido` chama
+   `marcarOnboardingConcluido()`; `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção
+   12.
 3. `executarMigracoesPendentes()`, que hoje é disparada à parte, passa a esperar o passo 2.
 4. **Widgets e relógio:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio. Cancela a
    notificação de parada, se houver.
 
-Se uma ação falhar, registra e tenta na próxima abertura; o app abre.
+Se uma ação falhar, registra e o app abre; o "Entendi" fecha o diálogo sem apagar a pasta, e a próxima abertura repete as
+ações e o aviso. A ação `refazer_recalculos` só desmarca; o recálculo em si já se repete sozinho até dar certo.
+
+**Por que as ações não têm marcador.** Repeti-las a cada partida até o "Entendi" é inofensivo: marcar o primeiro uso é
+gravar o mesmo valor; limpar as referências só faz o próximo backup rodar; o recálculo parte dos mesmos pontos; e a cópia das
+notificações só cria a de emprego que não tem (`garantirParaEmpregosSemConfiguracao`). O custo é tempo em segundo plano.
 
 **O que não depende de ordem.** A escolha entre primeiro uso e tela inicial observa a preferência e o banco
 (`MainViewModel.isPrimeiraExecucao`): só vai ao primeiro uso se a marca faltar **e** não houver emprego. Num backup com
 emprego, a marca atrasada não muda nada; num backup sem emprego, a navegação se corrige quando ela é gravada.
 
-**Aviso e fim.** A primeira tela mostra o diálogo. No "Entendi", cria `aviso_visto` e apaga a pasta, com esse arquivo por
-último. Pasta com `aviso_visto`, ou vazia, é só apagada. Sem nenhum estado
-restante, apaga `restauracao_local/` inteira, depois de passar `aplicacao.log` ao Timber. Limpeza que não termina nunca impede o app de abrir.
+**Aviso e fim.** A primeira tela mostra o diálogo: concluída, com `aplicado/`; não concluída, com `preparando/` encontrado
+na partida. A decisão é tomada **na partida**, para um preparo em curso não ser confundido com um interrompido. No "Entendi",
+depois dos passos acima, apaga `pacote.lista` e então `restauracao_local/` inteira. Se a limpeza cair ou for recusada, o aviso
+aparece de novo na próxima abertura: repetição inofensiva, que não vale um marcador. Limpeza que não termina nunca impede o
+app de abrir.
+
+**Limpeza e preparo novo usam o mesmo nome.** Por isso os passos 1 a 3 e o "Entendi" seguram a trava da seção 10, e o preparo
+espera por eles antes de criar `preparando/`. A limpeza roda uma vez por partida e nunca começa depois de um preparo.
 
 **Telas recriadas pelo sistema.** O Android pode recriar a `MainActivity` com o estado salvo antes da restauração, apontando
-para emprego ou ponto que não existem mais. Enquanto o aviso não foi visto, ela ignora o estado salvo e começa do início.
-
-### 7.7 Voltar ao estado antigo
-
-Ação manual da tela de parada (P2). É uma operação **para a frente**, com nome próprio, que qualquer abertura retoma.
-
-**Quando aparece**
-
-| Estado na Parada | Botão | O que faz |
-| --- | --- | --- |
-| `pronto/` (não saiu do lugar) | Sim | Nada foi trocado: renomeia para `descartado/` |
-| `aplicando/`, `conferindo/` | Sim | Renomeia para `voltando/` |
-| `voltando/` | Não | A volta já foi pedida; "Tentar de novo" a continua |
-| Contradição, `BANCO_RECRIADO` ou lista ilegível | Não | Não dá para saber o que é de quem. Só tentar e diagnóstico |
-| Não há banco antigo a devolver | Não | A volta não teria como terminar, e `voltando/` não tem retorno. Não acontece no uso real: o app cria o banco antes de a pessoa chegar ao "Importar" |
-
-`antigo/` existe em todos os estados com botão, porque nasce no preparo. Em `aplicado/` não há Parada nem botão.
-
-**O toque.** Diálogo de confirmação; relê o estado no disco; renomeia; sincroniza; reinicia o processo. **A tela não move
-nenhum item**: naquele processo as bibliotecas podem estar com arquivos de `files/datastore` abertos. Se a renomeação
-falhar, a tela diz que não foi possível e nada mudou. Depois dela, não há caminho de volta para a aplicação.
-
-**A volta**, em `attachBaseContext`. Precisa da lista legível, só para saber quais itens o pacote tem: em `SO_BANCO` as
-pastas da pessoa nunca saíram do lugar e não podem ser tocadas. Não confere o conteúdo do pacote. Ordem inversa:
-`datastore`, `chamados`, `logos`, `comprovantes`, **banco por último**.
-
-O que é novo volta para `novo/`; o que é antigo volta para o lugar oficial. A pergunta é a mesma da ida: se o item está em
-`novo/`, o que está no lugar oficial não é o novo.
-
-*Cada pasta*
-
-| Em `novo/`? | No lugar oficial | Em `antigo/`? | Ação |
-| --- | --- | --- | --- |
-| Não | Algo | Tanto faz | É a nova: move para `novo/` |
-| Sim | Nada | Sim | Move a antiga para o lugar oficial |
-| Sim | Algo | Sim | Recriada durante a parada: move para `deixado/<item>.<n>` |
-| Sim | Algo | Não | Feito (voltou, ou nunca saiu) |
-| Sim | Nada | Não | Feito (não existia antes) |
-| Não | Nada | Sim | A nova sumiu (fora do modelo): cria `novo/<item>` vazia, para a pergunta continuar valendo, e segue |
-| Não | Nada | Não | Parada |
-
-*Banco*
-
-1. Com `meuponto.db` **fora** de `novo/banco/`, o que está em `databases/` é novo: move os auxiliares para `novo/banco/`
-   e, por último, o `meuponto.db`. Aqui o principal sai por último de propósito: a chegada dele em `novo/banco/` é o que
-   prova que nenhum auxiliar novo ficou para trás. Abrir o banco novo sem o `-wal` não importa mais, ele foi abandonado.
-   Se o `meuponto.db` novo tiver sumido (fora do modelo), cria um vazio em `novo/banco/`, pelo mesmo motivo das pastas.
-2. Com `meuponto.db` **em** `novo/banco/`, qualquer auxiliar em `databases/` é antigo e fica. Move de `antigo/banco/`
-   `-wal`, `-journal`, `-shm` e, **por último, o `meuponto.db`**: quando ele aparece no lugar oficial, o conjunto já está
-   completo.
-
-Se não houver `meuponto.db` nem em `antigo/banco/` nem no lugar oficial, é Parada: concluir faria nascer um banco vazio.
-Se houver nos dois, é `BANCO_RECRIADO`.
-
-**Queda na volta do banco**, no caso mais longo (banco novo aberto, com auxiliares, e antigo com os três)
-
-| Queda depois de | `databases/` | `novo/banco/` | `antigo/banco/` | Próxima abertura |
-| --- | --- | --- | --- | --- |
-| Renomear para `voltando/` | db, wal, shm (novos) | vazia | db, wal, journal, shm | Tira `-wal` novo |
-| Tirar cada auxiliar novo | db e o que faltar (novos) | auxiliares | db, wal, journal, shm | Tira o próximo; por último o db |
-| Tirar o `meuponto.db` novo | vazia | db e auxiliares | db, wal, journal, shm | Devolve `-wal` antigo |
-| Devolver `-wal` | wal | db e auxiliares | db, journal, shm | Devolve `-journal` |
-| Devolver `-journal` | wal, journal | db e auxiliares | db, shm | Devolve `-shm` |
-| Devolver `-shm` | wal, journal, shm | db e auxiliares | db | Devolve `meuponto.db` |
-| Devolver `meuponto.db` | db, wal, journal, shm (antigos) | db e auxiliares | vazia | Feito |
-| Renomear para `descartado/` | antigos | — | — | Abre, avisa, limpa |
-
-Pedido feito no meio da ida (etapa B1): `meuponto.db` está em `novo/banco/`, então os auxiliares que ainda não tinham
-saído ficam onde estão, os que saíram voltam e o principal volta por último. É a segunda metade da mesma tabela.
-
-**Queda na volta de cada pasta**
-
-| Queda depois de | Lugar oficial | `novo/` | `antigo/` | Próxima abertura |
-| --- | --- | --- | --- | --- |
-| Nenhuma, pasta trocada | nova | — | antiga | Tira a nova |
-| Tirar a nova | — | nova | antiga | Devolve a antiga |
-| Devolver a antiga | antiga | nova | — | Feito |
-| Nenhuma, pasta ainda não trocada | antiga | nova | — | Feito |
-
-**Fim da volta.** Exige `antigo/` sem itens e `databases/meuponto.db` presente, sincroniza e renomeia `voltando/` para
-`descartado/`. O portão abre sem a conferência da 7.4: o banco antigo é o que o app usava, e exigir mais dele do que a
-abertura normal exige poderia prender quem restaurou justamente por ter um banco ruim. O pacote fica em `descartado/novo/`
-até esse banco responder; o arquivo de backup original nunca foi tocado.
-
-Nada que a pessoa registrou se perde: com o portão fechado, nada foi gravado desde `pronto/`.
-
-### 7.8 Queda repetida na própria abertura
-
-A tela de parada só aparece se a abertura **terminar**. Uma queda dentro dela (falta de memória, encerramento pelo sistema
-por demora numa migração, falha nativa) se repetiria a cada toque no ícone, sem tela e sem saída.
-
-`partidas_sem_fim` ganha uma linha antes de tratar um estado ativo e é apagado quando a abertura chega a qualquer
-resultado, inclusive Parada. Com três linhas, a abertura seguinte não tenta: vai direto para a Parada, com o motivo
-`QUEDAS_SEGUIDAS`. "Tentar de novo" apaga o arquivo. Ele não diz onde a restauração está, só quantas vezes a abertura não
-terminou. Se não puder ser gravado ou lido, vale zero, e a aplicação segue normal.
+para emprego ou ponto que não existem mais. Com `aplicado/` encontrado na partida, ela ignora o estado salvo e começa do
+início.
 
 ## 8. O portão
 
 O estado da partida é um valor do processo, decidido uma vez em `attachBaseContext`: `ABERTO` ou `FECHADO(motivo)`. Não
-muda durante a vida do processo; para tentar de novo, o processo reinicia. Só abre sem estado ativo no disco, o que inclui
-**o banco novo já aberto e conferido**.
+muda durante a vida do processo; para tentar de novo, o processo reinicia. Só abre com a pasta de
+trabalho ausente ou num único estado não ativo, o que inclui **o banco novo já aberto e conferido**.
 
 ### 8.1 Barreira do banco
 
@@ -593,11 +546,11 @@ configuração:
 | Portão aberto e `workerFactory` pronto | Repassa à `HiltWorkerFactory`. Se ela devolver nulo, devolve nulo: o WorkManager usa a criação padrão, como hoje (Glance, bibliotecas) |
 | Portão aberto, `workerFactory` ainda não pronto (biblioteca que usou o WorkManager num provedor) | `TarefaParada`: `Result.retry()` |
 | Portão fechado, qualquer classe, inclusive de biblioteca | `TarefaParada`: `Result.retry()` |
-| Portão fechado, `GeofenceWorker` | `TarefaDescartada`: `Result.failure()` |
+| Portão fechado, `GeofenceWorker` | `TarefaDescartada`: `Result.failure()` (P9) |
 
 - **Por que o geofence é descartado.** `GeofenceWorker` grava o ponto com a hora em que **roda** (`LocalDateTime.now()`),
   não a da chegada. Repetido horas depois, criaria uma marcação falsa no banco restaurado. Vale também para o que já
-  estava na fila. A notificação diz que o ponto não está sendo registrado.
+  estava na fila. A notificação diz que o registro automático está suspenso, e nenhum ponto é criado depois.
 - **O que `retry` custa.** O WorkManager aumenta a espera entre tentativas, até o teto de 5 horas, e o contador de
   tentativas sobe. `LocalBackupWorker`, os três de nuvem e `WidgetUpdateWorker` desistem da rodada quando falham com o
   contador alto. Nenhuma tarefa periódica some; uma avulsa pode desistir se falhar logo na primeira vez depois da parada.
@@ -662,9 +615,10 @@ e a `Application`: não depende de banco, DataStore, Hilt nem Timber.
 - **Toque:** abre `RestauracaoParadaActivity`. O toque costuma iniciar um processo novo, que tenta de novo; se der certo,
   a tela vê o portão aberto e segue para a `MainActivity`.
 - **Quando:** qualquer motivo, menos `AGUARDANDO_DESBLOQUEIO`. A partida não sabe se nasceu de uma tela. Por isso notifica
-  sempre, e a tela de parada, ao abrir, cancela a notificação. Mesmo identificador e alerta só na primeira vez.
-- **Repetição:** cada tarefa agendada cria um processo e tentaria notificar. Uma nova só sai 12 horas depois da anterior,
-  pela data de `aviso_parada`. Se esse arquivo falhar, notifica a mais, nunca a menos.
+  sempre, e a tela de parada, ao abrir, cancela a notificação.
+- **Repetição:** um identificador só, com alerta só na primeira vez enquanto ela estiver na barra. Se a pessoa a dispensar,
+  a próxima partida em segundo plano a mostra de novo: o registro continua suspenso. Não há limite por tempo, que exigiria
+  mais um arquivo de controle sem nenhuma promessa atrás dele.
 - Sem permissão de notificações, nada sai; a tela aparece ao abrir o app.
 - Cancelada também na primeira partida com o portão aberto.
 
@@ -676,7 +630,7 @@ isso deixaria o app vivo gravando num estado que será substituído. Esta frente
 1. pede a abertura da `MainActivity` numa tarefa nova, dentro de `try`;
 2. encerra o processo **sempre**, no `finally`, com `exit(0)` e, se ele voltar, `Process.killProcess`.
 
-"Tentar de novo" e "Voltar ao estado antigo" usam a mesma função. A antiga continua servindo à nuvem, sem mudança.
+"Tentar de novo" usa a mesma função. A antiga continua servindo à nuvem, sem mudança.
 
 **O que a pessoa vê:** o indicador de andamento de hoje durante o preparo, com o voltar bloqueado; a mensagem "Backup
 conferido. O app vai reabrir para concluir a restauração."; a tela de abertura do sistema enquanto a aplicação roda; o
@@ -690,6 +644,7 @@ app normal; e o aviso de conclusão. Se o app não reabrir sozinho, nada se perd
 | --- | --- |
 | Restauração local × local | A segunda falha na hora, com mensagem |
 | Restauração local depois de `pronto/` | Impossível no mesmo processo: a trava só cai com ele |
+| Restauração local × limpeza da partida (seção 7.6) | O preparo espera a limpeza, sem mensagem de restauração em andamento |
 | Restauração local × nuvem (P6) | Os botões observam o estado: com `LOCAL`, o da nuvem fica indisponível, com explicação; com `NUVEM`, os locais. Quem inicia também **pega** a trava, porque dois toques podem chegar antes de a tela atualizar |
 | Gerar backup local (tela ou `LocalBackupWorker`) | Espera a trava. Se o processo encerrar, o WorkManager repete a tarefa |
 | Backup automático da nuvem | Sem trava. O envio interrompido é repetido pelo WorkManager, como em qualquer encerramento |
@@ -704,7 +659,7 @@ A explicação do botão vale entre processos sem gravar nada: `pronto/` implica
 ativo no disco implica portão fechado, sem a tela de backup.
 
 **Exclusão de conta.** `LimpezaDadosUsuario.apagarDados()` passa a apagar `no_backup/restauracao_local/` inteira, como
-passo essencial. Sem isso, `aplicado/antigo/` ou `descartado/novo/` seriam cópias dos dados. Com o app aberto e a trava
+passo essencial. Sem isso, `aplicado/antigo/` ou `preparando/novo/` seriam cópias dos dados. Com o app aberto e a trava
 pega não há estado ativo a apagar. Se o app cair no meio, a retomada que já existe repete a limpeza.
 
 ## 11. Espaço em disco
@@ -717,7 +672,6 @@ Para um backup de 400 MB, quase todo de fotos já comprimidas:
 | Preparo | ~400 MB, mais uma folga do tamanho do banco para a migração |
 | Aplicação | ~0: só renomeações |
 | Entre aplicar e o banco novo passar na conferência | ~400 MB (o estado antigo). Numa Parada, até ela ser resolvida |
-| Voltar ao estado antigo | ~0: só renomeações |
 | Depois da limpeza | 0 |
 
 - **Checagem prévia:** com o tamanho do arquivo conhecido, exige livres `1,2 × tamanho + 100 MB`. É estimativa: o banco
@@ -733,11 +687,12 @@ O espaço vem de `File.usableSpace` da pasta de trabalho. A mensagem informa qua
 - **Versão antiga (P3):** migrada no preparo, na cópia, com o app aberto. Falha de migração vira "backup inválido", com o
   estado antigo intacto e sem reiniciar.
 - **App atualizado entre `pronto/` e a abertura.** A janela normal é de instantes, mas pode durar horas se o app não
-  reabrir sozinho, ou dias numa Parada. O banco do pacote fica com versão menor que a do app novo. Ele é aceito, trocado
-  como está e migrado em `conferindo/`, no lugar oficial, **com o portão fechado e `antigo/` inteira**. Se a migração
-  falhar, é Parada, com "Voltar ao estado antigo" disponível; o banco antigo, também de versão menor, migra na abertura
-  normal, como em qualquer atualização. Migrar dentro de `pronto/` mudaria os bytes que a lista prova, e uma queda no meio
-  recusaria um pacote bom.
+  reabrir sozinho. O banco do pacote ficou numa versão menor que a do app novo, e migrá-lo ali seria depois do ponto sem
+  volta, o que a P3 quis evitar. O pacote é **recusado**: nada foi trocado, o app abre com o estado antigo e avisa para
+  repetir a restauração.
+- **App atualizado durante uma Parada**, com `aplicando/` ou `conferindo/`. A troca já começou e só há caminho para a frente:
+  o banco é trocado como está e migrado em `conferindo/`, **com o portão fechado e `antigo/` inteira**. Se a migração falhar,
+  continua Parada.
 - **App rebaixado:** a conferência de `pronto/` recusa. Em `aplicando/` e `conferindo/`, versão maior é Parada; a abertura
   conservadora não tem o rebaixamento destrutivo.
 
@@ -759,14 +714,15 @@ apelido do aparelho por cima do que veio no backup.
 | # | Resíduo | Efeito |
 | --- | --- | --- |
 | R1 | Pasta de trabalho perdida inteira durante a aplicação | A abertura não percebe. Fora do modelo |
-| R2 | Aparelho que não respeita a sincronização de pasta, somado a queda de energia | Um nome pode voltar no tempo. `pronto/` de um pacote já descartado seria aplicado; `aplicando/` depois de o app já ter gravado no banco vira Parada, e **voltar dali devolveria o estado de antes da restauração** |
+| R2 | Aparelho que não respeita a sincronização de pasta, somado a queda de energia | Um nome pode voltar no tempo. `pronto/` de um pacote já recusado seria aplicado; `aplicando/` depois de o app já ter gravado no banco vira Parada, com tudo guardado |
 | R3 | Foto alterada com o mesmo nome e tamanho | Não é percebida. No banco é, pelo hash |
 | R4 | Algo gravado entre `pronto/` e o fim do processo | Substituído pelo backup, como tudo o que veio antes. São instantes |
-| R5 | Parada em que nem tentar nem voltar funcionam (sistema recusa toda renomeação), ou contradição | App bloqueado, com tudo preservado. Depende do diagnóstico |
-| R6 | App antigo instalado por cima com estado ativo no disco | O app antigo não conhece a pasta e abriria estado misto; ao voltar o novo, `BANCO_RECRIADO` ou Parada. A Play não rebaixa versão |
+| R5 | Parada em que tentar de novo não resolve: recusa permanente do sistema, banco que não abre de vez, ou combinação fora das tabelas | App bloqueado, **sem saída dentro do app**, com o estado antigo e o pacote guardados. Depende do diagnóstico ou de uma versão nova. Aceito pelo dono ao tirar o "voltar" (P2) |
+| R6 | App antigo instalado por cima com estado ativo no disco | O app antigo não conhece a pasta e abriria estado misto; ao voltar o novo, Parada. A Play não rebaixa versão |
 | R7 | Backup traz estado de widgets e de bibliotecas em `datastore/` | Já é assim hoje; o worker de widgets redesenha |
 | R8 | Marcação automática por local, lembretes e registro pelo relógio durante a Parada | Não acontecem e não são recuperados. É o motivo da notificação |
-| R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente; levado ao dono na seção 19 |
+| R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
+| R10 | Processo morto sempre no mesmo ponto da abertura (só na migração de app atualizado durante uma Parada, ou aparelho sem memória) | O app não abre nem mostra a tela de parada. O disco continua retomável e nada se perde (seção 7.4) |
 
 ## 14. Telas e textos
 
@@ -775,18 +731,17 @@ fonte 2,0×). Vão todos juntos, numa aprovação só:
 
 | # | Item | Conteúdo mínimo |
 | --- | --- | --- |
-| T1 | Tela de restauração parada, com três ações | O que houve, que nada foi apagado, que não se deve desinstalar nem limpar os dados; "Tentar de novo", "Enviar diagnóstico" e "Voltar ao estado antigo". Variante sem o voltar |
-| T1a | Confirmação do voltar | O backup não será usado; os dados ficam como antes da restauração; o app reabre |
+| T1 | Tela de restauração parada, com duas ações | O que houve, que nada foi apagado, que não se deve desinstalar nem limpar os dados; "Tentar de novo" e "Enviar diagnóstico" |
 | T2 | Diálogo de restauração concluída (P5) | Data do backup, quando a lista a tiver, e "Entendi" |
-| T3 | Diálogo de restauração não concluída | Dados como estavam, repetir a restauração. Vale também depois do voltar |
-| T4 | Notificação de restauração parada (P4) | Que os dados estão guardados e que o ponto não está sendo registrado. Abre a T1 |
+| T3 | Diálogo de restauração não concluída | Dados como estavam, repetir a restauração |
+| T4 | Notificação de restauração parada (P4, P9) | Que o registro automático está suspenso. Abre a T1 |
 | T5 | Botões de restaurar indisponíveis (P6) | Nuvem durante a local, e locais durante a nuvem, com a explicação à vista |
 
 **Sem componente novo:** mensagens nos avisos que já existem e bloqueio do voltar com a mesma aparência.
 
 A T1 é uma `ComponentActivity` sem Hilt, com o tema padrão do app, porque a preferência de tema está em `datastore`. Não
 mostra dado da pessoa, então não passa pela tela de bloqueio. Aberta com o portão aberto (pela notificação ou recriada
-pelo sistema), segue para a `MainActivity`. "Tentar de novo" apaga `partidas_sem_fim` e reinicia o processo. "Enviar
+pelo sistema), segue para a `MainActivity`. "Tentar de novo" reinicia o processo. "Enviar
 diagnóstico" compartilha **texto**: motivo, item, etapa, nomes de estado, contagens e tamanhos, espaço livre, versões do
 app, do banco e do Android. Sem nome de arquivo, emprego, conta ou conteúdo.
 
@@ -802,10 +757,8 @@ proposta:
 | Não concluída | A restauração não foi concluída. Seus dados estão como antes dela. Para usar o backup, repita a restauração. |
 | Parada, título | A restauração não terminou |
 | Parada, texto | O app não conseguiu concluir a restauração do backup. Nada foi apagado. Não desinstale o app nem limpe os dados dele. |
-| Voltar, confirmação | Voltar aos dados de antes da restauração? O backup não será usado. O arquivo dele continua guardado. |
-| Voltar, falhou | Não foi possível voltar agora. Nada foi alterado. |
 | Notificação, título | A restauração não terminou |
-| Notificação, texto | O ponto não está sendo registrado. Toque para resolver. |
+| Notificação, texto | O registro automático de ponto está suspenso. Toque para resolver. |
 | Canal da notificação | Restauração de backup |
 | Nuvem indisponível | Há uma restauração de backup do aparelho em andamento. |
 | Local indisponível | Há uma restauração da nuvem em andamento. |
@@ -832,7 +785,7 @@ conferência de hashes depois e restauração se algo mudou. Nada é desinstalad
 | M4 | Duração da troca | Estado antigo e novo de 400 MB (2.000 arquivos de 200 KB) e banco de 50 MB: listar, conferir, hash, renomear, sincronizar. 5 repetições, depois de reiniciar o aparelho | Pior caso até 2 s | De 2 a 5 s: aceito, com a tela de abertura do sistema cobrindo. Acima de 5 s: volta ao dono. A partida não sabe se nasceu de uma tela, então adiar para quando uma abrir exige mudar o desenho |
 | M5 | Reinício | No app de medição, a sequência da seção 9, 20 vezes, com registro de `pid` e hora | O processo antigo sempre termina; o novo nasce com outro `pid`, sem sobreposição | Se não reabrir, nada muda: aplica na próxima abertura. Se houver sobreposição, volta ao desenho |
 | M6 | Ordem da partida | No app de medição, um `ContentProvider` com `initOrder` alto e registro em `attachBaseContext`, provedor e `onCreate` | `attachBaseContext` primeiro | Derruba a seção 7.1 |
-| M7 | Bibliotecas em `files/datastore` | Só leitura no app real: `adb shell run-as <pacote> ls -laR files/datastore` antes e depois de forçar parada e abrir | Mostra `firebaseSessions/` e outros arquivos de terceiros | Arquivo inesperado de terceiros em outra das quatro pastas: rever a seção 7.3 |
+| M7 | Bibliotecas em `files/datastore` | Só leitura no app real: `adb shell run-as <pacote> ls -laR files/datastore` antes e depois de forçar parada e abrir | Mostra `firebaseSessions/` e outros arquivos de terceiros. É a base da linha "recriada" | Arquivo inesperado de terceiros em outra das quatro pastas: a linha "recriada" teria de valer também para ela (seção 7.3) |
 | M8 | Duração do preparo | Gravar 2.000 arquivos de 200 KB com `fsync` um a um, e sem | Até 60 s com `fsync` | Acima disso: `fsync` por arquivo só no fim, em lote, e medir de novo |
 | M9 | Partida pelo WorkManager com o portão fechado | No app de medição: `Configuration.Provider` com a fábrica da seção 8.2, `onCreate` que volta antes de `super`, tarefa agendada, processo morto (`am kill`), `cmd jobscheduler run -f`. Repetir com `pronto/` e com `aplicando/` presentes | O processo nasce, a tarefa responde `retry`, nada quebra, e ela roda de verdade depois de o portão abrir | Derruba a seção 8.2: levar ao dono |
 | M10 | Abrir e migrar banco por caminho absoluto | Room 2.7.0 com banco de teste em `no_backup/.../meuponto.db`, versão 1 para 2, com outro banco aberto em `databases/`; fechar e listar o que sobrou | Migra, não toca em `databases/`, fecha sem `-wal` com dados | Migrar abrindo o arquivo com `SQLiteOpenHelper` próprio e as mesmas `MIGRATIONS` |
@@ -840,7 +793,7 @@ conferência de hashes depois e restauração se algo mudou. Nada é desinstalad
 | M12 | Notificar com o portão fechado | Partida por tarefa e por alarme: criar o canal e notificar em `onCreate`, sem `super`; tocar | Aparece e abre a tela, com o app fechado | Notificar a partir de cada entrada da tabela 8.3 |
 
 Emulador API 26: repetir M1, M2, M3, M6, M9, M10 e M11, para cobrir a versão mínima. M9 a M12 entraram na revisão 2 e podem
-não estar na primeira rodada do emulador.
+não estar na primeira rodada do emulador. A revisão 3 não dispensou nenhuma: todas sustentam partes que ficaram.
 
 ### 15.2 Resultados das medições
 
@@ -870,48 +823,48 @@ A preencher. M1, M2, M4, M6, M9, M10 e M11 precisam estar confirmadas antes do p
 | S3 | `cache/` pode recusar renomeação para `files/` em Android recente | Não é usada; M2 pode registrar |
 | S4 | `attachBaseContext` roda antes dos provedores em todas as versões a partir da API 26 (lido só no SDK 36) | M6 no aparelho e no emulador API 26 |
 | S5 | A lista de provedores e componentes do manifesto de debug vale para release | Ler o manifesto mesclado de release no PR 0 |
-| S6 | Room 2.7.0 abre e migra por caminho absoluto, da API 26 à 36, com o banco oficial aberto | M10; teste JVM no PR 2; aparelho no PR 6 |
+| S6 | Room 2.7.0 abre e migra por caminho absoluto, da API 26 à 36, com o banco oficial aberto | M10; teste JVM no PR 2; aparelho no PR 5 |
 | S7 | `Application.onCreate` pode retornar antes de `super.onCreate()` | M9; Robolectric no PR 3 |
 | S8 | Injetar `MainActivity`, `WidgetConfigActivity` e `BloqueioActivity` sem `Application.onCreate` funciona, não cria arquivo nem abre o banco | Robolectric no PR 4 |
 | S9 | O WorkManager aceita a fábrica conforme o portão, inclusive para tarefas de biblioteca, e não perde tarefas únicas | M9; a fábrica é testada direto no PR 3 (o projeto não tem `work-testing`) |
 | S10 | `ZipInputStream` não percebe corte entre entradas | Primeiro teste do PR 2 |
 | S11 | `exit(0)` sempre encerra o processo | M5 |
 | S12 | O processo quase nunca nasce antes do desbloqueio | Log no aparelho; o caso é tratado mesmo assim |
-| S13 | Aplicação e conferência de até 2 s não causam ANR em partida por receptor | M4 e M11; um lembrete real no PR 6 |
+| S13 | Aplicação e conferência de até 2 s não causam ANR em partida por receptor | M4 e M11; um lembrete real no PR 5 |
 | S14 | O Room abre em `attachBaseContext`, com `getApplicationContext()` nulo | M11 (no bytecode do construtor do banco não há uso; a abertura completa não foi lida) |
 | S15 | O embrulho do `Callback` basta para o Room não apagar banco corrompido na conferência | Teste com banco danificado no PR 1, com arquivo real |
-| S16 | Nenhuma biblioteca guarda referência a `files/datastore` entre a parada e o reinício que atrapalhe a volta | A volta só roda em processo novo; M7 |
+| S16 | *Retirada na revisão 3: era da volta* | — |
 | S17 | Notificar antes de `super.onCreate()`, com o app fechado, funciona da API 26 à 36 | M12 |
+| S18 | Com o portão fechado, só bibliotecas gravam em `files/datastore`, e em nenhuma das outras três pastas | M7; os testes das entradas no PR 3 |
 
 ## 17. Testes
 
 **JVM e Robolectric, com arquivos reais**
 
-- Banco na ida: `meuponto.db` em N, L e A (8 combinações) × cada subconjunto de auxiliares em L e em A. As linhas esperadas
-  são escritas à mão, não derivadas do código.
-- Pastas na ida: `novo/` (sim, não) × oficial (ausente, confere, não confere) × `antigo/` (sim, não), para cada pasta.
-- Volta: as mesmas enumerações, a partir de `aplicando/` parado em **cada** etapa e de `conferindo/` com o banco novo
-  migrado e com `-wal`; em `SO_BANCO`, as pastas não são tocadas.
-- Decisão pelo nome: combinações dos sete nomes, com e sem conteúdo em `antigo/`.
-- Queda simulada **antes e depois de cada operação de arquivo**, no preparo, na aplicação, na conferência, na volta e na
-  limpeza, seguida de nova abertura. O resultado é o estado antigo inteiro ou o novo inteiro, por hash.
-- Recusa injetada em cada operação: falha explícita; depois, sem a recusa, a abertura seguinte conclui.
-- Queda dupla: cair, retomar e cair de novo em cada ponto. Volta pedida depois de cada queda da ida.
-- Conferência: banco danificado, sem versão, ausente, de versão maior, migração que lança, disco cheio. Em todos: portão
-  fechado, **nenhum arquivo apagado ou criado vazio**, e a volta devolve o antigo com os dados do `-wal`.
-- Disjuntor: três partidas sem fim levam à Parada; "Tentar de novo" zera; arquivo ilegível não bloqueia.
+- Banco: `meuponto.db` em N, L e A (8 combinações) × cada subconjunto de auxiliares em L e em A. As linhas válidas são
+  escritas à mão, não derivadas do código; **todas as outras** são Parada com o disco idêntico, por hash.
+- Pastas: `novo/` (sim, não) × oficial (ausente, confere, não confere) × `antigo/` (sim, não), para cada pasta, com a linha
+  "recriada" só em `datastore`. Item trocado com o anterior por trocar: Parada.
+- Decisão pelo nome: as 32 combinações dos cinco nomes, nome desconhecido, e `antigo/` com conteúdo onde não pode.
+- Queda simulada **antes e depois de cada operação de arquivo**, no preparo, na aplicação, na conferência e na limpeza,
+  seguida de nova abertura. O resultado é o estado antigo inteiro ou o novo inteiro, por hash.
+- Recusa injetada em cada operação: falha explícita; depois, sem a recusa, a abertura seguinte conclui. Com `datastore`
+  recriada entre as duas, também conclui, e a recriada está em `antigo/`.
+- Queda dupla: cair, retomar e cair de novo em cada ponto.
+- Conferência: banco danificado, sem versão, ausente, de versão maior, migração que lança, disco cheio, `OutOfMemoryError`.
+  Em todos: Parada na mesma partida, portão fechado, **nenhum arquivo apagado ou criado vazio**, `antigo/` inteira.
 - Pacote: cortado em cada fronteira, manifesto errado, caminho com `..`, versão maior, versão antiga, banco solto.
 - Partida pelo WorkManager com `pronto/` e com `aplicando/` impossível de concluir: ler a configuração não lança; a tarefa
   comum pede nova tentativa; a de geofence é descartada; com o portão aberto, a `HiltWorkerFactory` é usada.
 - Portão: nenhuma entrada da tabela 8.3 abre banco ou cria arquivo em `files/` com o portão fechado.
-- Exclusão de conta com cada um dos nomes não ativos presente.
+- Exclusão de conta com `preparando/` e com `aplicado/` presentes.
 
 **Só o aparelho ou o emulador prova**
 
 - As medições M1 a M12.
 - Restauração completa real, com `adb shell am force-stop` durante o preparo e durante a aplicação.
 - Partida por lembrete com `pronto/` no disco.
-- T1 a 360dp com fonte 2,0×, TalkBack, notificação, widget e relógio com o app parado; voltar ao estado antigo (emulador).
+- T1 a 360dp com fonte 2,0×, TalkBack, notificação, widget e relógio com o app parado.
 
 Queda de energia não é testada em aparelho; fica coberta pela ordem das operações, M1 e R2.
 
@@ -923,8 +876,7 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 3. Depois de `pronto/`, o app conclui sozinho e avisa, mesmo que a primeira partida seja em segundo plano.
 4. "Restaurado" nunca aparece, e `antigo/` nunca é apagada, sem o banco novo ter aberto e passado na seção 7.4.
 5. Com aplicação parada, nada é apagado e todas as entradas das tabelas 8.2 a 8.4 se comportam como descrito.
-6. De toda etapa das tabelas 7.3 e 7.4, "Voltar ao estado antigo" termina no estado antigo inteiro, com qualquer queda no
-   meio.
+6. Toda combinação fora das tabelas fechadas da seção 7.3 termina em Parada, com o disco idêntico ao de antes.
 7. Uma partida iniciada pelo WorkManager com o portão fechado não derruba o processo.
 8. Excluir a conta não deixa `no_backup/restauracao_local/`.
 9. `SubstituicaoSeguraBancoTest` passa sem edição e `SubstituicaoSeguraBanco.kt` não muda.
@@ -933,25 +885,11 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 
 ## 19. Perguntas em aberto para o dono
 
-P1 a P8 foram respondidas em 30/12/2026 (seção 2). Restam duas, que surgiram na revisão 2. O desenho supõe as recomendadas.
-
-**P9. Chegada ou saída detectada pelo local enquanto a restauração está parada: o que fazer?** Hoje a marcação automática
-usa a hora em que a tarefa roda. Se ficasse esperando, gravaria um ponto com a hora errada.
-
-- **Descartar, e a notificação diz que o ponto não está sendo registrado (Recomendada).** Nenhuma marcação falsa. A pessoa
-  registra à mão depois.
-- **Guardar a hora e registrar quando o app voltar.** Não perde a marcação, mas muda a regra do geofence, é mais um PR, e o
-  ponto entraria num banco que pode ser de outra época.
-
-**P10. Banco que se corrompe em uso normal: hoje o app apaga o arquivo e começa outro vazio (comportamento padrão da
-biblioteca). O que fazer?** Não é causado por esta frente nem a bloqueia.
-
-- **Registrar como correção própria (Recomendada).** Mantém esta frente no tamanho combinado; a correção ganha spec e tela
-  próprias.
-- **Incluir aqui.** Aproveita a mesma peça, mas mexe na abertura do banco de todo mundo, e não só de quem restaura.
-- **Deixar como está.** Sem custo, mas uma corrupção continua apagando os dados sem aviso.
+Nenhuma. P1 a P10 foram respondidas em 30/12/2026 (seção 2).
 
 ## 20. Registro de revisão
+
+As tabelas da rodada 1 contam o que mudou **na revisão 2**. Parte daquilo saiu na revisão 3 (seção 21).
 
 **Codex, revisão adversária, rodada 1 (30/12/2026): três apontamentos, todos aceitos.**
 
@@ -966,13 +904,48 @@ biblioteca). O que fazer?** Não é causado por esta frente nem a bloqueia.
 | Lacuna | Onde foi fechada |
 | --- | --- |
 | Banco novo corrompido seria apagado pelo próprio Room; a segunda tentativa criaria um vazio e passaria | 7.4, abertura conservadora |
-| Queda repetida dentro da abertura nunca mostraria a tela de parada | 7.8 |
+| Queda repetida dentro da abertura nunca mostraria a tela de parada | Contador, retirado na revisão 3 (7.4, R10) |
 | `GeofenceWorker` repetido depois da parada gravaria ponto com a hora errada | 8.2, P9 |
 | `BloqueioActivity` pode ser recriada pelo sistema sem passar pela `MainActivity` | 8.3 |
-| Voltar com pacote `SO_BANCO` confundiria as pastas da pessoa com as do pacote | 7.7, lista obrigatória |
-| Ações repetidas a cada partida até o "Entendi", e aviso repetido se a limpeza caísse no meio | 7.6 |
+| Ações repetidas a cada partida até o "Entendi", e aviso repetido se a limpeza caísse no meio | Marcadores, retirados na revisão 3: repetir é inofensivo (7.6) |
 | Migrações de dados podiam correr junto com a ação que as desmarca | 7.6 |
 | O diálogo de conclusão mostraria a data do backup, que não era guardada em lugar nenhum | 6.2, `criadoEm` |
 | Tela recriada com estado salvo de antes da restauração | 7.6 |
 | A nuvem soltaria a trava com o banco já fechado | 10 |
 | `getApplicationContext()` nulo em `attachBaseContext` | 7.1 |
+
+**Codex, revisão adversária, rodada 2 (30/12/2026): três apontamentos, todos aceitos, todos em partes que a revisão 2
+acrescentou.**
+
+| # | Apontamento | Como foi resolvido |
+| --- | --- | --- |
+| A | O contador de quedas valia zero quando não gravava ou não era lido, e o app reiniciava sem chegar à tela | Contador eliminado; exceção vira Parada na mesma partida (7.4). O que sobra está em R10 |
+| B | A limpeza de `descartado/` apagava o que estava em `deixado/` | As duas pastas saíram. A recriação de `datastore` também acontece na ida, depois de uma Parada: a pasta vai para `antigo/`, que só é apagada em `aplicado/` (7.3) |
+| C | A volta deduzia de quem era cada cópia pela presença em três lugares | A volta saiu (P2). Na ida, tabelas fechadas tiradas da sequência; todo o resto é Parada (7.3) |
+
+A releitura da ida pelo critério do C mudou mais três pontos: a coexistência de dois nomes apagava "sobras" e agora é Parada;
+o caso "não havia banco antigo" saiu, porque o preparo exige o banco; e as células "tanto faz" foram abertas.
+
+## 21. O que a revisão 3 cortou e por quê
+
+| Contagem | Antes (revisão 2) | Depois |
+| --- | --- | --- |
+| Estados (nomes da pasta de trabalho) | 7 | **5** |
+| Pastas de conteúdo dentro do estado | 3 (`novo/`, `antigo/`, `deixado/`) | **2** |
+| Arquivos de controle | 6 | **1** (`pacote.lista`) |
+| Combinações do disco que levam a mover ou criar algo | 15 (8 na ida, 7 na volta) | **7** (3 do banco, 4 das pastas) |
+| PRs de código | 6 | **5** |
+| Ações da tela de parada | 3 | **2** |
+
+| Saiu | Por quê |
+| --- | --- |
+| Voltar ao estado antigo, `voltando/`, seção 7.7, confirmação do voltar, PR próprio | Decisão do dono (P2): reintroduzia a dedução do passado |
+| `descartado/` | Pacote recusado e preparo interrompido são a mesma coisa: nada oficial tocado, pacote não aprovado. `preparando/` já diz isso |
+| `deixado/` | A pasta recriada cabe em `antigo/`, que já tem a regra de quando pode ser apagada |
+| `partidas_sem_fim`, seção 7.8 | Nenhuma promessa dependia dele (7.4) |
+| `acoes_feitas` | As ações podem ser repetidas sem efeito (7.6) |
+| `aviso_visto` | Evitava só um aviso repetido depois de queda na limpeza |
+| `aviso_parada` | Limitava só a repetição da notificação |
+| `aplicacao.log` | Nenhuma decisão o lia; o diagnóstico usa o motivo em memória e o que está no disco |
+| Banco antigo ausente | O preparo exige o banco |
+| Migração do pacote em `pronto/` depois de atualizar o app | Recusar antes da troca é mais seguro e segue a P3 |
