@@ -46,7 +46,7 @@ class RegistrarPontoModalCapturaTest {
                         dataCompetencia = competencia,
                         nsrAutoFilled = campos
                     ),
-                    proximoTipo = ProximoPonto(isEntrada = false, descricao = "Saída", indice = 1),
+                    proximoTipo = ProximoPonto(isEntrada = false, indice = 1),
                     nsrHabilitado = campos,
                     tipoNsr = TipoNsr.NUMERICO,
                     fotoHabilitada = true,

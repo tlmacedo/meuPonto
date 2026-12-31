@@ -242,7 +242,7 @@ class HistoryViewModelFeriadosTest {
     fun `importar com erro mostra a mensagem fixa e encerra o carregamento`() {
         val mensagemFixa = "Não foi possível importar os feriados. Verifique a conexão e tente de novo."
         coEvery { importarFeriadosNacionaisUseCase(forcarReimportacao = true) } returns
-            ImportarFeriadosNacionaisUseCase.Resultado.Erro(mensagemFixa, java.io.IOException("detalhe técnico"))
+            ImportarFeriadosNacionaisUseCase.Resultado.Erro(java.io.IOException("detalhe técnico"))
         val viewModel = criarViewModel()
 
         val mensagens = coletarMensagens(viewModel) {

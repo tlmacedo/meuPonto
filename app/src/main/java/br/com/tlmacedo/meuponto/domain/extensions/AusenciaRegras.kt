@@ -81,8 +81,7 @@ data class RegraAusenciaDia(
     val comportamento: ComportamentoAusencia,
     val documentoObrigatorio: Boolean,
     val permiteAnexo: Boolean,
-    val permiteNovoRegistroPonto: Boolean,
-    val descricaoRegra: String
+    val permiteNovoRegistroPonto: Boolean
 ) {
     val jornadaZero: Boolean
         get() = comportamento == ComportamentoAusencia.JORNADA_ZERO_PONTO_PERMITIDO || comportamento == ComportamentoAusencia.JORNADA_ZERO_PONTO_BLOQUEADO
@@ -122,16 +121,16 @@ val Ausencia.regraNegocio: RegraAusenciaDia
                         comportamento = ComportamentoAusencia.JORNADA_ZERO_PONTO_BLOQUEADO,
                         documentoObrigatorio = false,
                         permiteAnexo = true,
-                        permiteNovoRegistroPonto = false,
-                        descricaoRegra = "Day off: jornada zerada, ponto bloqueado e banco não altera."
+                        permiteNovoRegistroPonto = false
+                        // Regra: Day off: jornada zerada, ponto bloqueado e banco não altera.
                     )
 
                     TipoFolga.COMPENSACAO -> RegraAusenciaDia(
                         comportamento = ComportamentoAusencia.JORNADA_NORMAL_DEBITA_INTEGRAL,
                         documentoObrigatorio = false,
                         permiteAnexo = true,
-                        permiteNovoRegistroPonto = false,
-                        descricaoRegra = "Compensação: usa banco de horas e abate a jornada do dia."
+                        permiteNovoRegistroPonto = false
+                        // Regra: Compensação: usa banco de horas e abate a jornada do dia.
                     )
 
 
@@ -139,8 +138,8 @@ val Ausencia.regraNegocio: RegraAusenciaDia
                         comportamento = ComportamentoAusencia.JORNADA_ZERO_PONTO_PERMITIDO,
                         documentoObrigatorio = false,
                         permiteAnexo = true,
-                        permiteNovoRegistroPonto = true,
-                        descricaoRegra = "Folga: jornada zerada; se houver trabalho, vira saldo positivo."
+                        permiteNovoRegistroPonto = true
+                        // Regra: Folga: jornada zerada; se houver trabalho, vira saldo positivo.
                     )
                 }
             }
@@ -149,24 +148,24 @@ val Ausencia.regraNegocio: RegraAusenciaDia
                 comportamento = ComportamentoAusencia.JORNADA_ZERO_PONTO_BLOQUEADO,
                 documentoObrigatorio = false,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = false,
-                descricaoRegra = "Férias: jornada zerada, ponto bloqueado e banco não altera."
+                permiteNovoRegistroPonto = false
+                // Regra: Férias: jornada zerada, ponto bloqueado e banco não altera.
             )
 
             TipoAusencia.Feriado.Oficial, TipoAusencia.Feriado.DiaPonte, TipoAusencia.Feriado.Facultativo -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_ZERO_PONTO_PERMITIDO,
                 documentoObrigatorio = false,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = true,
-                descricaoRegra = "Descanso/feriado: jornada zerada; se houver trabalho, vira saldo positivo."
+                permiteNovoRegistroPonto = true
+                // Regra: Descanso/feriado: jornada zerada; se houver trabalho, vira saldo positivo.
             )
 
             TipoAusencia.Atestado -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_NORMAL_ABONA_RESTANTE,
                 documentoObrigatorio = true,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = false,
-                descricaoRegra = "Atestado: documento obrigatório; abona o restante da jornada."
+                permiteNovoRegistroPonto = false
+                // Regra: Atestado: documento obrigatório; abona o restante da jornada.
             )
 
             TipoAusencia.Declaracao,
@@ -174,49 +173,49 @@ val Ausencia.regraNegocio: RegraAusenciaDia
                 comportamento = ComportamentoAusencia.JORNADA_NORMAL_ABONO_PARCIAL,
                 documentoObrigatorio = true,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = true,
-                descricaoRegra = "Declaração/Abono: documento obrigatório; soma tempo considerado ao cálculo do saldo."
+                permiteNovoRegistroPonto = true
+                // Regra: Declaração/Abono: documento obrigatório; soma tempo considerado ao cálculo do saldo.
             )
 
             TipoAusencia.Falta.Justificada -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_ZERO_PONTO_BLOQUEADO,
                 documentoObrigatorio = true,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = false,
-                descricaoRegra = "Falta justificada: documento obrigatório, jornada zerada e banco não altera."
+                permiteNovoRegistroPonto = false
+                // Regra: Falta justificada: documento obrigatório, jornada zerada e banco não altera.
             )
 
             TipoAusencia.Falta.Injustificada -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_NORMAL_DEBITA_INTEGRAL,
                 documentoObrigatorio = false,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = false,
-                descricaoRegra = "Falta injustificada: abate a jornada inteira do banco."
+                permiteNovoRegistroPonto = false
+                // Regra: Falta injustificada: abate a jornada inteira do banco.
             )
 
             TipoAusencia.DayOff -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_ZERO_PONTO_BLOQUEADO,
                 documentoObrigatorio = false,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = false,
-                descricaoRegra = "Day off: jornada zerada, ponto bloqueado e banco não altera."
+                permiteNovoRegistroPonto = false
+                // Regra: Day off: jornada zerada, ponto bloqueado e banco não altera.
             )
 
             TipoAusencia.CompensacaoBanco -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_NORMAL_DEBITA_INTEGRAL,
                 documentoObrigatorio = false,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = false,
-                descricaoRegra = "Compensação/diminuir banco: mantém jornada normal, bloqueia ponto e abate a jornada inteira do banco."
+                permiteNovoRegistroPonto = false
+                // Regra: Compensação/diminuir banco: mantém jornada normal, bloqueia ponto e abate a jornada inteira do banco.
             )
 
             TipoAusencia.Treinamento -> RegraAusenciaDia(
                 comportamento = ComportamentoAusencia.JORNADA_NORMAL_NEUTRALIZA_BANCO,
                 documentoObrigatorio = false,
                 permiteAnexo = true,
-                permiteNovoRegistroPonto = true,
-                descricaoRegra = "Treinamento: jornada normal, ponto livre; tempo trabalhado " +
-                        "não soma nem desconta do banco de horas (pago via folha)."
+                permiteNovoRegistroPonto = true
+                // Regra: Treinamento: jornada normal, ponto livre; tempo trabalhado
+                // não soma nem desconta do banco de horas (pago via folha).
             )
         }
     }

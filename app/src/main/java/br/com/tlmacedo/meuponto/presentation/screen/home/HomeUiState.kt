@@ -2,6 +2,7 @@
 package br.com.tlmacedo.meuponto.presentation.screen.home
 
 import android.net.Uri
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.extensions.isAtestadoOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isDayOffOrFalse
 import br.com.tlmacedo.meuponto.domain.extensions.isDescansoOrFalse
@@ -196,7 +197,6 @@ data class HomeUiState(
     val bancoHorasDiaAnteriorMinutos: Int? = null,
     val proximoTipo: ProximoPonto = ProximoPonto(
         isEntrada = true,
-        descricao = "Entrada",
         indice = 0
     ),
     val empregoAtivo: Emprego? = null,
@@ -425,9 +425,6 @@ data class HomeUiState(
     val isDiaEspecial: Boolean
         get() = resumoDia.tipoAusencia != null
 
-    val descricaoAusencia: String?
-        get() = ausenciaDoDia?.descricao ?: ausenciaDoDia?.tipoDescricao
-
     val emojiDiaEspecial: String
         get() = resumoDia.tipoAusencia?.emoji
             ?: feriadoPrincipal?.let { "🎉" }
@@ -504,9 +501,6 @@ data class HomeUiState(
 
     val temEmpregoAtivo: Boolean
         get() = empregoAtivo != null
-
-    val nomeEmpregoAtivo: String
-        get() = empregoAtivo?.nome ?: "Nenhum emprego"
 
     val podeRegistrarPonto: Boolean
         get() =
@@ -592,15 +586,6 @@ data class HomeUiState(
     val ultimoPonto: Ponto?
         get() = pontosHoje.maxByOrNull { it.dataHora }
 
-    val statusJornada: String
-        get() = when {
-            temAusencia -> ausenciaDoDia?.tipoDescricao ?: "Ausência"
-            !temPontos -> "Aguardando entrada"
-            jornadaEmAndamento -> "Jornada em andamento"
-            resumoDia.possuiPontoCompleto -> "Jornada finalizada"
-            else -> "Status indefinido"
-        }
-
 // ========================================================================
 // DIAS ESPECIAIS - CONSOLIDADO
 // ========================================================================
@@ -610,28 +595,6 @@ data class HomeUiState(
 
     val isFeriadoTrabalhado: Boolean
         get() = isFeriadoEfetivo && pontosHoje.isNotEmpty()
-
-    val mensagemTipoDia: String?
-        get() = when {
-            isDescanso -> "Descanso - sem jornada obrigatória"
-            isFerias -> "Férias - sem jornada obrigatória"
-            isAtestado -> "Atestado médico - sem jornada obrigatória"
-            isLicenca -> "Licença - sem jornada obrigatória"
-            isFolga -> {
-                val tipoFolgaDescricao = ausenciaDoDia?.tipoDescricaoCompleta ?: "Folga"
-                val complemento = if (ausenciaDoDia?.zeraJornadaEfetiva == true) {
-                    "sem jornada obrigatória"
-                } else {
-                    "desconta do banco"
-                }
-                "$tipoFolgaDescricao - $complemento"
-            }
-
-            isFalta -> "Falta - dia não trabalhado"
-            isFeriadoTrabalhado -> "Feriado trabalhado - horas contam como extra"
-            isFeriadoEfetivo -> "Feriado - sem jornada obrigatória"
-            else -> null
-        }
 
     val iconeTipoDia: String
         get() = when {
@@ -878,7 +841,7 @@ data class HomeUiState(
             }
 
             ausenciaDoDia?.let { ausencia ->
-                return ausencia.tipoDescricao.ifBlank { res.getString(R.string.home_busca_ausencia) }
+                return res.getString(ausencia.tipo.rotuloRes()).ifBlank { res.getString(R.string.home_busca_ausencia) }
             }
 
             return when {

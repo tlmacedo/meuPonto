@@ -7,7 +7,6 @@ import br.com.tlmacedo.meuponto.core.texto.ResolvedorTextos
 import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.TipoPonto
-import br.com.tlmacedo.meuponto.domain.model.proximoPontoDescricao
 import br.com.tlmacedo.meuponto.domain.repository.PontoRepository
 import br.com.tlmacedo.meuponto.domain.texto.comoArgumento
 import br.com.tlmacedo.meuponto.domain.texto.texto
@@ -187,12 +186,15 @@ class TextosPontoFidelidadeTest {
 
     @Test
     fun `sobra do PR 18 - o tipo do proximo ponto e do conflito tem o rotulo que a frase fixa tinha`() {
+        // Frase fixa que `ProximoPonto.descricao` e `proximoPontoDescricao` davam (apagados no PR 31, sem leitor):
+        // literais copiados de TipoPonto.kt:73 antes de sair.
+        fun fraseAntiga(quantidade: Int) = if (quantidade % 2 == 0) "Entrada" else "Saída"
         // Cartão do próximo ponto, barra e modal de registrar: antes ProximoPonto.descricao; agora o rótulo do tipo.
         (0..9).forEach { quantidade ->
             val proximo = DeterminarProximoTipoPontoUseCase()(List(quantidade) { ponto(id = it + 1L) })
-            assertEquals(proximo.descricao, context.getString(proximo.tipo.rotuloRes()))
+            assertEquals(fraseAntiga(quantidade), context.getString(proximo.tipo.rotuloRes()))
             // Aviso de intervalo mínimo e mensagem de registro: antes proximoPontoDescricao(indice).
-            assertEquals(proximoPontoDescricao(quantidade), textos.de(TipoPonto.getTipoPorIndice(quantidade).texto()))
+            assertEquals(fraseAntiga(quantidade), textos.de(TipoPonto.getTipoPorIndice(quantidade).texto()))
         }
     }
 }

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.domain.model
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -32,7 +33,8 @@ data class DadosCompartilhamentoDia(
     val nomeEmpresa: String?,
     val data: LocalDate,
     val turnos: List<TurnoCompartilhamento>,
-    val descricaoAusencia: String?,
+    /** Tipo de ausência do dia, por chave (C-88): quem gera o texto resolve no idioma do app. */
+    val descricaoAusencia: TextoDominio?,
     val trabalhadoMinutos: Int,
     val saldoDiaMinutos: Int,
     val bancoHorasMinutos: Int,

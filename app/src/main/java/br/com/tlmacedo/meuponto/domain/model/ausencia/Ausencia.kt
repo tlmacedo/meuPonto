@@ -342,16 +342,6 @@ data class Ausencia(
         }
     }
 
-    /**
-     * Formata a duração em texto legível.
-     */
-    fun formatarDuracao(): String {
-        return when {
-            quantidadeDias == 1 -> "1 dia"
-            else -> "$quantidadeDias dias"
-        }
-    }
-
     // ========================================================================
     // MÉTODOS
     // ========================================================================

@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.domain.model
 
 import java.time.DayOfWeek
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * Configurações globais do aplicativo.
@@ -129,15 +128,9 @@ data class PreferenciasGlobais(
     /**
      * Formatos de hora suportados.
      */
-    enum class FormatoHora(val pattern: String) {
-        H24("HH:mm"),
-        H12("hh:mm a");
-
-        val formatter: DateTimeFormatter
-            get() = DateTimeFormatter.ofPattern(
-                pattern,
-                Locale.getDefault()
-            )
+    enum class FormatoHora {
+        H24,
+        H12;
 
         companion object {
             fun fromOrdinal(ordinal: Int): FormatoHora =

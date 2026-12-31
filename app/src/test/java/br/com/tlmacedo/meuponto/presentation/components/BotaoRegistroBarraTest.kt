@@ -30,7 +30,6 @@ class BotaoRegistroBarraTest {
                 BotaoRegistroBarra(
                     proximo = ProximoPonto(
                         isEntrada = entrada,
-                        descricao = if (entrada) "Entrada" else "Saída",
                         indice = 0
                     ),
                     valor = { valor },

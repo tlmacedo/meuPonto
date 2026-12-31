@@ -143,6 +143,7 @@
     <string name="historico_manter_um_indicador">Mantenha ao menos um indicador visível.</string>
     <string name="historico_feriados_importados">%1$d feriados importados</string>
     <string name="historico_nenhum_feriado_novo">Nenhum novo feriado para importar</string>
+    <string name="historico_erro_importar_feriados">Não foi possível importar os feriados. Verifique a conexão e tente de novo.</string>
     <string name="historico_sem_conexao">Sem conexão com a internet</string>
     <string name="historico_compartilhar_relatorio">Compartilhar Relatório</string>
     <string name="historico_assunto_relatorio">Relatório de Ponto - %1$s</string>

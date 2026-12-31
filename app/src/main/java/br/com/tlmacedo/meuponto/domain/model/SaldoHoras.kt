@@ -63,22 +63,6 @@ data class SaldoHoras(
         get() = String.format("%02d:%02d", horas, minutos)
 
     /**
-     * Retorna uma descrição textual do saldo.
-     *
-     * Exemplo: "2 horas e 30 minutos de crédito"
-     */
-    val descricao: String
-        get() {
-            val tipo = if (isPositivo) "crédito" else "débito"
-            return when {
-                isZerado -> "Saldo zerado"
-                horas == 0 -> "$minutos minuto${if (minutos > 1) "s" else ""} de $tipo"
-                minutos == 0 -> "$horas hora${if (horas > 1) "s" else ""} de $tipo"
-                else -> "$horas hora${if (horas > 1) "s" else ""} e $minutos minuto${if (minutos > 1) "s" else ""} de $tipo"
-            }
-        }
-
-    /**
      * Soma este saldo com outro.
      *
      * @param outro Saldo a ser somado

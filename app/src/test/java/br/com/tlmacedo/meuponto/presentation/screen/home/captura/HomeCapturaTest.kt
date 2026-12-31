@@ -184,7 +184,7 @@ class HomeCapturaTest {
     // Botão de registro nos estados sem fundo Lanterna: o texto precisa continuar legível no escuro.
     @Test fun registrarSaida_escuro_telefone() = capturar(
         "registrar_saida_escuro_telefone",
-        HomeFixtures.entradaAberta().copy(proximoTipo = ProximoPonto(isEntrada = false, descricao = "Saída", indice = 1)),
+        HomeFixtures.entradaAberta().copy(proximoTipo = ProximoPonto(isEntrada = false, indice = 1)),
         HomeConfig.TELEFONE,
         tema = "dark",
     )
