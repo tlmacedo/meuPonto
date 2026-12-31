@@ -171,7 +171,7 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
   - Já em recurso ou técnico: 17 textos de assinatura (descrição dos planos e dos recursos premium, #297);
     `rotuloRes()` de situação do dia, `StatusDia` e `HomeUiState.listaInconsistenciasVisual` (#299);
     `DropboxBackupRepositoryImpl.autenticatedRequest` (#310); `ObterToleranciasUseCase`/`ToleranciasDia` e
-    `ExcluirVersaoJornadaUseCase` (#324); `sincronizarStatus` do chamado (#296);
+    `ExcluirVersaoJornadaUseCase` (#324); `avaliarChamado` do repositório de chamados (o `sincronizarStatus`, apontado no #296, tem chamada interna);
     `ReverterFechamentoIncorretoUseCase` (injetado no `HomeViewModel` e nunca chamado), `SaveComprovanteImageUseCase`,
     `PhotoCaptureManager.processAndSavePhoto` e `errorMessageOrNull()` dos resultados de foto. Conferir de novo antes
     de apagar.
@@ -290,7 +290,9 @@ A decisão do "401" nos workers de backup precisa deixar de depender do texto.
 | `domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt` | Relatório compartilhado da importação |
 
 Não chegam à tela hoje, mas viram dívida se forem ligados: `ReverterFechamentoIncorretoUseCase` e a cadeia de
-`util/foto` (`SavePhotoResult`, `CaptureState`, `ImageProcessingResult`), sem chamador em produção.
+`util/foto` (`SavePhotoResult`, `CaptureState`, `ImageProcessingResult`). O `PhotoCaptureManager` tem uso em
+produção, mas só para capturar (formulário de ausência e documentos de férias); `processAndSavePhoto` não tem
+chamador e o fluxo `captureState` não tem coletor fora da classe: coletá-lo numa tela já expõe a mensagem.
 
 #### 0.4.5 Ordem e o que falta para o inglês
 O en-US só fica visível depois de 0.4.2 e 0.4.3; a 0.4.4 pode vir depois. Faltam ainda: os 449 textos de telas

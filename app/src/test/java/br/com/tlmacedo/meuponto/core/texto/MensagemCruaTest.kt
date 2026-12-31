@@ -341,9 +341,12 @@ class MensagemCruaTest {
                 "data/local/database/util/DatabaseCheckpointManager.kt",
                 "CheckpointResult(success = false, error = e.message)"
             ),
-            // Foto: `errorMessageOrNull()` não tem chamador; SavePhotoResult e CaptureState não têm coletor nem
-            // chamador em produção (SaveComprovanteImageUseCase e processAndSavePhoto sem uso). Ligar qualquer um
-            // deles à tela transforma estas entradas em dívida.
+            // Foto: o `PhotoCaptureManager` É usado em produção (formulário de ausência e documentos de férias),
+            // mas só para capturar: `prepareForCameraCapture`, `onCameraCaptureSuccess`, `getCapturedPhotoUri`.
+            // O que estas entradas marcam não é alcançado: `processAndSavePhoto` não tem chamador, o fluxo
+            // `captureState` não tem coletor fora da classe, `errorMessageOrNull()` não tem chamador e
+            // `SaveComprovanteImageUseCase` não tem uso. Ligar qualquer um deles à tela (coletar `captureState`
+            // já basta) transforma estas entradas em dívida.
             Permitido(
                 Destino.SEM_LEITOR,
                 "util/foto/ImageProcessor.kt", "fun errorMessageOrNull(): String? = (this as? Error)?.message"
