@@ -33,6 +33,7 @@ class TrocaEstadoLocalTest {
     fun setup() {
         cenario = CenarioRestauracaoLocal(pasta.newFolder())
         locais = cenario.locais
+        arquivosDoBanco = cenario.arquivosDoBanco()
     }
 
     private fun arquivo(nome: String) = File(locais.arquivos, nome)
@@ -49,10 +50,13 @@ class TrocaEstadoLocalTest {
         assertWithMessage("temporário do diário").that(locais.diarioTemporario.exists()).isFalse()
     }
 
+    /** Manifesto do banco de antes, fotografado na montagem do cenário (depois da troca ele já é outro). */
+    private lateinit var arquivosDoBanco: Map<String, Long>
+
     /** O diário que a troca grava no cenário: havia banco, `comprovantes` e `datastore`; [guardadas] já saíram. */
     private fun diarioDoCenario(guardadas: Set<String> = emptySet()) = DiarioRestauracao(
         CenarioRestauracaoLocal.MARCA, FaseRestauracao.TROCANDO,
-        haviaBanco = true, trocaPastas = true, pastasQueExistiam = setOf("comprovantes", "datastore"),
+        haviaBanco = true, arquivosDoBanco = arquivosDoBanco, trocaPastas = true, pastasQueExistiam = setOf("comprovantes", "datastore"),
         pastasGuardadas = guardadas
     )
 
@@ -632,8 +636,8 @@ class TrocaEstadoLocalTest {
             apagarPasta = { alvo -> if (alvo == pastaDaMarca) false else alvo.deleteRecursively() }
         )
 
-        // Tudo foi devolvido: é sucesso, mesmo com a limpeza pela metade.
-        assertThat(desfazerTroca(locais, diario, ops)).isTrue()
+        // Tudo foi devolvido, mas sem prova da limpeza não é sucesso (revisão do Codex, rodada 5).
+        assertThat(desfazerTroca(locais, diario, ops)).isFalse()
         assertThat(cenario.retrato()).isEqualTo(antes)
         assertThat(pastaDaMarca.exists()).isTrue()
         assertThat(lerDiario(locais)).isEqualTo(diario.copy(fase = FaseRestauracao.DESFEITA))

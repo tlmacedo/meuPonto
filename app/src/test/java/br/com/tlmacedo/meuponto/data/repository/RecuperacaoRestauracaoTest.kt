@@ -320,7 +320,9 @@ class RecuperacaoRestauracaoTest {
         assertThat(resultado).isEqualTo(Recuperacao.FALHOU)
         assertThat(lerDiario(locais)).isEqualTo(diario)
         val guarda = locais.guarda(diario.marca)
-        assertThat(cenario.empregos(File(guarda, locais.banco.name))).containsExactly("Atual")
+        // Lê uma cópia: abrir o banco dentro da guarda regravaria os auxiliares dele, que o diário confere.
+        val copia = File(guarda, locais.banco.name).copyTo(File(pasta.newFolder(), locais.banco.name))
+        assertThat(cenario.empregos(copia)).containsExactly("Atual")
         assertThat(File(guarda, "comprovantes/atual.jpg").readText()).isEqualTo("foto-atual")
         // O caminho oficial não fica sem banco.
         assertThat(locais.banco.exists()).isTrue()
@@ -533,7 +535,9 @@ class RecuperacaoRestauracaoTest {
         // O desfazer termina, mas a pasta da marca não sai: fica o diário DESFEITA.
         val pastaDaMarca = locais.pastaDaMarca(diario.marca)
         val ops = OperacoesArquivo(apagarPasta = { alvo -> if (alvo == pastaDaMarca) false else alvo.deleteRecursively() })
-        assertThat(recuperarRestauracaoInterrompida(locais, ops)).isEqualTo(Recuperacao.DESFEZ)
+        // Sem prova da limpeza não é sucesso, mesmo com tudo devolvido (revisão do Codex, rodada 5).
+        assertThat(recuperarRestauracaoInterrompida(locais, ops)).isEqualTo(Recuperacao.FALHOU)
+        assertThat(cenario.retrato()).isEqualTo(antes)
         assertThat(lerDiario(locais)?.fase).isEqualTo(FaseRestauracao.DESFEITA)
         assertThat(locais.guarda(diario.marca).exists()).isTrue()
 

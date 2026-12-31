@@ -34,10 +34,11 @@ class DiarioRestauracaoTest {
         marca: Long = 7L,
         fase: FaseRestauracao = FaseRestauracao.TROCANDO,
         haviaBanco: Boolean = true,
+        banco: Map<String, Long> = if (haviaBanco) mapOf("" to 4096L, "-wal" to 0L) else emptyMap(),
         trocaPastas: Boolean = true,
         pastas: Set<String> = setOf("comprovantes", "datastore"),
         guardadas: Set<String> = emptySet()
-    ) = DiarioRestauracao(marca, fase, haviaBanco, trocaPastas, pastas, guardadas)
+    ) = DiarioRestauracao(marca, fase, haviaBanco, banco, trocaPastas, pastas, guardadas)
 
     private fun gravarTexto(texto: String) {
         locais.trabalho.mkdirs()
@@ -60,6 +61,7 @@ class DiarioRestauracaoTest {
         assertThat(lerDiario(locais)).isEqualTo(diario)
         assertThat(locais.diario.readText()).isEqualTo(
             "marca=1735000000000\nfase=TROCANDO\nhaviaBanco=true\ntrocaPastas=true\n" +
+                "banco.principal=4096\nbanco.-wal=0\nbanco.-shm=ausente\nbanco.-journal=ausente\n" +
                 "havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n" +
                 "guardada.comprovantes=true\nguardada.logos=false\nguardada.chamados=false\nguardada.datastore=false\n"
         )
@@ -107,13 +109,63 @@ class DiarioRestauracaoTest {
     fun `o maior diario possivel cabe no limite de leitura`() {
         val faseMaisLonga = FaseRestauracao.entries.maxBy { it.name.length }
         val diario = diario(
-            marca = Long.MIN_VALUE, fase = faseMaisLonga, haviaBanco = false,
+            marca = Long.MIN_VALUE, fase = faseMaisLonga, haviaBanco = true,
+            banco = (listOf("") + SUFIXOS_AUXILIARES).associateWith { Long.MAX_VALUE },
             trocaPastas = false, pastas = emptySet()
         )
 
         gravarDiario(locais, diario)
 
         assertThat(lerDiario(locais)).isEqualTo(diario)
+    }
+
+    @Test
+    fun `manifesto do banco vai e volta em cada combinacao`() {
+        listOf(
+            mapOf("" to 0L), mapOf("" to 4096L, "-wal" to 0L, "-shm" to 32_768L, "-journal" to 512L),
+            mapOf("" to 1L, "-journal" to 9L)
+        ).forEach { banco ->
+            gravarDiario(locais, diario(banco = banco))
+            assertThat(lerDiario(locais)).isEqualTo(diario(banco = banco))
+        }
+        // Sem o arquivo principal, o auxiliar que havia também é registrado.
+        val semPrincipal = diario(haviaBanco = false, banco = mapOf("-journal" to 9L))
+        gravarDiario(locais, semPrincipal)
+        assertThat(lerDiario(locais)).isEqualTo(semPrincipal)
+    }
+
+    @Test
+    fun `diario nao aceita manifesto do banco que contradiz o resto`() {
+        listOf<() -> DiarioRestauracao>(
+            { diario(haviaBanco = true, banco = mapOf("-wal" to 0L)) },
+            { diario(haviaBanco = false, banco = mapOf("" to 1L)) },
+            { diario(banco = mapOf("" to 1L, "-outro" to 1L)) },
+            { diario(banco = mapOf("" to -1L)) }
+        ).forEach { assertThat(runCatching(it).exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java) }
+    }
+
+    @Test
+    fun `gravar rele o que ficou em disco e nao aceita outro conteudo`() {
+        val ops = OperacoesArquivo(renomear = { origem, destino ->
+            origem.renameTo(destino).also { destino.appendText("sobra=1\n") }
+        })
+
+        assertThat(runCatching { gravarDiario(locais, diario(), ops) }.exceptionOrNull())
+            .isInstanceOf(IllegalStateException::class.java)
+    }
+
+    @Test
+    fun `apagar so devolve true com prova de que o diario e o temporario sairam`() {
+        gravarDiario(locais, diario())
+        locais.diarioTemporario.writeText("pela metade")
+
+        assertThat(apagarDiario(locais, OperacoesArquivo(apagar = { true }))).isFalse()
+        assertThat(apagarDiario(locais, OperacoesArquivo(apagar = { it != locais.diarioTemporario && it.delete() }))).isFalse()
+        // O temporário que não sai segura o diário: é ele que manda a próxima abertura limpar.
+        assertThat(lerDiario(locais)).isEqualTo(diario())
+
+        assertThat(apagarDiario(locais)).isTrue()
+        assertThat(apagarDiario(locais)).isTrue()
     }
 
     @Test
@@ -166,7 +218,8 @@ class DiarioRestauracaoTest {
         val cabeca = "marca=7\nfase=TROCANDO\nhaviaBanco=true\ntrocaPastas=true\n"
         val havia = "havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n"
         val guardadas = "guardada.comprovantes=true\nguardada.logos=false\nguardada.chamados=false\nguardada.datastore=false\n"
-        val pastas = havia + guardadas
+        val banco = "banco.principal=4096\nbanco.-wal=0\nbanco.-shm=ausente\nbanco.-journal=ausente\n"
+        val pastas = banco + havia + guardadas
         // O texto inteiro é legível: garante que cada caso abaixo falha pelo defeito que carrega.
         gravarTexto(cabeca + pastas)
         assertThat(lerDiario(locais)).isEqualTo(diario(guardadas = setOf("comprovantes")))
@@ -188,22 +241,30 @@ class DiarioRestauracaoTest {
             // Sem dizer se as pastas entram na troca.
             "marca=7\nfase=TROCANDO\nhaviaBanco=true\n$pastas",
             // Sem o avanço da guarda (formato de oito linhas) ou com ele cortado: nunca "nenhuma foi guardada".
-            cabeca + havia,
-            cabeca + havia + guardadas.substringBeforeLast("guardada.datastore"),
-            cabeca + havia + guardadas.replace("guardada.comprovantes=true", "guardada.comprovantes=sim"),
+            cabeca + banco + havia,
+            // Formato de doze linhas, sem o manifesto do banco: nunca "não havia auxiliar".
+            cabeca + havia + guardadas,
+            (cabeca + pastas).replace("banco.-wal=0\n", ""),
+            (cabeca + pastas).replace("banco.-wal=0", "banco.-wal="),
+            (cabeca + pastas).replace("banco.-wal=0", "banco.-wal=-1"),
+            (cabeca + pastas).replace("banco.-wal=0", "banco.-wal=true"),
+            (cabeca + pastas).replace("banco.-shm", "banco.-wal"),
+            (cabeca + pastas).replace("banco.principal=4096", "banco.principal=ausente"),
+            cabeca + banco + havia + guardadas.substringBeforeLast("guardada.datastore"),
+            cabeca + banco + havia + guardadas.replace("guardada.comprovantes=true", "guardada.comprovantes=sim"),
             // Contradição: guardada sem ter existido, sem a troca de pastas ou antes de a troca começar.
-            cabeca + havia + guardadas.replace("guardada.logos=false", "guardada.logos=true"),
+            cabeca + banco + havia + guardadas.replace("guardada.logos=false", "guardada.logos=true"),
             (cabeca + pastas).replace("trocaPastas=true", "trocaPastas=false"),
             (cabeca + pastas).replace("fase=TROCANDO", "fase=PREPARANDO"),
             // Manifesto cortado: falta pasta, valor pela metade, última linha sem o fim.
             cabeca,
-            "${cabeca}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\n",
-            "${cabeca}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=tr",
+            "${cabeca}${banco}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\n",
+            "${cabeca}${banco}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=tr",
             (cabeca + pastas).dropLast(1),
             // Valor que não é booleano estrito, pasta desconhecida, pasta repetida.
-            cabeca + havia.replace("havia.comprovantes=true", "havia.comprovantes=sim") + guardadas,
-            cabeca + havia.replace("havia.datastore", "havia.fotos") + guardadas,
-            cabeca + havia.replace("havia.logos", "havia.comprovantes") + guardadas,
+            cabeca + banco + havia.replace("havia.comprovantes=true", "havia.comprovantes=sim") + guardadas,
+            cabeca + banco + havia.replace("havia.datastore", "havia.fotos") + guardadas,
+            cabeca + banco + havia.replace("havia.logos", "havia.comprovantes") + guardadas,
             "${cabeca}${pastas}guardada.fotos=true\n",
             "\u0000\u0001\u0002lixo binario",
             "x".repeat(10_000)

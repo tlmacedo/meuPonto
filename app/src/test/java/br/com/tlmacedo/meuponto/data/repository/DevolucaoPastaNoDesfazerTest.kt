@@ -98,7 +98,7 @@ class DevolucaoPastaNoDesfazerTest {
 
     /** Diário `TROCANDO` em que `comprovantes` existia e, conforme [saiu], já foi para a guarda. */
     private fun diarioDeComprovantes(saiu: Boolean) = DiarioRestauracao(
-        marca, FaseRestauracao.TROCANDO, haviaBanco = true, trocaPastas = true,
+        marca, FaseRestauracao.TROCANDO, haviaBanco = true, arquivosDoBanco = mapOf("" to 1L), trocaPastas = true,
         pastasQueExistiam = setOf("comprovantes"), pastasGuardadas = if (saiu) setOf("comprovantes") else emptySet()
     )
 

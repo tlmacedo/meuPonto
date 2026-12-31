@@ -72,6 +72,12 @@ internal class CenarioRestauracaoLocal(
             .associate { it.relativeTo(raiz).path to sha256(it) }
             .toSortedMap()
 
+    /** Sufixo → tamanho do banco e dos auxiliares que estão agora no lugar oficial (manifesto do diário). */
+    fun arquivosDoBanco(): Map<String, Long> =
+        (listOf("") + SUFIXOS_AUXILIARES).map { it to File(locais.banco.path + it) }
+            .filter { (_, arquivo) -> arquivo.exists() }
+            .associate { (sufixo, arquivo) -> sufixo to arquivo.length() }
+
     /** Nomes dos empregos gravados em [db], lidos sem alterar o arquivo. */
     fun empregos(db: File = locais.banco): List<String> =
         SQLiteDatabase.openDatabase(db.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { sqlite ->
