@@ -96,8 +96,8 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
   (C-87: texto, número, moeda, hora, duração, data, período e seleção; campo que abre algo é clicável inteiro), lista em seções e subitens recuados (C-85).
 - **Idiomas pt-BR e en-US (C-88):** ver 0.4.
 - **Restauração local segura (C-122):** desenho trocado em 2026-12-30 para "preparar com o app aberto e aplicar na
-  abertura"; spec e plano em `docs/superpowers/` (`2026-12-30-c122-restauracao-local-aplicar-na-abertura*`), aguardando
-  aprovação do dono e medições no aparelho antes de qualquer código.
+  abertura"; spec e plano em `docs/superpowers/` (`2026-12-30-c122-restauracao-local-aplicar-na-abertura*`), com as
+  decisões do dono incorporadas; antes de qualquer código, medições (emulador, depois aparelho) e aprovação da spec.
 
 ### 0.2 Registro com foto e leitura OCR (pedido do dono, 2026-12-15 e 2026-12-19; C-82, C-83)
 - **Modal da câmera (C-82):** hoje "Adicionar Comprovante" tem 3 botões (Escanear, Câmera, Galeria); ficar com 2,
