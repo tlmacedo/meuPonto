@@ -1,9 +1,10 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 4 de 2026-12-31. Status: **em revisão**. Decisões do dono incorporadas (seção 2); revisões adversárias
-do Codex, rodadas 1 a 3, incorporadas (seção 20). A revisão 3 cortou mais do que acrescentou (seção 21); a revisão 4 aplica as
-medições no emulador (seção 22). Há duas perguntas abertas (seção 19). Nenhum código antes da aprovação e das medições
-(seção 15). Base de código: `master` em `3efdd2f2`, banco Room na versão 80, `minSdk` 26, `targetSdk` 36. Substitui
+Data: 2026-12-30, revisão 5 de 2026-12-31. Status: **em revisão**. Decisões do dono incorporadas (seção 2); revisões adversárias
+do Codex, rodadas 1 a 4, incorporadas (seção 20). A revisão 3 cortou mais do que acrescentou (seção 21); as revisões 4 e 5
+aplicam as medições no emulador (seções 22 e 23). Não há pergunta aberta (seção 19). Nenhum código antes da aprovação e da
+medição de M1, M2 e M4 no aparelho (P14, seção 15). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
+`minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
 alternativas está em `2026-12-30-c122-revisao-de-desenho.md`, hoje só na branch `feat/c122-pr2-pecas-troca-segura`. Plano:
 `docs/superpowers/plans/2026-12-30-c122-restauracao-local-aplicar-na-abertura.md`.
@@ -30,7 +31,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 
 ## 2. Decisões do dono
 
-Todas de 30/12/2026, pela ferramenta de perguntas.
+As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 e P14, de 31/12/2026. Todas pela ferramenta de perguntas.
 
 | # | Decisão |
 | --- | --- |
@@ -53,6 +54,8 @@ Todas de 30/12/2026, pela ferramenta de perguntas.
 | P10 | O apagamento, pelo Room/SQLite, de banco corrompido **em uso normal** é correção própria: **C-133**. Aqui fica só o que a restauração precisa (abertura conservadora, seção 7.4) |
 | P11 | Se o app foi atualizado entre o preparo e a abertura, o pacote é **recusado**: o app abre com os dados de antes e pede para repetir a restauração (seções 7.2 e 12) |
 | P12 | A notificação de restauração parada que a pessoa dispensou **volta na próxima partida em segundo plano**, sem arquivo de controle (seção 8.5) |
+| P13 | Sobrou uma restauração que não foi adiante (`preparando/`) e o sistema se recusa a confirmar a pasta no disco: o app **não abre** e mostra a tela de parada (seções 7.2 e 7.3). Custo aceito: app bloqueado enquanto a recusa durar, com os dados intactos, mesmo que o preparo só tenha sido interrompido |
+| P14 | M1, M2 e M4 são medidas **no aparelho do dono antes do PR 1**. Nenhum código de produção antes disso (seção 15) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -61,7 +64,8 @@ preserva as quatro pastas.
 
 **Objetivos**
 
-1. Falha ou queda antes de `pronto/`: estado antigo inteiro, e o app continua funcionando (uma exceção está na P13).
+1. Falha ou queda antes de `pronto/`: estado antigo inteiro, e o app continua funcionando (exceção decidida na P13: o sistema
+   recusa confirmar no disco o nome da sobra).
 2. Queda depois de `pronto/`: a abertura conclui e avisa.
 3. O app nunca abre com aplicação pendente ou parada. Nunca nasce um banco vazio no lugar do banco da pessoa.
 4. "Restaurado" só é dito depois de o estado novo ter sido conferido no lugar oficial **e de o banco novo ter aberto**.
@@ -95,8 +99,19 @@ revisa recebe esta seção junto com o diff. Defeito alto dentro do modelo em du
 no lugar oficial. A ausência em `novo/` prova que ele foi movido; conferir o lugar oficial é defesa adicional.
 
 **Sincronizar é uma operação como as outras.** A recusa do sistema ao sincronizar uma pasta está na classe *Garantido*. Depois
-de uma renomeação, ela é Parada, nunca só um registro (seção 7.3). O que fica fora da promessa é o sistema **aceitar** o pedido
-e não cumpri-lo numa queda de energia (R2).
+de uma renomeação, ela é Parada, nunca só um registro (seção 7.3). O que o modelo garante depois de uma recusa:
+
+| Situação | O que a partida seguinte lê | Por que está coberto |
+| --- | --- | --- |
+| Sem queda de energia | A renomeação feita | Ela continua visível para todo o sistema. É um estado das tabelas |
+| Nova sincronização **aceita** | A renomeação feita, agora gravada | Sincronizar uma pasta grava o conteúdo atual dela, com tudo o que veio antes. É a mesma confiança da classe *Garantido* em qualquer outra gravação: "o sistema respeita a gravação forçada" |
+| Queda de energia **enquanto a recusa dura** | A renomeação feita ou não feita | Os dois são estados das tabelas: é o mesmo caso da queda entre renomear e sincronizar |
+
+O terceiro caso só tem dois resultados porque **há no máximo uma renomeação sem confirmação**: a próxima só acontece depois de a
+sincronização ser aceita. A conferência estado por estado está na seção 7.3.
+
+Fica **fora da promessa** o sistema que aceita o pedido e não grava, inclusive o que recusa uma vez e depois aceita sem ter
+gravado (R2). Nenhum teste em aparelho prova o contrário, e nenhum aplicativo consegue se defender disso.
 
 **Regra de corte.** Todo estado, pasta, arquivo de controle ou contador precisa dizer qual promessa desta seção deixaria de
 valer sem ele. O que só dá conforto sai.
@@ -129,7 +144,7 @@ no_backup/restauracao_local/
 
 | Nome | Significa | Quem cria | O app abre? |
 | --- | --- | --- | --- |
-| `preparando/` | Nada oficial foi tocado e o pacote não está aprovado: em preparo, interrompido ou recusado | Preparo; ou renomeação de `pronto/` recusado | Sim, se o nome sincronizar (P13) |
+| `preparando/` | Nada oficial foi tocado e o pacote não está aprovado: em preparo, interrompido ou recusado | Preparo; ou renomeação de `pronto/` recusado | Sim, se o nome sincronizar; se não, Parada (P13) |
 | `pronto/` | Pacote inteiro, conferido e gravado. Nada oficial foi tocado | Renomeação de `preparando/` | Não |
 | `aplicando/` | A troca pode ter começado. **Ninguém abriu o banco novo** | Renomeação de `pronto/`, na abertura | Não |
 | `conferindo/` | Tudo no lugar, conferido. O banco novo **pode ter sido aberto e migrado** | Renomeação de `aplicando/` | Não |
@@ -156,9 +171,9 @@ Não há outro arquivo de controle: nem contador, nem marcador de aviso, nem reg
 **Invariantes**
 
 - `antigo/` com conteúdo só pode ser apagada dentro de `aplicado/`, e só depois de esse nome estar sincronizado.
-- **No máximo um nome existe por vez.** O preparo recusa se houver estado ativo; apaga `preparando/` e `aplicado/` que
-  sobraram, sincroniza `restauracao_local/` e só então cria a pasta dele. Se não conseguir apagar ou sincronizar, falha sem
-  começar. Ele só roda com o app aberto, ou seja, depois de o banco ter aberto.
+- **No máximo um nome existe por vez.** O preparo recusa se houver estado ativo. Se `preparando/` ou `aplicado/` sobrou,
+  sincroniza `restauracao_local/`, apaga a sobra, sincroniza de novo e só então cria a pasta dele. Se não conseguir apagar ou
+  sincronizar, falha sem começar. Ele só roda com o app aberto, ou seja, depois de o banco ter aberto.
 - O `meuponto.db` **antigo** nunca fica no lugar oficial sem os auxiliares dele: é o primeiro a sair.
 - Combinação que a sequência da seção 7.3 não produz é Parada: nada é movido nem apagado.
 
@@ -192,13 +207,17 @@ ficaria dentro da janela em que algo gravado seria substituído. Assim a janela 
 Os passos 1 a 9 podem ser cancelados. O passo 10 roda em `NonCancellable`. Se a renomeação falhar, o pacote é apagado, o
 app continua aberto e a mensagem diz que nada mudou.
 
+**O que o passo 5 já barra.** `validarBancoSQLite` roda `integrity_check(1)`, mais severo que o `quick_check`: acusa também índice
+que não combina com a tabela. Roda com o app aberto, fora do tempo da abertura. Recusa ainda banco ausente, de 0 byte ou de
+versão 0. O pacote não traz auxiliares: a extração só aceita o nome `meuponto.db` para o banco.
+
 **Sincronização recusada no preparo.** Aqui o app está em uso e não existe Parada. Nos passos 1 a 9 é falha do preparo, como
 qualquer outra: nada mudou. No passo 10, com a renomeação já feita, `pronto/` existe: o processo é encerrado do mesmo jeito. A
 abertura sincroniza o nome antes de tudo e, se a recusa continuar, é Parada, com nada oficial tocado. Desfazer a renomeação
 seria outra operação que também pode ser recusada.
 
 O passo 1 já pede a sincronização das pastas oficiais para que um aparelho que nunca a aceite seja descoberto antes do ponto
-sem volta. Sem isso, toda restauração nele terminaria em Parada.
+sem volta. Sem isso, toda restauração nele terminaria em Parada. A pessoa vê uma mensagem própria (seção 14).
 
 ### 6.1 Pacote cortado
 
@@ -263,7 +282,7 @@ das pastas que trocamos (nomes lidos no AAR). O Glance também guarda o estado d
 - `getApplicationContext()` devolve nulo aqui: a `Application` ainda não foi publicada (`ContextImpl`, SDK 36). Todo código
   desta fase recebe o `base` e não pede o contexto da aplicação. O `Room.databaseBuilder` 2.7.0 não o pede (bytecode).
 - Todo `Throwable` é capturado, inclusive falta de memória. Sem estado ativo, o app abre; com estado ativo, vira Parada
-  **na mesma partida**. A exceção é a sincronização do nome `preparando/`, que também é Parada (seção 7.3 e P13).
+  **na mesma partida**. `preparando/` não é estado ativo, mas a recusa em sincronizar o nome dele também é Parada (seção 7.3, P13).
 - Pasta de trabalho que existe mas não pode ser listada fecha o portão: "não dá para ver" não é "não existe".
 - Sem pasta de trabalho, o custo é uma consulta ao disco.
 
@@ -280,7 +299,7 @@ também depois de uma queda de energia. Recusa é Parada (seção 7.3).
 | Encontrado | Ação | O app abre? |
 | --- | --- | --- |
 | Nada | Nada | Sim |
-| `preparando/` | Só a sincronização do nome; aviso de não concluída e limpeza ficam para depois | Sim, estado antigo, se o nome sincronizar (P13) |
+| `preparando/` | Só a sincronização do nome. **Se for recusada, Parada (P13)**. Aviso de não concluída e limpeza ficam para depois | Sim, estado antigo, se o nome sincronizar |
 | `pronto/`, tudo confere | Renomeia para `aplicando/` e aplica | Sim, no fim |
 | `pronto/`, algo não confere ou não pode ser lido | Renomeia para `preparando/` e sincroniza. **Se uma das duas falhar, Parada** | Sim, estado antigo |
 | `aplicando/` | Continua a aplicação (seção 7.3) | Sim, no fim |
@@ -294,7 +313,8 @@ ele é: nada oficial foi tocado e o pacote não está aprovado.
 
 A conferência de `pronto/`: lista inteira; `formato` conhecido; `app` e `user_version` da lista **iguais** aos do app instalado
 (P11, seção 12); tamanho e SHA-256 do banco, sem auxiliares ao lado; e, em cada pasta, exatamente os arquivos da lista, com
-os tamanhos certos.
+os tamanhos certos. O `app` é o `versionCode`. Uma compilação diferente com o mesmo `versionCode` e a mesma versão do banco
+passa, e isso é aceito: o esquema é o mesmo.
 
 ### 7.3 A troca, um item de cada vez
 
@@ -422,13 +442,34 @@ para a próxima. Por isso a sincronização é refeita antes:
 | `aplicado/` | `restauracao_local/`, antes de apagar `antigo/` (seção 7.6) | O app abre e `antigo/` fica para a próxima partida |
 
 - **Por que `preparando/` entra.** O nome pode ter vindo de um pacote recusado. Se o app abrisse sem ele estar garantido, uma
-  queda de energia poderia trazer `pronto/` de volta, e o pacote seria aplicado por cima dos pontos novos. O custo está na P13.
+  queda de energia poderia trazer `pronto/` de volta, e o pacote seria aplicado por cima dos pontos novos. O dono aceitou o custo
+  (P13).
 - **Por que `aplicado/` não fecha o portão.** Se o nome voltar a `conferindo/`, a abertura só confere de novo um banco que já
-  passou. Nada se perde, desde que `antigo/` ainda não tenha sido apagada.
+  passou. Nada se perde, desde que `antigo/` e `pacote.lista` ainda não tenham sido apagadas: as duas esperam a sincronização
+  aceita (seção 7.6).
 - A regra é a mesma em toda partida: não há marca de "falta sincronizar".
 
-**Limite.** A M1 prova que o sistema aceita o pedido, não que os dados resistem a uma queda de energia. Isso é resíduo do modelo
-(R2). SUPOSIÇÃO: se uma sincronização é recusada e a seguinte é aceita, a renomeação anterior também ficou gravada (S21).
+**Uma renomeação a menos é sempre um estado previsto.** Se a energia cair enquanto a recusa dura, o disco pode voltar ao estado
+de antes da última renomeação. Conferido nas tabelas, caso a caso:
+
+| Última renomeação, sem confirmação | Estado se ela se perder | Onde está previsto |
+| --- | --- | --- |
+| Banco, 1 a 5 | A linha anterior: B0, B1 ou B2 | Tabela de queda do banco |
+| Guardar uma pasta | P0, intacta | Tabela das pastas |
+| Mover a recriada | P1, recriada | Idem |
+| Pôr a nova | P1, guardada; ou P0, não existia | Idem |
+| `preparando/` para `pronto/` | `preparando/` completo | 7.2: o app abre com o estado antigo e avisa |
+| `pronto/` para `preparando/` | `pronto/` | 7.2: confere de novo. O app não abriu no intervalo |
+| `pronto/` para `aplicando/` | `pronto/` | 7.2: nada foi movido |
+| `aplicando/` para `conferindo/` | `aplicando/` com tudo trocado | B3 e P2. O banco novo ainda não foi aberto: o hash confere |
+| `conferindo/` para `aplicado/` | `conferindo/` | 7.4: confere de novo, mesmo que o app já tenha gravado no banco |
+
+O que uma biblioteca escrever em `datastore` durante a Parada não cria caso novo: ou cai na linha "recriada", ou fica dentro da
+nova, cujo tamanho não é conferido.
+
+**Limite.** A M1 prova que o sistema aceita o pedido, não que os dados resistem a uma queda de energia. O que o desenho espera do
+sistema está escrito em um lugar só, a S21: a sincronização aceita grava a pasta como está, e a renomeação entre duas pastas
+volta inteira ou não volta. Se isso falhar, é o R2.
 
 **Fim da troca.** Confere todos os itens, sincroniza e renomeia `aplicando/` para `conferindo/`.
 
@@ -437,6 +478,7 @@ para a próxima. Por isso a sincronização é refeita antes:
 Ainda em `attachBaseContext`, com `conferindo/` no disco e o portão fechado:
 
 1. `databases/meuponto.db` existe e começa com o cabeçalho do SQLite. Sem isso, Parada: abrir criaria um banco vazio.
+   O passo também recusa arquivo de 0 byte, que não tem cabeçalho.
 2. Abre pelo Room, no caminho oficial, com a **abertura conservadora**. Se a versão for menor que a do app
    (só com o app atualizado durante uma Parada, seção 12), migra aqui.
 3. `PRAGMA quick_check(1)` devolve `ok`, `user_version` é a do app e uma leitura de `empregos` responde.
@@ -460,11 +502,39 @@ uma função comum a `DatabaseModule`, com quatro diferenças:
 
 As três últimas são um embrulho na fábrica do `openHelper`.
 
-**O embrulho é a única barreira.** O banco esvaziado passa em todo o passo 3: `quick_check`, versão e leitura de `empregos`. Não
-há segunda abertura que perceba o dano, então o embrulho vale desde a **primeira** abertura, no preparo e aqui. Com ele, nos
-quatro danos medidos, o arquivo ficou intacto e a abertura falhou. Duas partes não foram medidas e são testes do PR 1: dano que
-só o `quick_check` percebe, porque todos os medidos falharam antes dele, e o `onCreate` que lança, que o embrulho medido não
-tinha.
+**Versão do Room.** O catálogo (`gradle/libs.versions.toml`) declara 2.6.1, mas em execução o app usa `room-runtime` 2.7.0 e
+`sqlite-framework` 2.5.0 (relatório das medições; o `work-runtime` 2.11.1 já pede o Room 2.7.0). Toda citação de versão nesta spec é a de execução. Se ela mudar, os
+testes da abertura conservadora precisam continuar passando.
+
+**O embrulho é a única barreira contra o banco esvaziado.** Um banco assim passa em todo o passo 3: `quick_check`, versão e
+leitura de `empregos`. Não há segunda abertura que perceba o dano, então o embrulho vale desde a **primeira** abertura, no preparo e aqui.
+
+**Medido com o embrulho completo** (S15, API 26 e 36, 20 danos ou erros provocados em cada):
+
+- Nenhum caso apagou nem esvaziou o arquivo, e nenhum banco vazio passou.
+- Folha danificada, de tabela ou de índice: o banco abre e o `quick_check` acusa. É Parada, com o arquivo intacto.
+- Banco sem versão, com ou sem dados: o `onCreate` lança e a abertura falha.
+- Quatro tipos de banco **errado** passam, porque o `quick_check` não os vê. Quem os barra são passos anteriores:
+
+| Banco errado | O que o barra | O que sobra |
+| --- | --- | --- |
+| Texto de uma linha trocado | Na extração, a soma de verificação (CRC) de cada entrada do ZIP, que o `ZipInputStream` confere no fim da leitura. Depois do preparo, o SHA-256 da lista, em `pronto/` (7.2) e em B3 (7.3) | Dano anterior ao backup, ou num `.db` solto, que não tem CRC (R11) |
+| Índice que não combina com a tabela | `integrity_check` no passo 5 do preparo. Depois, o mesmo SHA-256 | Nada dentro do modelo |
+| `-wal` de outro banco ao lado | A extração só aceita `meuponto.db`. O passo 7 do preparo remove os auxiliares. `pronto/` com auxiliar é recusado. O banco novo só entra com o lugar limpo (B2), e B3 exige nenhum auxiliar | Nada dentro do modelo |
+| `-wal` do próprio banco estragado | O passo 7 deixa o pacote inteiro num arquivo só, sem `-wal`, e o SHA-256 o confere. O `-wal` que nasce em `conferindo/` só tem o que a própria conferência gravou: perdê-lo só repete a migração, se houve uma | `.db` solto copiado sem o `-wal` dele: as linhas que estavam ali já não vieram (R11) |
+
+**Por que a abertura continua com `quick_check`.** Dos quatro, o `integrity_check` acusaria só o índice, que o preparo já barra. Custaria tempo
+na abertura, com o app fechado, e não foi medido (o `quick_check` leva cerca de 50 ms com 105.000 linhas).
+
+**Arquivo que sobra de uma abertura que falhou.** Abrir banco ausente ou de 0 byte com o embrulho falha e deixa um arquivo de
+12.288 bytes no lugar (S15). O fluxo não chega lá: o passo 5 do preparo e o passo 1 daqui recusam os dois antes de abrir. Se
+mesmo assim o arquivo existisse, ele não tem versão: na medição, abri-lo de novo falhou nas duas tentativas seguintes, sem mudar o arquivo.
+Em `conferindo/` seria Parada de novo; em `aplicando/`, o hash não confere e também é Parada. Nunca passa por banco bom.
+
+Os testes de unidade do PR 1 repetem esses casos no código do app: a medição foi feita no app à parte, com embrulho próprio.
+
+Sem o embrulho, um banco com folha danificada é acusado pelo `quick_check` e **apagado na leitura seguinte**. É o que o app faz
+hoje em uso normal, e é da C-133 (P10, R9).
 
 **Queda durante a conferência**
 
@@ -535,7 +605,8 @@ Com `aplicado/`, na `Application.onCreate` normal, depois de `super.onCreate()`,
    sistema recusar a sincronização, não apaga nada agora e a próxima partida tenta de novo.
 2. **Ações da lista**, se `pacote.lista` existir: `onboarding_concluido` chama `marcarOnboardingConcluido()`;
    `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção 12. Com todas feitas, apaga
-   `pacote.lista`: lista presente é ação pendente, sem marcador à parte.
+   `pacote.lista`: lista presente é ação pendente, sem marcador à parte. Se a sincronização do passo 1 foi recusada, a lista
+   também fica, e a próxima partida repete as ações.
 3. `executarMigracoesPendentes()`, que hoje é disparada à parte, passa a esperar o passo 2.
 4. **Widgets e relógio:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio.
 
@@ -616,7 +687,19 @@ configuração:
   estava na fila. A notificação diz que o registro automático está suspenso, e nenhum ponto é criado depois.
 - **O que `retry` custa.** O WorkManager aumenta a espera entre tentativas, até o teto de 5 horas, e o contador de
   tentativas sobe. `LocalBackupWorker`, os três de nuvem e `WidgetUpdateWorker` desistem da rodada quando falham com o
-  contador alto. Nenhuma tarefa periódica some; uma avulsa pode desistir se falhar logo na primeira vez depois da parada.
+  contador alto. Nenhuma tarefa sai do banco do WorkManager; uma avulsa pode desistir se falhar logo na primeira vez depois da parada.
+- **Um trabalho do sistema pode sumir.** Quando duas tarefas respondem `retry` quase juntas, uma delas pode ficar sem trabalho no
+  `JobScheduler`: segue `ENQUEUED` no banco do WorkManager, sem número de trabalho. Foi medido com o portão fechado (API 26: 5 de
+  14; API 36: 5 de 5) **e aberto** (2 de 14 e 5 de 5). Parece comportamento do WorkManager 2.11.1, não deste desenho, mas a Parada
+  o torna mais frequente: toda partida em segundo plano responde `retry`. Nas 15 voltas acompanhadas, as duas tarefas voltaram a
+  rodar.
+- **O desenho não depende disso para proteger dados**: a aplicação roda em qualquer partida, não numa tarefa. O que depende é o
+  uso normal depois (backup, lembretes, avisos).
+- **Quem as traz de volta.** Não é a inicialização do WorkManager: ela só procura tarefas que ainda têm número de trabalho. Enfileirar
+  **qualquer** tarefa entrega todas as pendentes ao agendador do próprio processo, que as roda na hora delas se o processo estiver
+  vivo (bytecode de 2.11.1; não executado com o app). O app já faz isso com o portão aberto: o passo 4 da seção 7.6 usa
+  `scheduleNow`, que troca a tarefa anterior e sempre enfileira, e `AgendadorTarefasApp.agendar` roda em toda partida. Não é
+  preciso chamada nova. O caso em que **nenhum** trabalho sobrevive não foi medido (R12, seção 15.1).
 - O banco do WorkManager fica em `no_backup/`, fora do que é trocado.
 
 ### 8.3 Entradas do app com o portão fechado
@@ -748,7 +831,9 @@ O espaço vem de `File.usableSpace` da pasta de trabalho. A mensagem informa qua
 
 ## 12. Versão do banco e migrações
 
-- **Versão maior que a do app:** recusada no preparo, como hoje, e de novo na abertura.
+- **Versão maior que a do app:** recusada no preparo, como hoje (passo 5, antes de o Room abrir o arquivo), e de novo na
+  conferência de `pronto/`. Importa porque o Room do app usa `fallbackToDestructiveMigrationOnDowngrade`: um banco assim que
+  entrasse seria apagado por inteiro na primeira abertura normal. A abertura conservadora não tem essa opção.
 - **Versão antiga (P3):** migrada no preparo, na cópia, com o app aberto. Falha de migração vira "backup inválido", com o
   estado antigo intacto e sem reiniciar.
 - **App atualizado entre `pronto/` e a abertura.** A janela normal é de instantes, mas pode durar horas se o app não
@@ -757,8 +842,10 @@ O espaço vem de `File.usableSpace` da pasta de trabalho. A mensagem informa qua
 - **App atualizado durante uma Parada**, com `aplicando/` ou `conferindo/`. A troca já começou e só há caminho para a frente:
   o banco é trocado como está e migrado em `conferindo/`, **com o portão fechado e `antigo/` inteira**. Se a migração falhar,
   continua Parada.
-- **App rebaixado:** a conferência de `pronto/` recusa. Em `aplicando/` e `conferindo/`, versão maior é Parada; a abertura
-  conservadora não tem o rebaixamento destrutivo.
+- **App trocado por versão mais antiga** (que já conhece esta frente). Em `pronto/`, a P11 recusa: o `versionCode` é outro. Em
+  `aplicando/`, a troca termina e a abertura conservadora para em `conferindo/`: Parada, sem apagar nada. **Limite, que já existe
+  hoje:** se a versão antiga do app também tem versão de banco menor, abri-la destrói o banco **oficial**, com ou sem restauração
+  (R6). A Play não rebaixa versão.
 
 **Abrir fora do caminho oficial.** `Room.databaseBuilder` recebe o caminho absoluto de `preparando/novo/banco/meuponto.db`
 como nome. `Context.getDatabasePath` aceita caminho absoluto e o devolve como está (`ContextImpl`, SDK 36), e é ele que o
@@ -778,15 +865,17 @@ apelido do aparelho por cima do que veio no backup.
 | # | Resíduo | Efeito |
 | --- | --- | --- |
 | R1 | Pasta de trabalho perdida inteira durante a aplicação | A abertura não percebe. Fora do modelo |
-| R2 | Aparelho que **aceita** a sincronização de pasta e não a cumpre, somado a queda de energia. A recusa não é resíduo: é Parada (7.3) | Um nome pode voltar no tempo. `pronto/` de um pacote já recusado seria aplicado; `aplicando/` depois de o app já ter gravado no banco vira Parada, com tudo guardado |
+| R2 | Aparelho que **aceita** a sincronização de pasta e não a cumpre, somado a queda de energia. Inclui o que recusa uma vez e depois aceita sem ter gravado (S21). A recusa em si não é resíduo: é Parada (7.3) | Um nome pode voltar no tempo. `pronto/` de um pacote já recusado seria aplicado; `aplicando/` depois de o app já ter gravado no banco vira Parada, com tudo guardado |
 | R3 | Foto alterada com o mesmo nome e tamanho | Não é percebida. No banco é, pelo hash |
 | R4 | Algo gravado entre `pronto/` e o fim do processo | Substituído pelo backup, como tudo o que veio antes. São instantes |
 | R5 | Parada em que tentar de novo não resolve: recusa permanente do sistema, banco que não abre de vez, ou combinação fora das tabelas | App bloqueado, **sem saída dentro do app**, com o estado antigo e o pacote guardados. Depende do diagnóstico ou de uma versão nova. Aceito pelo dono ao tirar o "voltar" (P2) |
-| R6 | App antigo instalado por cima com estado ativo no disco | O app antigo não conhece a pasta e abriria estado misto; ao voltar o novo, Parada. A Play não rebaixa versão |
+| R6 | App antigo instalado por cima com estado ativo no disco | O app antigo não conhece a pasta e abriria estado misto; ao voltar o novo, Parada. Se a versão do banco dele for menor, o Room dele apaga o banco oficial, como em qualquer rebaixamento hoje. A Play não rebaixa versão |
 | R7 | Backup traz estado de widgets e de bibliotecas em `datastore/` | Já é assim hoje; o worker de widgets redesenha |
 | R8 | Marcação automática por local, lembretes e registro pelo relógio durante a Parada | Não acontecem e não são recuperados. É o motivo da notificação |
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
 | R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora, a única guarda são os limites da M4 e da M11 |
+| R11 | Backup que já nasceu errado: dado trocado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje |
+| R12 | Todas as tarefas perdem o trabalho do sistema no mesmo `retry`. Não foi visto nem medido | Essas tarefas não rodam até algo enfileirar outra, o que abrir o app faz (seção 8.2). A notificação dispensada (P12) também espera uma partida. A restauração não é afetada. Também pode acontecer hoje, com o portão aberto |
 
 ## 14. Telas e textos
 
@@ -828,6 +917,7 @@ proposta:
 | Local indisponível | Há uma restauração da nuvem em andamento. |
 | Sem espaço | Não há espaço para restaurar este backup. Libere cerca de %1$s e tente de novo. Nada foi alterado. |
 | Já em andamento | Já existe uma restauração em andamento. |
+| Aparelho que não confirma a gravação (passo 1, seção 6) | O aparelho não confirmou a gravação dos arquivos, e sem isso não é seguro restaurar. Nada foi alterado. |
 | Preparo recusado pelo sistema | Não foi possível preparar este backup. Nada foi alterado. |
 | Pacote cortado | O arquivo de backup está incompleto. Nada foi alterado. |
 | Banco não migrou | Este backup não pôde ser convertido para a versão atual do app. Nada foi alterado. |
@@ -837,7 +927,8 @@ proposta:
 
 ### 15.1 O que medir
 
-P8: **no emulador já, no aparelho do dono depois.** As medições usam um **app de medição à parte**, com pacote próprio, que
+P8 e P14: **no emulador já; no aparelho do dono, M1, M2 e M4 antes do PR 1 e as outras antes do PR 5.** As
+medições usam um **app de medição à parte**, com pacote próprio, que
 cria os mesmos diretórios na área dele e não alcança os dados do Meu Ponto. No aparelho, mesmo assim: backup antes, com o
 app parado (`adb shell am force-stop <pacote>` e então `adb exec-out run-as <pacote> tar -cf - databases files no_backup`),
 conferência de hashes depois e restauração se algo mudou. Nada é desinstalado, exceto o app de medição.
@@ -857,43 +948,51 @@ conferência de hashes depois e restauração se algo mudou. Nada é desinstalad
 | M11 | Abrir o Room em `attachBaseContext` | Mesmo banco, 50 MB, com o `base` e `getApplicationContext()` nulo: abrir, `quick_check`, checkpoint, fechar; com e sem migração | Funciona e, somado ao M4, fica no limite do M4 | Não abre ali: usar `SQLiteDatabase` direto para conferir, e a migração volta ao desenho. Lento: trocar `quick_check` por leitura das tabelas principais |
 | M12 | Notificar com o portão fechado | Partida por tarefa e por alarme: criar o canal e notificar em `onCreate`, sem `super`; tocar | Aparece e abre a tela, com o app fechado | Notificar a partir de cada entrada da tabela 8.3 |
 
-Emulador API 26: repetir M1, M2, M3, M6, M9, M10 e M11, para cobrir a versão mínima. As revisões 3 e 4 não dispensaram nenhuma:
+Emulador API 26: repetir M1, M2, M3, M6, M9, M10 e M11, para cobrir a versão mínima. As revisões 3 a 5 não dispensaram nenhuma:
 todas sustentam partes que ficaram.
+
+**Medição a fazer, complemento da M9 (emulador, antes do PR 3):** tarefas pendentes sem nenhum trabalho no sistema e sem número de
+trabalho no banco do WorkManager, processo morto, app aberto com o portão liberado e uma tarefa nova enfileirada. Confirma se
+todas voltam a rodar. Se não voltarem, a seção 8.2 é revista antes do PR 3.
 
 ### 15.2 Resultados das medições
 
-Rodadas de 30 e 31/12/2026, **só em emulador**. Falta o aparelho em todas (P8), inclusive a M7 inteira, então nenhuma está
-fechada. A fonte dos números é `tools/medicao-c122/RESULTADOS.md`, no PR #330 (commit `57964826`).
+Rodadas de 30 e 31/12/2026, **só em emulador**: é evidência preliminar. Falta o aparelho em todas (P8), inclusive a M7 inteira,
+então nenhuma está fechada. M1, M2 e M4 no aparelho vêm antes do PR 1 (P14). A fonte dos números é
+`tools/medicao-c122/RESULTADOS.md`, no PR #330 (commits `57964826` e `fdb356ce`).
 
 | # | Onde e n | Resultado | Estado |
 | --- | --- | --- | --- |
 | M1 | API 36 e 26, 4 pastas em cada | `FileChannel.force` e `Os.fsync` aceitos em `no_backup/`, `files/`, `databases/` e `cache/`; não prova durabilidade | medido no emulador (API 36 e 26) |
 | M2 | API 36 e 26, 72 renomeações e 8 séries de tempo em cada | Todas atômicas, sem `EXDEV`; o tempo não cresce com o tamanho | medido no emulador (API 36 e 26) |
 | M3 | API 36 e 26, 15 casos em cada | Pasta com arquivos recusa; arquivo sobre arquivo e pasta sobre pasta vazia substituem sem erro | medido no emulador (API 36 e 26) |
-| M4 | API 36, 29 frias e 30 quentes; API 26, 10 quentes | Pior caso frio 4.944 ms; pior quente 1.816 ms na 36 e 1.472 ms na 26 | fria: medido só na API 36; quente: medido no emulador (API 36 e 26) |
+| M4 | API 36, 39 frias e 40 quentes; API 26, 10 frias e 10 quentes | Pior caso frio: 4.944 ms na 36; na 26, 984 ms sem migração e 1.929 ms com. Pior quente: 1.997 ms na 36 e 1.472 ms na 26 | medido no emulador (API 36 e 26) |
 | M5 | API 36, 20 por forma | `exit` e `kill` depois de abrir a tela: 40 de 40 reabriram, sem sobreposição; por alarme não reabriu | medido só na API 36 |
-| M6 | API 36 e 26, 3 partidas em cada | `attachBaseContext` antes do primeiro provedor | medido no emulador (API 36 e 26); na 26, parcial: falta a ordem dos provedores das bibliotecas |
+| M6 | API 36 e 26, 3 partidas em cada | `attachBaseContext` antes de todos os provedores: na 26, observado direto com MobileAds, Firebase, ML Kit, `FileProvider` e `startup`. A ordem entre provedores de mesmo `initOrder` muda de uma API para a outra: não contar com ela | medido no emulador (API 36 e 26) |
 | M7 | Só existe no aparelho | Sem dado | falta |
 | M8 | API 36, 5 por modo | Pior caso com `fsync` por arquivo: 4.937 ms, contra o limite de 60 s | medido só na API 36 |
-| M9 | API 36, 1 rodada limpa; API 26, 1 ciclo por estado | Portão fechado responde `retry`; reaberto, a tarefa roda | medido no emulador (API 36 e 26), parcial: falta a `corrida` nas duas |
+| M9 | Portão: API 36, 2 rodadas limpas; API 26, 1 ciclo por estado. `corrida`: 10 voltas na 36 e 28 na 26 | Portão fechado responde `retry`; reaberto, a tarefa roda. Na `corrida`, um dos dois trabalhos some do `JobScheduler`, com o portão fechado ou aberto (seção 8.2) | medido no emulador (API 36 e 26); não medido o caso em que nenhum trabalho sobrevive |
 | M10 | API 36 e 26, 1 por caso | Migrou por caminho absoluto sem tocar em `databases/`; migração que falha preserva a cópia | medido no emulador (API 36 e 26) |
-| M11 | API 36, 59 aberturas; API 26, 10, só quentes | O Room abriu sempre, com contexto da aplicação nulo; o tempo está dentro do total da M4 | fria: medido só na API 36; quente: medido no emulador (API 36 e 26) |
-| M12 | API 36, 1 toque | A notificação aparece e o toque abre a tela; na 26 só a chamada foi feita, sem erro | medido só na API 36 |
+| M11 | API 36, 79 aberturas; API 26, 20 | O Room abriu sempre, com contexto da aplicação nulo; o tempo está dentro do total da M4 | medido no emulador (API 36 e 26) |
+| M12 | API 36 e 26, 1 toque em cada na etapa `aviso` repetida | A partida por alarme notifica e o toque abre a tela, em processo novo | medido no emulador (API 36 e 26) |
 
 ### 15.3 O que os resultados acionam
 
-**Tempo da troca (M4): faixa "de 2 a 5 s", aceita pela 15.1.** Das 29 voltas frias, 5 passaram de 2 s. A pior, 4.944 ms, fica a
-56 ms do limite que devolve a decisão ao dono.
+**Tempo da troca (M4): faixa "de 2 a 5 s", aceita pela 15.1.** Na API 36, 8 das 39 voltas frias passaram de 2 s. A pior, 4.944 ms,
+fica a 56 ms do limite que devolve a decisão ao dono. Na API 26, nenhuma das 10 frias passou de 2 s.
 
-- **Não é a migração que explica o pior caso.** A volta de 4.944 ms e outras duas das cinco não migraram nada.
-- **Onde o tempo foi.** Em três das cinco, a primeira conferência das pastas levou 1,3 a 1,9 s para listar 2.000 arquivos (numa
-  delas a migração levou mais 1,5 s). Nas outras duas pesou o Room: 787 ms no `quick_check` da volta de 2.013 ms, e 2.123 ms
-  na de 3.294 ms. Renomear ficou em até 0,16 s.
-- **A causa não foi isolada.** O computador estava sobrecarregado (suposição), e a segunda série fria ficou toda abaixo de 2 s.
-  Os 4,9 s não são descartados. Reiniciar o emulador também não esvazia o cache do computador: não é disco frio de verdade.
-- **O número que decide é o do aparelho.** Se passar de 5 s, volta ao dono. A P14 pergunta quando medir.
+- **O pior caso não se repetiu.** Na série fria extra da 36, o pior foi 1.551 ms sem migração e 2.490 ms com. Os 4.944 ms continuam
+  sendo o pior já visto e não são descartados.
+- **Não é a migração que explica o pior caso.** Das cinco primeiras acima de 2 s, a de 4.944 ms e outras duas não migraram nada. As
+  três da série extra migraram.
+- **Onde o tempo foi nas cinco primeiras.** Em três, a primeira conferência das pastas levou 1,3 a 1,9 s para listar 2.000
+  arquivos (numa delas a migração levou mais 1,5 s). Nas outras duas pesou o Room: 787 ms no `quick_check` da volta de 2.013 ms, e
+  2.123 ms na de 3.294 ms. Renomear ficou em até 0,16 s.
+- **A causa não foi isolada.** O computador estava sobrecarregado (suposição). Reiniciar o emulador também não esvazia o cache do
+  computador: não é disco frio de verdade.
+- **O número que decide é o do aparelho, medido antes do PR 1 (P14).** Se passar de 5 s, volta ao dono.
 - **A tela de abertura só cobre a partida que nasce de uma tela.** Numa partida por lembrete ou tarefa, 2 a 5 s não aparecem
-  para a pessoa, e o risco de encerramento pelo sistema não foi medido (S13, R10).
+  para a pessoa, e o risco de encerramento pelo sistema não foi medido (S13, R10): é o teste com lembrete real do PR 5.
 
 **O caso com migração é mais lento que o caminho normal.** No app de medição, a volta "v1" põe em `pronto/` um banco da versão
 anterior e o migra na abertura. No desenho, a migração roda no preparo (P3) e `pronto/` só é aceito na versão do app: a abertura
@@ -918,27 +1017,28 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S6 | Room 2.7.0 abre e migra por caminho absoluto, da API 26 à 36, com o banco oficial aberto | M10; teste JVM no PR 2; aparelho no PR 5 |
 | S7 | `Application.onCreate` pode retornar antes de `super.onCreate()` | M9; Robolectric no PR 3 |
 | S8 | Injetar `MainActivity`, `WidgetConfigActivity` e `BloqueioActivity` sem `Application.onCreate` funciona, não cria arquivo nem abre o banco | Robolectric no PR 4 |
-| S9 | O WorkManager aceita a fábrica conforme o portão, inclusive para tarefas de biblioteca, e não perde tarefas únicas | M9; a fábrica é testada direto no PR 3 (o projeto não tem `work-testing`) |
+| S9 | O WorkManager aceita a fábrica conforme o portão, inclusive para tarefas de biblioteca, e não tira tarefas do banco dele. O trabalho do sistema pode sumir (seção 8.2) | M9; a fábrica é testada direto no PR 3 (o projeto não tem `work-testing`) |
 | S10 | `ZipInputStream` não percebe corte entre entradas | Primeiro teste do PR 2 |
 | S11 | `exit(0)` sempre encerra o processo | M5 |
 | S12 | O processo quase nunca nasce antes do desbloqueio | Log no aparelho; o caso é tratado mesmo assim |
-| S13 | Aplicação e conferência de até 5 s não causam ANR em partida por receptor. Até a revisão 3 o texto dizia 2 s; no emulador, a troca fria passou disso | M4 e M11; um lembrete real no PR 5 |
+| S13 | Aplicação e conferência de até 5 s não causam ANR em partida por receptor. **Continua suposição**: o emulador só mediu o tempo. Até a revisão 3 o texto dizia 2 s; no emulador, a troca fria passou disso | M4 e M11; um lembrete real no PR 5 |
 | S14 | O Room abre em `attachBaseContext`, com `getApplicationContext()` nulo | M11 (no bytecode do construtor do banco não há uso; a abertura completa não foi lida) |
-| S15 | O embrulho do `Callback` basta para o Room não apagar banco corrompido na conferência | Medido no emulador com quatro danos. Faltam, no PR 1: dano que só o `quick_check` percebe e o `onCreate` que lança |
+| S15 | O embrulho da seção 7.4 basta para o Room não apagar nem esvaziar banco danificado | Medido no emulador com o embrulho completo, 20 casos, API 36 e 26, inclusive dano que só o `quick_check` percebe e `onCreate` que lança. Os testes do PR 1 repetem no código do app |
 | S16 | *Retirada na revisão 3: era da volta* | — |
 | S17 | Notificar antes de `super.onCreate()`, com o app fechado, funciona da API 26 à 36 | M12 |
 | S18 | Com o portão fechado, só bibliotecas gravam em `files/datastore`, e em nenhuma das outras três pastas | M7; os testes das entradas no PR 3 |
 | S19 | No preparo, `databases/meuponto.db` sempre existe, inclusive no primeiro uso (lido, não executado). Se não existir, a restauração é recusada | Robolectric no PR 2; primeiro uso real no PR 5 |
 | S20 | Repetir as ações da lista não muda dados nem dispara mais que um backup a mais (lido no código) | Teste no PR 4 |
-| S21 | Se uma sincronização de pasta é recusada e a seguinte é aceita, a renomeação anterior também ficou gravada | Não dá para provar em aparelho; fica como limite, junto do R2 |
+| S21 | O que o desenho espera de "o sistema respeita a gravação forçada" (seção 4), escrito por extenso: sincronização **aceita** grava o conteúdo atual da pasta, inclusive uma renomeação cuja sincronização anterior foi recusada; e a renomeação entre duas pastas, numa queda de energia, volta inteira ou não volta | Não é suposição à parte: é a própria confiança do modelo de falhas. Não dá para provar em aparelho. O sistema que não a cumpre é o R2 |
 
 **Depois das medições no emulador** (falta o aparelho em todas):
 
 - Não foram derrubadas em nenhuma das duas APIs: S1, S2, S6 e S14. A S3 não se manifestou.
-- S4: sem queda nas duas, mas na 26 só o provedor de medição foi observado, porque ela não chama `AppComponentFactory`.
+- S4: não derrubada em nenhuma das duas, com os provedores das bibliotecas observados direto. As versões do meio não foram medidas.
 - S7: `onCreate` voltou antes de `super` sem queda, nas duas. S8: só com uma tela simples; as três telas reais são do PR 4.
-- S9: parcial. Faltam a `corrida`, tarefa de biblioteca e o descarte do geofence. S11 e S17: só na API 36.
-- S5, S10, S12, S18, S19 e S20 continuam como estavam.
+- S9: parcial. Faltam o caso em que nenhum trabalho sobrevive, tarefa de biblioteca e o descarte do geofence. S11: só na API 36.
+- S15 e S17: não derrubadas em nenhuma das duas.
+- S5, S10, S12, S13, S18, S19 e S20 continuam como estavam. A S21 não é medível.
 
 ## 17. Testes
 
@@ -952,11 +1052,12 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 - Queda simulada **antes e depois de cada operação de arquivo**, no preparo, na aplicação, na conferência e na limpeza,
   seguida de nova abertura. O resultado é o estado antigo inteiro ou o novo inteiro, por hash.
 - Recusa injetada em cada operação, inclusive em cada sincronização: falha explícita; depois, sem a recusa, a abertura
-  seguinte conclui. Com `datastore` recriada entre as duas, também conclui, e a recriada está em `antigo/`.
+  seguinte conclui. Conclui também se o disco voltar ao estado de antes da renomeação não confirmada (tabela da 7.3). Com `datastore` recriada entre as duas, também conclui, e a recriada está em `antigo/`.
 - Queda dupla: cair, retomar e cair de novo em cada ponto.
 - Conferência: banco danificado, inclusive com dano que só o `quick_check` percebe, sem versão, ausente, de versão maior,
   migração que lança, disco cheio, `OutOfMemoryError`. Em todos: Parada na mesma partida, portão fechado, **nenhum arquivo
-  apagado ou criado vazio**, `antigo/` inteira.
+  apagado ou criado vazio**, `antigo/` inteira. Repetir a partida dá o mesmo resultado.
+- Os quatro bancos errados da seção 7.4: cada um é barrado no passo que a tabela aponta.
 - Pacote: cortado em cada fronteira, manifesto errado, caminho com `..`, versão maior, versão antiga, banco solto.
 - Partida pelo WorkManager com `pronto/` e com `aplicando/` impossível de concluir: ler a configuração não lança; a tarefa
   comum pede nova tentativa; a de geofence é descartada; com o portão aberto, a `HiltWorkerFactory` é usada.
@@ -989,25 +1090,7 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 
 ## 19. Perguntas em aberto para o dono
 
-P1 a P12 foram respondidas em 30/12/2026 (seção 2). Os resultados das medições e a regra de sincronização abriram duas.
-
-**P13. Sobrou no aparelho uma restauração que não foi adiante, e o sistema se recusa a confirmar essa pasta no disco. O app
-abre?** É raro: a M1 não mostrou recusa. Muda o objetivo 1 da seção 3, que promete o app funcionando quando a falha vem antes de
-`pronto/`. O texto das seções 7.2 e 7.3 está escrito com a recomendada.
-
-- **Não abre: mostra a tela de restauração parada (Recomendada).** Nenhum ponto registrado depois pode ser trocado pelo backup
-  recusado. Custa o app bloqueado enquanto a recusa durar, mesmo com os dados intactos, e vale também para um preparo só
-  interrompido, porque o nome da pasta é o mesmo.
-- **Abre com os dados de antes e tenta confirmar na próxima partida.** O app nunca fica preso por isso. Se faltar energia antes
-  de confirmar, um backup já recusado pode ser aplicado depois, por cima dos pontos novos.
-
-**P14. O tempo da troca chegou perto do limite no emulador (4,9 s de 5 s, seção 15.3). O código começa antes de medir no
-aparelho?** Hoje o plano deixa os PRs 1 a 4 começarem com os números do emulador e exige o aparelho só antes do PR 5.
-
-- **Medir a M1, a M2 e a M4 no aparelho antes do PR 1 (Recomendada).** Se o tempo passar de 5 s, o desenho muda antes de existir
-  código. Custa esperar o aparelho no USB e uma rodada com o app de medição, que não toca nos dados do Meu Ponto.
-- **Começar com o emulador e medir no aparelho antes do PR 5.** Começa já. Se o aparelho passar de 5 s, parte dos PRs 1 e 3 terá
-  de ser refeita.
+Nenhuma. P1 a P12 foram respondidas em 30/12/2026 e P13 e P14 em 31/12/2026 (seção 2).
 
 ## 20. Registro de revisão
 
@@ -1055,6 +1138,15 @@ o caso "não havia banco antigo" saiu, porque o preparo exige o banco; e as cél
 | Alta | Falha ao sincronizar depois de renomear era só registrada, mas a recusa do sistema está dentro do modelo | É Parada, e a sincronização é refeita no começo de cada partida (7.3). No preparo, 6. A M1 mostrou que o sistema aceita o pedido |
 | Média | P11 e P12 estavam em aberto | Decididas pelo dono (seção 2) |
 
+**Codex, revisão adversária, rodada 4 (31/12/2026): não aprovou. Quatro apontamentos.**
+
+| Gravidade | Apontamento | Como foi resolvido |
+| --- | --- | --- |
+| Alta | Recuperar depois de uma sincronização recusada depende da S21, não verificada | **Aceito em parte.** A S21 não é suposição à parte: é a confiança que o modelo já dá ao sistema (seção 4). A seção 7.3 mostra que perder a última renomeação sempre cai num estado previsto. O sistema que aceita e não grava é resíduo (R2) |
+| Alta | P13 sem decisão | Decidida pelo dono (seção 2) |
+| Alta | O limite de 5 s e a condição do PR 1 estavam mais fortes que a evidência | **Aceito.** O emulador é evidência preliminar. M1, M2 e M4 no aparelho vêm antes do PR 1 (P14) |
+| Média | A barreira contra banco danificado não cobria os casos que faltavam | **Aceito e medido**, 20 casos nas duas APIs (7.4, S15) |
+
 ## 21. O que a revisão 3 cortou e por quê
 
 | Contagem | Antes (revisão 2) | Depois |
@@ -1091,4 +1183,19 @@ Não entrou estado, pasta, contador nem arquivo de controle.
 | O banco danificado vira vazio na mesma abertura, não na seguinte. O embrulho também recusa `allowDataLossOnRecovery` | 7.4 | S15 e leitura do bytecode |
 | O destino é conferido antes de cada renomeação, e pasta vazia conta como existente. Nenhuma etapa contava com a recusa do sistema: as tabelas já exigiam destino livre | 7.3 | M3 |
 | Reinício por alarme descartado | 9, 15.3 | M5 |
-| Perguntas P13 e P14 | 19 | Regra de sincronização e M4 |
+| Perguntas P13 e P14, respondidas depois (seção 2) | 19 | Regra de sincronização e M4 |
+
+## 23. O que a revisão 5 mudou
+
+Não entrou estado, pasta, contador nem arquivo de controle.
+
+| Mudança | Onde | Origem |
+| --- | --- | --- |
+| O que o modelo garante depois de uma sincronização recusada, e a conferência de que "uma renomeação a menos" é sempre estado previsto | 4, 7.3, R2, S21 | Codex, rodada 4 |
+| `pacote.lista` só é apagada com o nome `aplicado/` sincronizado, e o preparo sincroniza antes de apagar uma sobra. Sem isso, uma queda de energia podia trazer `conferindo/` de volta já sem a lista, ou com `antigo/` pela metade | 5, 7.6 | Conferência das tabelas |
+| P13 e P14 viraram decisão | 2, 7.2, 7.3, 15, 19 | Dono |
+| Embrulho completo medido; o que barra cada um dos quatro bancos errados; arquivo que sobra de abertura que falhou | 6, 7.4, S15, R11 | Medições, parte 2 |
+| Trabalho que some do `JobScheduler`: por que não afeta a restauração e o que traz as tarefas de volta | 8.2, R12, S9 | M9 `corrida` |
+| Troca fria na API 26, série extra na 36, ordem dos provedores na 26 e etapa `aviso` nas duas | 15.2, 15.3, 16 | M4, M6, M12 |
+| Banco de versão maior e app trocado por versão mais antiga; versão do Room em execução | 7.4, 12, R6 | Conferência do código |
+| Mensagem própria para o aparelho que não confirma a gravação | 6, 14 | Coordenação |
