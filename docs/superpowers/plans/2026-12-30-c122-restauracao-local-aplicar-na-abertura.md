@@ -27,6 +27,10 @@ e M4 no aparelho passam para antes do PR 1. P1 a P12 estão decididas: P11 está
 | PR 4 | M12 | Medida só na API 36 |
 | PR 5 | Todas no aparelho, inclusive a M7 | Falta |
 
+**Em 31/12/2026, no emulador:** a condição do PR 1 está atendida pelo que a spec §15.1 pede; a troca fria e a ordem dos
+provedores das bibliotecas na API 26 ficam como complemento e não o seguram. A do PR 4 está atendida, só na API 36. A do PR 3
+**não** está, por causa da M9. A do PR 5 **não** está. Continuam faltando a aprovação da spec e as respostas da P13 e da P14.
+
 Caminhos de produção são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`; os de teste, a
 `app/src/test/java/br/com/tlmacedo/meuponto/`. Linhas citadas valem para `3efdd2f2`; cada tarefa confere o trecho antes
 de editar e, se divergir, para e relata.

@@ -129,7 +129,7 @@ no_backup/restauracao_local/
 
 | Nome | Significa | Quem cria | O app abre? |
 | --- | --- | --- | --- |
-| `preparando/` | Nada oficial foi tocado e o pacote não está aprovado: em preparo, interrompido ou recusado | Preparo; ou renomeação de `pronto/` recusado | Sim |
+| `preparando/` | Nada oficial foi tocado e o pacote não está aprovado: em preparo, interrompido ou recusado | Preparo; ou renomeação de `pronto/` recusado | Sim, se o nome sincronizar (P13) |
 | `pronto/` | Pacote inteiro, conferido e gravado. Nada oficial foi tocado | Renomeação de `preparando/` | Não |
 | `aplicando/` | A troca pode ter começado. **Ninguém abriu o banco novo** | Renomeação de `pronto/`, na abertura | Não |
 | `conferindo/` | Tudo no lugar, conferido. O banco novo **pode ter sido aberto e migrado** | Renomeação de `aplicando/` | Não |
@@ -280,7 +280,7 @@ também depois de uma queda de energia. Recusa é Parada (seção 7.3).
 | Encontrado | Ação | O app abre? |
 | --- | --- | --- |
 | Nada | Nada | Sim |
-| `preparando/` | Só a sincronização do nome; aviso de não concluída e limpeza ficam para depois | Sim, estado antigo |
+| `preparando/` | Só a sincronização do nome; aviso de não concluída e limpeza ficam para depois | Sim, estado antigo, se o nome sincronizar (P13) |
 | `pronto/`, tudo confere | Renomeia para `aplicando/` e aplica | Sim, no fim |
 | `pronto/`, algo não confere ou não pode ser lido | Renomeia para `preparando/` e sincroniza. **Se uma das duas falhar, Parada** | Sim, estado antigo |
 | `aplicando/` | Continua a aplicação (seção 7.3) | Sim, no fim |
@@ -443,7 +443,8 @@ Ainda em `attachBaseContext`, com `conferindo/` no disco e o portão fechado:
 4. `wal_checkpoint(TRUNCATE)` e fecha. O checkpoint não concluído não é falha: o `-wal` é do banco novo e fica com ele.
 5. Renomeia `conferindo/` para `aplicado/`. **Só aqui o portão abre.** Se a renomeação ou a sincronização dela
    falhar, Parada. No segundo caso o nome no disco já é `aplicado/`, mas o portão desta partida fica fechado. "Tentar de novo"
-   abre o app, porque o banco já passou.
+   abre o app mesmo que a recusa continue: a partida que renomeia não segue sem a confirmação, mas a seguinte encontra o banco
+   já aprovado e só adia apagar `antigo/`.
 
 O Room do Hilt é criado depois, em `onCreate`, como sempre. As duas instâncias nunca existem ao mesmo tempo.
 
@@ -502,7 +503,7 @@ uma queda que se repetisse a cada abertura sem nunca mostrar a tela. O contador 
 
 | Passo em que cai | No disco | Abertura seguinte | Dados que valem |
 | --- | --- | --- | --- |
-| Preparo, 1 a 9 | `preparando/` parcial | Abre, avisa, limpa no "Entendi" | Antigos |
+| Preparo, 1 a 9 | `preparando/` parcial | Sincroniza o nome (P13), abre, avisa, limpa no "Entendi" | Antigos |
 | Confirmação, antes da renomeação | `preparando/` completo | Igual | Antigos |
 | Depois de `pronto/`, antes de o processo sair | `pronto/` | Confere e aplica | Novos |
 | Conferindo `pronto/` | `pronto/` | Confere de novo | Novos |
@@ -566,7 +567,8 @@ início.
 
 O estado da partida é um valor do processo, decidido uma vez em `attachBaseContext`: `ABERTO` ou `FECHADO(motivo)`. Não
 muda durante a vida do processo; para tentar de novo, o processo reinicia. Vale o resultado da partida, não só o nome da pasta:
-uma sincronização recusada fecha o portão mesmo que o nome já seja `aplicado/` ou `preparando/`. Só abre com a pasta de
+se **esta** partida renomeou para `aplicado/` ou `preparando/` e a sincronização foi recusada, o portão fica fechado. Quando o
+nome já estava lá no começo da partida, vale a tabela da seção 7.3. Só abre com a pasta de
 trabalho ausente ou num único estado não ativo, o que inclui **o banco novo já aberto e conferido**.
 
 ### 8.1 Barreira do banco
@@ -750,9 +752,8 @@ O espaço vem de `File.usableSpace` da pasta de trabalho. A mensagem informa qua
 - **Versão antiga (P3):** migrada no preparo, na cópia, com o app aberto. Falha de migração vira "backup inválido", com o
   estado antigo intacto e sem reiniciar.
 - **App atualizado entre `pronto/` e a abertura.** A janela normal é de instantes, mas pode durar horas se o app não
-  reabrir sozinho. O banco do pacote ficou numa versão menor que a do app novo, e migrá-lo ali seria depois do ponto sem
-  volta, o que a P3 quis evitar. O pacote é **recusado** (P11), mesmo que a atualização não mude a versão do banco: nada foi
-  trocado, o app abre com o estado antigo e avisa para repetir a restauração.
+  reabrir sozinho. O pacote é **recusado** (P11), mesmo que a atualização não mude a versão do banco. Quando muda,
+  migrar ali seria depois do ponto sem volta, o que a P3 quis evitar. Nada foi trocado, o app abre com o estado antigo e avisa para repetir a restauração.
 - **App atualizado durante uma Parada**, com `aplicando/` ou `conferindo/`. A troca já começou e só há caminho para a frente:
   o banco é trocado como está e migrado em `conferindo/`, **com o portão fechado e `antigo/` inteira**. Se a migração falhar,
   continua Parada.
