@@ -99,7 +99,7 @@ valer sem ele. O que só dá conforto sai.
 ```
 no_backup/restauracao_local/
   preparando/ | pronto/ | aplicando/ | conferindo/ | aplicado/     <- o nome é o estado; existe no máximo um
-    pacote.lista            lista do pacote; escrita uma vez, nunca regravada
+    pacote.lista            lista do pacote; escrita uma vez, nunca regravada; apagada depois das ações (7.6)
     novo/
       banco/meuponto.db     um arquivo só, sem auxiliares
       comprovantes/ logos/ chamados/ datastore/
@@ -434,6 +434,7 @@ uma queda que se repetisse a cada abertura sem nunca mostrar a tela. O contador 
 - A exceção é a migração que só roda aqui: app atualizado **durante uma Parada**. Se ela derrubar o processo sempre, o app
   não abre, como em qualquer atualização com migração defeituosa. Nada se perde e uma versão corrigida retoma do mesmo ponto
   (R10).
+- Encerramento por demora depende do tempo, não do ponto: a M4 e a M11 têm de provar que a abertura cabe no limite.
 - O contador só trocaria isso por uma tela que oferece repetir a mesma tentativa, e era ele mesmo uma gravação que podia
   falhar: foi o apontamento A da rodada 2.
 
@@ -443,7 +444,7 @@ uma queda que se repetisse a cada abertura sem nunca mostrar a tela. O contador 
 
 | Passo em que cai | No disco | Abertura seguinte | Dados que valem |
 | --- | --- | --- | --- |
-| Preparo, 1 a 9 | `preparando/` parcial | Abre, avisa, limpa | Antigos |
+| Preparo, 1 a 9 | `preparando/` parcial | Abre, avisa, limpa no "Entendi" | Antigos |
 | Confirmação, antes da renomeação | `preparando/` completo | Igual | Antigos |
 | Depois de `pronto/`, antes de o processo sair | `pronto/` | Confere e aplica | Novos |
 | Conferindo `pronto/` | `pronto/` | Confere de novo | Novos |
@@ -457,6 +458,7 @@ uma queda que se repetisse a cada abertura sem nunca mostrar a tela. O contador 
 | Depois de `aplicado/` | `aplicado/` com `antigo/` | Abre, limpa, avisa | Novos |
 | Apagando `antigo/` | `aplicado/` com parte de `antigo/` | Termina de apagar | Novos |
 | Nas ações da lista | `aplicado/` com `pacote.lista` | Repete as ações | Novos |
+| Depois das ações, antes do "Entendi" | `aplicado/` sem `pacote.lista` | Só avisa | Novos |
 | Depois do "Entendi", limpando | `aplicado/` ou `preparando/` com parte do conteúdo | Pode avisar de novo; termina de apagar | Os do estado |
 
 Erro no lugar de queda (disco cheio, recusa): até a confirmação, mensagem e estado antigo; dali em diante, Parada, e a
@@ -467,36 +469,34 @@ tabelas fechadas da seção 7.3. Nada é apagado enquanto houver estado ativo.
 
 ### 7.6 Depois que o portão abre
 
-Na `Application.onCreate` normal, depois de `super.onCreate()`, numa única corrotina e nesta ordem:
+Com `aplicado/`, na `Application.onCreate` normal, depois de `super.onCreate()`, numa única corrotina e nesta ordem:
 
-1. **Conteúdo que não serve mais.** Em `aplicado/`, apaga `antigo/` e `novo/`: o banco novo já abriu e passou (P1). Em
-   `preparando/`, apaga `novo/`: nada oficial foi tocado e o arquivo de backup original também não. A pasta do estado fica.
-2. **Ações da lista**, em `aplicado/` enquanto `pacote.lista` existir: `onboarding_concluido` chama
-   `marcarOnboardingConcluido()`; `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção
-   12.
+1. **Estado antigo:** apaga `antigo/` e `novo/`. O banco novo já abriu e passou (P1).
+2. **Ações da lista**, se `pacote.lista` existir: `onboarding_concluido` chama `marcarOnboardingConcluido()`;
+   `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção 12. Com todas feitas, apaga
+   `pacote.lista`: lista presente é ação pendente, sem marcador à parte.
 3. `executarMigracoesPendentes()`, que hoje é disparada à parte, passa a esperar o passo 2.
-4. **Widgets e relógio:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio. Cancela a
-   notificação de parada, se houver.
+4. **Widgets e relógio:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio.
 
-Se uma ação falhar, registra e o app abre; o "Entendi" fecha o diálogo sem apagar a pasta, e a próxima abertura repete as
-ações e o aviso. A ação `refazer_recalculos` só desmarca; o recálculo em si já se repete sozinho até dar certo.
-
-**Por que as ações não têm marcador.** Repeti-las a cada partida até o "Entendi" é inofensivo: marcar o primeiro uso é
-gravar o mesmo valor; limpar as referências só faz o próximo backup rodar; o recálculo parte dos mesmos pontos; e a cópia das
-notificações só cria a de emprego que não tem (`garantirParaEmpregosSemConfiguracao`). O custo é tempo em segundo plano.
+A notificação de parada, se houver, é cancelada em toda partida com o portão aberto. Se uma ação falhar, registra, o app abre
+e a próxima partida a repete. Queda entre fazer a ação e apagar a lista também a repete, sem efeito: marcar o primeiro uso
+grava o mesmo valor; limpar as referências só faz o próximo backup rodar; `refazer_recalculos` só desmarca, o recálculo parte
+dos mesmos pontos, e a cópia das notificações só cria a de emprego que não tem (`garantirParaEmpregosSemConfiguracao`).
 
 **O que não depende de ordem.** A escolha entre primeiro uso e tela inicial observa a preferência e o banco
 (`MainViewModel.isPrimeiraExecucao`): só vai ao primeiro uso se a marca faltar **e** não houver emprego. Num backup com
 emprego, a marca atrasada não muda nada; num backup sem emprego, a navegação se corrige quando ela é gravada.
 
-**Aviso e fim.** A primeira tela mostra o diálogo: concluída, com `aplicado/`; não concluída, com `preparando/` encontrado
-na partida. A decisão é tomada **na partida**, para um preparo em curso não ser confundido com um interrompido. No "Entendi",
-depois dos passos acima, apaga `pacote.lista` e então `restauracao_local/` inteira. Se a limpeza cair ou for recusada, o aviso
-aparece de novo na próxima abertura: repetição inofensiva, que não vale um marcador. Limpeza que não termina nunca impede o
-app de abrir.
+**Aviso e fim.** A primeira tela, inclusive a do primeiro uso, mostra o diálogo: concluída, se a **partida** encontrou ou
+produziu `aplicado/`; não concluída, se encontrou ou produziu `preparando/`. O resultado fica na memória do processo, como o
+do portão. A data do backup é lida na partida e só aparece se a lista ainda existir. O diálogo só fecha no "Entendi", que
+espera os passos 1 e 2, apaga a pasta do estado encontrado e remove `restauracao_local/` se ela ficar vazia. Com ação
+pendente, não apaga. Se a limpeza cair ou for recusada, o aviso pode aparecer de novo na próxima abertura: repetição
+inofensiva, que não vale um marcador. Limpeza que não termina nunca impede o app de abrir.
 
-**Limpeza e preparo novo usam o mesmo nome.** Por isso os passos 1 a 3 e o "Entendi" seguram a trava da seção 10, e o preparo
-espera por eles antes de criar `preparando/`. A limpeza roda uma vez por partida e nunca começa depois de um preparo.
+**Nenhuma limpeza corre junto com um preparo.** A sobra em `preparando/` só é apagada no "Entendi", nunca em segundo plano, e
+um preparo só começa numa tela que está atrás do diálogo. Não é preciso trava. O custo é o espaço do pacote interrompido ficar
+ocupado até a pessoa abrir o app.
 
 **Telas recriadas pelo sistema.** O Android pode recriar a `MainActivity` com o estado salvo antes da restauração, apontando
 para emprego ou ponto que não existem mais. Com `aplicado/` encontrado na partida, ela ignora o estado salvo e começa do
@@ -644,7 +644,6 @@ app normal; e o aviso de conclusão. Se o app não reabrir sozinho, nada se perd
 | --- | --- |
 | Restauração local × local | A segunda falha na hora, com mensagem |
 | Restauração local depois de `pronto/` | Impossível no mesmo processo: a trava só cai com ele |
-| Restauração local × limpeza da partida (seção 7.6) | O preparo espera a limpeza, sem mensagem de restauração em andamento |
 | Restauração local × nuvem (P6) | Os botões observam o estado: com `LOCAL`, o da nuvem fica indisponível, com explicação; com `NUVEM`, os locais. Quem inicia também **pega** a trava, porque dois toques podem chegar antes de a tela atualizar |
 | Gerar backup local (tela ou `LocalBackupWorker`) | Espera a trava. Se o processo encerrar, o WorkManager repete a tarefa |
 | Backup automático da nuvem | Sem trava. O envio interrompido é repetido pelo WorkManager, como em qualquer encerramento |
@@ -722,7 +721,7 @@ apelido do aparelho por cima do que veio no backup.
 | R7 | Backup traz estado de widgets e de bibliotecas em `datastore/` | Já é assim hoje; o worker de widgets redesenha |
 | R8 | Marcação automática por local, lembretes e registro pelo relógio durante a Parada | Não acontecem e não são recuperados. É o motivo da notificação |
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
-| R10 | Processo morto sempre no mesmo ponto da abertura (só na migração de app atualizado durante uma Parada, ou aparelho sem memória) | O app não abre nem mostra a tela de parada. O disco continua retomável e nada se perde (seção 7.4) |
+| R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora, a única guarda são os limites da M4 e da M11 |
 
 ## 14. Telas e textos
 
@@ -836,6 +835,8 @@ A preencher. M1, M2, M4, M6, M9, M10 e M11 precisam estar confirmadas antes do p
 | S16 | *Retirada na revisão 3: era da volta* | — |
 | S17 | Notificar antes de `super.onCreate()`, com o app fechado, funciona da API 26 à 36 | M12 |
 | S18 | Com o portão fechado, só bibliotecas gravam em `files/datastore`, e em nenhuma das outras três pastas | M7; os testes das entradas no PR 3 |
+| S19 | No preparo, `databases/meuponto.db` sempre existe, inclusive no primeiro uso (lido, não executado). Se não existir, a restauração é recusada | Robolectric no PR 2; primeiro uso real no PR 5 |
+| S20 | Repetir as ações da lista não muda dados nem dispara mais que um backup a mais (lido no código) | Teste no PR 4 |
 
 ## 17. Testes
 
@@ -885,7 +886,21 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 
 ## 19. Perguntas em aberto para o dono
 
-Nenhuma. P1 a P10 foram respondidas em 30/12/2026 (seção 2).
+P1 a P10 foram respondidas em 30/12/2026 (seção 2). Restam duas, que os cortes da revisão 3 criaram porque mudam o que a pessoa
+vê. O desenho supõe as recomendadas.
+
+**P11. O app foi atualizado entre o preparo do backup e a abertura que o aplicaria. O que fazer com o backup preparado?** É
+raro: a abertura costuma vir em instantes.
+
+- **Recusar, abrir com os dados de antes e pedir para repetir (Recomendada).** Nada foi trocado, e uma falha de migração não
+  pode deixar o app parado. Custa repetir a restauração.
+- **Aplicar e converter na abertura.** Não pede repetição, mas, se a conversão falhar, o app fica parado e sem saída própria.
+
+**P12. A pessoa dispensou a notificação de restauração parada sem resolver. Quando ela volta?**
+
+- **Na próxima vez que o app rodar em segundo plano (Recomendada).** O registro automático continua suspenso, então insistir
+  é útil, e não exige guardar nada. Pode incomodar, com várias por dia.
+- **No máximo uma a cada 12 horas.** Incomoda menos, mas exige mais um arquivo de controle.
 
 ## 20. Registro de revisão
 
@@ -907,7 +922,7 @@ As tabelas da rodada 1 contam o que mudou **na revisão 2**. Parte daquilo saiu 
 | Queda repetida dentro da abertura nunca mostraria a tela de parada | Contador, retirado na revisão 3 (7.4, R10) |
 | `GeofenceWorker` repetido depois da parada gravaria ponto com a hora errada | 8.2, P9 |
 | `BloqueioActivity` pode ser recriada pelo sistema sem passar pela `MainActivity` | 8.3 |
-| Ações repetidas a cada partida até o "Entendi", e aviso repetido se a limpeza caísse no meio | Marcadores, retirados na revisão 3: repetir é inofensivo (7.6) |
+| Ações repetidas a cada partida até o "Entendi", e aviso repetido se a limpeza caísse no meio | Marcadores, retirados na revisão 3 (7.6) |
 | Migrações de dados podiam correr junto com a ação que as desmarca | 7.6 |
 | O diálogo de conclusão mostraria a data do backup, que não era guardada em lugar nenhum | 6.2, `criadoEm` |
 | Tela recriada com estado salvo de antes da restauração | 7.6 |
@@ -931,9 +946,9 @@ o caso "não havia banco antigo" saiu, porque o preparo exige o banco; e as cél
 | Contagem | Antes (revisão 2) | Depois |
 | --- | --- | --- |
 | Estados (nomes da pasta de trabalho) | 7 | **5** |
-| Pastas de conteúdo dentro do estado | 3 (`novo/`, `antigo/`, `deixado/`) | **2** |
+| Pastas de conteúdo dentro do estado | 3 (`novo/`, `antigo/`, `deixado/`) | **2**, e uma exceção dentro de `antigo/`: `datastore-recriada-<n>` |
 | Arquivos de controle | 6 | **1** (`pacote.lista`) |
-| Combinações do disco que levam a mover ou criar algo | 15 (8 na ida, 7 na volta) | **7** (3 do banco, 4 das pastas) |
+| Combinações do disco que levam a mover ou criar algo | 15 (8 na ida, 7 na volta) | **7** (3 do banco, 4 das pastas). Seis são passos da sequência; a sétima, `datastore` recriada, é a única inferência que sobrou |
 | PRs de código | 6 | **5** |
 | Ações da tela de parada | 3 | **2** |
 
@@ -941,11 +956,11 @@ o caso "não havia banco antigo" saiu, porque o preparo exige o banco; e as cél
 | --- | --- |
 | Voltar ao estado antigo, `voltando/`, seção 7.7, confirmação do voltar, PR próprio | Decisão do dono (P2): reintroduzia a dedução do passado |
 | `descartado/` | Pacote recusado e preparo interrompido são a mesma coisa: nada oficial tocado, pacote não aprovado. `preparando/` já diz isso |
-| `deixado/` | A pasta recriada cabe em `antigo/`, que já tem a regra de quando pode ser apagada |
+| `deixado/` | A necessidade continua, só para `datastore`. O conteúdo vai para `antigo/`, que já tem a regra de quando pode ser apagada |
 | `partidas_sem_fim`, seção 7.8 | Nenhuma promessa dependia dele (7.4) |
-| `acoes_feitas` | As ações podem ser repetidas sem efeito (7.6) |
+| `acoes_feitas` | A própria lista diz se há ação pendente (7.6) |
 | `aviso_visto` | Evitava só um aviso repetido depois de queda na limpeza |
 | `aviso_parada` | Limitava só a repetição da notificação |
 | `aplicacao.log` | Nenhuma decisão o lia; o diagnóstico usa o motivo em memória e o que está no disco |
 | Banco antigo ausente | O preparo exige o banco |
-| Migração do pacote em `pronto/` depois de atualizar o app | Recusar antes da troca é mais seguro e segue a P3 |
+| Migração do pacote em `pronto/` depois de atualizar o app | Recusar antes da troca é mais seguro e segue a P3 (P11) |

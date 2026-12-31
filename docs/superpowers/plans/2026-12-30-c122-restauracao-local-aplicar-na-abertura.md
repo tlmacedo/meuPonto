@@ -8,14 +8,15 @@ para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContex
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
 **Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 3), citada como
-"spec §n"; decisões como P1 a P10, medições como M1 a M12, suposições como S1 a S18 (S16 retirada), resíduos como R1 a R10.
+"spec §n"; decisões como P1 a P10, perguntas abertas como P11 e P12, medições como M1 a M12, suposições como S1 a S20 (S16 retirada), resíduos como R1 a R10.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
 continua valendo; os PRs 2 a 4 dele não serão feitos.
 
 **Nenhum código de produção antes de:** (a) o dono aprovar a spec; (b) M1, M2, M4, M6, M10 e M11 confirmadas no
 emulador. A M9 é exigida antes do PR 3, e a M12, antes do PR 4. As mesmas medições no aparelho do dono (P8) têm de estar
-confirmadas antes do PR 5, que é o que liga. P1 a P10 estão respondidas.
+confirmadas antes do PR 5, que é o que liga. P1 a P10 estão respondidas; P11 (Tarefa 1.3) e
+P12 (Tarefa 4.3) supõem as recomendadas.
 
 Caminhos de produção são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`; os de teste, a
 `app/src/test/java/br/com/tlmacedo/meuponto/`. Linhas citadas valem para `3efdd2f2`; cada tarefa confere o trecho antes
@@ -322,7 +323,7 @@ class PreparoRestauracao @Inject constructor(...) {
 
 - [ ] Testes: lista bate com os bytes finais; impressões digitais saem antes da lista; `aoConcluir` conforme tipo e
   primeiro uso; pasta ausente vira vazia; recusa com cada estado ativo, com exclusão de conta em andamento e sem
-  `databases/meuponto.db`; `antigo/banco/` nasce vazia; `preparando/` e `aplicado/` que sobraram são apagadas antes, e a
+  `databases/meuponto.db` (S19: no primeiro uso ele existe); `antigo/banco/` nasce vazia; `preparando/` e `aplicado/` que sobraram são apagadas antes, e a
   recusa em apagá-las impede o começo.
 - [ ] `QuedaNoPreparoTest`: queda antes e depois de cada operação, seguida de `aplicarRestauracaoPendente` (PR 1): antigo
   inteiro até `pronto/`, novo inteiro depois.
@@ -434,9 +435,10 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 - [ ] `ConclusaoDaRestauracaoTest`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera as ações; em
   `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda; repetir as ações duas vezes dá o mesmo
-  resultado; falha numa ação mantém a pasta e a repete na próxima partida; sem `pacote.lista`, nada é refeito.
+  resultado; `pacote.lista` só some com todas feitas; falha numa ação a repete na próxima partida; sem a lista, nada é refeito (S20).
 - [ ] `antigo/` só sai em `aplicado/`; limpeza que falha não impede a abertura.
-- [ ] Limpeza e preparo novo ao mesmo tempo: o preparo espera, e nada dele é apagado.
+- [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e
+  o "Entendi" espera a limpeza e as ações. Apaga só a pasta do estado encontrado.
 - [ ] Aviso: decidido na partida; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi";
   preparo em curso não o dispara; queda durante a limpeza final pode repeti-lo, sem outro efeito.
 - [ ] Implementar → commit.
@@ -547,6 +549,6 @@ Branch `feat/c122-liga-restauracao`.
 | F14 | Hash da lista exigido depois de o banco novo ter sido aberto | O teste sem migração passa | 1.6 |
 | F17 | Tarefa de geofence repetida horas depois | `retry` parece sempre seguro | 3.3 |
 | F18 | Combinação fora da sequência "consertada" em vez de parar | Parece ajudar, e é a dedução do passado voltando | 1.3 a 1.5 |
-| F19 | Limpeza da partida apagando o preparo que acabou de começar | Os dois usam `preparando/` | 4.1 |
+| F19 | Limpeza da partida apagando o preparo que acabou de começar | Os dois usam `preparando/`; a guarda é o diálogo que não se dispensa | 4.1 |
 
 F15 e F16 saíram na revisão 3, com a volta e o contador de quedas.
