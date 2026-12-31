@@ -503,11 +503,12 @@ uma função comum a `DatabaseModule`, com quatro diferenças:
 As três últimas são um embrulho na fábrica do `openHelper`.
 
 **Versão do Room.** O catálogo (`gradle/libs.versions.toml`) declara 2.6.1, mas em execução o app usa `room-runtime` 2.7.0 e
-`sqlite-framework` 2.5.0 (relatório das medições; o `work-runtime` 2.11.1 já pede o Room 2.7.0). Toda citação de versão nesta spec é a de execução. Se ela mudar, os
-testes da abertura conservadora precisam continuar passando.
+`sqlite-framework` 2.5.0 (relatório das medições; o `work-runtime` 2.11.1 já pede o Room 2.7.0). Toda citação de versão nesta
+spec é a de execução. Se ela mudar, os testes da abertura conservadora precisam continuar passando.
 
 **O embrulho é a única barreira contra o banco esvaziado.** Um banco assim passa em todo o passo 3: `quick_check`, versão e
-leitura de `empregos`. Não há segunda abertura que perceba o dano, então o embrulho vale desde a **primeira** abertura, no preparo e aqui.
+leitura de `empregos`. Não há segunda abertura que perceba o dano, então o embrulho vale desde a **primeira** abertura, no
+preparo e aqui.
 
 **Medido com o embrulho completo** (S15, API 26 e 36, 20 danos ou erros provocados em cada):
 
@@ -523,13 +524,13 @@ leitura de `empregos`. Não há segunda abertura que perceba o dano, então o em
 | `-wal` de outro banco ao lado | A extração só aceita `meuponto.db`. O passo 7 do preparo remove os auxiliares. `pronto/` com auxiliar é recusado. O banco novo só entra com o lugar limpo (B2), e B3 exige nenhum auxiliar | Nada dentro do modelo |
 | `-wal` do próprio banco estragado | O passo 7 deixa o pacote inteiro num arquivo só, sem `-wal`, e o SHA-256 o confere. O `-wal` que nasce em `conferindo/` só tem o que a própria conferência gravou: perdê-lo só repete a migração, se houve uma | `.db` solto copiado sem o `-wal` dele: as linhas que estavam ali já não vieram (R11) |
 
-**Por que a abertura continua com `quick_check`.** Dos quatro, o `integrity_check` acusaria só o índice, que o preparo já barra. Custaria tempo
-na abertura, com o app fechado, e não foi medido (o `quick_check` leva cerca de 50 ms com 105.000 linhas).
+**Por que a abertura continua com `quick_check`.** Dos quatro, o `integrity_check` acusaria só o índice, que o preparo já
+barra. Custaria tempo na abertura, com o app fechado, e não foi medido (o `quick_check` leva cerca de 50 ms com 105.000 linhas).
 
 **Arquivo que sobra de uma abertura que falhou.** Abrir banco ausente ou de 0 byte com o embrulho falha e deixa um arquivo de
 12.288 bytes no lugar (S15). O fluxo não chega lá: o passo 5 do preparo e o passo 1 daqui recusam os dois antes de abrir. Se
-mesmo assim o arquivo existisse, ele não tem versão: na medição, abri-lo de novo falhou nas duas tentativas seguintes, sem mudar o arquivo.
-Em `conferindo/` seria Parada de novo; em `aplicando/`, o hash não confere e também é Parada. Nunca passa por banco bom.
+mesmo assim o arquivo existisse, ele não tem versão: na medição, abri-lo de novo falhou nas duas tentativas
+seguintes, sem mudar o arquivo. Em `conferindo/` seria Parada de novo; em `aplicando/`, o hash não confere e também é Parada. Nunca passa por banco bom.
 
 Os testes de unidade do PR 1 repetem esses casos no código do app: a medição foi feita no app à parte, com embrulho próprio.
 
@@ -697,9 +698,9 @@ configuração:
   uso normal depois (backup, lembretes, avisos).
 - **Quem as traz de volta.** Não é a inicialização do WorkManager: ela só procura tarefas que ainda têm número de trabalho. Enfileirar
   **qualquer** tarefa entrega todas as pendentes ao agendador do próprio processo, que as roda na hora delas se o processo estiver
-  vivo (bytecode de 2.11.1; não executado com o app). O app já faz isso com o portão aberto: o passo 4 da seção 7.6 usa
-  `scheduleNow`, que troca a tarefa anterior e sempre enfileira, e `AgendadorTarefasApp.agendar` roda em toda partida. Não é
-  preciso chamada nova. O caso em que **nenhum** trabalho sobrevive não foi medido (R12, seção 15.1).
+  vivo (bytecode de 2.11.1; não executado com o app). Depois de uma restauração o app já faz isso: o passo 4 da seção
+  7.6 usa `scheduleNow`, que troca a tarefa anterior e sempre enfileira. Nas partidas comuns, `AgendadorTarefasApp.agendar` só
+  enfileira quando falta tarefa ou há o que atualizar. Não é preciso chamada nova. O caso em que **nenhum** trabalho sobrevive não foi medido (R12, seção 15.1).
 - O banco do WorkManager fica em `no_backup/`, fora do que é trocado.
 
 ### 8.3 Entradas do app com o portão fechado
@@ -875,7 +876,7 @@ apelido do aparelho por cima do que veio no backup.
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
 | R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora, a única guarda são os limites da M4 e da M11 |
 | R11 | Backup que já nasceu errado: dado trocado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje |
-| R12 | Todas as tarefas perdem o trabalho do sistema no mesmo `retry`. Não foi visto nem medido | Essas tarefas não rodam até algo enfileirar outra, o que abrir o app faz (seção 8.2). A notificação dispensada (P12) também espera uma partida. A restauração não é afetada. Também pode acontecer hoje, com o portão aberto |
+| R12 | Todas as tarefas perdem o trabalho do sistema no mesmo `retry`. Não foi visto nem medido | Essas tarefas não rodam até algo enfileirar outra. Depois de uma restauração, o próprio app enfileira (seção 8.2). A notificação dispensada (P12) também espera uma partida. A restauração não é afetada. Também pode acontecer hoje, com o portão aberto |
 
 ## 14. Telas e textos
 

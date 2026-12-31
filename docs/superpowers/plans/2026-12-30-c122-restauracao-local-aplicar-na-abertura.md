@@ -457,8 +457,8 @@ internal class FabricaConformePortao(
 - [ ] Fábrica: portão fechado, classe do app ou de biblioteca → `retry`; `GeofenceWorker` → `failure`, sem ponto criado
   depois (P9); aberto e sem injeção → `retry`; aberto e injetado → `HiltWorkerFactory`, inclusive quando ela devolve nulo.
   Uma configuração lida antes da injeção serve depois dela.
-- [ ] Enfileirar uma tarefa com o portão aberto traz de volta as pendentes: é o que `scheduleNow` e `AgendadorTarefasApp` já fazem
-  (spec §8.2). Nenhuma chamada nova; conferir que continuam rodando em toda partida com o portão aberto.
+- [ ] Enfileirar uma tarefa com o portão aberto traz de volta as pendentes: é o que `scheduleNow` já faz
+  depois de uma restauração (spec §7.6 e §8.2). Nenhuma chamada nova.
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
 
