@@ -128,7 +128,8 @@ Falta no emulador:
 - [ ] **M9, antes do PR 3: nenhum trabalho sobrevive.** Tarefas `ENQUEUED` sem trabalho no `JobScheduler` e sem número de trabalho no
   banco do WorkManager, como na perda medida, depois de uma Parada; Parada resolvida; processo morto; partida com o portão aberto e
   uma tarefa nova enfileirada. Esperado: todas voltam a ter trabalho no `JobScheduler` e a rodar (spec §8.2, R12). Medir também o
-  complementar: partida que termina em Parada não enfileira nada, e as tarefas seguem sem trabalho. Isso é o esperado, não falha. Se não voltarem, rever a §8.2 antes do PR 3. Tarefa de biblioteca e descarte do
+  complementar: partida que termina em Parada não enfileira nada, e as tarefas seguem sem trabalho. Isso é o esperado, não falha. A medição é observação, não garantia: a
+  spec não promete que voltem (R12). Se não voltarem, parar e levar ao dono antes do PR 3, com as saídas possíveis. Tarefa de biblioteca e descarte do
   `GeofenceWorker` não estão na M9: ficam na Tarefa 3.3.
 
 ### Tarefa 0.2: aparelho do dono
@@ -470,11 +471,13 @@ internal class FabricaConformePortao(
 - [ ] Fábrica: portão fechado, classe do app ou de biblioteca → `retry`; `GeofenceWorker` → `failure`, sem ponto criado
   depois (P9); aberto e sem injeção → `retry`; aberto e injetado → `HiltWorkerFactory`, inclusive quando ela devolve nulo.
   Uma configuração lida antes da injeção serve depois dela.
-- [ ] **Parada resolvida:** nenhuma tarefa com trabalho no `JobScheduler`; partida com o portão aberto; `scheduleNow` chamado; as tarefas
-  voltam a ter trabalho (spec §8.2). A chamada no passo 4 da spec §7.6 só entra no PR 4: aqui o teste a faz direto.
-- [ ] **Partida que termina em Parada:** o app não enfileira nada, e as tarefas sem trabalho continuam sem. É o esperado, e o teste o
-  fixa. `scheduleNow` não é solução para esse caso (R5, R12).
-- [ ] Se o Robolectric não reproduzir o `JobScheduler` de forma confiável, os dois ficam cobertos pela medição da Tarefa 0.1, com o motivo no PR.
+- [ ] **Parada resolvida:** partida com o portão aberto chama `scheduleNow`. É só isso que o teste exige e o que a C-122 garante.
+  A chamada no passo 4 da spec §7.6 só entra no PR 4: aqui o teste a faz direto.
+- [ ] **Partida que termina em Parada:** o app não enfileira nada. É o esperado, e o teste o fixa. `scheduleNow` não é solução
+  para esse caso (R5, R12).
+- [ ] **Fora do critério de aceite:** as tarefas sem trabalho no `JobScheduler` voltarem a ter trabalho depois do `scheduleNow`.
+  A spec não garante isso (§8.2, R12): é comportamento do WorkManager, observado na medição da Tarefa 0.1 e no roteiro do
+  aparelho, e anotado no PR. Nenhum teste deste PR falha por causa disso.
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
 
@@ -625,8 +628,8 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Partida por lembrete com `pronto/` no disco: medir o tempo, procurar ANR no logcat, aviso na tela seguinte (S13).
 - [ ] Medições do aparelho (Tarefa 0.2, rodadas A e B) já feitas antes deste roteiro.
 - [ ] Backup antigo que exige migração; `.db` solto avisa antes e preserva fotos; um arquivo qualquer é recusado e nada muda.
-- [ ] Widget, relógio e backup automático depois de restaurar. Depois de uma Parada **resolvida**, com várias tarefas adiadas, abrir o app e conferir
-  que as tarefas periódicas voltam a rodar (R12). Repetir uma restauração da nuvem, sem mudança.
+- [ ] Widget, relógio e backup automático depois de restaurar. Depois de uma Parada **resolvida**, com várias tarefas adiadas, abrir o app e anotar
+  se as tarefas periódicas voltam a rodar (observação, não critério de aceite: R12). Repetir uma restauração da nuvem, sem mudança.
 - [ ] `no_backup/restauracao_local/` ausente no fim. **Devolver o backup do aparelho** com o app parado, removendo antes
   essa pasta se existir, e conferir hashes.
 
