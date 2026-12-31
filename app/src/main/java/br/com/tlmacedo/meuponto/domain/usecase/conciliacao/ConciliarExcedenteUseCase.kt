@@ -150,6 +150,7 @@ class ConciliarExcedenteUseCase @Inject constructor(
      * Tratamento de erros (o que o usuário vê):
      * - [FalhaDominio] lançada pelo `validar` (pendente excedido, tolerância duplicada) ou pela regra tipo x
      *   ajuste vira `Result.failure` com a PRÓPRIA frase, voltada ao usuário.
+     *   Só vale para chave de [TextoConciliacao]: a de outro assunto é erro inesperado e cai no último caso.
      * - [IllegalArgumentException] (invariante do modelo, como minutos inválidos) passa adiante como está.
      * - [MovimentoConciliacaoDesconhecidoException] (movimento de versão futura no dia) vira a frase própria
      *   dela e nada é gravado.
@@ -182,9 +183,15 @@ class ConciliarExcedenteUseCase @Inject constructor(
         Timber.w("evento=conciliacao_aplicar_recusada esperado=movimentos_conhecidos recebido=enum_desconhecido")
         Result.failure(e.comoFalha())
     } catch (e: FalhaDominio) {
-        // Recusa de regra (pendente, tolerância ou tipo x ajuste): a frase já é para o usuário e nada foi gravado.
-        Timber.w("evento=conciliacao_aplicar_recusada motivo=%s", e.message)
-        Result.failure(e)
+        if (e.texto.chave is TextoConciliacao) {
+            // Recusa de regra (pendente, tolerância ou tipo x ajuste): a frase já é para o usuário e nada foi gravado.
+            Timber.w("evento=conciliacao_aplicar_recusada motivo=%s", e.message)
+            Result.failure(e)
+        } else {
+            // Falha de outra camada dentro da transação (C-88, PR 31b): é erro inesperado aqui, não recusa de regra.
+            Timber.e(e, "evento=conciliacao_aplicar_falha esperado=%d", previa.movimentos.size)
+            Result.failure(FalhaDominio(TextoConciliacao.APLICAR_FALHOU.texto(), e))
+        }
     } catch (e: IllegalArgumentException) {
         // Invariante do modelo (por exemplo, minutos inválidos): passa adiante como sempre e nada foi gravado.
         Timber.w("evento=conciliacao_aplicar_recusada motivo=%s", e.message)
