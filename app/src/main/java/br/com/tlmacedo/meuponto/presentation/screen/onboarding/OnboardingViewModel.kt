@@ -103,7 +103,7 @@ data class OnboardingUiState(
     val dataAdmissao: LocalDate? = null,
     val dataTerminoTrabalho: LocalDate? = null,
 
-    val versaoDescricao: String = "Jornada Inicial",
+    val versaoDescricao: String = DESCRICAO_JORNADA_INICIAL_GRAVADA,
     val dataInicioVersao: LocalDate = LocalDate.now().withDayOfMonth(1),
     val dataFimVersao: LocalDate? = null,
     val horarios: List<OnboardingHorarioDia> = horariosPadrao(),
@@ -781,7 +781,7 @@ class OnboardingViewModel @Inject constructor(
                         empregoId = empregoId,
                         dataInicio = state.dataInicioVersao,
                         dataFim = state.dataFimVersao,
-                        descricao = state.versaoDescricao.ifBlank { "Jornada Inicial" },
+                        descricao = state.versaoDescricao.ifBlank { DESCRICAO_JORNADA_INICIAL_GRAVADA },
                         vigente = true,
                         cargaHorariaDiariaMinutos = state.cargaHorariaDiaria,
                         cargaHorariaSemanalMinutos = cargaSemanal,

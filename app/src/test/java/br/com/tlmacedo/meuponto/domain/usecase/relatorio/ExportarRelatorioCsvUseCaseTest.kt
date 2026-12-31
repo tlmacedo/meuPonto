@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.dia.DescricaoDiaEspecial
 import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
 import com.google.common.truth.Truth.assertThat
@@ -92,7 +93,7 @@ class ExportarRelatorioCsvUseCaseTest {
     private fun criarDia(descricaoDiaEspecial: String?) = ResumoDiaCompleto(
         data = LocalDate.of(2026, 8, 1),
         resumoDia = ResumoDia(data = LocalDate.of(2026, 8, 1), jornadaPrevistaMinutos = 480),
-        descricaoDiaEspecial = descricaoDiaEspecial
+        descricaoDiaEspecial = descricaoDiaEspecial?.let { DescricaoDiaEspecial(digitado = it) }
     )
 
     private fun criarResumo(dias: List<ResumoDiaCompleto>) = GerarResumoPeriodoUseCase.ResumoPeriodo(
@@ -201,7 +202,7 @@ class ExportarRelatorioCsvUseCaseTest {
     private fun criarDiaUtilComAusencia(tipo: TipoAusencia) = criarDiaUtil().copy(
         ausencias = listOf(Ausencia(empregoId = 1L, tipo = tipo, dataInicio = segundaUtil)),
         tipoAusencia = tipo,
-        descricaoDiaEspecial = tipo.descricao
+        descricaoDiaEspecial = DescricaoDiaEspecial(rotulo = tipo.texto())
     )
 
     @Test

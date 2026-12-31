@@ -7,6 +7,7 @@ import br.com.tlmacedo.meuponto.domain.model.Ponto
 import br.com.tlmacedo.meuponto.domain.model.ResumoDia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.Ausencia
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.dia.DescricaoDiaEspecial
 import br.com.tlmacedo.meuponto.domain.model.feriado.Feriado
 import br.com.tlmacedo.meuponto.domain.model.feriado.TipoFeriado
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ResumoDiaCompleto
@@ -40,7 +41,7 @@ class GerarEspelhoPontoPdfMotivoDiaTest {
         ausencias = ausencias,
         feriado = feriado,
         tipoAusencia = tipoAusencia,
-        descricaoDiaEspecial = descricaoDiaEspecial,
+        descricaoDiaEspecial = descricaoDiaEspecial?.let { DescricaoDiaEspecial(digitado = it) },
         horarioDiaSemana = HorarioDiaSemana(
             empregoId = 1L,
             diaSemana = DiaSemana.SEGUNDA,

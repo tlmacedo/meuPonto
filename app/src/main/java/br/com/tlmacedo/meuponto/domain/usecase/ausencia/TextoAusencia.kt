@@ -11,6 +11,9 @@ import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
  * `TipoAusencia.descricao`, em português fixo.
  */
 enum class TextoAusencia : ChaveTexto {
+    /** Tipo completo da folga: "Folga (…)". Argumento: o subtipo (`TipoFolga.texto()`). */
+    FOLGA_COM_SUBTIPO,
+
     // Criar e atualizar
     DATA_FIM_ANTERIOR,
     ID_NAO_INFORMADO,

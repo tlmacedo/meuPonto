@@ -1,10 +1,14 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/ausencia/TipoFolga.kt
 package br.com.tlmacedo.meuponto.domain.model.ausencia
 
+import br.com.tlmacedo.meuponto.domain.texto.ChaveTexto
+
 /**
  * Subtipo de folga que define o impacto no banco de horas.
  *
  * Rótulo e explicação que a pessoa vê ficam em `core/texto/rotulos/RotulosAusencia.kt` (C-88).
+ *
+ * A constante também é a chave do nome curto, argumento de "Folga (…)" em documento ou frase.
  *
  * @property descricaoCurta Nome curto em português fixo. Só compõe a descrição completa GRAVADA da folga
  * ("Folga (Day-off)", "Folga (Compensação)"), que as telas comparam com `ausencias.descricao`. Não é rótulo
@@ -17,7 +21,7 @@ enum class TipoFolga(
     val descricaoCurta: String,
     val emoji: String,
     val zeraJornada: Boolean
-) {
+) : ChaveTexto {
     /**
      * Folga concedida pela empresa (day-off).
      * Não desconta do banco de horas.

@@ -1,6 +1,9 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/domain/model/ausencia/Ausencia.kt
 package br.com.tlmacedo.meuponto.domain.model.ausencia
 
+import br.com.tlmacedo.meuponto.domain.texto.TextoDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -249,6 +252,16 @@ data class Ausencia(
                 "Folga (${tipoFolga.descricaoCurta})"
 
             else -> tipo.descricao
+        }
+
+    /**
+     * O mesmo tipo completo, por chave, para documento e frase no idioma do app (C-88): o tipo ou, na folga com
+     * subtipo, "Folga (Day-off)". A tela, que tem `Resources`, usa `rotuloTipoCompleto()`.
+     */
+    val textoTipoCompleto: TextoDominio
+        get() = when {
+            tipo == TipoAusencia.Folga && tipoFolga != null -> TextoAusencia.FOLGA_COM_SUBTIPO.texto(tipoFolga.texto())
+            else -> tipo.texto()
         }
 
     /**

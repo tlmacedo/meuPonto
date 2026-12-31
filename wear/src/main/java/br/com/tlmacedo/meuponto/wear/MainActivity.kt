@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity(), DataClient.OnDataChangedListener {
             val motivo = dataMap.getString(WearSyncConstants.KEY_MOTIVO_BLOQUEIO, "")
             Toast.makeText(
                 this,
-                motivo.ifBlank { "Complete o registro pelo celular" },
+                motivo.ifBlank { getString(R.string.complete_registro_no_celular) },
                 Toast.LENGTH_LONG
             ).show()
         }

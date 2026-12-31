@@ -1,5 +1,5 @@
 core/util/LocationUtils.kt:1
-data/local/datastore/update/AppUpdateDataStore.kt:6
+data/local/datastore/update/AppUpdateDataStore.kt:4
 data/remote/api/ChamadoBaseUrlResolver.kt:1
 data/remote/dto/FeriadoNacionalDto.kt:1
 data/repository/AjusteSaldoRepositoryImpl.kt:3
@@ -20,7 +20,7 @@ data/service/ChamadoIdentificadorServiceImpl.kt:1
 data/service/chamado/ChamadoIntegridadeV2.kt:7
 data/service/chamado/ChamadoPackageService.kt:15
 data/service/chamado/ChamadoRespostaParser.kt:1
-data/update/AppUpdateChecker.kt:3
+data/update/AppUpdateChecker.kt:6
 domain/model/AjusteSaldo.kt:3
 domain/model/DiaSemana.kt:7
 domain/model/FotoComprovante.kt:3
@@ -81,7 +81,8 @@ presentation/screen/home/HomeDialogs.kt:2
 presentation/screen/home/HomeFotoComprovante.kt:4
 presentation/screen/home/HomeModaisPonto.kt:1
 presentation/screen/onboarding/OnboardingScreen.kt:246
-presentation/screen/onboarding/OnboardingViewModel.kt:36
+presentation/screen/onboarding/OnboardingTextosGravados.kt:1
+presentation/screen/onboarding/OnboardingViewModel.kt:34
 presentation/screen/settings/backup/BackupTopo.kt:2
 presentation/screen/settings/backup/importacao/ImportarResolucaoRegras.kt:1
 presentation/screen/settings/comprovantes/ComprovanteDetalhe.kt:2
@@ -93,7 +94,6 @@ presentation/screen/settings/empregos/editar/EditarEmpregoScreen.kt:1
 presentation/screen/settings/main/SettingsMainViewModel.kt:1
 presentation/screen/settings/versoes/EditarVersaoScreen.kt:1
 presentation/screen/settings/versoes/EditarVersaoViewModel.kt:1
-presentation/startup/AppUpdateViewModel.kt:5
 presentation/startup/ConditionalSplashScreen.kt:1
 presentation/util/ChamadoShareUtils.kt:4
 presentation/widget/MeuPontoWidget.kt:12
@@ -112,6 +112,5 @@ util/oauth/DropboxOAuthHelper.kt:1
 util/oauth/GoogleDriveOAuthHelper.kt:1
 util/oauth/OneDriveOAuthHelper.kt:1
 worker/AlertaJornadaESaldoWorker.kt:1
-worker/CheckAppUpdateWorker.kt:3
 worker/CloudSyncQueueWorker.kt:2
 worker/GeofenceWorker.kt:2

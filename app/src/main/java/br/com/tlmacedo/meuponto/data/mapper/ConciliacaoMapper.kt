@@ -37,7 +37,8 @@ fun ConciliacaoMovimentoEntity.toDomainOrNull(): ConciliacaoMovimento? {
 
 /**
  * Conversão estrita, para os caminhos que decidem pendente e idempotência: enum desconhecido não pode ser
- * ignorado em silêncio, então lança [MovimentoConciliacaoDesconhecidoException] (mensagem em pt-BR).
+ * ignorado em silêncio, então lança [MovimentoConciliacaoDesconhecidoException]. A mensagem da exceção é só para
+ * log; a frase para a pessoa é a chave em `texto`.
  */
 fun ConciliacaoMovimentoEntity.toDomainEstrito(): ConciliacaoMovimento = toDomainOrNull()
     ?: throw MovimentoConciliacaoDesconhecidoException()
