@@ -10,8 +10,11 @@ Contexto de produto em `PRODUCT.md`, visual em `DESIGN.md`, visão geral em `REA
   `PeriodoAquisitivo`).
 - **Texto mostrado à pessoa nunca é frase fixa no código.** O domínio devolve uma chave (`TextoDominio`; falha com
   `chave.texto().comoFalha()`), a frase fica em `res/values/strings*.xml` e é resolvida por `ResolvedorTextos`. Mensagem
-  técnica (log, `require`, diagnóstico) fica em português, dentro de `textoTecnico("…")`. `.message` de exceção não
-  vira texto de tela (`MensagemCruaTest`).
+  técnica (log, `require`, diagnóstico) fica em português, dentro de `textoTecnico("…")`.
+- **`.message` de exceção em código novo não vira texto de tela** (`MensagemCruaTest` barra o acesso direto). O app
+  ainda não cumpre isso por inteiro, e sai na frente "erros com código" (PLANEJAMENTO 0.4.4):
+  `ResolvedorTextos.deFalha`/`mensagem` devolvem `erro.message` quando a exceção não é `FalhaDominio` (chega a tela e
+  notificação, e a guarda não vê essas chamadas), e há usos diretos marcados `CHEGA_A_PESSOA` na lista do teste.
 - Pacote raiz: `br.com.tlmacedo.meuponto`. Kotlin `official` code style.
 
 ## Módulos (`settings.gradle.kts`)

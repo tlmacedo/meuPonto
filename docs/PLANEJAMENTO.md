@@ -145,7 +145,8 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
   (`core/texto/`). Nenhuma frase mudou em português. Só existe `res/values`: **não há inglês no app ainda**.
 - **Guardas:** `tools/check_textos.sh` (teto por arquivo), `GuardasTextoTest` (tabela registrada, `@PtBrFixo`, leitores
   da descrição gravada, `domain/texto/` puro) e `MensagemCruaTest` (`.message` de exceção em `presentation/`,
-  `worker/`, `domain/`, `data/` e `util/`; exceções em lista fixa com motivo).
+  `worker/`, `domain/`, `data/` e `util/`; exceções em lista fixa com destino e motivo, dívida contada). A guarda só vê
+  o acesso direto: o fallback do `ResolvedorTextos` ainda mostra mensagem crua (0.4.4).
 - **Teto final da catraca: 1.130 textos em 116 arquivos** (eram 2.400, mais 33 do PDF que não eram contados):
 
   | Classe | Textos | Onde |
@@ -170,7 +171,10 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
   - Já em recurso ou técnico: 17 textos de assinatura (descrição dos planos e dos recursos premium, #297);
     `rotuloRes()` de situação do dia, `StatusDia` e `HomeUiState.listaInconsistenciasVisual` (#299);
     `DropboxBackupRepositoryImpl.autenticatedRequest` (#310); `ObterToleranciasUseCase`/`ToleranciasDia` e
-    `ExcluirVersaoJornadaUseCase` (#324); `sincronizarStatus` do chamado (#296). Conferir de novo antes de apagar.
+    `ExcluirVersaoJornadaUseCase` (#324); `sincronizarStatus` do chamado (#296);
+    `ReverterFechamentoIncorretoUseCase` (injetado no `HomeViewModel` e nunca chamado), `SaveComprovanteImageUseCase`,
+    `PhotoCaptureManager.processAndSavePhoto` e `errorMessageOrNull()` dos resultados de foto. Conferir de novo antes
+    de apagar.
 - **Desvios registrados nos PRs:**
   - `TipoAusencia`, `DiaSemana` e `FotoOrigem` não usam `@PtBrFixo`: a propriedade `descricao` fica em português fixo
     só para gravar e comparar com o gravado, e a tela usa `rotuloRes()`. `GuardasTextoTest` limita quem lê a de ausência.
@@ -260,9 +264,32 @@ com dois idiomas e compatibilidade com versões antigas do app; parser (`Catalog
 inglês; quem escreve e aprova os textos. Ver também a C-117.
 
 #### 0.4.4 Frente seguinte: erros com código (plano próprio)
-Trocar a mensagem crua de exceção por frase amigável aprovada pelo dono, com o detalhe no log. Hoje
-`textos.mensagem(e, reserva)` devolve `e.message`; os erros de foto (`util/foto`) mostram a causa crua no fim da frase.
+Trocar a mensagem crua de exceção por frase amigável aprovada pelo dono, com o detalhe no log (C-131).
 A decisão do "401" nos workers de backup precisa deixar de depender do texto.
+
+**Onde a mensagem crua chega à pessoa hoje** (levantado em 2026-12-30, por leitura de código):
+
+1. **Fallback do resolvedor**, o maior volume: `ResolvedorTextos.deFalha`/`mensagem` devolvem `erro.message` para
+   exceção que não é `FalhaDominio`. São 135 linhas com essas chamadas (124 em `presentation/`, 11 em `worker/`, estas
+   com notificações de backup); nem toda recebe exceção com texto cru. As maiores: `BackupViewModel` 22,
+   `ChamadoDetailViewModel` 8, `OnboardingViewModel` 7. Listar com
+   `grep -rnE "textos(\.|::)(deFalha|mensagem)" app/src/main/java`. `MensagemCruaTest` não confere essas chamadas.
+2. **Acesso direto** (9 usos, `Destino.CHEGA_A_PESSOA` em `MensagemCruaTest`; o teto só desce):
+
+| Arquivo | Onde a pessoa vê |
+| --- | --- |
+| `presentation/screen/chamado/detail/ChamadoDetailViewModel.kt` | Detalhe do chamado, erro ao carregar |
+| `presentation/screen/chamado/list/ChamadoListViewModel.kt` | Lista de chamados, erro ao carregar |
+| `presentation/screen/settings/backup/BackupDetalhes.kt` | Backup e dados, detalhes do arquivo |
+| `presentation/components/FotoPontoModal.kt` | Toast ao compartilhar a foto (Home, Ausências, documentos de férias) |
+| `domain/usecase/backup/RestaurarBackupComIntegridadeUseCase.kt` | Backup e dados, "Erro na restauração: …" |
+| `domain/usecase/ferias/ResolverCicloAtual.kt` | Ciclo de férias, Ajustes de férias e Formulário de ausência |
+| `data/service/chamado/ChamadoRespostaParser.kt` | Diálogo ao abrir um retorno de chamado e Detalhe do chamado |
+| `domain/usecase/jornada/ObterContextoJornadaDiaUseCase.kt` | Explicação do saldo e exportação em Relatórios |
+| `domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt` | Relatório compartilhado da importação |
+
+Não chegam à tela hoje, mas viram dívida se forem ligados: `ReverterFechamentoIncorretoUseCase` e a cadeia de
+`util/foto` (`SavePhotoResult`, `CaptureState`, `ImageProcessingResult`), sem chamador em produção.
 
 #### 0.4.5 Ordem e o que falta para o inglês
 O en-US só fica visível depois de 0.4.2 e 0.4.3; a 0.4.4 pode vir depois. Faltam ainda: os 449 textos de telas
