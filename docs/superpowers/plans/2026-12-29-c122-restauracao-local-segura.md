@@ -295,10 +295,11 @@ internal enum class FaseRestauracao { PREPARANDO, TROCANDO, CONCLUIDA, DESFEITA 
  * [haviaBanco]: existia banco no caminho oficial antes da troca. Sem isso, desfazer não apaga o banco oficial.
  * [trocaPastas]: a troca mexe nas pastas (`false` no pacote só com o banco, P4).
  * [pastasQueExistiam]: manifesto de presença, quais das PASTAS_RESTAURADAS existiam antes. Sem valor padrão.
+ * [pastasGuardadas]: quais delas já foram para a guarda; gravado depois da ida e antes de a do pacote entrar.
  */
 internal data class DiarioRestauracao(
     val marca: Long, val fase: FaseRestauracao, val haviaBanco: Boolean,
-    val trocaPastas: Boolean, val pastasQueExistiam: Set<String>
+    val trocaPastas: Boolean, val pastasQueExistiam: Set<String>, val pastasGuardadas: Set<String>
 )
 
 /** Grava em arquivo temporário, força a ida ao disco, renomeia e sincroniza a pasta: nunca fica pela metade. */
@@ -308,10 +309,11 @@ internal fun lerDiario(locais: LocaisRestauracao): DiarioRestauracao?
 internal fun apagarDiario(locais: LocaisRestauracao, ops: OperacoesArquivo = OperacoesArquivo())
 ```
 
-Formato do diário (revisão do Codex, 30/12/2026): oito linhas, todas terminadas em `\n`: `marca=<número>`,
-`fase=<nome>`, `haviaBanco=<true|false>`, `trocaPastas=<true|false>` e uma `havia.<pasta>=<true|false>` para cada
-uma das quatro pastas. Faltou qualquer uma, sobrou linha ou o valor não é exato: ilegível. O formato antigo de três
-linhas também é ilegível (nada foi para produção com ele): diário sem manifesto nunca vira "nenhuma pasta existia".
+Formato do diário (revisão do Codex e conferência, 30/12/2026): doze linhas, todas terminadas em `\n`: `marca=<número>`,
+`fase=<nome>`, `haviaBanco=<true|false>`, `trocaPastas=<true|false>` e, para cada uma
+das quatro pastas, uma `havia.<pasta>=<true|false>` e uma `guardada.<pasta>=<true|false>`. Faltou qualquer uma, sobrou
+linha ou o valor não é exato: ilegível. Os formatos antigos, de três e de oito linhas, também são ilegíveis (nada foi
+para produção com eles): diário incompleto nunca vira "nenhuma pasta existia" nem "nenhuma foi guardada".
 
 Durabilidade (revisão do Codex, 30/12/2026): `fsync` só do arquivo não torna a renomeação durável. Toda
 renomeação da troca e do desfazer passa por `renomearDuravel`; o diário `PREPARANDO` é sincronizado antes de a
@@ -329,6 +331,12 @@ outro código; estados sem saída automática; e, desde a rodada 3, diário `TRO
 exige `guarda/` como pasta mesmo sem banco nem pastas de antes; ausente ou arquivo é falha que preserva tudo). Continua valendo: pasta que aparece depois do retrato do diário é removida pelo desfazer.
 
 Rodada 4 (revisão adversária, 30/12/2026): sem `<marca>/` o desfazer devolve falha grave haja ou não diário em disco (ausência não prova desfazer concluído; a única prova é o diário `DESFEITA`), e o que existe e não é pasta na guarda, no lugar oficial ou no descarte é "não fecha". Resíduo novo na spec §6: pasta de trabalho perdida inteira é falha grave na hora e `NADA` na abertura seguinte.
+
+Conferência depois da rodada 4 (30/12/2026, os dois casos com decisão do dono): (1) `guarda/<pasta>` e o marcador
+`.guardada` perdidos juntos eram lidos como "nunca saiu" e viravam sucesso com a pasta do pacote no lugar; agora quem
+prova que a pasta não saiu é o diário (`guardada.<pasta>`). (2) Diário ilegível nunca é apagado, nem sozinho: a partida
+devolve `FALHOU`. Junto: marcador que não é arquivo regular é "não fecha", e arquivo no lugar de uma pasta oficial
+recusa a troca com nada mudado. Desenho e resíduos na spec §6.
 
 Testes: `grava e le de volta`; `regravar troca a fase`; `arquivo ausente devolve null`;
 `arquivo truncado ou com lixo devolve null`; `apagar remove o diario e o temporario`.
@@ -386,7 +394,7 @@ internal fun desfazerTroca(locais: LocaisRestauracao, diario: DiarioRestauracao,
 
 /** Como está em disco uma pasta que o diário diz que existia; regra única da conferência e da devolução. */
 internal enum class EstadoPastaNoDesfazer { NAO_MEXIDA, A_DEVOLVER, DEVOLVIDA_SEM_MARCADOR, DEVOLVIDA, NAO_FECHA }
-internal fun estadoDaPastaNoDesfazer(locais: LocaisRestauracao, marca: Long, nome: String): EstadoPastaNoDesfazer
+internal fun estadoDaPastaNoDesfazer(locais: LocaisRestauracao, diario: DiarioRestauracao, nome: String): EstadoPastaNoDesfazer
 ```
 
 Cenário comum dos testes: `TemporaryFolder` com `databases/meuponto.db` (banco real, emprego "Atual", fechado com
@@ -431,7 +439,9 @@ Testes e asserções:
 **Guarda de pasta perdida (revisão do Codex, 30/12/2026).** O desfazer não deduz mais "a pasta não existia" pela
 falta dela na guarda. Regras, por pasta, quando `trocaPastas == true`:
 
-| O diário diz | Guarda | Oficial | Descarte | `.guardada` | `.devolvida` | O desfazer |
+"Saiu" = o diário diz `guardada.<pasta>=true` ou o marcador `.guardada` está em disco; "não" exige o `false` do diário.
+
+| O diário diz | Guarda | Oficial | Descarte | Saiu | `.devolvida` | O desfazer |
 | --- | --- | --- | --- | --- | --- | --- |
 | existia | está | qualquer | não está | qualquer | não | devolve: renomeia a oficial (a do pacote) para `descarte/<pasta>` ou, se não há oficial, cria o descarte vazio; renomeia a guardada de volta; **só então** grava `.devolvida` |
 | existia | está | não está | está | qualquer | não | continua a devolução (queda entre o descarte e a volta) |
@@ -447,13 +457,13 @@ falta dela na guarda. Regras, por pasta, quando `trocaPastas == true`:
 
 Protocolo da rodada 2 do Codex (30/12/2026): a pasta do pacote não é mais apagada no desfazer, é renomeada para
 `trabalho/<marca>/descarte/<pasta>`, e o descarte só sai na limpeza final, com o diário `DESFEITA` em disco.
-"Guarda ausente" só é aceita com prova (descarte, `.devolvida` gravado depois da volta, ou falta do `.guardada`).
+"Guarda ausente" só é aceita com prova (descarte, `.devolvida` gravado depois da volta, ou o diário dizendo que a pasta não foi guardada).
 O banco não tem janela equivalente: volta por cópia, a guarda dele fica inteira até a limpeza e é exigida em toda
 tentativa.
 
 Com `trocaPastas == false` nenhuma pasta é tocada; pasta na guarda é contradição e também falha. O marcador
 `<pasta>.guardada` é criado logo depois de a oficial ir para a guarda e **antes** de a pasta do pacote entrar; fica
-fora de `guarda/` para sobreviver à perda dela. Desvio da regra pedida na revisão ("existia e a guarda está ausente
+fora de `guarda/` para sobreviver à perda dela, e a falta dele não prova nada (quem prova é o diário). Desvio da regra pedida na revisão ("existia e a guarda está ausente
 = falha"): ao pé da letra ela acusaria falha em dois estados sãos (pasta ainda não movida e pasta já devolvida), e
 os marcadores existem para separar os três. Testes novos: `guarda de pasta sumida nao declara sucesso e nada e
 apagado`, `guarda de pasta sumida durante a troca vira falha grave`, `pasta que existia e sumiu do lugar oficial e
@@ -491,7 +501,7 @@ internal fun recuperarRestauracaoInterrompida(
 O que a partida faz com cada estado de `trabalho/` está na tabela da spec §6 ("Na partida"). Resumo: sem diário
 só limpa quando não há guarda, marcador nem descarte; com eles, é diário perdido e devolve `FALHOU` sem apagar
 nada; `PREPARANDO` limpa; `TROCANDO` desfaz; `DESFEITA` só limpa e devolve `DESFEZ`; `CONCLUIDA` só limpa; diário
-ilegível com pasta ao lado devolve `FALHOU`.
+ilegível, com ou sem pasta ao lado, devolve `FALHOU`.
 
 Testes: `sem pasta de trabalho devolve NADA e nao cria nada`; `sobra sem diario e sem guarda e apagada`
 (`LIMPOU_SOBRAS`); `guarda sem diario devolve FALHOU e nada e apagado`; `guarda, marcador ou descarte sozinhos sem
@@ -734,7 +744,7 @@ de o PR 3 fechar.
   enquanto não houver resposta, o PR 3 recusa (não toca em nada) se `examinarDiario` não devolver `Ausente` ou se
   `trabalho/` tiver alguma pasta.
   Desde a rodada 2 do Codex há mais dois estados que devolvem `FALHOU` em toda abertura sem saída automática, e
-  que entram nesta mesma decisão: **guarda, marcador ou descarte sem diário** (diário perdido) e **guarda, oficial
+  que entram nesta mesma decisão (e, desde a conferência de 30/12, também o **diário ilegível sozinho**): **guarda, marcador ou descarte sem diário** (diário perdido) e **guarda, oficial
   e descarte da mesma pasta ao mesmo tempo** (spec §6, resíduo 3). Em nenhum deles a partida apaga alguma coisa.
 
 ---
