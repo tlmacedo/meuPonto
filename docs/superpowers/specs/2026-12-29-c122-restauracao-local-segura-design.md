@@ -311,11 +311,11 @@ durante um desfazer), os marcadores de passo `<marca>/<pasta>.guardada` e `<marc
 | 2 | Fechamento | `checkpointWithStats(TRUNCATE)`; se ocupado, desiste. Fecha o banco. Se sobrou dado em `-wal` ou `-journal`, desiste | Intocado; banco fechado a partir daqui |
 | 3a | Diário de preparo | Grava `diario` com a fase `PREPARANDO` (arquivo temporário, `fsync`, renomeia, sincroniza a pasta), **antes de existir qualquer guarda** | Intocado. Queda aqui = a partida só limpa |
 | 3b | Guarda do banco | Cria `guarda/` (**sempre, mesmo sem banco a copiar**), copia `.db` e os auxiliares que existirem para ela e sincroniza a guarda e `<marca>/` | Intocado |
-| 4 | Diário | Regrava `diario` com a fase `TROCANDO`, se havia banco no destino, se as pastas entram na troca, quais delas existiam (fotografadas de novo neste instante) e que nenhuma foi guardada ainda | Intocado. **Daqui em diante, queda = desfazer na partida** |
+| 4 | Diário | Regrava `diario` com a fase `TROCANDO`, se havia banco no destino, se as pastas entram na troca, quais delas existiam (fotografadas de novo neste instante), o manifesto do banco e dos auxiliares (presença e tamanho) e que nenhuma foi guardada ainda | Intocado. **Daqui em diante, queda = desfazer na partida** |
 | 5 | Troca do banco | Remove os auxiliares e renomeia o banco novo sobre o oficial (uma operação, atômica) | Banco novo, pastas antigas |
 | 6 | Troca das pastas | Para cada uma de `comprovantes`, `logos`, `chamados`, `datastore`: se existia, renomeia a oficial para `guarda/`, grava o marcador `<marca>/<pasta>.guardada` e **regrava o diário com `guardada.<pasta>=true`**; só depois renomeia a do pacote para o lugar oficial | Misto até a última |
 | 7 | Conferência | Valida o banco no caminho oficial; exige que não exista `-wal` nem `-journal` com tamanho maior que zero ao lado dele | Tudo novo |
-| 8 | Conclusão | Diário passa a `CONCLUIDA`; apaga `<marca>/` e, por último, o diário. Se `CONCLUIDA` não puder ser gravado, desfaz na hora | Tudo novo |
+| 8 | Conclusão | Diário passa a `CONCLUIDA`; apaga `<marca>/` e, por último, o diário. Se `CONCLUIDA` não puder ser gravado, desfaz na hora; se só a limpeza não termina, falha grave **sem desfazer** | Tudo novo |
 | 9 | Reinício | A camada de tela mostra a mensagem e reinicia o app (seção 8) | — |
 
 Regras:
@@ -433,6 +433,27 @@ Regras:
   7. *Arquivo que aparece no lugar de uma pasta oficial que existia, depois do retrato do diário.* A troca para e o
      desfazer não fecha: falha grave, com tudo preservado. No lugar de pasta que não existia, o intruso é removido
      pelo desfazer.
+  8. *Perda física de conteúdo com o nome e o tamanho no lugar.* Arquivo que some ou estraga **dentro** de uma pasta
+     guardada (o diário só diz que a pasta existia), e cópia do banco ou de um auxiliar com o mesmo tamanho e bytes
+     trocados, não são percebidos. As pastas vão e voltam por renomeação, sem copiar nada, e a cópia do banco vai ao
+     disco antes do `TROCANDO`: só defeito de disco ou outro código mexendo em `restauracao_local/` chega a isso.
+  9. *Limpeza que nunca termina* (arquivo que o sistema se recusa a apagar): falha em toda abertura, com o estado
+     oficial inteiro e o diário dizendo qual é (`CONCLUIDA` ou `DESFEITA`).
+  10. *Pasta oficial que o pacote não trouxe e outro código recria durante a troca:* não impede a conclusão.
+  11. *Nuvem* (`restaurarBancoDoZip`, protocolo mantido): a renomeação não é sincronizada, não há diário nem
+      recuperação na partida, e cópia ou temporário que não sai fica ao lado do banco, só com registro no log.
+- **A limpeza também precisa de prova** (revisão do Codex, rodada 5, 30/12/2026, decisão do dono). Antes, se
+  `<marca>/` ou o diário não saíssem, o desfazer e a conclusão ainda informavam sucesso. Agora sucesso exige a
+  ausência comprovada dos dois. Sem ela: `desfazerTroca` devolve `false` (`GRAVE`), a conclusão lança
+  `(CONCLUSAO, GRAVE)` **sem desfazer** e a partida devolve `FALHOU`. O diário que fica (`DESFEITA`, `CONCLUIDA` ou
+  `PREPARANDO`) manda a abertura seguinte só limpar: nada oficial é refeito nem desfeito, e o que a pessoa gravou
+  depois continua lá.
+- **O banco e os auxiliares têm manifesto** (mesma rodada e decisão). O diário leva uma linha para o banco e uma
+  para cada auxiliar (`banco.principal`, `banco.-wal`, `banco.-shm`, `banco.-journal`), com o tamanho em bytes ou
+  `ausente`. A guarda tem de ter exatamente esses arquivos com esses tamanhos; faltou, sobrou ou mudou um, é falha
+  grave antes de tocar em qualquer coisa. O `-shm` entra na regra mesmo sendo só índice: a guarda ninguém abre, então
+  diferença nele também é sinal de que algo mexeu ali. Auxiliar que existia sem o banco principal também é guardado e
+  devolvido. São dezesseis linhas; o formato anterior, de doze, é ilegível (nada foi para produção).
 - **Pasta que aparece depois do retrato do diário** (outro código do app criou uma das quatro pastas entre a
   gravação do diário e a vez dela): a troca para e o desfazer **remove** essa pasta, porque para o diário ela não
   existia. Antes desta revisão ela ia para a guarda e voltava. A janela é de instantes, na mesma thread.
@@ -464,6 +485,8 @@ Regras:
   | diário `DESFEITA` | só limpa; o estado é o de antes | `DESFEZ` |
   | diário `CONCLUIDA` | só limpa; o estado é o do backup | `CONCLUIU_LIMPEZA` |
   | diário ilegível, com ou sem pasta ao lado | **não apaga nada** | `FALHOU` |
+  | sem diário; só o temporário de um diário que já tinha passado de `PREPARANDO` | **não apaga nada** (diário perdido) | `FALHOU` |
+  | qualquer caso que limpa, e a limpeza não termina | o diário fica; a abertura seguinte tenta limpar de novo | `FALHOU` |
 
   Diário ilegível nunca é apagado (decisão do dono, 30/12/2026). Até então, sozinho, ele era tratado como sobra; mas
   sozinho ele pode ser o único sinal de uma troca pela metade cuja pasta de trabalho se perdeu. A falha antes da
@@ -471,6 +494,78 @@ Regras:
 
   A limpeza apaga a pasta da marca do diário e os restos sem guarda; outra `<marca>/` com guarda, marcador ou
   descarte (que o diário em disco não cobre) fica onde está e passa a ser lida como guarda sem diário.
+
+### 6.1 Prova de cada sucesso (varredura depois da rodada 5, 30/12/2026)
+
+Regra: **sucesso exige prova positiva**. Ausência não confirmada, retorno de operação e falha engolida não são prova.
+A tabela lista todo ponto de `RestauracaoLocalSegura.kt`, `SubstituicaoSeguraBanco.kt` e `TrincoTrocaBanco.kt` que
+devolve sucesso ou equivalente, ou de que um sucesso depende, com o que o sustenta. Situação: **C** = corrigido
+nesta varredura; **S** = já sustentado; **R** = depende de resíduo da lista acima.
+
+Três bases, usadas em toda a tabela:
+
+- *ausência comprovada* (`comprovadamenteAusente`): o sistema confirma que o caminho não existe
+  (`Files.notExists`). `File.exists() == false` é também o que se recebe sem permissão ou com erro de leitura.
+- *tamanho comprovado* (`tamanhoComprovado`): arquivo regular e tamanho lido. `File.length()` devolve 0 no erro.
+- *operação conferida* (`apagarComProva`, `apagarPastaComProva`, `copiarComProva`, `renomearDuravel`): o resultado é
+  lido do disco depois da operação; o retorno dela, sozinho, não vale.
+
+| # | Ponto | Prova positiva | Sit. |
+| --- | --- | --- | --- |
+| 1 | `trocarEstadoLocal` termina sem lançar | `CONCLUIDA` relido do disco e, depois, pasta da marca e diário com ausência comprovada. Sem a limpeza: `(CONCLUSAO, GRAVE)`, **sem desfazer** | C |
+| 2 | `NADA_MUDOU` | Fluxo: até o diário `TROCANDO` nenhuma operação toca em arquivo oficial. Fala só do estado oficial; pode sobrar trabalho com `PREPARANDO`. Não apaga guarda já existente com a mesma marca nem diário de outra marca | C |
+| 3 | `DESFEITA` (desfecho da falha) | `desfazerTroca` devolveu `true` (linha 4) | C |
+| 4 | `desfazerTroca` → `true` | Guarda conferida (23), banco relido (24), pastas relidas (25), `DESFEITA` relido (8), limpeza comprovada (6) | C |
+| 5 | `desfazerTroca` → `true` com `DESFEITA` já em disco | O diário lido diz `DESFEITA` para a marca **e** a limpeza é comprovada. Com `CONCLUIDA` em disco devolve `false` sem tocar em nada | C |
+| 6 | `limparMarcaEDepoisODiario` → `true` | Pasta da marca, temporário e diário com ausência comprovada | C |
+| 7 | `apagarDiario` → `true` | Temporário e diário com ausência comprovada; o temporário que não sai segura o diário | C |
+| 8 | `gravarDiario` volta | Renomeação conferida e o diário relido é igual ao pedido | C |
+| 9 | `examinarDiario` → `Ausente` | Ausência comprovada; não conseguir olhar é `Ilegivel` | C |
+| 10 | `examinarDiario` → `Lido` | Dezesseis linhas exatas, sem contradição entre campos | S |
+| 11 | `renomearDuravel` → `true` | Origem com ausência comprovada e destino presente | C |
+| 12 | `apagarComProva`, `apagarPastaComProva` → `true` | Ausência comprovada depois | C |
+| 13 | `copiarComProva` volta | Destino é arquivo com o tamanho da origem; o conteúdo foi ao disco (`fsync` lança se falhar) | C |
+| 14 | `sincronizar` engole a falha | Nenhuma: é melhor esforço de propósito | R 1, 4, 6 |
+| 15 | Diário: "não havia banco", "não havia auxiliar" | Ausência comprovada; existir sem ser arquivo legível recusa a troca | C |
+| 16 | Diário: "a pasta não existia" | Ausência comprovada; existir sem ser pasta recusa a troca | C |
+| 17 | `guardarBanco` | Lugar oficial e guarda relidos depois da cópia, iguais ao manifesto gravado no diário | C |
+| 18 | Pacote aceito | Banco com tamanho maior que zero e cada pasta é pasta, antes do primeiro diário | C |
+| 19 | Banco do pacote no lugar | Auxiliares com ausência comprovada, renomeação conferida, tamanho igual ao do pacote | C |
+| 20 | Pasta oficial guardada | Era pasta, renomeação conferida, marcador gravado, diário relido com `guardada.<pasta>` | S |
+| 21 | Pastas do pacote no lugar | Renomeação conferida e, na etapa 7, cada uma relida como pasta. Pasta que o pacote não trouxe: resíduo 10 | C |
+| 22 | Conferência do banco (etapa 7) | `integrity_check` e versão; `-wal`/`-journal` com ausência comprovada ou arquivo de 0 byte, antes e depois | C |
+| 23 | `conferirGuarda` volta | Guarda é pasta; banco e auxiliares exatamente os do diário (presença, tipo, tamanho); cada pasta num estado que fecha. Conteúdo: resíduo 8 | C |
+| 24 | `devolverBanco` volta | Guiado pelo manifesto; no fim o lugar oficial é relido e é igual ao manifesto | C |
+| 25 | `devolverPastas` volta | Todas relidas: as que existiam em `NAO_MEXIDA` ou `DEVOLVIDA`, as outras com ausência comprovada | C |
+| 26 | `NAO_MEXIDA` | O diário diz `guardada=false`, não há marcador, e a pasta está no lugar | S |
+| 27 | `DEVOLVIDA`, `DEVOLVIDA_SEM_MARCADOR` | Pasta no lugar e marcador gravado depois da volta, ou descarte presente | R 2 |
+| 28 | `criarMarcador` volta | O marcador foi criado agora ou é arquivo regular | S |
+| 29 | `NADA` | `trabalho/` com ausência comprovada, ou listada e vazia. Se a pasta inteira se perdeu: resíduo 5 | C |
+| 30 | `LIMPOU_SOBRAS` sem diário | Nenhuma guarda, marcador, descarte nem temporário de diário além de `PREPARANDO`; limpeza comprovada | C |
+| 31 | `LIMPOU_SOBRAS` com `PREPARANDO` | Diário lido, sem sinal de troca, limpeza comprovada. Diário que volta no tempo: resíduo 1 | C |
+| 32 | `DESFEZ` | Linha 4, ou `DESFEITA` lido; e limpeza comprovada | C |
+| 33 | `CONCLUIU_LIMPEZA` | `CONCLUIDA` lido e limpeza comprovada | C |
+| 34 | `limparSobras`, `apagarSobra` → `true` | `trabalho/` listada de novo: só restam pastas com guarda, marcador ou descarte de **outra** marca, que a abertura seguinte acusa | C |
+| 35 | "Sem guarda, marcador ou descarte", "sem sinal de troca" | Ausência comprovada e listagem que funcionou; o resto é falha | C |
+| 36 | Remoção do `.desfazer_tmp`, retorno só registrado | Só acontece com o desfazer já em falha; a repetição o regrava e renomeia | S |
+| 37 | `mkdirs()` sem conferir retorno | A escrita ou renomeação seguinte falha se a pasta não existe | S |
+| 38 | `fecharBancoParaTroca` → `FECHADO_E_LIMPO` | `fecharBanco()` voltou e `-wal`/`-journal` com ausência comprovada ou 0 byte | C |
+| 39 | `OCUPADO` | Fluxo: devolve antes de fechar o banco | S |
+| 40 | `restaurarBancoDoZip` termina sem lançar (nuvem) | Banco extraído validado; auxiliares com ausência comprovada; renomeação conferida | C |
+| 41 | Cópia de segurança da nuvem | Tamanho de cada cópia igual ao do original | C |
+| 42 | "Nada foi alterado" da nuvem | O temporário ainda existe (o banco oficial é o original) ou a cópia voltou, conferida; senão, falha grave com as cópias preservadas | C |
+| 43 | Cópias e temporários da nuvem que não saem | Só registrados: são lixo com nome próprio, que nada relê | R 11 |
+| 44 | Durabilidade da troca da nuvem | Nenhuma para a pasta: a renomeação não é sincronizada | R 11 |
+| 45 | `TrincoTrocaBanco.seLiberado` | Confere e abre sob a mesma trava de `armar` | S |
+| 46 | `TrincoTrocaBanco.armar` | Mão única, sob a trava; não há como desarmar | S |
+| 47 | `TrincoTrocaBanco.fechadoParaTroca` | Só consulta e log; nenhuma decisão depende dele | S |
+
+Total: 47 pontos; 33 corrigidos, 10 já sustentados, 4 em resíduo.
+
+Testes: `ProvaPositivaRestauracaoTest` tem os casos nomeados e três varreduras: (a) cada operação da troca e (b) cada
+operação da partida falha de três modos (nega, lança, **mente**), uma vez ou dali em diante; (c) cada arquivo de
+`trabalho/` some sozinho depois de cada operação, com o resíduo 8 como única exceção nomeada. Em todas, sucesso só com
+um dos dois estados inteiro e sem pasta da marca nem diário.
 
 ## 7. Falhas e interrupções
 
@@ -489,7 +584,7 @@ Regras:
 | Desfazer falha (inclusive guarda perdida e não conseguir gravar `DESFEITA`) | Guarda, diário, marcadores e descarte ficam no lugar; "A restauração falhou e pode ter afetado os dados… há uma cópia de segurança no aparelho" | A partida tenta desfazer de novo |
 | Queda no meio do desfazer | — | A partida relê o estado de cada pasta e continua de onde parou; com `DESFEITA` em disco, só limpa |
 | Etapa 8, `CONCLUIDA` não pôde ser gravado | Desfaz na hora; "A restauração não foi concluída. Nada foi alterado…" | — |
-| Etapa 8, depois de `CONCLUIDA` | Sucesso já garantido; sobra é só lixo, com o diário | Diário `CONCLUIDA`: a partida limpa. Diário ainda `TROCANDO`: a partida desfaz (o usuário repete) |
+| Etapa 8, depois de `CONCLUIDA`, a limpeza não termina | Falha grave **sem desfazer**: o estado do backup está inteiro no lugar e o diário `CONCLUIDA` fica | Diário `CONCLUIDA`: a partida limpa. Diário ainda `TROCANDO`: a partida desfaz (o usuário repete) |
 | **Tela fechada** em qualquer etapa | A operação segue; no fim, reinicia (sucesso ou falha com banco fechado) ou avisa por Toast | — |
 
 Limite conhecido: a troca das pastas não é atômica entre si; quem garante o "tudo ou nada" é o diário. Se outro

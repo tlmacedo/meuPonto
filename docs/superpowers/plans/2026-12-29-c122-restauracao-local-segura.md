@@ -293,26 +293,28 @@ internal class OperacoesArquivo(
 internal enum class FaseRestauracao { PREPARANDO, TROCANDO, CONCLUIDA, DESFEITA }
 /**
  * [haviaBanco]: existia banco no caminho oficial antes da troca. Sem isso, desfazer não apaga o banco oficial.
+ * [arquivosDoBanco]: sufixo (`""`, `-wal`, `-shm`, `-journal`) → tamanho, só dos que existiam.
  * [trocaPastas]: a troca mexe nas pastas (`false` no pacote só com o banco, P4).
  * [pastasQueExistiam]: manifesto de presença, quais das PASTAS_RESTAURADAS existiam antes. Sem valor padrão.
  * [pastasGuardadas]: quais delas já foram para a guarda; gravado depois da ida e antes de a do pacote entrar.
  */
 internal data class DiarioRestauracao(
     val marca: Long, val fase: FaseRestauracao, val haviaBanco: Boolean,
-    val trocaPastas: Boolean, val pastasQueExistiam: Set<String>, val pastasGuardadas: Set<String>
+    val arquivosDoBanco: Map<String, Long>, val trocaPastas: Boolean, val pastasQueExistiam: Set<String>, val pastasGuardadas: Set<String>
 )
 
 /** Grava em arquivo temporário, força a ida ao disco, renomeia e sincroniza a pasta: nunca fica pela metade. */
 internal fun gravarDiario(locais: LocaisRestauracao, diario: DiarioRestauracao, ops: OperacoesArquivo = OperacoesArquivo())
 /** `null` se não existe ou não dá para ler. Para decidir o que apagar, `examinarDiario` (ausente ≠ ilegível). */
 internal fun lerDiario(locais: LocaisRestauracao): DiarioRestauracao?
-internal fun apagarDiario(locais: LocaisRestauracao, ops: OperacoesArquivo = OperacoesArquivo())
+/** `true` só com prova de que o temporário e o diário saíram. */
+internal fun apagarDiario(locais: LocaisRestauracao, ops: OperacoesArquivo = OperacoesArquivo()): Boolean
 ```
 
-Formato do diário (revisão do Codex e conferência, 30/12/2026): doze linhas, todas terminadas em `\n`: `marca=<número>`,
-`fase=<nome>`, `haviaBanco=<true|false>`, `trocaPastas=<true|false>` e, para cada uma
+Formato do diário (revisão do Codex e conferência, 30/12/2026): dezesseis linhas, todas terminadas em `\n`: `marca=<número>`,
+`fase=<nome>`, `haviaBanco=<true|false>`, `trocaPastas=<true|false>`, uma `banco.<arquivo>=<bytes|ausente>` para o banco e cada auxiliar e, para cada uma
 das quatro pastas, uma `havia.<pasta>=<true|false>` e uma `guardada.<pasta>=<true|false>`. Faltou qualquer uma, sobrou
-linha ou o valor não é exato: ilegível. Os formatos antigos, de três e de oito linhas, também são ilegíveis (nada foi
+linha ou o valor não é exato: ilegível. Os formatos antigos, de três, de oito e de doze linhas, também são ilegíveis (nada foi
 para produção com eles): diário incompleto nunca vira "nenhuma pasta existia" nem "nenhuma foi guardada".
 
 Durabilidade (revisão do Codex, 30/12/2026): `fsync` só do arquivo não torna a renomeação durável. Toda
@@ -337,6 +339,11 @@ Conferência depois da rodada 4 (30/12/2026, os dois casos com decisão do dono)
 prova que a pasta não saiu é o diário (`guardada.<pasta>`). (2) Diário ilegível nunca é apagado, nem sozinho: a partida
 devolve `FALHOU`. Junto: marcador que não é arquivo regular é "não fecha", e arquivo no lugar de uma pasta oficial
 recusa a troca com nada mudado. Desenho e resíduos na spec §6.
+
+Rodada 5 (revisão do Codex, 30/12/2026, decisão do dono: corrigir e varrer): (1) limpeza que não termina deixou de ser
+sucesso no desfazer, na conclusão e na partida; (2) o diário leva o manifesto do banco e dos auxiliares, e a guarda tem
+de bater com ele. A varredura de todos os sucessos, com a prova de cada um, está na spec §6.1; os testes dela são
+`ProvaPositivaRestauracaoTest`.
 
 Testes: `grava e le de volta`; `regravar troca a fase`; `arquivo ausente devolve null`;
 `arquivo truncado ou com lixo devolve null`; `apagar remove o diario e o temporario`.
@@ -603,7 +610,8 @@ Regras:
   `RESTAURACAO_COPIA_DE_SEGURANCA_FALHOU`; `NADA_MUDOU` em outra etapa (`DIARIO_DE_PREPARO`, `DIARIO`) e `DESFEITA`
   → `RESTAURACAO_NAO_CONCLUIDA`; `GRAVE` → `RESTAURACAO_FALHA_GRAVE`. Desde a rodada 2 do Codex, `CONCLUSAO` também
   pode chegar com `DESFEITA` ou `GRAVE` (não deu para gravar `CONCLUIDA` e a troca foi desfeita na hora): a
-  restauração só vale com `CONCLUIDA` em disco.
+  restauração só vale com `CONCLUIDA` em disco. Desde a rodada 5, `(CONCLUSAO, GRAVE)` também é o caso em que a
+  restauração **valeu** e só a limpeza não terminou (diário `CONCLUIDA` em disco): o PR 3 decide se a frase é outra.
 - Falha no preparo: como hoje (a `FalhaDominio` do motivo), `<marca>/` apagada. Banco de versão mais nova: mesma
   mensagem de hoje (linhas 536–542).
 - `limparReferenciasBackup()` do ramo sem DataStore no pacote (590–594) continua, depois da troca.
