@@ -90,7 +90,8 @@ resumo vai para o `PLANEJAMENTO.md` e os quatro documentos são apagados.
 
 ## PR 0 — Medições no aparelho
 
-Branch `docs/c122-medicoes` para o resultado; o app de medição fica na branch `medicao/c122`, que **não é mesclada**.
+Uma branch só, `docs/c122-medicoes`, mesclada na master: resultado na spec e o app de medição em `tools/medicao-c122/`, fora
+do build do app. Assim nenhuma branch fica solta. O diretório é apagado no fechamento (Tarefa 4.5).
 
 ### Tarefa 0.1: app de medição
 
@@ -103,9 +104,9 @@ Branch `docs/c122-medicoes` para o resultado; o app de medição fica na branch 
 ### Tarefa 0.2: aparelho do dono (depende da P8)
 
 - [ ] `adb devices`; confirmar com o dono; espaço livre de pelo menos 2 GB.
-- [ ] Backup: `adb exec-out run-as br.com.tlmacedo.meuponto.debug tar -cf - databases files no_backup > <arquivo>`;
-  conferir o tar e anotar os hashes de `meuponto.db` e `-wal`. Se a instalação do dia a dia for outra variante, usar o
-  pacote dela.
+- [ ] Backup, com o app parado: `adb shell am force-stop <pacote>` e depois
+  `adb exec-out run-as <pacote> tar -cf - databases files no_backup > <arquivo>`; conferir o tar e anotar os hashes de
+  `meuponto.db` e `-wal`. `<pacote>` é o da instalação do dia a dia (debug: `br.com.tlmacedo.meuponto.debug`).
 - [ ] M7, só leitura. Forçar parada e abrir o app muda arquivos dele por uso normal; anotar.
 - [ ] Instalar o app de medição, rodar, trazer o resultado e desinstalar **só ele**.
 - [ ] Conferir que o Meu Ponto abre, com o mesmo `user_version`. Restaurar só se algo mudou fora do uso normal.
@@ -161,7 +162,7 @@ internal data class ListaDoPacote(
     val app: Int,
     val banco: BancoDaLista,                   // tamanho, sha256, userVersion
     val arquivos: Map<String, Long>,           // "comprovantes/2026/a.jpg" -> tamanho
-    val aoConcluir: Set<AcaoAoConcluir>        // ONBOARDING_CONCLUIDO, LIMPAR_REFERENCIAS
+    val aoConcluir: Set<AcaoAoConcluir>        // ONBOARDING_CONCLUIDO, LIMPAR_REFERENCIAS, REFAZER_RECALCULOS
 )
 internal sealed interface LeituraDaLista { data class Lida(val lista: ListaDoPacote) : LeituraDaLista; data class Ilegivel(val motivo: String) : LeituraDaLista }
 ```
@@ -294,7 +295,7 @@ Branch `feat/c122-portao-e-parada`. Ligado e inerte.
 **Criar:** `data/local/restauracao/PortaoDoBanco.kt`, `FabricaDeTarefasParada.kt`, `ConclusaoDaRestauracao.kt`,
 `DiagnosticoRestauracao.kt`; `presentation/restauracao/RestauracaoParadaActivity.kt`, `RestauracaoParadaConteudo.kt`,
 `AvisoRestauracao.kt`.
-**Alterar:** `MeuPontoApplication.kt`, `di/DatabaseModule.kt:50-58`, `AndroidManifest.xml`, `presentation/MainActivity.kt`,
+**Alterar:** `MeuPontoApplication.kt`, `di/DatabaseModule.kt:50-58`, `domain/service/MigracaoManager.kt` (desmarcar), `AndroidManifest.xml`, `presentation/MainActivity.kt`,
 `presentation/widget/WidgetConfigActivity.kt`, `presentation/widget/MeuPontoWidget.kt` (os 8 receptores),
 `presentation/widget/WidgetRegistrarPontoActionCallback.kt`, `data/service/wear/WearSyncListenerService.kt`,
 `receiver/LembreteAlarmReceiver.kt`, `receiver/ReagendarLembretesReceiver.kt`, os dois receptores de debug,
@@ -332,11 +333,15 @@ internal class FabricaComPortao(private val real: SupportSQLiteOpenHelper.Factor
 - [ ] Um teste por linha da tabela da spec §8.2, cada um conferindo que nada foi criado em `files/` e `databases/`.
 - [ ] `FabricaDeTarefasParada`: qualquer nome de classe devolve uma tarefa que responde `Result.retry()`. O projeto não
   tem `work-testing`; testar a tarefa direto e deixar a repetição real para o aparelho (S9).
-- [ ] S8: receptor com `@AndroidEntryPoint` sai antes da injeção. Se não for possível, base sem Hilt → commit.
+- [ ] Os quatro receptores e `WearSyncListenerService` trocam `@AndroidEntryPoint` por `EntryPointAccessors`, depois de
+  conferir o portão. Antes da troca, fixar em teste o comportamento de hoje com o portão aberto.
+- [ ] S8: com o portão fechado, criar `MainActivity` e `WidgetConfigActivity` não cria arquivo nem abre o banco. Se criar,
+  achar o `init` responsável e injetá-lo com `Lazy` → commit.
 
 ### Tarefa 3.4: depois de aplicar
 
-- [ ] `ConclusaoDaRestauracaoTest`: ações rodam antes de a navegação decidir; repetir é inofensivo; falha numa ação mantém
+- [ ] `ConclusaoDaRestauracaoTest`: ações rodam antes de a navegação decidir e de `executarMigracoesPendentes()`; em
+  `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda (spec §12); repetir é inofensivo; falha numa ação mantém
   `aplicado/`; `antigo/` só sai depois de abrir o banco (P1); banco que não abre mantém tudo; `aplicado/` só some depois
   do aviso; aplicação em segundo plano ainda avisa na tela seguinte; limpeza que falha não impede a abertura.
 - [ ] Implementar → commit.
@@ -394,7 +399,7 @@ Branch `feat/c122-liga-restauracao`.
 
 ### Tarefa 4.4: aparelho (obrigatória antes do merge)
 
-- [ ] Backup por adb de `databases files no_backup`, hashes anotados. Backup do próprio app guardado **fora** do aparelho.
+- [ ] `am force-stop` e só então backup por adb de `databases files no_backup`, hashes anotados. Backup do próprio app guardado **fora** do aparelho.
 - [ ] Instalar por cima (`adb install -r`), `PRAGMA user_version` = 80.
 - [ ] Restaurar um backup real da lista e um por "Importar": conferir contagens, fotos, logo, preferências e aviso.
 - [ ] `am force-stop` durante o preparo: dados antigos e aviso.
@@ -408,7 +413,7 @@ Branch `feat/c122-liga-restauracao`.
 ### Tarefa 4.5: fechamento
 
 - [ ] `plano-correcoes.md`: C-122 `Implementada` → `Revisada` → `OK`. C-116: repetir a suíte sob carga e registrar.
-- [ ] Resumo no `PLANEJAMENTO.md`; apagar as duas specs, os dois planos e a revisão de desenho.
+- [ ] Resumo no `PLANEJAMENTO.md`; apagar as duas specs, os dois planos, a revisão de desenho e `tools/medicao-c122/`.
 - [ ] Levar à C-132 o que ficou na branch do #320.
 
 ---

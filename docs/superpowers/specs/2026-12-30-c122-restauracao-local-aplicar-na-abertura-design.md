@@ -158,6 +158,7 @@ tipo=COMPLETO                      (ou SO_BANCO)
 app=<versionCode>
 aoConcluir=onboarding_concluido    (só no primeiro uso)
 aoConcluir=limpar_referencias      (só em SO_BANCO)
+aoConcluir=refazer_recalculos      (só em SO_BANCO)
 banco=<tamanho>;<sha256>;<user_version>
 arquivo=<pasta>/<caminho codificado>;<tamanho>
 total=<quantidade de arquivos>
@@ -290,7 +291,7 @@ próxima abertura tenta de novo do ponto em que está.
 Na `Application.onCreate` normal, com `aplicado/` presente:
 
 1. **Ações da lista**, antes de qualquer tela decidir o caminho: `onboarding_concluido` chama `marcarOnboardingConcluido()`;
-   `limpar_referencias` chama `limparReferenciasBackup()`. As duas podem ser repetidas. Hoje o primeiro uso grava essa
+   `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção 12. Todas podem ser repetidas. Hoje o primeiro uso grava essa
    preferência logo depois de importar (`OnboardingViewModel.kt:678`), numa pasta que aqui seria substituída. Se falhar,
    registra e tenta na próxima abertura; o app abre.
 2. **Abertura do banco** em segundo plano. Deu certo: apaga `aplicado/antigo/` e `aplicado/deixado/` (pergunta P1).
@@ -327,22 +328,28 @@ de fotos, que o app recria ao usar. Por isso o processo parado não executa o c�
 | --- | --- |
 | `MeuPontoApplication.onCreate` | Retorna **antes** de `super.onCreate()`: sem injeção, migrações, tarefas ou assinatura (`AssinaturaRepositoryImpl` grava preferências já no `init`) |
 | WorkManager (18 workers) | `workManagerConfiguration` entrega uma fábrica cujas tarefas devolvem `Result.retry()`. Nada é perdido nem consumido |
-| `LembreteAlarmReceiver`, `ReagendarLembretesReceiver`, os dois de debug | Retornam sem injetar. O lembrete daquele horário não sai (pergunta P4) |
+| `LembreteAlarmReceiver`, `ReagendarLembretesReceiver`, os dois de debug | Conferem o portão e retornam, antes de qualquer injeção. O lembrete daquele horário não sai (pergunta P4) |
 | `GeofenceBroadcastReceiver` | Enfileira como hoje; o worker espera |
 | Receptores dos 8 widgets | Não atualizam: o widget mantém o último desenho |
 | `WidgetRegistrarPontoActionCallback` | Não registra; abre o app, que mostra a tela de parada |
 | `WearSyncListenerService` | Não registra; responde ao relógio "abra o app no celular", com `precisaAbrirApp = true` |
 | `MeuPontoFirebaseMessagingService` | Sem mudança: só mostra notificação |
-| `MainActivity`, `WidgetConfigActivity` | Abrem a tela de parada e terminam |
+| `MainActivity`, `WidgetConfigActivity` | O Hilt injeta em `super.onCreate()`, sem como evitar; logo depois, abrem a tela de parada e terminam, sem usar o que foi injetado e sem criar ViewModel |
 | `BloqueioActivity` | Só é aberta pela `MainActivity`; não é alcançada |
 | `FileProvider` | Sem mudança: pode entregar o arquivo que existir ou falhar |
 
 O que ainda escrever em `files/` (Firebase, por exemplo) é tratado pela terceira linha da tabela 7.3 e pela conferência
 tolerante de `datastore`.
 
+**Onde o Hilt injeta** (lido no código gerado de debug). Nos receptores, o plugin põe a injeção no começo de `onReceive`, e
+no serviço do relógio ela está em `onCreate`: nos dois casos antes do nosso código. Montar o grafo não é inofensivo, como
+mostra `AssinaturaRepositoryImpl`. Por isso os quatro receptores e `WearSyncListenerService` deixam de usar
+`@AndroidEntryPoint` e buscam as dependências por `EntryPointAccessors`, só depois de conferir o portão. O projeto já faz
+assim em `WidgetRegistrarPontoActionCallback`. Nas duas telas a injeção fica; um teste prova que montar o que elas
+recebem não cria arquivo nem abre o banco.
+
 SUPOSIÇÃO: não chamar `super.onCreate()` na `Application` é aceito pelo Android (o método da classe base é vazio e não há
-checagem como a das telas), e os receptores com `@AndroidEntryPoint` podem sair antes da injeção. Um teste Robolectric
-prova os dois; se o segundo falhar, a checagem passa para uma classe base sem Hilt.
+checagem como a das telas). Um teste Robolectric prova.
 
 ## 9. Reinício
 
@@ -404,6 +411,13 @@ O espaço vem de `File.usableSpace` da pasta de trabalho. A mensagem informa qua
 - App rebaixado: a conferência de `pronto/` recusa. Em `aplicando/`, um banco de versão maior é Parada; o portão impede
   que `fallbackToDestructiveMigrationOnDowngrade` apague as tabelas.
 
+**Recálculos únicos de dados.** Além das migrações do Room, `MigracaoManager` guarda em `files/datastore/migracoes` quais
+recálculos já rodaram. No pacote completo essa pasta vem do backup e combina com o banco dele. Em `SO_BANCO` a pasta do
+aparelho é preservada (P4 da spec anterior), e as marcas de "já feito" valeriam para um banco antigo que nunca passou
+pelos recálculos. Hoje isso não acontece porque o fluxo apaga a pasta. A ação `refazer_recalculos` desmarca os quatro
+recálculos de ponto e a cópia da configuração de notificações, antes de `executarMigracoesPendentes()`. A marca do
+apelido fica: refazê-la gravaria o apelido do aparelho por cima do que veio no backup.
+
 SUPOSIÇÃO: o Room 2.7.0 abre um banco por caminho absoluto da API 26 à 36. No SDK 36, `getDatabasePath` aceita caminho
 absoluto (lido em `ContextImpl`).
 
@@ -458,8 +472,9 @@ ficam em português dentro de `textoTecnico(...)`. Nenhum `.message` de exceçã
 ## 15. Medições no aparelho antes de codar
 
 Aparelho do dono tem dados reais. As medições usam um **app de medição à parte**, com pacote próprio, que cria os mesmos
-diretórios na área dele e não alcança os dados do Meu Ponto (pergunta P8). Mesmo assim: backup antes
-(`adb exec-out run-as br.com.tlmacedo.meuponto.debug tar -cf - databases files no_backup`), conferência de hashes depois
+diretórios na área dele e não alcança os dados do Meu Ponto (pergunta P8). Mesmo assim: backup antes,
+com o app parado (`adb shell am force-stop <pacote>` e então `adb exec-out run-as <pacote> tar -cf - databases files
+no_backup`), conferência de hashes depois
 e restauração se algo mudou. Nada é desinstalado, exceto o app de medição.
 
 | # | O que medir | Como | Confirma | Derruba, e o que muda |
@@ -486,7 +501,7 @@ Emulador API 26: repetir M1, M2, M3 e M6, para cobrir a versão mínima.
 | S5 | A lista de provedores do manifesto de debug vale para release | Ler o manifesto mesclado de release no PR 0 |
 | S6 | Room 2.7.0 abre e migra por caminho absoluto | Teste JVM no PR 2; aparelho no PR 4 |
 | S7 | `Application.onCreate` pode retornar antes de `super.onCreate()` | Robolectric no PR 3; aparelho |
-| S8 | Receptor com `@AndroidEntryPoint` pode sair antes da injeção | Robolectric no PR 3 |
+| S8 | Injetar `MainActivity` e `WidgetConfigActivity` não cria arquivo nem abre o banco | Robolectric no PR 3 |
 | S9 | WorkManager aceita a fábrica "tenta depois" e não perde tarefas únicas | A tarefa é testada direto no PR 3 (o projeto não tem `work-testing`); a repetição real, no aparelho |
 | S10 | `ZipInputStream` não percebe corte entre entradas | Primeiro teste do PR 2 |
 | S11 | `exit(0)` sempre encerra o processo | M5 |
