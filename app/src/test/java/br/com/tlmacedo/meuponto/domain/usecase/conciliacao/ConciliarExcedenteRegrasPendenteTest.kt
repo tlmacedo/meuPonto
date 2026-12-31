@@ -4,6 +4,9 @@ import br.com.tlmacedo.meuponto.domain.model.CategoriaHora
 import br.com.tlmacedo.meuponto.domain.model.TipoMovimentoConciliacao
 import br.com.tlmacedo.meuponto.domain.repository.ConciliacaoRepository
 import br.com.tlmacedo.meuponto.domain.repository.ResultadoReversao
+import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.texto.texto
+import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -160,6 +163,20 @@ class ConciliarExcedenteRegrasPendenteTest {
         assertGenerica("Não foi possível aplicar a conciliação.", uc.aplicar(previaValida))
         assertGenerica("Não foi possível reverter a conciliação.", ReverterConciliacaoUseCase(quebrado)(1L, "erro"))
         assertGenerica("Não foi possível calcular a divergência do dia.", CalcularDivergenciaDiaUseCase(quebrado, ctx)(1L, dia15))
+    }
+
+    @Test fun falha_com_frase_de_outro_assunto_na_gravacao_vira_a_generica_da_conciliacao() = runTest {
+        val deOutroAssunto = FalhaDominio(TextoAusencia.ID_INVALIDO.texto())
+        val quebrado = mockk<ConciliacaoRepository>()
+        coEvery { quebrado.aplicarMovimentos(any(), any(), any(), any()) } throws deOutroAssunto
+        ctx.dia(dia15, 0, 100)
+        val previaValida = ConciliarExcedenteUseCase(repo, ctx)
+            .previa(1L, dia15, listOf(decisao(TipoMovimentoConciliacao.PAGO, 10))).getOrThrow()
+
+        val r = ConciliarExcedenteUseCase(quebrado, ctx).aplicar(previaValida)
+
+        assertEquals("Não foi possível aplicar a conciliação.", r.fraseDaFalha())
+        assertEquals(deOutroAssunto, r.exceptionOrNull()!!.cause)
     }
 
     @Test fun reversao_ja_revertida_e_sucesso_explicito_sem_novo_ajuste() = runTest {

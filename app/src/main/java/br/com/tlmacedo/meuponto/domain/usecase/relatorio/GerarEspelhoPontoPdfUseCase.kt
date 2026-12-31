@@ -1019,6 +1019,6 @@ internal fun motivoDiaEspelho(dia: ResumoDiaCompleto, textos: Textos): String? {
         dia.isDescanso || dia.cargaHorariaEfetivaMinutos == 0 ->
             textos.de(TextoPdfEspelho.MOTIVO_FOLGA_SEMANAL.texto())
         dia.isSemRegistroPassadoEmDiaUtil -> textos.de(TextoRelatorio.SEM_REGISTRO.texto())
-        else -> dia.descricaoDiaEspecial
+        else -> dia.descricaoDiaEspecial?.resolver(textos)
     }
 }

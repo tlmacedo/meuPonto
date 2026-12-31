@@ -320,7 +320,11 @@ data class InfoDiaHistorico(
     }
 
     fun descricaoCurta(res: Resources): String? = when {
-            temFeriado -> feriado?.nome ?: resumoCompleto.descricaoDiaEspecial ?: res.getString(R.string.historico_feriado)
+            // `temFeriado` olha a lista do dia; se `feriado` vier nulo com a lista preenchida, o nome digitado
+            // ainda vale antes da palavra genérica (apontamento do Codex no PR 31b do C-88).
+            temFeriado -> feriado?.nome
+                ?: resumoCompleto.feriadosDoDia.firstOrNull()?.nome
+                ?: res.getString(R.string.historico_feriado)
             ausenciaPrincipal != null && !temDeclaracaoAbonada -> ausenciaPrincipal?.rotuloTipoCompleto(res)
             isFolgaSemanal -> res.getString(R.string.historico_filtro_folga_semanal)
 

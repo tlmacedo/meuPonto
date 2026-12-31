@@ -143,6 +143,16 @@ class HistoryPainelDiaTest {
         )
 
     @Test
+    fun `feriado so na lista do dia ainda mostra o nome digitado`() {
+        // Estado que o modelo aceita: lista preenchida e `feriado` nulo. Não pode cair na palavra genérica.
+        val base = diaFuturoCom()
+        val info = base.copy(
+            resumoCompleto = base.resumoCompleto.copy(feriado = null, feriadosDoDia = listOf(feriadoEm(futuro)))
+        )
+        assertEquals("Feriado teste", info.descricaoCurta(recursosHistorico))
+    }
+
+    @Test
     fun `hoje com pontos impares diz Em andamento`() {
         assertEquals("Em andamento · 1 turno", subtituloDoPainel(recursosHistorico, diaComUmPonto(hoje)))
     }

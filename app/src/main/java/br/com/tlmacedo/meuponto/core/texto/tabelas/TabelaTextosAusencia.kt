@@ -2,8 +2,10 @@ package br.com.tlmacedo.meuponto.core.texto.tabelas
 
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.core.texto.TabelaTextos
+import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloCurtoRes
 import br.com.tlmacedo.meuponto.core.texto.rotulos.rotuloRes
 import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoAusencia
+import br.com.tlmacedo.meuponto.domain.model.ausencia.TipoFolga
 import br.com.tlmacedo.meuponto.domain.usecase.ausencia.TextoAusencia
 import dagger.Module
 import dagger.Provides
@@ -20,9 +22,15 @@ object TabelaTiposAusencia : TabelaTextos<TipoAusencia>(TipoAusencia::class) {
     override fun recurso(chave: TipoAusencia): Int = chave.rotuloRes()
 }
 
+/** Nome curto do subtipo de folga, argumento de "Folga (…)" (C-88). Delega para o mesmo rótulo que as telas usam. */
+object TabelaTiposFolga : TabelaTextos<TipoFolga>(TipoFolga::class) {
+    override fun recurso(chave: TipoFolga): Int = chave.rotuloCurtoRes()
+}
+
 /** Frases dos casos de uso de ausência: erros, sobreposição e contador de férias (C-88). */
 object TabelaTextosAusencia : TabelaTextos<TextoAusencia>(TextoAusencia::class) {
     override fun recurso(chave: TextoAusencia): Int = when (chave) {
+        TextoAusencia.FOLGA_COM_SUBTIPO -> R.string.dom_ausencia_folga_com_subtipo
         TextoAusencia.DATA_FIM_ANTERIOR -> R.string.dom_ausencia_erro_data_fim_anterior
         TextoAusencia.ID_NAO_INFORMADO -> R.string.dom_ausencia_erro_id_nao_informado
         TextoAusencia.NAO_ENCONTRADA -> R.string.dom_ausencia_erro_nao_encontrada
@@ -47,6 +55,10 @@ object TabelaTextosAusenciaModule {
     @Provides
     @IntoSet
     fun tabelaTiposAusencia(): TabelaTextos<*> = TabelaTiposAusencia
+
+    @Provides
+    @IntoSet
+    fun tabelaTiposFolga(): TabelaTextos<*> = TabelaTiposFolga
 
     @Provides
     @IntoSet

@@ -19,10 +19,17 @@ import kotlin.coroutines.resume
 
 private const val UPDATE_LOG_TAG = "MeuPontoUpdate"
 
-enum class AppUpdateSource {
-    PLAY_STORE,
-    REMOTE_CONFIG,
-    ERROR
+/**
+ * De onde veio o resultado da verificação.
+ *
+ * @property rotuloGravado Texto GRAVADO no DataStore de atualização ([br.com.tlmacedo.meuponto.data.local.datastore.update.AppUpdateDataStore]),
+ * em português fixo; a tela mostra o que está gravado. Fonte única do worker e da tela (C-88): não muda de valor
+ * nem vira recurso até o plano dos textos gravados.
+ */
+enum class AppUpdateSource(val rotuloGravado: String) {
+    PLAY_STORE("Play Store"),
+    REMOTE_CONFIG("Firebase Remote Config"),
+    ERROR("Erro na verificação")
 }
 
 data class AppUpdateCheckResult(

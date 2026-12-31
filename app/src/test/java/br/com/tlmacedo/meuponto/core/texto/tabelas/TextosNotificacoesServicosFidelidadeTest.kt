@@ -13,7 +13,7 @@ import org.robolectric.annotation.Config
  * Fidelidade dos textos das notificações montadas pelos serviços (C-88, PR 26): cada recurso é igual, caractere a
  * caractere, ao literal que estava no código antes da migração (copiado de `tools/check_textos.sh --listar`).
  * Esses arquivos leem o recurso direto com `context.getString`, sem chave; por isso não há tabela aqui.
- * São 49 literais em 46 recursos: três pares de literais viraram uma frase só e "Tudo bem" estava em dois arquivos.
+ * São 49 literais em 46 recursos: dois pares de literais viraram uma frase só e "Tudo bem" estava em dois arquivos.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "pt-rBR")

@@ -98,10 +98,6 @@ class GuardasTextoTest {
             // Chave técnica (detecta mudança na lista) e chave de ordenação: não são texto mostrado.
             "presentation/screen/home/HomeObservadoresDaTela.kt" to 1,
             "presentation/screen/settings/backup/importacao/ImportarRevisaoDia.kt" to 1,
-            // SOBRA: ainda mostra a descrição gravada (igual ao rótulo em português). A do resumo do dia vai para
-            // CSV, PDF, Histórico e explicação do saldo: fica para o PR 31b do C-88. (As da Home e a do
-            // compartilhamento saíram no PR 31; a da sobreposição, no PR 16.)
-            "domain/usecase/ponto/ObterResumoDiaCompletoUseCase.kt" to 1,
         )
         val leitura = Regex(
             """\.tipoDescricao(Completa)?\b|[tT]ipoAusencia\??\.descricao\b|TipoAusencia(\.\w+)+\.descricao\b|\btipo\.descricao\b"""
@@ -119,6 +115,11 @@ class GuardasTextoTest {
             .filter { (arquivo, vezes) -> vezes > (permitidos[arquivo] ?: 0) }
             .map { (arquivo, vezes) -> "$arquivo ($vezes)" }
 
+        // A lista só tem quem grava, compara ou usa como chave técnica: nenhum leitor mostra a descrição gravada
+        // (o último, o resumo do dia, saiu no PR 31b). Entrada sem leitura é teto velho e precisa sair daqui.
+        val sobrando = permitidos.filter { (arquivo, teto) -> (encontrados[arquivo] ?: 0) < teto }.keys
+
+        assertEquals("Teto maior que o uso: desça a lista", emptySet<String>(), sobrando)
         assertEquals("Leitura nova da descrição GRAVADA da ausência (para tela, use rotuloRes())", emptyList<String>(), aMais)
     }
 
