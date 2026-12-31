@@ -68,6 +68,11 @@ class TarefaReal @AssistedInject constructor(
     private val servico: ServicoInjetado,
 ) : CoroutineWorker(ctx, parametros) {
     override suspend fun doWork(): Result {
+        // Grupo de controle: a tarefa real também pede nova tentativa, com o portão aberto.
+        if (Controle.ler(applicationContext, "real_repete") != null) {
+            registrarTarefa(applicationContext, "retry da tarefa real", this)
+            return Result.retry()
+        }
         registrarTarefa(applicationContext, "success (${servico.responder()})", this)
         return Result.success()
     }
@@ -83,18 +88,18 @@ private fun registrarTarefa(context: Context, resposta: String, tarefa: Listenab
 
 object Agenda {
 
-    fun agendar(context: Context): Unit = runBlocking {
+    fun agendar(context: Context, esperaS: Long): Unit = runBlocking {
         val wm = WorkManager.getInstance(context)
         wm.enqueueUniqueWork(
             "avulsa", ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<TarefaReal>().addTag("avulsa")
-                .setInitialDelay(20, TimeUnit.SECONDS)
+                .setInitialDelay(esperaS, TimeUnit.SECONDS)
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS).build(),
         ).await()
         wm.enqueueUniquePeriodicWork(
             "periodica", ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
             PeriodicWorkRequestBuilder<TarefaReal>(15, TimeUnit.MINUTES).addTag("periodica")
-                .setInitialDelay(20, TimeUnit.SECONDS)
+                .setInitialDelay(esperaS, TimeUnit.SECONDS)
                 .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS).build(),
         ).await()
     }
@@ -177,7 +182,7 @@ class ReceptorAlarme : BroadcastReceiver() {
 class TelaParada : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(TextView(this).apply { textSize = 24f; setPadding(48, 240, 48, 48); text = "Restauração parada: ${Portao.motivoFechado}" })
+        setContentView(TextView(this).apply { textSize = 24f; setPadding(48, 400, 48, 48); text = "Restauração parada: ${Portao.motivoFechado}" })
         Registro.gravar(
             this, "M12-toque",
             mapOf("origem" to intent.getStringExtra("origem"), "portao" to (Portao.motivoFechado ?: "aberto")),

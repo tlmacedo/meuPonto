@@ -26,7 +26,8 @@ class AppMedicao : Application(), Configuration.Provider {
         Reinicio.aoNascer(base)
         Aplicacao.aplicar(base)
         Portao.decidir(base)
-        if (!Portao.aberto) Aviso.notificar(base, 1, "attachBaseContext")
+        // Duas notificações viram um grupo, e o toque no grupo abre outra tela: para medir o toque, só a do onCreate.
+        if (!Portao.aberto && Controle.ler(base, "so_oncreate") == null) Aviso.notificar(base, 1, "attachBaseContext")
     }
 
     override fun onCreate() {

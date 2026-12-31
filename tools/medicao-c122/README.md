@@ -1,0 +1,46 @@
+# App de medição da C-122
+
+Mede, fora do Meu Ponto, se o desenho "preparar com o app aberto, aplicar na abertura" se sustenta. Projeto Gradle próprio,
+pacote `br.com.tlmacedo.medicaoc122`, dados sintéticos e sem permissão de internet. Não entra no build do Meu Ponto e é
+apagado no fechamento da C-122. Resultados: [RESULTADOS.md](RESULTADOS.md).
+
+## Compilar e rodar no emulador
+
+Da raiz do repositório, com JDK 21 e `ANDROID_HOME` definidos:
+
+```bash
+./gradlew -p tools/medicao-c122 :app:assembleDebug
+tools/medicao-c122/rodar.sh emulator-5580                 # todas as etapas comuns
+tools/medicao-c122/rodar.sh emulator-5580 disco troca     # só algumas (a troca precisa de "dados" antes)
+```
+
+Os dados brutos ficam em `tools/medicao-c122/coleta/` (fora do git).
+
+## Rodar no aparelho do dono
+
+O aparelho tem dados reais. O app de medição não alcança os dados do Meu Ponto, mas siga a ordem:
+
+1. Confirme com o dono. Precisa de 2 GB livres, tela desbloqueada e cerca de 15 minutos sem usar o aparelho.
+2. **Backup antes**, com o Meu Ponto parado (`<pacote>` é o do dia a dia, por exemplo `br.com.tlmacedo.meuponto.debug`):
+   ```bash
+   adb -s <serial> shell am force-stop <pacote>
+   adb -s <serial> exec-out run-as <pacote> tar -cf - databases files no_backup > backup.tar
+   ```
+   Confira se o tar abre e anote os hashes de `meuponto.db` e `meuponto.db-wal`.
+3. Rode. O roteiro recusa aparelho físico sem a variável:
+   ```bash
+   APARELHO_FISICO=sim tools/medicao-c122/rodar.sh <serial>
+   ```
+   As etapas apertam o botão início e abrem a gaveta de notificações. **`troca-fria` reinicia o aparelho a cada volta:** só
+   com o aceite do dono; `RODADAS="1 2"` diminui as voltas, e é preciso desbloquear a tela depois de cada reinício.
+4. M7, só leitura: `adb -s <serial> shell run-as <pacote> ls -laR files no_backup databases`.
+5. Remova **só** o app de medição: `adb -s <serial> uninstall br.com.tlmacedo.medicaoc122`.
+6. Abra o Meu Ponto e confira. Restaure o backup só se algo mudou fora do uso normal.
+
+O roteiro nunca toca em outro pacote. Não o edite enquanto ele roda: o bash lê o arquivo aos poucos.
+
+## Emulador que não liga (Mac Intel de 12ª geração)
+
+A imagem API 36.1 entra em pânico no início (`invalid opcode` em `delay_halt_tpause`) porque o processador anuncia
+instruções que o emulador não repassa. Contorno: iniciar com `-no-snapshot -show-kernel`, copiar a linha
+`Command line:` do kernel e repetir com ela mais `clearcpuid=517,515,516` em `-qemu -append "<linha>"`.

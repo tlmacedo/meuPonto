@@ -19,11 +19,12 @@ class TelaMedicao : Activity() {
         LinhaDoTempo.marcar("Activity.onCreate")
         texto = TextView(this).apply {
             textSize = 20f
-            setPadding(48, 160, 48, 48)
+            setPadding(48, 400, 48, 48)
         }
         setContentView(ScrollView(this).apply { addView(texto) })
         Reinicio.aoAbrirTela(this)
-        executar(intent)
+        // Tela recriada pelo sistema depois de o processo morrer traz o intent antigo: não repete a medição.
+        if (savedInstanceState == null) executar(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -50,10 +51,17 @@ class TelaMedicao : Activity() {
                         return@thread // o FIM sai quando a última volta abre a tela
                     }
                     "m8" -> Aplicacao.medirPreparo(this)
-                    "m9-agendar" -> Agenda.agendar(this)
+                    "m9-agendar" -> {
+                        if (intent.getBooleanExtra("real_repete", false)) Controle.gravar(this, "real_repete", "sim") else Controle.apagar(this, "real_repete")
+                        Agenda.agendar(this, intent.getIntExtra("espera_s", 20).toLong())
+                    }
                     "m9-estado" -> Agenda.gravarEstado(this)
                     "m9-cancelar" -> Agenda.cancelar(this)
-                    "m12-alarme" -> Agenda.agendarAlarme(this)
+                    "m12-alarme" -> {
+                        getSystemService(android.app.NotificationManager::class.java).cancelAll()
+                        if (intent.getBooleanExtra("so_oncreate", false)) Controle.gravar(this, "so_oncreate", "sim") else Controle.apagar(this, "so_oncreate")
+                        Agenda.agendarAlarme(this)
+                    }
                     "fechar-portao" -> Agenda.fecharPortao(this, intent.getStringExtra("estado")!!)
                     "abrir-portao" -> Agenda.abrirPortao(this)
                     "m10" -> MedicaoBanco.caminhoAbsoluto(this)

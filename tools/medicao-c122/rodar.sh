@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Roda as medições da C-122. Uso: ./rodar.sh <serial> [etapa...]
-# Etapas: disco partida banco reinicio dados troca troca-fria preparo portao limpar. Sem etapa, roda todas menos troca-fria.
+# Etapas: disco partida banco reinicio dados troca troca-fria preparo portao corrida aviso limpar.
+# Sem etapa, roda todas menos troca-fria (reinicia o aparelho a cada volta) e corrida (demorada).
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 shift
-ETAPAS="${*:-disco partida banco reinicio dados troca preparo portao limpar}"
+ETAPAS="${*:-disco partida banco reinicio dados troca preparo portao aviso limpar}"
 
 instalar() {
   a install -r "$AQUI/app/build/outputs/apk/debug/app-debug.apk" >/dev/null
@@ -74,6 +75,17 @@ etapa_troca-fria() { for v in 2 1; do for _ in ${RODADAS:-1 2 3 4 5}; do troca $
 
 etapa_preparo() { medir m8 900; }
 
+trabalhos() { a shell dumpsys jobscheduler | tr -d '\r' | grep -E "^  JOB .*$PKG/" | sed -E 's/.*u0a[0-9]+\/([0-9]+):.*/\1/' | sort -u; }
+
+# Espera as respostas; se o sistema demorar a soltar a segunda tentativa, força os trabalhos.
+esperar_ou_forcar() {
+  esperar_linhas M9 "$1" "$2" 2>/dev/null && { echo "  veio sozinho"; return 0; }
+  local ids; ids=$(trabalhos | tr '\n' ' ')
+  echo "  forçando os trabalhos: $ids"
+  for id in $ids; do a shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler -u 0 $PKG "$id" | tr -d '\r'; done
+  esperar_linhas M9 "$1" 60
+}
+
 etapa_portao() {
   for estado in pronto aplicando; do
     a shell am force-stop $PKG
@@ -81,28 +93,68 @@ etapa_portao() {
     medir fechar-portao 30 --es estado $estado
     local antes; antes=$(contar M9)
     matar
-    echo "[$estado] esperando o WorkManager iniciar o processo sozinho"
-    # Duas tarefas, duas respostas "retry" cada: prova a repetição.
-    esperar_linhas M9 $((antes + 4)) 240
-    a shell dumpsys jobscheduler $PKG | grep -E "JOB #|Required|RUNNABLE" | head -6
+    echo "[$estado] 1ª resposta, com o processo iniciado pela tarefa"
+    esperar_ou_forcar $((antes + 2)) 90
+    matar
+    echo "[$estado] 2ª resposta"
+    esperar_ou_forcar $((antes + 4)) 60
     medir m9-estado 30
     a shell am start -W -n $PKG/.TelaComHilt >/dev/null; sleep 2
     # Reabre o portão e mata: a próxima partida, pela tarefa, precisa executar de verdade.
     medir abrir-portao 30
     antes=$(contar M9)
     matar
-    esperar_linhas M9 $((antes + 2)) 300
+    echo "[$estado] portão reaberto"
+    esperar_ou_forcar $((antes + 2)) 90
     medir m9-estado 30
     medir m9-cancelar 30
   done
-  # Partida por alarme, com o portão fechado.
-  a shell cmd notification list | head -0
-  medir fechar-portao 30 --es estado aplicando
-  local antes; antes=$(contar M12-alarme)
-  medir_e_sair m12-alarme 30
-  a shell input keyevent HOME
-  esperar_linhas M12-alarme $((antes + 1)) 90
-  a shell dumpsys notification --noredact | grep -E "NotificationRecord.*$PKG|android.title=.*Restaura" | head
+}
+
+# Depois de um "retry" numa partida pela tarefa, os dois trabalhos continuam no JobScheduler? Com o portão fechado e aberto.
+etapa_corrida() {
+  for grupo in fechado aberto; do for volta in ${RODADAS:-1 2 3 4 5}; do
+    a shell am force-stop $PKG
+    medir abrir-portao 30
+    a shell am force-stop $PKG
+    medir m9-agendar 30 --ei espera_s 8 --ez real_repete true
+    [ $grupo = fechado ] && medir fechar-portao 30 --es estado aplicando
+    local antes; antes=$(contar M9)
+    matar
+    esperar_linhas M9 $((antes + 2)) 120
+    sleep 2
+    local depois; depois=$(trabalhos | wc -l | tr -d ' ')
+    matar
+    medir m9-estado 30; sleep 2
+    echo "$grupo volta $volta: trabalhos após o retry: $depois de 2; após abrir o app: $(trabalhos | wc -l | tr -d ' ') de 2"
+    medir m9-cancelar 30
+  done; done
+}
+
+# M12: partida por alarme com o portão fechado e notificação na gaveta. Na 2ª volta, só a do onCreate, para medir o toque.
+etapa_aviso() {
+  for volta in as_duas so_oncreate; do
+    a shell am force-stop $PKG
+    medir fechar-portao 30 --es estado aplicando
+    medir_e_sair m12-alarme 30 $([ $volta = so_oncreate ] && echo "--ez so_oncreate true")
+    a shell input keyevent HOME
+    local antes; antes=$(contar M12-alarme)
+    esperar_linhas M12-alarme $((antes + 1)) 120
+    a shell dumpsys notification --noredact | grep -E "android.title=.*Restaura" | sort | uniq -c
+    # Só tarefas e toque daqui em diante: o toque precisa iniciar um processo novo.
+    a shell am kill $PKG; esperar_sair
+    a shell cmd statusbar expand-notifications; sleep 2
+    a exec-out screencap -p > "$AQUI/coleta/m12-gaveta-$volta.png"
+  done
+  a shell uiautomator dump /data/local/tmp/tela.xml >/dev/null 2>&1
+  local xy; xy=$(a exec-out cat /data/local/tmp/tela.xml | grep -oE 'text="Restauração parada \(onCreate[^>]*bounds="[^"]*"' | head -1 | grep -oE '[0-9]+' | tail -4 | tr '\n' ' ')
+  a shell rm -f /data/local/tmp/tela.xml
+  echo "posição da notificação: ${xy:-não achada}"
+  if [ -n "$xy" ]; then set -- $xy; a shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); fi
+  sleep 3
+  a exec-out screencap -p > "$AQUI/coleta/m12-toque.png"
+  echo "telas abertas pelo toque: $(contar M12-toque)"
+  medir abrir-portao 30
 }
 
 etapa_limpar() { medir limpar 60; }
