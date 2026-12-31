@@ -16,8 +16,8 @@ pid() { a shell pidof $PKG | tr -d '\r'; }
 # Espera o processo sair. Nunca usa force-stop: ele cancela tarefas e alarmes.
 esperar_sair() { for _ in $(seq 30); do [ -z "$(pid)" ] && return 0; sleep 0.5; done; echo "ERRO: processo não saiu" >&2; return 1; }
 
-# Mata em segundo plano, como o sistema faria.
-matar() { a shell input keyevent HOME; sleep 2; a shell am kill $PKG; esperar_sair; }
+# Mata em segundo plano, como o sistema faria. Sem --user, a API 26 responde "Invalid packageName" e não mata.
+matar() { a shell input keyevent HOME; sleep 2; a shell am kill --user 0 $PKG; esperar_sair; }
 
 medir_e_sair() { medir "$@" --ez sair true; esperar_sair; }
 
@@ -82,7 +82,10 @@ esperar_ou_forcar() {
   esperar_linhas M9 "$1" "$2" 2>/dev/null && { echo "  veio sozinho"; return 0; }
   local ids; ids=$(trabalhos | tr '\n' ' ')
   echo "  forçando os trabalhos: $ids"
-  for id in $ids; do a shell cmd jobscheduler run -f -n androidx.work.systemjobscheduler -u 0 $PKG "$id" | tr -d '\r'; done
+  # O espaço de nomes (-n) só existe em Android recente; na API 26 o comando recusa a opção.
+  local espaco=""
+  a shell cmd jobscheduler help | grep -q namespace && espaco="-n androidx.work.systemjobscheduler"
+  for id in $ids; do a shell cmd jobscheduler run -f $espaco -u 0 $PKG "$id" | tr -d '\r'; done
   esperar_linhas M9 "$1" 60
 }
 
@@ -142,7 +145,7 @@ etapa_aviso() {
     esperar_linhas M12-alarme $((antes + 1)) 120
     a shell dumpsys notification --noredact | grep -E "android.title=.*Restaura" | sort | uniq -c
     # Só tarefas e toque daqui em diante: o toque precisa iniciar um processo novo.
-    a shell am kill $PKG; esperar_sair
+    a shell am kill --user 0 $PKG; esperar_sair
     a shell cmd statusbar expand-notifications; sleep 2
     a exec-out screencap -p > "$AQUI/coleta/m12-gaveta-$volta.png"
   done
