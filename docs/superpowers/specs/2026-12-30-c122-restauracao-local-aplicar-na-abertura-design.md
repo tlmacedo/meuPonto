@@ -50,6 +50,8 @@ Todas de 30/12/2026, pela ferramenta de perguntas.
 | P8 | Medições **no emulador já e no aparelho do dono depois**, com app de medição à parte, de pacote próprio (seção 15) |
 | P9 | Chegada ou saída detectada pelo local durante a Parada é **descartada**. A notificação avisa que o registro automático está suspenso. Nenhum ponto é criado depois (seções 8.2, 8.3 e 8.5) |
 | P10 | O apagamento, pelo Room/SQLite, de banco corrompido **em uso normal** é correção própria: **C-133**. Aqui fica só o que a restauração precisa (abertura conservadora, seção 7.4) |
+| P11 | Se o app foi atualizado entre o preparo e a abertura, o pacote é **recusado**: o app abre com os dados de antes e pede para repetir a restauração (seções 7.2 e 12) |
+| P12 | A notificação de restauração parada que a pessoa dispensou **volta na próxima partida em segundo plano**, sem arquivo de controle (seção 8.5) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -91,6 +93,10 @@ revisa recebe esta seção junto com o diff. Defeito alto dentro do modelo em du
 **Consequência usada no desenho.** Dentro do modelo, um item conferido em `novo/` só sai de lá pela renomeação que o põe
 no lugar oficial. A ausência em `novo/` prova que ele foi movido; conferir o lugar oficial é defesa adicional.
 
+**Sincronizar é uma operação como as outras.** A recusa do sistema ao sincronizar uma pasta está na classe *Garantido*. Depois
+de uma renomeação, ela é Parada, nunca só um registro (seção 7.3). O que fica fora da promessa é o sistema **aceitar** o pedido
+e não cumpri-lo numa queda de energia (R2).
+
 **Regra de corte.** Todo estado, pasta, arquivo de controle ou contador precisa dizer qual promessa desta seção deixaria de
 valer sem ele. O que só dá conforto sai.
 
@@ -129,7 +135,7 @@ no_backup/restauracao_local/
 | `aplicado/` | O banco novo abriu e passou. Falta apagar o antigo, avisar e limpar | Renomeação de `conferindo/` | Sim |
 
 `pronto/`, `aplicando/` e `conferindo/` são os **estados ativos**: enquanto um deles existir, o portão fica fechado, a não
-ser que a própria abertura o leve a `aplicado/` ou o devolva a `preparando/`.
+ser que a própria abertura o leve a `aplicado/` ou o devolva a `preparando/`, com o nome novo sincronizado.
 
 **Por que cada um fica**
 
@@ -148,9 +154,9 @@ Não há outro arquivo de controle: nem contador, nem marcador de aviso, nem reg
 
 **Invariantes**
 
-- `antigo/` com conteúdo só pode ser apagada dentro de `aplicado/`.
+- `antigo/` com conteúdo só pode ser apagada dentro de `aplicado/`, e só depois de esse nome estar sincronizado.
 - **No máximo um nome existe por vez.** O preparo recusa se houver estado ativo; apaga `preparando/` e `aplicado/` que
-  sobraram, sincroniza `restauracao_local/` e só então cria a pasta dele. Se não conseguir apagar, falha sem começar. Ele só
+  sobraram, sincroniza `restauracao_local/` e só então cria a pasta dele. Se não conseguir apagar ou sincronizar, falha sem começar. Ele só
   roda com o app aberto, ou seja, depois de o banco ter aberto.
 - O `meuponto.db` **antigo** nunca fica no lugar oficial sem os auxiliares dele: é o primeiro a sair.
 - Combinação que a sequência da seção 7.3 não produz é Parada: nada é movido nem apagado.
@@ -161,7 +167,7 @@ O banco em uso **não é fechado**. Cancelar ou falhar em qualquer passo até o 
 
 | # | Passo | Detalhe |
 | --- | --- | --- |
-| 1 | Trava e recusas | Pega a trava (seção 10). Recusa se há estado ativo, exclusão de conta em andamento ou se `databases/meuponto.db` não existe. Cria `preparando/` com `novo/` e `antigo/banco/` |
+| 1 | Trava e recusas | Pega a trava (seção 10). Recusa se há estado ativo, exclusão de conta em andamento ou se `databases/meuponto.db` não existe. Sincroniza `no_backup/`, `files/` e `databases/`: se o sistema recusar, falha sem começar. Cria `preparando/` com `novo/` e `antigo/banco/` |
 | 2 | Espaço | Checagem prévia (seção 11) |
 | 3 | Extração direta | Lê o fluxo e grava em `preparando/novo/`, sem copiar o pacote antes. Aplica as validações de nome e de manifesto que já existem. Cada arquivo é gravado com `fsync` |
 | 4 | Fim do ZIP | Confere o registro final do ZIP e a quantidade de entradas (seção 6.1) |
@@ -184,6 +190,14 @@ ficaria dentro da janela em que algo gravado seria substituído. Assim a janela 
 
 Os passos 1 a 9 podem ser cancelados. O passo 10 roda em `NonCancellable`. Se a renomeação falhar, o pacote é apagado, o
 app continua aberto e a mensagem diz que nada mudou.
+
+**Sincronização recusada no preparo.** Aqui o app está em uso e não existe Parada. Nos passos 1 a 9 é falha do preparo, como
+qualquer outra: nada mudou. No passo 10, com a renomeação já feita, `pronto/` existe: o processo é encerrado do mesmo jeito. A
+abertura sincroniza o nome antes de tudo e, se a recusa continuar, é Parada, com nada oficial tocado. Desfazer a renomeação
+seria outra operação que também pode ser recusada.
+
+O passo 1 já pede a sincronização das pastas oficiais para que um aparelho que nunca a aceite seja descoberto antes do ponto
+sem volta. Sem isso, toda restauração nele terminaria em Parada.
 
 ### 6.1 Pacote cortado
 
@@ -248,7 +262,7 @@ das pastas que trocamos (nomes lidos no AAR). O Glance também guarda o estado d
 - `getApplicationContext()` devolve nulo aqui: a `Application` ainda não foi publicada (`ContextImpl`, SDK 36). Todo código
   desta fase recebe o `base` e não pede o contexto da aplicação. O `Room.databaseBuilder` 2.7.0 não o pede (bytecode).
 - Todo `Throwable` é capturado, inclusive falta de memória. Sem estado ativo, o app abre; com estado ativo, vira Parada
-  **na mesma partida**.
+  **na mesma partida**. A exceção é a sincronização do nome `preparando/`, que também é Parada (seção 7.3 e P13).
 - Pasta de trabalho que existe mas não pode ser listada fecha o portão: "não dá para ver" não é "não existe".
 - Sem pasta de trabalho, o custo é uma consulta ao disco.
 
@@ -259,12 +273,15 @@ SUPOSIÇÃO: na prática o app não recebe esse tipo de mensagem.
 
 ### 7.2 Decisão pelo nome da pasta
 
+Com `preparando/` ou um estado ativo no disco, a partida **começa sincronizando `restauracao_local/`**, para o nome lido valer
+também depois de uma queda de energia. Recusa é Parada (seção 7.3).
+
 | Encontrado | Ação | O app abre? |
 | --- | --- | --- |
 | Nada | Nada | Sim |
-| `preparando/` | Nada; aviso de não concluída e limpeza ficam para depois | Sim, estado antigo |
+| `preparando/` | Só a sincronização do nome; aviso de não concluída e limpeza ficam para depois | Sim, estado antigo |
 | `pronto/`, tudo confere | Renomeia para `aplicando/` e aplica | Sim, no fim |
-| `pronto/`, algo não confere ou não pode ser lido | Renomeia para `preparando/`. **Se a renomeação falhar, Parada** | Sim, estado antigo |
+| `pronto/`, algo não confere ou não pode ser lido | Renomeia para `preparando/` e sincroniza. **Se uma das duas falhar, Parada** | Sim, estado antigo |
 | `aplicando/` | Continua a aplicação (seção 7.3) | Sim, no fim |
 | `conferindo/` | Abre e confere o banco novo (seção 7.4) | Sim, se passar |
 | `aplicado/` | Nada; limpeza, ações e aviso ficam para depois | Sim |
@@ -274,8 +291,8 @@ O pacote recusado precisa sair do nome `pronto/` antes de o app abrir. Se ficass
 recusaria hoje e ele seria aceito amanhã, por cima dos pontos registrados no intervalo. `preparando/` diz exatamente o que
 ele é: nada oficial foi tocado e o pacote não está aprovado.
 
-A conferência de `pronto/`: lista inteira; `formato` conhecido; `user_version` da lista **igual** à do app instalado (seção
-12); tamanho e SHA-256 do banco, sem auxiliares ao lado; e, em cada pasta, exatamente os arquivos da lista, com os tamanhos
+A conferência de `pronto/`: lista inteira; `formato` conhecido; `app` e `user_version` da lista **iguais** aos do app instalado
+(P11, seção 12); tamanho e SHA-256 do banco, sem auxiliares ao lado; e, em cada pasta, exatamente os arquivos da lista, com os tamanhos
 certos.
 
 ### 7.3 A troca, um item de cada vez
@@ -287,6 +304,14 @@ bibliotecas escrevem se o app ficar parado. Em `SO_BANCO` só há o banco.
 cada renomeação. São **fechadas**. Todo o resto é Parada, sem mover nem apagar nada. Vale também entre itens: um item só pode
 ter saído do começo se todos os anteriores estiverem trocados, e `antigo/` só pode conter os itens da lista e
 `datastore-recriada-<n>`.
+
+**O que conta como existir.** Nas tabelas, "não" e "nada" querem dizer que o nome não existe. Uma pasta **vazia** existe, e um
+arquivo no lugar de uma pasta também. A única pasta vazia esperada em `antigo/` é `antigo/banco/`, que nasce no preparo.
+
+**O destino é conferido antes de mover.** Logo antes de cada renomeação, o destino não pode existir; se existir, é Parada. O
+sistema não faz essa defesa: arquivo sobre arquivo e pasta sobre pasta vazia **substituem o destino sem erro**, mesmo com
+`ATOMIC_MOVE` (M3, API 26 e 36). As tabelas já exigem o destino livre; a conferência garante que uma leitura errada delas não
+apague nada.
 
 #### Banco: uma operação só, em etapas
 
@@ -382,6 +407,28 @@ uma biblioteca pode ter regravado um deles durante a Parada. Arquivo a mais não
 só devolve `false`. Depois sincroniza a pasta de destino e a de origem, antes da próxima renomeação. Não há plano B de
 copiar e apagar: se o sistema recusar a renomeação, é Parada.
 
+**Sincronização recusada depois de renomear é Parada.** O sistema aceita sincronizar pasta em `no_backup/`, `files/` e
+`databases/` (M1, emuladores API 26 e 36), então a recusa é uma falha de verdade. Seguir em frente deixaria a ordem das
+renomeações sem garantia numa queda de energia. Nada é movido de volta nem apagado.
+
+Nesse caso, e também numa queda entre renomear e sincronizar, o disco **já mostra a renomeação feita**, e as tabelas mandam ir
+para a próxima. Por isso a sincronização é refeita antes:
+
+| Encontrado na partida | Sincroniza antes de qualquer outra coisa | Se o sistema recusar |
+| --- | --- | --- |
+| `preparando/`, `pronto/`, `conferindo/` | `restauracao_local/` | Parada |
+| `aplicando/` | `restauracao_local/`, `databases/`, `files/`, `novo/`, `novo/banco/`, `antigo/` e `antigo/banco/` | Parada |
+| `aplicado/` | `restauracao_local/`, antes de apagar `antigo/` (seção 7.6) | O app abre e `antigo/` fica para a próxima partida |
+
+- **Por que `preparando/` entra.** O nome pode ter vindo de um pacote recusado. Se o app abrisse sem ele estar garantido, uma
+  queda de energia poderia trazer `pronto/` de volta, e o pacote seria aplicado por cima dos pontos novos. O custo está na P13.
+- **Por que `aplicado/` não fecha o portão.** Se o nome voltar a `conferindo/`, a abertura só confere de novo um banco que já
+  passou. Nada se perde, desde que `antigo/` ainda não tenha sido apagada.
+- A regra é a mesma em toda partida: não há marca de "falta sincronizar".
+
+**Limite.** A M1 prova que o sistema aceita o pedido, não que os dados resistem a uma queda de energia. Isso é resíduo do modelo
+(R2). SUPOSIÇÃO: se uma sincronização é recusada e a seguinte é aceita, a renomeação anterior também ficou gravada (S21).
+
 **Fim da troca.** Confere todos os itens, sincroniza e renomeia `aplicando/` para `conferindo/`.
 
 ### 7.4 Conferência do banco novo, antes de o portão abrir
@@ -393,7 +440,9 @@ Ainda em `attachBaseContext`, com `conferindo/` no disco e o portão fechado:
    (só com o app atualizado durante uma Parada, seção 12), migra aqui.
 3. `PRAGMA quick_check(1)` devolve `ok`, `user_version` é a do app e uma leitura de `empregos` responde.
 4. `wal_checkpoint(TRUNCATE)` e fecha. O checkpoint não concluído não é falha: o `-wal` é do banco novo e fica com ele.
-5. Renomeia `conferindo/` para `aplicado/`. **Só aqui o portão abre.** Se a renomeação falhar, Parada.
+5. Renomeia `conferindo/` para `aplicado/`. **Só aqui o portão abre.** Se a renomeação ou a sincronização dela
+   falhar, Parada. No segundo caso o nome no disco já é `aplicado/`, mas o portão desta partida fica fechado. "Tentar de novo"
+   abre o app, porque o banco já passou.
 
 O Room do Hilt é criado depois, em `onCreate`, como sempre. As duas instâncias nunca existem ao mesmo tempo.
 
@@ -452,6 +501,7 @@ uma queda que se repetisse a cada abertura sem nunca mostrar a tela. O contador 
 | Depois de `aplicando/`, antes do primeiro item | Tudo em `novo/` | Aplica | Novos |
 | Entre as renomeações do banco | Etapas B0 a B3 | Tabela do banco, 7.3 | Novos |
 | Entre as renomeações de uma pasta | Etapas P0 a P2 | Tabela das pastas, 7.3 | Novos |
+| Entre renomear e sincronizar | A renomeação aparece feita | Sincroniza de novo antes de seguir (7.3) | Os do estado |
 | Entre um item e outro | Itens anteriores trocados | Confere os trocados e segue | Novos |
 | Depois do último item | `aplicando/`, `novo/` sem itens | Confere e renomeia para `conferindo/` | Novos |
 | Abrindo, migrando ou conferindo o banco novo | `conferindo/` | Tabela da 7.4 | Novos |
@@ -461,7 +511,7 @@ uma queda que se repetisse a cada abertura sem nunca mostrar a tela. O contador 
 | Depois das ações, antes do "Entendi" | `aplicado/` sem `pacote.lista` | Só avisa | Novos |
 | Depois do "Entendi", limpando | `aplicado/` ou `preparando/` com parte do conteúdo | Pode avisar de novo; termina de apagar | Os do estado |
 
-Erro no lugar de queda (disco cheio, recusa): até a confirmação, mensagem e estado antigo; dali em diante, Parada, e a
+Erro no lugar de queda (disco cheio, recusa ao renomear ou ao sincronizar): até a confirmação, mensagem e estado antigo; dali em diante, Parada, e a
 próxima abertura tenta de novo do ponto em que está.
 
 **Por que é idempotente.** Cada passo de arquivo é uma renomeação atômica: aconteceu ou não. A próxima ação sai só das
@@ -471,7 +521,8 @@ tabelas fechadas da seção 7.3. Nada é apagado enquanto houver estado ativo.
 
 Com `aplicado/`, na `Application.onCreate` normal, depois de `super.onCreate()`, numa única corrotina e nesta ordem:
 
-1. **Estado antigo:** apaga `antigo/` e `novo/`. O banco novo já abriu e passou (P1).
+1. **Estado antigo:** sincroniza `restauracao_local/` e apaga `antigo/` e `novo/`. O banco novo já abriu e passou (P1). Se o
+   sistema recusar a sincronização, não apaga nada agora e a próxima partida tenta de novo.
 2. **Ações da lista**, se `pacote.lista` existir: `onboarding_concluido` chama `marcarOnboardingConcluido()`;
    `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção 12. Com todas feitas, apaga
    `pacote.lista`: lista presente é ação pendente, sem marcador à parte.
@@ -491,7 +542,7 @@ emprego, a marca atrasada não muda nada; num backup sem emprego, a navegação 
 produziu `aplicado/`; não concluída, se encontrou ou produziu `preparando/`. O resultado fica na memória do processo, como o
 do portão. A data do backup é lida na partida e só aparece se a lista ainda existir. O diálogo só fecha no "Entendi", que
 espera os passos 1 e 2, apaga a pasta do estado encontrado e remove `restauracao_local/` se ela ficar vazia. Com ação
-pendente, não apaga. Se a limpeza cair ou for recusada, o aviso pode aparecer de novo na próxima abertura: repetição
+pendente, ou com `antigo/` retida pelo passo 1, não apaga. Se a limpeza cair ou for recusada, o aviso pode aparecer de novo na próxima abertura: repetição
 inofensiva, que não vale um marcador. Limpeza que não termina nunca impede o app de abrir.
 
 **Nenhuma limpeza corre junto com um preparo.** A sobra em `preparando/` só é apagada no "Entendi", nunca em segundo plano, e
@@ -505,7 +556,8 @@ início.
 ## 8. O portão
 
 O estado da partida é um valor do processo, decidido uma vez em `attachBaseContext`: `ABERTO` ou `FECHADO(motivo)`. Não
-muda durante a vida do processo; para tentar de novo, o processo reinicia. Só abre com a pasta de
+muda durante a vida do processo; para tentar de novo, o processo reinicia. Vale o resultado da partida, não só o nome da pasta:
+uma sincronização recusada fecha o portão mesmo que o nome já seja `aplicado/` ou `preparando/`. Só abre com a pasta de
 trabalho ausente ou num único estado não ativo, o que inclui **o banco novo já aberto e conferido**.
 
 ### 8.1 Barreira do banco
@@ -617,7 +669,7 @@ e a `Application`: não depende de banco, DataStore, Hilt nem Timber.
 - **Quando:** qualquer motivo, menos `AGUARDANDO_DESBLOQUEIO`. A partida não sabe se nasceu de uma tela. Por isso notifica
   sempre, e a tela de parada, ao abrir, cancela a notificação.
 - **Repetição:** um identificador só, com alerta só na primeira vez enquanto ela estiver na barra. Se a pessoa a dispensar,
-  a próxima partida em segundo plano a mostra de novo: o registro continua suspenso. Não há limite por tempo, que exigiria
+  a próxima partida em segundo plano a mostra de novo (P12): o registro continua suspenso. Não há limite por tempo, que exigiria
   mais um arquivo de controle sem nenhuma promessa atrás dele.
 - Sem permissão de notificações, nada sai; a tela aparece ao abrir o app.
 - Cancelada também na primeira partida com o portão aberto.
@@ -687,7 +739,7 @@ O espaço vem de `File.usableSpace` da pasta de trabalho. A mensagem informa qua
   estado antigo intacto e sem reiniciar.
 - **App atualizado entre `pronto/` e a abertura.** A janela normal é de instantes, mas pode durar horas se o app não
   reabrir sozinho. O banco do pacote ficou numa versão menor que a do app novo, e migrá-lo ali seria depois do ponto sem
-  volta, o que a P3 quis evitar. O pacote é **recusado**: nada foi trocado, o app abre com o estado antigo e avisa para
+  volta, o que a P3 quis evitar. O pacote é **recusado** (P11), mesmo que a atualização não mude a versão do banco: nada foi trocado, o app abre com o estado antigo e avisa para
   repetir a restauração.
 - **App atualizado durante uma Parada**, com `aplicando/` ou `conferindo/`. A troca já começou e só há caminho para a frente:
   o banco é trocado como está e migrado em `conferindo/`, **com o portão fechado e `antigo/` inteira**. Se a migração falhar,
@@ -713,7 +765,7 @@ apelido do aparelho por cima do que veio no backup.
 | # | Resíduo | Efeito |
 | --- | --- | --- |
 | R1 | Pasta de trabalho perdida inteira durante a aplicação | A abertura não percebe. Fora do modelo |
-| R2 | Aparelho que não respeita a sincronização de pasta, somado a queda de energia | Um nome pode voltar no tempo. `pronto/` de um pacote já recusado seria aplicado; `aplicando/` depois de o app já ter gravado no banco vira Parada, com tudo guardado |
+| R2 | Aparelho que **aceita** a sincronização de pasta e não a cumpre, somado a queda de energia. A recusa não é resíduo: é Parada (7.3) | Um nome pode voltar no tempo. `pronto/` de um pacote já recusado seria aplicado; `aplicando/` depois de o app já ter gravado no banco vira Parada, com tudo guardado |
 | R3 | Foto alterada com o mesmo nome e tamanho | Não é percebida. No banco é, pelo hash |
 | R4 | Algo gravado entre `pronto/` e o fim do processo | Substituído pelo backup, como tudo o que veio antes. São instantes |
 | R5 | Parada em que tentar de novo não resolve: recusa permanente do sistema, banco que não abre de vez, ou combinação fora das tabelas | App bloqueado, **sem saída dentro do app**, com o estado antigo e o pacote guardados. Depende do diagnóstico ou de uma versão nova. Aceito pelo dono ao tirar o "voltar" (P2) |
@@ -763,6 +815,7 @@ proposta:
 | Local indisponível | Há uma restauração da nuvem em andamento. |
 | Sem espaço | Não há espaço para restaurar este backup. Libere cerca de %1$s e tente de novo. Nada foi alterado. |
 | Já em andamento | Já existe uma restauração em andamento. |
+| Preparo recusado pelo sistema | Não foi possível preparar este backup. Nada foi alterado. |
 | Pacote cortado | O arquivo de backup está incompleto. Nada foi alterado. |
 | Banco não migrou | Este backup não pôde ser convertido para a versão atual do app. Nada foi alterado. |
 | Relógio | Abra o Meu Ponto no celular para concluir a restauração. |
@@ -778,7 +831,7 @@ conferência de hashes depois e restauração se algo mudou. Nada é desinstalad
 
 | # | O que medir | Como | Confirma | Derruba, e o que muda |
 | --- | --- | --- | --- | --- |
-| M1 | Sincronizar uma pasta | No app de medição, em `no_backup/`, `files/` e `databases/`: `FileChannel.open(pasta, READ).force(true)` e `Os.fsync` | As chamadas não lançam nos três lugares. **Não prova durabilidade**, só que o sistema aceita o pedido | Se só uma funciona, usa-se ela. Se nenhuma, R2 deixa de ser raro: volta ao dono antes de codar |
+| M1 | Sincronizar uma pasta | No app de medição, em `no_backup/`, `files/` e `databases/`: `FileChannel.open(pasta, READ).force(true)` e `Os.fsync` | As chamadas não lançam nos três lugares. **Não prova durabilidade**, só que o sistema aceita o pedido | Se só uma funciona, usa-se ela. Se nenhuma, a restauração seria recusada sempre (seção 6, passo 1): volta ao dono antes de codar |
 | M2 | Renomear entre os três lugares | `Os.stat(...).st_dev` de cada um; depois `Files.move(ATOMIC_MOVE)` de pasta com 2.000 arquivos e de arquivo de 50 MB, de `no_backup/` para `files/` e `databases/` e de volta. Não usar `mv` do shell, que copia quando não consegue renomear | Mesmo `st_dev`, nenhuma exceção, tempo de uma pasta grande igual ao de uma pequena | Recusa (`EXDEV`) derruba o desenho: não há plano B de cópia. Volta ao dono |
 | M3 | Renomear sobre destino existente | Pasta sobre pasta vazia e sobre pasta com arquivos; arquivo sobre arquivo | Sobre pasta com arquivos lança e nada muda | Só informa os testes: a regra já esvazia o destino antes |
 | M4 | Duração da troca | Estado antigo e novo de 400 MB (2.000 arquivos de 200 KB) e banco de 50 MB: listar, conferir, hash, renomear, sincronizar. 5 repetições, depois de reiniciar o aparelho | Pior caso até 2 s | De 2 a 5 s: aceito, com a tela de abertura do sistema cobrindo. Acima de 5 s: volta ao dono. A partida não sabe se nasceu de uma tela, então adiar para quando uma abrir exige mudar o desenho |
@@ -849,7 +902,7 @@ A preencher. M1, M2, M4, M6, M9, M10 e M11 precisam estar confirmadas antes do p
 - Decisão pelo nome: as 32 combinações dos cinco nomes, nome desconhecido, e `antigo/` com conteúdo onde não pode.
 - Queda simulada **antes e depois de cada operação de arquivo**, no preparo, na aplicação, na conferência e na limpeza,
   seguida de nova abertura. O resultado é o estado antigo inteiro ou o novo inteiro, por hash.
-- Recusa injetada em cada operação: falha explícita; depois, sem a recusa, a abertura seguinte conclui. Com `datastore`
+- Recusa injetada em cada operação, inclusive em cada sincronização: falha explícita; depois, sem a recusa, a abertura seguinte conclui. Com `datastore`
   recriada entre as duas, também conclui, e a recriada está em `antigo/`.
 - Queda dupla: cair, retomar e cair de novo em cada ponto.
 - Conferência: banco danificado, sem versão, ausente, de versão maior, migração que lança, disco cheio, `OutOfMemoryError`.
