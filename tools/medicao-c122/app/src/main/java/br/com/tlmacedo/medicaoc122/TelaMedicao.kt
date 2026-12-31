@@ -53,8 +53,11 @@ class TelaMedicao : Activity() {
                     "m8" -> Aplicacao.medirPreparo(this)
                     "m9-agendar" -> {
                         if (intent.getBooleanExtra("real_repete", false)) Controle.gravar(this, "real_repete", "sim") else Controle.apagar(this, "real_repete")
-                        Agenda.agendar(this, intent.getIntExtra("espera_s", 20).toLong())
+                        Agenda.agendar(this, intent.getIntExtra("espera_s", 20).toLong(), intent.getIntExtra("recuo_s", 10).toLong())
                     }
+                    "m9-perder" -> Agenda.perderTrabalhos(this, intent.getBooleanExtra("manter_numero", false))
+                    "m9-nova" -> Agenda.enfileirarNova(this)
+                    "m9-so-iniciar" -> Agenda.soIniciar(this)
                     "m9-estado" -> Agenda.gravarEstado(this)
                     "m9-cancelar" -> Agenda.cancelar(this)
                     "m12-alarme" -> {
@@ -67,6 +70,7 @@ class TelaMedicao : Activity() {
                     "m10" -> MedicaoBanco.caminhoAbsoluto(this)
                     "s15" -> MedicaoBanco.bancoDanificado(this)
                     "s15b" -> BancoDanificado(this).medir(intent.getIntExtra("voltas", 2))
+                    "s15c" -> BancoDanificado(this).medirVersaoMaior(intent.getIntExtra("voltas", 3))
                     "limpar" -> Aplicacao.limpar(this)
                     else -> error("medição desconhecida: $medicao")
                 }

@@ -18,6 +18,7 @@ class AppMedicao : Application(), Configuration.Provider {
             LinhaDoTempo.marcar("WorkManager lê a configuração")
             return Configuration.Builder()
                 .setWorkerFactory(FabricaConformePortao { if (::workerFactory.isInitialized) workerFactory else null })
+                .setMinimumLoggingLevel(android.util.Log.DEBUG) // mostra quem devolve trabalho ao sistema
                 .build()
         }
 

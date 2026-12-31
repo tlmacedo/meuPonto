@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Roda as medições da C-122. Uso: ./rodar.sh <serial> [etapa...]
-# Etapas: disco partida banco danos reinicio dados troca troca-fria preparo portao corrida aviso limpar.
+# Etapas: disco partida banco danos reinicio dados troca troca-fria preparo portao corrida aviso limpar
+#         sem-trabalho parada versao99.
 # Cada execução grava arquivos com serial, data e hora em coleta/ e só as linhas novas do resultado. Nunca regrava.
-# Sem etapa, roda todas menos troca-fria (reinicia o aparelho a cada volta) e corrida (demorada).
+# Sem etapa, roda todas menos troca-fria (reinicia o aparelho a cada volta) e as demoradas: corrida, sem-trabalho, parada e versao99.
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 shift
 ETAPAS="${*:-disco partida banco danos reinicio dados troca preparo portao aviso limpar}"
@@ -18,7 +19,17 @@ pid() { a shell pidof $PKG | tr -d '\r'; }
 esperar_sair() { for _ in $(seq 30); do [ -z "$(pid)" ] && return 0; sleep 0.5; done; echo "ERRO: processo não saiu" >&2; return 1; }
 
 # Mata em segundo plano, como o sistema faria. Sem --user, a API 26 responde "Invalid packageName" e não mata.
-matar() { a shell input keyevent HOME; sleep 2; a shell am kill --user 0 $PKG; esperar_sair; }
+# Na API 30+ o "am kill" sai como REASON_USER_REQUESTED, o mesmo motivo que o WorkManager lê como "parada forçada" e que o faz
+# reagendar tudo. FORMA_MORTE=sinal mata com SIGKILL, como a falta de memória, sem esse efeito.
+matar() {
+  a shell input keyevent HOME; sleep 2
+  if [ "${FORMA_MORTE:-am-kill}" = sinal ]; then
+    local p; p=$(pid); [ -n "$p" ] && a shell run-as $PKG kill -9 $p
+  else
+    a shell am kill --user 0 $PKG
+  fi
+  esperar_sair
+}
 
 medir_e_sair() { medir "$@" --ez sair true; esperar_sair; }
 
@@ -169,6 +180,110 @@ print(json.dumps({"medicao": "M9-corrida-sumido", "grupo": sys.argv[1], "volta":
     medir m9-cancelar 30
   done; done
 }
+
+# M9, nenhum trabalho sobrevive. Produz o estado com o portão fechado, resolve a Parada, mata o processo e observa uma partida.
+# Casos: nova (enfileira uma, processo na frente), nova-morre (idem, processo morto antes do prazo das antigas), so-inicia (só
+# getInstance), fechado (partida que termina em Parada), so-inicia-amkill (morte por "am kill") e so-cancelado (o número fica no banco).
+# Nada de force-stop, instalação ou "m9-estado" entre produzir e observar: cada um deles reagenda ou inicia o WorkManager.
+etapa_sem-trabalho() {
+  local pasta="$AQUI/coleta/sem-trabalho-$NOME" recuo=75 espera=${OBSERVAR_S:-110} caso volta
+  mkdir -p "$pasta"
+  # foto <momento>: dumpsys e banco do WorkManager, lidos por fora, mais uma linha com o resumo dos dois.
+  foto() {
+    local r="$caso-$volta-$1" t
+    t=$(a shell date +%s | tr -d '\r')
+    a shell dumpsys jobscheduler | tr -d '\r' | grep -E "^  JOB .*$PKG/" > "$pasta/$r.dumpsys"
+    for f in workdb workdb-wal; do a exec-out run-as $PKG cat no_backup/androidx.work.$f > "$pasta/$r.$f" 2>/dev/null; done
+    printf '{"medicao":"M9-sem-trabalho","serial":"%s","caso":"%s","volta":%s,"momento":"%s","hora_s":%s,"pid":"%s","retrato":%s}\n' \
+      "$SERIAL" "$caso" "$volta" "$1" "$t" "$(pid)" "$(python3 -I "$AQUI/retrato.py" tarefas "$pasta" "$r")" | tee -a "$pasta/linhas.jsonl"
+  }
+  for caso in ${CASOS:-nova nova-morre so-inicia fechado so-inicia-amkill}; do for volta in ${RODADAS:-1 2 3}; do
+    echo "-- $caso, volta $volta ($(date +%H:%M:%S))"
+    local FORMA_MORTE=sinal antes
+    medir abrir-portao 30
+    medir m9-cancelar 30
+    medir m9-agendar 30 --ei espera_s 8 --ei recuo_s $recuo
+    medir fechar-portao 30 --es estado aplicando
+    antes=$(contar M9)
+    # "am kill" aqui, como na corrida: na API 36 é o que produz a perda natural de um dos dois trabalhos.
+    FORMA_MORTE=am-kill matar
+    esperar_linhas M9 $((antes + 2)) 120 || continue
+    sleep 2
+    foto 1-apos-retry
+    medir m9-perder 30 $([ $caso = so-cancelado ] && echo "--ez manter_numero true")
+    matar
+    foto 2-sem-trabalho
+    [ $caso = fechado ] || medir abrir-portao 30
+    if [ $caso = so-inicia-amkill ]; then FORMA_MORTE=am-kill matar; else matar; fi
+    foto 3-antes-da-partida
+    a shell dumpsys activity exit-info $PKG 2>/dev/null | tr -d '\r' | head -60 > "$pasta/$caso-$volta-mortes.txt"
+    a logcat -c
+    case $caso in
+      nova|nova-morre) medir m9-nova 30 ;;
+      fechado) a shell am start -W -n $PKG/.TelaParada >/dev/null ;;
+      *) medir m9-so-iniciar 30 ;;
+    esac
+    foto 4-logo-apos-a-partida
+    if [ $caso = nova-morre ]; then sleep 4; matar; foto 5-processo-morto; fi
+    local inicio=$SECONDS n=0
+    while [ $((SECONDS - inicio)) -lt $espera ]; do
+      sleep 8
+      [ $caso = nova-morre ] || a shell input keyevent WAKEUP
+      n=$((n + 1)); foto "6-observa-$(printf %02d $n)" >/dev/null
+    done
+    foto 7-fim
+    a logcat -d -v epoch | tr -d '\r' | grep -aE " (WM-|MEDICAO)" > "$pasta/$caso-$volta-logcat.txt"
+    guardar >/dev/null
+  done; done
+  echo "Coleta em $pasta"
+}
+
+# S7-S8: o que a partida com o portão fechado e cada tela mudam no disco. O instrumento fica mudo (só logcat).
+# "limpo" apaga antes tudo o que não é da medição, para ver o que nasce do zero; "usado" parte do app já aberto antes.
+etapa_parada() {
+  local pasta="$AQUI/coleta/parada-$NOME" estado tela volta r p
+  mkdir -p "$pasta"
+  listar() {
+    a exec-out "run-as $PKG sh -c 'find . -exec stat -c \"%F|%s|%i|%y|%Y|%n\" {} +; find . -type f -exec sha256sum {} +'" > "$1" 2>"$1.erros"
+    a exec-out "run-as $PKG sh -c 'cd /data/user_de/0/$PKG && find . -exec stat -c \"%F|%s|%i|%y|%Y|user_de/%n\" {} +'" >> "$1" 2>>"$1.erros"
+    [ -s "$1.erros" ] && { echo "avisos da listagem:"; cat "$1.erros"; }
+  }
+  local FORMA_MORTE=sinal
+  medir abrir-portao 30; medir m9-cancelar 30; medir m6 30; sleep 15; medir fechar-portao 30 --es estado aplicando; matar
+  for estado in usado limpo; do for tela in parada hilt hilt-abre-banco; do for volta in ${RODADAS:-1 2 3}; do
+    r="$pasta/$estado-$tela-$volta"
+    if [ $estado = limpo ]; then
+      a shell "run-as $PKG sh -c 'rm -rf cache/* code_cache/* databases shared_prefs app_* ; find files no_backup -mindepth 1 -maxdepth 1 ! -name medicao ! -name restauracao_local -exec rm -rf {} +'"
+    fi
+    a shell run-as $PKG rm -f databases/s8.db databases/s8.db-wal databases/s8.db-shm
+    a shell run-as $PKG touch no_backup/medicao/mudo
+    a logcat -c
+    listar "$r-antes.txt"
+    case $tela in
+      parada) a shell am start -W -n $PKG/.TelaParada ;;
+      hilt) a shell am start -W -n $PKG/.TelaComHilt ;;
+      hilt-abre-banco) a shell am start -W -n $PKG/.TelaComHilt --ez abrir_banco true ;;
+    esac | tr -d '\r' | grep -E "LaunchState|Status|Activity:" | paste -sd' ' -
+    sleep 15
+    p=$(pid)
+    listar "$r-aberta.txt"
+    a exec-out run-as $PKG ls -l /proc/$p/fd 2>&1 | grep -aE "/data/(data|user|user_de)/|denied" > "$r-descritores.txt"
+    matar
+    listar "$r-morto.txt"
+    a logcat -d | tr -d '\r' | grep -aE "MEDICAO|FATAL|AndroidRuntime" > "$r-logcat.txt"
+    for m in aberta morto; do
+      printf '{"medicao":"S7-S8-disco","serial":"%s","estado":"%s","tela":"%s","volta":%s,"momento":"%s","descritores":%s,"diferenca":%s}\n' \
+        "$SERIAL" "$estado" "$tela" "$volta" "$m" "$(python3 -I -c 'import json,sys; print(json.dumps([l.split(" -> ")[-1].strip() for l in open(sys.argv[1])]))' "$r-descritores.txt")" \
+        "$(python3 -I "$AQUI/retrato.py" diferenca "$r-antes.txt" "$r-$m.txt")" | tee -a "$pasta/linhas.jsonl"
+    done
+    a shell run-as $PKG rm -f no_backup/medicao/mudo
+  done; done; done
+  medir abrir-portao 30
+  echo "Coleta em $pasta"
+}
+
+# S15: banco de versão maior, com e sem o fallbackToDestructiveMigrationOnDowngrade do DatabaseModule.
+etapa_versao99() { medir s15c 600 --ei voltas "${VOLTAS:-3}"; }
 
 # M12: partida por alarme com o portão fechado e notificação na gaveta. Na 2ª volta, só a do onCreate, para medir o toque.
 etapa_aviso() {

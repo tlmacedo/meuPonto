@@ -1,20 +1,24 @@
 package br.com.tlmacedo.medicaoc122
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.job.JobScheduler
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.hilt.work.HiltWorker
 import androidx.hilt.work.HiltWorkerFactory
+import androidx.room.Room
 import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -26,21 +30,40 @@ import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.await
+import androidx.work.impl.WorkManagerImpl
+import dagger.Module
+import dagger.Provides
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import dagger.hilt.InstallIn
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.concurrent.thread
 
 /** Dependência injetada: prova se o Hilt montou o grafo. */
 @Singleton
 class ServicoInjetado @Inject constructor() {
     init { LinhaDoTempo.marcar("Hilt criou ServicoInjetado") }
     fun responder() = "injetado"
+}
+
+/** Room montado pelo Hilt e nunca aberto, como o do Meu Ponto nas telas injetadas com o portão fechado (S8). */
+@Module
+@InstallIn(SingletonComponent::class)
+object ModuloBanco {
+    @Provides
+    @Singleton
+    fun banco(@ApplicationContext context: Context): BancoV2 {
+        LinhaDoTempo.marcar("Hilt montou o Room, sem abrir")
+        return Room.databaseBuilder(context, BancoV2::class.java, "s8.db").build()
+    }
 }
 
 // ---- M9 ----
@@ -88,20 +111,50 @@ private fun registrarTarefa(context: Context, resposta: String, tarefa: Listenab
 
 object Agenda {
 
-    fun agendar(context: Context, esperaS: Long): Unit = runBlocking {
+    fun agendar(context: Context, esperaS: Long, recuoS: Long): Unit = runBlocking {
         val wm = WorkManager.getInstance(context)
         wm.enqueueUniqueWork(
             "avulsa", ExistingWorkPolicy.REPLACE,
             OneTimeWorkRequestBuilder<TarefaReal>().addTag("avulsa")
                 .setInitialDelay(esperaS, TimeUnit.SECONDS)
-                .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS).build(),
+                .setBackoffCriteria(BackoffPolicy.LINEAR, recuoS, TimeUnit.SECONDS).build(),
         ).await()
         wm.enqueueUniquePeriodicWork(
             "periodica", ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
             PeriodicWorkRequestBuilder<TarefaReal>(15, TimeUnit.MINUTES).addTag("periodica")
                 .setInitialDelay(esperaS, TimeUnit.SECONDS)
-                .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS).build(),
+                .setBackoffCriteria(BackoffPolicy.LINEAR, recuoS, TimeUnit.SECONDS).build(),
         ).await()
+    }
+
+    /**
+     * Tira o trabalho do sistema de todas as tarefas. O padrão chama o mesmo `Scheduler.cancel` que o WorkManager usa: cancela o
+     * trabalho e apaga a linha de `SystemIdInfo`, sem mexer na tarefa. Com `manterNumero`, só o JobScheduler é esvaziado.
+     */
+    @SuppressLint("RestrictedApi")
+    fun perderTrabalhos(context: Context, manterNumero: Boolean) {
+        val wm = WorkManagerImpl.getInstance(context)
+        val ids = mutableListOf<String>()
+        wm.workDatabase.openHelper.readableDatabase.query("SELECT work_spec_id FROM SystemIdInfo").use { while (it.moveToNext()) ids += it.getString(0) }
+        if (manterNumero) {
+            val sistema = context.getSystemService(JobScheduler::class.java)
+            (if (Build.VERSION.SDK_INT >= 34) sistema.forNamespace("androidx.work.systemjobscheduler") else sistema).cancelAll()
+        } else {
+            wm.schedulers.filter { it.hasLimitedSchedulingSlots() }.forEach { agendador -> ids.forEach(agendador::cancel) }
+        }
+        Registro.gravar(context, "M9-perder", mapOf("tarefas_com_trabalho_antes" to ids, "manter_numero" to manterNumero))
+    }
+
+    /** Equivalente ao `scheduleNow` da spec (7.6): uma tarefa única, sem espera, com REPLACE. */
+    fun enfileirarNova(context: Context): Unit = runBlocking {
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork("nova", ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<TarefaReal>().addTag("nova").build()).await()
+        Registro.gravar(context, "M9-nova", mapOf("portao" to (Portao.motivoFechado ?: "aberto")))
+    }
+
+    fun soIniciar(context: Context) {
+        WorkManager.getInstance(context)
+        Registro.gravar(context, "M9-so-iniciar", mapOf("portao" to (Portao.motivoFechado ?: "aberto")))
     }
 
     fun gravarEstado(context: Context): Unit = runBlocking {
@@ -195,6 +248,7 @@ class TelaParada : Activity() {
 class TelaComHilt : ComponentActivity() {
 
     @Inject lateinit var servico: ServicoInjetado
+    @Inject lateinit var banco: BancoV2
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -202,6 +256,8 @@ class TelaComHilt : ComponentActivity() {
             this, "S7-S8",
             mapOf("portao" to (Portao.motivoFechado ?: "aberto"), "servico" to servico.responder(), "partida" to LinhaDoTempo.lista()),
         )
+        // Controle positivo: prova que a listagem percebe um banco aberto.
+        if (intent.getBooleanExtra("abrir_banco", false)) thread { Registro.gravar(this, "S8-controle", mapOf("linhas" to banco.dao().contar())) }
         Registro.gravar(this, "FIM", mapOf("de" to "hilt"))
     }
 }

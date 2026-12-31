@@ -77,7 +77,26 @@ class BancoDanificado(private val context: Context) {
     private val walDoProprio = Controle.arquivo(context, "s15_proprio.wal")
     private val raizes = mutableMapOf<String, Long>()
 
-    fun medir(voltas: Int) {
+    fun medir(voltas: Int) = comMestre { inteiro, comWal ->
+        repeat(voltas) { volta ->
+            for (caso in casos(inteiro, comWal)) for (embrulho in Embrulho.entries) for (perda in listOf(false, true)) {
+                medir(caso, embrulho, perda, volta + 1)
+            }
+        }
+    }
+
+    /** Banco de versão maior que a do app, com e sem o `fallbackToDestructiveMigrationOnDowngrade` do `DatabaseModule`. */
+    fun medirVersaoMaior(voltas: Int) = comMestre { inteiro, comWal ->
+        val escolhidos = casos(inteiro, comWal).filter { it.nome.startsWith("controle") || it.nome.startsWith("user_version 99") }
+        check(escolhidos.size == 2)
+        repeat(voltas) { volta ->
+            for (caso in escolhidos) for (rebaixa in listOf(false, true)) for (embrulho in Embrulho.entries) for (perda in listOf(false, true)) {
+                medir(caso, embrulho, perda, volta + 1, rebaixa)
+            }
+        }
+    }
+
+    private fun comMestre(acao: (Conteudo, Conteudo) -> Unit) {
         Bancos.criar(context, mestre, 2, 5_000)
         // Só por cópia: abrir o mestre fora do Room tiraria o modo WAL do cabeçalho dele, e nenhum arquivo ficaria igual.
         mestre.copyTo(alvo, overwrite = true)
@@ -96,11 +115,7 @@ class BancoDanificado(private val context: Context) {
         }
         Registro.gravar(context, "S15b-mestre", mapOf("bytes" to mestre.length(), "raizes" to raizes, "conteudo" to inteiro.toString()))
 
-        repeat(voltas) { volta ->
-            for (caso in casos(inteiro, comWal)) for (embrulho in Embrulho.entries) for (perda in listOf(false, true)) {
-                medir(caso, embrulho, perda, volta + 1)
-            }
-        }
+        acao(inteiro, comWal)
         listOf(alvo, mestre).forEach(Bancos::apagar)
         listOf(walAntigo, walDoProprio).forEach { it.delete() }
     }
@@ -156,7 +171,7 @@ class BancoDanificado(private val context: Context) {
         )
     }
 
-    private fun medir(caso: Caso, embrulho: Embrulho, perda: Boolean, volta: Int) {
+    private fun medir(caso: Caso, embrulho: Embrulho, perda: Boolean, volta: Int, rebaixa: Boolean = false) {
         Bancos.apagar(alvo)
         mestre.copyTo(alvo, overwrite = true)
         val detalhe = caso.estragar(alvo).takeIf { it is String }
@@ -183,6 +198,7 @@ class BancoDanificado(private val context: Context) {
             .allowMainThreadQueries()
             .openHelperFactory(FabricaMedida(embrulho, perda) { avisos++ })
             .apply { caso.callback?.let(::addCallback) }
+            .apply { if (rebaixa) fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true) }
             .build()
         val db by lazy { banco.openHelper }
         val abriu = passo("abrir") { db.writableDatabase; "ok" } == "ok"
@@ -205,6 +221,7 @@ class BancoDanificado(private val context: Context) {
             context, "S15b",
             mapOf(
                 "dano" to caso.nome, "detalhe" to detalhe, "embrulho" to embrulho.nome, "allowDataLossOnRecovery" to perda, "volta" to volta,
+                "fallbackOnDowngrade" to rebaixa,
                 "integrity_check_antes" to integridade.take(200), "cabecalho_ok" to temCabecalho,
                 "abriu" to abriu, "conferencia" to if (passou) "passou" else "recusou",
                 "linhas_antes" to caso.esperado.linhas, "linhas_depois" to (lido?.linhas ?: "ilegível"),

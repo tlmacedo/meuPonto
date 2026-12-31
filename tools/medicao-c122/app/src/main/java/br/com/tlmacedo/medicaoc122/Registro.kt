@@ -23,8 +23,10 @@ object Registro {
             .put("pid", Process.myPid())
             .put("hora", System.currentTimeMillis())
         campos.forEach { (chave, valor) -> linha.put(chave, JSONObject.wrap(valor) ?: JSONObject.NULL) }
-        arquivo(context).apply { parentFile!!.mkdirs() }.appendText("$linha\n")
         Log.i(TAG, linha.toString())
+        // S7-S8: com este sinal o próprio instrumento não escreve em disco; as linhas ficam só no logcat.
+        if (File(context.noBackupFilesDir, "medicao/mudo").exists()) return
+        arquivo(context).apply { parentFile!!.mkdirs() }.appendText("$linha\n")
     }
 
     fun arquivo(context: Context) = File(context.filesDir, "medicao/resultado.jsonl")
