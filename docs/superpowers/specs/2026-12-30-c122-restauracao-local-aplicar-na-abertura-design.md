@@ -282,7 +282,7 @@ Quem decide é o **começo do conteúdo**, não o nome. A leitura acontece no pa
 
 | Origem | O que é conferido | O que não se prova |
 | --- | --- | --- |
-| Pacote ZIP | Fim do arquivo e quantidade de entradas, CRC de cada entrada, manifesto, cabeçalho, versão e esquema do banco, `integrity_check` e o hash do que foi preparado. Prova que o pacote está inteiro, como foi gerado | Que o app que o gerou incorporou o `-wal`: hoje a geração segue mesmo se o checkpoint falhar (leitura de `exportarBackupCompleto`, não testado; R11) |
+| Pacote ZIP | Fim do arquivo e quantidade de entradas, CRC de cada entrada, manifesto, cabeçalho, versão e esquema do banco, `integrity_check` e o hash do que foi preparado. Prova que o pacote está inteiro, como foi gerado | Que o app que o gerou incorporou o `-wal`: hoje a geração segue mesmo se o checkpoint falhar (leitura de `exportarBackupCompleto`, não testado; R11, C-135) |
 | `.db` solto | Cabeçalho, versão, esquema, `integrity_check` e o hash do que foi preparado | Que o arquivo está completo. Se foi copiado sem o `-wal` dele, os últimos registros faltam e nada acusa (R11) |
 
 **O aviso do `.db` solto (P15).** É uma frase a mais nas duas confirmações que já existem na tela de backup: a de "Importar" e a da
@@ -991,7 +991,7 @@ apelido do aparelho por cima do que veio no backup.
 | R8 | Marcação automática por local, lembretes e registro pelo relógio durante a Parada | Não acontecem e não são recuperados. É o motivo da notificação |
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
 | R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora, a única guarda são os limites da M4 e da M11 |
-| R11 | Backup que já nasceu errado: dado trocado ou `-wal` não incorporado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje. No `.db` solto, a confirmação avisa antes (P15, seção 6.3) |
+| R11 | Backup que já nasceu errado: dado trocado ou `-wal` não incorporado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje. O `-wal` não incorporado na geração do ZIP tem correção própria: C-135. No `.db` solto, a confirmação avisa antes (P15, seção 6.3) |
 | R12 | Todas as tarefas perdem o trabalho do sistema no mesmo `retry`. Não foi visto nem medido | Durante a Parada elas ficam sem trabalho no sistema, e **nada no app as devolve** enquanto ela durar. Resolvida a Parada, a partida com o portão aberto enfileira (seção 7.6, passo 4); que isso baste ainda será medido. A notificação dispensada (P12) também espera uma partida. Os dados não são afetados. Também pode acontecer hoje, com o portão aberto, e depois de uma partida `AGUARDANDO_DESBLOQUEIO` sem pasta de trabalho: nesses casos o passo 4 não roda, e vale o agendamento normal |
 
 ## 14. Telas e textos
