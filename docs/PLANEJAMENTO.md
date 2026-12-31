@@ -132,28 +132,177 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
   do dono; 21 escolhas do planejador a confirmar na seção 14) e
   `docs/superpowers/plans/2026-12-28-dia-de-folga-fator.md` (11 PRs de código).
 - **Nada é implementado sem novo pedido do dono,** e só depois dos PRs 1 a 7 da adequação à lei. Pendências:
-  mockups (PRs 5, 6, 8 e 11), PRs 1, 28 e 29 dos idiomas (PR 6) e decisão de ligar a flag (PR 9).
+  mockups (PRs 5, 6, 8 e 11) e decisão de ligar a flag (PR 9). Os PRs 1, 28 e 29 dos idiomas, que o PR 6
+  esperava, já estão na master.
 
-### 0.4 Idiomas pt-BR e en-US (C-88): textos de domínio e dados (spec aprovada em 2026-12-27; plano escrito; sem código)
+### 0.4 Idiomas pt-BR e en-US (C-88): textos de domínio e dados CONCLUÍDOS (entrega 3, 2026-12-30)
 - **Princípio do dono:** o idioma escolhido vale para o app inteiro (telas, erros, notificações, relógio e
   documentos gerados: PDF, CSV e "Compartilhar o dia"). Só não seguem o idioma o que a pessoa digitou (fica como ela
   escreveu) e logs e mensagens técnicas internas (português, marcados com `textoTecnico`). Cai a regra de "PDF sempre
   em português".
-- **Estado:** catraca em 2.400 textos fixos (master `ed951d02`); telas, notificações e widget já extraídos, faltam
-  onboarding e sobras (595). Fora das telas há 1.838 (com os 33 do PDF, hoje fora da catraca): 1.165 vão para
-  recurso, 137 ficam marcados como técnicos, 212 são gravados pelo app, 288 são o catálogo embutido de notificações
-  e 36 são formatos. Teto esperado ao fim desta série: 1.122.
-- **Documentos:** `docs/superpowers/specs/2026-12-25-idiomas-c88-design.md` e
-  `docs/superpowers/plans/2026-12-27-c88-textos-dominio-dados.md` (33 PRs, 0 a 32).
-- **Próximos PRs:** PR 0 (apagar 20 arquivos sem uso, 89 textos) e PR 1 (tipos de texto, resolvedor e piloto "ajuste
-  de saldo") podem começar juntos; PR 2 (funil de erro) depois do PR 1; depois, ondas em paralelo. Os arquivos de
-  versão de jornada ficam para o fim, depois do plano da lei da jornada (0.3). **Nada é implementado sem novo pedido
-  do dono.**
-- **Conferência do dono no aparelho:** PDF do espelho, CSV, "Compartilhar o dia", lembretes e relógio.
-- **Frentes seguintes (planos próprios):** (1) textos gravados pelo app (auditoria, histórico do chamado,
-  observações e motivos automáticos) viram código com argumentos, com migração do banco e revisão adversária;
-  (2) notificações nos dois idiomas (catálogo remoto e embutido), no fim da série; (3) erros com código, com frases
-  aprovadas pelo dono. O en-US só fica visível depois de (1) e (2).
+- **Entregue:** 34 PRs (0 a 32, mais o 31b; #285 a #327 e o do fechamento). O domínio devolve chave com argumentos
+  (`TextoDominio`, `FalhaDominio`); a frase fica em `strings_dom_*.xml` e é resolvida por `ResolvedorTextos`
+  (`core/texto/`). Nenhuma frase mudou em português. Só existe `res/values`: **não há inglês no app ainda**.
+- **Guardas:** `tools/check_textos.sh` (teto por arquivo), `GuardasTextoTest` (tabela registrada, `@PtBrFixo`, leitores
+  da descrição gravada, `domain/texto/` puro) e `MensagemCruaTest` (`.message` de exceção em `presentation/`,
+  `worker/`, `domain/`, `data/` e `util/`; exceções em lista fixa com destino e motivo, dívida contada). A guarda só vê
+  o acesso direto: o fallback do `ResolvedorTextos` ainda mostra mensagem crua (0.4.4).
+- **Teto final da catraca: 1.130 textos em 116 arquivos** (eram 2.400, mais 33 do PDF que não eram contados):
+
+  | Classe | Textos | Onde |
+  | --- | ---: | --- |
+  | Telas (outra frente) | 449 | `presentation/`, 47 arquivos; 281 no onboarding |
+  | V, gravados pelo app | 325 | `data/` 173, `domain/` 143, `util/` 4, `worker/` 4, `receiver/` 1 |
+  | N, catálogo embutido de notificações | 288 | `CatalogoMensagensNotificacao.kt` |
+  | H, formatos (duração, moeda, tamanho, plural à mão) | 33 | 15 arquivos |
+  | Sem leitor em produção | 31 | lista abaixo |
+  | Fora das classes | 4 | lista abaixo |
+
+  O plano previa 1.122: as telas caíram mais que o previsto (595 → 449) e os gravados eram mais (203 → 325), porque
+  motivo da notificação do dia, integridade do chamado e revisão da importação também são gravados. `const`
+  obrigatório (argumento de anotação) não há nenhum.
+- **Fora das classes, a decidir:** `"[Arquivo Binário]"` (`ChamadoRespostaParser.kt:64`; só aparece na prévia da
+  resposta se o documento do pacote for binário) e "… refresh falhou: <código>" nos três `*OAuthHelper` (os workers de
+  backup procuram "401" nesse texto e ele pode chegar à notificação; sai junto da frente de erros com código).
+- **Código sem leitor, a decidir com o dono (apagar ou usar):**
+  - Com texto fixo (31): `ValidarRegistroPontoUseCase` (8, C-126); as descrições de `AnalisarImportacaoPontoFacilUseCase`
+    (12; a tela só usa as contagens); `minutosParaDescricao`, `minutosParaTurno` e `minutosParaIntervalo` (6);
+    `Ausencia.criarFolga*` (4); `AjusteSaldo.criarMigracao` (1).
+  - Já em recurso ou técnico: 17 textos de assinatura (descrição dos planos e dos recursos premium, #297);
+    `rotuloRes()` de situação do dia, `StatusDia` e `HomeUiState.listaInconsistenciasVisual` (#299);
+    `DropboxBackupRepositoryImpl.autenticatedRequest` (#310); `ObterToleranciasUseCase`/`ToleranciasDia` e
+    `ExcluirVersaoJornadaUseCase` (#324); `avaliarChamado` do repositório de chamados (o `sincronizarStatus`, apontado no #296, tem chamada interna);
+    `ReverterFechamentoIncorretoUseCase` (injetado no `HomeViewModel` e nunca chamado), `SaveComprovanteImageUseCase`,
+    `PhotoCaptureManager.processAndSavePhoto` e `errorMessageOrNull()` dos resultados de foto. Conferir de novo antes
+    de apagar.
+- **Desvios registrados nos PRs:**
+  - `TipoAusencia`, `DiaSemana` e `FotoOrigem` não usam `@PtBrFixo`: a propriedade `descricao` fica em português fixo
+    só para gravar e comparar com o gravado, e a tela usa `rotuloRes()`. `GuardasTextoTest` limita quem lê a de ausência.
+  - `@PtBrFixo` (ponte temporária) é injetado em `AjusteSaldoRepositoryImpl`, `ChamadoPackageService`,
+    `CloudSyncQueueWorker` e `HomeViewModel` ("[Editado: …]").
+  - Os motivos de lembrete (12 "Lembretes bloqueados" e os de `OrquestrarLembretesDiaUseCase`), o detalhe da
+    integridade do chamado e as pendências da revisão da importação são mostrados **e** gravados: seguem em português.
+  - `AppUpdateChecker`, notificações dos serviços e mensagens ao relógio usam `getString` direto; quando o idioma for
+    trocável dentro do app, esses pontos precisam passar pelo resolvedor.
+  - "Configuração não encontrada para empregoId=…" (Horas Extras) é técnica, mas ainda pode chegar à tela.
+  - **Relógio:** os textos da própria tela (`wear/…/MainActivity.kt`: "Trabalhado", "Saldo", "Banco", "Último: …",
+    "TRABALHANDO", "FORA", "ENTRADA", "SAÍDA") seguem fixos; a catraca não lê o `:wear`.
+- **Conferência do dono no aparelho (pendente, não segura os PRs):** PDF do espelho e CSV comparados com os de antes
+  (dia com feriado e dia com folga), "Compartilhar o dia", lembretes e nomes dos canais, relógio, tela de atualização,
+  exportar e restaurar um backup de verdade, erro de nuvem sem rede.
+
+#### 0.4.1 Decisões do dono que continuam valendo (2026-12-27)
+1. PDF, CSV (inclusive cabeçalhos) e "Compartilhar o dia" seguem o idioma do app.
+2. Texto gravado pelo app passa a código com argumentos, traduzido ao mostrar (0.4.2).
+3. Notificações nos dois idiomas, em plano próprio (0.4.3).
+4. Mensagem ao relógio é traduzida no celular antes de enviar.
+5. Sugestão de justificativa segue o idioma; a escolhida é gravada como texto, no idioma em que foi escolhida.
+6. Erro inesperado sem frase própria continua mostrando a mensagem crua até a frente 0.4.4.
+7. Só ficam em português, marcados: logs e mensagens técnicas internas.
+8. Migração por assunto inteiro, sem frase de reserva no código.
+
+#### 0.4.2 Frente seguinte: textos gravados pelo app (plano próprio, a escrever; migração de banco; revisão adversária)
+O app grava um código com argumentos e traduz ao mostrar. Registro antigo é convertido quando a frase for reconhecida;
+senão fica como está. Os 325 textos, por arquivo:
+
+- **`data/` (173):** `repository/`: `ChamadoSyncRepositoryImpl` 41, `ChamadoRepositoryImpl` 12, `LixeiraRepositoryImpl` 12,
+  `EmpregoRepositoryImpl` 11, `PontoRepositoryImpl` 11, `FeriadoRepositoryImpl` 10, `AusenciaRepositoryImpl` 9,
+  `HorarioDiaSemanaRepositoryImpl` 6, `MarcadorRepositoryImpl` 6, `VersaoJornadaRepositoryImpl` 6,
+  `AuditedRepositoryBase` 4, `FechamentoPeriodoRepositoryImpl` 4, `AjusteSaldoRepositoryImpl` 3,
+  `ConfiguracaoEmpregoRepositoryImpl` 3. Resto: `ChamadoPackageService` 15, `ChamadoIntegridadeV2` 7,
+  `AppUpdateChecker` 6, `AppUpdateDataStore` 4, `ChamadoIdentificadorServiceImpl` 1, `ChamadoBaseUrlResolver` 1,
+  `FeriadoNacionalDto` 1.
+- **`domain/` (143):** `model/`: `TipoAusencia` 13, `NotificacaoDia` 9, `DiaSemana` 7, `FotoOrigem` 4,
+  `SessaoImportacaoAssistidaPontoFacil` 4, `FotoComprovante` 2, `TipoFolga` 2, `AjusteSaldo` 1, `Ausencia` 1,
+  `ConfiguracaoPontesAno` 1. `usecase/`: `OrquestrarLembretesDiaUseCase` 29, `ImportacaoAssistidaPontoFacilUseCases` 25,
+  `ObterResumoDiaCompletoUseCase` 12, `GerenciarCicloBancoHorasUseCase` 5, `ImportarRespostaChamadoUseCase` 5,
+  `ExportarRespostaChamadoUseCase` 4, `FecharCicloUseCase` 4, `InicializarCiclosRetroativosUseCase` 4,
+  `SalvarLogImportacaoUseCase` 3, `RestaurarPontoUseCase` 2, e 1 em cada: `ExportarPacoteChamadoUseCase`,
+  `ConciliarExcedenteUseCase`, `ReverterConciliacaoUseCase`, `CriarEmpregoUseCase`, `DefinirSaldoInicialUseCase`,
+  `ExcluirPontoPermanenteUseCase`.
+- **Outros (9):** `FotoStorageManager` 2, `ExifDataWriter` 1, `AppFileLoggingTree` 1, `CloudSyncQueueWorker` 2,
+  `GeofenceWorker` 2, `LembreteAlarmReceiver` 1. Em `presentation/` (contado nas telas): `OnboardingTextosGravados.kt` 1.
+- Linha a linha: `tools/check_textos.sh --listar <arquivo>`. Entram aqui também valores que não são frase
+  (`ENTIDADE` da auditoria, `CHM-…`, etiqueta EXIF, "Ponto Fácil" como origem): decidir se só passam a técnicos.
+
+O que o plano precisa levantar:
+
+- **Tabelas e colunas** (nomes das propriedades; conferir `@ColumnInfo`): `audit_logs.motivo`, `dadosAnteriores` e
+  `dadosNovos` (JSON com rótulo, ex.: `tipoDescricao`); `historico_chamados.mensagem` e `autor`; chamado:
+  `detalheVerificacaoIntegridade` e a resposta importada; `pontos.observacao` e `justificativaInconsistencia`;
+  `ajustes_saldo.justificativa`; `fechamentos_periodo.observacao`; `ausencias.descricao` e `observacao`;
+  `feriados.observacao`; `versoes_jornada.descricao`. A conferir: `EventoBancoHorasEntity`,
+  `ConciliacaoMovimentoEntity`, `JustificativaDiaEntity`, `LogImportacaoEntity`, `ItemLogImportacaoEntity`,
+  `HistoricoCargoEntity`, `FotoComprovanteEntity`, `ChamadoSyncOutboxEntity`, `CloudSyncQueueEntity` (`ultimoErro`).
+  Fora do Room: lista de notificações do dia (`NotificacaoDiaRepositoryImpl`), DataStore de atualização, preferências
+  de sincronização do chamado e descrição EXIF.
+- **Colunas mistas:** a mesma coluna guarda texto digitado e texto do app (`pontos.observacao`,
+  `ajustes_saldo.justificativa`, `versoes_jornada.descricao`). Há prefixo do app com resto digitado: "Remoção de
+  foto: …", "Conciliação (…): …", "Reversão de conciliação: …", `REABERTURA_USUARIO: …`, `CANCELAMENTO_USUARIO: …`,
+  "[Editado: …]", " - Copiada da v3" colado na descrição digitada.
+- **Formato do código:** como distinguir código de texto livre na mesma coluna; argumentos tipados (data ISO, minutos
+  como número, rótulo como chave); versão do formato.
+- **Conversão dos antigos:** por coluna e por origem, não só pela frase; expressão regular para as que têm argumento;
+  lista das redações antigas. O não reconhecido fica como está.
+- **Não tocar:** o que a pessoa digitou e a sugestão de justificativa que ela escolheu (é frase reconhecível, mas é
+  escolha dela: por isso a conversão não pode ir só pelo texto).
+- **Texto lido por lógica ou por terceiros:** prefixos de protocolo do histórico do chamado (`CHAMADO_CRIADO:`,
+  `PACOTE_EQUIPE_IMPORTADO:`, …) e o que o backend e o Desktop leem deles; as buscas por "Ponto Fácil" em
+  `ImportacaoAssistidaPontoFacilUseCases.kt` (299, 719 e 720); hash e manifesto v2 do chamado.
+- **Exceção crua gravada:** "Erro ao aplicar dia …: <mensagem>" no log de importação, `ultimoErro` da fila do chamado
+  e `falhas.txt` do pacote. Hoje nenhuma `FalhaDominio` chega a esses pontos; se passar a chegar, gravaria a chave.
+- **Backup e exportação:** versão do formato; a conversão precisa rodar também ao restaurar backup antigo; a impressão
+  digital do backup automático muda com a conversão; `ExportacaoDados`; CSV e PDF que imprimem justificativa gravada.
+- **Suporte:** o pacote do chamado e o histórico enviado são lidos pela equipe em português. Decidir com o dono se
+  seguem o idioma do app.
+- **No fim:** remover `@PtBrFixo` e seus pontos. **Banco:** migração 80 → 81 (ou a versão da vez), `<n>.json`, teste de
+  migração na JVM e classificação na impressão digital do backup.
+
+#### 0.4.3 Frente seguinte: notificações nos dois idiomas (plano próprio)
+Catálogo remoto (`meuponto-splash`) e cópia embutida (`CatalogoMensagensNotificacao.kt`, 288 textos). Definir: formato
+com dois idiomas e compatibilidade com versões antigas do app; parser (`CatalogoMensagensParser.kt`); tom sarcástico em
+inglês; quem escreve e aprova os textos. Ver também a C-117.
+
+#### 0.4.4 Frente seguinte: erros com código (plano próprio)
+Trocar a mensagem crua de exceção por frase amigável aprovada pelo dono, com o detalhe no log (C-131).
+A decisão do "401" nos workers de backup precisa deixar de depender do texto.
+
+**Onde a mensagem crua chega à pessoa hoje** (levantado em 2026-12-30, por leitura de código):
+
+1. **Fallback do resolvedor**, o maior volume: `ResolvedorTextos.deFalha`/`mensagem` devolvem `erro.message` para
+   exceção que não é `FalhaDominio`. `grep -rnE "textos\w*(\.|::)(deFalha|mensagem)\b" app/src/main/java` dá 135
+   linhas (124 em `presentation/`, 11 em `worker/`); nem toda recebe exceção com texto cru, uma é comentário e duas são
+   as de Chamados já contadas no item 2. Em `worker/`, as dos três workers de backup vão para notificação; a de
+   `CloudSyncQueueWorker` só grava. As maiores: `BackupViewModel` 22, `ChamadoDetailViewModel` 8,
+   `OnboardingViewModel` 7. `MensagemCruaTest` não confere essas chamadas.
+2. **Acesso direto** (9 usos, `Destino.CHEGA_A_PESSOA` em `MensagemCruaTest`; o teto só desce):
+
+| Arquivo | Onde a pessoa vê |
+| --- | --- |
+| `presentation/screen/chamado/detail/ChamadoDetailViewModel.kt` | Detalhe do chamado, erro ao carregar |
+| `presentation/screen/chamado/list/ChamadoListViewModel.kt` | Lista de chamados, erro ao carregar |
+| `presentation/screen/settings/backup/BackupDetalhes.kt` | Backup e dados, detalhes do arquivo |
+| `presentation/components/FotoPontoModal.kt` | Toast ao compartilhar a foto (Home, Ausências, documentos de férias) |
+| `domain/usecase/backup/RestaurarBackupComIntegridadeUseCase.kt` | Backup e dados, "Erro na restauração: …" |
+| `domain/usecase/ferias/ResolverCicloAtual.kt` | Ciclo de férias, Ajustes de férias e Formulário de ausência |
+| `data/service/chamado/ChamadoRespostaParser.kt` | Diálogo ao abrir um retorno de chamado e Detalhe do chamado |
+| `domain/usecase/jornada/ObterContextoJornadaDiaUseCase.kt` | Pelo menos Explicação do saldo e exportação em Relatórios (outras telas que calculam o banco também podem) |
+| `domain/usecase/importacao/ImportacaoAssistidaPontoFacilUseCases.kt` | Relatório compartilhado da importação |
+
+Não chegam à tela hoje, mas viram dívida se forem ligados: `ReverterFechamentoIncorretoUseCase` e a cadeia de
+`util/foto` (`SavePhotoResult`, `CaptureState`, `ImageProcessingResult`). O `PhotoCaptureManager` tem uso em
+produção, mas só para capturar (formulário de ausência e documentos de férias); `processAndSavePhoto` não tem
+chamador e o fluxo `captureState` não tem coletor fora da classe: coletá-lo numa tela já expõe a mensagem.
+
+#### 0.4.5 Ordem e o que falta para o inglês
+O en-US só fica visível depois de 0.4.2 e 0.4.3; a 0.4.4 pode vir depois. Faltam ainda: os 449 textos de telas
+(onboarding e sobras); formatos de data, duração, moeda e plural (entrega 4 da spec; `Locale` pt-BR fixo no PDF, CSV e
+compartilhamento, e `"TOTAL;;;;"` no CSV); `values-en`, seletor de idioma, largura das colunas do PDF em inglês, textos
+do relógio e troca de idioma abaixo do Android 13 (entrega 5). **Nada disso começa sem novo pedido do dono.**
+
+- **Documentos:** `docs/superpowers/specs/2026-12-25-idiomas-c88-design.md` (vale para as entregas 4 e 5) e
+  `docs/superpowers/plans/2026-12-27-c88-textos-dominio-dados.md` (concluído; pode ser apagado depois da conferência do
+  dono).
 
 ### 1. Férias
 - **Valor recebido por férias + leitura do PDF:** ler o PDF do recibo para sugerir ajustes (datas/valores) e registrar o

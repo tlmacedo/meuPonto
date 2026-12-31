@@ -1,5 +1,9 @@
 # C-88 — Textos de domínio e dados (plano de implementação)
 
+> **CONCLUÍDO em 2026-12-30 (PRs 0 a 32 e 31b). Pode ser apagado depois da conferência do dono.** Teto final da
+> catraca: 1.130. O que ainda vale (frentes seguintes, decisões, desvios e lista dos textos gravados) está em
+> `docs/PLANEJAMENTO.md`, seção 0.4. O texto abaixo é o plano original, com os números estimados na época.
+
 **Objetivo:** tirar de `domain/`, `data/`, `worker/`, `receiver/` e `util/` os textos que a pessoa vê, levando-os para
 `strings*.xml`, sem mudar um caractere do que aparece hoje em português. Entram também os documentos gerados (PDF do
 espelho, CSV, texto de "Compartilhar o dia") e as mensagens enviadas ao relógio.
@@ -16,8 +20,6 @@ técnico é embrulhado em `textoTecnico`, que a catraca ignora.
 Truth, Roborazzi, Python (`tools/contar_textos.py`).
 
 **Spec:** `docs/superpowers/specs/2026-12-25-idiomas-c88-design.md` (aprovada em 2026-12-27), entrega 3.
-
-**Nada deste plano é implementado sem novo pedido do dono.**
 
 Caminhos de produção são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`; os de teste, a
 `app/src/test/java/br/com/tlmacedo/meuponto/`.
