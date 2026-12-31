@@ -1,5 +1,9 @@
 # Restauração de backup local segura — C-122 (desenho)
 
+> **SUBSTITUÍDO em 2026-12-30** por `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md`.
+> O dono trocou o desenho (guarda, diário e desfazer) por "aplicar na abertura". Fica como histórico: o PR 1 e as medições
+> dele continuam válidos; o resto não será implementado.
+
 Status: rascunho para leitura do dono. As decisões do dono estão na seção "Perguntas para o dono" e ainda não
 foram respondidas; o desenho abaixo segue a opção recomendada de cada uma.
 Base de código: `master` em `4bffb6ba`, banco Room na versão 80.

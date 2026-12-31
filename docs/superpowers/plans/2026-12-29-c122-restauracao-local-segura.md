@@ -1,5 +1,9 @@
 # Restauração de backup local segura — C-122 (plano de implementação)
 
+> **SUBSTITUÍDO em 2026-12-30** por `docs/superpowers/plans/2026-12-30-c122-restauracao-local-aplicar-na-abertura.md`.
+> O dono trocou o desenho (guarda, diário e desfazer) por "aplicar na abertura". Fica como histórico: o PR 1 e as medições
+> dele continuam válidos; o resto não será implementado.
+
 **Objetivo:** restaurar um backup local termina sempre em um de dois estados inteiros, o do backup ou o de antes,
 mesmo com erro, disco cheio, tela fechada ou app encerrado no meio.
 
