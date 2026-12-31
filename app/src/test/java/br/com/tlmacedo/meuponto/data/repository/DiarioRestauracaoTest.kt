@@ -29,14 +29,15 @@ class DiarioRestauracaoTest {
         )
     }
 
-    /** Diário com manifesto de presença; por padrão, só `comprovantes` e `datastore` existiam. */
+    /** Diário com manifesto de presença; por padrão, só `comprovantes` e `datastore` existiam e nenhuma foi guardada. */
     private fun diario(
         marca: Long = 7L,
         fase: FaseRestauracao = FaseRestauracao.TROCANDO,
         haviaBanco: Boolean = true,
         trocaPastas: Boolean = true,
-        pastas: Set<String> = setOf("comprovantes", "datastore")
-    ) = DiarioRestauracao(marca, fase, haviaBanco, trocaPastas, pastas)
+        pastas: Set<String> = setOf("comprovantes", "datastore"),
+        guardadas: Set<String> = emptySet()
+    ) = DiarioRestauracao(marca, fase, haviaBanco, trocaPastas, pastas, guardadas)
 
     private fun gravarTexto(texto: String) {
         locais.trabalho.mkdirs()
@@ -52,14 +53,15 @@ class DiarioRestauracaoTest {
 
     @Test
     fun `grava e le de volta`() {
-        val diario = diario(marca = 1_735_000_000_000L)
+        val diario = diario(marca = 1_735_000_000_000L, guardadas = setOf("comprovantes"))
 
         gravarDiario(locais, diario)
 
         assertThat(lerDiario(locais)).isEqualTo(diario)
         assertThat(locais.diario.readText()).isEqualTo(
             "marca=1735000000000\nfase=TROCANDO\nhaviaBanco=true\ntrocaPastas=true\n" +
-                "havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n"
+                "havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n" +
+                "guardada.comprovantes=true\nguardada.logos=false\nguardada.chamados=false\nguardada.datastore=false\n"
         )
         assertThat(locais.diarioTemporario.exists()).isFalse()
     }
@@ -74,6 +76,30 @@ class DiarioRestauracaoTest {
                 gravarDiario(locais, diario)
                 assertThat(lerDiario(locais)).isEqualTo(diario)
             }
+        }
+    }
+
+    @Test
+    fun `avanco da guarda vai e volta em cada combinacao`() {
+        listOf(emptySet(), setOf("comprovantes"), setOf("datastore"), setOf("comprovantes", "datastore")).forEach { guardadas ->
+            listOf(FaseRestauracao.TROCANDO, FaseRestauracao.DESFEITA, FaseRestauracao.CONCLUIDA).forEach { fase ->
+                val diario = diario(fase = fase, guardadas = guardadas)
+                gravarDiario(locais, diario)
+                assertThat(lerDiario(locais)).isEqualTo(diario)
+            }
+        }
+    }
+
+    @Test
+    fun `diario nao aceita pasta guardada que contradiz o resto`() {
+        val contradicoes = listOf<() -> DiarioRestauracao>(
+            { diario(guardadas = setOf("logos")) },
+            { diario(trocaPastas = false, guardadas = setOf("comprovantes")) },
+            { diario(fase = FaseRestauracao.PREPARANDO, guardadas = setOf("comprovantes")) }
+        )
+
+        contradicoes.forEach { montar ->
+            assertThat(runCatching(montar).exceptionOrNull()).isInstanceOf(IllegalArgumentException::class.java)
         }
     }
 
@@ -138,10 +164,12 @@ class DiarioRestauracaoTest {
     @Test
     fun `arquivo truncado ou com lixo devolve null`() {
         val cabeca = "marca=7\nfase=TROCANDO\nhaviaBanco=true\ntrocaPastas=true\n"
-        val pastas = "havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n"
+        val havia = "havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n"
+        val guardadas = "guardada.comprovantes=true\nguardada.logos=false\nguardada.chamados=false\nguardada.datastore=false\n"
+        val pastas = havia + guardadas
         // O texto inteiro é legível: garante que cada caso abaixo falha pelo defeito que carrega.
         gravarTexto(cabeca + pastas)
-        assertThat(lerDiario(locais)).isEqualTo(diario())
+        assertThat(lerDiario(locais)).isEqualTo(diario(guardadas = setOf("comprovantes")))
 
         val ilegiveis = listOf(
             "",
@@ -159,16 +187,24 @@ class DiarioRestauracaoTest {
             "marca=7\nfase=TROCANDO\nhaviaBanco=true\n",
             // Sem dizer se as pastas entram na troca.
             "marca=7\nfase=TROCANDO\nhaviaBanco=true\n$pastas",
+            // Sem o avanço da guarda (formato de oito linhas) ou com ele cortado: nunca "nenhuma foi guardada".
+            cabeca + havia,
+            cabeca + havia + guardadas.substringBeforeLast("guardada.datastore"),
+            cabeca + havia + guardadas.replace("guardada.comprovantes=true", "guardada.comprovantes=sim"),
+            // Contradição: guardada sem ter existido, sem a troca de pastas ou antes de a troca começar.
+            cabeca + havia + guardadas.replace("guardada.logos=false", "guardada.logos=true"),
+            (cabeca + pastas).replace("trocaPastas=true", "trocaPastas=false"),
+            (cabeca + pastas).replace("fase=TROCANDO", "fase=PREPARANDO"),
             // Manifesto cortado: falta pasta, valor pela metade, última linha sem o fim.
             cabeca,
             "${cabeca}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\n",
             "${cabeca}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=tr",
             (cabeca + pastas).dropLast(1),
             // Valor que não é booleano estrito, pasta desconhecida, pasta repetida.
-            "${cabeca}havia.comprovantes=sim\nhavia.logos=false\nhavia.chamados=false\nhavia.datastore=true\n",
-            "${cabeca}havia.comprovantes=true\nhavia.logos=false\nhavia.chamados=false\nhavia.fotos=true\n",
-            "${cabeca}havia.comprovantes=true\nhavia.comprovantes=false\nhavia.chamados=false\nhavia.datastore=true\n",
-            "${cabeca}${pastas}havia.fotos=true\n",
+            cabeca + havia.replace("havia.comprovantes=true", "havia.comprovantes=sim") + guardadas,
+            cabeca + havia.replace("havia.datastore", "havia.fotos") + guardadas,
+            cabeca + havia.replace("havia.logos", "havia.comprovantes") + guardadas,
+            "${cabeca}${pastas}guardada.fotos=true\n",
             "\u0000\u0001\u0002lixo binario",
             "x".repeat(10_000)
         )

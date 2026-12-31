@@ -273,17 +273,25 @@ class RecuperacaoRestauracaoTest {
     }
 
     @Test
-    fun `diario ilegivel sozinho e apagado`() {
-        val antes = cenario.retrato()
-        locais.trabalho.mkdirs()
-        locais.diario.writeText("marca=1000\nfase=TROC")
-        locais.diarioTemporario.writeText("marca=")
+    fun `diario ilegivel sozinho devolve FALHOU em toda abertura e nao e apagado`() {
+        val conteudos = listOf("marca=1000\nfase=TROC", "", "\u0000lixo", "x".repeat(10_000))
+        conteudos.forEach { conteudo ->
+            val cenario = CenarioRestauracaoLocal(pasta.newFolder())
+            val locais = cenario.locais
+            // Troca interrompida de verdade: a pasta da marca se perdeu e o diário estragou.
+            quedaEm(cenario, EtapaTroca.CONFERENCIA)
+            assertThat(locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).deleteRecursively()).isTrue()
+            locais.diario.writeText(conteudo)
+            locais.diarioTemporario.writeText("marca=")
+            val oficial = cenario.retrato()
 
-        val resultado = recuperarRestauracaoInterrompida(locais)
+            repeat(2) { assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.FALHOU) }
 
-        assertThat(resultado).isEqualTo(Recuperacao.LIMPOU_SOBRAS)
-        assertTrabalhoVazio()
-        assertThat(cenario.retrato()).isEqualTo(antes)
+            // O diário é o único sinal de que o banco no lugar oficial pode ser o do pacote.
+            assertThat(locais.diario.readText()).isEqualTo(conteudo)
+            assertThat(locais.diarioTemporario.readText()).isEqualTo("marca=")
+            assertThat(cenario.retrato()).isEqualTo(oficial)
+        }
     }
 
     @Test
@@ -456,7 +464,9 @@ class RecuperacaoRestauracaoTest {
     fun `diario PREPARANDO com sinal de troca devolve FALHOU e preserva tudo`() {
         // Diário que voltou no tempo: diz PREPARANDO, mas uma pasta já tinha ido para a guarda.
         quedaEm(cenario, EtapaTroca.CONFERENCIA)
-        gravarDiario(locais, lerDiario(locais)!!.copy(fase = FaseRestauracao.PREPARANDO))
+        gravarDiario(
+            locais, lerDiario(locais)!!.copy(fase = FaseRestauracao.PREPARANDO, pastasGuardadas = emptySet())
+        )
         val oficial = cenario.retrato()
         val evidenciaAntes = evidencia()
 

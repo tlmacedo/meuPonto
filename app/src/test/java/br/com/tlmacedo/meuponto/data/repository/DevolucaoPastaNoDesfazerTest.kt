@@ -94,7 +94,13 @@ class DevolucaoPastaNoDesfazerTest {
         assertThat(queda).isInstanceOf(QuedaSimulada::class.java)
     }
 
-    private fun estado(nome: String) = estadoDaPastaNoDesfazer(locais, marca, nome)
+    private fun estado(nome: String) = estadoDaPastaNoDesfazer(locais, lerDiario(locais)!!, nome)
+
+    /** Diário `TROCANDO` em que `comprovantes` existia e, conforme [saiu], já foi para a guarda. */
+    private fun diarioDeComprovantes(saiu: Boolean) = DiarioRestauracao(
+        marca, FaseRestauracao.TROCANDO, haviaBanco = true, trocaPastas = true,
+        pastasQueExistiam = setOf("comprovantes"), pastasGuardadas = if (saiu) setOf("comprovantes") else emptySet()
+    )
 
     @Test
     fun `tabela de estados de uma pasta que existia`() {
@@ -143,8 +149,14 @@ class DevolucaoPastaNoDesfazerTest {
             por(locais.marcadorGuardada(marca, "comprovantes"), guardada, pasta = false)
             por(locais.marcadorDevolvida(marca, "comprovantes"), devolvida, pasta = false)
 
-            assertWithMessage("guarda, oficial, descarte, .guardada, .devolvida = %s", presencas)
-                .that(estadoDaPastaNoDesfazer(locais, marca, "comprovantes")).isEqualTo(esperado)
+            // O diário ainda não registrou a ida: é o caso em que o marcador é a única evidência.
+            assertWithMessage("diário=não guardada; guarda, oficial, descarte, .guardada, .devolvida = %s", presencas)
+                .that(estadoDaPastaNoDesfazer(locais, diarioDeComprovantes(saiu = false), "comprovantes")).isEqualTo(esperado)
+            // Com a ida registrada, só muda o que era "não mexida": sem a guardada, ela se perdeu.
+            val comRegistro =
+                if (esperado == EstadoPastaNoDesfazer.NAO_MEXIDA) EstadoPastaNoDesfazer.NAO_FECHA else esperado
+            assertWithMessage("diário=guardada; guarda, oficial, descarte, .guardada, .devolvida = %s", presencas)
+                .that(estadoDaPastaNoDesfazer(locais, diarioDeComprovantes(saiu = true), "comprovantes")).isEqualTo(comRegistro)
         }
     }
 
@@ -244,7 +256,8 @@ class DevolucaoPastaNoDesfazerTest {
             if (marcadores[1]) locais.marcadorDevolvida(marca, "comprovantes").writeText("")
 
             assertWithMessage(caso)
-                .that(estadoDaPastaNoDesfazer(locais, marca, "comprovantes")).isEqualTo(EstadoPastaNoDesfazer.NAO_FECHA)
+                .that(estadoDaPastaNoDesfazer(locais, diarioDeComprovantes(saiu = false), "comprovantes"))
+                .isEqualTo(EstadoPastaNoDesfazer.NAO_FECHA)
         }
     }
 
@@ -408,5 +421,138 @@ class DevolucaoPastaNoDesfazerTest {
         // Os dois lados da varredura aconteceram: pontos antes da volta (falha) e depois dela (sucesso).
         assertThat(falhas).isGreaterThan(0)
         assertThat(sucessos).isGreaterThan(0)
+    }
+
+    // ---- Perda parcial da guarda: guardada e marcador somem juntos (C-122, conferência da rodada 5) ----
+
+    /** Some com a pasta guardada e com o marcador `.guardada` dela; o resto de `guarda/` (o banco) fica. */
+    private fun perderGuardaEMarcador(locais: LocaisRestauracao, nome: String) {
+        File(locais.guarda(marca), nome).deleteRecursively()
+        locais.marcadorGuardada(marca, nome).delete()
+    }
+
+    @Test
+    fun `guardada e marcador perdidos juntos e falha na partida e nada e apagado`() {
+        trocaInterrompida()
+        perderGuardaEMarcador(locais, "comprovantes")
+        val oficial = cenario.retrato()
+        val evidenciaAntes = evidencia()
+
+        // Antes: sem o marcador, a pasta do pacote era lida como "nunca saiu" e o desfazer dava sucesso.
+        repeat(2) { assertThat(recuperarRestauracaoInterrompida(locais)).isEqualTo(Recuperacao.FALHOU) }
+
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
+        assertThat(cenario.empregos(File(locais.guarda(marca), locais.banco.name))).containsExactly("Atual")
+    }
+
+    @Test
+    fun `guardada e marcador perdidos juntos no desfazer imediato e falha grave`() {
+        var oficial = emptyMap<String, String>()
+        var evidenciaNaFalha = emptySet<String>()
+
+        val erro = runCatching {
+            trocarEstadoLocal(
+                locais, cenario.pacote(),
+                validarBanco = {
+                    perderGuardaEMarcador(locais, "comprovantes")
+                    oficial = cenario.retrato()
+                    evidenciaNaFalha = evidencia()
+                    throw java.io.IOException("banco inválido")
+                }
+            )
+        }.exceptionOrNull()
+
+        // O diário usado aqui é o da memória: o avanço de cada pasta tem de estar nele também.
+        assertThat((erro as FalhaTrocaLocal).desfecho).isEqualTo(DesfechoFalha.GRAVE)
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(evidencia()).isEqualTo(evidenciaNaFalha)
+    }
+
+    @Test
+    fun `perda parcial em qualquer ponto da troca ou do desfazer nunca vira sucesso com a pasta do pacote`() {
+        val naTroca = OperacoesComQueda(alvo = -1, depois = false)
+        CenarioRestauracaoLocal(pasta.newFolder()).let { trocarEstadoLocal(it.locais, it.pacote(), naTroca.ops) }
+        val noDesfazer = OperacoesComQueda(alvo = -1, depois = false)
+        CenarioRestauracaoLocal(pasta.newFolder()).let { desfazerTroca(it.locais, trocaInterrompida(it), noDesfazer.ops) }
+
+        // O que some, de uma vez, entre a queda e a abertura seguinte.
+        val perdas: List<Pair<String, (LocaisRestauracao, String) -> Unit>> = listOf(
+            "guardada e .guardada" to ::perderGuardaEMarcador,
+            "guardada, marcadores e descarte" to { locais, nome ->
+                perderGuardaEMarcador(locais, nome)
+                locais.marcadorDevolvida(marca, nome).delete()
+                locais.descarte(marca, nome).deleteRecursively()
+            }
+        )
+        val resultados = mutableMapOf<Recuperacao, Int>()
+
+        for ((fase, chamadas) in listOf("troca" to naTroca.chamadas, "desfazer" to noDesfazer.chamadas)) {
+            for ((perda, perder) in perdas) for (nome in listOf("comprovantes", "datastore")) {
+                for (alvo in 0 until chamadas) for (depois in listOf(false, true)) {
+                    val cenario = CenarioRestauracaoLocal(pasta.newFolder())
+                    val locais = cenario.locais
+                    val antes = cenario.retrato()
+                    val queda = OperacoesComQueda(alvo, depois)
+                    if (fase == "troca") {
+                        runCatching { trocarEstadoLocal(locais, cenario.pacote(), queda.ops) }
+                    } else {
+                        val diario = trocaInterrompida(cenario)
+                        runCatching { desfazerTroca(locais, diario, queda.ops) }
+                    }
+                    val ponto = "$perda de $nome, queda ${if (depois) "depois" else "antes"} da operação $alvo " +
+                        "(${queda.ultima}) em $fase"
+                    val perdeu = File(locais.guarda(marca), nome).exists()
+                    // CONCLUIDA em disco: a restauração já vale e a guarda é só lixo.
+                    val valia = lerDiario(locais)?.fase == FaseRestauracao.CONCLUIDA ||
+                        (fase == "troca" && !locais.diario.exists() && !locais.pastaDaMarca(marca).exists())
+                    perder(locais, nome)
+                    val oficial = cenario.retrato()
+                    val evidenciaAntes = evidencia(locais)
+
+                    val resultado = recuperarRestauracaoInterrompida(locais)
+                    resultados.merge(resultado, 1, Int::plus)
+
+                    if (valia) {
+                        assertWithMessage(ponto).that(resultado).isAnyOf(Recuperacao.CONCLUIU_LIMPEZA, Recuperacao.NADA)
+                        assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(oficial)
+                    } else if (resultado == Recuperacao.FALHOU) {
+                        assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(oficial)
+                        assertWithMessage(ponto).that(evidencia(locais)).isEqualTo(evidenciaAntes)
+                    } else {
+                        // Sucesso só com o estado de antes íntegro, e nunca com a guardada perdida.
+                        assertWithMessage(ponto).that(cenario.retrato()).isEqualTo(antes)
+                        val jaDesfeita = resultado == Recuperacao.NADA || fase == "desfazer"
+                        if (!jaDesfeita) assertWithMessage(ponto).that(perdeu).isFalse()
+                    }
+                }
+            }
+        }
+        // Os dois lados aconteceram: pontos em que ainda dá para desfazer e pontos em que a guarda se perdeu.
+        assertThat(resultados[Recuperacao.FALHOU] ?: 0).isGreaterThan(0)
+        assertThat(resultados[Recuperacao.DESFEZ] ?: 0).isGreaterThan(0)
+    }
+
+    @Test
+    fun `marcador que existe e nao e arquivo nunca fecha`() {
+        // Só a oficial no lugar e o diário dizendo que não saiu: seria "não mexida" ou "devolvida".
+        listOf(LocaisRestauracao::marcadorGuardada, LocaisRestauracao::marcadorDevolvida).forEach { marcador ->
+            val locais = CenarioRestauracaoLocal(pasta.newFolder()).locais
+            marcador(locais, marca, "comprovantes").mkdirs()
+            assertThat(estadoDaPastaNoDesfazer(locais, diarioDeComprovantes(saiu = false), "comprovantes"))
+                .isEqualTo(EstadoPastaNoDesfazer.NAO_FECHA)
+        }
+
+        val diario = trocaInterrompida()
+        // Pasta com o nome do marcador: não prova a volta nem conta como marcador ausente.
+        perderGuardaEMarcador(locais, "comprovantes")
+        locais.marcadorDevolvida(marca, "comprovantes").mkdirs()
+        val oficial = cenario.retrato()
+        val evidenciaAntes = evidencia()
+
+        assertThat(desfazerTroca(locais, diario)).isFalse()
+
+        assertThat(cenario.retrato()).isEqualTo(oficial)
+        assertThat(evidencia()).isEqualTo(evidenciaAntes)
     }
 }

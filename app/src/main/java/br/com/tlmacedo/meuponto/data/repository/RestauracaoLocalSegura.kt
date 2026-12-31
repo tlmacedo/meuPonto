@@ -39,7 +39,15 @@ import java.nio.file.StandardOpenOption
  * disco. O mesmo vale para as pastas: o que existe e não é pasta (na guarda, no lugar oficial ou no
  * descarte) não vale como a pasta de antes nem como prova.
  *
- * Resíduos reais (não há outros conhecidos):
+ * "A pasta nunca saiu do lugar" também não se deduz de um arquivo que falta. Quem diz é o diário: depois
+ * de cada pasta ir para a guarda, e ANTES de a do pacote entrar, ele é regravado com aquela pasta em
+ * [DiarioRestauracao.pastasGuardadas]. Pasta fora dessa lista e presente no lugar oficial é a de antes,
+ * porque a do pacote ainda não podia ter entrado.
+ *
+ * Diário ilegível nunca é apagado pela partida nem pela falha antes da troca, haja ou não algo ao lado.
+ *
+ * Resíduos conhecidos hoje. A lista não é prova de que não há outros: duas perdas ao mesmo tempo já
+ * escaparam de quatro rodadas de revisão.
  * 1. Diário que volta no tempo. Onde a plataforma não deixa sincronizar pasta, uma queda de energia
  *    pode desfazer a passagem `PREPARANDO` → `TROCANDO` e manter renomeações posteriores. A partida
  *    lê `PREPARANDO`; se alguma pasta QUE EXISTIA já tinha ido para a guarda (marcador, descarte ou
@@ -52,9 +60,13 @@ import java.nio.file.StandardOpenOption
  *    para o descarte e a volta da guarda. Se, nesse intervalo, a guarda se perder E outro código do
  *    app recriar a pasta oficial (só possível no desfazer com o app vivo, nunca na partida), a pasta
  *    recriada é aceita como a de antes.
- * 3. Estados sem saída automática: diário perdido com guarda em disco, e guarda, oficial e descarte
- *    da mesma pasta presentes ao mesmo tempo. Os dois devolvem falha em toda abertura, sem apagar
- *    nada, até alguém decidir o que fazer com `trabalho/` (plano, pendência (b) do PR 3).
+ *    O mesmo vale na ida, entre a pasta sair para a guarda e o diário registrar isso: se a guardada e
+ *    o marcador se perderem E outro código recriar a pasta oficial, a recriada é lida como não mexida.
+ * 3. Estados sem saída automática: diário perdido com guarda em disco; diário ilegível, mesmo sozinho;
+ *    e guarda, oficial e descarte da mesma pasta presentes ao mesmo tempo. Todos devolvem falha em
+ *    toda abertura, sem apagar nada, até alguém decidir o que fazer com `trabalho/` (plano, pendência
+ *    (b) do PR 3). Uma NOVA restauração ainda grava o diário dela por cima do que estiver em disco,
+ *    inclusive ilegível: impedir isso é a mesma pendência.
  * 4. `TROCANDO` sem a pasta da guarda. Onde a plataforma não deixa sincronizar pasta, uma queda de
  *    energia pode manter o diário `TROCANDO` e perder a criação da guarda. Se não havia banco nem
  *    pasta a guardar, o estado oficial pode estar íntegro, mas não há como provar: a partida devolve
@@ -63,12 +75,18 @@ import java.nio.file.StandardOpenOption
  *    Quem está com a troca na memória recebe falha grave na hora, sem nada apagado. Já a próxima
  *    abertura não acha diário nem pasta da marca, que é o estado normal de quem nunca restaurou:
  *    devolve [Recuperacao.NADA] e o banco do pacote fica. Não há registro fora de `trabalho/`.
+ * 6. Diário que volta no tempo E guarda perdida. Se uma queda de energia desfizer o registro de que a
+ *    pasta foi guardada (onde não há sincronização de pasta) e, além disso, a guardada e o marcador
+ *    dela se perderem, a pasta do pacote é lida como a de antes. O marcador `.guardada` existe para
+ *    este caso: enquanto ele estiver em disco, é falha.
+ * 7. Arquivo que aparece no lugar de uma pasta oficial depois do retrato do diário (antes dele, a troca
+ *    é recusada): a troca para, e o desfazer não fecha. Falha grave, com tudo preservado.
  */
 
 private const val LOG_TAG_RESTAURACAO_LOCAL = "MeuPontoBackup"
 
-/** Maior tamanho aceito para o diário: oito linhas curtas (≈165 bytes no pior caso). Acima disso não é nosso. */
-private const val TAMANHO_MAXIMO_DIARIO = 256L
+/** Maior tamanho aceito para o diário: doze linhas curtas (≈265 bytes no pior caso). Acima disso não é nosso. */
+private const val TAMANHO_MAXIMO_DIARIO = 512L
 
 private const val NOME_GUARDA = "guarda"
 private const val NOME_DESCARTE = "descarte"
@@ -111,6 +129,8 @@ internal data class LocaisRestauracao(val banco: File, val arquivos: File, val t
     /**
      * Marcador de passo `trabalho/<marca>/<pasta>.guardada`: a pasta oficial JÁ foi para a guarda.
      * Fica fora de `guarda/` de propósito: se a guarda se perder, o marcador ainda diz que ela existiu.
+     * É evidência a mais, nunca condição: quem prova que a pasta NÃO saiu é o diário
+     * ([DiarioRestauracao.pastasGuardadas]), e a falta deste arquivo não prova nada.
      */
     fun marcadorGuardada(marca: Long, pasta: String): File = File(pastaDaMarca(marca), pasta + SUFIXO_GUARDADA)
 
@@ -222,17 +242,28 @@ internal enum class FaseRestauracao {
  * @property pastasQueExistiam quais das [PASTAS_RESTAURADAS] existiam no lugar oficial antes da troca
  * (manifesto de presença). Pasta listada aqui tem de voltar da guarda; se a guarda dela sumiu, é falha
  * grave e nada é apagado. Pasta fora da lista não existia: o desfazer remove a que o pacote pôs.
+ * @property pastasGuardadas quais das [pastasQueExistiam] já foram para a guarda. Cada uma entra aqui
+ * depois da ida e antes de a do pacote ocupar o lugar. Por isso, pasta que existia, está fora desta
+ * lista e está no lugar oficial é a de antes; pasta desta lista só está de volta com prova da volta.
  */
 internal data class DiarioRestauracao(
     val marca: Long,
     val fase: FaseRestauracao,
     val haviaBanco: Boolean,
     val trocaPastas: Boolean,
-    val pastasQueExistiam: Set<String>
+    val pastasQueExistiam: Set<String>,
+    val pastasGuardadas: Set<String>
 ) {
     init {
         require(PASTAS_RESTAURADAS.containsAll(pastasQueExistiam)) {
             textoTecnico("pasta desconhecida no diário: ${pastasQueExistiam - PASTAS_RESTAURADAS.toSet()}")
+        }
+        // Contradição não é diário: na leitura, isto vira "ilegível" (falha que preserva tudo).
+        require(pastasQueExistiam.containsAll(pastasGuardadas)) {
+            textoTecnico("pasta guardada que não existia: ${pastasGuardadas - pastasQueExistiam}")
+        }
+        require(pastasGuardadas.isEmpty() || (trocaPastas && fase != FaseRestauracao.PREPARANDO)) {
+            textoTecnico("pasta guardada fora da troca: fase=$fase trocaPastas=$trocaPastas")
         }
     }
 }
@@ -240,14 +271,18 @@ internal data class DiarioRestauracao(
 /** Chave, no diário, da linha que diz se a pasta [nome] existia antes da troca. */
 private fun chaveHavia(nome: String): String = "havia.$nome"
 
+/** Chave, no diário, da linha que diz se a pasta [nome] já foi para a guarda. */
+private fun chaveGuardada(nome: String): String = "guardada.$nome"
+
 /**
  * Grava em arquivo temporário, força a ida ao disco, renomeia e sincroniza a pasta de trabalho
  * ([OperacoesArquivo.renomearDuravel]): o diário nunca fica pela metade.
  *
- * Formato: oito linhas, todas terminadas em `\n`: `marca=<número>`, `fase=<nome>`,
- * `haviaBanco=<true|false>`, `trocaPastas=<true|false>` e uma `havia.<pasta>=<true|false>` para cada
- * uma das [PASTAS_RESTAURADAS]. A presença de cada pasta é um booleano explícito (e não uma lista)
- * para que um arquivo cortado nunca possa ser lido como um manifesto válido com menos pastas.
+ * Formato: doze linhas, todas terminadas em `\n`: `marca=<número>`, `fase=<nome>`,
+ * `haviaBanco=<true|false>`, `trocaPastas=<true|false>` e, para cada uma das [PASTAS_RESTAURADAS], uma
+ * `havia.<pasta>=<true|false>` e uma `guardada.<pasta>=<true|false>`. Cada pasta é um booleano explícito
+ * (e não uma lista) para que um arquivo cortado nunca possa ser lido como um diário válido com menos
+ * pastas: "não foi guardada" tem de estar escrito.
  */
 internal fun gravarDiario(
     locais: LocaisRestauracao,
@@ -262,7 +297,8 @@ internal fun gravarDiario(
         "fase=${diario.fase.name}",
         "haviaBanco=${diario.haviaBanco}",
         "trocaPastas=${diario.trocaPastas}"
-    ) + PASTAS_RESTAURADAS.map { "${chaveHavia(it)}=${it in diario.pastasQueExistiam}" }
+    ) + PASTAS_RESTAURADAS.map { "${chaveHavia(it)}=${it in diario.pastasQueExistiam}" } +
+        PASTAS_RESTAURADAS.map { "${chaveGuardada(it)}=${it in diario.pastasGuardadas}" }
     val texto = textoTecnico(linhas.joinToString(separator = "\n", postfix = "\n"))
     FileOutputStream(temporario).use { saida ->
         saida.write(texto.toByteArray(Charsets.UTF_8))
@@ -299,18 +335,24 @@ internal fun examinarDiario(locais: LocaisRestauracao): LeituraDiario = try {
             val fase = FaseRestauracao.entries.firstOrNull { it.name == campos["fase"] }
             val haviaBanco = campos["haviaBanco"]?.toBooleanStrictOrNull()
             val trocaPastas = campos["trocaPastas"]?.toBooleanStrictOrNull()
-            // Manifesto de presença: uma linha por pasta, todas obrigatórias. Diário sem elas (o
-            // formato de três linhas, ou um arquivo cortado) é ilegível, nunca "nenhuma pasta existia".
+            // Manifesto de presença e avanço da guarda: uma linha de cada por pasta, todas obrigatórias.
+            // Diário sem elas (formato antigo, ou arquivo cortado) é ilegível, nunca "nenhuma pasta
+            // existia" nem "nenhuma foi guardada".
             val havia = PASTAS_RESTAURADAS.associateWith { campos[chaveHavia(it)]?.toBooleanStrictOrNull() }
-            val totalDeLinhas = 4 + PASTAS_RESTAURADAS.size
+            val guardada = PASTAS_RESTAURADAS.associateWith { campos[chaveGuardada(it)]?.toBooleanStrictOrNull() }
+            val totalDeLinhas = 4 + 2 * PASTAS_RESTAURADAS.size
             if (!texto.endsWith("\n") || linhas.size != totalDeLinhas || campos.size != totalDeLinhas ||
                 marca == null || fase == null || haviaBanco == null || trocaPastas == null ||
-                havia.values.any { it == null }
+                havia.values.any { it == null } || guardada.values.any { it == null }
             ) {
                 LeituraDiario.Ilegivel
             } else {
                 LeituraDiario.Lido(
-                    DiarioRestauracao(marca, fase, haviaBanco, trocaPastas, havia.filterValues { it == true }.keys)
+                    DiarioRestauracao(
+                        marca, fase, haviaBanco, trocaPastas,
+                        pastasQueExistiam = havia.filterValues { it == true }.keys,
+                        pastasGuardadas = guardada.filterValues { it == true }.keys
+                    )
                 )
             }
         }
@@ -385,7 +427,8 @@ internal class FalhaTrocaLocal(val etapa: EtapaTroca, val desfecho: DesfechoFalh
  * 4. diário `TROCANDO`, com o que havia antes (banco e cada pasta, fotografados de novo neste
  *    instante): daqui em diante, app encerrado = desfazer na próxima abertura;
  * 5. remove os auxiliares e renomeia o banco do pacote sobre o oficial (o caminho nunca fica vazio);
- * 6. cada pasta oficial que existia vai para a guarda por renomeação e a do pacote entra no lugar;
+ * 6. cada pasta oficial que existia vai para a guarda por renomeação, o diário registra isso
+ *    ([DiarioRestauracao.pastasGuardadas]) e só então a do pacote entra no lugar;
  * 7. confere o banco no caminho oficial e exige que não haja `-wal` nem `-journal` com dados;
  * 8. diário `CONCLUIDA`, apaga `trabalho/<marca>` e, por último, o diário. Se `CONCLUIDA` não puder
  *    ser gravado, a troca é desfeita na hora ([EtapaTroca.CONCLUSAO]): sem esse registro em disco a
@@ -414,7 +457,7 @@ internal fun trocarEstadoLocal(
 
     // Etapas 3a, 3b e 4: nenhum arquivo oficial é tocado; falha aqui só descarta a pasta de trabalho.
     var etapa = EtapaTroca.DIARIO_DE_PREPARO
-    val diario = try {
+    var diario = try {
         antesDaEtapa(EtapaTroca.DIARIO_DE_PREPARO)
         // O diário vem ANTES da guarda: guarda sem diário passa a significar, sempre, diário perdido.
         gravarDiario(locais, retratoParaODiario(locais, pacote, FaseRestauracao.PREPARANDO, locais.banco.exists()), ops)
@@ -444,7 +487,16 @@ internal fun trocarEstadoLocal(
         if (diario.trocaPastas) {
             PASTAS_RESTAURADAS.forEach { nome ->
                 antesDaEtapa(EtapaTroca.TROCA_DAS_PASTAS)
-                trocarPasta(locais, diario, nome, pacote.pastas[nome], ops)
+                if (nome in diario.pastasQueExistiam) {
+                    guardarPasta(locais, diario.marca, nome, ops)
+                    // Na memória antes do disco: se a gravação falhar, o desfazer imediato já sabe que saiu.
+                    diario = diario.copy(pastasGuardadas = diario.pastasGuardadas + nome)
+                    gravarDiario(locais, diario, ops)
+                } else {
+                    // O diário diz que não existia: se apareceu depois, a troca para e o desfazer a remove.
+                    check(!File(locais.arquivos, nome).exists()) { textoTecnico("esperado=$nome ausente recebido=presente") }
+                }
+                porPastaDoPacote(locais, nome, pacote.pastas[nome], ops)
             }
         }
 
@@ -460,19 +512,33 @@ internal fun trocarEstadoLocal(
     concluirTroca(locais, diario, ops, antesDaEtapa)
 }
 
-/** O diário com o que há AGORA no lugar oficial (manifesto de presença das pastas). */
+/**
+ * O diário com o que há AGORA no lugar oficial (manifesto de presença das pastas), nenhuma guardada.
+ *
+ * Arquivo no lugar de uma pasta que entraria na troca: lança, e a troca é recusada sem tocar em nada.
+ * Listado como "existia", ele iria para a guarda e o desfazer nunca fecharia (arquivo não vale como pasta).
+ */
 private fun retratoParaODiario(
     locais: LocaisRestauracao,
     pacote: PacotePreparado,
     fase: FaseRestauracao,
     haviaBanco: Boolean
-) = DiarioRestauracao(
-    marca = pacote.marca,
-    fase = fase,
-    haviaBanco = haviaBanco,
-    trocaPastas = !pacote.soBanco,
-    pastasQueExistiam = PASTAS_RESTAURADAS.filter { File(locais.arquivos, it).exists() }.toSet()
-)
+): DiarioRestauracao {
+    val existentes = PASTAS_RESTAURADAS.filter { File(locais.arquivos, it).exists() }
+    if (!pacote.soBanco) {
+        existentes.forEach {
+            check(File(locais.arquivos, it).isDirectory) { textoTecnico("esperado=$it como pasta recebido=arquivo") }
+        }
+    }
+    return DiarioRestauracao(
+        marca = pacote.marca,
+        fase = fase,
+        haviaBanco = haviaBanco,
+        trocaPastas = !pacote.soBanco,
+        pastasQueExistiam = existentes.toSet(),
+        pastasGuardadas = emptySet()
+    )
+}
 
 /**
  * Etapa 3b. Devolve se havia banco no caminho oficial. A pasta da guarda é criada mesmo sem banco a
@@ -499,12 +565,14 @@ private fun guardarBanco(locais: LocaisRestauracao, guarda: File, ops: Operacoes
  *
  * Ordem: primeiro `trabalho/<marca>`, com o diário `PREPARANDO` ainda em disco; só depois o diário.
  * Se a pasta não sair inteira, o diário fica e a partida termina a limpeza. Se por algum motivo
- * houver em disco um diário legível de outra fase (que manda desfazer ou limpar), nada é apagado
- * aqui: quem resolve é a próxima abertura.
+ * houver em disco um diário de outra fase (que manda desfazer ou limpar) ou um ilegível (que não é o
+ * desta troca: o dela entra inteiro, por renomeação), nada é apagado aqui, nem o pacote extraído: quem
+ * resolve é a próxima abertura.
  */
 private fun descartarSemMudanca(locais: LocaisRestauracao, marca: Long, ops: OperacoesArquivo) {
     try {
         val leitura = examinarDiario(locais)
+        if (leitura is LeituraDiario.Ilegivel) return
         if (leitura is LeituraDiario.Lido && leitura.diario.fase != FaseRestauracao.PREPARANDO) return
         limparMarcaEDepoisODiario(locais, marca, ops)
     } catch (e: Exception) {
@@ -549,30 +617,26 @@ private fun removerAuxiliares(banco: File, ops: OperacoesArquivo) {
 }
 
 /**
- * Etapa 6, uma pasta: a oficial que existia vai para a guarda, o marcador `.guardada` registra o
- * passo e a do pacote entra no lugar. Pasta que o pacote não trouxe: a oficial sai e nada entra.
- * Quem diz se a pasta existia é o diário, e não o que há na guarda.
+ * Etapa 6, primeira metade, para pasta que existia (quem diz é o diário): a oficial vai para a guarda e o
+ * marcador `.guardada` registra o passo. Quem chama grava em seguida o diário com a pasta em
+ * [DiarioRestauracao.pastasGuardadas], e só depois põe a do pacote ([porPastaDoPacote]).
  *
- * A ordem (renomeia para a guarda, marca, põe a nova) é o que deixa o desfazer separar "ainda não
- * mexida" de "guarda perdida": a pasta nova só entra depois de o marcador existir.
+ * Essa ordem não deixa estado ambíguo: queda antes do registro no diário encontra a pasta na guarda (a
+ * devolver) ou ainda no lugar (não mexida), e o lugar oficial nunca tem a do pacote. Registrar a
+ * INTENÇÃO, antes de mover, não serviria: queda logo depois dela deixaria em disco o mesmo retrato de
+ * uma guarda perdida.
  */
-private fun trocarPasta(
-    locais: LocaisRestauracao,
-    diario: DiarioRestauracao,
-    nome: String,
-    nova: File?,
-    ops: OperacoesArquivo
-) {
+private fun guardarPasta(locais: LocaisRestauracao, marca: Long, nome: String, ops: OperacoesArquivo) {
     val oficial = File(locais.arquivos, nome)
-    if (nome in diario.pastasQueExistiam) {
-        check(ops.renomearDuravel(oficial, File(locais.guarda(diario.marca), nome))) { textoTecnico("guardar:$nome") }
-        criarMarcador(locais.marcadorGuardada(diario.marca, nome), ops)
-    } else {
-        // O diário diz que não existia: se apareceu depois, a troca para e o desfazer a remove.
-        check(!oficial.exists()) { textoTecnico("esperado=$nome ausente recebido=presente") }
-    }
+    check(oficial.isDirectory) { textoTecnico("esperado=$nome como pasta recebido=ausente ou arquivo") }
+    check(ops.renomearDuravel(oficial, File(locais.guarda(marca), nome))) { textoTecnico("guardar:$nome") }
+    criarMarcador(locais.marcadorGuardada(marca, nome), ops)
+}
+
+/** Etapa 6, segunda metade: a pasta do pacote entra no lugar oficial. Se o pacote não trouxe ([nova] nula), nada entra. */
+private fun porPastaDoPacote(locais: LocaisRestauracao, nome: String, nova: File?, ops: OperacoesArquivo) {
     if (nova != null) {
-        check(ops.renomearDuravel(nova, oficial)) { textoTecnico("renomear:$nome") }
+        check(ops.renomearDuravel(nova, File(locais.arquivos, nome))) { textoTecnico("renomear:$nome") }
     }
 }
 
@@ -665,8 +729,8 @@ private fun concluirTroca(
  * - `trabalho/<marca>` existe sem o banco na guarda e `haviaBanco == true`: devolve `false` sem
  *   tocar em nada. O banco oficial só é apagado quando o diário diz que não havia banco antes.
  * - pasta que o diário diz que existia: ver a tabela de [estadoDaPastaNoDesfazer]. "Guarda ausente"
- *   só é aceita com prova: o descarte, o marcador `.devolvida` (gravado depois da volta), ou a
- *   ausência do marcador `.guardada` (a pasta nunca saiu do lugar).
+ *   só é aceita com prova: o descarte, o marcador `.devolvida` (gravado depois da volta), ou o diário
+ *   dizendo que a pasta não chegou a ser guardada. A falta do marcador `.guardada` não prova nada.
  * - pasta que o diário diz que não existia: a que estiver no lugar oficial (a do pacote) é removida.
  * - `trocaPastas == false` (pacote só com o banco): nenhuma pasta é tocada.
  */
@@ -751,7 +815,7 @@ private fun devolverBanco(banco: File, guarda: File, haviaBanco: Boolean, ops: O
 
 /** Como está, em disco, uma pasta que o diário diz que existia. Ver [estadoDaPastaNoDesfazer]. */
 internal enum class EstadoPastaNoDesfazer {
-    /** A pasta nunca saiu do lugar oficial: nada a fazer. */
+    /** O diário diz que a pasta não chegou a ser guardada, e ela está no lugar oficial: nada a fazer. */
     NAO_MEXIDA,
 
     /** A guardada está na guarda: (re)fazer a devolução. */
@@ -771,7 +835,10 @@ internal enum class EstadoPastaNoDesfazer {
  * Classifica, SÓ COM LEITURA, a pasta [nome] (que o diário diz que existia). É a única regra, usada
  * pela conferência e pela devolução, para as duas não divergirem.
  *
- * | Guarda | Oficial | Descarte | `.guardada` | `.devolvida` | Estado |
+ * "Saiu" = o diário lista a pasta em [DiarioRestauracao.pastasGuardadas] OU o marcador `.guardada` está
+ * em disco. "Não saiu" exige que o diário diga que ela não foi guardada (o marcador só acrescenta).
+ *
+ * | Guarda | Oficial | Descarte | Saiu | `.devolvida` | Estado |
  * | --- | --- | --- | --- | --- | --- |
  * | está | não importa | não está | não importa | não | [EstadoPastaNoDesfazer.A_DEVOLVER] |
  * | está | não está | está | não importa | não | `A_DEVOLVER` (queda entre o descarte e a volta) |
@@ -785,39 +852,50 @@ internal enum class EstadoPastaNoDesfazer {
  *
  * "Está" quer dizer que é uma PASTA. Se na guarda, no lugar oficial ou no descarte há algo que existe
  * e não é pasta, o estado é `NAO_FECHA` antes de qualquer linha da tabela: um arquivo não é a pasta de
- * antes, não prova a devolução e também não é "ausente".
+ * antes, não prova a devolução e também não é "ausente". Do mesmo modo, um marcador que existe e não é
+ * arquivo regular é `NAO_FECHA`: não foi a restauração que o gravou.
  *
  * Guarda, oficial e descarte presentes ao mesmo tempo: a pasta do pacote já foi para o descarte e
  * outra apareceu no lugar oficial antes de a guardada voltar (outro código do app a recriou). A
  * escolha é NÃO adivinhar: falha preservando as três. A versão de antes continua inteira na guarda,
  * mas a saída não é automática (resíduo 3 do topo do arquivo).
  */
-internal fun estadoDaPastaNoDesfazer(locais: LocaisRestauracao, marca: Long, nome: String): EstadoPastaNoDesfazer {
+internal fun estadoDaPastaNoDesfazer(
+    locais: LocaisRestauracao,
+    diario: DiarioRestauracao,
+    nome: String
+): EstadoPastaNoDesfazer {
+    val marca = diario.marca
     val entradas = listOf(
         File(locais.guarda(marca), nome), File(locais.arquivos, nome), locais.descarte(marca, nome)
     )
     // Arquivo no lugar de pasta não é a pasta de antes, não é prova e não é "ausente".
     if (entradas.any { it.exists() && !it.isDirectory }) return EstadoPastaNoDesfazer.NAO_FECHA
     val (naGuarda, oficial, descarte) = entradas.map { it.isDirectory }
-    val guardada = locais.marcadorGuardada(marca, nome).exists()
-    val devolvida = locais.marcadorDevolvida(marca, nome).exists()
+    val marcadorGuardada = locais.marcadorGuardada(marca, nome)
+    val marcadorDevolvida = locais.marcadorDevolvida(marca, nome)
+    if (listOf(marcadorGuardada, marcadorDevolvida).any { it.exists() && !it.isFile }) {
+        return EstadoPastaNoDesfazer.NAO_FECHA
+    }
+    val saiu = nome in diario.pastasGuardadas || marcadorGuardada.isFile
+    val devolvida = marcadorDevolvida.isFile
     return when {
         naGuarda && (devolvida || (oficial && descarte)) -> EstadoPastaNoDesfazer.NAO_FECHA
         naGuarda -> EstadoPastaNoDesfazer.A_DEVOLVER
         !oficial -> EstadoPastaNoDesfazer.NAO_FECHA
         devolvida -> EstadoPastaNoDesfazer.DEVOLVIDA
         descarte -> EstadoPastaNoDesfazer.DEVOLVIDA_SEM_MARCADOR
-        !guardada -> EstadoPastaNoDesfazer.NAO_MEXIDA
+        !saiu -> EstadoPastaNoDesfazer.NAO_MEXIDA
         else -> EstadoPastaNoDesfazer.NAO_FECHA
     }
 }
 
 /** Para o log da falha: o que havia em disco para a pasta que não fechou. */
-private fun retratoDaPasta(locais: LocaisRestauracao, marca: Long, nome: String): String = textoTecnico(
-    "pasta=$nome guarda=${File(locais.guarda(marca), nome).exists()} " +
-        "oficial=${File(locais.arquivos, nome).exists()} descarte=${locais.descarte(marca, nome).exists()} " +
-        "guardada=${locais.marcadorGuardada(marca, nome).exists()} " +
-        "devolvida=${locais.marcadorDevolvida(marca, nome).exists()}"
+private fun retratoDaPasta(locais: LocaisRestauracao, diario: DiarioRestauracao, nome: String): String = textoTecnico(
+    "pasta=$nome guardadaNoDiario=${nome in diario.pastasGuardadas} guarda=${File(locais.guarda(diario.marca), nome).exists()} " +
+        "oficial=${File(locais.arquivos, nome).exists()} descarte=${locais.descarte(diario.marca, nome).exists()} " +
+        "guardada=${locais.marcadorGuardada(diario.marca, nome).exists()} " +
+        "devolvida=${locais.marcadorDevolvida(diario.marca, nome).exists()}"
 )
 
 /**
@@ -851,8 +929,8 @@ private fun conferirGuarda(locais: LocaisRestauracao, diario: DiarioRestauracao)
             check(!File(guarda, nome).exists()) { textoTecnico("esperado=guarda sem $nome recebido=$nome na guarda") }
             return@forEach
         }
-        check(estadoDaPastaNoDesfazer(locais, diario.marca, nome) != EstadoPastaNoDesfazer.NAO_FECHA) {
-            textoTecnico("estado que não fecha: ${retratoDaPasta(locais, diario.marca, nome)}")
+        check(estadoDaPastaNoDesfazer(locais, diario, nome) != EstadoPastaNoDesfazer.NAO_FECHA) {
+            textoTecnico("estado que não fecha: ${retratoDaPasta(locais, diario, nome)}")
         }
     }
 }
@@ -869,7 +947,7 @@ private fun devolverPastas(locais: LocaisRestauracao, diario: DiarioRestauracao,
             check(!oficial.exists() || ops.apagarPasta(oficial)) { textoTecnico("remover:$nome") }
             return@forEach
         }
-        when (estadoDaPastaNoDesfazer(locais, diario.marca, nome)) {
+        when (estadoDaPastaNoDesfazer(locais, diario, nome)) {
             EstadoPastaNoDesfazer.A_DEVOLVER -> devolverPasta(locais, diario.marca, nome, ops)
             // A pasta voltou e o app morreu antes do marcador: o descarte é a prova; só falta marcar.
             EstadoPastaNoDesfazer.DEVOLVIDA_SEM_MARCADOR ->
@@ -877,7 +955,7 @@ private fun devolverPastas(locais: LocaisRestauracao, diario: DiarioRestauracao,
             EstadoPastaNoDesfazer.NAO_MEXIDA, EstadoPastaNoDesfazer.DEVOLVIDA -> Unit
             // Já conferido antes de começar; se mudou no meio do desfazer, para sem apagar nada.
             EstadoPastaNoDesfazer.NAO_FECHA ->
-                error(textoTecnico("estado que não fecha: ${retratoDaPasta(locais, diario.marca, nome)}"))
+                error(textoTecnico("estado que não fecha: ${retratoDaPasta(locais, diario, nome)}"))
         }
     }
 }
@@ -932,7 +1010,7 @@ internal enum class Recuperacao {
     CONCLUIU_LIMPEZA,
 
     /**
-     * Não foi possível desfazer nem conferir, ou há guarda sem diário legível. Nada é apagado: diário,
+     * Não foi possível desfazer nem conferir, há guarda sem diário, ou o diário é ilegível. Nada é apagado: diário,
      * guarda, marcadores e descarte ficam no lugar.
      */
     FALHOU
@@ -955,11 +1033,11 @@ internal enum class Recuperacao {
  *   [Recuperacao.FALHOU];
  * - diário `DESFEITA`: já foi desfeito; só limpa e devolve [Recuperacao.DESFEZ];
  * - diário `CONCLUIDA`: só limpa, mantendo o estado novo;
- * - diário ILEGÍVEL com alguma pasta ao lado (pode ser a guarda de uma troca pela metade): NÃO apaga
- *   nada e devolve [Recuperacao.FALHOU]. O estado da troca é desconhecido e a guarda pode ser a
- *   única cópia do estado de antes. O diário é gravado por temporário e renomeação, então isso só
- *   acontece com disco danificado ou erro de leitura; mesmo assim, perder a guarda seria pior do que
- *   repetir o aviso. Diário ilegível sozinho (sem pasta nenhuma) não guarda nada: é apagado.
+ * - diário ILEGÍVEL, com ou sem pasta ao lado: NÃO apaga nada e devolve [Recuperacao.FALHOU]. O estado
+ *   da troca é desconhecido: ao lado pode estar a única cópia do estado de antes e, sozinho, ele é o
+ *   único sinal de que o banco no lugar oficial pode ser o do pacote, com a guarda perdida. O diário é
+ *   gravado por temporário e renomeação, então isso só acontece com disco danificado ou erro de
+ *   leitura; repetir o aviso é melhor do que seguir como se nada houvesse.
  *
  * Exclusão mútua: como [trocarEstadoLocal], supõe que nenhuma restauração roda ao mesmo tempo. A
  * trava do PR 3 tem de cobrir também esta chamada.
@@ -976,7 +1054,7 @@ internal fun recuperarRestauracaoInterrompida(
         val leitura = examinarDiario(locais)
         when {
             sobras.isEmpty() -> Recuperacao.NADA
-            leitura is LeituraDiario.Ilegivel && pastas.isNotEmpty() ->
+            leitura is LeituraDiario.Ilegivel ->
                 falhaPreservandoTudo(textoTecnico("esperado=diario legivel recebido=ilegivel"), sobras)
             leitura !is LeituraDiario.Lido ->
                 if (pastas.any(::temGuardaMarcadorOuDescarte)) {

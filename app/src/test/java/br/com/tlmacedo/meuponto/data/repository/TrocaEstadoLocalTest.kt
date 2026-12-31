@@ -49,10 +49,11 @@ class TrocaEstadoLocalTest {
         assertWithMessage("temporário do diário").that(locais.diarioTemporario.exists()).isFalse()
     }
 
-    /** O diário que a troca grava no cenário: havia banco, `comprovantes` e `datastore`. */
-    private fun diarioDoCenario() = DiarioRestauracao(
+    /** O diário que a troca grava no cenário: havia banco, `comprovantes` e `datastore`; [guardadas] já saíram. */
+    private fun diarioDoCenario(guardadas: Set<String> = emptySet()) = DiarioRestauracao(
         CenarioRestauracaoLocal.MARCA, FaseRestauracao.TROCANDO,
-        haviaBanco = true, trocaPastas = true, pastasQueExistiam = setOf("comprovantes", "datastore")
+        haviaBanco = true, trocaPastas = true, pastasQueExistiam = setOf("comprovantes", "datastore"),
+        pastasGuardadas = guardadas
     )
 
     /** Caminho relativo de todo arquivo e pasta dentro de `trabalho/` (guarda, marcadores, diário). */
@@ -166,9 +167,52 @@ class TrocaEstadoLocalTest {
         assertThat(falha.etapa).isEqualTo(EtapaTroca.DIARIO_DE_PREPARO)
         assertThat(falha.desfecho).isEqualTo(DesfechoFalha.NADA_MUDOU)
         assertThat(cenario.retrato()).isEqualTo(antes)
-        // Nada foi trocado e não há diário legível: a pasta da marca não fica para trás.
-        assertThat(locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).exists()).isFalse()
+        // O que está no lugar do diário é ilegível: nada é apagado, nem ele nem o pacote extraído.
+        assertThat(File(locais.diario, "intruso").readText()).isEqualTo("x")
+        assertThat(locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).exists()).isTrue()
+        assertThat(locais.guarda(CenarioRestauracaoLocal.MARCA).exists()).isFalse()
         assertThat(cenario.empregos()).containsExactly("Atual")
+    }
+
+    @Test
+    fun `falha antes da troca com diario ilegivel em disco nao apaga nada`() {
+        val antes = cenario.retrato()
+        val pacote = cenario.pacote()
+        // Diário estragado de uma restauração anterior; o novo não consegue entrar no lugar dele.
+        locais.diario.writeText("marca=999\nfase=TROC")
+
+        val falha = falhaDe { trocarEstadoLocal(locais, pacote, OperacoesArquivo(renomear = { _, _ -> false })) }
+
+        assertThat(falha.desfecho).isEqualTo(DesfechoFalha.NADA_MUDOU)
+        assertThat(locais.diario.readText()).isEqualTo("marca=999\nfase=TROC")
+        assertThat(locais.pastaDaMarca(CenarioRestauracaoLocal.MARCA).exists()).isTrue()
+        assertThat(cenario.retrato()).isEqualTo(antes)
+    }
+
+    @Test
+    fun `arquivo no lugar de uma pasta oficial recusa a troca antes de tocar em qualquer coisa`() {
+        arquivo("comprovantes").deleteRecursively()
+        arquivo("comprovantes").writeText("não é pasta")
+        val antes = cenario.retrato()
+
+        val falha = falhaDe { trocarEstadoLocal(locais, cenario.pacote()) }
+
+        // Aceitar viraria falha grave no desfazer: um arquivo na guarda não vale como a pasta de antes.
+        assertThat(falha.etapa).isEqualTo(EtapaTroca.DIARIO_DE_PREPARO)
+        assertThat(falha.desfecho).isEqualTo(DesfechoFalha.NADA_MUDOU)
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertSemSobraDeTrabalho()
+    }
+
+    @Test
+    fun `arquivo no lugar de uma pasta oficial nao impede o pacote so com o banco`() {
+        arquivo("comprovantes").deleteRecursively()
+        arquivo("comprovantes").writeText("não é pasta")
+
+        trocarEstadoLocal(locais, cenario.pacote(soBanco = true))
+
+        assertThat(arquivo("comprovantes").readText()).isEqualTo("não é pasta")
+        assertThat(cenario.empregos()).containsExactly("Do backup")
     }
 
     @Test
@@ -631,6 +675,47 @@ class TrocaEstadoLocalTest {
     }
 
     @Test
+    fun `diario registra cada pasta guardada antes de a do pacote entrar`() {
+        val aoEntrar = mutableMapOf<String, Set<String>>()
+        val aoGuardar = mutableMapOf<String, Set<String>>()
+        val ops = OperacoesArquivo(
+            renomear = { origem, destino ->
+                if (destino.parentFile == locais.arquivos) aoEntrar[destino.name] = lerDiario(locais)!!.pastasGuardadas
+                if (destino.parentFile == locais.guarda(CenarioRestauracaoLocal.MARCA)) {
+                    aoGuardar[destino.name] = lerDiario(locais)!!.pastasGuardadas
+                }
+                origem.renameTo(destino)
+            }
+        )
+
+        trocarEstadoLocal(locais, cenario.pacote(), ops)
+
+        // Na ida o diário ainda não diz que saiu; na entrada da do pacote, já diz.
+        assertThat(aoGuardar).containsExactly("comprovantes", emptySet<String>(), "datastore", setOf("comprovantes"))
+        assertThat(aoEntrar).containsExactly("comprovantes", setOf("comprovantes"), "logos", setOf("comprovantes"))
+    }
+
+    @Test
+    fun `falha ao registrar a pasta guardada no diario desfaz a troca`() {
+        val antes = cenario.retrato()
+        var recusou = false
+        val ops = OperacoesArquivo(
+            renomear = { origem, destino ->
+                val registro = destino == locais.diario && origem.readText().contains("guardada.comprovantes=true")
+                if (registro && !recusou) { recusou = true; false } else origem.renameTo(destino)
+            }
+        )
+
+        val falha = falhaDe { trocarEstadoLocal(locais, cenario.pacote(), ops) }
+
+        assertThat(recusou).isTrue()
+        assertThat(falha.etapa).isEqualTo(EtapaTroca.TROCA_DAS_PASTAS)
+        assertThat(falha.desfecho).isEqualTo(DesfechoFalha.DESFEITA)
+        assertThat(cenario.retrato()).isEqualTo(antes)
+        assertSemSobraDeTrabalho()
+    }
+
+    @Test
     fun `guarda de pasta sumida nao declara sucesso e nada e apagado`() {
         quedaEm(EtapaTroca.CONFERENCIA)
         val diario = lerDiario(locais)!!
@@ -667,7 +752,7 @@ class TrocaEstadoLocalTest {
         }
 
         assertThat(falha.desfecho).isEqualTo(DesfechoFalha.GRAVE)
-        assertThat(lerDiario(locais)).isEqualTo(diarioDoCenario())
+        assertThat(lerDiario(locais)).isEqualTo(diarioDoCenario(guardadas = setOf("comprovantes", "datastore")))
         assertThat(locais.guarda(CenarioRestauracaoLocal.MARCA).exists()).isTrue()
         assertThat(arquivo("comprovantes").list()!!.toList()).containsExactly("novo.jpg")
     }
@@ -1058,10 +1143,13 @@ class TrocaEstadoLocalTest {
             "ren:no_backup/restauracao_local/diario",
             "ren:no_backup/restauracao_local/diario",
             "ren:databases/meuponto.db",
+            // A ida de cada pasta é registrada no diário antes de a do pacote entrar.
             "ren:$marca/guarda/comprovantes",
+            "ren:no_backup/restauracao_local/diario",
             "ren:files/comprovantes",
             "ren:files/logos",
             "ren:$marca/guarda/datastore",
+            "ren:no_backup/restauracao_local/diario",
             "ren:no_backup/restauracao_local/diario"
         ).inOrder()
         assertThat(registro.passos.takeWhile { it != "ren:databases/meuponto.db" }).containsExactly(
