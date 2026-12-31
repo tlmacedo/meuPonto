@@ -395,7 +395,8 @@ class PreparoRestauracao @Inject constructor(...) {
 - [ ] `TravaRestauracaoTest`: segunda falha na hora; confirmação bem-sucedida não solta; falha e cancelamento soltam; o
   estado observável (`LIVRE`, `LOCAL`, `NUVEM`) acompanha.
 - [ ] `LimpezaDadosUsuarioTest`: `preparando/` e `aplicado/` somem; falha ao apagar entra nas essenciais; pasta ausente não é
-  falha; `exclusao_conta_em_andamento` continua lá.
+  falha; `exclusao_conta_em_andamento` continua lá; com `conferindo/` no lugar de
+  `aplicado/` e as tabelas vazias, a partida abre o app e a retomada termina.
 - [ ] `apagarDados()` ganha o passo `pasta:restauracao_local`. É a única parte em uso neste PR → commit.
 - [ ] Suíte completa → PR.
 
@@ -499,8 +500,8 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 - [ ] `ConclusaoDaRestauracaoTest`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera as ações; em
   `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda; repetir as ações duas vezes dá o mesmo
-  resultado; `pacote.lista` só some com todas feitas e com
-  `restauracao_local/` sincronizada; falha numa ação a repete na próxima partida; sem a lista, nada é
+  resultado; `pacote.lista` só some com todas feitas;
+  `conferindo/` sem a lista conclui; `scheduleNow` roda também com `preparando/`; falha numa ação a repete na próxima partida; sem a lista, nada é
   refeito (S20).
 - [ ] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
   próxima partida e o app abre; limpeza que falha não impede a abertura.
@@ -621,6 +622,6 @@ Branch `feat/c122-liga-restauracao`.
 | F19 | Limpeza da partida apagando o preparo que acabou de começar | Os dois usam `preparando/`; a guarda é o diálogo que não se dispensa | 4.1 |
 | F20 | Sincronização recusada, ou queda antes dela, esquecida na partida seguinte | O disco já mostra a renomeação feita | 1.3, 1.7 |
 | F21 | Destino existente substituído em silêncio | O nome `ATOMIC_MOVE` sugere que o sistema recusa | 1.1 |
-| F22 | Lista ou `antigo/` apagada com o nome `aplicado/` ainda sem confirmação | O app já abriu e parece tudo pronto | 2.4, 4.1 |
+| F22 | `antigo/` apagada com o nome `aplicado/` ainda sem confirmação | O app já abriu e parece tudo pronto | 2.4, 4.1 |
 
 F15 e F16 saíram na revisão 3, com a volta e o contador de quedas.

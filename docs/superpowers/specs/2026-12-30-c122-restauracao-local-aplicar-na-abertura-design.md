@@ -314,7 +314,7 @@ ele é: nada oficial foi tocado e o pacote não está aprovado.
 A conferência de `pronto/`: lista inteira; `formato` conhecido; `app` e `user_version` da lista **iguais** aos do app instalado
 (P11, seção 12); tamanho e SHA-256 do banco, sem auxiliares ao lado; e, em cada pasta, exatamente os arquivos da lista, com
 os tamanhos certos. O `app` é o `versionCode`. Uma compilação diferente com o mesmo `versionCode` e a mesma versão do banco
-passa, e isso é aceito: o esquema é o mesmo.
+passa. É um limite conhecido, sem efeito nos dados: o esquema é o mesmo.
 
 ### 7.3 A troca, um item de cada vez
 
@@ -445,8 +445,8 @@ para a próxima. Por isso a sincronização é refeita antes:
   queda de energia poderia trazer `pronto/` de volta, e o pacote seria aplicado por cima dos pontos novos. O dono aceitou o custo
   (P13).
 - **Por que `aplicado/` não fecha o portão.** Se o nome voltar a `conferindo/`, a abertura só confere de novo um banco que já
-  passou. Nada se perde, desde que `antigo/` e `pacote.lista` ainda não tenham sido apagadas: as duas esperam a sincronização
-  aceita (seção 7.6).
+  passou. Nada se perde, desde que `antigo/` ainda não tenha sido apagada: ela espera a sincronização aceita
+  (seção 7.6). A falta de `pacote.lista` não atrapalha: em `conferindo/` ela não é lida.
 - A regra é a mesma em toda partida: não há marca de "falta sincronizar".
 
 **Uma renomeação a menos é sempre um estado previsto.** Se a energia cair enquanto a recusa dura, o disco pode voltar ao estado
@@ -606,10 +606,11 @@ Com `aplicado/`, na `Application.onCreate` normal, depois de `super.onCreate()`,
    sistema recusar a sincronização, não apaga nada agora e a próxima partida tenta de novo.
 2. **Ações da lista**, se `pacote.lista` existir: `onboarding_concluido` chama `marcarOnboardingConcluido()`;
    `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção 12. Com todas feitas, apaga
-   `pacote.lista`: lista presente é ação pendente, sem marcador à parte. Se a sincronização do passo 1 foi recusada, a lista
-   também fica, e a próxima partida repete as ações.
+   `pacote.lista`: lista presente é ação pendente, sem marcador à parte. Isto não espera a sincronização do passo 1: se uma
+   queda de energia trouxer `conferindo/` de volta sem a lista, a conferência da seção 7.4 não a usa, e as ações já foram feitas.
 3. `executarMigracoesPendentes()`, que hoje é disparada à parte, passa a esperar o passo 2.
-4. **Widgets e relógio:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio.
+4. **Widgets e relógio:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio. Este passo roda também
+   quando a partida encontrou ou produziu `preparando/`: enfileirar devolve ao agendador as tarefas adiadas numa Parada (seção 8.2).
 
 A notificação de parada, se houver, é cancelada em toda partida com o portão aberto. Se uma ação falhar, registra, o app abre
 e a próxima partida a repete. Queda entre fazer a ação e apagar a lista também a repete, sem efeito: marcar o primeiro uso
@@ -698,9 +699,9 @@ configuração:
   uso normal depois (backup, lembretes, avisos).
 - **Quem as traz de volta.** Não é a inicialização do WorkManager: ela só procura tarefas que ainda têm número de trabalho. Enfileirar
   **qualquer** tarefa entrega todas as pendentes ao agendador do próprio processo, que as roda na hora delas se o processo estiver
-  vivo (bytecode de 2.11.1; não executado com o app). Depois de uma restauração o app já faz isso: o passo 4 da seção
-  7.6 usa `scheduleNow`, que troca a tarefa anterior e sempre enfileira. Nas partidas comuns, `AgendadorTarefasApp.agendar` só
-  enfileira quando falta tarefa ou há o que atualizar. Não é preciso chamada nova. O caso em que **nenhum** trabalho sobrevive não foi medido (R12, seção 15.1).
+  vivo (bytecode de 2.11.1; não executado com o app). Depois de uma restauração, concluída ou recusada, o passo 4 da
+  seção 7.6 faz isso: usa `scheduleNow`, que troca a tarefa anterior e sempre enfileira. Nas partidas comuns, `AgendadorTarefasApp.agendar` só
+  enfileira quando falta tarefa ou há o que atualizar. Não é preciso outra chamada. O caso em que **nenhum** trabalho sobrevive não foi medido (R12, seção 15.1).
 - O banco do WorkManager fica em `no_backup/`, fora do que é trocado.
 
 ### 8.3 Entradas do app com o portão fechado
@@ -810,6 +811,8 @@ ativo no disco implica portão fechado, sem a tela de backup.
 **Exclusão de conta.** `LimpezaDadosUsuario.apagarDados()` passa a apagar `no_backup/restauracao_local/` inteira, como
 passo essencial. Sem isso, `aplicado/antigo/` ou `preparando/novo/` seriam cópias dos dados. Com o app aberto e a trava
 pega não há estado ativo a apagar. Se o app cair no meio, a retomada que já existe repete a limpeza.
+Aqui não é preciso sincronizar o nome antes: se uma queda de energia trouxer `conferindo/` de volta, o arquivo do banco continua
+no lugar, porque a exclusão esvazia as tabelas e não apaga o arquivo. Ele passa na conferência, o app abre e a retomada termina.
 
 ## 11. Espaço em disco
 
@@ -876,7 +879,7 @@ apelido do aparelho por cima do que veio no backup.
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
 | R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora, a única guarda são os limites da M4 e da M11 |
 | R11 | Backup que já nasceu errado: dado trocado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje |
-| R12 | Todas as tarefas perdem o trabalho do sistema no mesmo `retry`. Não foi visto nem medido | Essas tarefas não rodam até algo enfileirar outra. Depois de uma restauração, o próprio app enfileira (seção 8.2). A notificação dispensada (P12) também espera uma partida. A restauração não é afetada. Também pode acontecer hoje, com o portão aberto |
+| R12 | Todas as tarefas perdem o trabalho do sistema no mesmo `retry`. Não foi visto nem medido | Essas tarefas não rodam até algo enfileirar outra. Depois de uma restauração, concluída ou recusada, o app enfileira (seção 7.6, passo 4). A notificação dispensada (P12) também espera uma partida. A restauração não é afetada. Também pode acontecer hoje, com o portão aberto |
 
 ## 14. Telas e textos
 
@@ -1000,7 +1003,7 @@ anterior e o migra na abertura. No desenho, a migração roda no preparo (P3) e 
 normal é a volta "v2". O caso "v1" só corresponde ao app atualizado durante uma Parada (seção 12).
 
 **Abertura que falha custa pelo menos mais 0,5 s.** O `FrameworkSQLiteOpenHelper` espera 500 ms e tenta de novo depois de
-**qualquer** falha ao abrir (bytecode de `sqlite-framework` 2.5.0; S15 mediu cerca de 505 ms). Uma migração que falha também
+**qualquer** falha ao abrir (bytecode de `sqlite-framework` 2.5.0; S15 mediu de 502 a 518 ms). Uma migração que falha também
 roda duas vezes. Isso não entra na conta da M4, que mede o caminho que dá certo, e a soma não foi medida. O caso esperado é
 a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o banco acabou de passar pelo hash.
 
@@ -1193,10 +1196,10 @@ Não entrou estado, pasta, contador nem arquivo de controle.
 | Mudança | Onde | Origem |
 | --- | --- | --- |
 | O que o modelo garante depois de uma sincronização recusada, e a conferência de que "uma renomeação a menos" é sempre estado previsto | 4, 7.3, R2, S21 | Codex, rodada 4 |
-| `pacote.lista` só é apagada com o nome `aplicado/` sincronizado, e o preparo sincroniza antes de apagar uma sobra. Sem isso, uma queda de energia podia trazer `conferindo/` de volta já sem a lista, ou com `antigo/` pela metade | 5, 7.6 | Conferência das tabelas |
+| O preparo sincroniza antes de apagar uma sobra. Sem isso, uma queda de energia podia trazer `conferindo/` de volta com `antigo/` pela metade, contra a regra da seção 5. Lista já apagada e exclusão de conta foram conferidas e não pedem mudança | 5, 7.6, 10 | Conferência das tabelas |
 | P13 e P14 viraram decisão | 2, 7.2, 7.3, 15, 19 | Dono |
 | Embrulho completo medido; o que barra cada um dos quatro bancos errados; arquivo que sobra de abertura que falhou | 6, 7.4, S15, R11 | Medições, parte 2 |
-| Trabalho que some do `JobScheduler`: por que não afeta a restauração e o que traz as tarefas de volta | 8.2, R12, S9 | M9 `corrida` |
+| Trabalho que some do `JobScheduler`: por que não afeta a restauração e o que traz as tarefas de volta. O passo 4 da 7.6 roda também com `preparando/` | 7.6, 8.2, R12, S9 | M9 `corrida` |
 | Troca fria na API 26, série extra na 36, ordem dos provedores na 26 e etapa `aviso` nas duas | 15.2, 15.3, 16 | M4, M6, M12 |
 | Banco de versão maior e app trocado por versão mais antiga; versão do Room em execução | 7.4, 12, R6 | Conferência do código |
 | Mensagem própria para o aparelho que não confirma a gravação | 6, 14 | Coordenação |
