@@ -223,6 +223,52 @@ class SubstituicaoSeguraBancoTest {
     }
 
     @Test
+    fun `renomeacao que informa sucesso sem trocar nao vira sucesso`() {
+        val erro = restaurar(zipValido(), renomear = { origem, destino -> destino == db || origem.renameTo(destino) })
+
+        assertIntacto(erro)
+    }
+
+    @Test
+    fun `auxiliar que informa ter saido e ficou nao deixa trocar o banco`() {
+        listOf("-wal", "-shm").forEach { sufixo ->
+            val erro = restaurar(zipValido(), apagar = { it.name.endsWith(sufixo) || it.delete() })
+
+            assertIntacto(erro)
+        }
+    }
+
+    @Test
+    fun `copia de seguranca cortada aborta sem tocar no banco`() {
+        val erro = restaurar(zipValido(), copiar = { _, destino -> destino.writeText("ban") })
+
+        assertThat(erro).hasMessageThat().contains("cópia de segurança")
+        assertIntacto(erro)
+    }
+
+    @Test
+    fun `renomeacao que troca e informa falha devolve o banco antigo`() {
+        val erro = restaurar(zipValido(), renomear = { origem, destino ->
+            origem.renameTo(destino) && "restore_tmp" !in origem.name
+        })
+
+        assertIntacto(erro)
+    }
+
+    @Test
+    fun `devolucao que informa sucesso sem devolver e falha grave`() {
+        val erro = restaurar(
+            zipValido(),
+            apagar = { !it.name.endsWith("-shm") && it.delete() },
+            renomear = { _, _ -> true }
+        )
+
+        assertThat(erro).hasMessageThat().contains("Não desinstale")
+        assertThat(db.readText()).isEqualTo("banco-antigo")
+        assertThat(arquivos().any { "pre_restore" in it && it.endsWith("-wal") }).isTrue()
+    }
+
+    @Test
     fun `banco de versao mais nova e recusado antes de fechar o banco e pede para atualizar o app`() {
         val erro = restaurar(zip("meuponto.db", bancoReal("novo", versao = VERSAO_ATUAL + 1)))
 
