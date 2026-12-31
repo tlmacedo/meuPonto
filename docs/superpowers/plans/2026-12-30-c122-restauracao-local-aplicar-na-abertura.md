@@ -517,26 +517,26 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 - [ ] **Bifurcação pelo estado da partida** (tabela da spec §7.6), escrita num lugar só. Passos 1 e 2 só com `aplicado/`. Com
   `preparando/` ou pasta vazia, só o passo 4; `executarMigracoesPendentes()` roda como em qualquer partida normal.
-- [ ] **Teste de `preparando/` com `pacote.lista` completa**, com as três ações na lista. As marcas de `files/datastore/migracoes` já
-  estão feitas, para a partida normal não ter recálculo próprio a rodar. Depois da partida: `meuponto.db` e auxiliares byte a byte
-  iguais; marca do primeiro uso, referências de backup e marcas de migração iguais; nenhuma ação chamada; `preparando/` idêntica por
-  hash; `scheduleNow` chamado uma vez. Depois do "Entendi": `preparando/` apagada, sem esperar ação nenhuma, e o banco ainda igual.
-  Repetir com o pacote recusado de `pronto/`.
+- [ ] **Teste de `preparando/` com `pacote.lista` completa**, com as três ações na lista. As marcas de `files/datastore/migracoes`
+  já estão feitas, para a partida normal não ter recálculo próprio a rodar. Depois da partida: `meuponto.db` e auxiliares byte a
+  byte iguais; marca do primeiro uso, referências de backup e marcas de migração iguais; nenhuma ação chamada; `preparando/`
+  idêntica por hash; `scheduleNow` chamado uma vez. Depois do "Entendi": `preparando/` apagada, sem esperar ação nenhuma, e o
+  banco ainda igual. Repetir com o pacote recusado de `pronto/`.
 - [ ] No mesmo cenário, com uma marca de migração faltando: ela roda uma vez, como numa partida sem `restauracao_local/`, e nenhuma
   outra marca é desfeita.
-- [ ] `ConclusaoDaRestauracaoTest`, com `aplicado/`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera as ações; em
-  `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda; repetir as ações duas vezes dá o mesmo
-  resultado; `pacote.lista` só some com todas feitas;
-  `conferindo/` sem a lista conclui; `scheduleNow` roda também com `preparando/`, com a pasta de trabalho vazia (que é removida
-  depois) e quando um passo anterior falha; não roda com o portão fechado; falha numa ação a repete na próxima partida; sem a lista, nada é
-  refeito (S20).
+- [ ] `ConclusaoDaRestauracaoTest`, com `aplicado/`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera
+  as ações; em `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda; repetir as ações duas vezes dá o
+  mesmo resultado; `pacote.lista` só some com todas feitas; `conferindo/` sem a lista conclui; `scheduleNow` roda também com
+  `preparando/`, com a pasta de trabalho vazia (que é removida depois) e quando um passo anterior falha; não roda com o portão
+  fechado; falha numa ação a repete na próxima partida; sem a lista, nada é refeito (S20).
 - [ ] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
   próxima partida e o app abre; limpeza que falha não impede a abertura.
-- [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e
-  o "Entendi" espera os passos do estado (só o 4 com `preparando/`; 1 a 4 com `aplicado/`). Apaga só a pasta do estado encontrado. Queda antes de enfileirar: a pasta ainda
-  existe e a partida seguinte enfileira.
-- [ ] Aviso: decidido na partida; concluída só com `aplicado/`, não concluída só com `preparando/` e sem data do backup, nenhum com a pasta vazia; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi";
-  preparo em curso não o dispara; queda durante a limpeza final pode repeti-lo, sem outro efeito.
+- [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e o
+  "Entendi" espera os passos do estado (só o 4 com `preparando/`; 1 a 4 com `aplicado/`). Apaga só a pasta do estado encontrado.
+  Queda antes de enfileirar: a pasta ainda existe e a partida seguinte enfileira.
+- [ ] Aviso: decidido na partida; concluída só com `aplicado/`, não concluída só com `preparando/` e sem data do backup, nenhum
+  com a pasta vazia; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi"; preparo em curso não
+  o dispara; queda durante a limpeza final pode repeti-lo, sem outro efeito.
 - [ ] Implementar → commit.
 
 ### Tarefa 4.2: tela de parada
@@ -606,10 +606,11 @@ Branch `feat/c122-liga-restauracao`.
   chamador além de `restaurarDaNuvem`. A nuvem só solta se falhar com o banco ainda aberto.
 - [ ] T6 (P15): a tela lê o começo do arquivo antes de abrir a confirmação de "Importar" e a da lista, e mostra a frase só para `.db`
   solto. ZIP: confirmação igual à de hoje. Cancelar não cria nada. Capturas.
-- [ ] T6 no primeiro uso (P16): depois da escolha do arquivo, a mesma leitura do começo. `.db` solto abre a confirmação de "Importar" com
-  a frase, e só o "Importar" dela inicia o preparo; cancelar volta à mesma tela, sem criar nada. ZIP começa direto, sem confirmação,
-  como hoje. Arquivo inválido é recusado sem confirmação. A confirmação, hoje dentro de `BackupDialogosTela.kt`, sai para um
-  componente comum, com a mesma aparência: `OnboardingScreen.kt` está no teto da catraca (2.900 linhas) e não pode crescer. Capturas.
+- [ ] T6 no primeiro uso (P16): depois da escolha do arquivo, a mesma leitura do começo. `.db` solto abre a confirmação de
+  "Importar" com a frase, e só o "Importar" dela inicia o preparo; cancelar volta à mesma tela, sem criar nada. ZIP começa direto,
+  sem confirmação, como hoje. Arquivo inválido é recusado sem confirmação. A confirmação, hoje dentro de `BackupDialogosTela.kt`,
+  sai para um componente comum, com a mesma aparência: `OnboardingScreen.kt` está no teto da catraca (2.900 linhas) e não pode
+  crescer. Capturas.
 - [ ] T5: botões indisponíveis com a explicação, observando a trava; toque simultâneo nos dois inicia só um. Capturas.
 - [ ] Catracas, suíte completa → commit.
 
