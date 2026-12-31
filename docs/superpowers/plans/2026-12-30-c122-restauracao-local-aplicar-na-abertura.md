@@ -8,16 +8,16 @@ para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContex
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
 **Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 6), citada como
-"spec §n"; decisões como P1 a P15, medições como M1 a M12, suposições como S1 a S21 (S16
+"spec §n"; decisões como P1 a P16, medições como M1 a M12, suposições como S1 a S21 (S16
 retirada), resíduos como R1 a R12.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
 continua valendo; os PRs 2 a 4 dele não serão feitos.
 
 **Nenhum código de produção antes de:** (a) o dono aprovar a spec; (b) M1, M2 e M4 medidas **no aparelho do dono** (P14). As
-outras medições no aparelho são exigidas antes do PR 5, que é o que liga. P1 a P15 estão decididas: P11 e P13 estão na Tarefa 1.3,
-P12 na Tarefa 4.3, P14 na Tarefa 0.2 e P15 nas Tarefas 2.2, 4.0 e 5.3. A **P16** (aviso do `.db` solto no primeiro uso, spec §19) está
-aberta e precisa de resposta antes da Tarefa 4.0.
+outras medições no aparelho são exigidas antes do PR 5, que é o que liga. P1 a P16 estão decididas: P11 e P13 estão na Tarefa 1.3,
+P12 na Tarefa 4.3, P14 na Tarefa 0.2, P15 nas Tarefas 2.2, 4.0 e 5.3 e P16 (confirmação do `.db` solto no primeiro uso) nas
+Tarefas 4.0 e 5.3: o mockup sai antes do PR 4 e o código nasce no PR 5. Não há pergunta aberta.
 
 O que o emulador mostrou é **evidência preliminar**: não derrubou nada do que mediu e não libera nenhum PR sozinho.
 
@@ -27,7 +27,7 @@ O que o emulador mostrou é **evidência preliminar**: não derrubou nada do que
 | PR 1 | M1, M2 e M4 no aparelho, com a troca fria até 5 s (P14) | **Falta.** Evidência preliminar no emulador, API 36 e 26; pior caso frio 4.944 ms, na 36 |
 | PR 1 | M3, M6, M10, M11 e S15 no emulador | Evidência preliminar, API 36 e 26. O aparelho fica para antes do PR 5 |
 | PR 3 | M9 no emulador, com o caso em que nenhum trabalho sobrevive | **Falta esse caso** (Tarefa 0.1). Portão e `corrida`: evidência preliminar, API 36 e 26 |
-| PR 4 | M12 no emulador; P16 respondida; mockup aprovado | M12: evidência preliminar, API 36 e 26. P16 e mockup: **faltam** |
+| PR 4 | M12 no emulador; mockup aprovado | M12: evidência preliminar, API 36 e 26. Mockup: **falta** |
 | PR 5 | Todas no aparelho, inclusive a M7 | **Falta** |
 | Merge do PR 5 | Partida real por lembrete sem ANR (S13) | **Falta** (Tarefa 5.4) |
 
@@ -502,7 +502,7 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 - [ ] Skill `/taste-skill:design-taste-frontend` e modelos de T1 a T6 (spec §14), **todos juntos**: tela de parada com duas
   ações, diálogo de conclusão, diálogo de não concluída, notificação, botão da nuvem indisponível e a confirmação de hoje com a frase do
-  `.db` solto (P15; no primeiro uso, conforme a P16). Claro, escuro, 360dp com
+  `.db` solto (P15), em três lugares: "Importar", lista e primeiro uso, este só para `.db` solto (P16). Claro, escuro, 360dp com
   fonte 2,0×. Junto, a lista de textos da spec §14, inclusive os dois criados no PR 2 (aparelho que não confirma a gravação e aviso do `.db` solto) e as frases da
   T1 e da T4 que dizem que lembretes e backup automático ficam parados. Mostrar ao
   dono, com a pergunta de aprovação. Vale a redação aprovada, não a proposta da spec.
@@ -575,7 +575,8 @@ Branch `feat/c122-liga-restauracao`.
 `BackupDialogosTela.kt`,
 `presentation/screen/onboarding/OnboardingViewModel.kt:664-710`, `OnboardingScreen.kt`,
 `data/repository/AuthRepositoryImpl.kt`.
-**Criar:** `presentation/screen/settings/backup/RestauracaoLocalFluxo.kt`, para os ViewModels não crescerem.
+**Criar:** `presentation/screen/settings/backup/RestauracaoLocalFluxo.kt`, para os ViewModels não crescerem, e
+`ConfirmacaoImportarBackup.kt`, no mesmo pacote, com a confirmação usada também no primeiro uso (P16).
 **Alterar (teste):** `BackupDocumentosFeriasTest`, `BackupSimulacaoVersaoTest`, `BackupJustificativasDiaTest`,
 `RestauracaoLocalJanelaTest`, `RestaurarBackupComIntegridadeUseCaseTest`, `AuthRepositoryImplTest`.
 
@@ -604,7 +605,11 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Trava no chamador da nuvem (P6), nos dois sentidos, e em `AuthRepositoryImpl.executarExclusao`. Conferir se há outro
   chamador além de `restaurarDaNuvem`. A nuvem só solta se falhar com o banco ainda aberto.
 - [ ] T6 (P15): a tela lê o começo do arquivo antes de abrir a confirmação de "Importar" e a da lista, e mostra a frase só para `.db`
-  solto. ZIP: confirmação igual à de hoje. Cancelar não cria nada. No primeiro uso, conforme a resposta da P16. Capturas.
+  solto. ZIP: confirmação igual à de hoje. Cancelar não cria nada. Capturas.
+- [ ] T6 no primeiro uso (P16): depois da escolha do arquivo, a mesma leitura do começo. `.db` solto abre a confirmação de "Importar" com
+  a frase, e só o "Importar" dela inicia o preparo; cancelar volta à mesma tela, sem criar nada. ZIP começa direto, sem confirmação,
+  como hoje. Arquivo inválido é recusado sem confirmação. A confirmação, hoje dentro de `BackupDialogosTela.kt`, sai para um
+  componente comum, com a mesma aparência: `OnboardingScreen.kt` está no teto da catraca (2.900 linhas) e não pode crescer. Capturas.
 - [ ] T5: botões indisponíveis com a explicação, observando a trava; toque simultâneo nos dois inicia só um. Capturas.
 - [ ] Catracas, suíte completa → commit.
 

@@ -31,7 +31,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 
 ## 2. Decisões do dono
 
-As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P15, de 31/12/2026. Todas pela ferramenta de perguntas.
+As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P16, de 31/12/2026. Todas pela ferramenta de perguntas.
 
 | # | Decisão |
 | --- | --- |
@@ -57,6 +57,7 @@ As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P15, de 31/12/2026. Todas pela 
 | P13 | Sobrou uma restauração que não foi adiante (`preparando/`) e o sistema se recusa a confirmar a pasta no disco: o app **não abre** e mostra a tela de parada (seções 7.2 e 7.3). Custo aceito: app bloqueado enquanto a recusa durar, com os dados intactos, mesmo que o preparo só tenha sido interrompido |
 | P14 | M1, M2 e M4 são medidas **no aparelho do dono antes do PR 1**. Nenhum código de produção antes disso (seção 15) |
 | P15 | O `.db` solto continua aceito, mas a confirmação **avisa antes** que esse tipo de arquivo não pode ser conferido por inteiro e pode não ter os últimos registros (seções 6.3 e 14) |
+| P16 | No primeiro uso, que hoje não tem confirmação, aparece a mesma confirmação de "Importar" **só quando o arquivo escolhido é um `.db` solto**, com o aviso da P15. Com ZIP nada muda ali (seções 6.3 e 14) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -285,9 +286,9 @@ Quem decide é o **começo do conteúdo**, não o nome. A leitura acontece no pa
 | `.db` solto | Cabeçalho, versão, esquema, `integrity_check` e o hash do que foi preparado | Que o arquivo está completo. Se foi copiado sem o `-wal` dele, os últimos registros faltam e nada acusa (R11) |
 
 **O aviso do `.db` solto (P15).** É uma frase a mais nas duas confirmações que já existem na tela de backup: a de "Importar" e a da
-lista de backups do aparelho. A tela lê o começo do arquivo **antes de mostrar a confirmação**, com a mesma função do passo 1. A
-pessoa ainda pode cancelar, e nada foi criado. O primeiro uso não tem confirmação hoje: o preparo começa logo depois da escolha do
-arquivo. Onde avisar ali é a P16 (seção 19).
+lista de backups do aparelho. No primeiro uso, que não tem confirmação hoje, a de "Importar" aparece **só para o `.db` solto** (P16); com
+ZIP o preparo começa logo depois da escolha, como hoje. A tela lê o começo do arquivo **antes de mostrar a confirmação**, com a mesma função do passo 1. A
+pessoa ainda pode cancelar, e nada foi criado: no primeiro uso, ela volta à mesma tela.
 
 ## 7. Aplicação na abertura
 
@@ -1005,7 +1006,7 @@ fonte 2,0×). Vão todos juntos, numa aprovação só:
 | T3 | Diálogo de restauração não concluída | Dados como estavam, repetir a restauração |
 | T4 | Notificação de restauração parada (P4, P9) | Que o registro automático, os lembretes e o backup automático estão suspensos. Abre a T1 |
 | T5 | Botões de restaurar indisponíveis (P6) | Nuvem durante a local, e locais durante a nuvem, com a explicação à vista |
-| T6 | Aviso do `.db` solto (P15) | Uma frase a mais nas confirmações de "Importar" e da lista. Não é tela nova. O primeiro uso depende da P16 |
+| T6 | Aviso do `.db` solto (P15, P16) | Uma frase a mais nas confirmações de "Importar" e da lista. No primeiro uso, a mesma confirmação de "Importar", com a frase, só para `.db` solto. Não é tela nova |
 
 **Sem componente novo:** mensagens nos avisos que já existem e bloqueio do voltar com a mesma aparência.
 
@@ -1037,7 +1038,7 @@ proposta:
 | Aparelho que não confirma a gravação (passo 1, seção 6) | O aparelho não confirmou a gravação dos arquivos, e sem isso não é seguro restaurar. Nada foi alterado. |
 | Preparo recusado pelo sistema | Não foi possível preparar este backup. Nada foi alterado. |
 | Pacote cortado | O arquivo de backup está incompleto. Nada foi alterado. |
-| Confirmação de `.db` solto (P15) | Este tipo de arquivo não pode ser conferido por inteiro. Ele pode não ter os últimos registros. |
+| Confirmação de `.db` solto (P15), inclusive no primeiro uso (P16) | Este tipo de arquivo não pode ser conferido por inteiro. Ele pode não ter os últimos registros. |
 | Banco não migrou | Este backup não pôde ser convertido para a versão atual do app. Nada foi alterado. |
 | Relógio | Abra o Meu Ponto no celular para concluir a restauração. |
 
@@ -1214,22 +1215,14 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 11. Revisão adversária do Codex, com a seção 4 em mãos, sem achado alto dentro do modelo.
 12. Integridade, separada pela origem (seção 6.3). **ZIP:** pacote cortado, alterado ou incompleto nunca chega a `pronto/`. **`.db`
     solto:** banco danificado, de versão maior ou de esquema errado nunca chega a `pronto/`; que ele esteja completo não é prometido, e a
-    confirmação avisa antes (P15).
+    confirmação avisa antes (P15), também no primeiro uso (P16).
 13. Arquivo que não é ZIP nem banco é recusado sem criar `preparando/`.
 14. Com `preparando/`, nada da `pacote.lista` é lido nem executado, e o app abre com os dados de antes (seção 7.6).
 15. Resolvida uma Parada, a partida com o portão aberto enfileira (seção 7.6, passo 4). Durante a Parada nada é prometido sobre tarefas.
 
 ## 19. Perguntas em aberto para o dono
 
-P1 a P12 foram respondidas em 30/12/2026 e P13 a P15 em 31/12/2026 (seção 2). Há uma aberta.
-
-**P16. Onde avisar sobre o `.db` solto no primeiro uso?** A P15 põe o aviso na confirmação, mas o primeiro uso não tem confirmação: a
-pessoa escolhe o arquivo e a restauração começa. Precisa de resposta antes da Tarefa 4.0 do plano. Não segura o PR 1.
-
-| Opção | Por quê | O que acontece |
-| --- | --- | --- |
-| **Mostrar no primeiro uso a mesma confirmação de "Importar", só para `.db` solto (Recomendada)** | Cumpre a P15 em todos os caminhos e reaproveita um diálogo que já existe | Um toque a mais, só para quem escolhe um `.db`. O ZIP continua sem confirmação. Entra no mockup da Tarefa 4.0 |
-| Não avisar no primeiro uso | Nada muda na tela, e ali ainda não há dados para substituir | A pessoa pode começar com um backup sem os últimos registros e não saber |
+Nenhuma. P1 a P12 foram respondidas em 30/12/2026 e P13 a P16 em 31/12/2026 (seção 2).
 
 ## 20. Registro de revisão
 
@@ -1357,5 +1350,5 @@ Não entrou estado, pasta de controle, contador nem arquivo de controle.
 | O passo 4 da 7.6 roda também com a pasta de trabalho vazia, e o "Entendi" espera por ele | 7.2, 7.6, 8 | Conferência do caminho de "Tentar de novo" |
 | Zero, uma ou várias `datastore-recriada-<n>`: onde podem existir, próximo nome, queda e limpeza | 7.3 | Codex, rodada 5 |
 | Contrato do arquivo que não é ZIP nem banco; garantia separada para ZIP e `.db` solto | 4, 6, 6.3, R11, 17, 18 | Codex, rodada 5 |
-| P15 virou decisão; P16 aberta | 2, 14, 19 | Dono; leitura do primeiro uso no código |
+| P15 virou decisão; P16 aberta, respondida depois (seção 2) | 2, 14, 19 | Dono; leitura do primeiro uso no código |
 | O rebaixamento destrutivo do banco ganhou correção própria, a C-134 | 12, R6 | Dono |
