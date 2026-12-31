@@ -430,8 +430,9 @@ Regras:
   6. *Diário que volta no tempo e guarda perdida.* Se uma queda de energia desfizer o registro `guardada.<pasta>`
      (onde a sincronização de pasta não funciona) **e** a guardada e o marcador dela também se perderem, a pasta do
      pacote é lida como a de antes. Com o marcador em disco é falha: é para isso que ele continua existindo.
-  7. *Arquivo que aparece no lugar de uma pasta oficial depois do retrato do diário.* A troca para e o desfazer não
-     fecha: falha grave, com tudo preservado.
+  7. *Arquivo que aparece no lugar de uma pasta oficial que existia, depois do retrato do diário.* A troca para e o
+     desfazer não fecha: falha grave, com tudo preservado. No lugar de pasta que não existia, o intruso é removido
+     pelo desfazer.
 - **Pasta que aparece depois do retrato do diário** (outro código do app criou uma das quatro pastas entre a
   gravação do diário e a vez dela): a troca para e o desfazer **remove** essa pasta, porque para o diário ela não
   existia. Antes desta revisão ela ia para a guarda e voltava. A janela é de instantes, na mesma thread.

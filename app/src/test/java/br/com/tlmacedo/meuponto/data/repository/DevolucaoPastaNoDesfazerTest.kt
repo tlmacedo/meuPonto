@@ -423,7 +423,7 @@ class DevolucaoPastaNoDesfazerTest {
         assertThat(sucessos).isGreaterThan(0)
     }
 
-    // ---- Perda parcial da guarda: guardada e marcador somem juntos (C-122, conferência da rodada 5) ----
+    // ---- Perda parcial da guarda: guardada e marcador somem juntos (C-122, conferência depois da rodada 4) ----
 
     /** Some com a pasta guardada e com o marcador `.guardada` dela; o resto de `guarda/` (o banco) fica. */
     private fun perderGuardaEMarcador(locais: LocaisRestauracao, nome: String) {

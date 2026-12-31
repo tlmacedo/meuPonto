@@ -79,8 +79,9 @@ import java.nio.file.StandardOpenOption
  *    pasta foi guardada (onde não há sincronização de pasta) e, além disso, a guardada e o marcador
  *    dela se perderem, a pasta do pacote é lida como a de antes. O marcador `.guardada` existe para
  *    este caso: enquanto ele estiver em disco, é falha.
- * 7. Arquivo que aparece no lugar de uma pasta oficial depois do retrato do diário (antes dele, a troca
- *    é recusada): a troca para, e o desfazer não fecha. Falha grave, com tudo preservado.
+ * 7. Arquivo que aparece no lugar de uma pasta oficial QUE EXISTIA depois do retrato do diário (antes
+ *    dele, a troca é recusada): a troca para, e o desfazer não fecha. Falha grave, com tudo preservado.
+ *    No lugar de pasta que não existia, o intruso é removido pelo desfazer, como qualquer outro.
  */
 
 private const val LOG_TAG_RESTAURACAO_LOCAL = "MeuPontoBackup"
