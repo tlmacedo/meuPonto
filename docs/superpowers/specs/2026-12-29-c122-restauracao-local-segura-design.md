@@ -559,8 +559,9 @@ Três bases, usadas em toda a tabela:
 | 45 | `TrincoTrocaBanco.seLiberado` | Confere e abre sob a mesma trava de `armar` | S |
 | 46 | `TrincoTrocaBanco.armar` | Mão única, sob a trava; não há como desarmar | S |
 | 47 | `TrincoTrocaBanco.fechadoParaTroca` | Só consulta e log; nenhuma decisão depende dele | S |
+| 48 | `descartarSemMudanca` engole a falha e segue `NADA_MUDOU` | Não afirma a limpeza: o desfecho fala só do estado oficial (linha 2), e o diário `PREPARANDO` que fica manda a partida limpar | S |
 
-Total: 47 pontos; 33 corrigidos, 10 já sustentados, 4 em resíduo.
+Total: 48 pontos; 33 corrigidos, 11 já sustentados, 4 em resíduo.
 
 Testes: `ProvaPositivaRestauracaoTest` tem os casos nomeados e três varreduras: (a) cada operação da troca e (b) cada
 operação da partida falha de três modos (nega, lança, **mente**), uma vez ou dali em diante; (c) cada arquivo de
@@ -581,7 +582,7 @@ um dos dois estados inteiro e sem pasta da marca nem diário.
 | Etapa 4 | Nada mudou; pede reinício | Diário `PREPARANDO`: nada mudou; a partida apaga a sobra. Diário `TROCANDO`: desfazer não encontra nada trocado |
 | Etapas 5 e 6 | Desfaz na hora; "A restauração não foi concluída. Nada foi alterado…"; pede reinício | A partida desfaz e avisa (P2) |
 | Etapa 7 (banco inválido no destino ou auxiliar com dados) | Desfaz na hora; mesma mensagem | A partida desfaz |
-| Desfazer falha (inclusive guarda perdida e não conseguir gravar `DESFEITA`) | Guarda, diário, marcadores e descarte ficam no lugar; "A restauração falhou e pode ter afetado os dados… há uma cópia de segurança no aparelho" | A partida tenta desfazer de novo |
+| Desfazer falha (inclusive guarda perdida e não conseguir gravar `DESFEITA`) | Guarda, diário, marcadores e descarte ficam no lugar; "A restauração falhou e pode ter afetado os dados… há uma cópia de segurança no aparelho" | A partida tenta desfazer de novo. Se tudo foi devolvido e só a limpeza não terminou, o diário diz `DESFEITA` e ela só limpa |
 | Queda no meio do desfazer | — | A partida relê o estado de cada pasta e continua de onde parou; com `DESFEITA` em disco, só limpa |
 | Etapa 8, `CONCLUIDA` não pôde ser gravado | Desfaz na hora; "A restauração não foi concluída. Nada foi alterado…" | — |
 | Etapa 8, depois de `CONCLUIDA`, a limpeza não termina | Falha grave **sem desfazer**: o estado do backup está inteiro no lugar e o diário `CONCLUIDA` fica | Diário `CONCLUIDA`: a partida limpa. Diário ainda `TROCANDO`: a partida desfaz (o usuário repete) |
