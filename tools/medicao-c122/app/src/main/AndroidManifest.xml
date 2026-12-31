@@ -5,6 +5,8 @@
     <!-- O app não fala com a rede: as bibliotecas entram só pelos ContentProviders. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".AppMedicao"
         android:allowBackup="false"
@@ -58,5 +60,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".TelaParada" android:exported="true" />
+        <activity android:name=".TelaComHilt" android:exported="true" />
+        <receiver android:name=".ReceptorAlarme" android:exported="false" />
     </application>
 </manifest>
