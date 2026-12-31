@@ -515,7 +515,16 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 ### Tarefa 4.1: depois de aplicar
 
-- [ ] `ConclusaoDaRestauracaoTest`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera as ações; em
+- [ ] **Bifurcação pelo estado da partida** (tabela da spec §7.6), escrita num lugar só. Passos 1 e 2 só com `aplicado/`. Com
+  `preparando/` ou pasta vazia, só o passo 4; `executarMigracoesPendentes()` roda como em qualquer partida normal.
+- [ ] **Teste de `preparando/` com `pacote.lista` completa**, com as três ações na lista. As marcas de `files/datastore/migracoes` já
+  estão feitas, para a partida normal não ter recálculo próprio a rodar. Depois da partida: `meuponto.db` e auxiliares byte a byte
+  iguais; marca do primeiro uso, referências de backup e marcas de migração iguais; nenhuma ação chamada; `preparando/` idêntica por
+  hash; `scheduleNow` chamado uma vez. Depois do "Entendi": `preparando/` apagada, sem esperar ação nenhuma, e o banco ainda igual.
+  Repetir com o pacote recusado de `pronto/`.
+- [ ] No mesmo cenário, com uma marca de migração faltando: ela roda uma vez, como numa partida sem `restauracao_local/`, e nenhuma
+  outra marca é desfeita.
+- [ ] `ConclusaoDaRestauracaoTest`, com `aplicado/`: ordem da spec §7.6 numa corrotina só; `executarMigracoesPendentes()` espera as ações; em
   `SO_BANCO` os recálculos de ponto rodam de novo e o apelido do backup não muda; repetir as ações duas vezes dá o mesmo
   resultado; `pacote.lista` só some com todas feitas;
   `conferindo/` sem a lista conclui; `scheduleNow` roda também com `preparando/`, com a pasta de trabalho vazia (que é removida
@@ -524,9 +533,9 @@ Branch `feat/c122-telas`. Ligado e inerte.
 - [ ] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
   próxima partida e o app abre; limpeza que falha não impede a abertura.
 - [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e
-  o "Entendi" espera os passos 1 a 4 da spec §7.6. Apaga só a pasta do estado encontrado. Queda antes de enfileirar: a pasta ainda
+  o "Entendi" espera os passos do estado (só o 4 com `preparando/`; 1 a 4 com `aplicado/`). Apaga só a pasta do estado encontrado. Queda antes de enfileirar: a pasta ainda
   existe e a partida seguinte enfileira.
-- [ ] Aviso: decidido na partida; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi";
+- [ ] Aviso: decidido na partida; concluída só com `aplicado/`, não concluída só com `preparando/` e sem data do backup, nenhum com a pasta vazia; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi";
   preparo em curso não o dispara; queda durante a limpeza final pode repeti-lo, sem outro efeito.
 - [ ] Implementar → commit.
 
@@ -542,7 +551,7 @@ Branch `feat/c122-telas`. Ligado e inerte.
 - [ ] As três telas do app vão para ela com o portão fechado, inclusive quando recriadas com estado salvo; com
   `AGUARDANDO_DESBLOQUEIO`, reiniciam o processo. S8: criá-las não
   cria arquivo nem abre o banco. Se criar, achar o `init` responsável e injetá-lo com `Lazy`.
-- [ ] `MainActivity` ignora o estado salvo quando a partida encontrou `aplicado/`.
+- [ ] `MainActivity` ignora o estado salvo quando a partida encontrou ou produziu `aplicado/`. Com `preparando/`, usa-o como hoje.
 - [ ] Diagnóstico: teste que falha se aparecer nome de arquivo, emprego, e-mail ou caminho de foto → commit.
 
 ### Tarefa 4.3: notificação (P4, P9)
@@ -649,5 +658,6 @@ Branch `feat/c122-liga-restauracao`.
 | F22 | `antigo/` apagada com o nome `aplicado/` ainda sem confirmação | O app já abriu e parece tudo pronto | 2.4, 4.1 |
 | F23 | Partida que abre depois de uma Parada e não enfileira nada | As tarefas seguem na lista do WorkManager e parecem vivas | 0.1, 3.3, 4.1, 4.2 |
 | F24 | `.db` solto tratado como se tivesse a mesma prova do ZIP | Passa em todas as conferências | 2.2, 5.3 |
+| F25 | Ações da `pacote.lista` executadas com `preparando/`, ou a lista presente segurando a limpeza dele | A lista está completa e parece aprovada | 4.1 |
 
 F15 e F16 saíram na revisão 3, com a volta e o contador de quedas.

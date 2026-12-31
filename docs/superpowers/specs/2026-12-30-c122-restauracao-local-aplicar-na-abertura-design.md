@@ -125,7 +125,7 @@ valer sem ele. O que só dá conforto sai.
 ```
 no_backup/restauracao_local/
   preparando/ | pronto/ | aplicando/ | conferindo/ | aplicado/     <- o nome é o estado; existe no máximo um
-    pacote.lista            lista do pacote; escrita uma vez, nunca regravada; apagada depois das ações (7.6)
+    pacote.lista            lista do pacote; escrita uma vez, nunca regravada; em aplicado/, apagada depois das ações (7.6)
     novo/
       banco/meuponto.db     um arquivo só, sem auxiliares
       comprovantes/ logos/ chamados/ datastore/
@@ -175,6 +175,7 @@ Não há outro arquivo de controle: nem contador, nem marcador de aviso, nem reg
 **Invariantes**
 
 - `antigo/` com conteúdo só pode ser apagada dentro de `aplicado/`, e só depois de esse nome estar sincronizado.
+- As ações da `pacote.lista` só rodam dentro de `aplicado/`. Em outro estado, a lista presente não é ação pendente (seção 7.6).
 - **No máximo um nome existe por vez.** O preparo recusa se houver estado ativo. Se `preparando/` ou `aplicado/` sobrou,
   sincroniza `restauracao_local/`, apaga a sobra, sincroniza de novo e só então cria a pasta dele. Se não conseguir apagar ou
   sincronizar, falha sem começar. Ele só roda com o app aberto, ou seja, depois de o banco ter aberto.
@@ -255,6 +256,8 @@ fim=<sha256 das linhas anteriores>
 | Que o banco é byte a byte o que foi validado e migrado | Que o backup traz os dados que a pessoa esperava |
 | Que nenhum arquivo do pacote falta, sobra ou está cortado, enquanto está em `novo/` | |
 
+As linhas `aoConcluir` só valem com `aplicado/` (seção 7.6). A lista completa dentro de `preparando/` não autoriza nada.
+
 O leitor do `formato=1` nunca é removido do app: uma aplicação parada pode ser retomada por uma versão mais nova.
 
 ### 6.3 Que arquivo é este: ZIP, `.db` solto ou outra coisa
@@ -332,7 +335,7 @@ também depois de uma queda de energia. Recusa é Parada (seção 7.3).
 | Encontrado | Ação | O app abre? |
 | --- | --- | --- |
 | Nada, ou a pasta de trabalho vazia | Nada. Pasta vazia: só o passo 4 da seção 7.6 | Sim |
-| `preparando/` | Só a sincronização do nome. **Se for recusada, Parada (P13)**. Aviso de não concluída e limpeza ficam para depois | Sim, estado antigo, se o nome sincronizar |
+| `preparando/` | Só a sincronização do nome. **Se for recusada, Parada (P13)**. A `pacote.lista` não é lida, mesmo completa. Aviso de não concluída e limpeza ficam para depois (seção 7.6) | Sim, estado antigo, se o nome sincronizar |
 | `pronto/`, tudo confere | Renomeia para `aplicando/` e aplica | Sim, no fim |
 | `pronto/`, algo não confere ou não pode ser lido | Renomeia para `preparando/` e sincroniza. **Se uma das duas falhar, Parada** | Sim, estado antigo |
 | `aplicando/` | Continua a aplicação (seção 7.3) | Sim, no fim |
@@ -665,18 +668,41 @@ tabelas fechadas da seção 7.3. Nada é apagado enquanto houver estado ativo.
 
 ### 7.6 Depois que o portão abre
 
-Com `aplicado/`, na `Application.onCreate` normal, depois de `super.onCreate()`, numa única corrotina e nesta ordem:
+Roda na `Application.onCreate` normal, depois de `super.onCreate()`. O que roda depende do **estado da partida**: o nome que ela
+encontrou ou produziu e que está no disco quando o portão abre. A bifurcação é normativa:
 
-1. **Estado antigo:** sincroniza `restauracao_local/` e apaga `antigo/` e `novo/`. O banco novo já abriu e passou (P1). Se o
+| O que | `aplicado/` | `preparando/`, com ou sem `pacote.lista` completa | Pasta de trabalho vazia |
+| --- | --- | --- | --- |
+| Dados que o app abre | Os novos | Os antigos | Os que estão no lugar oficial. Nada é trocado |
+| Passo 1: apagar `antigo/` e `novo/` | Sim | **Proibido** | Não há o que apagar |
+| Passo 2: ler a `pacote.lista` e executar as ações | Sim | **Proibido** | Não há lista |
+| Passo 3: `executarMigracoesPendentes()` | Sim, depois do passo 2 | Como em qualquer partida normal, sem esperar nada | Igual |
+| Passo 4: `scheduleNow` | Sim | Sim | Sim; depois remove a pasta vazia |
+| Diálogo | Concluída (T2) | Não concluída (T3) | Nenhum |
+| Limpeza | No "Entendi", depois dos passos 1 a 4 | No "Entendi", depois do passo 4: apaga `preparando/` inteira | A do passo 4 |
+
+- **Com `preparando/` nada da restauração é executado.** Primeiro uso concluído, limpeza de referências e recálculos da restauração
+  gravariam no estado antigo. A lista pode estar completa ali: basta uma queda entre o passo 9 do preparo e `pronto/`, ou um pacote
+  recusado.
+- **`antigo/` existe em `preparando/`, mas sem dado nenhum:** só a pasta vazia `antigo/banco/`, criada no preparo. Com qualquer conteúdo
+  é Parada (seção 7.2). Ela sai junto com `preparando/`, no "Entendi", nunca pelo passo 1.
+- **`executarMigracoesPendentes()` não é passo da restauração.** Hoje `MeuPontoApplication.onCreate` a dispara em toda partida, sem
+  condição (`MeuPontoApplication.kt:131` e `:207-215`), e cada migração de dados que já rodou é pulada pela marca dela
+  (`MigracaoManager.kt:58-69`). Com `preparando/` ela continua assim, sobre o banco antigo, que é o do app em uso. Da restauração são só a
+  espera pelo passo 2 e o desmarcar de `refazer_recalculos`: os dois só existem com `aplicado/`.
+
+**Os passos**, numa única corrotina e nesta ordem. Os passos 1 e 2 só existem com `aplicado/`:
+
+1. **Estado antigo (só `aplicado/`):** sincroniza `restauracao_local/` e apaga `antigo/` e `novo/`. O banco novo já abriu e passou (P1). Se o
    sistema recusar a sincronização, não apaga nada agora e a próxima partida tenta de novo.
-2. **Ações da lista**, se `pacote.lista` existir: `onboarding_concluido` chama `marcarOnboardingConcluido()`;
+2. **Ações da lista (só `aplicado/`)**, se `pacote.lista` existir: `onboarding_concluido` chama `marcarOnboardingConcluido()`;
    `limpar_referencias` chama `limparReferenciasBackup()`; `refazer_recalculos` está na seção 12. Com todas feitas, apaga
    `pacote.lista`: lista presente é ação pendente, sem marcador à parte. Isto não espera a sincronização do passo 1: se uma
    queda de energia trouxer `conferindo/` de volta sem a lista, a conferência da seção 7.4 não a usa, e as ações já foram feitas.
-3. `executarMigracoesPendentes()`, que hoje é disparada à parte, passa a esperar o passo 2.
+3. `executarMigracoesPendentes()`, que hoje é disparada à parte em toda partida, passa a esperar o passo 2 quando há `aplicado/`.
 4. **Widgets, relógio e tarefas adiadas:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio.
-   O esperado é que enfileirar devolva ao agendador as tarefas adiadas numa Parada (seção 8.2, ainda a medir). Roda mesmo que os passos 1 a 3 falhem ou fiquem para
-   depois, e em toda partida com o portão aberto que encontrou `restauracao_local/`: com `aplicado/`, com `preparando/` ou vazia. Se
+   O esperado é que enfileirar devolva ao agendador as tarefas adiadas numa Parada (seção 8.2, ainda a medir). Roda mesmo que os passos 1 a 3 falhem, fiquem para
+   depois ou não se apliquem ao estado, e em toda partida com o portão aberto que encontrou `restauracao_local/`: com `aplicado/`, com `preparando/` ou vazia. Se
    ela estava vazia, é removida depois deste passo, com uma remoção que só aceita pasta vazia: nunca atinge um preparo que começou.
 
 **Este passo não socorre uma Parada.** Com o portão fechado, `onCreate` volta antes daqui e o app não enfileira nada. As tarefas só
@@ -686,7 +712,7 @@ são devolvidas quando a Parada se resolve e uma partida passa pelo portão aber
 `attachBaseContext`. Se o portão abrir, ela encontrou ou produziu `aplicado/` ou `preparando/`, ou achou vazia uma pasta que antes não
 podia ser listada. Nos três casos o passo 4 roda. O mesmo vale para a Parada resolvida por uma partida em segundo plano.
 
-A notificação de parada, se houver, é cancelada em toda partida com o portão aberto. Se uma ação falhar, registra, o app abre
+A notificação de parada, se houver, é cancelada em toda partida com o portão aberto. Com `aplicado/`, se uma ação falhar, registra, o app abre
 e a próxima partida a repete. Queda entre fazer a ação e apagar a lista também a repete, sem efeito: marcar o primeiro uso
 grava o mesmo valor; limpar as referências só faz o próximo backup rodar; `refazer_recalculos` só desmarca, o recálculo parte
 dos mesmos pontos, e a cópia das notificações só cria a de emprego que não tem (`garantirParaEmpregosSemConfiguracao`).
@@ -697,11 +723,12 @@ emprego, a marca atrasada não muda nada; num backup sem emprego, a navegação 
 
 **Aviso e fim.** A primeira tela, inclusive a do primeiro uso, mostra o diálogo: concluída, se a **partida** encontrou ou
 produziu `aplicado/`; não concluída, se encontrou ou produziu `preparando/`. O resultado fica na memória do processo, como o
-do portão. A data do backup é lida na partida e só aparece se a lista ainda existir. O diálogo só fecha no "Entendi", que
-espera os passos 1 a 4 terminarem, apaga a pasta do estado encontrado e remove `restauracao_local/` se ela ficar vazia. Esperar o
+do portão. A data do backup só é lida com `aplicado/`, na partida, e só aparece se a lista ainda existir. O diálogo só fecha no "Entendi", que
+espera os passos do estado terminarem (1 a 4 com `aplicado/`; só o 4 com `preparando/`), apaga a pasta do estado encontrado e remove `restauracao_local/` se ela ficar vazia. Esperar o
 passo 4 importa: sem a pasta, uma queda antes dele deixaria a partida seguinte sem motivo para enfileirar. O custo é o
-diálogo esperar também os recálculos do passo 3, que em `SO_BANCO` rodam de novo; o tempo deles não foi medido. Com ação
-pendente, com falha ao enfileirar no passo 4, ou com `antigo/` retida pelo passo 1, não apaga. Se a limpeza cair ou for recusada, o aviso pode aparecer de novo
+diálogo esperar também os recálculos do passo 3, que em `SO_BANCO` rodam de novo; o tempo deles não foi medido. Não apaga
+se o passo 4 falhou ao enfileirar. Com `aplicado/`, também não apaga com ação pendente ou com `antigo/` retida pelo passo 1; com
+`preparando/` esses dois motivos não existem, e a lista presente não segura a limpeza. Se a limpeza cair ou for recusada, o aviso pode aparecer de novo
 na próxima abertura: repetição inofensiva, que não vale um marcador. Limpeza que não termina nunca impede o app de abrir.
 
 **Nenhuma limpeza corre junto com um preparo.** A sobra em `preparando/` só é apagada no "Entendi", nunca em segundo plano, e
@@ -709,7 +736,7 @@ um preparo só começa numa tela que está atrás do diálogo. Não é preciso t
 ocupado até a pessoa abrir o app.
 
 **Telas recriadas pelo sistema.** O Android pode recriar a `MainActivity` com o estado salvo antes da restauração, apontando
-para emprego ou ponto que não existem mais. Com `aplicado/` encontrado na partida, ela ignora o estado salvo e começa do
+para emprego ou ponto que não existem mais. Se a partida encontrou **ou produziu** `aplicado/`, ela ignora o estado salvo e começa do
 início.
 
 ## 8. O portão
@@ -945,7 +972,7 @@ com as migrações reais e com o banco oficial aberto ao mesmo tempo (M10).
 **Recálculos únicos de dados.** Além das migrações do Room, `MigracaoManager` guarda em `files/datastore/migracoes` quais
 recálculos já rodaram. No pacote completo essa pasta vem do backup e combina com o banco dele. Em `SO_BANCO` a pasta do
 aparelho é preservada, e as marcas de "já feito" valeriam para um banco antigo que nunca passou pelos recálculos. Hoje isso
-não acontece porque o fluxo apaga a pasta. A ação `refazer_recalculos` desmarca os quatro recálculos de ponto e a cópia da
+não acontece porque o fluxo apaga a pasta. A ação `refazer_recalculos`, que só roda com `aplicado/` (seção 7.6), desmarca os quatro recálculos de ponto e a cópia da
 configuração de notificações, antes de `executarMigracoesPendentes()`. A marca do apelido fica: refazê-la gravaria o
 apelido do aparelho por cima do que veio no backup.
 
@@ -1153,6 +1180,8 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 - Pacote: cortado em cada fronteira, manifesto errado, caminho com `..`, versão maior, versão antiga, banco solto.
 - Origem: arquivo que não é ZIP nem banco, arquivo vazio e arquivo menor que o cabeçalho são recusados sem criar `preparando/` e sem
   apagar uma sobra. `.db` solto é reconhecido pelo conteúdo, com qualquer nome.
+- `preparando/` com `pacote.lista` completa, com todas as ações: depois da partida, nenhuma ação rodou, o banco oficial é byte a byte o
+  mesmo e o `scheduleNow` rodou (seção 7.6). O "Entendi" apaga `preparando/`, mesmo com a lista presente.
 - `datastore` recriada com zero, uma e várias já guardadas, em cada linha da tabela da seção 7.3.
 - Parada resolvida: a partida seguinte passa pelo passo 4 da seção 7.6. Partida que termina em Parada não enfileira nada.
 - Partida pelo WorkManager com `pronto/` e com `aplicando/` impossível de concluir: ler a configuração não lança; a tarefa
@@ -1187,7 +1216,8 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
     solto:** banco danificado, de versão maior ou de esquema errado nunca chega a `pronto/`; que ele esteja completo não é prometido, e a
     confirmação avisa antes (P15).
 13. Arquivo que não é ZIP nem banco é recusado sem criar `preparando/`.
-14. Resolvida uma Parada, a partida com o portão aberto enfileira (seção 7.6, passo 4). Durante a Parada nada é prometido sobre tarefas.
+14. Com `preparando/`, nada da `pacote.lista` é lido nem executado, e o app abre com os dados de antes (seção 7.6).
+15. Resolvida uma Parada, a partida com o portão aberto enfileira (seção 7.6, passo 4). Durante a Parada nada é prometido sobre tarefas.
 
 ## 19. Perguntas em aberto para o dono
 
