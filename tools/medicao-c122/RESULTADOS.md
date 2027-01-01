@@ -553,10 +553,11 @@ Medição em andamento, 01/01/2027. Roteiro `p18_revista.py`.
 | e, uma vez por abertura | 10 de 10 ciclos com `UPDATE` 1, 0, 1, 1; prazo igual em 40 de 40 passos | 10 de 10; 40 de 40 |
 | c, com reparo | trabalho voltou e a tarefa ficou boa em 6 de 6 | 9 de 9 (3 com tela nova, 6 com estado salvo) |
 | c, controle só com `KEEP` | 0 de 6 | 0 de 8 (1 volta inválida: a tela voltou sem estado salvo) |
-| a, regra nova | 20 de 20 boas, nenhum `UPDATE` e nenhum `ON_START` na partida sem tela | em curso |
-| a, regra antiga | 3 de 20 boas, 17 perdas | em curso |
-| a, controle | 6 de 6 | em curso |
-| b, d, f | em curso | em curso |
+| a, regra nova | 20 de 20 boas, nenhum `UPDATE` e nenhum `ON_START` na partida sem tela | 20 de 20 boas, idem |
+| a, regra antiga | 3 de 20 boas, 17 perdas | 5 de 20 boas |
+| a, controle | 6 de 6 | 5 de 5 |
+| b1, tela aberta antes da entrega | 0 perdas em 10 | em curso |
+| b2, d, f | em curso | em curso |
 
 ## M10: Room por caminho absoluto (linhas 113 e 114)
 
