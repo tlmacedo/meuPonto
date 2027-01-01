@@ -134,6 +134,69 @@ class TrocaDePastaTest {
         exigirForaDaSequencia(meio, "banco no meio", LOGOS)
     }
 
+    /** `aplicando/` com [feitas] renomeações da troca já no disco, ou nulo se a troca tem menos que isso. */
+    private fun comRenomeacoesFeitas(feitas: Int, tipo: TipoPacote = TipoPacote.COMPLETO): CenarioRestauracao? {
+        val c = cenario(tipo).montar(APLICANDO)
+        var renomeacoes = 0
+        c.partida(c.disco { _, op -> Falha.CAIR_ANTES.takeIf { op.tipo == TipoOperacao.MOVER && renomeacoes++ == feitas } })
+        return c.takeIf { it.estadoNoDisco() == "aplicando" }
+    }
+
+    /** Em todos os pontos da troca, do primeiro ao último, e a partida repetida para no mesmo lugar. */
+    @Test
+    fun `nome fora da lista em novo e parada em qualquer ponto da troca`() {
+        val sobras = mapOf<String, (File) -> Unit>(
+            "pasta vazia" to { File(it, "outra").mkdirs() },
+            "pasta com arquivo" to { CenarioRestauracao.gravar(File(it, "outra/x.jpg")) { x -> x.writeText("x") } },
+            "arquivo" to { File(it, "outra.txt").writeText("x") }
+        )
+        // Nome conhecido do app, mas fora da lista deste pacote.
+        val soNoBanco = mapOf<String, (File) -> Unit>("pasta que o pacote não tem" to { File(it, "comprovantes").mkdirs() })
+        // Contadas à mão: banco e três auxiliares saem, o banco novo entra, e cada pasta tem duas. Mais o ponto do começo.
+        for ((tipo, pontos) in listOf(TipoPacote.COMPLETO to 5 + 4 * 2 + 1, TipoPacote.SO_BANCO to 5 + 1)) {
+            for ((sobra, por) in if (tipo == TipoPacote.SO_BANCO) sobras + soNoBanco else sobras) {
+                var feitas = 0
+                while (true) {
+                    val c = comRenomeacoesFeitas(feitas, tipo) ?: break
+                    por(c.pastas.novo(APLICANDO))
+                    repeat(2) { exigirForaDaSequencia(c, "$tipo $sobra com $feitas renomeações, partida $it") }
+                    feitas++
+                }
+                assertWithMessage("$tipo $sobra").that(feitas).isEqualTo(pontos)
+            }
+        }
+    }
+
+    /**
+     * Com a antiga guardada, o item já trocado que volta a aparecer em `novo/` existe nos três lugares. Ficam de fora os dois
+     * quadros que no disco são iguais a linhas válidas da spec §7.3: `datastore` ("recriada") e a última pasta posta, se não
+     * havia antiga ("intacta"). Neles a troca segue, e nada é apagado.
+     */
+    @Test
+    fun `item ja trocado que reaparece em novo e parada em qualquer ponto dali em diante`() {
+        val itens = listOf(ItemRestaurado.BANCO, COMPROVANTES, LOGOS, CHAMADOS)
+        val formas = mapOf<String, (File, File) -> Unit>(
+            "igual ao que foi posto" to { posto, emNovo -> posto.copyRecursively(emNovo) },
+            "pasta vazia" to { _, emNovo -> emNovo.mkdirs() },
+            "arquivo" to { _, emNovo -> emNovo.writeText("x") }
+        )
+        for ((i, item) in itens.withIndex()) for ((forma, por) in formas) {
+            // As cinco do banco e as duas de cada pasta até este item, inclusive.
+            val trocadoEm = 5 + 2 * i
+            var feitas = trocadoEm
+            while (true) {
+                val c = comRenomeacoesFeitas(feitas) ?: break
+                val (posto, emNovo) = if (item == ItemRestaurado.BANCO) c.pastas.banco to File(nova(c, item), "meuponto.db")
+                else oficial(c, item) to nova(c, item)
+                assertWithMessage("$item $feitas").that(emNovo.exists()).isFalse()
+                por(posto, emNovo)
+                repeat(2) { exigirForaDaSequencia(c, "${item.pasta} $forma com $feitas renomeações, partida $it", item) }
+                feitas++
+            }
+            assertWithMessage("${item.pasta} $forma").that(feitas).isEqualTo(5 + 4 * 2 + 1)
+        }
+    }
+
     /** A tabela "Queda depois de" das pastas, para cada uma, com e sem pasta antiga. */
     @Test
     fun `queda antes e depois de guardar e de por a nova`() {
