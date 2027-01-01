@@ -291,7 +291,7 @@ Quem decide é o **começo do conteúdo**, não o nome. A leitura acontece no pa
 
 | Origem | O que é conferido | O que não se prova |
 | --- | --- | --- |
-| Pacote ZIP | Fim do arquivo e quantidade de entradas, CRC de cada entrada, manifesto, cabeçalho, versão e esquema do banco, `integrity_check` e o hash do que foi preparado. Prova que o pacote está inteiro, como foi gerado | Que o app que o gerou incorporou o `-wal`: hoje a geração segue mesmo se o checkpoint falhar (leitura de `exportarBackupCompleto`, não testado; R11, C-135) |
+| Pacote ZIP | Fim do arquivo e quantidade de entradas, CRC de cada entrada, manifesto, cabeçalho, versão e esquema do banco, `integrity_check` e o hash do que foi preparado. Prova que o pacote está inteiro, como foi gerado | Que o app que o gerou incorporou o `-wal`: hoje a geração segue mesmo se o checkpoint falhar (leitura de `exportarBackupCompleto`, não testado; R11, C-135). Que o nome de cada entrada é o original: o CRC cobre só o conteúdo (R13) |
 | `.db` solto | Cabeçalho, versão, esquema, `integrity_check` e o hash do que foi preparado | Que o arquivo está completo. Se foi copiado sem o `-wal` dele, os últimos registros faltam e nada acusa (R11) |
 
 **O aviso do `.db` solto (P15).** É uma frase a mais nas duas confirmações que já existem na tela de backup: a de "Importar" e a
@@ -1126,6 +1126,7 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora não há guarda no código. No aparelho, uma volta com migração na abertura levou 5.099 ms até a tela (P17); o teste com lembrete real é do PR 5 |
 | R11 | Backup que já nasceu errado: dado trocado ou `-wal` não incorporado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje. O `-wal` não incorporado na geração do ZIP tem correção própria: C-135. No `.db` solto, a confirmação avisa antes (P15, seção 6.3) |
 | R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Com o portão aberto, toda partida repara as periódicas permanentes, e a que encontrou `restauracao_local/` repara também as duas filas avulsas (P18, seção 8.6; depende da medição da 15.1). Sobra: a perda nova dura até a partida seguinte; fila avulsa perdida sem `restauracao_local/` no disco (uso normal ou partida `AGUARDANDO_DESBLOQUEIO`), tarefas do Glance e do AdMob, avulsas sem nome, login e backup manual não são reparados. A notificação dispensada (P12) também espera uma partida. Os dados não são afetados |
+| R13 | Nome de uma entrada do ZIP alterado depois de o backup ser gerado | Não é percebido: o CRC cobre só o conteúdo, e o nome não é comparado com o índice central. A foto sai com outro nome ou é ignorada. Conferir exigiria ler o índice inteiro |
 
 ## 14. Telas e textos
 
@@ -1397,9 +1398,9 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 9. `SubstituicaoSeguraBancoTest` passa sem edição e `SubstituicaoSeguraBanco.kt` não muda.
 10. Suíte completa com 0 falhas; teste no aparelho com backup antes, restauração depois e hashes conferidos.
 11. Revisão adversária do Codex, com a seção 4 em mãos, sem achado alto dentro do modelo.
-12. Integridade, separada pela origem (seção 6.3). **ZIP:** pacote cortado, alterado ou incompleto nunca chega a `pronto/`. **`.db`
-    solto:** banco danificado, de versão maior ou de esquema errado nunca chega a `pronto/`; que ele esteja completo não é prometido, e a
-    confirmação avisa antes (P15), também no primeiro uso (P16).
+12. Integridade, separada pela origem (seção 6.3). **ZIP:** pacote cortado, incompleto ou com conteúdo alterado nunca chega a `pronto/`;
+    nome de entrada alterado é resíduo (R13). **`.db` solto:** banco danificado, de versão maior ou de esquema errado nunca chega a
+    `pronto/`; que ele esteja completo não é prometido, e a confirmação avisa antes (P15), também no primeiro uso (P16).
 13. Arquivo que não é ZIP nem banco é recusado sem criar `preparando/`.
 14. Com `preparando/`, nada da `pacote.lista` é lido nem executado, e o app abre com os dados de antes (seção 7.6).
 15. Toda partida com o portão aberto, inclusive a que vem depois de uma Parada resolvida, refaz o agendamento das cinco periódicas permanentes (P18). As
@@ -1588,3 +1589,4 @@ Não entrou estado, pasta, contador nem arquivo de controle. Onde a seção 26 d
 | O que é garantia e o que continua resíduo, por tarefa | 8.6, R12 | Decisão da P18 |
 | Efeito do `UPDATE` repetido: o prazo não muda, e a partida pelo trabalho da própria tarefa vira requisito de teste | 8.6, 15.1, S23 | Leitura do bytecode de `work-runtime` 2.11.1 |
 | Roteiro da medição em seis casos, com critério de parada | 15.1 | Decisão da P18 |
+| Nome de entrada alterado no ZIP não é percebido: fica como resíduo, sem código | 6.3, 13 (R13), 18 | Revisão do PR 2 (#333), 31/12/2026 |
