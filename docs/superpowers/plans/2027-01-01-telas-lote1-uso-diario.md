@@ -1,7 +1,7 @@
 # Telas de uso diário, lote 1: editar ponto, seletor de hora, localização, comprovante e excluir ponto
 
 **Objetivo:** passar cinco superfícies de uso diário para o padrão visual do app e corrigir os defeitos já confirmados nelas, em PRs pequenos,
-cada um deixando a master funcionando. São 11 PRs: o 11 é uma proposta de separação, explicada nele.
+cada um deixando a master funcionando. São 11 PRs: o 11 foi separado do 10 por decisão do dono (01/01/2027, tarde), pelo motivo explicado nele.
 
 **Base:** código lido na master `edff5df7` em 01/01/2027. Nada foi compilado nem executado para escrever este plano. As linhas citadas são
 dessa versão: confira o trecho antes de editar.
@@ -49,7 +49,7 @@ do 5, os PRs 8 a 11 também esperam; 1 a 4, 6 e 7 seguem livres.
 | N1 | No registro de ponto de outro dia, esconder "Agora" também no seletor de hora. O cartão do registro fica como está, com a frase que ensina a marcar "Do dia seguinte" | 8 |
 | N2 | Na edição, foto com hora lida e data ilegível: preencher hora e NSR e pedir para conferir, avisando que a data não foi lida. A recomendada era não preencher. A trava de 5 minutos e o "antes X" continuam | 10 |
 | Madrugada, ponto marcado | A foto é comparada com o dia real da batida: ponto "do dia seguinte" com foto desse dia preenche | 10 |
-| Madrugada, ponto sem a marca | Foto do dia seguinte ao dia real do ponto: a janela avisa e pergunta se ele é "do dia seguinte". Com o sim, corrige o dia real, mantém o dia da jornada e preenche hora e NSR. Com o não, não preenche e avisa. O dono pediu no PR 10; proposta de separar no 11, pelo motivo escrito nele | 11 (proposto) |
+| Madrugada, ponto sem a marca | Foto do dia seguinte ao dia real do ponto: a janela avisa e pergunta se ele é "do dia seguinte". Com o sim, corrige o dia real, mantém o dia da jornada e preenche hora e NSR. Com o não, não preenche e avisa. O dono pediu no PR 10 e depois aceitou separar no 11 (01/01/2027, tarde), pelo motivo escrito nele. Até o PR 11, esse caso só avisa | 11 |
 
 **Banco de dados: sem migração.** As colunas usadas já existem: `observacao`, `endereco`, `fotoOrigem`, `nsrAutoFilled` e `horaAutoFilled` em
 `PontoEntity.kt:83-98`, e `motivo` em `AuditLogEntity.kt:41`. Se um PR precisar mudar entidade, pare e volte ao planejamento.
@@ -621,7 +621,8 @@ Lidos no código, não reproduzidos e ainda **sem ID**. Não entram nos PRs sem 
 
 - **Saldo de turno que cruza a meia-noite pode sair negativo em `CalcularSaldoDiaUseCase`.** Ele subtrai só as horas, sem a data (`:176`; intervalos em `:193` e
   `:210`): de 13:00 a 00:30 dá −12h30. É usado pelo saldo semanal do widget, pelo alerta de jornada e pela lista de empregos. O saldo do dia na Home usa outro
-  cálculo. Vale para ponto já marcado "do dia seguinte", sem relação com a edição.
+  cálculo. Vale para ponto já marcado "do dia seguinte", sem relação com a edição. **Decisão do dono (01/01/2027, tarde): vira a C-145, feita antes do PR 11**
+  (teste que reproduz, spec curta por ser regra de cálculo, PR próprio, revisão adversária).
 - **Editar qualquer campo apaga a origem da foto.** O modal abre com `fotoOrigem = NENHUMA` (`HomeUiState.kt:108`; `HomeModaisPonto.kt:57-64` não
   copia a do ponto), e o salvar grava esse valor (`:156`, e `:172` no registro do comprovante).
 - **Foto de ausência girada pela Home pode sumir.** `HomeAusencias.kt:111-117` grava só o nome do arquivo, mas a foto fica em
