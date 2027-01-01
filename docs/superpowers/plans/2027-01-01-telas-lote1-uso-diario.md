@@ -1,7 +1,7 @@
 # Telas de uso diário, lote 1: editar ponto, seletor de hora, localização, comprovante e excluir ponto
 
 **Objetivo:** passar cinco superfícies de uso diário para o padrão visual do app e corrigir os defeitos já confirmados nelas, em PRs pequenos,
-cada um deixando a master funcionando.
+cada um deixando a master funcionando. São 11 PRs: o 11 nasceu das respostas de 01/01/2027 (tarde).
 
 **Base:** código lido na master `edff5df7` em 01/01/2027. Nada foi compilado nem executado para escrever este plano. As linhas citadas são
 dessa versão: confira o trecho antes de editar.
@@ -21,14 +21,16 @@ Caminhos curtos: `P/` = `app/src/main/java/br/com/tlmacedo/meuponto/presentation
 | 2 | Excluir ponto e Localização no padrão | Visual | 1 | Normal |
 | 3 | Seletor de hora: dividir os arquivos, sem mudar nada na tela | Refatoração | nada | Normal |
 | 4 | Seletor de hora: novo visual em todas as telas, aberto com foco na primeira parte | Visual e foco ao abrir, compartilhado | 3 | Adversária |
-| 5 | Seletor de hora: parar em 00:00 e 23:59, com aviso passageiro | Comportamento, compartilhado | 4 | Adversária |
+| 5 | Seletor de hora: parar em 00:00 e 23:59, com aviso passageiro | Comportamento, compartilhado | 4; **merge só com a resposta da N3** | Adversária |
 | 6 | Comprovante no padrão | Visual, compartilhado | nada | Adversária |
 | 7 | Comprovante: "Sair sem salvar?" e aviso de falha (C-140) | Comportamento, grava foto | 6 | Adversária |
-| 8 | Editar ponto no padrão, com "Agora" só em ponto de hoje | Visual e regra do "Agora" | 4 e 5 (frases do limite) | Adversária (toca cartões do registro) |
+| 8 | Editar ponto no padrão, com "Agora" só em ponto de hoje (e, no registro, no seletor de hora) | Visual e regra do "Agora" | 4 e 5 (frases do limite) | Adversária (toca cartões do registro) |
 | 9 | Editar ponto: observação conforme o emprego e só a última marca (C-141) | Comportamento, grava dado | 8 | Adversária |
 | 10 | Editar ponto: a leitura da foto preenche hora e NSR (C-139) | Comportamento, grava dado | 7 (estado dos modais) e 8; melhor depois do 9 | Adversária |
+| 11 | Editar ponto: oferecer "do dia seguinte" quando a foto é do dia seguinte | Comportamento, muda o dia real e o saldo | 10; spec curta e mockup da janela | Adversária |
 
-A ordem vai do menor risco ao maior e não mudou com as respostas de 01/01/2027 (tarde). O PR 5 está **liberado**.
+A ordem vai do menor risco ao maior e não mudou com as respostas de 01/01/2027 (tarde); o PR 11 entrou no fim. O PR 5 está
+**liberado para começar**, e o merge dele espera a N3 (seção 4).
 
 **Onde cada decisão do dono entra:** 1, 2 e 3 no PR 8; 4 e 5 no PR 9; 6 no PR 10; 7 no PR 1; 8 no PR 5; 9 e 10 no PR 4; 11 nos PRs 2, 6 e 8;
 12 no PR 2; 13 e 14 no PR 7; 15 em todos.
@@ -42,7 +44,11 @@ A ordem vai do menor risco ao maior e não mudou com as respostas de 01/01/2027 
 | Parada parcial | Quando + ou − para antes do limite do dia por causa da parte em foco: só apagar o botão, sem frase | 5 |
 | P3 | Ponto que só tem "[Editado: motivo]" não conta como já tendo observação. A marca segue gravada | 9 |
 | P4 | O seletor abre com foco na hora e teclado numérico. Conferir no aparelho em tela baixa | 4 |
-| P5 | "Agora" só aparece em ponto de hoje. Nas outras telas que usam o seletor ele continua | 8 |
+| P5 | "Agora" só aparece em ponto de hoje. Nas outras telas que usam o seletor ele continua, menos no registro de outro dia (N1) | 8 |
+| N1 | No registro de ponto de outro dia, esconder "Agora" também no seletor de hora. O cartão do registro fica como está, com a frase que ensina a marcar "Do dia seguinte" | 8 |
+| N2 | Na edição, foto com hora lida e data ilegível: preencher hora e NSR e pedir para conferir, avisando que a data não foi lida. A recomendada era não preencher. A trava de 5 minutos e o "antes X" continuam | 10 |
+| Madrugada, ponto marcado | A foto é comparada com o dia real da batida: ponto "do dia seguinte" com foto desse dia preenche | 10 |
+| Madrugada, ponto sem a marca | Foto do dia seguinte ao dia real do ponto: a janela avisa e pergunta se ele é "do dia seguinte". Com o sim, corrige o dia real, mantém o dia da jornada e preenche hora e NSR. Com o não, não preenche e avisa | 11 |
 
 **Banco de dados: sem migração.** As colunas usadas já existem: `observacao`, `endereco`, `fotoOrigem`, `nsrAutoFilled` e `horaAutoFilled` em
 `PontoEntity.kt:83-98`, e `motivo` em `AuditLogEntity.kt:41`. Se um PR precisar mudar entidade, pare e volte ao planejamento.
@@ -89,8 +95,8 @@ Tamanho atual e teto (limite de 500 linhas por arquivo de `presentation/`):
 ## 3. Teste no aparelho (Haiku)
 
 Três rodadas: depois do PR 5 (cobre os PRs 1 a 5); do PR 7 (cobre o 6, inclusive zoom e giro, e o 7); e do PR 10
-(cobre o 8, o 9 e o 10). No PR 2, conferir a localização com e sem endereço e abrir o mapa. Aparelho indisponível não segura o merge de PR visual: registre
-a pendência com data. **Os PRs 7, 9 e 10 gravam dados e só são mesclados depois do teste**, salvo decisão do dono: teste o APK da branch de cada um antes do merge.
+(cobre o 8, o 9 e o 10). O PR 11 tem teste próprio, antes do merge. No PR 2, conferir a localização com e sem endereço e abrir o mapa. Aparelho indisponível não segura o merge de PR visual: registre
+a pendência com data. **Os PRs 7, 9, 10 e 11 gravam dados e só são mesclados depois do teste**, salvo decisão do dono: teste o APK da branch de cada um antes do merge.
 
 1. `adb devices`; `force-stop`; backup com `adb exec-out run-as br.com.tlmacedo.meuponto.debug tar -cf - databases files`, e hash do arquivo.
 2. Instalar por cima (`adb install -r`), nunca desinstalar. Olhar o `adb logcat` na abertura e conferir `PRAGMA user_version` = 80.
@@ -256,7 +262,8 @@ Confirmar e Cancelar. **Tela baixa:** repetir o primeiro caso a 360 x 640dp, com
 
 ## PR 5. Seletor de hora: parar no limite do dia, com aviso passageiro
 
-**Liberado em 01/01/2027** (mockup 2b, alternativa B).
+**Liberado para começar em 01/01/2027** (mockup 2b, alternativa B). **Condição de merge:** mostrar ao dono a captura em tela baixa, com teclado e aviso, e
+ter a resposta da N3 (seção 4). Até lá o PR fica aberto.
 
 **Tipo:** comportamento. **Objetivo:** decisão 8, P2 e parada parcial.
 
@@ -311,7 +318,7 @@ PR 4, o estado "sem foco" fica raro. Não foi verificado se fechar o teclado tir
   essas cores e usam as do Material, como no mockup; Darkula e AMOLED definem (`Theme.kt:177, 223`). Nunca `error` nem cor literal.
 - **Lugar:** abaixo do cartão e com a largura dele, como no 2b, num espaço **sempre reservado** no modo hora. O `SnackbarHost` fica dentro da área de
   `safeDialogBounds`, acima do teclado. O cartão não muda de altura nem de posição quando o aviso entra ou sai. Custo: cerca de 56dp a menos para o
-  meio, que rola. A combinação de aviso e teclado não foi desenhada: ver pergunta N3.
+  meio, que rola. A combinação de aviso e teclado não foi desenhada: a N3 está aberta e segura o merge.
 
 **Tarefas:**
 1. Trocar o teste `ajustarHoraPorMinuto faz virada circular de dia` por: 00:00 −1 = 00:00; 23:59 +1 = 23:59; 23:57 +5 = 23:59; 00:03 −5 = 00:00.
@@ -402,15 +409,15 @@ TalkBack: o aviso é lido uma vez, e o botão apagado é lido como desativado.
 
 ## PR 8. Editar ponto no padrão
 
-**Tipo:** visual (o campo Detalhes só muda quando aparece), mais a regra do "Agora" (P5). **Objetivo:** mockup 1; decisões 1, 2, 3 e 11; P5.
+**Tipo:** visual (o campo Detalhes só muda quando aparece), mais a regra do "Agora" (P5 e N1). **Objetivo:** mockup 1; decisões 1, 2, 3 e 11; P5 e N1.
 `EditPontoScreen` não é tocada.
 
 **Arquivos:** `P/components/EdicaoPontoModal.kt`, `P/components/EdicaoPontoSecoes.kt` (novo), `EdicaoPontoAlteracoes.kt`,
-`TimePickerDialog.kt`, `SeletorTempoConteudo.kt`, `RegistrarComprovanteCard.kt`, `relogio/CartaoHorarioPonto.kt`, `relogio/OutroDia.kt`, `strings_componentes.xml`;
+`TimePickerDialog.kt`, `SeletorTempoConteudo.kt`, `RegistrarComprovanteCard.kt`, `RegistrarPontoModal.kt` (só a N1), `relogio/CartaoHorarioPonto.kt`, `relogio/OutroDia.kt`, `strings_componentes.xml`;
 `T/presentation/screen/home/captura/EdicaoPontoModalCapturaTest.kt` e `T/presentation/components/EdicaoPontoModalTest.kt` (novos).
 
-1. Base: gravar na master `RegistrarPontoModalCapturaTest`, `RegistroPontoCapturaTest` e `ComprovanteRegistroCapturaTest`. O registro **não pode
-   mudar**.
+1. Base: gravar na master `RegistrarPontoModalCapturaTest`, `RegistroPontoCapturaTest` e `ComprovanteRegistroCapturaTest`. A folha de registro **não pode
+   mudar**; só muda o seletor aberto por ela em outro dia (N1).
 2. `CartaoHorarioPonto`: aceitar `valorAnterior` (ponto de não salvo e "antes 08:02") e o texto do limite. O texto atual manda usar "Do dia
    seguinte", que não existe na edição: usar as frases do PR 5. Os botões seguem apagando nas pontas, como no registro. Os padrões mantêm o registro igual. *Prova:* capturas do registro iguais à base.
 3. `RegistrarPhotoPickerCard`: hoje só aceita `Uri`. Aceitar também a foto gravada, mantendo a chave de cache por data do arquivo
@@ -422,11 +429,14 @@ TalkBack: o aviso é lido uma vez, e o botão apagado é lido como desativado.
    (`Ponto.dataReal`), não o dia de competência; a data atual entra por parâmetro, para o teste.
    - `CartaoHorarioPonto`: hoje, com `agoraDisponivel = false`, ele só desliga o botão e mostra a frase "Agora é de outro dia" (`:130, 136`). Criar
      `mostrarAgora: Boolean = true`; com `false`, somem o botão e a frase. O registro não passa nada e fica igual.
-   - `TimePickerDialog`, só na entrada de hora (`:83`): criar `mostrarAgora: Boolean = true`. Só `EdicaoPontoModal.kt:145` passa valor; os outros 24
-     pontos de uso não são editados. A entrada de duração, que tem Zerar, não muda.
+   - `TimePickerDialog`, só na entrada de hora (`:83`): criar `mostrarAgora: Boolean = true`. Passam valor `EdicaoPontoModal.kt:145`
+     e `RegistrarPontoModal.kt:120`; os outros 23 pontos de uso não são editados. A entrada de duração, que tem Zerar, não muda.
+   - **Registro (N1):** o seletor usa a mesma condição que já desliga o "Agora" do cartão, `state.dataHora.toLocalDate() == hoje`
+     (`RegistrarPontoModal.kt:173`). Assim, com "Do dia seguinte" marcado e o dia real sendo hoje, ele aparece. O cartão não muda.
    - Sem o "Agora", −5 e +5 dividem a linha em duas metades. Essa variante não está no mockup: mostrar a captura ao dono no PR.
    - *Prova:* ponto de hoje mostra; ponto de ontem não mostra, no cartão e no seletor; ponto depois da meia-noite, com competência de ontem e dia real
-     de hoje, mostra; seletor sem o parâmetro mostra. Capturas do registro e dos outros seletores iguais à base.
+     de hoje, mostra; seletor sem o parâmetro mostra. No registro: dia de hoje mostra; ontem não mostra no seletor e mantém a frase no
+     cartão; ontem com "Do dia seguinte" marcado mostra. Capturas do registro e dos outros seletores iguais à base.
 6. `CampoNumero` ou `CampoTexto` no NSR conforme `tipoNsr`; `CampoTexto` em Observação e Detalhes; `CampoSelecao` no Motivo, no fim. O que mudou
    mostra `valorAnterior`. O aviso "requer detalhamento" do menu antigo sai: o campo aparece ao escolher.
 7. Detalhes só com motivo escolhido que exija. `MotivoEdicao.NENHUM` tem `requerDetalhes = true` (`D/model/MotivoEdicao.kt:18`); tratar na tela,
@@ -476,7 +486,7 @@ da marca (`[Editado: `) fica onde está e vai por parâmetro à função pura. N
 
 ## PR 10. Editar ponto: a leitura da foto preenche hora e NSR (C-139)
 
-**Tipo:** comportamento que grava dado. **Objetivo:** decisão 6.
+**Tipo:** comportamento que grava dado. **Objetivo:** decisão 6; P1, N2 e ponto da madrugada já marcado. A correção do ponto sem a marca é o PR 11.
 
 **Onde vive hoje:**
 - `P/screen/home/HomeFotoOcrModais.kt:95-115` põe hora e NSR lidos em `edicaoModal.ponto` e anuncia "Dados extraídos com sucesso!".
@@ -497,40 +507,109 @@ da marca (`[Editado: `) fica onde está e vai por parâmetro à função pura. N
    que o valor muda (`:158-159`). *Prova:* três testes.
 5. Trava de 5 minutos com hora vinda da leitura: aviso e nada gravado, nem a foto. *Prova:* teste com `vizinhoAs`.
 6. Mensagem honesta: sucesso só quando algo foi lido; sem dados, aviso de falha dentro do cartão da foto. *Prova:* teste e captura.
-7. **Comprovante de outra data ou com mais de um registro (P1):** não preencher nada, nem hora nem NSR, e avisar na janela, no cartão da foto, o motivo.
-   Hoje a edição usa o primeiro resultado (`:89`) e ignora a data. Comparar com o dia **real** do ponto (`dataReal`).
+7. **Data da foto e vários registros (P1, N2 e madrugada).** Hoje a edição usa o primeiro resultado (`:89`) e ignora a data. Seguir esta tabela, com a
+   primeira linha que servir. Exemplo: jornada de 15/10, com entrada de manhã e saída à 00:30.
+
+   | Foto lida | Exemplo | No PR 10 | Depois do PR 11 |
+   | --- | --- | --- | --- |
+   | Nada lido, ou sem hora e sem NSR | | Não preenche; aviso de falha (item 6) | Igual |
+   | Vários registros | Dois comprovantes na imagem, mesmo que todos da data certa | Não preenche e avisa | Igual |
+   | Data ilegível | Hora 00:30 lida, data não | **Preenche e pede para conferir** (N2) | Igual |
+   | Data futura | Foto de amanhã | Não preenche e avisa | Igual |
+   | Data igual ao dia real | Ponto de 15/10 com foto de 15/10; ou ponto marcado "do dia seguinte" (dia real 16/10) com foto de 16/10 | **Preenche** | Igual |
+   | Dia seguinte ao dia real, ponto **sem** a marca | 00:30 gravado como 15/10, foto de 16/10 | Não preenche e avisa, como outra data | **Pergunta se é "do dia seguinte"**: sim corrige e preenche; não deixa como está e avisa |
+   | Outra data | Foto de 14/10; ponto marcado com foto de 15/10 (dia da jornada) ou de 17/10 | Não preenche e avisa | Igual |
+
+   Em todo caso que preenche valem o "antes X", o NSR só se o emprego usa e a trava de 5 minutos ao salvar.
+   - **Reaproveitar `decidirDataComprovante`** (`D/usecase/ocr/DecidirDataComprovante.kt:14`), passando `ponto.dataReal` no lugar da competência. Ela já olha
+     a data futura antes do dia seguinte. **Dois cuidados:** data nula devolve `SEGUE`, igual a data certa, então o aviso da N2 precisa olhar o nulo antes;
+     e `DIA_SEGUINTE` só é o caso da madrugada quando `diasAposCompetencia == 0`. Em ponto já marcado, é outra data.
+   - **Hora com data confirmada:** `dataHoraEditada` (`RegistroDataHora.kt:39`) devolve o ponto marcado para a véspera quando a hora nova passa de 12 horas da
+     original. Com a data lida na foto, isso contraria a foto (00:30 corrigido para 13:00 iria para 15/10). Se a hora salva é a lida e a data conferiu,
+     gravar dia real + hora lida. Hora digitada ou com data ilegível segue em `dataHoraEditada`. A trava e o nome da foto usam o mesmo valor.
+     *Prova:* teste dos dois lados.
    - Estado próprio para o motivo (outra data, vários registros), separado de `ocrFalhou`. Frases em `strings`: "A foto é de outra data (dd/mm/aaaa). Hora
      e NSR não foram preenchidos." e "A foto tem mais de um registro. Hora e NSR não foram preenchidos."
-   - Cor de aviso, não de erro, e região viva. Sem "Dados extraídos com sucesso!" e sem marcas de leitura.
+   - Data ilegível (N2): "Não deu para ler a data da foto. Confira se ela é deste ponto antes de salvar." A frase não diz que os dois campos foram
+     preenchidos, porque a foto pode trazer só um. Aqui há marca de leitura em hora e NSR, e `dataAutoFilled` fica falso.
+   - Cor de aviso, não de erro, e região viva. Sem "Dados extraídos com sucesso!" em nenhum deles; sem marcas de leitura nos que não preenchem.
    - A foto escolhida continua anexada, **inteira**: com vários registros, não trocar pela imagem recortada do primeiro (`:93-94`).
    - O aviso some ao trocar ou remover a foto. A pessoa pode digitar e salvar normalmente.
-   - *Prova:* teste de outra data, de vários registros (inclusive todos da data certa) e de ponto depois da meia-noite com foto do dia real; em todos
-     os recusados, hora, NSR, `horaAutoFilled` e `nsrAutoFilled` ficam como estavam. Captura dos dois avisos.
-   - Data não lida na foto: depende da pergunta N2. **Até a resposta, não preencher** e avisar.
+   - *Prova:* um teste por linha da tabela, inclusive os três exemplos do ponto marcado (foto do dia real, do dia da jornada e do dia depois); em todos os
+     recusados, hora, NSR, `horaAutoFilled` e `nsrAutoFilled` ficam como estavam. Captura dos três avisos.
 
-**Não entra:** C-81; validar CNPJ, nome e comprovante repetido na edição.
-**Riscos:** hora errada gravada por leitura ruim, e por isso o "antes X"; `horaConsiderada = hora` apaga a tolerância em toda edição (C-81).
+**Não entra:** corrigir o dia real (PR 11); C-81; validar CNPJ, nome e comprovante repetido na edição.
+**Riscos:** hora errada gravada por leitura ruim ou, com a N2, por foto de outro dia com a data ilegível: por isso o aviso e o "antes X"; `horaConsiderada = hora` apaga a tolerância em toda edição (C-81).
 Recomenda-se fazer a C-81 logo depois. **Aparelho:** ler foto real, conferir hora, NSR e "antes"; ler foto de outra data e conferir o aviso; forçar conflito de 5 minutos; conferir saldo do
-dia, Auditoria e a marca de leitura; repetir com fonte 2,0×.
+dia, Auditoria e a marca de leitura; ponto "do dia seguinte" com a foto dele; repetir com fonte 2,0×.
+
+## PR 11. Editar ponto: oferecer "do dia seguinte"
+
+**Tipo:** comportamento que muda o dia real de um ponto e, com isso, o saldo. **Objetivo:** decisão da madrugada, ponto sem a marca. Correção C-139.
+
+**Por que não cabe no PR 10:** os cálculos já aceitam ponto depois da meia-noite, mas a edição de hoje não prepara o dia para essa troca:
+- **A ordem do dia muda.** Tudo ordena por `dataHora`. Gravado no próprio dia, o ponto da madrugada é o **primeiro**, e a janela abre como "Editar entrada".
+  Corrigido, vira o último, e entrada e saída trocam de lugar nos outros.
+- **A edição não recalcula o dia.** `salvarEdicaoModal` grava só o ponto, com `horaConsiderada = hora` (`HomeModaisPonto.kt:151-168`). O
+  `RecalcularPontosDiaUseCase` é chamado ao registrar, excluir e restaurar, não ao editar. Sem ele, a tolerância da volta do almoço fica a da ordem errada.
+  É o mesmo terreno da C-81, que é regra de cálculo.
+- **A trava de 5 minutos não roda** se a hora não muda (`:112`), e aqui pode mudar só o dia.
+- **A auditoria não mostra a troca.** `PontoRepositoryImpl.kt:43-54` guarda o dia da jornada e a hora, não o dia real.
+- **A janela de pergunta é nova** e precisa de mockup.
+
+**Antes do código:** spec curta aprovada, mockup da pergunta aprovado pelo dono (skill de desenho antes) e testes de regra escritos.
+
+**O que reaproveitar, e o que não serve:**
+- `montarDataHoraRegistro(ponto.data, horaLida, isDiaSeguinte = true)` (`RegistroDataHora.kt:14`) dá o novo dia real. `data` não muda.
+- **`jornadaAposEdicao` não serve:** em ponto sem a marca ela leva a jornada junto para o dia seguinte. Só `EditPontoViewModel.kt:298` a usa.
+- **`AvisoRegistro.DiaSeguinte` não serve como está:** as respostas dele só mexem no registro e já gravam (`HomeAvisoRegistro.kt:80-85`), e as opções falam
+  em registrar. Criar um aviso próprio da edição no mesmo `AvisoRegistroDialog`.
+
+**Arquivos:** `HomeModaisState.kt`, `LeituraNaEdicao.kt`, `HomeFotoOcrModais.kt`, `HomeModaisPonto.kt`, `HomeDialogs.kt`, `HomeAction.kt`,
+`HomeDespachanteDeAcoes.kt`, `HomeViewModel.kt`, `AvisoRegistro.kt`, `AvisoRegistroDialog.kt`, `EdicaoPontoModal.kt`, `PontoRepositoryImpl.kt`; testes.
+
+1. Testes de regra primeiro, com repositório em memória e os cálculos reais. Dia fictício: 08:00, 12:00, 13:10 e 00:30, intervalo mínimo de 60 minutos e
+   tolerância de volta de 15.
+
+   | | Sem a marca (antes) | Corrigido (depois) |
+   | --- | --- | --- |
+   | Ordem | 00:30, 08:00, 12:00, 13:10 | 08:00, 12:00, 13:10, 00:30 do dia seguinte |
+   | Turnos | 00:30 a 08:00 e 12:00 a 13:10 | 08:00 a 12:00 e 13:10 a 00:30 |
+   | Intervalo | 4h (08:00 a 12:00) | 1h10, contado como 1h pela tolerância |
+   | Trabalhado | 8h40 | 15h30 (15h20 sem a tolerância) |
+
+   Conferir também saldo do dia, retido acima do limite diário, banco de horas e descanso até a jornada seguinte. São contas feitas à mão: se o código der
+   outro valor, pare e entenda antes de mudar o teste. O "depois" tem de ser igual ao de registrar os mesmos quatro pontos já com a marca.
+2. Pergunta quando `decidirDataComprovante` devolve `DIA_SEGUINTE` e `diasAposCompetencia == 0`: "A foto é de dd/mm, o dia seguinte ao deste ponto. Este
+   ponto é do dia seguinte?". Fechar a pergunta vale como não. *Prova:* sim, não, fechar, e ponto já marcado, que não pergunta.
+3. Com o sim, a correção fica no rascunho: a janela mostra hora, NSR e "do dia seguinte", com o "antes". **Nada é gravado até Salvar**; conta como
+   alteração na saída. Se a foto for trocada ou removida, a correção da data sai junto. Mudar a hora à mão depois parte do ponto já corrigido, com
+   `dataHoraEditada`. *Prova:* um teste por caso.
+4. Sem hora legível e com o sim: corrige o dia, mantém a hora do ponto e preenche o NSR lido. *Prova:* teste.
+5. Salvar: trava de 5 minutos quando muda a hora **ou o dia real**; nada gravado em conflito, nem a foto. *Prova:* mesma hora, com vizinho no dia seguinte.
+6. Depois de gravar, chamar `RecalcularPontosDiaUseCase` para o dia da jornada, só neste caminho, e só então o registro da foto, a tela, o banco e o widget.
+   Ele devolve erro sem lançar exceção: registrar no log, como em `RegistrarPontoUseCase.kt:197`. *Prova:* a tolerância da volta do almoço do item 1.
+7. Auditoria: incluir o dia real no antes e depois. *Prova:* teste de que a troca aparece mesmo com a mesma hora. Conferir a tela de Auditoria.
+8. Com o não: hora, NSR e dia ficam como estavam, com o aviso de outra data do PR 10; a foto continua anexada. *Prova:* teste.
+9. Capturas da pergunta e da janela corrigida: Escuro 1 e Claro, 1,0×; Escuro 1 com 2,0×.
+
+**Relação com a C-81:** independentes. Se a C-81 vier antes e já recalcular o dia na edição, o item 6 usa a mesma chamada.
+**Não entra:** marcar ou desmarcar "do dia seguinte" à mão na edição; procurar pontos antigos sem a marca; C-143 (registro); mudar fórmula de cálculo.
+**Riscos:** saldo de dia passado muda depois do sim, o que é o objetivo. Resumo semanal e alerta de jornada podem errar em turno que cruza a meia-noite: ver
+seção 5 e conferir antes de começar.
+**Aparelho, antes do merge:** com backup, criar o dia fictício com o último ponto sem a marca; anotar saldo, intervalo, ordem e banco; ler uma foto do dia
+seguinte; responder não e conferir que nada mudou; repetir com o sim, salvar e comparar com a tabela; ver Histórico, Auditoria e widget; restaurar o backup.
 
 ---
 
 ## 4. Perguntas ao dono
 
-**P1 a P5: respondidas em 01/01/2027 (tarde).** As respostas estão na tabela de decisões da seção 1.
+**P1 a P5, N1 e N2: respondidas em 01/01/2027 (tarde).** As respostas estão na tabela de decisões da seção 1.
 
-**Abertas em 01/01/2027, depois das respostas.** Nenhuma impede começar os PRs 1 a 9:
+**Aberta:**
 
-- **N1 (fora dos PRs atuais). No registro de ponto de outro dia, o seletor também deve esconder o "Agora"?** O cartão do registro já desliga o botão e
-  explica, mas o seletor aberto por ele (`RegistrarPontoModal.kt:120`) ainda oferece "Agora". Até a resposta, fica como hoje.
-  - Esconder só no seletor (Recomendada): fecha a brecha, e o cartão segue como está. Custo: uma linha no PR 8.
-  - Esconder também no cartão do registro: fica igual à edição, mas some a frase que ensina a marcar "Do dia seguinte".
-  - Deixar como hoje: nada muda, e dá para pôr a hora atual num dia passado.
-- **N2 (PR 10). Na edição, e se a data não puder ser lida na foto?**
-  - Não preencher e avisar (Recomendada): segue o motivo da P1, não gravar hora de outro dia. Custo: a pessoa digita à mão mais vezes.
-  - Preencher e avisar que a data não foi conferida: mais rápido, com risco de hora de outro dia.
-- **N3 (PR 5, antes do merge). O aviso com o teclado aberto pode ficar entre o cartão e o teclado?** O 2b foi desenhado sem teclado, e com a P4 ele abre
-  sempre. Mostrar ao dono a captura em tela baixa.
+- **N3 (condição de merge do PR 5). O aviso com o teclado aberto pode ficar entre o cartão e o teclado?** O 2b foi desenhado sem teclado, e com a P4
+  ele abre sempre. O PR 5 pode começar, mas **só é mesclado depois da resposta**, pedida com a captura em tela baixa na mão.
   - Entre o cartão e o teclado (Recomendada): segue o 2b e não cobre botão. Custo: em tela baixa, o meio da janela pode precisar rolar.
   - Sobre o título da janela: sobra mais espaço, mas difere do 2b e cobre o título por alguns segundos.
 
@@ -538,6 +617,9 @@ dia, Auditoria e a marca de leitura; repetir com fonte 2,0×.
 
 Lidos no código, não reproduzidos e ainda **sem ID**. Não entram nos PRs sem pedido do dono.
 
+- **Saldo de turno que cruza a meia-noite pode sair negativo em `CalcularSaldoDiaUseCase`.** Ele subtrai só as horas, sem a data (`:176`; intervalos em `:193` e
+  `:210`): de 13:00 a 00:30 dá −12h30. É usado pelo saldo semanal do widget, pelo alerta de jornada e pela lista de empregos. O saldo do dia na Home usa outro
+  cálculo. Vale para ponto já marcado "do dia seguinte", sem relação com a edição.
 - **Editar qualquer campo apaga a origem da foto.** O modal abre com `fotoOrigem = NENHUMA` (`HomeUiState.kt:108`; `HomeModaisPonto.kt:57-64` não
   copia a do ponto), e o salvar grava esse valor (`:156`, e `:172` no registro do comprovante).
 - **Foto de ausência girada pela Home pode sumir.** `HomeAusencias.kt:111-117` grava só o nome do arquivo, mas a foto fica em
