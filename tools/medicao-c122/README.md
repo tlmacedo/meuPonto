@@ -42,6 +42,17 @@ python3 -I tools/medicao-c122/p18_revista.py emulator-5582 restos   # desinstala
 
 Se o roteiro for morto no meio, encerre também o `adb logcat` que ele deixou.
 
+## Medição curta da P18
+
+`p18_curta.py` mede a regra da revisão 11 (um `UPDATE` por processo, 10 s depois da tela) e recusa aparelho físico. Precisa de 16 cópias, `app/build/p18c/p1.apk` a `p16.apk`, geradas
+com `:app:assembleDebug -Pcopias=16` e copiadas como na medição anterior. Na API 36, ele mesmo liga e desliga o empurrão e grava quando.
+
+```bash
+python3 -I tools/medicao-c122/p18_curta.py emulator-5582 f          # etapas: e, f, b1, b2, g, h, i (n da spec se omitido)
+python3 -I tools/medicao-c122/contar_curta.py tools/medicao-c122/coleta/p18c-*   # contagens, direto das coletas
+python3 -I tools/medicao-c122/p18_curta.py emulator-5582 restos     # desinstala as cópias
+```
+
 ## Rodar no aparelho do dono
 
 O aparelho tem dados reais. O app de medição não alcança os dados do Meu Ponto, mas siga a ordem:

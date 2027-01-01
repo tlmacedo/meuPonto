@@ -14,6 +14,7 @@ import androidx.work.await
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -21,7 +22,10 @@ import java.util.concurrent.TimeUnit
 /**
  * P18 revista (spec, seção 8.6): `KEEP` em `Application.onCreate` e `UPDATE` no `ON_START` do `ProcessLifecycleOwner`, cada um na sua
  * corrotina. O observador é registrado antes do agendamento da partida, na ordem do `MeuPontoApplication`. O arquivo de controle `regra`,
- * gravado de fora (`p18_revista.py`), diz a política de cada origem; origem ausente não pede nada. Os eventos são gravados sempre.
+ * gravado de fora (`p18_revista.py`, `p18_curta.py`), diz a política de cada origem; origem ausente não pede nada. Os eventos são gravados sempre.
+ *
+ * Medição curta (revisão 11): com `uma_vez`, só o primeiro `ON_START` do processo pede, e o pedido da tela sai `espera_ms` depois dele.
+ * Sem os dois campos, é a regra da revisão 10: todo `ON_START`, sem espera.
  */
 object RegraDaTela {
 
@@ -38,9 +42,15 @@ object RegraDaTela {
 
     fun aoPartir(context: Context) {
         val regra = Controle.ler(context, "regra")?.let(::JSONObject) ?: return
+        val umaVez = regra.optBoolean("uma_vez")
+        var reparoPedido = false // só na memória do processo, só na thread principal
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStart(owner: LifecycleOwner) {
-                pedir(context, regra, "tela")
+                val quando = System.currentTimeMillis()
+                if (!umaVez || !reparoPedido) {
+                    reparoPedido = true
+                    pedir(context, regra, "tela", regra.optLong("espera_ms"), quando)
+                }
                 evento(context, "ON_START")
             }
 
@@ -54,10 +64,11 @@ object RegraDaTela {
 
     fun telaParada(context: Context) = evento(context.applicationContext, "tela parada")
 
-    private fun pedir(context: Context, regra: JSONObject, origem: String) {
+    private fun pedir(context: Context, regra: JSONObject, origem: String, esperaMs: Long = 0, onStart: Long? = null) {
         if (!regra.has(origem)) return
         val politica = regra.getString(origem)
         escopo.launch {
+            if (esperaMs > 0) delay(esperaMs)
             val inicio = System.currentTimeMillis()
             val resultado = try {
                 val pedido = PeriodicWorkRequestBuilder<TarefaReal>(15, TimeUnit.MINUTES).addTag("periodica")
@@ -70,7 +81,7 @@ object RegraDaTela {
             }
             Registro.gravar(
                 context, "P18R-pedido",
-                mapOf("origem" to origem, "politica" to politica, "inicio" to inicio, "fim" to System.currentTimeMillis(), "resultado" to resultado),
+                mapOf("on_start" to onStart, "espera_ms" to esperaMs, "origem" to origem, "politica" to politica, "inicio" to inicio, "fim" to System.currentTimeMillis(), "resultado" to resultado),
             )
         }
     }
