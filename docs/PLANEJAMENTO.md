@@ -92,6 +92,9 @@ do app (o que aparece em mais de um lugar e onde deve ficar), levado ao dono com
 ### 0.1 Controle das telas e componentes padrão (2026-12-19)
 - Status de todas as telas em `docs/superpowers/plans/telas-padronizacao.md`: conferir antes de começar uma tela e
   marcar ao terminar, no mesmo PR. Nenhuma tela refeita, nenhuma de fora.
+- **Estado real (conferência no código, 2027-01-01):** não está tudo no padrão: onboarding não feito, superfícies que
+  nunca entraram no controle e telas `Concluída` com sobras (agora `Revisar`). A frente segue em paralelo com a C-122;
+  sobras e ordem no controle acima.
 - Componentes padrão para todas as telas: ícones Phosphor no catálogo `IconesApp` (C-86), família de campos padrão
   (C-87: texto, número, moeda, hora, duração, data, período e seleção; campo que abre algo é clicável inteiro), lista em seções e subitens recuados (C-85).
 - **Idiomas pt-BR e en-US (C-88):** ver 0.4.
