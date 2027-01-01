@@ -83,7 +83,7 @@
 | M8 | Pior caso com `fsync` por arquivo: 4.937 ms (36). | Muito abaixo dos 60 s. |
 | M9 | Responde `retry` e roda depois. Sem nenhum trabalho, enfileirar ou inicializar não o devolve. | Contraria o "Esperado" do plano. Vai ao dono antes do PR 3. |
 | P18 | `UPDATE` e `REPLACE` devolvem o trabalho, 6 de 6 por API. `UPDATE` na partida da própria periódica a interrompeu e a deixou sem trabalho em 2 de 10 voltas (26) e 2 de 9 (36). | **Critério de parada atingido. Volta ao dono antes do PR 3.** |
-| P18 curta | Nenhuma perda e nenhuma execução interrompida na regra nova, em todas as etapas. Sem a espera, na mesma bancada: 8 perdas em 20 (26) e 9 em 20 (36). | **Critério de parada não atingido.** O número de (i) vai ao dono antes do PR 3, com a ressalva de que a colisão quase não foi provocada. |
+| P18 curta | Nenhuma perda e nenhuma execução interrompida na regra nova, em todas as etapas. Sem a espera, na mesma bancada: 8 perdas em 20 (26) e 9 em 20 (36). | **Critério de parada não atingido.** O número de (i) foi levado ao dono em 01/01/2027: o PR 3 começa, e a colisão fica registrada como não reproduzida, com a frequência de perda não medida. |
 | P18 revista | Partida sem tela: 20 de 20 boas por API, sem `UPDATE`. Tela aberta devolve o trabalho (6 de 6 e 9 de 9). Instalação nova: 3 perdas em 10 (26) e 2 em 13 (36), todas reparadas na abertura seguinte. | **Critério de parada atingido nas duas APIs: houve perda em (f). Volta ao dono antes do PR 3.** |
 | M10 | Migrou 20.000 linhas, sem tocar em `databases/`. | Não precisa do plano B. |
 | M11 | Abriu sempre, com contexto da aplicação nulo. | Funciona; o tempo soma na M4. |

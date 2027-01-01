@@ -1084,7 +1084,7 @@ fica fora.
 | `UPDATE` muda o prazo? | Não. Ele copia da tarefa antiga a hora de referência, o contador de tentativas e a contagem de períodos. O prazo é calculado a partir dessa hora. As cinco não têm atraso inicial | Leitura: `WorkerUpdater.updateWorkImpl`, `WorkSpec.calculateNextRunTime`. Medido nos casos da tabela acima |
 | E a espera acumulada na Parada? | Cada `retry` aumenta a espera, até 5 h. O `UPDATE` não a zera: aberto o app, a tarefa ainda espera o que falta, contado da última tentativa. Quando roda bem, volta ao período normal | Leitura: os mesmos, e `WorkerWrapper.reschedule` e `resetPeriodic` |
 | `REPLACE` muda o prazo? | Sim, para mais cedo. A tarefa nova nasce sem espera acumulada e pode rodar assim que houver rede | Leitura: `EnqueueRunnable` |
-| O reparo pode impedir a tarefa de rodar? | **Pode, se coincidir com a entrega do trabalho dela.** Foi o que se mediu na partida iniciada pela própria tarefa: o `UPDATE` cancela a entrega, a execução é interrompida, e o WorkManager cria outro trabalho e o apaga de 4 a 30 ms depois. A tarefa termina `ENQUEUED`, sem trabalho. Por isso o reparo saiu da partida sem tela. Com a tela aberta, aconteceu na primeira execução da instalação nova. Por isso a espera | Medido, caso 4 em espera e etapa (f) (seção 15.2). Com a espera, nenhuma perda em (f), 20 voltas por API, com a tarefa vazia. A colisão no fim da espera não foi reproduzida |
+| O reparo pode impedir a tarefa de rodar? | **Pode, se coincidir com a entrega do trabalho dela.** Foi o que se mediu na partida iniciada pela própria tarefa: o `UPDATE` cancela a entrega, a execução é interrompida, e o WorkManager cria outro trabalho e o apaga de 4 a 30 ms depois. A tarefa termina `ENQUEUED`, sem trabalho. Por isso o reparo saiu da partida sem tela. Com a tela aberta, aconteceu na primeira execução da instalação nova. Por isso a espera | Medido, caso 4 em espera e etapa (f) (seção 15.2). Com a espera, nenhuma perda em (f), 20 voltas por API, com a tarefa vazia. A colisão no fim da espera não foi reproduzida, e a frequência de perda dela não foi medida |
 
 **O que existe hoje.** Lido no código em `fa82d48f`. "Trabalho" é o trabalho no `JobScheduler`.
 
@@ -1630,7 +1630,7 @@ atingido em nenhuma das duas APIs:** (f), (b), (e), (g) e (h) chegaram ao n, tod
 
 - **A bancada reproduz a perda:** o controle de (f), sem espera, perdeu 8 de 20 na API 26 e 9 de 20 na 36. As perdas e as interrompidas do controle não foram reabertas nem acompanhadas.
 - **S26 confirmada só nessa amostra:** nas 40 voltas de (f) com a regra nova, a primeira execução terminou antes do pedido. A tarefa é vazia e há uma só por cópia.
-- **As voltas de b1 fora da conta** (5 na API 26 e 8 na 36) têm a entrega a mais de 4 s do `ON_START`: o sistema não entregou o trabalho com a tela aberta, e quem executou a tarefa foi o próprio `UPDATE`. Todas ficaram boas.
+- **As voltas de b1 fora da conta** (5 na API 26 e 8 na 36) têm a entrega a mais de 4 s do `ON_START`: o prazo venceu com a tela já aberta, o sistema não entregou o trabalho nos segundos seguintes, e quem executou a tarefa foi o próprio `UPDATE`. Todas ficaram boas.
 
 **Limites, com o mesmo peso do resultado:**
 
