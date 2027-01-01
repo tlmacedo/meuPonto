@@ -58,7 +58,7 @@ def anotar(**campos) -> dict:
 def medir_desvio() -> float:
     """Relógio do aparelho menos o do computador, pela tentativa de ida e volta mais curta."""
     melhor = None
-    for _ in range(8):
+    for _ in range(4):
         antes = time.time()
         s = float(casca("echo $EPOCHREALTIME").strip())
         depois = time.time()
@@ -68,6 +68,10 @@ def medir_desvio() -> float:
 
 
 def agora() -> int:
+    """Hora do aparelho. O relógio do emulador anda em ritmo próprio: o desvio é medido de novo a cada 20 s."""
+    global DESVIO, MEDIDO
+    if time.time() - MEDIDO > 20:
+        DESVIO, MEDIDO = medir_desvio(), time.time()
     return int((time.time() + DESVIO) * 1000)
 
 
@@ -120,11 +124,10 @@ class Copia:
 
     def abrir(self, *extras: str, nova: bool = False) -> int:
         """`nova` limpa a tarefa (savedInstanceState nulo); sem isso, o sistema devolve a tarefa que houver."""
-        hora = agora()
-        saida = casca(f"cmd activity start-activity {'-f 0x10008000' if nova else ''} -n {self.pkg}/{BASE}.TelaMedicao {' '.join(extras)}")
+        saida = casca(f"echo T $EPOCHREALTIME; cmd activity start-activity {'-f 0x10008000' if nova else ''} -n {self.pkg}/{BASE}.TelaMedicao {' '.join(extras)}")
         if "Error" in saida:
             raise RuntimeError(f"tela não abriu em {self.nome}: {saida}")
-        return hora
+        return int(float(re.search(r"T (\d+\.\d+)", saida)[1]) * 1000)
 
     def guardar(self) -> None:
         with open(PASTA / f"resultado-{self.nome}.jsonl", "ab") as f:
@@ -714,6 +717,7 @@ PASTA.mkdir(parents=True)
 if casca("getprop ro.kernel.qemu").strip() != "1":
     sys.exit("Só emulador.")
 API, DESVIO, FOTOS = int(casca("getprop ro.build.version.sdk")), medir_desvio(), 0
+MEDIDO = time.time()
 if ETAPA == "restos":
     for x in re.findall(rf"package:({re.escape(BASE)}\S*)", casca("pm list packages")):
         diga(f"{x}: {casca(f'pm uninstall {x}').strip()}")
