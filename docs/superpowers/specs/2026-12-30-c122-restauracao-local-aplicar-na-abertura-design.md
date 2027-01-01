@@ -4,7 +4,8 @@ Data: 2026-12-30, revisão 10 de 2027-01-01. Status: **aprovada pelo dono**. A P
 **nova medição** dela, que prende só o PR 3 (seção 15.1). Há uma pergunta aberta, a P19, que não prende nenhum PR (seção 19).
 Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
-(seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18 (seção 27) e a 10, a medição e a revisão dela (seção 28). M1, M2 e M4 foram medidas no
+(seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18
+(seção 27) e a 10, a medição e a revisão dela (seção 28). M1, M2 e M4 foram medidas no
 aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -975,9 +976,9 @@ fica fora.
 | **A provar antes do PR 3** | Sem `UPDATE` na partida sem tela, essa perda não aparece; o reparo pelo `ON_START` devolve o trabalho; uma perda é reparada na abertura seguinte (seção 15.1) |
 | Esperado, conferido no PR 3 | O mesmo para cada uma das cinco: depois de abrir o app de verdade no emulador, todas têm trabalho no agendador do sistema |
 | Esperado, conferido no PR 4 | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas |
-| Resíduo | **A corrida não some, só tende a ficar mais rara:** a pessoa pode abrir a tela bem na hora em que o trabalho em espera é entregue, e o `UPDATE` o cancela do mesmo jeito. Na instalação nova, a primeira execução coincide com a primeira abertura. Frequência a medir |
+| Resíduo | **A corrida não some, só tende a ficar mais rara:** a pessoa pode abrir a tela bem na hora em que o trabalho em espera é entregue, e o `UPDATE` pode cancelá-lo do mesmo jeito. Na instalação nova, a primeira execução coincide com a primeira abertura. Frequência a medir |
 | Resíduo | Tarefa que perde o trabalho fica parada **até a pessoa abrir o app**. Quem só usa widget, relógio ou notificação sem abrir a tela não dispara o reparo |
-| Resíduo | O trabalho também some sem `UPDATE` nenhum, quando duas tarefas respondem juntas (seção 8.2). O reparo conserta depois; não evita |
+| Resíduo | O trabalho também some sem `UPDATE` nenhum, quando duas tarefas respondem juntas (seção 8.2). O reparo não evita isso; espera-se que conserte na abertura seguinte |
 | Resíduo | Durante a Parada nada é reparado |
 | Resíduo | O `REPLACE` das filas também pode sair numa partida iniciada pelo trabalho da própria fila. Esse caso **não foi medido** |
 | Resíduo | Fila avulsa perdida sem `restauracao_local/` no disco: nenhuma partida a repara. Vale para o uso normal e para depois de uma partida `AGUARDANDO_DESBLOQUEIO` sem pasta de trabalho, em que as tarefas também respondem `retry`. Ela só roda se o processo viver até o prazo |
@@ -990,7 +991,7 @@ fica fora.
 | `UPDATE` muda o prazo? | Não. Ele copia da tarefa antiga a hora de referência, o contador de tentativas e a contagem de períodos. O prazo é calculado a partir dessa hora. As cinco não têm atraso inicial | Leitura: `WorkerUpdater.updateWorkImpl`, `WorkSpec.calculateNextRunTime`. Medido nos casos da tabela acima |
 | E a espera acumulada na Parada? | Cada `retry` aumenta a espera, até 5 h. O `UPDATE` não a zera: aberto o app, a tarefa ainda espera o que falta, contado da última tentativa. Quando roda bem, volta ao período normal | Leitura: os mesmos, e `WorkerWrapper.reschedule` e `resetPeriodic` |
 | `REPLACE` muda o prazo? | Sim, para mais cedo. A tarefa nova nasce sem espera acumulada e pode rodar assim que houver rede | Leitura: `EnqueueRunnable` |
-| O reparo pode impedir a tarefa de rodar? | **Sim, se coincidir com a entrega do trabalho dela.** O `UPDATE` cancela a entrega, a execução é interrompida, e o WorkManager cria outro trabalho e o apaga de 4 a 30 ms depois. A tarefa termina `ENQUEUED`, sem trabalho. Por isso o reparo saiu da partida sem tela | Medido, caso 4 em espera (seção 15.2) |
+| O reparo pode impedir a tarefa de rodar? | **Pode, se coincidir com a entrega do trabalho dela.** Foi o que se mediu na partida iniciada pela própria tarefa: o `UPDATE` cancela a entrega, a execução é interrompida, e o WorkManager cria outro trabalho e o apaga de 4 a 30 ms depois. A tarefa termina `ENQUEUED`, sem trabalho. Por isso o reparo saiu da partida sem tela. Com a tela aberta na hora da entrega, espera-se o mesmo risco, **não medido** | Medido, caso 4 em espera (seção 15.2); a coincidência com a tela é da etapa (b) |
 
 **O que existe hoje.** Lido no código em `fa82d48f`. "Trabalho" é o trabalho no `JobScheduler`.
 
@@ -1257,8 +1258,8 @@ O banco do WorkManager não pode ter número órfão de outra tarefa: na M9, um 
 
 Matar o processo só depois de o enfileiramento terminar. O resultado vale por política e por API: uma célula que falhe já para.
 
-**Nova medição da P18 (emulador, APIs 36 e 26, antes do PR 3): não feita.** Ela prova a regra revista: reparo só quando a tela abre. O que a
-primeira não mediu dos casos 4 sadio, 5 e 6 deixa de ser pedido, porque era `UPDATE` em partida sem tela.
+**Nova medição da P18 (emulador, APIs 36 e 26, antes do PR 3): não feita.** Ela testa a regra revista: reparo só quando a tela abre. O que a
+primeira não mediu dos casos 5 e 6 deixa de ser pedido, porque era `UPDATE` em partida sem tela. Do caso 4 sadio fica o prazo, na etapa (e).
 
 *Regras de todas as etapas:*
 
