@@ -3,7 +3,8 @@
 - **Datas da coleta:** 30/12/2026 e 31/12/2026.
 - **API 36:** `emulator-5580`, imagem `meuponto_phone` (android-36.1, x86_64, com contorno do kernel).
 - **API 26:** `emulator-5582`, `medicao_c122_api26` (Android 8.0.0, x86_64, sem contorno).
-- **Nada foi medido no aparelho.** Nenhum resultado abaixo fecha a medição. Faltam o aparelho inteiro e a M7.
+- **Aparelho do dono:** SM-S948B, API 37, 31/12, das 19:50 às 20:04. Só M1, M2, M3 e M4. Nenhum resultado abaixo fecha
+  a medição: falta o resto do aparelho, inclusive a M7.
 - **Fontes:** `.superpowers/coleta-c122-2026-12-31/`. Nomes dos emuladores e dados do Mac vêm do relatório do agente
   (`.superpowers/c122-relatorio-medicoes-2026-12-31.md`).
   - API 36: `resultado-emulator-5580-completo-2026-12-31-com-controle-quente.jsonl` (498 linhas). As 433 primeiras são
@@ -27,44 +28,62 @@
 
   Também valem `corrida-emulator-*.jsonl`, `corrida-dumpsys-*.txt`, as cópias `*-androidx.work.workdb` e
   `terminal-*.txt`.
+- **Noite de 31/12** (`.superpowers/c122-relatorio-medicoes-2026-12-31-parte3.md`). Os arquivos do emulador estão só em
+  `tools/medicao-c122/coleta/`, no worktree `c122-medicoes`. Os do aparelho estão só em
+  `.superpowers/coleta-c122-2026-12-31/`.
+
+| Apelido | Arquivo | Uso |
+| --- | --- | --- |
+| ST-36 | `sem-trabalho-emulator-5580-2026-12-31-191822/linhas.jsonl` | M9 sem trabalho, API 36 |
+| ST-36L | `sem-trabalho-emulator-5580-2026-12-31-200607/linhas.jsonl` | M9, só inicializa e prazos separados |
+| ST-36N | `sem-trabalho-emulator-5580-2026-12-31-195409/linhas.jsonl` | M9, número mantido, API 36 |
+| ST-26 | `sem-trabalho-emulator-5582-2026-12-31-202932/linhas.jsonl` | M9 sem trabalho, API 26 |
+| ST-26N | `sem-trabalho-emulator-5582-2026-12-31-211108/linhas.jsonl` | M9, número mantido, API 26 |
+| C-36S | `corrida-emulator-5580-2026-12-31-195628.jsonl` | M9 `corrida` repetida com SIGKILL |
+| P-36, P-26 | `parada-emulator-*-191117` e `*-202205`, arquivo `linhas.jsonl` | S7-S8 no disco |
+| V-36 | `resultado-emulator-5580-2026-12-31-191034.jsonl` | S15, versão 99 |
+| V-26 | `resultado-emulator-5582-2026-12-31-202117.jsonl` | S15, versão 99 |
+| Ap-Q | `resultado-RXGL20862QW-2026-12-31-195030.jsonl` e o `terminal-*` de mesmo nome | aparelho, quente |
+| Ap-F | `resultado-RXGL20862QW-2026-12-31-195617.jsonl` e o `terminal-*` de mesmo nome | aparelho, fria |
+
 - **"Linha N"** sem prefixo é o arquivo principal da API 36 (o da manhã). "26: linha N" é o arquivo da API 26 da manhã.
   Referências à tarde sempre levam o apelido ("36-A: linha N").
 
 ## Resumo
 
-| Medição | Pergunta | API 36 | API 26 |
-| --- | --- | --- | --- |
-| M1 | Dá para sincronizar pasta? | medido, n=4 pastas | medido, n=4 pastas |
-| M2 | Renomeia sem copiar? | medido, n=72 e 8 séries | medido, n=72 e 8 séries |
-| M3 | Renomear sobre destino existente? | medido, n=15 | medido, n=15 |
-| M4 | Quanto dura a troca? | medido, n=39 frias | medido, n=10 frias e 10 quentes |
-| M5 | Reabre sem sobreposição? | medido, n=40 | não medido (a spec não pede) |
-| M6 | `attachBaseContext` vem antes? | medido, n=6 | medido, n=3 com as bibliotecas (e 3 sem vê-las) |
-| M7 | Quem grava em `files/datastore`? | falta (só no aparelho) | falta (só no aparelho) |
-| M8 | Quanto dura o preparo? | medido, n=5 por modo | não medido (a spec não pede) |
-| M9 | WorkManager com portão fechado? | parcial (falta o caso sem nenhum trabalho sobrevivente e tarefa de biblioteca) | parcial (mesma falta) |
-| M10 | Room migra por caminho absoluto? | medido, n=1 por caso | medido, n=1 por caso |
-| M11 | Room abre em `attachBaseContext`? | medido, n=79 | medido, n=20 |
-| M12 | Notifica e abre a tela? | medido, n=2 toques | medido, n=1 toque (a spec não pede) |
-| S7-S8 | Tela injeta sem o `super`? | parcial (falta provar que não cria arquivo nem abre banco), n=4 | parcial (mesma falta), n=2; a spec não pede |
-| S15 | Embrulho protege banco danificado? | medido, 21 casos × 3 embrulhos, n=2 voltas | medido, mesma matriz |
+| Medição | Pergunta | API 36 | API 26 | Aparelho (API 37) |
+| --- | --- | --- | --- | --- |
+| M1 | Dá para sincronizar pasta? | medido, n=4 pastas | medido, n=4 pastas | medido, n=4 pastas (a de `no_backup` foi lida direto do aparelho) |
+| M2 | Renomeia sem copiar? | medido, n=72 e 8 séries | medido, n=72 e 8 séries | medido, n=72 e 8 séries |
+| M3 | Renomear sobre destino existente? | medido, n=15 | medido, n=15 | medido, n=15 |
+| M4 | Quanto dura a troca? | medido, n=39 frias | medido, n=10 frias e 10 quentes | medido, n=5+5 quentes e 2+2 frias |
+| M5 | Reabre sem sobreposição? | medido, n=40 | não medido (a spec não pede) | falta |
+| M6 | `attachBaseContext` vem antes? | medido, n=6 | medido, n=3 com as bibliotecas (e 3 sem vê-las) | falta |
+| M7 | Quem grava em `files/datastore`? | falta (só no aparelho) | falta (só no aparelho) | falta |
+| M8 | Quanto dura o preparo? | medido, n=5 por modo | não medido (a spec não pede) | falta |
+| M9 | WorkManager com portão fechado? | parcial (falta tarefa de biblioteca) | parcial (mesma falta) | falta |
+| M10 | Room migra por caminho absoluto? | medido, n=1 por caso | medido, n=1 por caso | falta |
+| M11 | Room abre em `attachBaseContext`? | medido, n=79 | medido, n=20 | falta |
+| M12 | Notifica e abre a tela? | medido, n=2 toques | medido, n=1 toque (a spec não pede) | falta |
+| S7-S8 | Tela injeta sem o `super`? | medido, n=3 voltas no disco (telas reais no PR 4) | medido, n=3 voltas no disco; a spec não pede | falta |
+| S15 | Embrulho protege banco danificado? | medido, 21 casos × 3 embrulhos, n=2 voltas; versão 99 com a opção, n=3 | medido, mesma matriz | falta |
 
 | Medição | Resultado | Consequência (spec §15.1) |
 | --- | --- | --- |
-| M1 | As duas formas funcionaram nas 4 pastas, nas duas APIs. | Nada muda. Não prova durabilidade. |
-| M2 | 72 de 72 ok nas duas APIs, mesmo inode. | O risco `EXDEV` não apareceu. |
-| M3 | Igual nas duas APIs. | Só informa os testes. |
-| M4 | Pior frio: 4.944 ms (36), que não se repetiu na série extra (2.490 ms). Na 26: 1.929 ms. | Faixa "De 2 a 5 s" da spec. |
+| M1 | As duas formas funcionaram nas 4 pastas nas duas APIs e nas 3 pastas guardadas do aparelho. | Nada muda. Não prova durabilidade. |
+| M2 | 72 de 72 ok nas duas APIs e no aparelho, mesmo inode. | O risco `EXDEV` não apareceu. |
+| M3 | Igual nas duas APIs e no aparelho. | Só informa os testes. |
+| M4 | Emulador: pior frio 4.944 ms (36). Aparelho: pior frio 4.283 ms interno e 5.099 ms até a tela. | Faixa "De 2 a 5 s" no tempo interno. Até a tela passou de 5 s numa volta; o dono aceitou. |
 | M5 | 40 de 40 sem sobreposição; por alarme não reabriu. | A sequência da §9 (`exit`) passou na 36. |
 | M6 | Sim nas partidas observadas, nas duas APIs. | A §7.1 não é derrubada no que se observou. |
-| M7 | Só existe no aparelho. | Sem resposta para a linha "recriada" (§7.3). |
+| M7 | Só existe no aparelho. Há uma observação preliminar (ver M7). | Sem resposta para a linha "recriada" (§7.3). |
 | M8 | Pior caso com `fsync` por arquivo: 4.937 ms (36). | Muito abaixo dos 60 s. |
-| M9 | Responde `retry` e roda depois. Após o `retry`, um dos dois trabalhos pode sumir do `JobScheduler`. | A §8.2 não é derrubada nas voltas acompanhadas. |
+| M9 | Responde `retry` e roda depois. Sem nenhum trabalho, enfileirar ou inicializar não o devolve. | Contraria o "Esperado" do plano. Vai ao dono antes do PR 3. |
 | M10 | Migrou 20.000 linhas, sem tocar em `databases/`. | Não precisa do plano B. |
 | M11 | Abriu sempre, com contexto da aplicação nulo. | Funciona; o tempo soma na M4. |
 | M12 | Nas duas APIs, a partida por alarme notificou e o toque abriu a tela. | Não precisa notificar em cada entrada da §8.3. |
-| S7-S8 | A injeção simples funcionou. | S7 sem queda; S8 fica para o teste do PR 4. |
-| S15 | Com o embrulho completo, nada apaga nem esvazia. Quatro tipos de banco errado passam. | Embrulho completo, hash antes de abrir e nenhum `-wal` ao lado (§7.3 e §7.4). |
+| S7-S8 | A injeção simples funcionou. A tela de parada não criou arquivo nem abriu banco. | S7 sem queda; S8 nas telas reais fica para o PR 4. |
+| S15 | Embrulho completo não apaga nos danos medidos. Com a opção de downgrade, a versão 99 esvazia. | Abertura conservadora sem a opção, hash antes de abrir e nenhum `-wal` ao lado. |
 
 ## M1: sincronizar pasta (linhas 1 a 4)
 
@@ -76,6 +95,11 @@
 | `cache` | ok, 2.126 µs | ok, 3.337 µs |
 
 **API 26 (26: linhas 1 a 4):** igual, as 8 chamadas ok. Mais lento: de 2.413 a 16.842 µs.
+
+**Aparelho (Ap-Q: linhas 1 a 3):** 6 chamadas ok em `files`, `databases` e `cache`, de 593 a 3.373 µs (no emulador da
+API 36, nas 4 pastas, de 1.010 a 4.659 µs). **A linha de `no_backup` não está na coleta.** INFERÊNCIA: o arquivo de
+resultado ainda não existia, a mensagem de erro contou como 1 linha ("Linhas já existentes no aparelho: 1" no
+terminal) e o roteiro cortou a primeira linha gravada. O relatório do agente diz que `no_backup` também deu ok.
 
 ## M2: renomear entre pastas (linhas 6 a 89)
 
@@ -103,6 +127,9 @@ A primeira ida de cada série costuma ser a mais lenta. Não há sinal de cópia
 igual. `Files.move(ATOMIC_MOVE)` existe e funciona, e não houve `EXDEV`. Diferença só nos piores casos: a ida chegou
 a 486 µs. As medianas ficaram entre 10 e 31 µs.
 
+**Aparelho (Ap-Q: linhas 5 a 88):** `st_dev` 65100 nas 4 pastas, 72 de 72 ok, mesmo inode e conteúdo igual. Piores
+casos de até 45 µs e medianas de 3 µs (no emulador da API 36, de 10 a 19 µs).
+
 ## M3: renomear sobre destino existente (linhas 91 a 105)
 
 | Caso | `File.renameTo` | `Files.move(ATOMIC_MOVE)` | `Os.rename` |
@@ -116,6 +143,8 @@ a 486 µs. As medianas ficaram entre 10 e 31 µs.
 Nas 9 recusas nada mudou.
 
 **API 26 (26: linhas 91 a 105):** igual à 36 nos 15 casos.
+
+**Aparelho (Ap-Q: linhas 90 a 104):** igual ao emulador nos 15 casos.
 
 ## M4: duração da troca
 
@@ -174,7 +203,8 @@ O pior total quente é a primeira volta com migração (linha 180). O emulador e
 
 **4.944 ms** (linha 460) continua sendo o pior caso frio já visto. Não se repetiu na série extra (pior: 2.490 ms), e a
 causa não foi isolada. Cai na faixa da §15.1 "De 2 a 5 s: aceito, com a tela de abertura do sistema cobrindo". Fica a
-56 ms do limite de 5 s. Acima de 5 s a spec manda voltar ao dono.
+56 ms do limite de 5 s. Acima de 5 s a spec manda voltar ao dono. No aparelho, o tempo até a tela passou desse limite
+numa volta (ver "Aparelho").
 
 ### Voltas frias acima de 2 s (8 de 39)
 
@@ -227,6 +257,45 @@ Todas ok. Carga média do Mac antes: 5,7 (`v2`) e 7,2 (`v1`).
 | v2 | 5 | 930 / 984 | 879 / 930 | 49 / 53 |
 | v1 | 5 | 1.831 / 1.929 | 873 / 883 | 957 / 1.045 |
 
+### Aparelho (SM-S948B, API 37)
+
+Mesmo código do emulador (commit `fdb356ce`, segundo o relatório do agente). Dados iguais (Ap-Q: linha 106). As 14
+voltas deram `ok`, `quick_check` ok, 105.000 linhas, checkpoint `0|0|0` e versão final 2.
+
+**Quente (Ap-Q: linhas 109 a 127), n=5 por versão, em ms, mediana / pior caso.**
+
+| Versão | total | troca (sem Room) | Room | `TotalTime` até a tela |
+| --- | --- | --- | --- | --- |
+| v2 | 210 / 212 | 172 / 174 | 38 / 40 | 397 / 431 |
+| v1 | 581 / 598 | 174 / 188 | 401 / 412 | 768 / 791 |
+
+**Fria (Ap-F: linhas 2 a 8), n=2 por versão, um reinício antes de cada volta, em ms.** O `TotalTime` vem do
+`am start -W` (terminal do Ap-F), casado pela ordem das voltas.
+
+| Volta | total | troca (sem Room) | Room | `TotalTime` até a tela | Ligado havia |
+| --- | --- | --- | --- | --- | --- |
+| v2, 1ª | 1.004 | 920 | 83 | 1.810 | 121 s |
+| v2, 2ª | 610 | 517 | 93 | 1.107 | 135 s |
+| v1, 1ª | 1.816 | 649 | 1.167 | 2.497 | 65 s |
+| v1, 2ª | 4.283 | 803 | 3.479 | **5.099** | 66 s |
+
+- **5.099 ms até a tela passou do limite de 5 s da spec.** O tempo interno da mesma volta (4.283 ms) ficou abaixo.
+- É o **pior visto**, com n=2. **A causa não foi isolada.** A fase `room_abrir_e_migrar` levou 3.380 ms (1.078 ms na
+  outra volta `v1`), numa migração de 105.000 linhas com o aparelho ligado havia 66 s. A outra volta `v1` estava ligada
+  havia 65 s e levou 1.816 ms, INFERÊNCIA: o pouco tempo ligado sozinho não explica.
+- O caminho normal do desenho é o `v2`, com a migração feita no preparo: até 1.810 ms até a tela nas 2 voltas frias.
+  A migração na abertura é o caso raro (app atualizado durante uma Parada).
+- **DECISÃO DO DONO (31/12), segundo o relatório do agente:** aceitar o tempo e começar o PR 1. O risco vai para o
+  teste com lembrete real do PR 5.
+
+**Sobras em `databases/`.** No aparelho, depois do checkpoint e de fechar, ficam `meuponto.db-wal` e `meuponto.db-shm`
+ao lado do `.db` nas 14 voltas (campo `sobrou_em_databases`). No emulador fica só o `.db`. O `-wal` tinha 0 byte,
+segundo o relatório do agente (a coleta guarda só os nomes). O relatório diz que o passo 7 do preparo já cobre isso:
+exige `-wal` e `-journal` ausentes ou vazios e remove os auxiliares.
+
+**Integridade, segundo o relatório do agente:** app de medição desinstalado; `meuponto.db` e `-wal` do Meu Ponto com os
+mesmos hashes de antes; backup não restaurado; o dono abriu o app e está normal.
+
 ## M11: Room em `attachBaseContext` (dentro da M4)
 
 Não tem linha própria. São as fases `room_*` das linhas da M4, todas com `applicationContext_nulo: true`.
@@ -271,7 +340,10 @@ A ordem muda entre as APIs. **Não contar com a ordem entre provedores de mesmo 
 
 ## M7: bibliotecas em `files/datastore`
 
-Sem dado. Só se mede no aparelho, no app real.
+A medição continua por fazer. Só se mede no aparelho, no app real.
+
+Dado preliminar, segundo o relatório do agente (não está na coleta): depois de um reinício, o Meu Ponto subiu sozinho e
+mexeu em `files/datastore`, em arquivos do Firebase e no `-shm`.
 
 ## M8: duração do preparo (linhas 189 a 203)
 
@@ -334,10 +406,57 @@ Duas tarefas respondem `retry` quase juntas, com 2 trabalhos agendados. Nunca so
   rodar. As outras 2 (26-D) não foram acompanhadas.
 - Intervalo entre as duas respostas: de 2 a 15 ms nas 17 voltas com perda; de 35 a 73 ms nas 21 sem perda.
 - SUPOSIÇÃO: corrida interna do WorkManager 2.11.1; o sobrevivente acorda o processo e resgata o outro.
-- **Não medido:** o que acontece se nenhum trabalho sobreviver, e a frequência com tarefas reais.
+- **Não medido:** a frequência com tarefas reais. O caso sem nenhum trabalho está em "Nenhum trabalho sobrevive".
+- **Forma de matar:** essas voltas usaram `am kill`. Na 36 foram repetidas 5 com o portão fechado e SIGKILL (a forma
+  de matar é a que o relatório do agente informa): sobrou 1 trabalho em 5 de 5, e as duas tarefas rodaram nos 90 s sem
+  abrir o app em 5 de 5 (C-36S).
 - **Sem causa conhecida:** na 36, a mesma tarefa rodou duas tentativas com 0,17 a 0,32 s de intervalo, apesar do recuo
   de 10 s, com o app aberto (4 casos: 36-A: linhas 342/344, 360/365, 378/380 e 396/398; portão em `aplicando`).
 - `apos_abrir` não se compara entre rodadas (26-C e 26-D não têm a espera de 90 s).
+
+### Nenhum trabalho sobrevive
+
+**Isto contraria o "Esperado" da Tarefa 0.1 do plano e vai ao dono antes do PR 3.**
+
+- **Enfileirar uma tarefa com o portão aberto NÃO devolve o trabalho às outras.** O WorkManager só as entrega ao
+  processo vivo. Se ele continuar vivo, rodam no prazo. Se morrer antes, não rodam.
+- **Só inicializar o WorkManager também NÃO devolve.**
+
+"Trabalho" é o trabalho no JobScheduler para a tarefa antiga. Em cada volta há 2 tarefas antigas (avulsa e periódica).
+São 3 voltas por caso, com cerca de 2 min de observação. "0 de 6" lê-se: 6 tarefas antigas, nenhuma.
+
+| Caso | API 36: trabalho / rodaram | API 26: trabalho / rodaram | Linhas (36; 26) |
+| --- | --- | --- | --- |
+| Enfileira 1 nova, processo vivo | 0 de 6 / 6 de 6, em 64 a 65 s | 0 de 6 / 6 de 6, em 67 s | ST-36 1 a 57; ST-26 1 a 54 |
+| Igual, prazos das antigas 20 s distantes | 0 de 6 / 6 de 6, em 64 a 65 e 84 a 85 s | 0 de 6 / 6 de 6, em 66 a 67 e 86 a 87 s | ST-36L 57 a 111; ST-26 55 a 108 |
+| Enfileira 1 nova, processo morto antes do prazo | 0 de 6 / 0 de 6 | 0 de 6 / 0 de 6 | ST-36 58 a 117; ST-26 109 a 168 |
+| Só inicializa o WorkManager (rodada limpa) | 0 de 6 / 0 de 6 | 0 de 6 / 0 de 6 | ST-36L 1 a 56; ST-26 169 a 222 |
+| Partida que termina com o portão fechado | 0 de 6 / 0 de 6, nada enfileirado | 0 de 6 / 0 de 6, nada enfileirado | ST-36 175 a 231; ST-26 223 a 276 |
+| Só inicializa, depois de morte por `am kill` | 6 de 6 em 2 a 3 s / 6 de 6 | 0 de 6 / 0 de 6 | ST-36 232 a 286; ST-26 277 a 331 |
+
+ST-36 é a rodada com número órfão (ver "Achados"); ST-36L é a rodada limpa.
+
+- O tempo até rodar é o recuo do app de medição (75 s; 95 s na periódica separada). A tarefa nova rodou na hora.
+- **Como o estado foi produzido:** as duas antigas respondem `retry` com o portão fechado; o app chama o
+  `Scheduler.cancel` do próprio WorkManager (cancela o trabalho e apaga o número); o portão abre; o processo morre por
+  SIGKILL. Sem `force-stop`.
+- **Semelhança com a perda real:** nas 84 tarefas, todas as colunas de `workspec` são iguais antes e depois. Segundo o
+  relatório do agente, contra as 20 cópias de perda natural da `corrida` nada difere fora horários, recuo, atraso e
+  dados, e as duas perdas se comportaram igual.
+
+**Achados.**
+
+- **Número mantido recria.** Esvaziando só o JobScheduler, a inicialização recria o trabalho (n=1 volta por API). Na 36
+  só uma das tarefas tinha número, e só o trabalho dela voltou (ST-36N: linhas 1 a 4). Na 26 voltaram os dois.
+- **Número órfão.** Na rodada com sobra do número de uma tarefa já terminada, "só inicializa" rodou as antigas, 6 de 6
+  (ST-36: linhas 118 a 174). Com a poda, não rodou (ST-36L). Os casos "Enfileira" e "morto" da 36 vêm da rodada ST-36.
+- **`am kill` na API 36 conta como parada forçada.** O WorkManager grava "force-stopped, rescheduling" e reagenda tudo.
+  SUPOSIÇÃO, por leitura de bytecode da 2.11.1 (relatório do agente): a 26 usa outro teste e por isso não reagenda.
+- **Periódica pode voltar a ficar sem trabalho** depois de rodar. No caso "nova" com prazos juntos, ficou sem trabalho
+  para o período seguinte em 4 de 4 voltas na 36 (a 4ª é de uma rodada anterior, `...-190757`) e em 1 de 3 na 26. Com
+  prazos separados ganhou trabalho em 6 de 6. Causa vista no log: o trabalho novo é criado e o cancelamento da execução
+  anterior o apaga em seguida.
+- SUPOSIÇÃO: no app real, com recuos de horas, o processo quase sempre morreria antes do prazo (caso "processo morto").
 
 ## M10: Room por caminho absoluto (linhas 113 e 114)
 
@@ -368,15 +487,32 @@ Duas tarefas respondem `retry` quase juntas, com 2 trabalhos agendados. Nunca so
 
 Com o portão fechado (`pronto` 2 vezes, `aplicando` 2 vezes), a tela com Hilt abriu e recebeu o serviço.
 `onCreate` voltou antes do `super` e o processo seguiu. O serviço é trivial e não é nenhuma das três telas reais.
-Não se conferiu criação de arquivo nem abertura de banco.
+Nessa rodada não se conferiu criação de arquivo nem abertura de banco.
 
 **API 26 (26: linhas 180 e 202):** igual, com `pronto` e com `aplicando`, 1 vez cada.
 
+### No disco (P-36 e P-26)
+
+3 voltas por combinação, com `TelaParada` e com a tela do Hilt (Room montado e não aberto). Cada volta compara o disco
+com a tela aberta e depois do processo morto.
+
+| Estado do app | API 36 | API 26 |
+| --- | --- | --- |
+| Já usado | nada mudou | nada mudou |
+| Pastas limpas antes | só nasceu `files/profileInstalled` (24 bytes), nas 6 listagens de cada tela | nada mudou |
+
+- **A tela de parada não cria arquivo do app nem abre banco:** nenhum `.db`, `-wal`, `-shm` ou `-journal` novo, e nenhum
+  banco entre os descritores abertos.
+- Controle positivo: abrindo o banco de propósito, a listagem e os descritores o acusaram.
+- INFERÊNCIA pelo nome: `profileInstalled` é da `androidx.profileinstaller`.
+- **Limite:** as três telas reais do Meu Ponto ficam para o PR 4.
+
 ## S15: banco danificado
 
-**Resposta direta:** com o embrulho completo, **nenhum dos 20 danos apaga ou esvazia o arquivo**, e **banco vazio não
-passa** na conferência. **Quatro tipos de banco errado passam.** É limite do `quick_check`, não do embrulho. A defesa é
-conferir o hash antes de abrir e não haver `-wal` ao lado (spec §7.3).
+**Resposta direta:** com o embrulho completo e **sem** `fallbackToDestructiveMigrationOnDowngrade`, **nenhum dos 20
+danos apaga ou esvazia o arquivo**, e **banco vazio não passa** na conferência. **Com a opção, a versão 99 esvazia o
+banco** (ver o fim desta seção). **Quatro tipos de banco errado passam.** É limite do `quick_check`, não do embrulho.
+A defesa é conferir o hash antes de abrir e não haver `-wal` ao lado (spec §7.3).
 
 "Não apaga nem esvazia" não é "fica igual": com o completo, o `-wal` antigo altera o arquivo, o `-wal` próprio
 estragado perde 100 linhas, e o arquivo de 0 byte ou ausente termina com 12.288 bytes.
@@ -419,10 +555,24 @@ Ressalvas:
 
 - O `-wal` "antigo" veio de cópia do mesmo banco. É o caso mais favorável a passar.
 - Do arquivo de 12.288 bytes só se mediu o tamanho.
-- O `DatabaseModule` do Meu Ponto usa `fallbackToDestructiveMigrationOnDowngrade`. O caso "versão 99" foi medido **sem**
-  ele.
+- A matriz acima foi medida **sem** `fallbackToDestructiveMigrationOnDowngrade`, que o `DatabaseModule` usa.
 - O catálogo declara Room 2.6.1. Segundo o relatório do agente, em execução os dois apps usam `room-runtime` 2.7.0 e
   `sqlite-framework` 2.5.0.
+
+### Versão 99 com `fallbackToDestructiveMigrationOnDowngrade`
+
+`dropAllTables = true`, como no `DatabaseModule.kt`. 3 voltas, `allowDataLossOnRecovery` falso e verdadeiro, mesmo
+resultado nas duas APIs (V-36 e V-26: linhas 2 a 73).
+
+| Embrulho | Com a opção | Sem a opção |
+| --- | --- | --- |
+| Nenhum | esvaziado | falhou, arquivo intacto |
+| Só `onCorruption` | esvaziado | falhou, arquivo intacto |
+| Completo | **esvaziado** | falhou, arquivo intacto |
+
+Esvaziado: de 5.000 para 0 linhas e de 2.408.448 para 24.576 bytes, já na abertura. **A conferência passa mesmo assim.**
+O embrulho completo sozinho não barra. Quem barra é a abertura conservadora **não usar a opção** (primeira diferença da
+§7.4).
 
 ## Achados que pedem atenção
 
@@ -433,10 +583,13 @@ Ressalvas:
    abertura (linhas 116, 118, 120, 122). Na tarde, 3 deles passaram a conferência inteira com 0 linhas; o arquivo todo
    de lixo só foi reprovado pelo cabeçalho. A spec §7.4 descreve o banco vazio "na abertura seguinte". Com folha
    danificada, o `quick_check` acusa, mas a leitura seguinte apaga o arquivo (36-A: linhas 38, 44 e 50).
-3. **S15: no `DatabaseModule` há `fallbackToDestructiveMigrationOnDowngrade`.** O caso "versão 99" foi medido sem ele.
+3. **S15: com `fallbackToDestructiveMigrationOnDowngrade`, a versão 99 esvazia o banco** mesmo com o embrulho completo,
+   e a conferência passa (V-36 e V-26). A abertura conservadora não pode usar a opção.
 4. **Versões: o catálogo declara Room 2.6.1 e roda 2.7.0** (segundo o relatório do agente).
 5. **S15 e M4: abertura de banco danificado custa cerca de 500 ms** quando falha. A M4 não mede esse caminho.
-6. **M9: um trabalho some do `JobScheduler` depois do `retry`** e a tarefa fica ENQUEUED sem trabalho do sistema.
+6. **M9: um trabalho some do `JobScheduler` depois do `retry`** e a tarefa fica ENQUEUED sem trabalho do sistema. Sem
+   nenhum trabalho sobrevivente, nem enfileirar outra tarefa nem inicializar o WorkManager o devolve. Vai ao dono antes
+   do PR 3.
 7. **M9: a mesma tarefa rodou duas tentativas em 0,17 a 0,32 s,** apesar do recuo de 10 s. Causa não conhecida.
 8. **M9: a rodada 1 está contaminada.** O pedido de agendar foi executado de novo em processos nascidos pela tarefa
    (linhas 212, 221, 234, 243), o que reagendou tudo. Por isso há 0 tentativas depois de `retry` (213, 214, 235,
@@ -446,11 +599,19 @@ Ressalvas:
    nasce às 23:30:16.932, morre às 23:30:18.606 e não há outro início até o arquivo ser gravado, às 23:32:56.
    A causa não foi gravada. A spec §9 não usa alarme; não usar alarme como reforço sem investigar.
 10. **M4: o pior caso frio é 4.944 ms (linha 460),** a 56 ms do limite de 5 s. Foram 8 voltas acima de 2 s em 39. A
-    causa não foi isolada.
+    causa não foi isolada. No aparelho, uma volta fria `v1` levou 5.099 ms até a tela (4.283 ms internos), acima do
+    limite. O dono aceitou e o risco vai para o teste do PR 5.
 11. **M4: sem reinício do emulador o total também chega perto de 2 s:** 1.721 ms (linha 180) e 1.997 ms (36-C: linha
     12). Na 26 fria, 1.929 ms.
 12. **M3: arquivo sobre arquivo e pasta sobre pasta vazia substituem sem erro,** mesmo com `ATOMIC_MOVE`
-    (91 a 96). A troca não pode contar com o sistema para proteger esses destinos. Vale também na 26.
+    (91 a 96). A troca não pode contar com o sistema para proteger esses destinos. Vale também na 26 e no aparelho.
+13. **Aparelho: sobram `-wal` e `-shm` ao lado do banco depois de fechar.** No emulador não. O preparo precisa tratar
+    os dois. Segundo o relatório do agente, o passo 7 já cobre (exige `-wal` e `-journal` ausentes ou vazios e remove os
+    auxiliares).
+14. **M9: na API 36, `am kill` é lido como parada forçada** e o WorkManager reagenda tudo. Teste de perda de trabalho
+    precisa matar com SIGKILL.
+15. **M9: a periódica pode voltar a ficar sem trabalho** depois de rodar (4 de 4 na 36 e 1 de 3 na 26, no caso "nova"
+    com prazos juntos).
 
 Sem impacto no desenho:
 
@@ -459,9 +620,15 @@ Sem impacto no desenho:
 
 ## O que falta
 
-- **Aparelho:** tudo, inclusive a M7. O dono decidiu medir M1, M2 e M4 no aparelho antes de qualquer código.
-- **M9:** o que acontece se nenhum trabalho sobreviver à corrida, e a frequência com tarefas reais.
+- **Aparelho:** tudo menos M1 a M4: M5, M6, M7, M8, M9, M10, M11, M12, S7-S8 e S15. A M11 tem tempos dentro da M4 do
+  aparelho, mas não foi dada como medida.
+- **Aparelho, M1:** a linha de `no_backup` não ficou no arquivo da coleta. O roteiro contou 1 linha como já existente na primeira
+  execução e a cortou. O coordenador a leu direto do arquivo do app no aparelho, antes de desinstalar: `FileChannel.force` ok em
+  3.732 µs e `Os.fsync` ok em 499 µs. Falta corrigir o roteiro para não cortar a primeira linha em app recém-instalado.
+- **M7:** quem grava em `files/datastore`, no app real.
+- **M9:** a frequência da perda com tarefas reais.
 - **M9:** tarefa de biblioteca e o descarte do `GeofenceWorker` (P9).
-- **S7-S8:** provar que a tela não cria arquivo nem abre banco.
-- **S15:** o caso "versão 99" com `fallbackToDestructiveMigrationOnDowngrade`.
+- **M9, decisão:** levar ao dono o caso "nenhum trabalho sobrevive" antes do PR 3.
+- **S7-S8:** as três telas reais (PR 4).
+- **M4:** teste com lembrete real (PR 5).
 - **Fora das medições, ainda no PR 0:** manifesto mesclado de release (S5) e preencher a spec §15.2 e §16.
