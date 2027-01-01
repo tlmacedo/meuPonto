@@ -709,7 +709,7 @@ O pedido saiu de 10.001 a 10.030 ms depois do `ON_START` em todas as voltas cont
 - **(f)** Nas 40 voltas da regra nova, a primeira execução terminou antes do pedido: de 147 a 338 ms depois do `ON_START` na 26 e de 175 a 481 ms na 36. **S26 confirmada na
   amostra**, só para a tarefa vazia deste app. O controle perdeu, então a bancada reproduz a perda. As perdas e interrompidas do controle não foram reabertas nem acompanhadas.
 - **(b)** Nas voltas contadas, a tarefa já tinha terminado quando o pedido saiu: 20 de 20 na 26 e 22 de 22 na 36. As 13 de b1 fora da conta (5 e 8) têm a entrega a
-  mais de 4 s do `ON_START`: **o prazo venceu com a tela já aberta, o sistema não entregou o trabalho nos segundos seguintes, e a tarefa só rodou de 19 a 74 ms depois do pedido,
+  mais de 4 s do `ON_START`: **o prazo venceu com a tela já aberta, o sistema não entregou o trabalho nos segundos seguintes, e o trabalho só foi entregue de 19 a 74 ms depois do pedido (a tarefa rodou de 26 a 95 ms depois dele),
   executada pelo próprio `UPDATE`** (geração 1 nas 13; nas contadas, 0). Todas ficaram boas.
   Em três voltas de b1 (uma contada) o log tem um `onStopJob`. Ele vem depois do `SUCCESS`, quando o próprio WorkManager agenda o período seguinte: não é interrupção.
 - **(g)** O prazo tinha vencido havia mais de 2 min nas cópias com reparo e mais de 1 min no controle. Nenhuma rodou antes do pedido; todas rodaram com a tela na frente, sem interrupção.
@@ -728,17 +728,18 @@ O pedido saiu de 10.001 a 10.030 ms depois do `ON_START` em todas as voltas cont
 | Distância entre a entrega ou o início e o pedido | 27 a 1.012 ms depois | de 1.156 ms antes a 1.195 ms depois |
 | Execução em andamento quando o pedido saiu | **nenhuma** | **nenhuma** |
 
-- As 40 voltas cumprem a regra da spec (entrega ou início a no máximo 2 s do pedido). **Mas em nenhuma o `UPDATE` pegou uma entrega em curso**, a sequência das perdas antigas.
+- As 40 voltas cumprem a regra da spec (entrega ou início a no máximo 2 s do pedido). Em 10 delas o prazo caiu fora do alvo de 9 a 11 s depois do `ON_START` (de 8,8 a 11,2 s). **Mas em nenhuma o `UPDATE` pegou uma entrega em curso**, a sequência das perdas antigas.
 - Com o alvo em 9 e 9,5 s, a entrega deveria vir antes do pedido. Veio em 2 das 16 voltas. Nas outras o sistema não entregou o
   trabalho com a tela aberta, e quem executou a tarefa foi o `UPDATE` (geração 1). Por que o sistema não entregou não foi isolado.
-- O que dá para dizer: nesta bancada, a colisão no fim da espera é difícil de acontecer com a tela aberta. Não dá para dizer com que frequência ela perde quando acontece.
+- Na API 26, em 7 das 10 voltas de "pedido antes do prazo" não há entrega do sistema registrada: a tarefa começou cerca de 10 ms depois do prazo.
+- O que dá para dizer: nesta bancada e com este método, a colisão no fim da espera não aconteceu com a tela aberta em 40 tentativas. Não dá para dizer com que frequência ela perde quando acontece.
 
 ### Empurrão na API 36
 
-- **(b2):** tentada antes sem ele, 5 de 5 trabalhos não saíram nos 32 s que o roteiro esperava; saíram sozinhos de 34 a 82 s depois do prazo. Não é impossível sem ele: é tarde demais para a janela da etapa. Nas 10 contadas, ele ficou ligado do preparo até o fim do controle da volta.
+- **(b2):** tentada antes sem ele, 5 de 5 trabalhos não saíram nos 32 s que o roteiro esperava; saíram sozinhos de 34 a 82 s depois do prazo. Não é impossível sem ele: é tarde demais para o tempo limite do roteiro (prazo mais 32 s), que não é a janela da etapa na spec (essa conta a partir do nascimento do processo e do `ON_START`). Com mais espera e mais espaço entre os prazos das cópias, é provável que a (b2) desse voltas válidas sem empurrão; isso não foi tentado. Depois da correção do roteiro, as 10 contadas rodaram todas com ele, ligado do preparo até o fim do controle da volta: **a (b2) da API 36 não tem nenhuma volta contada sem empurrão**.
 - **(h):** ligado 60 s depois do prazo, só para a conclusão. As duas aberturas e a volta do trabalho ao sistema foram sem ele.
 - **(f), (b1), (e), (g) e (i):** nunca ligado.
-- Antes da rodada não havia ajuste sobrando no `jobscheduler`. Depois de cada uso, e no fim, a lista voltou vazia.
+- Depois de cada uso, e no fim, a lista de ajustes do `jobscheduler` voltou vazia (registrado nas coletas). O estado antes da rodada não ficou registrado nas coletas.
 
 ### O que não foi medido, e limites
 
@@ -755,7 +756,7 @@ O pedido saiu de 10.001 a 10.030 ms depois do `ON_START` em todas as voltas cont
 - As contagens são a saída de `contar_curta.py` sobre essas pastas, guardada em `contagem-curta.txt`.
 - **Pilotos, fora das contas:** e `162419` (36) e `162413` (26), f `162621` (26) e b1 `162716` (26). Nenhum teve perda na regra nova.
 - **Abortadas:** e da 26 (`1633-abortada-adb-vazio`: o adb devolveu uma leitura vazia do relógio) e b2 da 36 (`172658-interrompida-pidof`: o roteiro não reconhecia o processo recém-nascido;
-  a volta 1 dela é a tentativa sem empurrão). O roteiro foi corrigido nos dois casos e as etapas foram refeitas inteiras.
+  a volta 1 dela é a tentativa sem empurrão; não há foto final, mas o logcat mostra `SUCCESS` nas cópias p1 a p7, sem tela aberta e sem `UPDATE`, ou seja, sem perda). O roteiro foi corrigido nos dois casos e as etapas foram refeitas inteiras.
 - Em (g) na 26, o preparo de uma cópia falhou cinco vezes: o WorkManager leu "parada forçada" e devolveu o trabalho tirado. O roteiro passou a tirar de novo, e a amostra que faltava veio da
   pasta `183910`, com mais um controle.
 

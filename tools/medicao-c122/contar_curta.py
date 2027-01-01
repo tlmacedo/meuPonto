@@ -1,5 +1,5 @@
 """Contagens da medição curta da P18, direto das linhas da coleta. Uso: python3 -I contar_curta.py <pasta p18c-...> [...]
-Junta as pastas da mesma etapa e API. Uma perda conta sempre, mesmo em volta fora da janela."""
+Junta as pastas da mesma etapa e API. Em (f), (b) e (i) uma perda conta sempre, mesmo em volta fora da janela; (g) e (h) só contam voltas válidas."""
 import json
 import sys
 from collections import Counter, defaultdict
