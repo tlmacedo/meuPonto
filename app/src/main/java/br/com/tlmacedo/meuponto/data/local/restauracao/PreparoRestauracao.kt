@@ -149,7 +149,7 @@ class PreparoRestauracao internal constructor(
                 currentCoroutineContext().ensureActive()
                 validarBanco(bancoDoPacote())
                 currentCoroutineContext().ensureActive()
-                migrarBanco(bancoDoPacote())
+                migrarBancoDoPacote(bancoDoPacote(), context.cacheDir, disco, conferirBanco)
                 currentCoroutineContext().ensureActive()
                 if (tipo == TipoPacote.COMPLETO) {
                     descartarImpressoesDigitais()
@@ -165,13 +165,16 @@ class PreparoRestauracao internal constructor(
             // Inclusive falta de memória: nada oficial foi tocado, e o app segue em uso. O cancelamento pode chegar até
             // depois do último passo, na volta do `withContext`, e por isso a limpeza fica aqui fora.
             // Sem a trava não há o que limpar: o pacote conferido que existir é de outra chamada.
+            // A migração pede uma folga do tamanho do banco (spec §11), medida antes de o pacote ser apagado.
+            val folga = if (comPasta) bancoDoPacote().length() else 0L
             if (comTrava) {
                 conferido.set(false)
                 encerrar(apagarPacote = comPasta)
             }
             if (e is CancellationException) throw e
             Timber.w(e, "Restauração local: o preparo falhou e nada mudou")
-            Result.failure(comoFalhaDoPreparo(e))
+            // Disco cheio não é defeito do backup, em nenhum passo: a pessoa precisa saber que basta liberar espaço.
+            Result.failure(if (faltouEspaco(e)) semEspaco(maxOf(LIVRE_MINIMO, folga), e) else comoFalhaDoPreparo(e))
         }
     }
 
@@ -344,17 +347,6 @@ class PreparoRestauracao internal constructor(
         throw FalhaDominio(TextoBackupLocal.INTEGRIDADE_NAO_VERIFICADA.texto(), e)
     }
 
-    /** Passos 6 e 7. Disco cheio não é defeito do backup, e a pessoa precisa saber que basta liberar espaço. */
-    private fun migrarBanco(banco: File) {
-        // A migração pede uma folga do tamanho do banco (spec §11).
-        val folga = banco.length()
-        try {
-            migrarBancoDoPacote(banco, context.cacheDir, disco, conferirBanco)
-        } catch (e: Exception) {
-            throw if (faltouEspaco(e)) semEspaco(maxOf(LIVRE_MINIMO, folga), e) else e
-        }
-    }
-
     /** Passo 8: as impressões digitais do pacote são de outro momento. Ilegível, o arquivo segue como veio, como hoje. */
     private fun descartarImpressoesDigitais() {
         val arquivo = File(novo, "${ItemRestaurado.DATASTORE.pasta}/meuponto_preferencias_globais.preferences_pb")
@@ -362,6 +354,7 @@ class PreparoRestauracao internal constructor(
         try {
             ImpressaoDigitalDadosBackup.removerReferenciasDeBackupDoArquivo(arquivo)
         } catch (e: Exception) {
+            if (faltouEspaco(e)) throw e
             Timber.w(e, "Não foi possível descartar as referências de backup do pacote")
         }
         disco.sincronizarArquivo(arquivo)

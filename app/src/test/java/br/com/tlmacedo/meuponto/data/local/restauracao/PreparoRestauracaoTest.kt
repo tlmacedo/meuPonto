@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto.data.local.restauracao
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
 import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -14,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.database.migration.ChamadoStatusLegacyNormalizer
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.BANCO
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.MANIFESTO
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.VERSAO
@@ -25,9 +27,13 @@ import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.PREPARA
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.PRONTO
 import br.com.tlmacedo.meuponto.di.DatabaseModule
 import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
+import br.com.tlmacedo.meuponto.domain.usecase.backup.ImpressaoDigitalDadosBackup
 import br.com.tlmacedo.meuponto.domain.usecase.backup.TextoBackupLocal
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import io.mockk.every
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -441,6 +447,67 @@ class PreparoRestauracaoTest {
         val outra = c.preparo(trava = trava, conferir = { c.conferirDeVerdade(it, comUltimaMigracao { _, _ -> error("de teste") }) })
         exigirFalha(pacote(anterior), TextoBackupLocal.BANCO_NAO_MIGROU, "outra falha", outra)
         assertThat(preparar(pacote(anterior)).exceptionOrNull()).isNull()
+    }
+
+    /** Passo 5: a normalização dos chamados também grava na cópia, com o SQLite de verdade sem página livre. */
+    @Test
+    fun `disco cheio ao normalizar os chamados e falta de espaco, e nao banco sem integridade`() {
+        val comChamados = bancoRuim { arquivo ->
+            SQLiteDatabase.openDatabase(arquivo.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                for (i in 1..200) db.execSQL(
+                    "INSERT INTO chamados (identificador, titulo, descricao, categoria, status, prioridade, usuarioNome, usuarioEmail, criadoEm, " +
+                        "atualizadoEm, tokenSync, sequenciaSync, syncStatus, sequenciaRemota, estadoVerificacaoIntegridade) " +
+                        "VALUES ('c$i', 't', 'd', 'c', 'RECEBIDO', 'NORMAL', 'n', 'e', '2026', '2026', '', 0, 'LOCAL_ONLY', 0, 'PENDENTE')"
+                )
+            }
+        }
+        mockkObject(ChamadoStatusLegacyNormalizer)
+        try {
+            var normalizou = 0
+            every { ChamadoStatusLegacyNormalizer.normalize(any<SQLiteDatabase>()) } answers {
+                normalizou++
+                firstArg<SQLiteDatabase>().rawQuery("PRAGMA max_page_count=1", null).use { it.moveToFirst() }
+                callOriginal()
+            }
+            exigirFalha(pacote(comChamados), TextoBackupLocal.SEM_ESPACO, "zip")
+            exigirFalha(comChamados, TextoBackupLocal.SEM_ESPACO, "solto")
+            assertThat(normalizou).isEqualTo(2)
+
+            // Outra falha continua sendo falha de integridade.
+            every { ChamadoStatusLegacyNormalizer.normalize(any<SQLiteDatabase>()) } throws SQLiteException("de teste")
+            exigirFalha(comChamados, TextoBackupLocal.INTEGRIDADE_NAO_VERIFICADA, "outra falha")
+        } finally {
+            unmockkObject(ChamadoStatusLegacyNormalizer)
+        }
+        // Com espaço, o mesmo banco é aceito.
+        assertThat(preparar(comChamados).exceptionOrNull()).isNull()
+    }
+
+    @Test
+    fun `disco cheio em qualquer outra gravacao do preparo tambem e falta de espaco`() {
+        fun cheio() = IOException("write failed: ENOSPC (No space left on device)")
+        val pontos = mapOf<String, (String, File) -> Boolean>(
+            "ao criar a pasta" to { op, alvo -> op == "criar" && alvo == File(c.preparando, "novo") },
+            "ao extrair" to { op, alvo -> op == "sincronizar arquivo" && alvo.name == "nova foto.jpg" },
+            "ao gravar a lista" to { op, alvo -> op == "sincronizar arquivo" && alvo.name == "pacote.lista" },
+            "ao confirmar as pastas" to { op, alvo -> op == "sincronizar pasta" && alvo == c.preparando }
+        )
+        for ((caso, ehAqui) in pontos) {
+            var encheu = false
+            val disco = DiscoDoPreparo(aoOperar = { op, alvo -> if (ehAqui(op, alvo)) { encheu = true; throw cheio() } })
+            exigirFalha(zip(), TextoBackupLocal.SEM_ESPACO, caso, c.preparo(disco, trava))
+            assertWithMessage(caso).that(encheu).isTrue()
+        }
+
+        // Passo 8: seguir em frente levaria as impressões digitais do pacote.
+        val comPreferencias = zip { put("datastore/meuponto_preferencias_globais.preferences_pb", ByteArray(0)) }
+        mockkObject(ImpressaoDigitalDadosBackup.Companion)
+        try {
+            every { ImpressaoDigitalDadosBackup.removerReferenciasDeBackupDoArquivo(any()) } throws cheio()
+            exigirFalha(comPreferencias, TextoBackupLocal.SEM_ESPACO, "ao tirar as impressões digitais")
+        } finally {
+            unmockkObject(ImpressaoDigitalDadosBackup.Companion)
+        }
     }
 
     // ---- recusas do passo 1 ----
