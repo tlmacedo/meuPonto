@@ -6,13 +6,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.io.File
+import java.io.InputStream
 
 internal sealed interface ResultadoDaConferencia {
     data object Passou : ResultadoDaConferencia
-    data class NaoPassou(val detalhe: String) : ResultadoDaConferencia
+
+    /** [erro] é a exceção que impediu a conferência, se houve uma: o preparo separa falta de espaço de banco ruim. */
+    data class NaoPassou(val detalhe: String, val erro: Exception? = null) : ResultadoDaConferencia
 }
 
-private val CABECALHO_SQLITE = textoTecnico("SQLite format 3\u0000").toByteArray(Charsets.US_ASCII)
+internal val CABECALHO_SQLITE = textoTecnico("SQLite format 3\u0000").toByteArray(Charsets.US_ASCII)
 private const val LIMITE_DO_DETALHE = 200
 
 /**
@@ -46,7 +49,7 @@ internal fun conferirBancoNovo(
         }
     }
 } catch (e: Exception) {
-    ResultadoDaConferencia.NaoPassou(descrever(e))
+    ResultadoDaConferencia.NaoPassou(descrever(e), e)
 }
 
 private fun conferirAberto(db: SupportSQLiteDatabase, versaoDoBanco: Int): ResultadoDaConferencia {
@@ -67,14 +70,17 @@ private fun conferirAberto(db: SupportSQLiteDatabase, versaoDoBanco: Int): Resul
 private fun temCabecalhoDeBanco(arquivo: File): Boolean {
     val tamanho = tamanhoDoArquivo(arquivo) ?: return false
     if (tamanho < CABECALHO_SQLITE.size) return false
-    val lidos = ByteArray(CABECALHO_SQLITE.size)
-    arquivo.inputStream().use { entrada ->
-        var total = 0
-        while (total < lidos.size) {
-            val n = entrada.read(lidos, total, lidos.size - total)
-            if (n < 0) return false
-            total += n
-        }
+    return arquivo.inputStream().use { lerInicio(it, CABECALHO_SQLITE.size) }.contentEquals(CABECALHO_SQLITE)
+}
+
+/** Até [quantos] bytes do começo de [entrada]; menos só se ela acabar antes. */
+internal fun lerInicio(entrada: InputStream, quantos: Int): ByteArray {
+    val lidos = ByteArray(quantos)
+    var total = 0
+    while (total < quantos) {
+        val n = entrada.read(lidos, total, quantos - total)
+        if (n < 0) break
+        total += n
     }
-    return lidos.contentEquals(CABECALHO_SQLITE)
+    return lidos.copyOf(total)
 }

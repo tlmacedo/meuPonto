@@ -9,6 +9,7 @@ import androidx.work.await
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferencesDataStore
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
+import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.domain.repository.ConfiguracaoEmpregoRepository
 import br.com.tlmacedo.meuponto.domain.repository.NotificacaoDiaRepository
 import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
@@ -114,6 +115,11 @@ class LimpezaDadosUsuario @Inject constructor(
 
         PASTAS_DO_USUARIO.forEach { nome ->
             passo("pasta:$nome", falhas) { apagar(File(context.filesDir, nome)) }
+        }
+        // Um backup em preparo ou o estado antigo de uma restauração seriam cópias dos dados (C-122). Só esta pasta: ao lado
+        // dela, em `no_backup/`, está o marcador da própria exclusão.
+        passo("pasta:${PastasRestauracao.NOME_TRABALHO}", falhas) {
+            apagar(File(context.noBackupFilesDir, PastasRestauracao.NOME_TRABALHO))
         }
         // Fotos da câmera, cópias de comprovantes, CSV e zips do banco.
         passo("cache", falhas) {

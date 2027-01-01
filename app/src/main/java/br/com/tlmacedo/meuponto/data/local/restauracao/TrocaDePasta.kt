@@ -99,7 +99,7 @@ internal fun tamanhoDoArquivo(arquivo: File): Long? = try {
 }
 
 /** Caminho relativo → tamanho, numa passada só: são milhares de fotos e isto roda com o app fechado. */
-private fun tamanhosEm(pasta: File): Map<String, Long> {
+internal fun tamanhosEm(pasta: File): Map<String, Long> {
     val raiz = pasta.toPath()
     val achados = HashMap<String, Long>()
     Files.walkFileTree(raiz, object : SimpleFileVisitor<Path>() {

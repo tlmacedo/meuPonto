@@ -16,7 +16,15 @@ import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 import com.google.common.util.concurrent.ListenableFuture
 import br.com.tlmacedo.meuponto.data.local.datastore.PreferenciasGlobaisDataStore
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.preferences.ChamadoSyncPreferences
+import br.com.tlmacedo.meuponto.data.local.restauracao.DiscoDoSistema
+import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao
+import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
+import br.com.tlmacedo.meuponto.data.local.restauracao.ResultadoDaPartida
+import br.com.tlmacedo.meuponto.data.local.restauracao.aplicarRestauracaoPendente
+import br.com.tlmacedo.meuponto.data.local.restauracao.conferirBancoNovo
+import br.com.tlmacedo.meuponto.data.local.restauracao.construtorDoBanco
 import br.com.tlmacedo.meuponto.data.service.wear.WearSyncConstants
 import br.com.tlmacedo.meuponto.data.service.wear.WearSyncServiceImpl
 import br.com.tlmacedo.meuponto.domain.model.ConfiguracaoEmprego
@@ -259,6 +267,58 @@ class LimpezaDadosUsuarioTest {
             assertThat(logo.exists()).isFalse()
         } finally {
             preso.parentFile!!.setWritable(true)
+        }
+    }
+
+    // ---- restauração local (C-122) ----
+
+    private val restauracao = PastasRestauracao.de(context)
+
+    @Test
+    fun `backup em preparo e estado antigo de uma restauracao somem, e o marcador da exclusao fica`() = runBlocking {
+        val marcador = MarcadorExclusaoConta(context).apply { marcarInicio() }
+        for (estado in listOf(EstadoRestauracao.PREPARANDO, EstadoRestauracao.APLICADO)) {
+            arquivo(restauracao.de(estado), "novo/banco/meuponto.db")
+            arquivo(restauracao.de(estado), "antigo/comprovantes/a.jpg")
+
+            assertThat(limpeza.apagarDados()).isEmpty()
+            assertThat(restauracao.trabalho.exists()).isFalse()
+            assertThat(marcador.existe()).isTrue()
+        }
+        // Sem a pasta não há falha.
+        assertThat(limpeza.apagarDados()).isEmpty()
+    }
+
+    @Test
+    fun `pasta da restauracao que nao pode ser apagada e falha essencial`() = runBlocking<Unit> {
+        val preso = arquivo(restauracao.de(EstadoRestauracao.APLICADO), "antigo/a.jpg")
+        preso.parentFile!!.setWritable(false)
+        try {
+            assertThat(limpeza.apagarDados()).containsExactly("pasta:restauracao_local")
+        } finally {
+            preso.parentFile!!.setWritable(true)
+        }
+    }
+
+    /**
+     * Uma queda de energia na exclusão pode trazer `conferindo/` de volta. As tabelas estão vazias, mas o arquivo do banco
+     * continua no lugar: ele passa na conferência, o app abre e a limpeza repetida termina (spec §10).
+     */
+    @Test
+    fun `conferindo no lugar de aplicado com as tabelas vazias abre o app, e a limpeza repetida termina`() = runBlocking {
+        val nome = "exclusao-c122.db"
+        val versao = MeuPontoDatabase.MIGRATIONS.maxOf { it.endVersion }
+        construtorDoBanco(context, nome).build().run { openHelper.writableDatabase; close() }
+        arquivo(restauracao.de(EstadoRestauracao.CONFERINDO), "antigo/comprovantes/a.jpg")
+        try {
+            val partida = aplicarRestauracaoPendente(restauracao, codigoDoApp = 1, versao, DiscoDoSistema()) {
+                conferirBancoNovo(context, versao, nome)
+            }
+            assertThat(partida).isEqualTo(ResultadoDaPartida.Aplicada)
+            assertThat(limpeza.apagarDados()).isEmpty()
+            assertThat(restauracao.trabalho.exists()).isFalse()
+        } finally {
+            context.deleteDatabase(nome)
         }
     }
 
