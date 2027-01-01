@@ -29,6 +29,19 @@ python3 -I tools/medicao-c122/p18.py emulator-5582 periodos 8 120   # casos 4 a 
 python3 -I tools/medicao-c122/p18.py emulator-5582 restos           # desinstala as cópias
 ```
 
+## Medição da P18 revista
+
+`p18_revista.py` também recusa aparelho físico. Precisa das nove cópias `app/build/p18r/p1.apk` a `p9.apk`, geradas numa chamada só com
+`:app:assembleDebug -Pcopias=9` e copiadas de `app/build/outputs/apk/p<n>/debug/app-p<n>-debug.apk`.
+
+```bash
+python3 -I tools/medicao-c122/p18_revista.py emulator-5582 a 20     # etapas: a, b1, b2, c, d, e, f (o número é o n pedido)
+tools/medicao-c122/empurrar_api36.sh emulator-5580 &                # só na API 36, se o sistema segurar os trabalhos; encerre com kill
+python3 -I tools/medicao-c122/p18_revista.py emulator-5582 restos   # desinstala as cópias
+```
+
+Se o roteiro for morto no meio, encerre também o `adb logcat` que ele deixou.
+
 ## Rodar no aparelho do dono
 
 O aparelho tem dados reais. O app de medição não alcança os dados do Meu Ponto, mas siga a ordem:

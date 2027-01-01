@@ -63,6 +63,7 @@
 | M8 | Quanto dura o preparo? | medido, n=5 por modo | não medido (a spec não pede) | falta |
 | M9 | WorkManager com portão fechado? | parcial (falta tarefa de biblioteca) | parcial (mesma falta) | falta |
 | P18 | Refazer o agendamento repara sem atrapalhar? | parcial (faltam os casos 5 e 6) | medido, com período encurtado | não se aplica |
+| P18 revista | E só quando a tela abre? | medido, etapas a a f | medido, etapas a a f | não se aplica |
 | M10 | Room migra por caminho absoluto? | medido, n=1 por caso | medido, n=1 por caso | falta |
 | M11 | Room abre em `attachBaseContext`? | medido, n=79 | medido, n=20 | falta |
 | M12 | Notifica e abre a tela? | medido, n=2 toques | medido, n=1 toque (a spec não pede) | falta |
@@ -81,6 +82,7 @@
 | M8 | Pior caso com `fsync` por arquivo: 4.937 ms (36). | Muito abaixo dos 60 s. |
 | M9 | Responde `retry` e roda depois. Sem nenhum trabalho, enfileirar ou inicializar não o devolve. | Contraria o "Esperado" do plano. Vai ao dono antes do PR 3. |
 | P18 | `UPDATE` e `REPLACE` devolvem o trabalho, 6 de 6 por API. `UPDATE` na partida da própria periódica a interrompeu e a deixou sem trabalho em 2 de 10 voltas (26) e 2 de 9 (36). | **Critério de parada atingido. Volta ao dono antes do PR 3.** |
+| P18 revista | Partida sem tela: 20 de 20 boas por API, sem `UPDATE`. Tela aberta devolve o trabalho (6 de 6 e 9 de 9). Instalação nova: 3 perdas em 10 (26) e 2 em 13 (36), todas reparadas na abertura seguinte. | Nenhum critério de volta ao dono da §15.1. A frequência de (f) vai a ele antes do PR 3. |
 | M10 | Migrou 20.000 linhas, sem tocar em `databases/`. | Não precisa do plano B. |
 | M11 | Abriu sempre, com contexto da aplicação nulo. | Funciona; o tempo soma na M4. |
 | M12 | Nas duas APIs, a partida por alarme notificou e o toque abriu a tela. | Não precisa notificar em cada entrada da §8.3. |
@@ -544,22 +546,94 @@ e sem `UPDATE`. A execução nasce do próprio trabalho, e essa partida também 
 **Coletas:** `p18-perda-*`, `p18-espera-*` e `p18-periodos-*`, em `coleta/` e em `.superpowers/coleta-c122-2026-12-31/`. Cada pasta tem `linhas.jsonl`, o logcat
 contínuo e, a cada passo, o `dumpsys` e o banco do WorkManager.
 
-## P18 revista (reparo ao abrir a tela) (spec, revisão 10, §15.1)
+## P18 revista (reparo ao abrir a tela)
 
-Medição em andamento, 01/01/2027. Roteiro `p18_revista.py`.
+Spec, revisão 10, §15.1. Rodada em 01/01/2027, da 01h47 às 03h25, com `p18_revista.py`, WorkManager 2.11.1 e `lifecycle-process` 2.9.4 (a
+versão que o build resolve). Uma periódica por cópia do app, morte sempre por SIGKILL.
 
-| Etapa | API 26 | API 36 |
-| --- | --- | --- |
-| e, uma vez por abertura | 10 de 10 ciclos com `UPDATE` 1, 0, 1, 1; prazo igual em 40 de 40 passos | 10 de 10; 40 de 40 |
-| c, com reparo | trabalho voltou e a tarefa ficou boa em 6 de 6 | 9 de 9 (3 com tela nova, 6 com estado salvo) |
-| c, controle só com `KEEP` | 0 de 6 | 0 de 8 (1 volta inválida: a tela voltou sem estado salvo) |
-| a, regra nova | 20 de 20 boas, nenhum `UPDATE` e nenhum `ON_START` na partida sem tela | 20 de 20 boas, idem |
-| a, regra antiga | 3 de 20 boas, 17 perdas | 5 de 20 boas |
-| a, controle | 6 de 6 | 5 de 5 |
-| b1, tela aberta antes da entrega | 0 perdas em 10 | em curso |
-| b2, tela aberta logo depois de a tarefa iniciar o processo | 0 perdas em 13; 2 interrompidas que mantiveram o trabalho | em curso |
-| f, instalação nova | 3 perdas em 10, as 3 reparadas em (d); 6 interrompidas que concluíram sozinhas; 1 boa de primeira | em curso |
-| d | em curso | em curso |
+**Veredito contra o critério da spec, por API:**
+
+- **API 26:** as seis etapas chegaram ao n. Nenhuma linha da coluna "Volta ao dono se" aconteceu.
+- **API 36:** as seis etapas chegaram ao n. Nenhuma linha da coluna "Volta ao dono se" aconteceu. Parte de (f), (b2) e (d) usou um ajuste
+  temporário do sistema, já desfeito (ver "Ajuste na API 36").
+- **Não é "passou" sem ressalva.** Em (f) apareceu um desfecho que a tabela da spec não prevê: a primeira execução é interrompida, mas o trabalho
+  fica. E **houve perda em (f)**, nas duas APIs, toda ela reparada na abertura seguinte. Pela spec isso não para, mas a frequência vai ao dono
+  antes do PR 3. Quem lê a condição do dono como "qualquer perda" tem aqui 3 perdas em 10 (26) e 2 em 13 (36).
+
+### Resultado por etapa
+
+| Etapa | O que conta | API 26 | API 36 |
+| --- | --- | --- | --- |
+| a, regra nova | ficou boa, sem `UPDATE` na partida | **20 de 20** | **20 de 20** |
+| a, regra antiga (controle da bancada) | ficou boa / sem trabalho | 3 de 20 / 17 perdas | 5 de 20 / 14 perdas |
+| a, sem agendamento (controle) | ficou boa | 6 de 6 | 5 de 5 |
+| b1, tela pedida entre 2 s antes do prazo e a entrega | perdas | 0 de 10 | 0 de 10 |
+| b2, tela pedida até 3 s depois de o processo nascer | perdas | 0 de 25; 4 interrompidas com trabalho | 0 de 10; nenhuma interrompida |
+| c, com reparo | trabalho voltou e ficou boa | **6 de 6** | **9 de 9** |
+| c, só com `KEEP` (controle) | trabalho voltou ou rodou | 0 de 6 | 0 de 8 |
+| d, perdas de (f) | ficou boa depois de uma abertura | 3 de 3 | 2 de 2 |
+| d, perdas produzidas pelo roteiro | ficou boa depois de uma abertura | 6 de 6 | 6 de 6 |
+| e, abrir / girar / sair e voltar / voltar com estado salvo | `UPDATE` 1 / 0 / 1 / 1 e prazo igual | **10 de 10** | **10 de 10** |
+| f, instalação nova | boa de primeira | 1 de 10 | 5 de 13 |
+| f, instalação nova | interrompida, com trabalho | 6 de 10 | 6 de 13 |
+| f, instalação nova | perda | **3 de 10** | **2 de 13** |
+
+"Boa" é concluir, pelo banco do WorkManager, e ter trabalho no `dumpsys jobscheduler` para o período seguinte. "Perda" é `ENQUEUED`, sem trabalho e
+sem número. "Interrompida, com trabalho" é a execução cortada pelo `UPDATE` que conta uma tentativa e continua agendada.
+
+### S24: confirmada na amostra
+
+- **Partida sem tela não dispara `ON_START`:** 0 em 98 processos iniciados pelo `SystemJobService` na API 26 e 0 em 76 na 36, somando todas as
+  coletas, inclusive as voltas inválidas. Todos gravaram a linha da partida, então a ausência não é falta de registro. Nenhum fez `UPDATE` pela tela.
+- **Toda tela aberta disparou `ON_START`:** 410 de 410 processos com tela na 26 e 393 de 393 na 36, inclusive com estado salvo.
+- **Girar não repete:** em 10 de 10 ciclos por API a tela foi recriada duas vezes no mesmo processo, com 0 `ON_START` e 0 `UPDATE`.
+
+Vale para o app de medição, com uma tela `ComponentActivity`. O app real não foi medido.
+
+### Notas por etapa
+
+- **(a)** 5 voltas por API, cada uma com 4 cópias da regra nova, 4 da antiga e 1 controle. Cada cópia conta como uma volta; as 4 dividem o mesmo
+  controle. O prazo não mudou em nenhuma das 160 aberturas por API (80 da regra nova e 80 da antiga). Na 36, uma das 15 voltas ruins da regra antiga
+  foi interrompida e manteve o trabalho; as outras 14 foram perdas. A regra antiga perdeu muito mais do que na primeira medição (2 em 10); há mais
+  cópias nascendo juntas, e a causa da diferença não foi isolada.
+- **(b)** Na maior parte das voltas a tela chegou longe do instante crítico. O `UPDATE` começou antes de a tarefa começar em 5 das 25 voltas de b2 na
+  26 e em 2 das 10 na 36. Das 5 da 26, 4 foram interrompidas. Zero perdas aqui não quer dizer que não aconteça: (f) é a mesma corrida, sempre no
+  instante crítico, e perde.
+- **(b), depois da interrupção:** as 2 da série 2 da 26 foram acompanhadas e concluíram sozinhas, 2 de 2. As 2 da série 1 não foram acompanhadas.
+- **(c)** Na 26, 3 com tela nova e 3 com estado salvo. Na 36, 3 e 6: uma volta do controle veio sem estado salvo e a forma foi repetida inteira. Os
+  trabalhos devolvidos rodaram em processo novo, sem tela.
+- **(d)** Em todas, a tela foi reaberta antes do prazo da tarefa. **Abrir o app com o prazo já vencido não foi medido**: nesse caso o `UPDATE`
+  agenda para já, com a tela na frente, e cai na mesma situação de (f).
+- **(f)** Na 26, 10 voltas; na 36, 10 mais 3 extras. A tela fica 8 s aberta e o processo morre. O log da perda da volta 5 na 26, o único lido linha a linha, mostra a mesma sequência da primeira medição: o `KEEP` inicia a tarefa, o
+  `UPDATE` a cancela e cria outro trabalho, a entrega é interrompida, e o WorkManager agenda de novo e apaga em seguida. O código da tarefa começou em
+  todas as voltas, e nas interrompidas a execução não foi contada. Comparação na mesma bancada: a primeira execução só com `KEEP`, em dados
+  zerados, não foi interrompida em nenhum dos preparos (117 na 26 e 90 na 36).
+- **(f), depois da interrupção:** na 26, 6 de 6 concluíram sozinhas, sem abrir o app. Na 36, 5 de 6. Na volta 2
+  o sistema não soltou o trabalho em 300 s; ele continuava agendado quando a volta acabou, e a conclusão não foi observada.
+
+### Ajuste na API 36
+
+- **(a), (b1), (c), (e) e a primeira execução da volta 1 de (f) rodaram sem ajuste nenhum.**
+- Depois da primeira perda de (f), o sistema segurou por cerca de 5 min um trabalho já pronto. Foi usado o mesmo ajuste da primeira medição
+  (`min_ready_cpu_only_jobs_count` e `min_ready_non_active_jobs_count` em 1). Não bastou: na volta 2 de (f) o trabalho ficou pronto e parado.
+- Trocar um dos dois valores a cada poucos segundos faz o sistema reavaliar a fila e soltar o que está pronto (`empurrar_api36.sh`). Nenhum trabalho foi
+  forçado: as condições continuaram valendo. Foi assim do fim da volta 3 de (f) em diante, em (b2) e em (d).
+
+### O que não foi medido
+
+- O app real, com as cinco periódicas juntas e a partida mais lenta (conferência do PR 3).
+- O `REPLACE` das filas avulsas na partida iniciada por elas (conferência do PR 4), e os backups e a consulta de chamados (P19).
+- Reabrir o app depois de uma perda com o prazo já vencido.
+- O período real de 15 min de ponta a ponta: o pedido é o real, mas cada volta acompanha uma execução só.
+
+### Coletas descartadas e coletas válidas
+
+- Descartadas, com o motivo no nome: `p18r-a-emulator-5582-...-020257-invalida-telas-sobrepostas` (uma tela aberta por cima da outra não chega a criar o
+  processo) e `p18r-a-emulator-5580-...-020833-interrompida-espera-curta` (as quatro aberturas não cabiam em 180 s; a 36 passou a 270 s).
+- Na série 1 de (a) da 26, a volta 4 é inválida: o relógio do emulador se afastou do relógio do computador e o roteiro não viu as linhas. As 4 cópias da
+  regra nova ficaram boas, mas não contam. O desvio passou a ser medido a cada 20 s, e a série 2 completou as 20.
+- Coletas: `p18r-*` em `tools/medicao-c122/coleta/` e em `.superpowers/coleta-c122-2027-01-01/`. Cada pasta tem `linhas.jsonl`, `terminal.txt`, o logcat
+  contínuo e, a cada passo, o `dumpsys` inteiro e o banco do WorkManager.
 
 ## M10: Room por caminho absoluto (linhas 113 e 114)
 
@@ -729,7 +803,7 @@ Sem impacto no desenho:
   execução e a cortou. O coordenador a leu direto do arquivo do app no aparelho, antes de desinstalar: `FileChannel.force` ok em
   3.732 µs e `Os.fsync` ok em 499 µs. **Roteiro corrigido em 31/12:** o `exec-out` devolvia o erro do `cat` como se fosse uma linha do
   arquivo. Em app recém-instalado, a coleta trazia 105 de 106 linhas; agora traz 106 de 106 (36: `...-223341` e `...-223413`; 26: `...-223433`).
-- **P18:** levar o resultado ao dono. Faltam os casos 5 e 6 na API 36 e o período real de 15 min.
+- **P18 revista:** informar ao dono a frequência de perda e de interrupção na instalação nova (etapa f) antes do PR 3.
 - **M7:** quem grava em `files/datastore`, no app real.
 - **M9:** a frequência da perda com tarefas reais.
 - **M9:** tarefa de biblioteca e o descarte do `GeofenceWorker` (P9).
