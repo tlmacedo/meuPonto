@@ -507,7 +507,7 @@ e sem `UPDATE`. A execução nasce do próprio trabalho, e essa partida também 
 - As perdas: 26, série 1, voltas 1 e 3; 36, série 1, volta 3, e série 2, volta 4. A série 2 da 26 não teve nenhuma.
 - **O que o log mostra nas quatro:** o sistema entrega o trabalho; o `UPDATE` o cancela e cria outro; a entrega do novo também é cancelada e a
   execução é interrompida (`WorkerStoppedException`); o WorkManager conta mais uma tentativa, agenda outro trabalho e o apaga logo em seguida
-  ("Scheduling work ID" e, de 6 a 30 ms depois, "Cancelling work ID"). Fim: `ENQUEUED`, 2 tentativas, sem trabalho e sem número.
+  ("Scheduling work ID" e, de 4 a 30 ms depois, "Cancelling work ID"). Fim: `ENQUEUED`, 2 tentativas, sem trabalho e sem número.
 - Nas quatro o processo ainda estava vivo nesse momento: a morte pelo roteiro veio segundos depois e não é a causa.
 - "Concluiu" se lê no banco: tentativas zeradas e período somado. Em 3 das 4 perdas o código da tarefa começou, mas a execução não foi contada.
 
