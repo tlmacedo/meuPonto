@@ -2,7 +2,7 @@
 
 Data: 2026-12-30, revisão 11 de 2027-01-01. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
 da P18 (duas vezes em 01/01/2027). O mecanismo, o valor da espera e o roteiro que aplicam a regra são proposta da revisão 11. Falta a **medição curta** da
-P18, que prende só o PR 3 (seção 15.1). A P19 está fechada e virou a C-137. Há três perguntas abertas, P20 a P22 (seção 19).
+P18, que prende só o PR 3 (seção 15.1). A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde: não há pergunta aberta (seção 19).
 Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
 (seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18
@@ -35,7 +35,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 
 ## 2. Decisões do dono
 
-As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P18, de 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, e a P19 é
+As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P18, de 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, as P20 a P22 são desse dia, à tarde, e a P19 é
 desse dia. Todas pela ferramenta de perguntas.
 
 | # | Decisão |
@@ -65,9 +65,12 @@ desse dia. Todas pela ferramenta de perguntas.
 | P16 | No primeiro uso, que hoje não tem confirmação, aparece a mesma confirmação de "Importar" **só quando o arquivo escolhido é um `.db` solto**, com o aviso da P15. Com ZIP nada muda ali (seções 6.3 e 14) |
 | P17 | **Aceitar o tempo medido no aparelho e começar o PR 1.** O caminho normal ficou abaixo de 2 s. Uma volta com migração na abertura, o caso do app atualizado durante uma Parada, levou 5.099 ms até a tela. O dono viu o número e decidiu seguir; o risco fica para o teste com lembrete real do PR 5 (seção 15.3) |
 | P18 | **Revista de novo em 01/01/2027, à tarde: reparar uma vez por processo.** O agendamento das cinco tarefas periódicas permanentes é refeito só na **primeira abertura de tela de cada processo**, com um pequeno atraso, para não colidir com a tarefa que acabou de ser agendada. Voltar ao app com o processo vivo (câmera, seletor de arquivo, login, app bloqueado) não dispara de novo. Nada é gravado em disco. **Condição:** nova medição curta no emulador antes do PR 3 (seção 15.1). **Motivo, medido:** na instalação nova, o reparo sem atraso deixou a tarefa sem trabalho em 3 de 10 voltas (API 26) e 2 de 13 (API 36), todas reparadas na abertura seguinte (seção 15.2). As duas filas avulsas não mudam: `REPLACE` só na partida que encontrou `restauracao_local/` (seção 8.6) |
-| P18, respostas anteriores | 31/12/2026: reparar em toda partida. Caiu porque, na partida iniciada pelo trabalho da própria tarefa, o reparo a deixou sem trabalho em 2 de 10 voltas (API 26) e 2 de 9 (API 36). 01/01/2027, primeira revisão: reparar sempre que o app vem para a frente. Caiu pelo motivo da linha acima |
+| P18, respostas anteriores | 31/12/2026: reparar em toda partida. Caiu porque, na partida iniciada pelo trabalho da própria tarefa, o reparo a deixou sem trabalho em 2 de 10 voltas (API 26) e 2 de 9 (API 36). 01/01/2027, primeira revisão: "reparar só quando a pessoa abre o app". A revisão 10 aplicou isso com um mecanismo próprio dela, o reparo a cada vez que o app vem para a frente, sem espera. Caiu pelo motivo da linha acima |
 | P18, empurrão | 01/01/2027: o empurrão usado no `JobScheduler` da API 36 é **aceito, com a ressalva escrita**: as células que dependem dele ficam como medidas "com empurrão" (seção 15.2) |
-| P19 | 01/01/2027: os quatro backups automáticos e a consulta de chamados, que hoje usam `UPDATE` em toda partida, passam ao mesmo reparo, **em PR próprio, fora da C-122**. É a **C-137** do plano de correções. Nesta frente nada muda neles |
+| P19 | 01/01/2027: os quatro backups automáticos e a consulta de chamados, que hoje usam `UPDATE` em toda partida, passam ao mesmo reparo, **em PR próprio, fora da C-122**. É a **C-137** do plano de correções. Nesta frente nada muda neles. Hoje qualquer partida repara um backup perdido; com o reparo da P18, ele esperaria a pessoa abrir uma tela. **Essa troca não está decidida:** fica para o planejamento da C-137, com números (01/01/2027, à tarde) |
+| P20 | 01/01/2027, à tarde: na instalação nova, a execução **interrompida com trabalho** é **aceitável, só registrar**. A medição conta quantas foram e segue; só perda de trabalho para o PR 3 (seção 15.1) |
+| P21 | 01/01/2027, à tarde: o empurrão da API 36 **pode ser usado na medição curta, anotando onde foi usado**. São as células "com empurrão" (seção 15.1) |
+| P22 | 01/01/2027, à tarde: **medir de propósito** uma entrega da tarefa perto do fim da espera de 10 s, **separada do critério de parada**. A perda nessa colisão provocada fica registrada como resíduo conhecido, não para o PR 3 sozinha, e o número volta ao dono (seção 15.1, etapa i) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -963,6 +966,8 @@ mínimo porque cada um responde a uma metade dela:
 - **Sem o booleano**, o reparo sairia a cada volta ao app. O `ProcessLifecycleOwner` avisa todas as voltas e não diz qual é a primeira (métodos públicos da 2.9.4).
 - **Sem a espera**, é a regra da revisão 10, que perdeu a tarefa na instalação nova (seção 15.2).
 
+`ESPERA_DO_REPARO` é uma constante privada. O teste não precisa de campo próprio para ela: troca o `applicationScope` por um escopo de teste, com relógio virtual (Tarefa 3.3 do plano).
+
 **O valor da espera, 10 s, é suposição.** O que existe de medido, tudo no app de medição, com uma periódica que não faz nada:
 
 - Nas 23 voltas de instalação nova, o pedido do `UPDATE` começou de 29 a 306 ms depois do pedido do `KEEP`, e **antes de a tarefa começar em todas**. A tarefa
@@ -984,7 +989,7 @@ mínimo porque cada um responde a uma metade dela:
 **O que a espera não cobre, e fica escrito:**
 
 - **A corrida muda de hora, não some.** Um trabalho entregue por volta de 10 s depois da abertura pode colidir do mesmo jeito. Vale para as duas tarefas que dependem
-  de rede, que podem ser entregues a qualquer momento, e para uma primeira execução que demore a começar. Não medido (P22).
+  de rede, que podem ser entregues a qualquer momento, e para uma primeira execução que demore a começar. Ainda não medido: a medição curta provoca essa colisão de propósito, fora do critério de parada (P22, etapa i da seção 15.1).
 - **Processo que morre antes dos 10 s não repara.** A primeira abertura do processo seguinte tenta de novo. Sair do app não cancela a espera: com o processo vivo, o pedido sai com o app atrás.
 - **Processo congelado pelo sistema durante a espera:** o pedido pode sair só quando ele descongelar, talvez junto com a entrega de um trabalho. Não confirmado.
 - **Processo que vive muito não repara de novo.** Uma perda que surja depois espera o próximo processo. Atenua: com o processo vivo até o prazo, a tarefa sem
@@ -1033,10 +1038,10 @@ fica fora.
 | Medido, motivo da revisão 10 | `UPDATE` na partida iniciada pelo trabalho da própria tarefa em espera: 2 perdas em 10 voltas (API 26) e 2 em 9 (API 36) |
 | Medido, regra da revisão 10 | Sem `UPDATE` na partida sem tela, a perda não apareceu: 20 de 20 por API. O pedido pelo `ON_START` devolveu o trabalho: 6 de 6 (API 26) e 9 de 9 (API 36) |
 | Medido, motivo da revisão 11 | `UPDATE` logo depois do `KEEP`, na instalação nova: 3 perdas em 10 (API 26) e 2 em 13 (API 36), mais 6 execuções interrompidas com trabalho em cada. As 5 perdas foram reparadas na abertura seguinte, feita antes do prazo |
-| **A provar antes do PR 3** | Com a espera, a instalação nova não perde nem interrompe a tarefa; o reparo sai uma vez por processo; uma perda com o prazo já vencido é reparada (seção 15.1) |
+| **A provar antes do PR 3** | Com a espera, a instalação nova não perde a tarefa (as interrompidas com trabalho são só contadas, P20), nem a perde a entrega que cai perto da abertura; o reparo sai uma vez por processo; uma perda com o prazo já vencido é reparada (seção 15.1) |
 | Esperado, conferido no PR 3 | O mesmo para cada uma das cinco: depois de abrir o app de verdade no emulador, todas têm trabalho no agendador do sistema |
 | Esperado, conferido no PR 4 | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas |
-| Resíduo | **A corrida não some; espera-se que fique mais rara, e isso não foi medido.** Com a espera, ela passa para cerca de 10 s depois da abertura. Sem a espera, com a tela aberta perto da entrega, houve 0 perdas em 35 voltas na API 26 e 0 em 20 na 36, e 4 interrupções com trabalho na 26 |
+| Resíduo | **A corrida não some; espera-se que fique mais rara, e isso não foi medido.** Com a espera, ela passa para cerca de 10 s depois da abertura: a etapa i da medição curta a provoca e dá o número (P22). Sem a espera, com a tela aberta perto da entrega, (b1) e (b2) somadas, houve 0 perdas em 35 voltas na API 26, com 4 interrupções com trabalho, e 0 em 20 na 36. **Das 20 da API 36, as 10 de (b2) só saíram com empurrão**; sem ele, são 0 em 10, só de (b1) |
 | Resíduo | Tarefa que perde o trabalho fica parada **até a primeira abertura de tela de um processo novo**, e essa abertura precisa durar mais que a espera. Quem só usa widget, relógio ou notificação sem abrir a tela não dispara o reparo |
 | Resíduo | O trabalho também some sem `UPDATE` nenhum, quando duas tarefas respondem juntas (seção 8.2). O reparo não evita isso; espera-se que conserte na primeira abertura do processo seguinte |
 | Resíduo | Durante a Parada nada é reparado |
@@ -1105,7 +1110,7 @@ trabalho, com a tarefa em espera depois de `retry`. Com elas não foi medido. Pa
 
 **Por que uma vez por processo, e não só depois de restaurar nem a cada volta.** A perda também acontece com o portão aberto, e foi vista numa execução que
 terminou bem. Depois de um reparo único, uma perda nova ficaria sem conserto. O dono descartou reparar só depois de restaurar, aceitar e avisar, e responder
-`failure` na Parada. Em 01/01/2027, com as medições, trocou "em toda partida" por "quando o app vem para a frente" e, à tarde, por "uma vez por processo": menos pedidos,
+`failure` na Parada. Em 01/01/2027, com as medições, trocou "em toda partida" por "só quando a pessoa abre o app", que a revisão 10 aplicou a cada vez que o app vem para a frente, e, à tarde, por uma vez por processo: menos pedidos,
 menos chances de colidir.
 
 **Onde entra no código.** O reparo das cinco periódicas, no PR 3. As duas filas avulsas, no PR 4, passo 4.
@@ -1219,7 +1224,7 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
 | R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora não há guarda no código. No aparelho, uma volta com migração na abertura levou 5.099 ms até a tela (P17); o teste com lembrete real é do PR 5 |
 | R11 | Backup que já nasceu errado: dado trocado ou `-wal` não incorporado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje. O `-wal` não incorporado na geração do ZIP tem correção própria: C-135. No `.db` solto, a confirmação avisa antes (P15, seção 6.3) |
-| R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida, e a de uma tarefa cuja partida fez `UPDATE` também, sem tela e na instalação nova; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Com o portão aberto, as cinco periódicas só são reparadas na primeira abertura de tela de cada processo, 10 s depois (P18, seção 8.6; depende da medição curta da 15.1). Sobra: a tarefa fica parada até essa abertura, e quem só usa widget ou relógio não a dispara; processo que morre antes dos 10 s não repara, e processo que vive muito não repara de novo; um trabalho entregue perto do fim da espera pode colidir e causar a própria perda, que dura até o processo seguinte (reparada em 5 de 5 na medição, sempre antes do prazo); fila avulsa perdida sem `restauracao_local/` no disco (uso normal ou partida `AGUARDANDO_DESBLOQUEIO`), tarefas do Glance e do AdMob, avulsas sem nome, login e backup manual não são reparados. Backups automáticos e consulta de chamados seguem como hoje até a C-137 (P19). A notificação dispensada (P12) também espera uma partida. Os dados não são afetados |
+| R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida, e a de uma tarefa cuja partida fez `UPDATE` também, sem tela e na instalação nova; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Com o portão aberto, as cinco periódicas só são reparadas na primeira abertura de tela de cada processo, 10 s depois (P18, seção 8.6; depende da medição curta da 15.1). Sobra: a tarefa fica parada até essa abertura, e quem só usa widget ou relógio não a dispara; processo que morre antes dos 10 s não repara, e processo que vive muito não repara de novo; um trabalho entregue perto do fim da espera pode colidir e causar a própria perda, que se espera durar até a primeira abertura do processo seguinte. **Essa colisão nunca foi medida**, nem a perda nem o reparo dela (P22, S26; etapa i da 15.1). O que há é de outro cenário: na instalação nova, **sem espera**, 5 perdas, reparadas em 5 de 5 na abertura seguinte, sempre antes do prazo e 1 delas com empurrão (API 36); fila avulsa perdida sem `restauracao_local/` no disco (uso normal ou partida `AGUARDANDO_DESBLOQUEIO`), tarefas do Glance e do AdMob, avulsas sem nome, login e backup manual não são reparados. Backups automáticos e consulta de chamados seguem como hoje até a C-137 (P19). A notificação dispensada (P12) também espera uma partida. Os dados não são afetados |
 | R13 | Nome de uma entrada do ZIP alterado depois de o backup ser gerado | Não é percebido: o CRC cobre só o conteúdo, e o nome não é comparado com o índice central. A foto sai com outro nome ou é ignorada. Conferir exigiria ler o índice inteiro |
 
 ## 14. Telas e textos
@@ -1320,7 +1325,7 @@ O banco do WorkManager não pode ter número órfão de outra tarefa: na M9, um 
 
 Matar o processo só depois de o enfileiramento terminar. O resultado vale por política e por API: uma célula que falhe já para.
 
-**Segunda medição da P18, "P18 revista" (emulador, APIs 36 e 26): feita em 01/01/2027. Histórico.** Testou a regra da revisão 10: reparo sempre que o app vem
+**Segunda medição da P18, "P18 revista" (emulador, APIs 36 e 26): feita em 01/01/2027. Histórico.** Testou o mecanismo da revisão 10: reparo sempre que o app vem
 para a frente, sem espera. Atingiu o critério de parada na etapa (f), nas duas APIs, e a P18 voltou ao dono. Resultado na seção 15.2. O que a primeira não mediu dos casos 5 e 6
 deixou de ser pedido, porque era `UPDATE` em partida sem tela. O roteiro era este:
 
@@ -1356,32 +1361,49 @@ Mesmo 20 de 20 não prova que a perda é impossível. O mesmo vale para (b): nen
 iniciada por elas (conferência do PR 4).
 
 **Medição curta da P18 (emulador, APIs 36 e 26, antes do PR 3): não feita.** Testa só o que a revisão 11 mudou: uma vez por processo e a espera. As etapas (a) e (c) não
-se repetem: a partida sem tela continua sem `UPDATE`, e o pedido que devolve o trabalho é o mesmo, 10 s mais tarde.
+se repetem: a partida sem tela continua sem `UPDATE`, e o pedido que devolve o trabalho é o mesmo, 10 s mais tarde. A (b) se repete, porque a espera mudou o que acontece quando a entrega cai com a tela aberta.
 
-*Regras.* Valem as da segunda medição (uma periódica por cópia, SIGKILL, nenhum número órfão, "ficou boa", 3 tentativas por volta, "não medida"), e mais:
+*Regras.* Valem as da segunda medição (uma periódica por cópia, SIGKILL, nenhum número órfão, "ficou boa", 3 tentativas por volta, "não medida"; em (b), a cópia sem agendamento), e mais:
 
 - O app de medição passa a fazer como a seção 8.6 de agora: `KEEP` em `Application.onCreate`; `UPDATE` só no primeiro `ON_START` do processo, depois de 10 s. Grava a hora do `ON_START`,
-  a do pedido e a do início e do fim da tarefa.
-- **Hora de matar**, menos em (h): só depois de o pedido da tela estar gravado e de passarem mais 15 s. O roteiro anterior matava 8 s depois do pedido e, com a espera, pararia antes dela.
-- **API 36:** primeiro sem empurrão. Se o sistema não soltar o trabalho, a célula é "não medida" até o dono responder a P21.
+  a do pedido, a da entrega e a do início e do fim da tarefa.
+- **Hora de matar**, menos na primeira abertura de (h): só depois de o pedido da tela estar gravado e de passarem mais 15 s. O roteiro anterior matava 8 s depois do pedido e, com a espera, pararia antes dela.
+  A cópia sem reparo, que não grava pedido, morre na mesma hora da cópia com reparo.
+- **Interrompida com trabalho** (P20): conta-se quantas foram, acompanha-se até a tarefa concluir e a medição segue. Só perda de trabalho para o PR 3. A resposta do dono é sobre a
+  instalação nova; aplicar o mesmo às outras etapas é leitura desta spec.
+- **API 36, empurrão** (P21): pode ser usado. Primeiro sem ele; se o sistema não soltar o trabalho, liga-se. Cada volta grava se ele estava ligado e em que momento (na entrega, na primeira execução
+  ou só na conclusão), e a célula sai como "com empurrão". Na segunda medição ele ficou ligado nas primeiras execuções de (f) sem se saber se muda o desfecho: aqui, em (f) e (i), só depois da
+  primeira execução, salvo se ela não sair sem ele.
 
 | # | Etapa | n por API | Passa se | Volta ao dono se |
 | --- | --- | --- | --- | --- |
-| f | **Instalação nova, com a espera.** Como a (f) anterior. Alternada com uma cópia de controle na regra da revisão 10, sem espera | 20, e 20 do controle | Nas 20, a primeira execução terminou, foi contada e a tarefa ficou boa. O controle perdeu ao menos uma vez: sem isso a bancada não reproduz a perda, e a etapa não vale | Qualquer perda, mesmo reparada em (d). Execução interrompida com trabalho também volta, até ele responder a P20 |
+| f | **Instalação nova, com a espera.** Como a (f) anterior. Alternada com uma cópia de controle na regra da revisão 10, sem espera | 20, e 20 do controle | Nenhuma perda nas 20, e a tarefa ficou boa. Anotar quantas primeiras execuções foram interrompidas com trabalho. O controle perdeu ao menos uma vez: sem isso a bancada não reproduz a perda, e a etapa não vale | Qualquer perda, mesmo reparada em (d) |
+| b | **Entrega perto da abertura da tela, com a espera.** Tarefa em espera depois de `retry`. Em b1, processo morto e tela aberta entre 2 s antes do prazo e a entrega: a entrega cai logo depois de o processo nascer. Em b2, processo recém-nascido pelo trabalho e tela aberta em até 3 s: a entrega cai pouco antes da tela. Nos dois, o `UPDATE` só sai 10 s depois. A volta só conta se a entrega caiu a no máximo 4 s do `ON_START`, antes ou depois; fora disso, repetir, mas uma perda nela vale como perda | 10 de b1 e 10 de b2 | Nenhuma perda, e a tarefa ficou boa. Anotar se ela já tinha terminado quando o pedido saiu | Qualquer perda, mesmo reparada em (d) |
 | e | **Uma vez por processo.** Tarefa sadia: abrir; girar; sair por mais de 1 s e voltar; voltar com estado salvo, em processo novo. Esperar 15 s depois de cada passo | 10 | `UPDATE` contado: 1, 0, 0 e 1, cada um pelo menos 10 s depois do `ON_START`. O prazo gravado não muda | O prazo mudou. Contagem errada não é do dono: o ponto do código é revisto e a medição recomeça |
-| g | **Reabrir com o prazo já vencido.** Tarefa sem trabalho e sem número, produzida pelo roteiro, processo morto; esperar o prazo passar em pelo menos 60 s; abrir a tela e deixá-la aberta 60 s | 10 | Ficou boa depois dessa abertura, 10 de 10. Anotar se rodou com a tela na frente e se foi interrompida | Qualquer uma que não. Interrompida com trabalho: como em (f) |
-| h | **Espera cortada.** Tarefa sem trabalho: abrir e matar entre 2 e 8 s depois do `ON_START`; abrir de novo e deixar | 3 | Nenhum `UPDATE` na primeira abertura, e a tarefa ficou boa depois da segunda | A segunda abertura não reparou |
-| d | **Perda seguida de nova abertura.** Toda perda de (f) e de (g): SIGKILL e a tela aberta de novo, por mais que a espera | Todas | Ficaram boas depois de **uma** abertura | Qualquer uma que não |
+| g | **Reabrir com o prazo já vencido.** Tarefa sem trabalho e sem número, produzida pelo roteiro, processo morto; esperar o prazo passar em pelo menos 60 s; abrir a tela e deixá-la aberta 60 s. Ao lado, uma cópia de controle só com o `KEEP` da partida, sem o reparo | 10, e 10 do controle | Ficou boa depois dessa abertura, 10 de 10, sem ter rodado antes do pedido. No controle, 0 de 10 voltou a ter trabalho ou rodou: se voltar ou rodar, não se sabe se foi o reparo, e a etapa não vale. Anotar se rodou com a tela na frente e se foi interrompida | Qualquer uma que não ficou boa |
+| h | **Espera cortada.** Tarefa sem trabalho, com prazo que não vença durante as aberturas: abrir e matar entre 2 e 8 s depois do `ON_START`; abrir de novo, deixar passar o pedido e matar. Ao lado, a mesma cópia de controle, só com `KEEP` | 3, e 3 do controle | Nenhum `UPDATE` na primeira abertura; o trabalho voltou depois da segunda, e a tarefa rodou em processo novo. No controle, 0 de 3 voltou: se voltar, a etapa não vale | A segunda abertura não reparou |
+| d | **Perda seguida de nova abertura.** Toda perda de (f), (b), (g) e (i): SIGKILL e a tela aberta de novo, por mais que a espera | Todas | Ficaram boas depois de **uma** abertura | Qualquer uma que não |
+| i | **Colisão provocada no fim da espera (P22). Fora do critério de parada.** Tarefa em espera, processo morto, tela aberta de modo que o prazo caia entre 9 e 11 s depois do `ON_START`, variando o alvo entre as voltas. A volta só conta se a tarefa foi entregue ou começou a no máximo 2 s do pedido do `UPDATE`, antes ou depois | 20 | Não há "passa": mede a **frequência**. Anotar o que veio primeiro (pedido, entrega ou início), quantas ficaram boas, interrompidas com trabalho e perdidas, e o resultado de (d) | O número volta sempre, como informação. Perda aqui não para o PR 3 |
 
-*Critério de parada.* **Passou** só com (f), (e), (g) e (h) completas nas duas APIs, todas em "Passa se". **Volta ao dono**, e o PR 3 não começa: qualquer linha da última coluna, célula "não
-medida", **ou qualquer perda em (b) ou em (f), mesmo reparada**: a regra dele continua valendo ao pé da letra. A (b) não está no roteiro (P22); se for repetida, vale para ela também.
+*Critério de parada.* **Passou** só com (f), (b), (e), (g) e (h) completas nas duas APIs, todas em "Passa se", e com toda perda reparada em (d). **Volta ao dono**, e o PR 3 não começa: qualquer linha da última
+coluna de (f) a (d), célula "não medida" dessas etapas (etapa que "não vale" conta como não medida), **ou qualquer perda em (b) ou em (f), mesmo reparada em (d)**: a regra dele continua valendo ao pé da letra.
 
-*Por que 20 em (f).* Juntando as duas APIs, a perda foi de 5 em 23. Na API 36, a menor taxa, 2 em 13, 10 voltas sem perda sairiam por acaso em cerca de 19% das vezes; 20 voltas, em
-cerca de 4%. Na taxa da API 26, 3 em 10, 20 voltas sem perda sairiam em menos de 0,1%. Mesmo 20 de 20 não prova que a perda é impossível, nem que 10 s bastam no app real.
+**A única exceção é a colisão provocada da etapa (i), por decisão do dono de 01/01/2027, à tarde (P22).** A perda ali fica registrada como resíduo conhecido (seção 8.6 e R12), não para o PR 3 sozinha, e o número
+volta a ele. A exceção não vale para uma perda que apareça em (b) ou (f), mesmo que a causa seja a mesma.
 
-*Se (f) passar*, 10 s ficam como valor do código, com a S26 confirmada só na amostra. *Se não passar*, não se aumenta a espera por conta própria: volta ao dono.
+*Leitura desta spec, não dita pelo dono:* se (i) não chegar ao n, escreve-se o que foi obtido e isso não segura o PR 3. Se uma perda de (i) **não** for reparada em (d), já não é a colisão, é o reparo que
+falhou: volta ao dono como qualquer linha de (d).
 
-*O que ela não cobre:* as cinco periódicas juntas, com trabalho de verdade e com rede, no app real (conferência do PR 3); a entrega que cai perto do fim da espera (P22); e processo congelado.
+*Por que esses números.* Em (f), 20: juntando as duas APIs, a perda foi de 5 em 23. Na API 36, a menor taxa, 2 em 13, 10 voltas sem perda sairiam por acaso em cerca de 19% das vezes; 20 voltas, em
+cerca de 4%. Na taxa da API 26, 3 em 10, 20 voltas sem perda sairiam em menos de 0,1%. Mesmo 20 de 20 não prova que a perda é impossível, nem que 10 s bastam no app real. Em (b), o mesmo n da segunda medição,
+para comparar. Em (i), 20 como em (f), para comparar as taxas.
+
+*Risco conhecido do controle de (g).* A seção 8.2 mediu tarefa sem trabalho rodando com o processo vivo até o prazo, logo depois de enfileirar outra. Com o prazo já vencido e a tela aberta 60 s, o controle pode rodar
+sozinho. Fazer uma volta dele antes das outras: se rodar, a etapa não prova o reparo, e isso se leva ao dono antes de gastar as 10.
+
+*Se (f) e (b) passarem*, 10 s ficam como valor do código. A S26 só fica confirmada na amostra se também não houve execução interrompida em (f). *Se não passarem*, não se aumenta a espera por conta própria: volta ao dono.
+
+*O que ela não cobre:* as cinco periódicas juntas, com trabalho de verdade e com rede, no app real (conferência do PR 3); e processo congelado.
 
 ### 15.2 Resultados das medições
 
@@ -1502,8 +1524,8 @@ tempo interno. Na API 26, nenhuma das 10 frias passou de 2 s.
 confere e remove (seção 6), e a conferência os aceita (seção 7.4). Nada muda no desenho; entra um teste no PR 2.
 
 **Tarefas sem trabalho no sistema (M9 e P18).** Enfileirar outra tarefa não as resgata. O plano esperava o contrário. O dono decidiu reparar em toda
-partida (31/12/2026); a primeira medição mostrou que isso derruba a tarefa que iniciou o processo, e ele trocou para reparar quando o app vem para a
-frente (01/01/2027). A segunda mostrou que isso derruba a primeira execução na instalação nova, e ele trocou para uma vez por processo, com um
+partida (31/12/2026); a primeira medição mostrou que isso derruba a tarefa que iniciou o processo, e ele trocou para "reparar só quando a pessoa
+abre o app" (01/01/2027), que a revisão 10 aplicou a cada vez que o app vem para a frente. A segunda mostrou que isso derruba a primeira execução na instalação nova, e ele trocou para uma vez por processo, com um
 pequeno atraso (01/01/2027, à tarde, seção 8.6). Falta a medição curta da seção 15.1, que prende o PR 3, não os PRs 1 e 2.
 
 **O caso com migração é mais lento que o caminho normal.** No app de medição, a volta "v1" põe em `pronto/` um banco da versão
@@ -1545,8 +1567,8 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S22 | Enfileirar com `UPDATE` (periódica) ou `REPLACE` (avulsa) recria o trabalho de uma tarefa perdida | **Confirmada na amostra:** 6 de 6 por política e por API, com o pedido em `Application.onCreate` (seção 15.2). Pelo `ON_START`, também: 6 de 6 (API 26) e 9 de 9 (API 36). Segue suposição para cada tarefa do app (conferências do PR 3 e do PR 4) |
 | S23 | `UPDATE` em toda partida não adia nem impede uma periódica, inclusive quando o processo nasce pelo trabalho dela | **Refutada na segunda parte:** na partida pelo próprio trabalho, a tarefa em espera se perdeu em 2 de 10 (API 26) e 2 de 9 (API 36). A regra mudou por isso (P18). Que o prazo não muda se confirmou no que foi medido. Sem `UPDATE` na partida sem tela, com o `KEEP` de hoje, essa perda não apareceu em 20 de 20 por API (segunda medição, etapa a) |
 | S24 | O `ON_START` do `ProcessLifecycleOwner` nunca sai em partida sem tela, sai quando a tela abre, inclusive com estado salvo, e não repete na rotação. Lido no bytecode de `lifecycle-process` 2.9.4 | **Confirmada na amostra** do app de medição, com partida sem tela só pelo trabalho (seção 15.2). Partida por alarme, receptor, mensagem ou widget e o app real: testes e conferência do PR 3 |
-| S25 | Uma perda causada pela própria abertura é reparada na primeira abertura do processo seguinte | **Confirmada na amostra só com a tela reaberta antes do prazo:** 5 de 5 perdas de (f) e 12 de 12 produzidas, parte com empurrão na API 36. Com o prazo já vencido: medição curta, etapa g |
-| S26 | Uma espera de 10 s entre a primeira tela do processo e o `UPDATE` basta para a primeira execução da tarefa recém-agendada terminar sem ser interrompida | Medição curta, etapa f (seção 15.1). O valor é proposta: a base é a tarefa vazia do app de medição, que terminou em até 714 ms depois do pedido. Com as tarefas reais: conferência do PR 3 |
+| S25 | Uma perda causada pela própria abertura é reparada na primeira abertura do processo seguinte | **Confirmada na amostra só com a tela reaberta antes do prazo:** 5 de 5 perdas de (f) e 12 de 12 produzidas, parte com empurrão na API 36. Com o prazo já vencido: medição curta, etapa g, com controle só de `KEEP`. A perda por colisão no fim da espera: etapas i e d |
+| S26 | Uma espera de 10 s entre a primeira tela do processo e o `UPDATE` basta para a primeira execução da tarefa recém-agendada terminar sem ser interrompida | Medição curta, etapa f (seção 15.1). Execução interrompida com trabalho não para o PR 3 (P20), mas desmente esta suposição. Não cobre a entrega que cai perto do fim da espera (etapa i). O valor é proposta: a base é a tarefa vazia do app de medição, que terminou em até 714 ms depois do pedido. Com as tarefas reais: conferência do PR 3 |
 
 **Depois das medições** (emuladores API 36 e 26; no aparelho, API 37, só M1 a M4):
 
@@ -1635,21 +1657,22 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 
 ## 19. Perguntas em aberto para o dono
 
-P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi revista duas vezes em 01/01/2027 (seção 2).
+P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, e as P19 a P22 foram respondidas nesse dia (seção 2).
+**Não há pergunta aberta nesta spec.**
 
 **P19, fechada em 01/01/2027.** Os quatro backups automáticos e a consulta de chamados passam ao mesmo reparo, em PR próprio, fora da C-122: é a **C-137** do
-plano de correções. Nesta frente nada muda neles.
+plano de correções. Nesta frente nada muda neles. A troca de "qualquer partida repara um backup perdido" por "espera a pessoa abrir uma tela" será decidida no planejamento da C-137, com números.
 
 **Validação técnica pendente, que bloqueia o PR 3:** a medição curta da P18 (seção 15.1). A decisão está tomada; falta provar que ela funciona. Se o critério
 de parada for atingido, a P18 volta ao dono antes do PR 3.
 
-**Abertas.** Nenhuma impede a medição curta de começar: enquanto não houver resposta, vale o padrão da última coluna.
+**P20 a P22, fechadas em 01/01/2027, à tarde.**
 
-| # | Pergunta | Até a resposta |
+| # | Pergunta | Decisão do dono |
 | --- | --- | --- |
-| P20 | Na instalação nova, a execução **interrompida com trabalho** é aceitável? A tarefa continua agendada e, na medição, 11 de 12 concluíram depois sem abrir o app; na outra, a conclusão não foi observada | Não é aceita: se aparecer em (f) ou (g), volta ao dono |
-| P21 | O empurrão na API 36 vale também na medição curta? A decisão de 01/01/2027 cobre as células já medidas | Mede-se sem ele; o que o sistema não soltar fica "não medido" e volta ao dono |
-| P22 | Medir também a entrega que cai perto do fim da espera, cerca de 10 s depois da abertura? É a (b) deslocada. Provocada de propósito, pode perder como a (f), e qualquer perda em (b) volta ao dono | Não é medida: fica como resíduo na seção 8.6 |
+| P20 | Na instalação nova, a execução **interrompida com trabalho** é aceitável? Na segunda medição, 11 de 12 concluíram depois sem abrir o app; na outra, a conclusão não foi observada | **Aceitável, só registrar.** A medição conta quantas foram e segue; só perda de trabalho para o PR 3 |
+| P21 | O empurrão na API 36 vale também na medição curta? | **Pode ser usado, anotando onde foi usado** (células "com empurrão") |
+| P22 | Medir também a entrega que cai perto do fim da espera, cerca de 10 s depois da abertura? | **Medir de propósito, separada do critério de parada.** A perda nessa colisão provocada fica registrada como resíduo conhecido, não para o PR 3 sozinha, e o número volta ao dono |
 
 ## 20. Registro de revisão
 
@@ -1857,6 +1880,9 @@ processo e uma espera de 10 s. A seção 8.6 diz por que são o mínimo. Onde a 
 | "A ordem entre `KEEP` e `UPDATE` não importa" foi desmentido pela medição | 8.6 | Etapa (f) |
 | Resultados da segunda medição, com a perda em (f), o desfecho "interrompida, com trabalho", o que dependeu do empurrão e o que não foi medido | 15.2, 15.3, S22 a S25 | `RESULTADOS.md` |
 | Empurrão da API 36 aceito, com a ressalva escrita | 2, 15.2 | Dono, 01/01/2027 |
-| Roteiro da medição curta, com controle, prazo já vencido e espera cortada | 15.1 | Condição do dono |
+| Roteiro da medição curta: instalação nova, entrega perto da abertura (b), uma vez por processo, prazo já vencido e espera cortada, com controles | 15.1 | Condição do dono; revisão do Sonnet |
+| Colisão provocada no fim da espera, etapa (i), única exceção ao critério de parada | 2, 8.6, 15.1, R12 | P22, dono, 01/01/2027, à tarde |
 | P19 fechada: backups automáticos e consulta de chamados vão para a C-137, em PR próprio | 2, 8.6, 19, R12 | Dono, 01/01/2027 |
-| Perguntas P20 a P22, abertas | 19 | Medição e roteiro |
+| P20 a P22 fechadas: interrompida com trabalho só se registra; empurrão permitido e anotado; colisão medida à parte | 2, 15.1, 19 | Dono, 01/01/2027, à tarde |
+| A troca que a C-137 traz para os backups fica para o planejamento dela, com números | 2, 19 | Dono, 01/01/2027, à tarde |
+| Correções de texto: a resposta do dono na revisão 10 foi "reparar só quando a pessoa abre o app"; o 5 de 5 do R12 é da instalação nova, sem espera; as 10 voltas de (b2) na API 36 foram com empurrão | 2, 8.6, 15.3, R12 | Revisão do Sonnet |

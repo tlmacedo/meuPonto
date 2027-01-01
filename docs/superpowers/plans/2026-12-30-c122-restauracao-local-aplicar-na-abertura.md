@@ -8,7 +8,7 @@ para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContex
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
 **Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 11), citada como
-"spec §n"; decisões como P1 a P19 (P20 a P22 abertas), medições como M1 a M12, suposições como S1 a S26 (S16
+"spec §n"; decisões como P1 a P22, medições como M1 a M12, suposições como S1 a S26 (S16
 retirada), resíduos como R1 a R13.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
@@ -23,6 +23,7 @@ Tarefas 4.0 e 5.3 e P17 na Tarefa 5.4: o mockup sai antes do PR 4 e o código da
 **reparar uma vez por processo, na primeira abertura de tela, com um pequeno atraso** (spec §2 e §8.6). O reparo das cinco periódicas entra no PR 3 (Tarefa 3.3) e a troca das
 duas filas avulsas, sem mudança, no PR 4 (Tarefa 4.1). Falta a **medição curta** da Tarefa 0.1, que bloqueia o PR 3; se atingir o critério da spec §15.1, a P18
 volta ao dono. Os PRs 1 e 2 não dependem dela. A P19 (backups automáticos e consulta de chamados) está fechada: é a **C-137**, em PR próprio, fora da C-122.
+As P20 a P22 também, em 01/01/2027, à tarde: interrompida com trabalho só se registra, o empurrão da API 36 pode ser usado e anotado, e a colisão no fim da espera é medida fora do critério.
 
 O que só o emulador mostrou é **evidência preliminar** e não libera o PR 5.
 
@@ -147,19 +148,31 @@ spec §15.2 e o que eles acionam na §15.3.
 
 Falta no emulador:
 
-**Medição curta da P18, APIs 36 e 26, antes do PR 3.** Etapas, n, controle e critério na spec §15.1; aqui fica só a ordem de trabalho. As etapas (a) e (c) não se repetem.
+**Medição curta da P18, APIs 36 e 26, antes do PR 3.** O detalhe de cada etapa está na spec §15.1, que vale em caso de dúvida. As etapas (a) e (c) não se repetem.
 
-- [ ] App de medição: `KEEP` em `Application.onCreate`; `UPDATE` só no primeiro `ON_START` do processo, 10 s depois (S26). Gravar a hora do `ON_START`, a do pedido e a do início e do fim da tarefa.
-  Manter a regra anterior, sem espera, como cópia de controle.
+| Etapa | O que mede | n por API | Vale o critério de parada? | Empurrão na API 36 (P21) |
+| --- | --- | --- | --- | --- |
+| f | Instalação nova, com a espera | 20, e 20 do controle sem espera | Sim: qualquer perda | Só depois da primeira execução, para a conclusão |
+| b | Entrega logo depois de o processo nascer pela tela (b1) e pouco antes de abrir a tela (b2) | 10 de b1 e 10 de b2 | Sim: qualquer perda | b2 precisou dele na segunda medição; b1 não |
+| e | Uma vez por processo | 10 | Sim: prazo que muda | Não precisou |
+| g | Reabrir com o prazo já vencido | 10, e 10 do controle só com `KEEP` | Sim: a que não fica boa | Se o sistema não soltar |
+| h | Processo morto durante a espera | 3, e 3 do controle só com `KEEP` | Sim: a segunda abertura não repara | Se o sistema não soltar |
+| d | Toda perda de (f), (b), (g) e (i), reaberta uma vez | Todas | Sim: a que não é reparada | Se o sistema não soltar |
+| i | Colisão provocada perto do fim dos 10 s (P22) | 20 | **Não.** Resíduo registrado; o número volta ao dono | Só depois da primeira execução |
+
+- [ ] App de medição: `KEEP` em `Application.onCreate`; `UPDATE` só no primeiro `ON_START` do processo, 10 s depois (S26). Gravar a hora do `ON_START`, a do pedido, a da entrega e a do início e do fim da tarefa.
+  Duas cópias de controle: a regra anterior, sem espera, para (f); e só com `KEEP`, sem reparo, para (g) e (h).
 - [ ] Roteiro: `p18_revista.py` mata 8 s depois do pedido e conta 1, 0, 1 e 1 em (e). Passa a matar 15 s depois de o pedido da tela estar gravado e a contar 1, 0, 0 e 1.
 - [ ] (e) primeiro, por ser barata: uma vez por processo, não na rotação nem ao sair e voltar, e de novo num processo novo. Errou: rever o ponto do código antes do resto.
-- [ ] (f) Instalação nova, 20 por API, alternada com 20 do controle. O controle tem de perder ao menos uma vez.
-- [ ] (g) Reabrir com o prazo já vencido, 10 por API, e (h) processo morto durante a espera, 3 por API.
-- [ ] (d) Toda perda de (f) e de (g): reparada em uma abertura.
-- [ ] API 36 sem empurrão, a não ser que o dono responda sim à P21. Célula que o sistema não soltar é "não medida".
-- [ ] **Critério (spec §15.1):** perda que (d) não repara, (g) ou (h) que não fica boa, prazo que muda ou célula "não medida": **parar e voltar ao dono**. O PR 3 não começa. **Qualquer perda em (b) ou (f),
-  mesmo reparada, também volta ao dono.** Execução interrompida com trabalho também, até ele responder a P20. Não aumentar a espera por conta própria.
-- [ ] Escrever o resultado em `RESULTADOS.md` e na spec §15.2, §16 (S25 e S26), §8.6, R12, §18 e §19.
+- [ ] (f) Alternada com o controle, que tem de perder ao menos uma vez.
+- [ ] (b) Só conta a volta com a entrega a no máximo 4 s do `ON_START`. Uma perda fora disso também vale.
+- [ ] (g) Uma volta do controle antes das outras: com o processo vivo e o prazo vencido, ele pode rodar sozinho (spec §8.2), e então a etapa não prova o reparo. Depois, (g) e (h) completas.
+- [ ] (i) Por último, à parte. Só conta a volta com a entrega ou o início a no máximo 2 s do pedido.
+- [ ] (d) Toda perda: reparada em uma abertura.
+- [ ] API 36: primeiro sem empurrão; se o sistema não soltar, usar e anotar, por volta, em que momento estava ligado. Célula que não chega ao n nem assim é "não medida".
+- [ ] **Critério (spec §15.1):** perda que (d) não repara, (g) ou (h) que não fica boa, prazo que muda ou célula "não medida", fora a (i): **parar e voltar ao dono**. O PR 3 não começa. **Qualquer perda em (b) ou (f),
+  mesmo reparada, também volta ao dono.** A única exceção é a colisão provocada de (i), por decisão dele (P22). Execução interrompida com trabalho só se conta (P20). Não aumentar a espera por conta própria.
+- [ ] Escrever o resultado em `RESULTADOS.md` e na spec §15.2, §16 (S25 e S26), §8.6, R12 e §18, e levar ao dono o número de (i).
 
 Tarefa de biblioteca e descarte do `GeofenceWorker` não estão na M9: ficam na Tarefa 3.3.
 
@@ -531,7 +544,9 @@ internal class FabricaConformePortao(
   `applicationScope` (fora da thread principal), a espera de 10 s, a guarda e o pedido. **`marcadorExclusao.existe()` é lido depois da espera**, logo antes do pedido: a exclusão cancela as tarefas e as
   recoloca no fim. Nada em `MainActivity`, nada em disco. O valor da espera é o que a medição curta confirmar (S26).
 - [ ] O comentário do código diz por que a espera existe. O KDoc da classe registra a retirada de um `delay(1000)` na 12.0.0, por outro motivo: sem a explicação, ela parece sobra.
-- [ ] A espera fica num campo `@VisibleForTesting internal`, para o teste não esperar 10 s de verdade. O teste o reduz depois de criar a aplicação e antes de abrir a tela.
+- [ ] A espera é só a constante privada `ESPERA_DO_REPARO`, sem campo para teste. O `applicationScope` é `private val`, criado na própria classe com `Dispatchers.IO`, sem injeção: o relógio virtual não o alcança sozinho.
+  O teste o troca por reflexão, depois de criar a aplicação e antes de abrir a tela, por um escopo com `StandardTestDispatcher`, e avança 10 s. Nada muda no código do app. **Não experimentado no Robolectric:** nenhum teste de hoje
+  cria a `MeuPontoApplication` real. Se não funcionar, voltar à spec §8.6 antes de acrescentar campo ou injeção.
 - [ ] Teste de **partida sem tela:** a `MeuPontoApplication` criada no Robolectric, sem Activity, chama `agendar` uma vez e `repararPeriodicas` nenhuma. O mesmo na partida que
   vem de uma Parada resolvida em segundo plano.
 - [ ] Teste de **abertura:** a primeira tela do processo chama `repararPeriodicas` uma vez, e só depois da espera. **Não repetem:** recriar a tela (rotação), outra tela do app por cima, e sair e voltar com o
@@ -541,7 +556,7 @@ internal class FabricaConformePortao(
 - [ ] As filas de chamados e de fotos continuam em `KEEP` neste PR. A troca delas é do PR 4, passo 4.
 - [ ] Que o trabalho volte de verdade ao `JobScheduler` é matéria das medições da Tarefa 0.1, por amostra. **Conferência deste PR, no emulador (APIs 36 e 26), com o
   app de verdade:** depois de abrir uma tela com o portão aberto e de passar a espera, `dumpsys jobscheduler` mostra trabalho para cada uma das cinco periódicas (spec §8.6). **Incluir a instalação nova**,
-  com as cinco juntas: a medição usou uma tarefa só, vazia, e a espera pode ser curta para as de verdade. Se alguma se perder ou for interrompida: parar e levar ao dono. Fica
+  com as cinco juntas: a medição usou uma tarefa só, vazia, e a espera pode ser curta para as de verdade. Se alguma se perder: parar e levar ao dono. Interrompida com trabalho: registrar quantas (P20). Fica
   registrada no PR; não é teste automatizado.
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
@@ -749,7 +764,7 @@ Branch `feat/c122-liga-restauracao`.
 | F26 | Opção de rebaixamento posta na função comum da montagem do banco | O embrulho parece proteger de tudo, e a conferência passa com o banco vazio | 1.6 |
 | F27 | Reparo com `UPDATE` posto de volta na partida do processo (`agendar` ou `onCreate`) | Parece mais completo, e abrir o app à mão não mostra o defeito: ele cancela o trabalho que acabou de acordar o processo. Medido: 2 perdas em 10 (API 26) e 2 em 9 (API 36) | Segunda medição (a), 3.3 |
 | F28 | `REPLACE` das filas avulsas posto nas chamadas do uso normal | Parece o mesmo reparo, e corta o envio em andamento a cada volta ao app | 3.3, 4.1 |
-| F29 | Trabalho entregue perto do fim da espera, cerca de 10 s depois da abertura | Parece raro, a frequência não foi medida, e a tarefa segue `ENQUEUED`. Resíduo da spec §8.6; medir ou não é a P22 | — |
+| F29 | Trabalho entregue perto do fim da espera, cerca de 10 s depois da abertura | Parece raro, a frequência não foi medida, e a tarefa segue `ENQUEUED`. Resíduo da spec §8.6, a medir à parte, fora do critério (P22) | 0.1 (i) |
 | F30 | Reparo preso a `savedInstanceState` nulo na `MainActivity` | Funciona pelo ícone; falha na volta pelos recentes com o processo morto | 0.1 (e), 3.3 |
 | F31 | Espera retirada, ou reparo de volta a todo `ON_START` | A espera parece sobra, e reparar mais vezes parece mais seguro. Medido sem espera: 3 perdas em 10 (API 26) e 2 em 13 (API 36) na instalação nova | 0.1 (f), 3.3 |
 | F32 | Exclusão de conta conferida no `ON_START`, antes da espera | Passa no teste com a exclusão já pendente, e não vê a que começa nos 10 s | 3.3 |
