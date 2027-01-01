@@ -1402,9 +1402,9 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
     confirmação avisa antes (P15), também no primeiro uso (P16).
 13. Arquivo que não é ZIP nem banco é recusado sem criar `preparando/`.
 14. Com `preparando/`, nada da `pacote.lista` é lido nem executado, e o app abre com os dados de antes (seção 7.6).
-15. Resolvida uma Parada, a partida com o portão aberto passa pelo passo 4 da seção 7.6 e devolve o trabalho às periódicas permanentes e às duas filas
-    avulsas (P18). Em toda partida normal, as periódicas são reparadas. O que fica de fora está no R12. Durante a Parada nada é prometido sobre
-    tarefas.
+15. Toda partida com o portão aberto, inclusive a que vem depois de uma Parada resolvida, refaz o agendamento das cinco periódicas permanentes (P18). As
+    duas filas avulsas só são trocadas na partida que encontrou `restauracao_local/` (passo 4 da seção 7.6); Parada resolvida sem essa pasta não as
+    repara. O alcance é o da seção 8.6, e o que fica de fora está no R12. Durante a Parada nada é prometido sobre tarefas.
 16. Condição ainda **não cumprida**: a medição da P18 (seção 15.1) tem de passar nas APIs 36 e 26, inclusive a de que o `UPDATE` repetido não adia a
     tarefa, com os resultados escritos na seção 15. Até lá o PR 3 não começa, e os itens 15 e 16 não valem como fato.
 
