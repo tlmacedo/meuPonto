@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.data.local.restauracao
 
+import android.database.sqlite.SQLiteFullException
 import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
 import br.com.tlmacedo.meuponto.domain.texto.texto
 import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
@@ -28,9 +29,17 @@ internal fun migrarBancoDoPacote(
         apagarTravaDaBiblioteca(pastaDeCache, banco)
     }
     if (resultado is ResultadoDaConferencia.NaoPassou) {
-        throw FalhaDominio(TextoBackupLocal.BANCO_NAO_MIGROU.texto(), IllegalStateException(resultado.detalhe))
+        throw FalhaDominio(TextoBackupLocal.BANCO_NAO_MIGROU.texto(), IllegalStateException(resultado.detalhe, resultado.erro))
     }
     deixarNumArquivoSo(banco, disco)
+}
+
+/**
+ * Disco cheio em qualquer ponto da cadeia de [erro]: o Room e a cópia podem embrulhar a causa. Fora do SQLite não há tipo
+ * próprio em todas as APIs, só o texto do sistema, que não é traduzido.
+ */
+internal fun faltouEspaco(erro: Throwable): Boolean = generateSequence(erro) { it.cause }.any {
+    it is SQLiteFullException || (it is IOException && textoTecnico("No space left on device") in it.toString())
 }
 
 /**

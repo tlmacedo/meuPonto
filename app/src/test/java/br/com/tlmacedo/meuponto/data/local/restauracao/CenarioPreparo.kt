@@ -1,6 +1,9 @@
 package br.com.tlmacedo.meuponto.data.local.restauracao
 
 import android.content.Context
+import androidx.room.migration.Migration
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
@@ -92,10 +95,18 @@ internal class CenarioPreparo(val context: Context) {
         disco: OperacoesDisco = DiscoDoPreparo(),
         trava: TravaRestauracao = TravaRestauracao(),
         espacoLivre: (File) -> Long = { Long.MAX_VALUE / 4 },
-        conferir: (File) -> ResultadoDaConferencia = ::conferirDeVerdade
+        conferir: (File) -> ResultadoDaConferencia = { conferirDeVerdade(it) }
     ) = PreparoRestauracao(context, trava, marcador, disco, espacoLivre, conferir)
 
-    fun conferirDeVerdade(banco: File) = conferirBancoNovo(context, VERSAO, banco.absolutePath)
+    fun conferirDeVerdade(banco: File, migracoes: Array<Migration> = MeuPontoDatabase.MIGRATIONS) =
+        conferirBancoNovo(context, VERSAO, banco.absolutePath, migracoes)
+
+    /** Bytes de um banco real da versão anterior, criado do esquema versionado. Só ele faz o preparo migrar. */
+    fun bancoAnterior(helper: MigrationTestHelper, linhas: Int): ByteArray {
+        val nome = "anterior-${System.nanoTime()}"
+        helper.createDatabase(nome, VERSAO - 1).use { BancosReais.preencher(it, "Do backup", linhas) }
+        return context.getDatabasePath(nome).readBytes().also { context.deleteDatabase(nome) }
+    }
 
     /** A abertura seguinte do app, com o disco e a conferência que o app usa. */
     fun abertura(app: Int = BuildConfig.VERSION_CODE, disco: OperacoesDisco = DiscoDoSistema()): ResultadoDaPartida =
@@ -130,6 +141,15 @@ internal class CenarioPreparo(val context: Context) {
             }
             return saida.toByteArray()
         }
+
+        /** As migrações do app, com [acao] no lugar da última. */
+        fun comUltimaMigracao(acao: (Migration, SupportSQLiteDatabase) -> Unit): Array<Migration> =
+            MeuPontoDatabase.MIGRATIONS.map { real ->
+                if (real.endVersion != VERSAO) real
+                else object : Migration(real.startVersion, real.endVersion) {
+                    override fun migrate(db: SupportSQLiteDatabase) = acao(real, db)
+                }
+            }.toTypedArray()
 
         fun chaveDa(resultado: Result<*>): ChaveTexto? = (resultado.exceptionOrNull() as? FalhaDominio)?.texto?.chave
     }

@@ -149,7 +149,7 @@ class PreparoRestauracao internal constructor(
                 currentCoroutineContext().ensureActive()
                 validarBanco(bancoDoPacote())
                 currentCoroutineContext().ensureActive()
-                migrarBancoDoPacote(bancoDoPacote(), context.cacheDir, disco, conferirBanco)
+                migrarBanco(bancoDoPacote())
                 currentCoroutineContext().ensureActive()
                 if (tipo == TipoPacote.COMPLETO) {
                     descartarImpressoesDigitais()
@@ -268,8 +268,8 @@ class PreparoRestauracao internal constructor(
         if (falta > 0) throw semEspaco(falta)
     }
 
-    private fun semEspaco(falta: Long) =
-        FalhaDominio(TextoBackupLocal.SEM_ESPACO.texto(Formatter.formatShortFileSize(context, falta)))
+    private fun semEspaco(falta: Long, causa: Throwable? = null) =
+        FalhaDominio(TextoBackupLocal.SEM_ESPACO.texto(Formatter.formatShortFileSize(context, falta)), causa)
 
     /** Passo 3. [restante] é o que falta ler do arquivo, ou negativo se o tamanho não é conhecido. */
     private inner class Extracao(private val restante: () -> Long) {
@@ -342,6 +342,17 @@ class PreparoRestauracao internal constructor(
         throw FalhaDominio(TextoBackupLocal.BANCO_DE_VERSAO_MAIS_NOVA.texto(), e)
     } catch (e: Exception) {
         throw FalhaDominio(TextoBackupLocal.INTEGRIDADE_NAO_VERIFICADA.texto(), e)
+    }
+
+    /** Passos 6 e 7. Disco cheio não é defeito do backup, e a pessoa precisa saber que basta liberar espaço. */
+    private fun migrarBanco(banco: File) {
+        // A migração pede uma folga do tamanho do banco (spec §11).
+        val folga = banco.length()
+        try {
+            migrarBancoDoPacote(banco, context.cacheDir, disco, conferirBanco)
+        } catch (e: Exception) {
+            throw if (faltouEspaco(e)) semEspaco(maxOf(LIVRE_MINIMO, folga), e) else e
+        }
     }
 
     /** Passo 8: as impressões digitais do pacote são de outro momento. Ilegível, o arquivo segue como veio, como hoje. */

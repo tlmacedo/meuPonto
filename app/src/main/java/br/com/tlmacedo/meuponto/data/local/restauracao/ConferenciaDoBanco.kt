@@ -10,7 +10,9 @@ import java.io.InputStream
 
 internal sealed interface ResultadoDaConferencia {
     data object Passou : ResultadoDaConferencia
-    data class NaoPassou(val detalhe: String) : ResultadoDaConferencia
+
+    /** [erro] é a exceção que impediu a conferência, se houve uma: o preparo separa falta de espaço de banco ruim. */
+    data class NaoPassou(val detalhe: String, val erro: Exception? = null) : ResultadoDaConferencia
 }
 
 internal val CABECALHO_SQLITE = textoTecnico("SQLite format 3\u0000").toByteArray(Charsets.US_ASCII)
@@ -47,7 +49,7 @@ internal fun conferirBancoNovo(
         }
     }
 } catch (e: Exception) {
-    ResultadoDaConferencia.NaoPassou(descrever(e))
+    ResultadoDaConferencia.NaoPassou(descrever(e), e)
 }
 
 private fun conferirAberto(db: SupportSQLiteDatabase, versaoDoBanco: Int): ResultadoDaConferencia {

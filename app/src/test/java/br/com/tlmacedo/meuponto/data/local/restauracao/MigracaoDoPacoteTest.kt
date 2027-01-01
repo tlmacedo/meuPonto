@@ -3,13 +3,13 @@ package br.com.tlmacedo.meuponto.data.local.restauracao
 import android.content.Context
 import androidx.room.migration.Migration
 import androidx.room.testing.MigrationTestHelper
-import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.VERSAO
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.chaveDa
+import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.comUltimaMigracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICANDO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.CONFERINDO
 import br.com.tlmacedo.meuponto.di.DatabaseModule
@@ -77,14 +77,6 @@ class MigracaoDoPacoteTest {
 
     /** O que há em `cache/`, sem os `.lck` dos bancos abertos pelo nome, que não são do preparo. */
     private fun emCache(): List<String> = context.cacheDir.list()!!.filterNot { it.endsWith(".lck") }
-
-    private fun comUltimaMigracao(acao: (Migration, SupportSQLiteDatabase) -> Unit): Array<Migration> =
-        MeuPontoDatabase.MIGRATIONS.map { real ->
-            if (real.endVersion != VERSAO) real
-            else object : Migration(real.startVersion, real.endVersion) {
-                override fun migrate(db: SupportSQLiteDatabase) = acao(real, db)
-            }
-        }.toTypedArray()
 
     /** S6: por caminho absoluto, com o banco oficial aberto, e cada instância no arquivo dela. */
     @Test

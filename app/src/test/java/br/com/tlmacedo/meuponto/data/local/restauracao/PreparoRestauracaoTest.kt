@@ -1,17 +1,23 @@
 package br.com.tlmacedo.meuponto.data.local.restauracao
 
 import android.content.Context
+import android.database.sqlite.SQLiteFullException
 import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.BANCO
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.MANIFESTO
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.VERSAO
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.chaveDa
+import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.comUltimaMigracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.pacote
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICADO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.PREPARANDO
@@ -38,6 +44,7 @@ import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FilterInputStream
+import java.io.IOException
 import java.io.InputStream
 import kotlin.random.Random
 
@@ -51,6 +58,11 @@ class PreparoRestauracaoTest {
 
     @get:Rule
     val temporaria = TemporaryFolder()
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(), MeuPontoDatabase::class.java, emptyList(), FrameworkSQLiteOpenHelperFactory()
+    )
 
     private lateinit var context: Context
     private lateinit var c: CenarioPreparo
@@ -347,6 +359,44 @@ class PreparoRestauracaoTest {
         }
         val falha = preparar(zip(), c.preparo(trava = trava, espacoLivre = { 0L }), tamanho = null).exceptionOrNull() as FalhaDominio
         assertThat(falha.texto.args.single() as String).contains("52")
+    }
+
+    /** O backup presta: dizer que ele não pôde ser convertido faria a pessoa desistir dele. */
+    @Test
+    fun `disco cheio na migracao e falta de espaco, e nao backup que nao converte`() {
+        val anterior = c.bancoAnterior(helper, linhas = 20)
+        val motivo = "No space left on device"
+        val casos = mapOf<String, (SupportSQLiteDatabase) -> Unit>(
+            // O SQLite de verdade sem página livre: é o mesmo SQLITE_FULL do disco cheio.
+            "SQLITE_FULL" to { db ->
+                db.query("PRAGMA max_page_count=1").use { it.moveToFirst() }
+                db.execSQL("CREATE TABLE enche AS SELECT randomblob(1000000) AS b")
+            },
+            "embrulhado" to { _ -> throw IllegalStateException("de teste", RuntimeException(SQLiteFullException("de teste"))) },
+            "do sistema de arquivos" to { _ -> throw IllegalStateException(IOException(motivo)) }
+        )
+        for ((caso, encher) in casos) for ((origem, bytes) in listOf("zip" to pacote(anterior), "solto" to anterior)) {
+            var migrou = false
+            val preparo = c.preparo(trava = trava, conferir = { banco ->
+                c.conferirDeVerdade(banco, comUltimaMigracao { _, db -> migrou = true; encher(db) })
+            })
+            exigirFalha(bytes, TextoBackupLocal.SEM_ESPACO, "$caso, $origem", preparo)
+            assertWithMessage("$caso, $origem").that(migrou).isTrue()
+        }
+
+        // A quantia é a mínima: este banco é menor que ela.
+        val cheio = c.preparo(trava = trava, conferir = { ResultadoDaConferencia.NaoPassou("de teste", SQLiteFullException()) })
+        val falha = preparar(anterior, cheio).exceptionOrNull() as FalhaDominio
+        assertThat(falha.texto.args.single() as String).contains("52")
+
+        // Ao gravar o banco já migrado, também.
+        val naGravacao = c.preparo(trava = trava, conferir = { banco -> c.conferirDeVerdade(banco).also { throw IOException(motivo) } })
+        exigirFalha(pacote(anterior), TextoBackupLocal.SEM_ESPACO, "depois de migrar", naGravacao)
+
+        // Com espaço, o mesmo banco migra; e outra falha continua sendo falha de conversão.
+        val outra = c.preparo(trava = trava, conferir = { c.conferirDeVerdade(it, comUltimaMigracao { _, _ -> error("de teste") }) })
+        exigirFalha(pacote(anterior), TextoBackupLocal.BANCO_NAO_MIGROU, "outra falha", outra)
+        assertThat(preparar(pacote(anterior)).exceptionOrNull()).isNull()
     }
 
     // ---- recusas do passo 1 ----
