@@ -129,11 +129,11 @@ Depois do PR 5 do C-92 (Ausências, Férias, Ajustes de saldo):
 | Trocar emprego ativo | folha | Concluída | 2026-12-20: lista em cartão neutro, "Ativo" em pílula, Gerenciar empregos secundário; falta ver no aparelho |
 | Lote de pendências | folha | Concluída | 2026-12-20: período em campo padrão, modos em seletor, Resolver dias único verde; falta ver no aparelho |
 | Widget da tela inicial | widget (8 tipos) | Revisar (falta ver no aparelho) | 2026-12-20: paleta Escuro 1 por padrão (claro/AMOLED na mesma lógica); cor personalizável e degradê salvo preservados; APK debug instalado, aparelho travado: conferir contraste dos 8 widgets nos 3 temas **Sobras (2027-01-01):** cor fixa (`widget/MeuPontoWidget.kt:69, 777`). |
-| Editar ponto (modal da Home; a edição que a pessoa abre) | `components/EdicaoPontoModal.kt` | Pendente | Nunca entrou no controle: `Dialog` cru (185), `CleanOutlinedTextField` (432, 463, 555), `OutlinedTextField` com menu próprio (494), 7 raios fixos |
-| Localização do ponto | `components/LocalizacaoModal.kt` | Pendente | `Dialog` e `Card` crus (75, 83) |
-| Visualizador/edição de comprovante | `components/FotoPontoModal.kt` | Pendente | `Dialog` e `Card` crus (177, 187) |
-| Seletor de hora e duração (base de `CampoHora`/`CampoDuracao`) | `components/TimePickerDialog.kt`, `components/input/TimeCompactField.kt` | Pendente | `Dialog` cru (198), sombra 18dp (210; `DESIGN.md` limita a 2dp), 5 raios fixos |
-| Excluir ponto | `components/ExcluirPontoDialog.kt` | Revisar | Parcial: `CleanOutlinedTextField` (129) |
+| Editar ponto (modal da Home; a edição que a pessoa abre) | `components/EdicaoPontoModal.kt` | Pendente | Nunca entrou no controle: `Dialog` cru (185), `CleanOutlinedTextField` (432, 463, 555), `OutlinedTextField` com menu próprio (494), 7 raios fixos. **Mockup aprovado em 2027-01-01** (lote 1, PRs 8 a 10; o PR 11 pede spec própria e mockup da pergunta "do dia seguinte") |
+| Localização do ponto | `components/LocalizacaoModal.kt` | Pendente | `Dialog` e `Card` crus (75, 83). **Mockup aprovado em 2027-01-01** (lote 1, PR 2) |
+| Visualizador/edição de comprovante | `components/FotoPontoModal.kt` | Pendente | `Dialog` e `Card` crus (177, 187). **Mockup aprovado em 2027-01-01** (lote 1, PRs 6 e 7) |
+| Seletor de hora e duração (base de `CampoHora`/`CampoDuracao`) | `components/TimePickerDialog.kt`, `components/input/TimeCompactField.kt` | Pendente | `Dialog` cru (198), sombra 18dp (210; `DESIGN.md` limita a 2dp), 5 raios fixos. **Mockup aprovado em 2027-01-01** (lote 1, PRs 3 a 5; aviso de limite do dia: mockup 2b, alternativa B, no PR 5). Foco na primeira parte nos três modos: decisão do dono, a validar no aparelho depois do PR 4 |
+| Excluir ponto | `components/ExcluirPontoDialog.kt` | Revisar | Parcial: `CleanOutlinedTextField` (129). **Mockup aprovado em 2027-01-01** (lote 1, PRs 1 e 2) |
 | Diálogos de abertura (splash, registro rápido) | `MainActivity.kt` | Pendente | `AlertDialog` cru (127, 163) |
 | Nova versão, chamados na versão, retorno não importado | `navigation/RootNavGraph.kt` | Revisar | Parcial (trecho 235-420) |
 | Documentos de férias e visualizador de PDF | `screen/ferias/documentos/` | Revisar | Parcial: `DocumentosFeriasContent.kt:426` (`OutlinedTextField`), `DocumentoPdfPreview.kt:93` (`Dialog`) |
@@ -177,7 +177,12 @@ Depois do PR 5 do C-92 (Ausências, Férias, Ajustes de saldo):
 
 ## Pendências de conferência
 
-- Cerca de 55 diálogos e folhas nomeados ainda não foram conferidos um a um.
+- Diálogos, folhas e menus inventariados no código em 2027-01-01 (master `edff5df7`, só leitura): **123** (102 diálogos e
+  folhas, 21 menus). **46** no padrão, **57** com sobras e **20** fora do padrão, 12 deles de uso diário. Falta vê-los em
+  execução.
+- Lote 1 de uso diário (Editar ponto, seletor de hora, localização, comprovante e Excluir ponto): mockup aprovado em
+  2027-01-01, inclusive o aviso de limite do dia do seletor (2b, alternativa B). O status só muda quando o código começar. Plano:
+  `2027-01-01-telas-lote1-uso-diario.md`.
 - As 31 telas "sem sobra encontrada" (as que seguem `Concluída` na tabela Telas, fora as duas removidas) foram conferidas só por busca de sinais,
   não lidas por inteiro; cartões e seções próprios feitos com `Surface` dentro delas não foram abertos.
 - Também não verificado: aparência em execução (contraste, fonte 2.0× a 360dp, Claro e AMOLED), telas do sistema, `dp`
