@@ -1,7 +1,13 @@
 package br.com.tlmacedo.meuponto.data.local.restauracao
 
 import android.content.Context
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
+import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
+import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.VERSAO
+import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.comUltimaMigracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioPreparo.Companion.pacote
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICADO
 import br.com.tlmacedo.meuponto.domain.texto.FalhaDominio
@@ -28,6 +34,11 @@ class QuedaNoPreparoTest {
 
     @get:Rule
     val temporaria = TemporaryFolder()
+
+    @get:Rule
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(), MeuPontoDatabase::class.java, emptyList(), FrameworkSQLiteOpenHelperFactory()
+    )
 
     private lateinit var c: CenarioPreparo
     private lateinit var antigo: File
@@ -130,21 +141,59 @@ class QuedaNoPreparoTest {
     @Test
     fun `falta de memoria em cada operacao`() = percorrerTudo(Falha.FALTAR_MEMORIA)
 
+    /** O banco é da versão anterior: só assim há migração para a queda interromper. */
     @Test
     fun `queda antes, durante e depois de migrar`() {
-        for (caso in listOf("antes", "durante", "depois")) {
+        val linhas = 2_000
+        val bytes = pacote(c.bancoAnterior(helper, linhas))
+        val imagem = temporaria.newFolder("imagem")
+        fun fotografar(banco: File) {
+            imagem.listFiles()!!.forEach { it.delete() }
+            banco.parentFile!!.listFiles()!!.forEach { it.copyTo(File(imagem, it.name)) }
+        }
+        val noMeio = comUltimaMigracao { real, db ->
+            // Cache pequeno: as páginas da transação aberta vazam para o -wal, como num banco grande.
+            db.query("PRAGMA cache_size=5").use { it.moveToFirst() }
+            real.migrate(db)
+            db.execSQL("UPDATE audit_logs SET motivo = 'no meio'")
+            fotografar(File(c.preparando, "novo/banco/meuponto.db"))
+            assertThat(File(imagem, "meuponto.db-wal").length()).isGreaterThan(0L)
+            throw QuedaSimulada()
+        }
+        for ((caso, versaoNaQueda) in listOf("antes" to VERSAO - 1, "durante" to VERSAO - 1, "depois" to VERSAO)) {
             montar(comSobra = false)
             val antes = c.oficial()
+            var saiu: Throwable? = null
             val preparo = c.preparo(conferir = { banco ->
-                if (caso == "durante") abrirBancoConservador(c.context, banco.absolutePath).openHelper.writableDatabase
-                if (caso == "depois") c.conferirDeVerdade(banco)
-                throw QuedaSimulada()
+                try {
+                    if (caso == "durante") c.conferirDeVerdade(banco, noMeio)
+                    if (caso == "depois") assertThat(c.conferirDeVerdade(banco)).isEqualTo(ResultadoDaConferencia.Passou)
+                    fotografar(banco)
+                    throw QuedaSimulada()
+                } catch (e: Throwable) {
+                    saiu = e
+                    throw e
+                }
             }, disco = DiscoDoPreparo { _, op, _ -> Falha.CAIR_ANTES.takeIf { op == "apagar" } })
-            val bytes = pacote(bancoNovo)
             runCatching { runBlocking { preparo.preparar(ByteArrayInputStream(bytes), null, primeiroUso = false) } }
-            assertWithMessage(caso).that(c.preparando.exists()).isTrue()
+            assertWithMessage(caso).that(saiu).isInstanceOf(QuedaSimulada::class.java)
+
+            // A exceção deixa a biblioteca desfazer a transação e fechar; a morte do processo não. Volta o que ela deixaria.
+            val pasta = File(c.preparando, "novo/banco")
+            pasta.listFiles()!!.forEach { it.delete() }
+            imagem.listFiles()!!.forEach { it.copyTo(File(pasta, it.name)) }
+            assertWithMessage(caso).that(BancosReais.versao(File(pasta, "meuponto.db"))).isEqualTo(versaoNaQueda)
+            assertWithMessage(caso).that(c.oficial()).isEqualTo(antes)
+
+            // A partida não lê nem apaga a sobra (spec §7.2), e o preparo seguinte a substitui.
+            val sobra = retratoDe(c.preparando)
             assertWithMessage(caso).that(c.abertura()).isEqualTo(ResultadoDaPartida.NaoConcluida)
             assertWithMessage(caso).that(c.oficial()).isEqualTo(antes)
+            assertWithMessage(caso).that(retratoDe(c.preparando)).isEqualTo(sobra)
+            assertWithMessage(caso).that(restaurar(DiscoDoPreparo(), TravaRestauracao(), bytes)?.exceptionOrNull()).isNull()
+            assertWithMessage(caso).that(c.abertura()).isEqualTo(ResultadoDaPartida.Aplicada)
+            exigirNovoInteiro(caso)
+            assertWithMessage(caso).that(BancosReais.auditorias(c.pastas.banco)).isEqualTo(linhas)
         }
     }
 }
