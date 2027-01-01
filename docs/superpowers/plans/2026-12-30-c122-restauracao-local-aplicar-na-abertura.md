@@ -523,7 +523,7 @@ internal class FabricaConformePortao(
 - [ ] `AgendadorTarefasApp.repararPeriodicas()`: os mesmos pedidos de `agendar`, montados num lugar só, com a política por parâmetro. `TrashCleanupWorker.schedule` tem o
   `KEEP` embutido: recebe a política, com `KEEP` como padrão, e o KDoc passa a explicar as duas. Nomes, períodos e condições não mudam.
 - [ ] Chamada em `MeuPontoApplication.acompanharSegundoPlano`, no `onStart` do observador que já existe, pelo `applicationScope` (fora da thread principal). Com
-  `marcadorExclusao.existe()`, não repara. Nada em `MainActivity`; nenhuma marca própria.
+  `marcadorExclusao.existe()`, não repara: a exclusão acabou de cancelar as tarefas e as recoloca no fim (spec §8.6). Nada em `MainActivity`; nenhuma marca própria.
 - [ ] Teste de **partida sem tela:** a `MeuPontoApplication` criada no Robolectric, sem Activity, chama `agendar` uma vez e `repararPeriodicas` nenhuma. O mesmo na partida que
   vem de uma Parada resolvida em segundo plano.
 - [ ] Teste de **abertura:** a primeira tela chama `repararPeriodicas` uma vez; **recriar a tela (rotação) não repete**; abrir com estado salvo num processo novo repara;
