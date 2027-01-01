@@ -39,6 +39,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -90,7 +91,20 @@ class TarefaReal @AssistedInject constructor(
     @Assisted parametros: WorkerParameters,
     private val servico: ServicoInjetado,
 ) : CoroutineWorker(ctx, parametros) {
+    @SuppressLint("RestrictedApi")
+    private val geracao = parametros.generation
+
     override suspend fun doWork(): Result {
+        // P18: a hora do início é gravada à parte, para comparar com a do UPDATE da mesma partida.
+        Registro.gravar(
+            applicationContext, "M9-inicio",
+            mapOf("tarefa" to tags.filterNot { '.' in it }, "tentativa" to runAttemptCount, "geracao" to geracao),
+        )
+        Controle.ler(applicationContext, "duracao_ms")?.let { delay(it.trim().toLong()) }
+        if (runAttemptCount == 0 && Controle.ler(applicationContext, "repete_na_primeira") != null) {
+            registrarTarefa(applicationContext, "retry da primeira tentativa", this)
+            return Result.retry()
+        }
         // Grupo de controle: a tarefa real também pede nova tentativa, com o portão aberto.
         if (Controle.ler(applicationContext, "real_repete") != null) {
             registrarTarefa(applicationContext, "retry da tarefa real", this)

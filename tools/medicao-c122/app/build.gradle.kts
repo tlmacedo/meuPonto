@@ -11,6 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "br.com.tlmacedo.medicaoc122"
+        // P18: cópias do app com processo próprio (-Psufixo=ctl, c4...), para medir casos lado a lado sem um acordar o outro.
+        providers.gradleProperty("sufixo").orNull?.let { applicationIdSuffix = ".$it" }
         // Iguais aos do MeuPonto: o reinício (M5) depende do targetSdk.
         minSdk = 26
         targetSdk = 36

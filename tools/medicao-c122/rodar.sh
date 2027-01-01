@@ -146,7 +146,7 @@ etapa_corrida() {
   acompanhar_sumido() {
     local n; n=$(resultado | grep -a '"medicao":"M9"' | wc -l | tr -d ' ')
     for f in androidx.work.workdb androidx.work.workdb-wal; do
-      a exec-out run-as $PKG cat no_backup/$f > "$AQUI/coleta/corrida-$NOME-$grupo-$volta-$f"
+      ler no_backup/$f > "$AQUI/coleta/corrida-$NOME-$grupo-$volta-$f"
     done
     matar
     sleep 90
@@ -193,7 +193,7 @@ etapa_sem-trabalho() {
     local r="$caso-$volta-$1" t
     t=$(a shell date +%s | tr -d '\r')
     a shell dumpsys jobscheduler | tr -d '\r' | grep -E "^  JOB .*$PKG/" > "$pasta/$r.dumpsys"
-    for f in workdb workdb-wal; do a exec-out run-as $PKG cat no_backup/androidx.work.$f > "$pasta/$r.$f" 2>/dev/null; done
+    for f in workdb workdb-wal; do ler no_backup/androidx.work.$f > "$pasta/$r.$f"; done
     printf '{"medicao":"M9-sem-trabalho","serial":"%s","caso":"%s","volta":%s,"momento":"%s","hora_s":%s,"pid":"%s","retrato":%s}\n' \
       "$SERIAL" "$caso" "$volta" "$1" "$t" "$(pid)" "$(python3 -I "$AQUI/retrato.py" tarefas "$pasta" "$r")" | tee -a "$pasta/linhas.jsonl"
   }
