@@ -19,7 +19,8 @@ com o tempo medido (P17). As outras medições no aparelho são exigidas antes d
 P12 na Tarefa 4.3, P14 na Tarefa 0.2, P15 nas Tarefas 2.2, 4.0 e 5.3, P16 (confirmação do `.db` solto no primeiro uso) nas
 Tarefas 4.0 e 5.3 e P17 na Tarefa 5.4: o mockup sai antes do PR 4 e o código da P15 e da P16 nasce no PR 5.
 
-**Não há pergunta aberta.** O dono decidiu a P18 em 31/12/2026: **reparar em toda abertura** (spec §8.6). Toda partida com o portão aberto refaz o
+**Decisão de produto tomada, validação técnica pendente.** O dono decidiu a P18 em 31/12/2026: **reparar em toda abertura** (spec §8.6). A medição
+da Tarefa 0.1 ainda não foi feita e bloqueia o PR 3; se falhar, a P18 volta ao dono. Toda partida com o portão aberto refaz o
 agendamento das tarefas permanentes. As cinco periódicas entram no PR 3 (Tarefa 3.3) e as duas filas avulsas no PR 4 (Tarefa 4.1). Antes do PR 3 falta a
 medição da Tarefa 0.1. Os PRs 1 e 2 não dependem dela.
 
@@ -520,7 +521,9 @@ internal class FabricaConformePortao(
   e condições não mudam.
 - [ ] Teste: com o portão aberto, a partida chama `agendar` uma vez; com o portão fechado, nenhuma. Chamar duas vezes não cria outra tarefa.
 - [ ] As filas de chamados e de fotos continuam em `KEEP` neste PR. A troca delas é do PR 4, passo 4.
-- [ ] Que o trabalho volte de verdade ao `JobScheduler` é provado na medição da Tarefa 0.1 e observado no aparelho, não num teste deste PR.
+- [ ] Que o trabalho volte de verdade ao `JobScheduler` é provado por amostra na medição da Tarefa 0.1. **Conferência deste PR, no emulador (APIs 36 e 26), com o
+  app de verdade:** depois de uma partida com o portão aberto, `dumpsys jobscheduler` mostra trabalho para cada uma das cinco periódicas (spec §8.6). Fica
+  registrada no PR; não é teste automatizado.
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
 
@@ -581,6 +584,8 @@ Branch `feat/c122-telas`. Ligado e inerte.
   cada; sem a pasta, nenhuma troca; com chamados desabilitados, backup desligado ou exclusão de conta pendente, a fila correspondente não é trocada.
 - [ ] A troca é uma chamada à parte, usada só no passo 4. `agendarSyncImediato` e `enqueue` continuam em `KEEP`, com teste que o fixa: o `REPLACE` no uso normal cortaria
   envios em andamento. O resultado é o mesmo se `AgendadorTarefasApp.agendar` rodar antes ou depois do passo 4.
+- [ ] **Conferência no emulador, com o app de verdade (spec §8.6):** depois de uma restauração, `dumpsys jobscheduler` mostra trabalho para as duas filas que
+  tinham item a enviar. Registrada no PR; não é teste automatizado.
 - [ ] O "Entendi" também espera essa troca. Se ela falhar ao enfileirar, a pasta fica e a partida seguinte repete. As periódicas não entram aqui: já são
   reparadas em toda partida (PR 3).
 - [ ] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a

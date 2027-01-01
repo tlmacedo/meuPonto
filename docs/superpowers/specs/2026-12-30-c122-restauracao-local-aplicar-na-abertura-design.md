@@ -934,15 +934,18 @@ entra estado, pasta, contador nem arquivo de controle.
 - **O que a troca respeita.** As condições de hoje: chamados habilitados, backup ligado, nenhuma exclusão de conta pendente. As filas ficam
   guardadas no banco do app: trocar a tarefa não perde item. Um envio interrompido recomeça.
 
-**O que é garantia e o que continua resíduo.** Nada abaixo é garantia antes de a medição da seção 15.1 passar. E ela vale só para o que a medição
+**O que se espera do reparo e o que continua resíduo.** Nada abaixo vale antes de a medição da seção 15.1 passar. E vale só para o que a medição
 cobre: trabalho que sumiu do agendador do sistema com o registro da tarefa ainda no banco do WorkManager 2.11.1, nas APIs 36 e 26. A medição usa
 uma periódica e uma avulsa como amostra; que as outras se comportem igual é suposição (o mecanismo é do WorkManager, não de cada tarefa), e não
-medição. Outra origem de perda, ou outra versão do WorkManager, fica fora da garantia até ser medida.
+medição. Outra origem de perda, ou outra versão do WorkManager, fica fora até ser medida. Por isso a tabela não diz "garantia" por tarefa: diz o
+que a amostra prova e o que se espera das demais. O PR 3 confere no emulador, com o app de verdade, que cada uma das cinco periódicas tem trabalho
+no agendador do sistema depois de uma partida com o portão aberto; o PR 4 faz o mesmo para as duas filas depois de uma restauração.
 
 | | O quê |
 | --- | --- |
-| **Garantia** | Toda partida com o portão aberto devolve o trabalho às periódicas permanentes que o perderam, na perda que a medição cobre |
-| **Garantia** | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas |
+| **Provado por amostra, depois da medição** | Partida com o portão aberto devolve o trabalho a uma periódica que o perdeu, na perda que a medição cobre |
+| Esperado, conferido no PR 3 | O mesmo para cada uma das cinco periódicas permanentes |
+| Esperado, conferido no PR 4 | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas (a amostra mede uma avulsa) |
 | Resíduo | O trabalho pode sumir de novo. A tarefa fica parada até a partida seguinte; se nada iniciar o processo, até a pessoa abrir o app |
 | Resíduo | Durante a Parada nada é reparado |
 | Resíduo | Fila avulsa perdida sem `restauracao_local/` no disco: nenhuma partida a repara. Vale para o uso normal e para depois de uma partida `AGUARDANDO_DESBLOQUEIO` sem pasta de trabalho, em que as tarefas também respondem `retry`. Ela só roda se o processo viver até o prazo |
@@ -1407,7 +1410,9 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 
 ## 19. Perguntas em aberto para o dono
 
-Nenhuma. P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026 (seção 2).
+Nenhuma decisão de produto pendente: P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026 (seção 2).
+
+**Validação técnica pendente, que bloqueia o PR 3:** a medição da P18 (seção 15.1). A decisão está tomada; o que falta é provar que ela funciona.
 
 Se a medição da seção 15.1 mostrar que refazer o agendamento não devolve o trabalho, ou que adia a tarefa, a P18 volta ao dono antes do PR 3.
 
