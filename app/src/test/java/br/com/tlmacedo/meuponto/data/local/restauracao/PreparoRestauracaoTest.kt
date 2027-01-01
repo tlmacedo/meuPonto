@@ -1,6 +1,7 @@
 package br.com.tlmacedo.meuponto.data.local.restauracao
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteFullException
 import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -299,6 +300,49 @@ class PreparoRestauracaoTest {
             assertWithMessage("$caso: o Room não pode abrir").that(abriu).isEmpty()
         }
         exigirFalha(bancoRuim(BancosReais::esquemaComLixo), TextoBackupLocal.INTEGRIDADE_NAO_VERIFICADA, "esquema com lixo")
+    }
+
+    /** Aceite §18.12. A versão é a atual e o arquivo está íntegro: quem percebe é o Room, na abertura da cópia. */
+    @Test
+    fun `banco da versao atual com esquema errado e recusado, no zip e solto`() {
+        fun comSql(vararg comandos: String) = bancoRuim { arquivo ->
+            SQLiteDatabase.openDatabase(arquivo.path, null, SQLiteDatabase.OPEN_READWRITE).use { db -> comandos.forEach(db::execSQL) }
+            assertThat(BancosReais.versao(arquivo)).isEqualTo(VERSAO)
+            assertThat(BancosReais.integridade(arquivo)).isEqualTo("ok")
+        }
+        val esquemas = mapOf(
+            "tabela a menos" to "DROP TABLE audit_logs",
+            "coluna a mais" to "ALTER TABLE audit_logs ADD COLUMN estranha TEXT",
+            "coluna com outro nome" to "ALTER TABLE audit_logs RENAME COLUMN motivo TO razao"
+        )
+        val identidades = mapOf(
+            "identidade errada" to "UPDATE room_master_table SET identity_hash = 'outra'",
+            "sem a linha da identidade" to "DELETE FROM room_master_table",
+            "sem room_master_table" to "DROP TABLE room_master_table"
+        )
+        for ((esquema, mudar) in esquemas) for ((identidade, tirar) in identidades) {
+            val bytes = comSql(mudar, tirar)
+            for ((origem, conteudo) in listOf("zip" to pacote(bytes), "solto" to bytes)) {
+                val caso = "$esquema, $identidade, $origem"
+                var abriu = false
+                val preparo = c.preparo(trava = trava, conferir = { abriu = true; c.conferirDeVerdade(it) })
+                exigirFalha(conteudo, TextoBackupLocal.BANCO_NAO_MIGROU, caso, preparo)
+                assertWithMessage(caso).that(abriu).isTrue()
+            }
+        }
+    }
+
+    /** Sem a identidade gravada, o Room confere tabela por tabela; com tudo certo, ele a grava de novo. */
+    @Test
+    fun `banco sem room_master_table e com o esquema certo e aceito`() {
+        val bytes = bancoRuim { arquivo ->
+            SQLiteDatabase.openDatabase(arquivo.path, null, SQLiteDatabase.OPEN_READWRITE).use { it.execSQL("DROP TABLE room_master_table") }
+        }
+        val preparo = c.preparo(trava = trava)
+        assertThat(preparar(bytes, preparo).exceptionOrNull()).isNull()
+        runBlocking { preparo.confirmar() }
+        assertThat(abrirDeNovo()).isEqualTo(ResultadoDaPartida.Aplicada)
+        assertThat(BancosReais.auditorias(c.pastas.banco)).isEqualTo(linhas)
     }
 
     @Test
