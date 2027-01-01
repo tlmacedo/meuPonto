@@ -7,7 +7,8 @@ cada um deixando a master funcionando.
 dessa versão: confira o trecho antes de editar.
 
 **Desenhos aprovados:** ficam só na máquina do dono, fora do git, em `docs/mockups/uso_diario_1/` do checkout principal (`1_editar_ponto`,
-`2_seletor_hora`, `3_localizacao`, `4_comprovante`, `5_excluir_ponto` e `INVENTARIO.md`). O `2b_seletor_hora_limite` ainda **espera aprovação**.
+`2_seletor_hora`, `3_localizacao`, `4_comprovante`, `5_excluir_ponto` e `INVENTARIO.md`). Do `2b_seletor_hora_limite` vale a
+**alternativa B**, escolhida em 01/01/2027. A seção 9 do `INVENTARIO.md`, que recomenda a A e deixa a parada parcial em aberto, está superada.
 
 Caminhos curtos: `P/` = `app/src/main/java/br/com/tlmacedo/meuponto/presentation/`; `D/` = `.../meuponto/domain/`; `T/` =
 `app/src/test/java/br/com/tlmacedo/meuponto/`.
@@ -19,18 +20,29 @@ Caminhos curtos: `P/` = `app/src/main/java/br/com/tlmacedo/meuponto/presentation
 | 1 | Excluir ponto grava o motivo digitado (C-138) | Comportamento, auditoria | nada | Adversária |
 | 2 | Excluir ponto e Localização no padrão | Visual | 1 | Normal |
 | 3 | Seletor de hora: dividir os arquivos, sem mudar nada na tela | Refatoração | nada | Normal |
-| 4 | Seletor de hora: novo visual em todas as telas | Visual, compartilhado | 3 | Adversária |
-| 5 | Seletor de hora: parar em 00:00 e 23:59, com aviso | Comportamento, compartilhado | 4 e aprovação do 2b | Adversária |
+| 4 | Seletor de hora: novo visual em todas as telas, aberto com foco na primeira parte | Visual e foco ao abrir, compartilhado | 3 | Adversária |
+| 5 | Seletor de hora: parar em 00:00 e 23:59, com aviso passageiro | Comportamento, compartilhado | 4 | Adversária |
 | 6 | Comprovante no padrão | Visual, compartilhado | nada | Adversária |
 | 7 | Comprovante: "Sair sem salvar?" e aviso de falha (C-140) | Comportamento, grava foto | 6 | Adversária |
-| 8 | Editar ponto no padrão | Visual | 4 | Adversária (toca cartões do registro) |
+| 8 | Editar ponto no padrão, com "Agora" só em ponto de hoje | Visual e regra do "Agora" | 4 e 5 (frases do limite) | Adversária (toca cartões do registro) |
 | 9 | Editar ponto: observação conforme o emprego e só a última marca (C-141) | Comportamento, grava dado | 8 | Adversária |
 | 10 | Editar ponto: a leitura da foto preenche hora e NSR (C-139) | Comportamento, grava dado | 7 (estado dos modais) e 8; melhor depois do 9 | Adversária |
 
-A ordem vai do menor risco ao maior. O PR 5 não segura os outros: se o 2b demorar, siga para o 6.
+A ordem vai do menor risco ao maior e não mudou com as respostas de 01/01/2027 (tarde). O PR 5 está **liberado**.
 
 **Onde cada decisão do dono entra:** 1, 2 e 3 no PR 8; 4 e 5 no PR 9; 6 no PR 10; 7 no PR 1; 8 no PR 5; 9 e 10 no PR 4; 11 nos PRs 2, 6 e 8;
 12 no PR 2; 13 e 14 no PR 7; 15 em todos.
+
+### Decisões do dono em 01/01/2027 (tarde)
+
+| Pergunta | Decisão | PR |
+| --- | --- | --- |
+| P1 | Foto de outra data ou com vários registros, na edição: não preencher, e avisar na janela por que a leitura não foi usada | 10 |
+| P2 (mockup 2b) | Alternativa B: em 00:00 e 23:59 os botões continuam acesos, e o toque sem efeito mostra "Primeiro minuto do dia" ou "Último minuto do dia" por alguns segundos. A recomendada era a A | 5 |
+| Parada parcial | Quando + ou − para antes do limite do dia por causa da parte em foco: só apagar o botão, sem frase | 5 |
+| P3 | Ponto que só tem "[Editado: motivo]" não conta como já tendo observação. A marca segue gravada | 9 |
+| P4 | O seletor abre com foco na hora e teclado numérico. Conferir no aparelho em tela baixa | 4 |
+| P5 | "Agora" só aparece em ponto de hoje. Nas outras telas que usam o seletor ele continua | 8 |
 
 **Banco de dados: sem migração.** As colunas usadas já existem: `observacao`, `endereco`, `fotoOrigem`, `nsrAutoFilled` e `horaAutoFilled` em
 `PontoEntity.kt:83-98`, e `motivo` em `AuditLogEntity.kt:41`. Se um PR precisar mudar entidade, pare e volte ao planejamento.
@@ -76,7 +88,7 @@ Tamanho atual e teto (limite de 500 linhas por arquivo de `presentation/`):
 
 ## 3. Teste no aparelho (Haiku)
 
-Três rodadas: depois do PR 5, ou do 4 se o 5 estiver parado (cobre os PRs 1 a 5); do PR 7 (cobre o 6, inclusive zoom e giro, e o 7); e do PR 10
+Três rodadas: depois do PR 5 (cobre os PRs 1 a 5); do PR 7 (cobre o 6, inclusive zoom e giro, e o 7); e do PR 10
 (cobre o 8, o 9 e o 10). No PR 2, conferir a localização com e sem endereço e abrir o mapa. Aparelho indisponível não segura o merge de PR visual: registre
 a pendência com data. **Os PRs 7, 9 e 10 gravam dados e só são mesclados depois do teste**, salvo decisão do dono: teste o APK da branch de cada um antes do merge.
 
@@ -191,7 +203,8 @@ reverter o PR 4; a divisão do PR 3 fica.
 
 **Tarefas:**
 1. Base: teste de composição novo, `T/presentation/components/SeletorTempoInteracaoTest.kt`, com o comportamento atual: digitar `0830`; dígito único
-   seguido de Confirmar; +/− na parte com foco e sem foco; Zerar; limite de 4h59; Cancelar. Ele deve passar antes e depois deste PR e do PR 4.
+   seguido de Confirmar; +/− com foco na hora, no minuto e sem foco; Zerar; limite de 4h59; Cancelar. Cada caso **define o foco antes de agir**
+   (o "sem foco" limpa o foco de propósito), porque o PR 4 muda o foco inicial. Assim o teste passa antes e depois deste PR e do PR 4.
 2. Mover as regras (`TimePickerDialog.kt:583-748` e os tipos de `:57-71`) para `P/components/SeletorTempoRegras.kt`, mesmo pacote. *Prova:*
    `TimePickerDialogTest` sem alteração.
 3. Mover conteúdo e botões para `P/components/SeletorTempoConteudo.kt`; em `TimePickerDialog.kt` ficam as duas entradas e o `Dialog`.
@@ -205,13 +218,15 @@ reverter o PR 4; a divisão do PR 3 fica.
 
 ## PR 4. Seletor de hora: novo visual
 
-**Tipo:** só visual, em componente compartilhado. **Objetivo:** mockup 2; decisões 9 e 10.
+**Tipo:** visual, mais o foco ao abrir (P4), em componente compartilhado. **Objetivo:** mockup 2; decisões 9 e 10; P4.
 
 **Arquivos:** `P/components/TimePickerDialog.kt`, `SeletorTempoConteudo.kt`, `input/TimeCompactField.kt`, `strings_componentes.xml`;
 `T/presentation/components/SeletorTempoCapturaTest.kt` (novo).
 
 1. Moldura igual à do calendário (`CalendarioPadrao.kt:183-196`): `surfaceContainerHigh`, `shapes.extraLarge`, até 420dp, sem sombra, conteúdo
-   que rola. Saem o X, o relógio do topo e `adaptiveDialogSize`. Voltar e tocar fora seguem cancelando.
+   que rola. Saem o X, o relógio do topo e `adaptiveDialogSize`. Voltar e tocar fora seguem cancelando. **Diferenças para o calendário:** manter o
+   tratamento de teclado de `safeDialogBounds` (`P/components/theme/ThemedDialogs.kt:38-51`), que o calendário não tem, e rolar só o meio, com título
+   e rodapé fixos, porque o teclado agora abre junto. *Prova:* captura a 360dp com a altura que sobra com o teclado, com Confirmar visível.
 2. Teto de 1,3×: um só limite para calendário e seletor (hoje `LIMITE_FONTE_CALENDARIO`, privado em `CalendarioPadrao.kt:288`). **Cuidado:**
    `isLargeFont` e `isVeryLargeFont` leem a fonte do aparelho (`P/theme/ResponsiveLayout.kt:43-44, 152`), não o teto. O conteúdo novo não pode
    usar essas marcas, ou continuará empilhando os botões em 2,0×. *Prova:* capturas a 1,3× e 2,0× iguais.
@@ -220,38 +235,112 @@ reverter o PR 4; a divisão do PR 3 fica.
 4. Caixas com `shapes.small`, borda de 1dp, e de 2dp com foco ou erro. Largura por peso: com 92 + 78dp fixos, três dígitos não cabem com folga a
    360dp. *Prova:* captura com `125:30` a 2,0×.
 5. Rodapé: Cancelar em texto e Confirmar cheio, à direita, numa linha só.
-6. **Foco ao abrir:** hoje o seletor abre sem foco e sem teclado, e − e + andam 1 minuto. O mockup mostra a hora com foco. **Até a resposta da P4**,
-   manter a abertura sem foco; o desenho com foco vale depois do toque. *Prova:* abrir e tocar + em 08:05 dá 08:06.
+6. **Foco ao abrir (P4):** a hora abre com foco, conteúdo selecionado e teclado numérico.
+   - Os `FocusRequester` são privados em `TimeCompactField.kt:108-109`: criar `focarAoAbrir: Boolean = false`, ligado pelo seletor.
+   - Vale para os três modos, como no mockup 2: em duração o foco vai para as horas; em min:seg, para os minutos.
+   - Pedir o foco uma vez por abertura. Ao girar o aparelho, voltar à parte que estava em foco. **Cuidado:** um evento inicial "sem foco" pode
+     zerar `campoTempoFocado` (`TimePickerDialog.kt:303`) antes da leitura; guardar a parte antes.
+   - **Consequência aceita:** logo ao abrir, − e + andam 1 hora, e não mais 1 minuto. Para andar 1 minuto, a pessoa toca no minuto. −5 e +5 não mudam.
+   - *Prova:* abrir em 08:05 e tocar + dá 09:05; tocar no minuto e + dá 08:06; digitar `0930` logo ao abrir dá 09:30; recriar a tela com foco no
+     minuto mantém o minuto. O teclado subir só se prova no aparelho.
 7. Capturas: hora, duração de 3 dígitos, min:seg, com foco e com erro. O erro entra por parâmetro do conteúdo: pelo código, digitar fora da faixa é
    ajustado ao limite (`normalizarSegmentoCompleto`), e a mensagem de erro dificilmente aparece. Não mudar isso aqui.
 8. Regravar as capturas que mostrem o seletor, se houver. As dos campos fechados não podem mudar.
 
 **Não entra:** parar na virada do dia (PR 5); redesenhar o onboarding, que só recebe o seletor novo.
-**Riscos:** muda em 25 pontos de uma vez. A altura com teclado aberto não foi desenhada.
+**Riscos:** muda em 25 pontos de uma vez. O teclado sobe em toda abertura, e a altura com ele aberto não foi desenhada.
 **360dp:** fonte 1,0×, 1,3× e 2,0×, com teclado. **Catracas:** tokens do seletor e do campo zeram.
 **Aparelho, um caso por tipo de tela de origem:** registrar ponto (folha); horário por dia (`Dialog`); novo ajuste de saldo (diálogo); ausência
-(tela); importação, se houver arquivo; hora noturna (segundos); saldo inicial (3 dígitos). Em cada um: digitar, + e −, Confirmar e Cancelar.
+(tela); importação, se houver arquivo; hora noturna (segundos); saldo inicial (3 dígitos). Em cada um: o teclado sobe ao abrir, digitar, + e −,
+Confirmar e Cancelar. **Tela baixa:** repetir o primeiro caso a 360 x 640dp, com fonte 1,0× e 2,0×; título, dígitos e Confirmar ficam visíveis.
 
-## PR 5. Seletor de hora: parar no limite do dia, com aviso
+## PR 5. Seletor de hora: parar no limite do dia, com aviso passageiro
 
-> **BLOQUEADO: não começar antes de o dono aprovar o mockup 2b.** A forma do aviso é "conforme o mockup 2b aprovado".
+**Liberado em 01/01/2027** (mockup 2b, alternativa B).
 
-**Tipo:** comportamento. **Objetivo:** decisão 8: + e − (e −5 e +5) param em 00:00 e 23:59, e o app avisa.
+**Tipo:** comportamento. **Objetivo:** decisão 8, P2 e parada parcial.
 
-**Onde vive hoje:** `ajustarHoraPorMinuto` (`TimePickerDialog.kt:684`) usa `plusMinutes` e dá a volta. É usada sem foco (`:604`) e por −5 e +5
-(`:653`). Com foco, `ajustarCampoHora` e `ajustarCampoMinuto` já param. O cartão do registro já para (`P/screen/home/AjusteHora.kt:18-29`).
+**Arquivos:** `SeletorTempoRegras.kt`, `SeletorTempoConteudo.kt`, `TimePickerDialog.kt`, `input/TimeCompactField.kt`, `strings_componentes.xml`;
+`TimePickerDialogTest`, `SeletorTempoInteracaoTest` e `SeletorTempoCapturaTest`.
 
-1. Trocar o teste `ajustarHoraPorMinuto faz virada circular de dia` (`TimePickerDialogTest`) por: 00:00 −1 = 00:00; 23:59 +1 = 23:59; 23:57 +5 =
-   23:59; 00:03 −5 = 00:00.
-2. Limitar a conta entre 0 e 1439 minutos. *Prova:* teste 1.
-3. Aviso **conforme o mockup 2b aprovado**, só no modo hora, lido pelo leitor de tela. O erro tem prioridade na mesma linha. Não usar a frase "Do
-   dia seguinte" do registro: essa opção não existe aqui. *Prova:* captura em 00:00 e 23:59 e teste de semântica.
-4. Duração e min:seg já param nas pontas e seguem sem aviso. *Prova:* teste de que nada muda.
-5. Com foco em uma parte, − e + param antes do limite do dia (23:10 com foco na hora). "Último minuto do dia" ali seria falso: depende da
-   pergunta P2.
+**Como é hoje** (`TimePickerDialog.kt`):
+- − e + seguem o foco (`:583-607`): na hora andam 1 hora, no minuto andam 1 minuto, e os dois param na ponta da própria parte, sem passar para a
+  outra (`:687-699`). Sem foco, andam 1 minuto na hora inteira e **dão a volta no dia** (`:684`).
+- −5 e +5 ignoram o foco, andam 5 minutos na hora inteira e também dão a volta (`:644-654`).
+- Tocar nesses botões não tira o foco do campo (`:167-171`). Nenhum botão apaga.
+- O cartão do registro (`CartaoHorarioPonto.kt:59-60`) não tem foco: sempre anda na hora inteira, para e apaga nas pontas. Não muda.
 
-**Não entra:** mudar o cartão do registro. **Riscos:** período noturno e horários que cruzam a meia-noite perdem o atalho da volta; digitar continua
-funcionando. **Aparelho:** hora em 23:57 e +5; hora em 00:00 e −; TalkBack no limite.
+### Regra do botão aceso ou apagado (só no modo hora)
+
+Para cada botão, nesta ordem:
+1. **Anda:** o toque muda a hora. Aceso, sem aviso, mesmo que ande menos que o pedido (23:57 com +5).
+2. **Limite do dia:** não muda, e a hora é 23:59 (+ e +5) ou 00:00 (− e −5). **Aceso**; o toque mostra o aviso. Vale com qualquer foco.
+3. **Parada parcial:** não muda, mas ainda não é o limite do dia. **Apagado**, sem frase. Só acontece com − e +, por causa do foco.
+
+O limite do dia vem antes da parada parcial. É isso que separa os dois casos: em 23:59 com foco na hora, o + também está preso pela parte em foco, mas
+fica aceso e avisa, porque ali a frase é verdadeira.
+
+| Hora e foco | − | + | −5 | +5 |
+| --- | --- | --- | --- | --- |
+| 00:00, foco na hora | aceso, avisa "Primeiro minuto do dia" | 01:00 | aceso, avisa | 00:05 |
+| 00:00, foco no minuto | aceso, avisa | 00:01 | aceso, avisa | 00:05 |
+| 23:59, foco na hora | 22:59 | aceso, avisa "Último minuto do dia" | 23:54 | aceso, avisa |
+| 23:59, foco no minuto | 23:58 | aceso, avisa | 23:54 | aceso, avisa |
+| 23:10, foco na hora | 22:10 | **apagado** | 23:05 | 23:15 |
+| 00:30, foco na hora | **apagado** | 01:30 | 00:25 | 00:35 |
+| 08:59, foco no minuto | 08:58 | **apagado** | 08:54 | 09:04 |
+| 08:00, foco no minuto | **apagado** | 08:01 | 07:55 | 08:05 |
+| 23:57, qualquer foco | anda na parte em foco | na hora: **apagado**; no minuto: 23:58 | 23:52 | 23:59, sem aviso |
+| 00:03, qualquer foco | na hora: **apagado**; no minuto: 00:02 | anda na parte em foco | 00:00, sem aviso | 00:08 |
+| Sem foco, fora das pontas | 1 minuto | 1 minuto | 5 minutos | 5 minutos |
+| Sem foco, 00:00 ou 23:59 | em 00:00 avisa | em 23:59 avisa | em 00:00 avisa | em 23:59 avisa |
+| Duração e min:seg | como hoje | como hoje | como hoje | como hoje |
+
+Com a P4, o caso mais comum é abrir com foco na hora: das 23:00 às 23:58 o + já abre apagado, e das 00:01 às 00:59 é o − que abre apagado. Depois do
+PR 4, o estado "sem foco" fica raro. Não foi verificado se fechar o teclado tira o foco: conferir no aparelho.
+
+### Aviso passageiro: o que existe e o que usar
+
+- **Não existe aviso pronto para usar dentro de diálogo.** O app usa `SnackbarHost` do Material só em `Scaffold` de tela (ex.: `HomeScreen.kt:406`),
+  e esse aviso fica atrás do diálogo. Em `P/components/` há `MensagemErroAnunciada.kt:17`, que é fixa e vermelha, e o `Toast` de
+  `FotoPontoModal.kt:154`, que enfileira, não segue o tema e não sai em captura. Nenhum serve.
+- **Usar o mesmo mecanismo do app, sem componente novo:** um `SnackbarHostState` e um `SnackbarHost` próprios dentro do conteúdo do seletor.
+- **Leitor de tela:** o `SnackbarHost` da versão em uso (material3 1.3.1) já marca o aviso como região viva educada e alonga o tempo conforme a
+  acessibilidade do aparelho. Não somar `announceForAccessibility`, para não ler duas vezes.
+- **Cor:** a padrão do `Snackbar`, `inverseSurface` e `inverseOnSurface`, neutra e igual à dos outros avisos do app. Os temas Claro e Escuro 1 não definem
+  essas cores e usam as do Material, como no mockup; Darkula e AMOLED definem (`Theme.kt:177, 223`). Nunca `error` nem cor literal.
+- **Lugar:** abaixo do cartão e com a largura dele, como no 2b, num espaço **sempre reservado** no modo hora. O `SnackbarHost` fica dentro da área de
+  `safeDialogBounds`, acima do teclado. O cartão não muda de altura nem de posição quando o aviso entra ou sai. Custo: cerca de 56dp a menos para o
+  meio, que rola. A combinação de aviso e teclado não foi desenhada: ver pergunta N3.
+
+**Tarefas:**
+1. Trocar o teste `ajustarHoraPorMinuto faz virada circular de dia` por: 00:00 −1 = 00:00; 23:59 +1 = 23:59; 23:57 +5 = 23:59; 00:03 −5 = 00:00.
+   Limitar a conta entre 0 e 1439 minutos. *Prova:* o teste novo.
+2. Função pura em `SeletorTempoRegras.kt` que recebe hora, foco e botão e devolve a nova hora e um de três resultados: anda, limite do dia, parada
+   parcial. Botões e aviso usam só ela. *Prova:* a tabela acima vira teste JVM, uma linha por caso.
+3. Ligar os botões: apagado só na parada parcial, com alvo de 48dp e lido como desativado. *Prova:* teste de composição em 23:10 com foco na hora (+
+   desligado, nenhuma frase) e, depois de tocar no minuto, + ligado.
+4. Dígito pendente: enquanto a pessoa digita a hora, o texto publicado ainda é o antigo (`devePublicarTempoCompacto`). Com "23:59" publicado e "1"
+   na tela, o aviso diria algo falso. Regra, botões e aviso usam o valor efetivo, o mesmo do Confirmar; se ele estiver incompleto, vale o último
+   publicado e não há aviso. **Dois cuidados:** não ler `obterValorEfetivo` na composição, porque ele é regravado a cada recomposição e pode entrar
+   em laço (publicar o texto efetivo como `String`); e o campo precisa se atualizar também quando o resultado é igual ao último publicado.
+   *Prova:* 23:59, digitar "1" e tocar + dá 02:59, sem aviso; 02:10, digitar "1" e tocar + mostra 02:10.
+5. Frases novas `comp_primeiro_minuto_do_dia` e `comp_ultimo_minuto_do_dia`. Não usar a do registro ("use Do dia seguinte"): essa opção não existe aqui.
+   A linha "Formato HH:mm" não muda, e o erro segue nela.
+6. Mostrar o aviso com duração curta (4 s). *Prova:* captura em 00:00 e 23:59, Escuro 1 e Claro, 1,0× e 2,0×; teste de região viva.
+7. **Sem fila.** `showSnackbar` enfileira: cinco toques dariam cinco avisos seguidos. Com o mesmo aviso na tela, ignorar o toque; com o outro, trocar na
+   hora. Se a hora sair do limite (botão, "Agora" ou digitação), o aviso some. *Prova*, com relógio controlado: três toques mostram um aviso, que
+   some e não volta; outro toque depois disso mostra de novo; − em 23:59 com aviso na tela apaga o aviso.
+8. Espaço reservado. *Prova:* os limites do cartão são iguais antes, durante e depois do aviso; captura a 360dp na altura que sobra com o teclado, com
+   aviso e Confirmar visíveis. Tocar no espaço vazio cancela, como tocar fora. *Prova:* teste.
+9. Duração e min:seg já param nas pontas: sem aviso, sem apagar botão e sem espaço reservado. *Prova:* teste de que nada muda.
+
+**Não entra:** mudar o cartão do registro, que segue apagando os botões nas pontas. A diferença foi aceita na escolha da B.
+**Riscos:** período noturno e horários que cruzam a meia-noite perdem o atalho da volta; digitar continua funcionando. O + apagado ao abrir em 23:10 não
+tem explicação na tela, por decisão.
+**Tamanho:** cresce em relação ao plano anterior (regra de três resultados, aviso e dígito pendente), mas continua um PR só.
+**Aparelho:** 23:57 e +5; 23:59 e + três vezes seguidas; 00:00 e −; 23:10 com foco na hora; tudo com o teclado aberto, a 360 x 640dp e fonte 2,0×.
+TalkBack: o aviso é lido uma vez, e o botão apagado é lido como desativado.
 
 ## PR 6. Comprovante no padrão
 
@@ -313,23 +402,31 @@ funcionando. **Aparelho:** hora em 23:57 e +5; hora em 00:00 e −; TalkBack no 
 
 ## PR 8. Editar ponto no padrão
 
-**Tipo:** só visual (o campo Detalhes só muda quando aparece). **Objetivo:** mockup 1; decisões 1, 2, 3 e 11. `EditPontoScreen` não é tocada.
+**Tipo:** visual (o campo Detalhes só muda quando aparece), mais a regra do "Agora" (P5). **Objetivo:** mockup 1; decisões 1, 2, 3 e 11; P5.
+`EditPontoScreen` não é tocada.
 
 **Arquivos:** `P/components/EdicaoPontoModal.kt`, `P/components/EdicaoPontoSecoes.kt` (novo), `EdicaoPontoAlteracoes.kt`,
-`RegistrarComprovanteCard.kt`, `relogio/CartaoHorarioPonto.kt`, `relogio/OutroDia.kt`, `strings_componentes.xml`;
+`TimePickerDialog.kt`, `SeletorTempoConteudo.kt`, `RegistrarComprovanteCard.kt`, `relogio/CartaoHorarioPonto.kt`, `relogio/OutroDia.kt`, `strings_componentes.xml`;
 `T/presentation/screen/home/captura/EdicaoPontoModalCapturaTest.kt` e `T/presentation/components/EdicaoPontoModalTest.kt` (novos).
 
 1. Base: gravar na master `RegistrarPontoModalCapturaTest`, `RegistroPontoCapturaTest` e `ComprovanteRegistroCapturaTest`. O registro **não pode
    mudar**.
 2. `CartaoHorarioPonto`: aceitar `valorAnterior` (ponto de não salvo e "antes 08:02") e o texto do limite. O texto atual manda usar "Do dia
-   seguinte", que não existe na edição. Os padrões mantêm o registro igual. *Prova:* capturas do registro iguais à base.
+   seguinte", que não existe na edição: usar as frases do PR 5. Os botões seguem apagando nas pontas, como no registro. Os padrões mantêm o registro igual. *Prova:* capturas do registro iguais à base.
 3. `RegistrarPhotoPickerCard`: hoje só aceita `Uri`. Aceitar também a foto gravada, mantendo a chave de cache por data do arquivo
    (`EdicaoPontoModal.kt:327-334`), para não mostrar foto antiga depois de girar. Os dois cartões ficam onde estão: já são visíveis no módulo.
 4. Folha com cabeçalho fixo (`IconeEmCirculo(Editar)`, "Editar entrada" ou "Editar saída", data com o ano **sempre**, X) e rodapé com "Salvar".
    `diaPorExtenso` (`OutroDia.kt:44`) omite o ano corrente: criar variação. *Prova:* teste com ano corrente e passado.
-5. Hora: − e +, −5 e +5 e toque para digitar. Reaproveitar `aplicarAjuste`. "Agora" só quando a data **real** do ponto é hoje, até a
-   resposta da P5 (o mockup mostra o botão ativo num dia antigo). *Prova:* teste com
-   ponto de ontem e ponto depois da meia-noite.
+5. Hora: − e +, −5 e +5 e toque para digitar. Reaproveitar `aplicarAjuste`.
+   **"Agora" só em ponto de hoje (P5):** em outro dia ele **não aparece**, nem no cartão nem no seletor aberto por ele. Hoje é o dia **real** do ponto
+   (`Ponto.dataReal`), não o dia de competência; a data atual entra por parâmetro, para o teste.
+   - `CartaoHorarioPonto`: hoje, com `agoraDisponivel = false`, ele só desliga o botão e mostra a frase "Agora é de outro dia" (`:130, 136`). Criar
+     `mostrarAgora: Boolean = true`; com `false`, somem o botão e a frase. O registro não passa nada e fica igual.
+   - `TimePickerDialog`, só na entrada de hora (`:83`): criar `mostrarAgora: Boolean = true`. Só `EdicaoPontoModal.kt:145` passa valor; os outros 24
+     pontos de uso não são editados. A entrada de duração, que tem Zerar, não muda.
+   - Sem o "Agora", −5 e +5 dividem a linha em duas metades. Essa variante não está no mockup: mostrar a captura ao dono no PR.
+   - *Prova:* ponto de hoje mostra; ponto de ontem não mostra, no cartão e no seletor; ponto depois da meia-noite, com competência de ontem e dia real
+     de hoje, mostra; seletor sem o parâmetro mostra. Capturas do registro e dos outros seletores iguais à base.
 6. `CampoNumero` ou `CampoTexto` no NSR conforme `tipoNsr`; `CampoTexto` em Observação e Detalhes; `CampoSelecao` no Motivo, no fim. O que mudou
    mostra `valorAnterior`. O aviso "requer detalhamento" do menu antigo sai: o campo aparece ao escolher.
 7. Detalhes só com motivo escolhido que exija. `MotivoEdicao.NENHUM` tem `requerDetalhes = true` (`D/model/MotivoEdicao.kt:18`); tratar na tela,
@@ -366,9 +463,11 @@ funcionando. **Aparelho:** hora em 23:57 e +5; hora em 00:00 e −; TalkBack no 
 2. Usar a função em `salvarEdicaoModal`. A marca continua em português fixo, pois é dado gravado (`textosPtBr`). *Prova:* os testes atuais de
    observação em `HomeViewModelModaisPontoCaracterizacaoTest` seguem verdes; novo teste edita duas vezes e espera uma marca.
 3. O campo mostra só o texto da pessoa, e `contarAlteracoesEdicaoPonto` compara com ele. *Prova:* abrir e fechar sem mexer não acusa alteração.
-4. Mostrar o campo se o emprego habilita **ou** se já há texto da pessoa. Ponto que só tem a marca conta como sem observação (pergunta P3): do
-   contrário, a exceção valeria para todo ponto já editado. *Prova:* quatro combinações.
-5. Campo escondido nunca apaga dado: o texto existente segue no salvar. *Prova:* teste.
+4. Mostrar o campo se o emprego habilita **ou** se já há texto da pessoa. Ponto que só tem a marca **não conta** como já tendo observação (P3, decidida
+   em 01/01/2027): com a observação desligada no emprego, o campo segue escondido e a marca segue gravada. *Prova:* ligado ou desligado no emprego,
+   cruzado com sem observação, só a marca, só texto, e texto com marca.
+5. Campo escondido nunca apaga dado: o que existe segue no salvar. Em ponto só com a marca, a nova edição troca a marca antiga pela última.
+   *Prova:* teste dos dois casos.
 
 **Não entra:** limpar observações antigas em massa; elas se ajustam na próxima edição do ponto.
 **Riscos:** apagar texto da pessoa. É o foco da revisão adversária. **Catracas:** textos de `HomeModaisPonto.kt` continua em 1: o começo
@@ -398,34 +497,42 @@ da marca (`[Editado: `) fica onde está e vai por parâmetro à função pura. N
    que o valor muda (`:158-159`). *Prova:* três testes.
 5. Trava de 5 minutos com hora vinda da leitura: aviso e nada gravado, nem a foto. *Prova:* teste com `vizinhoAs`.
 6. Mensagem honesta: sucesso só quando algo foi lido; sem dados, aviso de falha dentro do cartão da foto. *Prova:* teste e captura.
-7. Comprovante de outra data ou com mais de um registro: depende da pergunta P1. **Até a resposta, não preencher** nesses casos e avisar no cartão.
-   Hoje a edição usa o primeiro resultado (`:89`) e ignora a data. *Prova:* teste dos dois casos.
+7. **Comprovante de outra data ou com mais de um registro (P1):** não preencher nada, nem hora nem NSR, e avisar na janela, no cartão da foto, o motivo.
+   Hoje a edição usa o primeiro resultado (`:89`) e ignora a data. Comparar com o dia **real** do ponto (`dataReal`).
+   - Estado próprio para o motivo (outra data, vários registros), separado de `ocrFalhou`. Frases em `strings`: "A foto é de outra data (dd/mm/aaaa). Hora
+     e NSR não foram preenchidos." e "A foto tem mais de um registro. Hora e NSR não foram preenchidos."
+   - Cor de aviso, não de erro, e região viva. Sem "Dados extraídos com sucesso!" e sem marcas de leitura.
+   - A foto escolhida continua anexada, **inteira**: com vários registros, não trocar pela imagem recortada do primeiro (`:93-94`).
+   - O aviso some ao trocar ou remover a foto. A pessoa pode digitar e salvar normalmente.
+   - *Prova:* teste de outra data, de vários registros (inclusive todos da data certa) e de ponto depois da meia-noite com foto do dia real; em todos
+     os recusados, hora, NSR, `horaAutoFilled` e `nsrAutoFilled` ficam como estavam. Captura dos dois avisos.
+   - Data não lida na foto: depende da pergunta N2. **Até a resposta, não preencher** e avisar.
 
 **Não entra:** C-81; validar CNPJ, nome e comprovante repetido na edição.
 **Riscos:** hora errada gravada por leitura ruim, e por isso o "antes X"; `horaConsiderada = hora` apaga a tolerância em toda edição (C-81).
-Recomenda-se fazer a C-81 logo depois. **Aparelho:** ler foto real, conferir hora, NSR e "antes"; forçar conflito de 5 minutos; conferir saldo do
+Recomenda-se fazer a C-81 logo depois. **Aparelho:** ler foto real, conferir hora, NSR e "antes"; ler foto de outra data e conferir o aviso; forçar conflito de 5 minutos; conferir saldo do
 dia, Auditoria e a marca de leitura; repetir com fonte 2,0×.
 
 ---
 
 ## 4. Perguntas ao dono
 
-- **P1 (PR 10). Na edição, se a foto for de outra data ou tiver mais de um registro?**
-  - Não preencher e avisar (Recomendada): evita gravar hora de outro dia. Custo: a pessoa digita à mão.
-  - Preencher e avisar: mais rápido, com risco de salvar hora errada.
-- **P2 (PR 5). Forma do aviso do limite do dia (mockup 2b), e o que fazer quando só uma parte está com foco (23:10, foco na hora)?**
-  - Botão desligado com mensagem sob o campo; com foco em uma parte, só desligar o botão (Recomendada): igual ao cartão do registro e nunca diz
-    algo falso.
-  - Aviso passageiro: botões sempre ligados, mas o aviso some sozinho.
-- **P3 (PR 9). Ponto que só tem "[Editado: …]" conta como "já tem observação"?**
-  - Não (Recomendada): com o campo desligado no emprego, ele some também nos pontos já editados.
-  - Sim: o campo reaparece em todo ponto que já foi editado uma vez.
-- **P4 (PR 4). O mockup do seletor mostra a hora já com foco. Hoje ele abre sem foco e sem teclado. Como abrir?**
-  - Sem foco, como hoje (Recomendada): − e + andam 1 minuto logo ao abrir, e o teclado não cobre a tela.
-  - Com foco na hora, como no desenho: dá para digitar direto, mas o teclado abre sempre, e − e + passam a andar 1 hora.
-- **P5 (PR 8). O mockup de Editar ponto mostra "Agora" ativo num ponto de dia antigo. Manter assim?**
-  - Só em ponto de hoje (Recomendada): igual ao registro; evita pôr a hora atual num dia passado.
-  - Sempre ativo: segue o desenho, com risco de trocar a hora certa por engano.
+**P1 a P5: respondidas em 01/01/2027 (tarde).** As respostas estão na tabela de decisões da seção 1.
+
+**Abertas em 01/01/2027, depois das respostas.** Nenhuma impede começar os PRs 1 a 9:
+
+- **N1 (fora dos PRs atuais). No registro de ponto de outro dia, o seletor também deve esconder o "Agora"?** O cartão do registro já desliga o botão e
+  explica, mas o seletor aberto por ele (`RegistrarPontoModal.kt:120`) ainda oferece "Agora". Até a resposta, fica como hoje.
+  - Esconder só no seletor (Recomendada): fecha a brecha, e o cartão segue como está. Custo: uma linha no PR 8.
+  - Esconder também no cartão do registro: fica igual à edição, mas some a frase que ensina a marcar "Do dia seguinte".
+  - Deixar como hoje: nada muda, e dá para pôr a hora atual num dia passado.
+- **N2 (PR 10). Na edição, e se a data não puder ser lida na foto?**
+  - Não preencher e avisar (Recomendada): segue o motivo da P1, não gravar hora de outro dia. Custo: a pessoa digita à mão mais vezes.
+  - Preencher e avisar que a data não foi conferida: mais rápido, com risco de hora de outro dia.
+- **N3 (PR 5, antes do merge). O aviso com o teclado aberto pode ficar entre o cartão e o teclado?** O 2b foi desenhado sem teclado, e com a P4 ele abre
+  sempre. Mostrar ao dono a captura em tela baixa.
+  - Entre o cartão e o teclado (Recomendada): segue o 2b e não cobre botão. Custo: em tela baixa, o meio da janela pode precisar rolar.
+  - Sobre o título da janela: sobra mais espaço, mas difere do 2b e cobre o título por alguns segundos.
 
 ## 5. Achados fora do lote
 
