@@ -68,7 +68,7 @@ desse dia. Todas pela ferramenta de perguntas.
 | P18, respostas anteriores | 31/12/2026: reparar em toda partida. Caiu porque, na partida iniciada pelo trabalho da própria tarefa, o reparo a deixou sem trabalho em 2 de 10 voltas (API 26) e 2 de 9 (API 36). 01/01/2027, primeira revisão: "reparar só quando a pessoa abre o app". A revisão 10 aplicou isso com um mecanismo próprio dela, o reparo a cada vez que o app vem para a frente, sem espera. Caiu pelo motivo da linha acima |
 | P18, empurrão | 01/01/2027: o empurrão usado no `JobScheduler` da API 36 é **aceito, com a ressalva escrita**: as células que dependem dele ficam como medidas "com empurrão" (seção 15.2) |
 | P19 | 01/01/2027: os quatro backups automáticos e a consulta de chamados, que hoje usam `UPDATE` em toda partida, passam ao mesmo reparo, **em PR próprio, fora da C-122**. É a **C-137** do plano de correções. Nesta frente nada muda neles. Hoje qualquer partida repara um backup perdido; com o reparo da P18, ele esperaria a pessoa abrir uma tela. **Essa troca não está decidida:** fica para o planejamento da C-137 (01/01/2027, à tarde). Trazer números para essa decisão é proposta desta spec |
-| P20 | 01/01/2027, à tarde: na instalação nova, a execução **interrompida com trabalho** é **aceitável, só registrar**. A medição conta quantas foram e segue; só perda de trabalho para o PR 3 (seção 15.1) |
+| P20 | 01/01/2027, à tarde: na instalação nova, a execução **interrompida com trabalho** é **aceitável, só registrar**. A medição conta quantas foram e segue; só perda de trabalho para o PR 3 (seção 15.1). No mesmo dia ele confirmou que isso vale em todas as etapas da medição e na conferência do PR 3 no app real |
 | P21 | 01/01/2027, à tarde: o empurrão da API 36 **pode ser usado na medição curta, anotando onde foi usado**. São as células "com empurrão" (seção 15.1) |
 | P22 | 01/01/2027, à tarde: **medir de propósito** uma entrega da tarefa perto do fim da espera de 10 s, **separada do critério de parada**. A perda nessa colisão provocada fica registrada como resíduo conhecido, não para o PR 3 sozinha, e o número volta ao dono (seção 15.1, etapa i) |
 
@@ -1662,7 +1662,7 @@ P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi re
 **Não há pergunta aberta nesta spec.**
 
 **P19, fechada em 01/01/2027.** Os quatro backups automáticos e a consulta de chamados passam ao mesmo reparo, em PR próprio, fora da C-122: é a **C-137** do
-plano de correções. Nesta frente nada muda neles. A troca de "qualquer partida repara um backup perdido" por "espera a pessoa abrir uma tela" será decidida no planejamento da C-137, com números.
+plano de correções. Nesta frente nada muda neles. A troca de "qualquer partida repara um backup perdido" por "espera a pessoa abrir uma tela" será decidida no planejamento da C-137.
 
 **Validação técnica pendente, que bloqueia o PR 3:** a medição curta da P18 (seção 15.1). A decisão está tomada; falta provar que ela funciona. Se o critério
 de parada for atingido, a P18 volta ao dono antes do PR 3.
@@ -1671,7 +1671,7 @@ de parada for atingido, a P18 volta ao dono antes do PR 3.
 
 | # | Pergunta | Decisão do dono |
 | --- | --- | --- |
-| P20 | Na instalação nova, a execução **interrompida com trabalho** é aceitável? Na segunda medição, 11 de 12 concluíram depois sem abrir o app; na outra, a conclusão não foi observada | **Aceitável, só registrar.** A medição conta quantas foram e segue; só perda de trabalho para o PR 3 |
+| P20 | Na instalação nova, a execução **interrompida com trabalho** é aceitável? Na segunda medição, 11 de 12 concluíram depois sem abrir o app; na outra, a conclusão não foi observada | **Aceitável, só registrar.** A medição conta quantas foram e segue; só perda de trabalho para o PR 3. Vale em todas as etapas e no app real (confirmado por ele no mesmo dia) |
 | P21 | O empurrão na API 36 vale também na medição curta? | **Pode ser usado, anotando onde foi usado** (células "com empurrão") |
 | P22 | Medir também a entrega que cai perto do fim da espera, cerca de 10 s depois da abertura? | **Medir de propósito, separada do critério de parada.** A perda nessa colisão provocada fica registrada como resíduo conhecido, não para o PR 3 sozinha, e o número volta ao dono |
 
@@ -1884,6 +1884,7 @@ processo e uma espera de 10 s. A seção 8.6 diz por que são o mínimo. Onde a 
 | Roteiro da medição curta: instalação nova, entrega perto da abertura (b), uma vez por processo, prazo já vencido e espera cortada, com controles | 15.1 | Condição do dono; revisão do Sonnet |
 | Colisão provocada no fim da espera, etapa (i), única exceção ao critério de parada | 2, 8.6, 15.1, R12 | P22, dono, 01/01/2027, à tarde |
 | P19 fechada: backups automáticos e consulta de chamados vão para a C-137, em PR próprio | 2, 8.6, 19, R12 | Dono, 01/01/2027 |
-| P20 a P22 fechadas: interrompida com trabalho só se registra, em todas as etapas e no app real; empurrão permitido e anotado; colisão medida à parte, com o número levado ao dono antes do PR 3 | 2, 15.1, 19 | Dono, 01/01/2027, à tarde |
+| P20 a P22 fechadas: interrompida com trabalho só se registra, em todas as etapas e no app real; empurrão permitido e anotado; colisão medida à parte | 2, 15.1, 19 | Dono, 01/01/2027, à tarde |
+| O número da etapa (i), ou a falta dele, vai ao dono antes do PR 3; perda de (i) fora da janela provocada conta como perda de (f) | 15.1 | Leitura desta spec |
 | A troca que a C-137 traz para os backups fica para o planejamento dela | 2, 19 | Dono, 01/01/2027, à tarde |
 | Correções de texto: a resposta do dono na revisão 10 foi "reparar só quando a pessoa abre o app"; o 5 de 5 do R12 é da instalação nova, sem espera; as 10 voltas de (b2) na API 36 foram com empurrão | 2, 8.6, 15.3, R12 | Revisão do Sonnet |

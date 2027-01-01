@@ -167,10 +167,10 @@ Falta no emulador:
 - [ ] (f) Alternada com o controle, que tem de perder ao menos uma vez.
 - [ ] (b) Só conta a volta com a entrega a no máximo 4 s do `ON_START`. Uma perda fora disso também vale.
 - [ ] (g) Uma volta do controle antes das outras: com o processo vivo e o prazo vencido, ele pode rodar sozinho (spec §8.2), e então a etapa não prova o reparo. Depois, (g) e (h) completas.
-- [ ] (i) Por último, à parte. Só conta a volta com a entrega ou o início a no máximo 2 s do pedido.
+- [ ] (i) Por último, à parte. Só conta a volta com a entrega ou o início a no máximo 2 s do pedido. Uma perda fora dessa janela não é a colisão provocada: vale como perda de (f) e para o PR 3 (spec §15.1).
 - [ ] (d) Toda perda: reparada em uma abertura.
 - [ ] API 36: primeiro sem empurrão; se o sistema não soltar, usar e anotar, por volta, em que momento estava ligado. Célula que não chega ao n nem assim é "não medida".
-- [ ] **Critério (spec §15.1):** perda que (d) não repara, (g) ou (h) que não fica boa, prazo que muda ou célula "não medida": **parar e voltar ao dono**. Em (i), só a perda reparada fica fora do critério: perda de (i) que (d) não repara também para, e o número de (i), ou a falta dele, vai ao dono antes do PR 3. O PR 3 não começa. **Qualquer perda em (b) ou (f),
+- [ ] **Critério (spec §15.1):** perda que (d) não repara, (g) ou (h) que não fica boa, prazo que muda ou célula "não medida": **parar e voltar ao dono. O PR 3 não começa.** Em (i), só a perda reparada **dentro da janela provocada** fica fora do critério: perda de (i) que (d) não repara, ou fora da janela, também para; e o número de (i), ou a falta dele, vai ao dono antes do PR 3. **Qualquer perda em (b) ou (f),
   mesmo reparada, também volta ao dono.** A única exceção é a colisão provocada de (i), por decisão dele (P22). Execução interrompida com trabalho só se conta (P20). Não aumentar a espera por conta própria.
 - [ ] Escrever o resultado em `RESULTADOS.md` e na spec §15.2, §16 (S25 e S26), §8.6, R12 e §18, e levar ao dono o número de (i).
 
@@ -545,7 +545,7 @@ internal class FabricaConformePortao(
   recoloca no fim. Nada em `MainActivity`, nada em disco. O valor da espera é o que a medição curta confirmar (S26).
 - [ ] O comentário do código diz por que a espera existe. O KDoc da classe registra a retirada de um `delay(1000)` na 12.0.0, por outro motivo: sem a explicação, ela parece sobra.
 - [ ] A espera é só a constante privada `ESPERA_DO_REPARO`, sem campo para teste. O `applicationScope` é `private val`, criado na própria classe com `Dispatchers.IO`, sem injeção: o relógio virtual não o alcança sozinho.
-  O teste o troca por reflexão, depois de criar a aplicação e antes de abrir a tela, por um escopo com `StandardTestDispatcher`, e avança 10 s. Nada muda no código do app. **Não experimentado no Robolectric.** Os testes Robolectric que não trocam a `application` já criam a `MeuPontoApplication` real, e três a trocam
+  O teste o troca por reflexão, depois de criar a aplicação e antes de abrir a tela, por um escopo com `StandardTestDispatcher`, e avança 10 s. Nada muda no código do app. **Não experimentado no Robolectric.** Os testes Robolectric que não trocam a `application` já criam a `MeuPontoApplication` real, e várias a trocam (14 classes em 01/01/2027, 5 delas citando a C-116)
   por uma vazia porque a real abre o Room em segundo plano (C-116, por exemplo `BackupSimulacaoVersaoTest`): o teste novo precisa isolar isso. Se não funcionar, voltar à spec §8.6 antes de acrescentar campo ou injeção.
 - [ ] Teste de **partida sem tela:** a `MeuPontoApplication` criada no Robolectric, sem Activity, chama `agendar` uma vez e `repararPeriodicas` nenhuma. O mesmo na partida que
   vem de uma Parada resolvida em segundo plano.
