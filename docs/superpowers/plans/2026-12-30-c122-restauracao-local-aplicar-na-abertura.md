@@ -163,13 +163,13 @@ spec §15.2 e o que eles acionam na §15.3.
   Cópias de controle: a regra anterior, sem espera, para (f); só com `KEEP`, sem reparo, para (g) e (h); e a cópia sem agendamento de (b), como na spec §15.1.
 - [x] Roteiro: `p18_revista.py` mata 8 s depois do pedido e conta 1, 0, 1 e 1 em (e). Passa a matar 15 s depois de o pedido da tela estar gravado e a contar 1, 0, 0 e 1. Feito em `p18_curta.py`.
 - [x] (e) primeiro, por ser barata: uma vez por processo, não na rotação nem ao sair e voltar, e de novo num processo novo. Errou: rever o ponto do código antes do resto. **10 de 10 por API.** Na API 26, a coleta válida
-  foi refeita depois das outras etapas, porque a primeira foi abortada.
+  foi refeita depois da (i), porque a primeira foi abortada.
 - [x] (f) Alternada com o controle, que tem de perder ao menos uma vez. **0 perdas em 20 por API;** o controle perdeu 8 de 20 (26) e 9 de 20 (36).
 - [x] (b) Só conta a volta com a entrega a no máximo 4 s do `ON_START`. Uma perda fora disso também vale. **0 perdas nas duas APIs.** A (b2) da API 36 é toda com empurrão.
 - [x] (g) Uma volta do controle antes das outras: com o processo vivo e o prazo vencido, ele pode rodar sozinho (spec §8.2), e então a etapa não prova o reparo. Depois, (g) e (h) completas. **(g): 10 de 10 por API,
   controle 0 de 11 (26) e 0 de 10 (36). (h): 6 de 6 (26) e 3 de 3 (36), controle 0 de 5 e 0 de 3.** O `RESULTADOS.md` não registra a volta isolada do controle de (g).
 - [x] (i) Por último, à parte. Só conta a volta com a entrega ou o início a no máximo 2 s do pedido. Uma perda fora dessa janela não é a colisão provocada: vale como perda de (f) e para o PR 3 (spec §15.1). **20 voltas contadas por API, e a
-  colisão não foi reproduzida: nenhum pedido pegou uma execução em andamento. Frequência de perda não medida.**
+  colisão não foi reproduzida: nenhum pedido pegou uma execução em andamento. Frequência de perda não medida.** Na API 26, a (e) válida e um complemento de (g) vieram depois dela.
 - [x] (d) Toda perda: reparada em uma abertura. **Sem caso:** nenhuma perda com a regra nova.
 - [x] API 36: primeiro sem empurrão; se o sistema não soltar, usar e anotar, por volta, em que momento estava ligado. Célula que não chega ao n nem assim é "não medida". **Usado na (b2)
   inteira e na conclusão de (h).**
