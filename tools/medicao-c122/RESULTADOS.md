@@ -63,6 +63,7 @@
 | M8 | Quanto dura o preparo? | medido, n=5 por modo | não medido (a spec não pede) | falta |
 | M9 | WorkManager com portão fechado? | parcial (falta tarefa de biblioteca) | parcial (mesma falta) | falta |
 | P18 | Refazer o agendamento repara sem atrapalhar? | parcial (faltam os casos 5 e 6) | medido, com período encurtado | não se aplica |
+| P18 curta | E uma vez por processo, 10 s depois da tela? | medido, n completo; b2 e a conclusão de h com empurrão | medido, n completo, sem ajuste | não se aplica |
 | P18 revista | E só quando a tela abre? | medido em a, b1, c, e e na primeira execução de f; b2, d e parte dos reparos de f só com um empurrão além do autorizado | medido, etapas a a f | não se aplica |
 | M10 | Room migra por caminho absoluto? | medido, n=1 por caso | medido, n=1 por caso | falta |
 | M11 | Room abre em `attachBaseContext`? | medido, n=79 | medido, n=20 | falta |
@@ -82,6 +83,7 @@
 | M8 | Pior caso com `fsync` por arquivo: 4.937 ms (36). | Muito abaixo dos 60 s. |
 | M9 | Responde `retry` e roda depois. Sem nenhum trabalho, enfileirar ou inicializar não o devolve. | Contraria o "Esperado" do plano. Vai ao dono antes do PR 3. |
 | P18 | `UPDATE` e `REPLACE` devolvem o trabalho, 6 de 6 por API. `UPDATE` na partida da própria periódica a interrompeu e a deixou sem trabalho em 2 de 10 voltas (26) e 2 de 9 (36). | **Critério de parada atingido. Volta ao dono antes do PR 3.** |
+| P18 curta | Nenhuma perda e nenhuma execução interrompida na regra nova, em todas as etapas. Sem a espera, na mesma bancada: 8 perdas em 20 (26) e 9 em 20 (36). | **Critério de parada não atingido.** O número de (i) vai ao dono antes do PR 3, com a ressalva de que a colisão quase não foi provocada. |
 | P18 revista | Partida sem tela: 20 de 20 boas por API, sem `UPDATE`. Tela aberta devolve o trabalho (6 de 6 e 9 de 9). Instalação nova: 3 perdas em 10 (26) e 2 em 13 (36), todas reparadas na abertura seguinte. | **Critério de parada atingido nas duas APIs: houve perda em (f). Volta ao dono antes do PR 3.** |
 | M10 | Migrou 20.000 linhas, sem tocar em `databases/`. | Não precisa do plano B. |
 | M11 | Abriu sempre, com contexto da aplicação nulo. | Funciona; o tempo soma na M4. |
@@ -658,6 +660,99 @@ alarme, receptor, mensagem ou widget: aqui, partida sem tela é só a iniciada p
   repetições.
 - Coletas: `p18r-*` em `tools/medicao-c122/coleta/` e em `.superpowers/coleta-c122-2027-01-01/`. Cada pasta tem `linhas.jsonl`, `terminal.txt`, o logcat
   contínuo e, a cada passo, o `dumpsys` inteiro e o banco do WorkManager.
+
+## P18, medição curta (reparo uma vez por processo, com espera)
+
+Spec, revisão 11, §15.1. Rodada em 01/01/2027, das 16h24 às 18h55, com `p18_curta.py`, app em `7aef47f5`, as duas APIs ao mesmo tempo. `KEEP` em
+`Application.onCreate`; `UPDATE` só no primeiro `ON_START` do processo, 10 s depois. Uma periódica por cópia, morte por SIGKILL 15 s depois do pedido.
+
+**Veredito contra o critério da spec: critério de parada NÃO atingido, em nenhuma das duas APIs.** (f), (b), (e), (g) e (h) chegaram ao n, todas em "Passa se".
+Não houve perda em (b), nem em (f), nem em nenhuma outra etapa com a regra nova. Três ressalvas acompanham o veredito:
+
+1. **(d) não teve caso.** Nenhuma perda apareceu, então nada foi reaberto. O reparo em si foi medido em (g) e (h), com perda produzida pelo roteiro.
+2. **Na API 36, (b2) inteira e a conclusão de (h) são "com empurrão"**, permitido pela P21. O resto da 36 e toda a 26 são sem ajuste.
+3. **(i) quase não provocou a colisão que queria medir** (ver abaixo). O "0 em 20" dela não mostra que a colisão é inofensiva. Pela spec, o número vai ao dono antes do PR 3.
+
+### Resultado por etapa
+
+"Perdas" e "interrompidas" contam todas as voltas feitas, inclusive as que ficaram fora da janela. "Boa" é a mesma definição da P18 revista.
+
+| Etapa | API | n pedido | n obtido | Boas | Interrompidas com trabalho | Perdas | Reparadas em (d) | Empurrão |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| f, regra nova | 26 | 20 | 20 | **20** | 0 | **0** | sem caso | não |
+| f, regra nova | 36 | 20 | 20 | **20** | 0 | **0** | sem caso | não |
+| f, controle sem espera | 26 | 20 | 20 | 1 | 11 | 8 | não reabertas | não |
+| f, controle sem espera | 36 | 20 | 20 | 5 | 6 | 9 | não reabertas | não |
+| b1, tela até 2 s antes do prazo | 26 | 10 | 10, de 15 feitas | **10** (e as 5 fora) | 0 | **0** | sem caso | não |
+| b1, o mesmo | 36 | 10 | 12, de 20 feitas | **12** (e as 8 fora) | 0 | **0** | sem caso | não |
+| b2, tela até 3 s depois de o processo nascer | 26 | 10 | 10 | **10** | 0 | **0** | sem caso | não |
+| b2, o mesmo | 36 | 10 | 10 | **10** | 0 | **0** | sem caso | **sim, na entrega** |
+| g, prazo vencido, regra nova | 26 | 10 | 10 | **10** | 0 | 0 | sem caso | não |
+| g, o mesmo | 36 | 10 | 10 | **10** | 0 | 0 | sem caso | não |
+| h, espera cortada, regra nova | 26 | 3 | 6 | **6** | 0 | 0 | sem caso | não |
+| h, o mesmo | 36 | 3 | 3 | **3** | 0 | 0 | sem caso | **sim, só na conclusão** |
+| i, colisão provocada (fora do critério) | 26 | 20 | 20 | 20 | 0 | 0 | sem caso | não |
+| i, o mesmo | 36 | 20 | 20 | 20 | 0 | 0 | sem caso | não |
+
+| Etapa | n pedido | API 26 | API 36 |
+| --- | --- | --- | --- |
+| e: `UPDATE` ao abrir / girar / sair e voltar / voltar com estado salvo | 10 | 1 / 0 / 0 / 1 e prazo igual, **10 de 10** | **10 de 10** |
+| g, controle só com `KEEP`: voltou a ter trabalho ou rodou | 10 | 0 de 11 | 0 de 10 |
+| h, controle só com `KEEP`: voltou a ter trabalho ou rodou | 3 | 0 de 5 | 0 de 3 |
+| b, controle sem agendamento: rodou | por volta | 5 de 5 | 6 de 6 (os 2 de b2 com empurrão) |
+
+O pedido saiu de 10.001 a 10.030 ms depois do `ON_START` em todas as voltas contadas.
+
+### Notas por etapa
+
+- **(f)** Nas 40 voltas da regra nova, a primeira execução terminou antes do pedido: de 147 a 338 ms depois do `ON_START` na 26 e de 175 a 481 ms na 36. **S26 confirmada na
+  amostra**, só para a tarefa vazia deste app. O controle perdeu, então a bancada reproduz a perda. As perdas e interrompidas do controle não foram reabertas nem acompanhadas.
+- **(b)** Nas voltas contadas, a tarefa já tinha terminado quando o pedido saiu: 20 de 20 na 26 e 22 de 22 na 36. As 13 de b1 fora da conta (5 e 8) têm a entrega a
+  mais de 4 s do `ON_START`: **o prazo venceu com a tela já aberta, o sistema segurou o trabalho, e ele só saiu logo depois do `UPDATE`.** Todas ficaram boas.
+  Em três voltas de b1 (uma contada) o log tem um `onStopJob`. Ele vem depois do `SUCCESS`, quando o próprio WorkManager agenda o período seguinte: não é interrupção.
+- **(g)** O prazo tinha vencido havia mais de 2 min nas cópias com reparo e mais de 1 min no controle. Nenhuma rodou antes do pedido; todas rodaram com a tela na frente, sem interrupção.
+- **(h)** O processo morreu de 3,4 a 6,6 s depois do `ON_START`, sem nenhum `UPDATE`. A segunda abertura devolveu o trabalho, com o mesmo prazo, e a tarefa rodou em processo novo, sem tela.
+  Na 26 foram 6, porque um preparo do controle falhou e a volta foi repetida com todas as cópias.
+- **(e)** Sair e voltar deu `ON_START` e nenhum `UPDATE`, como a regra pede.
+
+### (i): o que ela mostra e o que não mostra
+
+| | API 26 | API 36 |
+| --- | --- | --- |
+| Pedido saiu primeiro, a entrega ou o início veio depois | 20 de 20 | 18 de 20 |
+| Entrega primeiro | 0 | 2, cerca de 1 s antes do pedido, já terminadas quando ele saiu |
+| Distância entre a entrega ou o início e o pedido | 27 a 1.012 ms depois | de 1.156 ms antes a 1.195 ms depois |
+| Execução em andamento quando o pedido saiu | **nenhuma** | **nenhuma** |
+
+- As 40 voltas cumprem a regra da spec (entrega ou início a no máximo 2 s do pedido). **Mas em nenhuma o `UPDATE` pegou uma entrega em curso**, a sequência das perdas antigas.
+- Com o alvo em 9 e 9,5 s, a entrega deveria vir antes do pedido. Quase sempre o sistema segurou o trabalho com a tela aberta e só o soltou depois do `UPDATE`. A causa não foi isolada.
+- O que dá para dizer: nesta bancada, a colisão no fim da espera é difícil de acontecer com a tela aberta. Não dá para dizer com que frequência ela perde quando acontece.
+
+### Empurrão na API 36
+
+- **(b2):** tentada antes sem ele, 5 de 5 trabalhos não saíram em 32 s depois do prazo. Nas 10 contadas, ele ficou ligado do preparo até o fim do controle da volta.
+- **(h):** ligado 60 s depois do prazo, só para a conclusão. As duas aberturas e a volta do trabalho ao sistema foram sem ele.
+- **(f), (b1), (e), (g) e (i):** nunca ligado.
+- Antes da rodada não havia ajuste sobrando no `jobscheduler`. Depois de cada uso, e no fim, a lista voltou vazia.
+
+### O que não foi medido, e limites
+
+- **A etapa (d)**, por falta de perda. **A frequência de perda da colisão no fim da espera**, pelo motivo acima.
+- O app real: cinco periódicas juntas, com trabalho de verdade e rede, e partida mais lenta. A tarefa daqui é vazia e há uma só por cópia.
+- Processo congelado durante a espera; tarefa que depende de rede; partida por alarme, receptor, mensagem ou widget; aparelho físico.
+- Zero em 20 não prova que a perda é impossível. Os dois emuladores rodaram juntos no mesmo computador.
+
+### Coletas
+
+- Válidas, em `tools/medicao-c122/coleta/` e em `.superpowers/coleta-c122-2027-01-01-curta/` (fora do git), todas `p18c-<etapa>-emulator-<porta>-2027-01-01-<hora>`:
+  - API 36: e `162621`, f `164356`, b1 `170022`, b2 `173706`, g `174934`, h `182120`, i `183320`.
+  - API 26: e `182152`, f `163408`, b1 `165041`, b2 `170603`, g `171637` e `183910`, h `174510`, i `180346`.
+- As contagens são a saída de `contar_curta.py` sobre essas pastas, guardada em `contagem-curta.txt`.
+- **Pilotos, fora das contas:** e `162419` (36) e `162413` (26), f `162621` (26) e b1 `162716` (26). Nenhum teve perda na regra nova.
+- **Abortadas:** e da 26 (`1633-abortada-adb-vazio`: o adb devolveu uma leitura vazia do relógio) e b2 da 36 (`172658-interrompida-pidof`: o roteiro não reconhecia o processo recém-nascido;
+  a volta 1 dela é a tentativa sem empurrão). O roteiro foi corrigido nos dois casos e as etapas foram refeitas inteiras.
+- Em (g) na 26, o preparo de uma cópia falhou cinco vezes: o WorkManager leu "parada forçada" e devolveu o trabalho tirado. O roteiro passou a tirar de novo, e a amostra que faltava veio da
+  pasta `183910`, com mais um controle.
 
 ## M10: Room por caminho absoluto (linhas 113 e 114)
 
