@@ -1,9 +1,10 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 8 de 2026-12-31. Status: **aprovada pelo dono; uma pergunta aberta, a P18 (seção 19)**, que prende só o PR 3.
+Data: 2026-12-30, revisão 9 de 2026-12-31. Status: **aprovada pelo dono, sem pergunta aberta**. A P18 foi decidida; falta a medição dela, que prende só o PR 3
+(seção 15.1).
 Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
-(seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26). M1, M2 e M4 foram medidas no
+(seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18 (seção 27). M1, M2 e M4 foram medidas no
 aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -32,7 +33,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 
 ## 2. Decisões do dono
 
-As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P17, de 31/12/2026. Todas pela ferramenta de perguntas.
+As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P18, de 31/12/2026. Todas pela ferramenta de perguntas.
 
 | # | Decisão |
 | --- | --- |
@@ -60,6 +61,7 @@ As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P17, de 31/12/2026. Todas pela 
 | P15 | O `.db` solto continua aceito, mas a confirmação **avisa antes** que esse tipo de arquivo não pode ser conferido por inteiro e pode não ter os últimos registros (seções 6.3 e 14) |
 | P16 | No primeiro uso, que hoje não tem confirmação, aparece a mesma confirmação de "Importar" **só quando o arquivo escolhido é um `.db` solto**, com o aviso da P15. Com ZIP nada muda ali (seções 6.3 e 14) |
 | P17 | **Aceitar o tempo medido no aparelho e começar o PR 1.** O caminho normal ficou abaixo de 2 s. Uma volta com migração na abertura, o caso do app atualizado durante uma Parada, levou 5.099 ms até a tela. O dono viu o número e decidiu seguir; o risco fica para o teste com lembrete real do PR 5 (seção 15.3) |
+| P18 | **Reparar em toda abertura.** Sempre que o app inicia com o portão aberto, ele refaz o agendamento das suas tarefas permanentes, como já faz com o backup automático. Conserta também a perda que pode acontecer hoje, sem restauração. Custo aceito: mexe no uso normal (PR 3 e PR 4) e exige, antes do PR 3, uma medição no emulador que prove que refazer o agendamento devolve o trabalho. Se a medição mostrar que não, a pergunta volta ao dono (seções 8.6 e 15.1) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -695,7 +697,7 @@ encontrou ou produziu e que está no disco quando o portão abre. A bifurcação
 | Passo 1: apagar `antigo/` e `novo/` | Sim | **Proibido** | Não há o que apagar |
 | Passo 2: ler a `pacote.lista` e executar as ações | Sim | **Proibido** | Não há lista |
 | Passo 3: `executarMigracoesPendentes()` | Sim, depois do passo 2 | Como em qualquer partida normal, sem esperar nada | Igual |
-| Passo 4: `scheduleNow` | Sim | Sim | Sim; depois remove a pasta vazia |
+| Passo 4: `scheduleNow` e troca das duas filas avulsas | Sim | Sim | Sim; depois remove a pasta vazia |
 | Diálogo | Concluída (T2) | Não concluída (T3) | Nenhum |
 | Limpeza | No "Entendi", depois dos passos 1 a 4 | No "Entendi", depois do passo 4: apaga `preparando/` inteira | A do passo 4 |
 
@@ -718,9 +720,10 @@ encontrou ou produziu e que está no disco quando o portão abre. A bifurcação
    `pacote.lista`: lista presente é ação pendente, sem marcador à parte. Isto não espera a sincronização do passo 1: se uma
    queda de energia trouxer `conferindo/` de volta sem a lista, a conferência da seção 7.4 não a usa, e as ações já foram feitas.
 3. `executarMigracoesPendentes()`, que hoje é disparada à parte em toda partida, passa a esperar o passo 2 quando há `aplicado/`.
-4. **Widgets e relógio:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio. **Ele só devolve a si mesmo:
-   não resgata as outras tarefas que ficaram sem trabalho no sistema** (M9, seção 8.2). O que fazer com elas é a P18, aberta
-   (seções 8.6 e 19). O passo roda mesmo que os passos 1 a 3 falhem, fiquem para depois ou não se apliquem ao estado, e em toda partida
+4. **Widgets, relógio e filas avulsas:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio. **Ele só devolve
+   a si mesmo: não resgata as outras tarefas que ficaram sem trabalho no sistema** (M9, seção 8.2). Por isso o passo também troca, com
+   `REPLACE`, as filas de chamados e de fotos (P18, seção 8.6). As periódicas não dependem deste passo: são reparadas em toda partida normal.
+   O passo roda mesmo que os passos 1 a 3 falhem, fiquem para depois ou não se apliquem ao estado, e em toda partida
    com o portão aberto que encontrou `restauracao_local/`: com `aplicado/`, com `preparando/` ou vazia. Se ela estava vazia, é removida
    depois deste passo, com uma remoção que só aceita pasta vazia: nunca atinge um preparo que começou.
 
@@ -771,7 +774,7 @@ trabalho ausente ou vazia, ou num único estado não ativo, o que inclui **o ban
 **O que para enquanto durar a Parada.** Backup automático, lembretes, avisos, sincronizações e registro automático não rodam. O app não
 promete que voltem sozinhos: a Parada pode não ter saída (R5). Resolvida a Parada, uma partida com o portão aberto reagenda os lembretes por
 alarme (`AgendadorTarefasApp.agendar`, em toda partida normal). As tarefas do WorkManager que ainda têm trabalho no sistema voltam a rodar; as
-que o perderam dependem da resposta à P18 (seções 8.2 e 8.6, R12).
+permanentes do app que o perderam são reparadas por essa mesma partida (P18, seção 8.6). O que sobra está no R12.
 
 ### 8.1 Barreira do banco
 
@@ -842,7 +845,7 @@ configuração:
 - **O que recria o trabalho.** Uma parada forçada que o WorkManager perceba reagenda tudo: na API 36 ele leu o `am kill` assim. Se só o
   `JobScheduler` for esvaziado e o número continuar no banco do WorkManager, a inicialização recria o trabalho (n = 1 por API).
 - **Consequência.** O `scheduleNow` do passo 4 da seção 7.6 **não resgata** as outras tarefas. No app real a espera pode chegar a 5
-  horas, e o processo quase sempre morre antes (suposição). As saídas estão na seção 8.6.
+  horas, e o processo quase sempre morre antes (suposição). O conserto é o reparo da seção 8.6.
 - **Durante a Parada ninguém as traz de volta.** O app não enfileira nada, e as tarefas que ainda têm trabalho só respondem `retry`. Medido: uma
   partida que termina com o portão fechado deixa 0 de 6 com trabalho, nas duas APIs. Se nenhuma tiver, elas não provocam mais partidas, e a
   Parada só é tentada de novo quando algo iniciar o processo: a pessoa, um alarme ou uma mensagem. É consequência da Parada, aceita no R5.
@@ -914,7 +917,44 @@ e a `Application`: não depende de banco, DataStore, Hilt nem Timber.
 - Sem permissão de notificações, nada sai; a tela aparece ao abrir o app.
 - Cancelada também na primeira partida com o portão aberto.
 
-### 8.6 Tarefas do app no WorkManager e as saídas da P18
+### 8.6 Tarefas do app no WorkManager e o reparo em toda partida (P18)
+
+**A regra.** Toda partida com o portão aberto refaz o agendamento das tarefas permanentes do app. Com o portão fechado, nada é enfileirado. Não
+entra estado, pasta, contador nem arquivo de controle.
+
+| Tarefas | Política | Onde roda | Quando |
+| --- | --- | --- | --- |
+| As cinco periódicas que hoje usam `KEEP`: widgets, alerta de jornada, versão nova, mensagens e lixeira | Passam a `UPDATE` | `AgendadorTarefasApp.agendar`, que `Application.onCreate` já chama depois de `super.onCreate()` | Toda partida com o portão aberto |
+| Backups automáticos e consulta de chamados | Continuam `UPDATE` | O mesmo ponto | Como hoje, com as condições de hoje |
+| Duas filas avulsas: chamados imediato e fotos para a nuvem | `REPLACE`, numa chamada à parte | Passo 4 da seção 7.6 | Só na partida que encontrou `restauracao_local/` |
+| As mesmas duas filas, nas chamadas de hoje | Continuam `KEEP` | Onde já estão | Como hoje |
+
+- **Por que as filas não usam `REPLACE` em toda partida.** `REPLACE` cancela o envio que estiver em andamento. O envio de chamados também é pedido a cada
+  volta ao app: trocar ali cortaria envios no uso normal.
+- **O que a troca respeita.** As condições de hoje: chamados habilitados, backup ligado, nenhuma exclusão de conta pendente. As filas ficam
+  guardadas no banco do app: trocar a tarefa não perde item. Um envio interrompido recomeça.
+
+**O que é garantia e o que continua resíduo.** A garantia depende da medição da seção 15.1.
+
+| | O quê |
+| --- | --- |
+| **Garantia** | Toda partida com o portão aberto devolve o trabalho às periódicas permanentes que o perderam, seja qual for a origem da perda |
+| **Garantia** | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas |
+| Resíduo | O trabalho pode sumir de novo. A tarefa fica parada até a partida seguinte; se nada iniciar o processo, até a pessoa abrir o app |
+| Resíduo | Durante a Parada nada é reparado |
+| Resíduo | Fila avulsa perdida no uso normal, sem restauração: nenhuma partida a repara. Ela só roda se o processo viver até o prazo |
+| Resíduo | Fora do reparo: Glance e AdMob, que o app não controla; avulsas sem nome (Home e geofence); login da nuvem e backup manual, que são pedidos de um momento. Um backup manual perdido segura o botão (`KEEP`) até rodar num processo vivo |
+
+**Refazer o agendamento em toda partida adia a tarefa?** Pela leitura, não. O prazo conta da última execução ou tentativa, e não da abertura do app.
+
+| Pergunta | Resposta | Base |
+| --- | --- | --- |
+| `UPDATE` muda o prazo? | Não. Ele copia da tarefa antiga a hora de referência, o contador de tentativas e a contagem de períodos. O prazo é calculado a partir dessa hora. As cinco não têm atraso inicial | Leitura: `WorkerUpdater.updateWorkImpl`, `WorkSpec.calculateNextRunTime` |
+| E a espera acumulada na Parada? | Cada `retry` aumenta a espera, até 5 h. O `UPDATE` não a zera: aberto o app, a tarefa ainda espera o que falta, contado da última tentativa. Quando roda bem, volta ao período normal | Leitura: os mesmos, e `WorkerWrapper.resetPeriodic` |
+| `REPLACE` muda o prazo? | Sim, para mais cedo. A tarefa nova nasce sem espera acumulada e pode rodar assim que houver rede | Leitura: `EnqueueRunnable` |
+| Uma periódica pode nunca rodar por ser reagendada a cada abertura? | Pelo prazo, não: depois de vencido, ela é agendada para já. **O risco está em outro ponto:** quando o processo nasce pelo trabalho da própria periódica, o `UPDATE` pode cancelar esse trabalho antes de a tarefa começar. A execução passa a depender do trabalho recriado | Leitura: `updateWorkImpl` cancela e aumenta a geração; `Processor.startWork` recusa a geração antiga. Qual dos dois chega primeiro não é fixo. Que o trabalho recriado sempre rode é **SUPOSIÇÃO** (S23) |
+
+Por isso os dois casos são **requisito de teste** na medição: `UPDATE` repetido dentro do período e partida pelo trabalho da própria tarefa.
 
 **O que existe hoje.** Lido no código em `fa82d48f`. "Trabalho" é o trabalho no `JobScheduler`.
 
@@ -948,13 +988,13 @@ são alarmes e não dependem disto.
 | Política | Efeito |
 | --- | --- |
 | `KEEP` | Vê que a tarefa existe e volta sem agendar nada. A perdida continua perdida |
-| `UPDATE` | Se a tarefa não está rodando no processo, apaga a marca de "já agendada" e agenda de novo: recria o trabalho. Mantém o prazo, o período e o contador de tentativas |
+| `UPDATE` | Se a tarefa não está rodando no processo, cancela o trabalho que houver, apaga a marca de "já agendada" e agenda de novo: recria o trabalho. Mantém o prazo e o contador de tentativas. Se está rodando, só vale para a próxima execução |
 | `REPLACE`, só em avulsa | Apaga a tarefa e cria outra, com trabalho próprio e contador zerado |
 
-Por essa leitura, o backup automático e a consulta de chamados **já se recuperam sozinhos** em qualquer partida normal. Ficam perdidas as cinco
+Por essa leitura, o backup automático e a consulta de chamados **já se recuperam sozinhos** em qualquer partida normal. Hoje ficam perdidas as cinco
 periódicas com `KEEP` e as avulsas com `KEEP`.
 
-**Até quando a perda dura, se nada for feito** (leitura da 2.11.1 e do manifesto mesclado de release gerado no worktree das medições; **não medido**):
+**Até quando a perda dura sem o reparo** (leitura da 2.11.1 e do manifesto mesclado de release gerado no worktree das medições; **não medido**):
 
 | Acontecimento | Recupera? |
 | --- | --- |
@@ -964,29 +1004,11 @@ periódicas com `KEEP` e as avulsas com `KEEP`.
 | Reiniciar o aparelho, API 30 em diante | **Não**, pela leitura. O trabalho não é gravado para sobreviver ao reinício (`setPersisted(false)`), o receptor de reinício do WorkManager vem desligado, e a inicialização só recria o que ainda tem número. A perdida não tem |
 | Atualizar o app | Não determinado |
 
-**Saídas possíveis.** Nenhuma cria estado, pasta, contador nem arquivo de controle.
+**Por que em toda partida, e não só depois de restaurar.** A perda também acontece com o portão aberto, e foi vista numa execução que terminou bem.
+Depois de um reparo único, uma perda nova ficaria sem conserto. É também a política que o app já usa no backup. O dono descartou reparar só depois de restaurar,
+aceitar e avisar, e responder `failure` na Parada.
 
-| # | Saída | Garante | Custa | Falta medir |
-| --- | --- | --- | --- | --- |
-| 1, **recomendada** | **Reparar em toda partida normal.** As cinco periódicas passam de `KEEP` para `UPDATE`, como o backup já faz. No passo 4 da 7.6, as duas filas avulsas (chamados e fotos) são trocadas com `REPLACE` | Trabalho recriado em toda partida com o portão aberto, seja qual for a origem da perda, inclusive a que já acontece hoje sem restauração. Não garante que o trabalho nunca suma de novo: a partida seguinte repara | Muda o uso normal: cinco tarefas regravadas a cada partida. O contador de tentativas continua, então a espera que cresceu na Parada, até 5 h, ainda vale uma vez | `UPDATE` e `REPLACE` sobre tarefa perdida; partida provocada pelo trabalho da própria tarefa |
-| 2 | **Reparar só depois de restaurar.** O mesmo, mas só no passo 4 da 7.6. O gatilho já existe: a partida encontrou `restauracao_local/` | Trabalho recriado uma vez, na partida que encerra a restauração ou a Parada | Não muda o uso normal. Se o trabalho sumir de novo no ciclo seguinte, ninguém repara: as duas periódicas de 15 min têm prazos próximos, que é o quadro em que a perda foi medida. Não cobre a partida `AGUARDANDO_DESBLOQUEIO` sem pasta de trabalho | O mesmo da 1 |
-| 3 | **Aceitar e avisar.** Fica como R12; T1 e T2 ganham uma frase pedindo para abrir o app | Nada. Abrir o app só ajuda enquanto o processo viver | Alerta de jornada, aviso de versão nova, mensagens e limpeza da lixeira podem parar sem aviso, até uma parada forçada ou, da API 26 à 29, um reinício. O backup automático, pela leitura, volta | Se o `UPDATE` do backup o recupera mesmo |
-| 4 | **Responder `failure` na Parada**, em vez de `retry`, e reenfileirar na abertura | Menos tarefas na disputa durante a Parada | Não fecha o problema: para uma periódica, falhar só a leva ao período seguinte, e uma periódica que terminou bem também perdeu o trabalho. Avulsa com `failure` acaba de vez: o backup manual e as de biblioteca se perdem | Se `failure` evita a perda; efeito nas bibliotecas |
-
-- **Avulsas pendentes, na 1 e na 2.** As filas de chamados e de fotos ficam guardadas no banco do app: trocar a tarefa não perde item. `REPLACE` no
-  passo 4 pode interromper um envio em andamento, que recomeça. Ele respeita as mesmas condições de hoje (chamados habilitados, backup ligado,
-  exclusão de conta). Login, backup manual e a avulsa da Home não são refeitos: são pedidos de um momento, e a pessoa os repete. Um
-  backup manual perdido segura o botão (`KEEP`) até rodar num processo vivo: resíduo.
-- **Bibliotecas.** O Glance e o AdMob usam o WorkManager (dependências declaradas; só o Glance foi aberto: a tarefa principal dele usa
-  `REPLACE`). O app não controla as tarefas deles, e nenhuma saída as repara. O Firebase envia dados por serviço próprio no
-  `JobScheduler`, fora do WorkManager.
-
-**Por que a 1.** A perda também acontece com o portão aberto, e foi vista numa execução que terminou bem. Depois de um reparo único, uma perda nova
-fica sem conserto; com o de toda partida, ela dura até a partida seguinte. E é a política que o app já usa no backup. **Ela depende da medição:** se o `UPDATE` não
-recriar o trabalho, a 1 e a 2 caem e a pergunta volta ao dono.
-
-**Onde cada uma entra no código.** 1: a troca de política no PR 3 e as duas filas no PR 4, passo 4. 2: PR 4, passo 4. 3: PR 4, nos textos do
-mockup. 4: PR 3, na fábrica e no agendador.
+**Onde entra no código.** As cinco periódicas, no PR 3. As duas filas avulsas, no PR 4, passo 4.
 
 ## 9. Reinício
 
@@ -1097,7 +1119,7 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
 | R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora não há guarda no código. No aparelho, uma volta com migração na abertura levou 5.099 ms até a tela (P17); o teste com lembrete real é do PR 5 |
 | R11 | Backup que já nasceu errado: dado trocado ou `-wal` não incorporado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje. O `-wal` não incorporado na geração do ZIP tem correção própria: C-135. No `.db` solto, a confirmação avisa antes (P15, seção 6.3) |
-| R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Resolvida a Parada, **enfileirar outra tarefa não as resgata**: elas só rodam se o processo viver até o prazo (medido, emuladores API 36 e 26). Quais são, até quando e o que fazer: seção 8.6 e P18. O tamanho deste resíduo depende da resposta. A notificação dispensada (P12) também espera uma partida. Os dados não são afetados. Também acontece hoje, com o portão aberto e sem restauração |
+| R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Com o portão aberto, toda partida repara as periódicas permanentes, e a que encontrou `restauracao_local/` repara também as duas filas avulsas (P18, seção 8.6; depende da medição da 15.1). Sobra: a perda nova dura até a partida seguinte; fila avulsa perdida sem restauração, tarefas do Glance e do AdMob, avulsas sem nome, login e backup manual não são reparados. A notificação dispensada (P12) também espera uma partida. Os dados não são afetados |
 
 ## 14. Telas e textos
 
@@ -1177,14 +1199,23 @@ todas sustentam partes que ficaram.
 
 **Complemento da M9, feito em 31/12/2026 (emuladores API 36 e 26).** Tarefas sem trabalho no sistema e sem número no banco do WorkManager,
 portão aberto, uma tarefa nova enfileirada: **nenhuma volta a ter trabalho** (seção 8.2). O resultado contraria o que o plano esperava e
-abriu a P18. Uma partida que termina em Parada não enfileira nada, como esperado.
+levou à P18. Uma partida que termina em Parada não enfileira nada, como esperado.
 
-**Medição a fazer, para a P18 (emulador, APIs 36 e 26, antes do PR 3).** Sobre tarefas perdidas do mesmo jeito, portão aberto:
+**Medição a fazer, para a P18 (emulador, APIs 36 e 26, antes do PR 3).** Ela prova que refazer o agendamento devolve o trabalho e não atrasa a tarefa.
 
-1. `enqueueUniquePeriodicWork` com `UPDATE` na periódica e `enqueueUniqueWork` com `REPLACE` na avulsa. Ganham trabalho? Rodam com o
-   processo morto antes do prazo? `KEEP` como controle.
-2. Partida provocada pelo trabalho da própria periódica, com `UPDATE` no `onCreate`: roda uma vez, sem repetir nem se perder?
-3. Duas periódicas de prazos juntos, por vários períodos, com `UPDATE` em toda partida: a perda que surgir é reparada na partida seguinte?
+*Estado de partida dos casos 1 a 3:* tarefa única `ENQUEUED`, sem trabalho no `JobScheduler` e sem número de trabalho no banco do WorkManager; processo
+morto por SIGKILL. Não usar `am kill` nem parada forçada: na API 36 o WorkManager lê isso como parada forçada e reagenda tudo sozinho.
+
+| # | Caso, com o portão aberto | Esperado | Se não for assim |
+| --- | --- | --- | --- |
+| 1 | A partida reenfileira a **mesma** periódica com `UPDATE`; o processo morre antes do prazo | O trabalho volta ao `JobScheduler` e a tarefa roda no prazo | Parar e voltar ao dono |
+| 2 | O mesmo, com a avulsa e `REPLACE` | Idem | Parar e voltar ao dono |
+| 3 | Controle: as mesmas duas com `KEEP` | O trabalho **não** volta | O estado não foi reproduzido: a medição não vale |
+| 4 | Periódica sadia, várias partidas com `UPDATE` dentro do período, ao lado de um controle sem partidas. Repetir com a tarefa em espera depois de `retry` | Roda na mesma hora que o controle | Parar e voltar ao dono: o `UPDATE` adia a tarefa |
+| 5 | Partida provocada pelo trabalho da própria periódica, com `UPDATE` no `onCreate`, por vários períodos | Roda em todo período e fica com trabalho para o seguinte. Anotar se roda duas vezes | Se deixar de rodar: parar e voltar ao dono |
+| 6 | Duas periódicas de prazos juntos, por vários períodos, com `UPDATE` em toda partida | A perda que surgir é reparada na partida seguinte | Parar e voltar ao dono |
+
+Matar o processo só depois de o enfileiramento terminar. O resultado vale por política e por API: uma célula que falhe já para.
 
 ### 15.2 Resultados das medições
 
@@ -1246,8 +1277,8 @@ tempo interno. Na API 26, nenhuma das 10 frias passou de 2 s.
 **O fechamento do banco não limpa os auxiliares em todo aparelho.** Na API 37 sobraram `-wal` de 0 byte e `-shm`. O passo 7 do preparo já os
 confere e remove (seção 6), e a conferência os aceita (seção 7.4). Nada muda no desenho; entra um teste no PR 2.
 
-**Tarefas sem trabalho no sistema (M9).** Enfileirar outra tarefa não as resgata. O plano esperava o contrário. As saídas estão na seção 8.6 e
-a escolha é do dono (P18). Prende o PR 3, não os PRs 1 e 2.
+**Tarefas sem trabalho no sistema (M9).** Enfileirar outra tarefa não as resgata. O plano esperava o contrário. O dono decidiu reparar em toda
+abertura (P18, seção 8.6). Falta a medição da seção 15.1, que prende o PR 3, não os PRs 1 e 2.
 
 **O caso com migração é mais lento que o caminho normal.** No app de medição, a volta "v1" põe em `pronto/` um banco da versão
 anterior e o migra na abertura. No desenho, a migração roda no preparo (P3) e `pronto/` só é aceito na versão do app: a abertura
@@ -1286,6 +1317,7 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S20 | Repetir as ações da lista não muda dados nem dispara mais que um backup a mais (lido no código) | Teste no PR 4 |
 | S21 | O que o desenho espera de "o sistema respeita a gravação forçada" (seção 4), escrito por extenso: sincronização **aceita** grava o conteúdo atual da pasta, inclusive uma renomeação cuja sincronização anterior foi recusada; e a renomeação entre duas pastas, numa queda de energia, volta inteira ou não volta | Não é suposição à parte: é a própria confiança do modelo de falhas. Não dá para provar em aparelho. O sistema que não a cumpre é o R2 |
 | S22 | Enfileirar com `UPDATE` (periódica) ou `REPLACE` (avulsa) recria o trabalho de uma tarefa perdida. Lido no bytecode de `work-runtime` 2.11.1 | Medição da P18 (seção 15.1), antes do PR 3 |
+| S23 | `UPDATE` em toda partida não adia nem impede uma periódica, inclusive quando o processo nasce pelo trabalho dela. Que o prazo não muda foi lido no bytecode; que o trabalho recriado sempre roda, não | Medição da P18, casos 4 a 6 (seção 15.1), antes do PR 3 |
 
 **Depois das medições** (emuladores API 36 e 26; no aparelho, API 37, só M1 a M4):
 
@@ -1294,7 +1326,7 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 - S7: `onCreate` voltou antes de `super` sem queda, nas duas. S8: as telas do app de medição não criaram arquivo do app nem abriram banco, nas
   duas; as três telas reais são do PR 4.
 - S9: parcial. Faltam tarefa de biblioteca e o descarte do geofence. O caso em que nenhum trabalho sobrevive foi medido, e as tarefas
-  não voltam (seção 8.2). S11: só na API 36. S22: a medir.
+  não voltam (seção 8.2). S11: só na API 36. S22 e S23: a medir.
 - S15 e S17: não derrubadas em nenhuma das duas.
 - S5, S10, S12, S13, S18, S19 e S20 continuam como estavam. A S21 não é medível.
 
@@ -1326,8 +1358,10 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 - Preparo: `-wal` de 0 byte e `-shm` que sobram depois de fechar são removidos, e `pronto/` passa na conferência. `-wal` com dados é falha.
 - Banco de versão 99 pela abertura conservadora, montada com a função comum real: a abertura falha e as linhas e o arquivo continuam os mesmos.
   Controle: com a opção de rebaixamento, o mesmo banco é esvaziado.
-- Parada resolvida: a partida seguinte passa pelo passo 4 da seção 7.6. Partida que termina em Parada não enfileira nada. O que mais se
-  testa depende da P18.
+- Parada resolvida: a partida seguinte passa pelo passo 4 da seção 7.6, com o `scheduleNow` e as duas filas avulsas em `REPLACE`. Partida que termina em
+  Parada não enfileira nada.
+- Reparo (P18): em toda partida normal, as cinco periódicas são enfileiradas com `UPDATE`. Sem `restauracao_local/`, as duas filas continuam em `KEEP`. Que o
+  trabalho volte ao `JobScheduler` é provado na medição da seção 15.1, não em teste JVM.
 - Partida pelo WorkManager com `pronto/` e com `aplicando/` impossível de concluir: ler a configuração não lança; a tarefa
   comum pede nova tentativa; a de geofence é descartada; com o portão aberto, a `HiltWorkerFactory` é usada.
 - Portão: nenhuma entrada da tabela 8.3 abre banco ou cria arquivo em `files/` com o portão fechado.
@@ -1361,27 +1395,16 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
     confirmação avisa antes (P15), também no primeiro uso (P16).
 13. Arquivo que não é ZIP nem banco é recusado sem criar `preparando/`.
 14. Com `preparando/`, nada da `pacote.lista` é lido nem executado, e o app abre com os dados de antes (seção 7.6).
-15. Resolvida uma Parada, a partida com o portão aberto passa pelo passo 4 da seção 7.6. O que se promete sobre as tarefas que perderam o
-    trabalho depende da P18. Durante a Parada nada é prometido sobre tarefas.
+15. Resolvida uma Parada, a partida com o portão aberto passa pelo passo 4 da seção 7.6 e devolve o trabalho às periódicas permanentes e às duas filas
+    avulsas (P18). Em toda partida normal, as periódicas são reparadas. O que fica de fora está no R12. Durante a Parada nada é prometido sobre
+    tarefas.
+16. A medição da P18 passou nas APIs 36 e 26, inclusive a de que o `UPDATE` repetido não adia a tarefa (seção 15.1).
 
 ## 19. Perguntas em aberto para o dono
 
-Uma, a P18. P1 a P12 foram respondidas em 30/12/2026 e P13 a P17 em 31/12/2026 (seção 2). A P18 prende o PR 3; os PRs 1 e 2 não.
+Nenhuma. P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026 (seção 2).
 
-**P18. Depois de uma restauração que parou e foi resolvida, algumas tarefas automáticas do app podem ficar sem rodar. O que fazemos?**
-
-O agendamento de uma tarefa pode se perder quando duas acabam, ou pedem nova tentativa, quase juntas. Isso já pode acontecer hoje, e a restauração parada
-aumenta a chance. Podem parar: o alerta de jornada, o aviso de versão nova, as mensagens do app e a limpeza da lixeira. Nenhum ponto se
-perde. Os lembretes não dependem disso. O backup automático, pela leitura do código, volta sozinho. Detalhes na seção 8.6.
-
-| Opção | O que acontece |
-| --- | --- |
-| **1. Reparar em toda abertura (Recomendada)** | Sempre que o app inicia, ele refaz o agendamento dessas tarefas, como já faz com o backup. Conserta também a perda que pode acontecer hoje sem restauração. É uma mudança pequena, mas mexe no uso normal, e precisa de uma medição no emulador antes do PR 3 |
-| **2. Reparar só depois de restaurar** | O mesmo conserto, uma vez só, quando a restauração termina. Não mexe no uso normal. Se o agendamento se perder de novo depois, ninguém conserta. Precisa da mesma medição |
-| **3. Aceitar e avisar** | Nada muda no código das tarefas; a tela pede para abrir o app. Abrir nem sempre resolve: num Android recente, essas tarefas podem ficar paradas por tempo indefinido, mesmo depois de reiniciar o aparelho |
-| **4. Encerrar as tarefas durante a parada** | Em vez de tentar de novo, cada tarefa termina e é refeita depois. Diminui a chance, mas não resolve, e um backup manual pendente se perde |
-
-Se a medição mostrar que refazer o agendamento não funciona, as opções 1 e 2 caem e a pergunta volta.
+Se a medição da seção 15.1 mostrar que refazer o agendamento não devolve o trabalho, ou que adia a tarefa, a P18 volta ao dono antes do PR 3.
 
 ## 20. Registro de revisão
 
@@ -1544,3 +1567,14 @@ volta, vale o que está aqui.
 | A tela de parada não toca no disco, medido com telas do app de medição | 15.2, S8 | S7 e S8 |
 | O `scheduleNow` não resgata as outras tarefas. Saiu tudo o que dizia ou sugeria isso | 7.6, 8, 8.2, 15, 17, 18, R12, S9 | M9 |
 | Tarefas do app no WorkManager, saídas possíveis e a P18, aberta | 8.6, 19, S22 | M9 e leitura do código |
+
+## 27. O que a revisão 9 mudou
+
+Não entrou estado, pasta, contador nem arquivo de controle. Onde a seção 26 diz que a P18 está aberta, vale o que está aqui.
+
+| Mudança | Onde | Origem |
+| --- | --- | --- |
+| P18 decidida: reparar em toda abertura. As cinco periódicas passam a `UPDATE`; as duas filas avulsas usam `REPLACE` no passo 4 da 7.6 | 2, 7.6, 8, 8.2, 8.6, 17, 18, 19, R12 | Dono, 31/12/2026 |
+| O que é garantia e o que continua resíduo, por tarefa | 8.6, R12 | Decisão da P18 |
+| Efeito do `UPDATE` repetido: o prazo não muda, e a partida pelo trabalho da própria tarefa vira requisito de teste | 8.6, 15.1, S23 | Leitura do bytecode de `work-runtime` 2.11.1 |
+| Roteiro da medição em seis casos, com critério de parada | 15.1 | Decisão da P18 |
