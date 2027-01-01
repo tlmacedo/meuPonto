@@ -48,6 +48,12 @@ internal sealed interface ResultadoDaPartida {
     ) : ResultadoDaPartida
 }
 
+/** `antigo/` não existe ou só tem a pasta vazia `antigo/banco/`, criada no preparo. */
+internal fun antigoSemConteudo(pastas: PastasRestauracao, estado: EstadoRestauracao): Boolean {
+    val antigo = pastas.antigo(estado)
+    return !existe(antigo) || listar(antigo).all { it.name == ItemRestaurado.BANCO.pasta && ehPasta(it) && listar(it).isEmpty() }
+}
+
 internal data class Renomeacao(val origem: File, val destino: File)
 
 /**
@@ -152,10 +158,7 @@ private class Aplicacao(
 
     /** Antes de `aplicando/`, `antigo/` só pode ter a pasta vazia `antigo/banco/`. Qualquer outra coisa não se explica. */
     private fun exigirAntigoSemConteudo(estado: EstadoRestauracao) {
-        val antigo = pastas.antigo(estado)
-        if (!existe(antigo)) return
-        val vazia = listar(antigo).all { it.name == ItemRestaurado.BANCO.pasta && ehPasta(it) && listar(it).isEmpty() }
-        if (!vazia) parar(MotivoParada.FORA_DA_SEQUENCIA, textoTecnico("há conteúdo em antigo/ antes de a troca começar"))
+        if (!antigoSemConteudo(pastas, estado)) parar(MotivoParada.FORA_DA_SEQUENCIA, textoTecnico("há conteúdo em antigo/ antes de a troca começar"))
     }
 
     /**

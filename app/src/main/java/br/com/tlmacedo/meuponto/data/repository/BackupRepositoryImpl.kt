@@ -55,12 +55,12 @@ class BackupRepositoryImpl @Inject constructor(
         private const val LEGACY_BACKUP_PREFIX = "meuponto_backup_"
         private const val BACKUP_EXT = ".zip"
 
-        private const val ENTRY_DB = "database/${MeuPontoDatabase.DATABASE_NAME}"
-        private const val ENTRY_MANIFEST = "manifest/backup_manifest.txt"
-        private const val ENTRY_COMPROVANTES_ROOT = "files/comprovantes"
-        private const val ENTRY_LOGOS_ROOT = "files/logos"
-        private const val ENTRY_CHAMADOS_ROOT = "files/chamados"
-        private const val ENTRY_DATASTORE_ROOT = "datastore"
+        internal const val ENTRY_DB = "database/${MeuPontoDatabase.DATABASE_NAME}"
+        internal const val ENTRY_MANIFEST = "manifest/backup_manifest.txt"
+        internal const val ENTRY_COMPROVANTES_ROOT = "files/comprovantes"
+        internal const val ENTRY_LOGOS_ROOT = "files/logos"
+        internal const val ENTRY_CHAMADOS_ROOT = "files/chamados"
+        internal const val ENTRY_DATASTORE_ROOT = "datastore"
 
         private const val LOG_TAG = "MeuPontoBackup"
     }
@@ -697,99 +697,10 @@ class BackupRepositoryImpl @Inject constructor(
                 entryName.startsWith("$ENTRY_CHAMADOS_ROOT/") ||
                 entryName.startsWith("$ENTRY_DATASTORE_ROOT/")
 
-    private fun validarNomeEntradaZip(entryName: String) {
-        val parts = entryName
-            .split('/')
-            .filter { it.isNotBlank() }
-
-        exigirNoBackup(entryName.isNotBlank()) {
-            TextoBackupLocal.ENTRADA_VAZIA.texto()
-        }
-
-        exigirNoBackup(!entryName.startsWith("/")) {
-            TextoBackupLocal.ENTRADA_ABSOLUTA.texto(entryName)
-        }
-
-        exigirNoBackup(".." !in parts) {
-            TextoBackupLocal.ENTRADA_INSEGURA.texto(entryName)
-        }
-    }
-
     /** Verdadeiro se este arquivo canônico está dentro de [dir] (com separador, sem casar pastas irmãs). */
     private fun File.dentroDe(dir: File): Boolean {
         val raiz = dir.canonicalPath
         return canonicalPath == raiz || canonicalPath.startsWith(raiz + File.separator)
-    }
-
-    private fun destinoSeguro(
-        root: File,
-        relativePath: String
-    ): File {
-        val canonicalRoot = root.canonicalFile
-        val destination = File(canonicalRoot, relativePath).canonicalFile
-
-        exigirNoBackup(
-            destination.path == canonicalRoot.path ||
-                    destination.path.startsWith(
-                        canonicalRoot.path + File.separator
-                    )
-        ) {
-            TextoBackupLocal.ENTRADA_FORA_DO_DIRETORIO.texto(relativePath)
-        }
-
-        return destination
-    }
-
-    private fun validarManifestoBackup(manifestFile: File) {
-        exigirNoBackup(manifestFile.exists()) {
-            TextoBackupLocal.MANIFESTO_NAO_ENCONTRADO.texto()
-        }
-
-        val values = manifestFile
-            .readLines()
-            .mapNotNull { line ->
-                val separator = line.indexOf('=')
-                if (separator <= 0) {
-                    null
-                } else {
-                    line.substring(0, separator).trim() to
-                            line.substring(separator + 1).trim()
-                }
-            }
-            .toMap()
-
-        exigirNoBackup(values["backup_type"] == "meuponto_full_zip") {
-            TextoBackupLocal.TIPO_INCOMPATIVEL.texto()
-        }
-
-        val version = values["version"]?.toIntOrNull()
-            ?: throw FalhaDominio(
-                TextoBackupLocal.VERSAO_AUSENTE_OU_INVALIDA.texto()
-            )
-
-        exigirNoBackup(version in 1..1) {
-            TextoBackupLocal.VERSAO_NAO_SUPORTADA.texto(version)
-        }
-
-        exigirNoBackup(
-            values["database"] == MeuPontoDatabase.DATABASE_NAME
-        ) {
-            TextoBackupLocal.BANCO_DO_MANIFESTO_INCOMPATIVEL.texto()
-        }
-    }
-
-    private fun normalizarStatusLegadosChamados(databaseFile: File) {
-        var sqliteDatabase: SQLiteDatabase? = null
-        try {
-            sqliteDatabase = SQLiteDatabase.openDatabase(
-                databaseFile.absolutePath,
-                null,
-                SQLiteDatabase.OPEN_READWRITE,
-            )
-            ChamadoStatusLegacyNormalizer.normalize(sqliteDatabase)
-        } finally {
-            sqliteDatabase?.close()
-        }
     }
 
     /**
@@ -1070,6 +981,101 @@ class BackupRepositoryImpl @Inject constructor(
         }
 
         return targetFolder
+    }
+}
+
+// Validações do pacote, usadas pela restauração de hoje e pelo preparo da restauração na abertura (C-122).
+
+internal fun validarNomeEntradaZip(entryName: String) {
+    val parts = entryName
+        .split('/')
+        .filter { it.isNotBlank() }
+
+    exigirNoBackup(entryName.isNotBlank()) {
+        TextoBackupLocal.ENTRADA_VAZIA.texto()
+    }
+
+    exigirNoBackup(!entryName.startsWith("/")) {
+        TextoBackupLocal.ENTRADA_ABSOLUTA.texto(entryName)
+    }
+
+    exigirNoBackup(".." !in parts) {
+        TextoBackupLocal.ENTRADA_INSEGURA.texto(entryName)
+    }
+}
+
+internal fun destinoSeguro(
+    root: File,
+    relativePath: String
+): File {
+    val canonicalRoot = root.canonicalFile
+    val destination = File(canonicalRoot, relativePath).canonicalFile
+
+    exigirNoBackup(
+        destination.path == canonicalRoot.path ||
+                destination.path.startsWith(
+                    canonicalRoot.path + File.separator
+                )
+    ) {
+        TextoBackupLocal.ENTRADA_FORA_DO_DIRETORIO.texto(relativePath)
+    }
+
+    return destination
+}
+
+internal fun validarManifestoBackup(manifestFile: File) {
+    exigirNoBackup(manifestFile.exists()) {
+        TextoBackupLocal.MANIFESTO_NAO_ENCONTRADO.texto()
+    }
+
+    validarManifestoBackup(manifestFile.readLines())
+}
+
+/** O mesmo, com o manifesto já lido: o preparo da restauração não o grava em disco (C-122). */
+internal fun validarManifestoBackup(linhas: List<String>) {
+    val values = linhas
+        .mapNotNull { line ->
+            val separator = line.indexOf('=')
+            if (separator <= 0) {
+                null
+            } else {
+                line.substring(0, separator).trim() to
+                        line.substring(separator + 1).trim()
+            }
+        }
+        .toMap()
+
+    exigirNoBackup(values["backup_type"] == "meuponto_full_zip") {
+        TextoBackupLocal.TIPO_INCOMPATIVEL.texto()
+    }
+
+    val version = values["version"]?.toIntOrNull()
+        ?: throw FalhaDominio(
+            TextoBackupLocal.VERSAO_AUSENTE_OU_INVALIDA.texto()
+        )
+
+    exigirNoBackup(version in 1..1) {
+        TextoBackupLocal.VERSAO_NAO_SUPORTADA.texto(version)
+    }
+
+    exigirNoBackup(
+        values["database"] == MeuPontoDatabase.DATABASE_NAME
+    ) {
+        TextoBackupLocal.BANCO_DO_MANIFESTO_INCOMPATIVEL.texto()
+    }
+}
+
+internal fun normalizarStatusLegadosChamados(databaseFile: File) {
+    var sqliteDatabase: SQLiteDatabase? = null
+    try {
+        sqliteDatabase = SQLiteDatabase.openDatabase(
+            databaseFile.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE,
+        )
+        ChamadoStatusLegacyNormalizer.normalize(sqliteDatabase)
+    } finally {
+        sqliteDatabase?.close()
     }
 }
 
