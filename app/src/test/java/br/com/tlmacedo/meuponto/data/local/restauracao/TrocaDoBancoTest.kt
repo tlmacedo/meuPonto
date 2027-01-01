@@ -200,7 +200,7 @@ class TrocaDoBancoTest {
             val arquivos = imagem.parentFile!!.listFiles()!!.size
             assertWithMessage(caso).that(arquivos).isGreaterThan(1)
             // Sem o auxiliar os dados são outros: é o que dá sentido ao teste.
-            assertWithMessage("$caso sem auxiliar").that(linhasDoSozinho(imagem)).isNotEqualTo(ESPERADAS)
+            assertWithMessage("$caso sem auxiliar").that(linhasDoSozinho(imagem)).isEqualTo(if (caso == "wal") 500 to 500 else 1_000 to 7_000)
 
             for (renomeacoes in 0..arquivos + 1) {
                 val c = CenarioRestauracao(raiz(), TipoPacote.SO_BANCO, auxiliaresAntigos = emptyMap(), gravarBancoAntigo = { destino ->
@@ -271,24 +271,28 @@ class TrocaDoBancoTest {
         }
     }
 
-    /** 1.000 linhas de valor 1 confirmadas; a transação aberta, que já vazou para o arquivo principal, trocou tudo por 7. */
+    /**
+     * 1.000 linhas de valor 1 confirmadas, e a queda no fim de uma transação que trocou tudo por 7: o arquivo principal já
+     * foi regravado e o `-journal`, com as páginas antigas, ainda não foi apagado. O `-journal` é copiado antes do fim da
+     * transação e o principal depois, para o teste não depender de quando o cache do SQLite transborda.
+     */
     private fun imagemComJournalQuente(destino: File): File {
         val original = File(temporaria.newFolder(), "meuponto.db")
-        val db = SQLiteDatabase.openOrCreateDatabase(original, null)
-        try {
+        SQLiteDatabase.openOrCreateDatabase(original, null).use { db ->
             db.rawQuery("PRAGMA journal_mode=DELETE", null).use { it.moveToFirst() }
-            db.rawQuery("PRAGMA cache_size=5", null).use { it.moveToFirst() }
+            // Sem sincronizar, o cabeçalho do journal já nasce válido, e não só na hora de gravar o principal.
+            db.execSQL("PRAGMA synchronous=OFF")
             db.execSQL("CREATE TABLE t (valor INTEGER, texto TEXT)")
             inserir(db)
             inserir(db)
             db.beginTransaction()
             db.execSQL("UPDATE t SET valor = 7")
-            assertThat(File(original.path + "-journal").length()).isGreaterThan(512L)
-            return copiarAberto(original, destino)
-        } finally {
+            File(original.path + "-journal").copyTo(File(destino.path + "-journal"))
+            db.setTransactionSuccessful()
             db.endTransaction()
-            db.close()
         }
+        assertThat(File(destino.path + "-journal").length()).isGreaterThan(original.length() / 2)
+        return original.copyTo(destino)
     }
 
     private fun inserir(db: SQLiteDatabase) {
