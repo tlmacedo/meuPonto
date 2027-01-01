@@ -26,14 +26,14 @@ Caminhos curtos: `P/` = `app/src/main/java/br/com/tlmacedo/meuponto/presentation
 | 7 | Comprovante: "Sair sem salvar?" e aviso de falha (C-140, C-147) | Comportamento, grava foto | 6 | **Antes** do merge | Adversária |
 | 8 | Editar ponto no padrão, com "Agora" só em ponto de hoje (e, no registro, no seletor de hora) | Visual e regra do "Agora" | 4 | Depois, no teste do 9 | Adversária |
 | 9 | Editar ponto: observação conforme o emprego e só a última marca (C-141) | Comportamento, grava dado | 8 | **Antes** do merge | Adversária |
-| 10 | Editar ponto: a leitura da foto preenche hora e NSR (C-139) | Comportamento, grava dado | 7 (estado dos modais) e 8; melhor depois do 9 | **Antes** do merge | Adversária |
+| 10 | Editar ponto: a leitura da foto preenche hora e NSR (C-139) | Comportamento, grava dado | 7 (estado dos modais) e 8. O 9 não é obrigatório: só evita conflito de edição no mesmo modal | **Antes** do merge | Adversária |
 | 11 | Editar ponto: oferecer "do dia seguinte" quando a foto é do dia seguinte | Comportamento, muda o dia real e o saldo | **C-145 mesclada**, 10 e spec própria aprovada | **Antes** do merge | Adversária |
 
 ### Dependências e ordem
 
 ```
 1 → 2
-3 → 4 → 8 → 9 → 10 → 11
+3 → 4 → 8 → 10 → 11 (o 9 sai do 8 e pode vir antes ou depois do 10)
     4 → 5 (espera a N3, e só ele)
 6 → 7 → 10
 C-145 → 11
@@ -315,6 +315,10 @@ Testes em `T/presentation/components/`: `SeletorTempoCapturaTest`, `SeletorTempo
 
 Vale **inteira** já neste PR, para −, +, −5 e +5, nos três modos, e para Zerar. Assim a master nunca fica com botão aceso que não faz nada. "Agora" fica sempre aceso.
 
+**Estado provisório, declarado:** entre este PR e o PR 5, em 00:00 e 23:59 o botão fica **apagado, sem aviso**. É a alternativa A do mockup 2b, que o dono
+**não** escolheu; ele escolheu a B (aceso, com aviso passageiro), que chega no PR 5. O provisório dura enquanto a N3 não tiver resposta. Na rodada A, o esperado
+nesses dois horários é botão apagado e nenhum aviso.
+
 7. **Hora para no limite do dia.** Hoje −5, +5 e os botões sem foco dão a volta (`TimePickerDialog.kt:644-654, 684`): limitar a conta entre 0 e 1439 minutos.
    23:57 com +5 vai a 23:59. *Prova:* trocar, em `TimePickerDialogTest`, `ajustarHoraPorMinuto faz virada circular de dia` por: 00:00 −1 = 00:00;
    23:59 +1 = 23:59; 23:57 +5 = 23:59; 00:03 −5 = 00:00.
@@ -355,10 +359,19 @@ Hoje o seletor só conhece `maxHoras` e aceita até `maxHoras:59`. Com teto de 3
 11. **− e +:** se o passo inteiro sair da faixa, o botão fica apagado; não há corte. **−5 e +5:** andam até a ponta da faixa, à vista da pessoa, e apagam quando já
     estão nela, como em 23:57 (leitura do plano). **Zerar:** apagado em 0:00 e quando a faixa não aceita zero.
 12. **Digitação fora da faixa** (0:50 com teto de 30 minutos): a linha de ajuda vira erro com a faixa ("Use de 0min a 30min", frase nova) e Confirmar fica
-    apagado. É o mecanismo que já existe (`valorValido` e `errorText`, `TimePickerDialog.kt:191-196`). Com isso o `coerceIn` do chamador não corta mais nada; ele
-    fica só como proteção.
+    apagado. É o mecanismo que já existe (`valorValido` e `errorText`, `TimePickerDialog.kt:191-196`).
+    **O campo também corta sozinho, e isso tem de sair quando há faixa** (achado da revisão, lido no código): ele limita a hora digitada a `maxHoras`
+    (`TimeCompactField.kt:468-545`) e o `confirmar()` envia o valor já cortado, sem revalidar (`TimePickerDialog.kt:185-190`, `TimeCompactField.kt:154-158`).
+    Com teto de 30 ou 40 min, digitar "30" vira "03", o foco pula para o minuto, nada é publicado (`:592-623`), não aparece erro, Confirmar fica aceso e o
+    chamador grava o teto. Com teto de 12h, digitar "15" vira 12 sem aviso. **Regra deste PR:** com faixa, o campo não corta a hora digitada; o valor
+    **efetivo** (o mesmo do Confirmar) é validado contra a faixa a cada mudança, mostra o erro e apaga o Confirmar. Só quando esses caminhos estiverem cobertos
+    pelos testes abaixo o `coerceIn` do chamador passa a ser só proteção.
+    *Prova* (`SeletorTempoFaixaTest`, novo): teto de 30 min, digitar "30" logo ao abrir: erro à vista, Confirmar apagado, nada gravado; digitar `0030`: aceito;
+    teto de 12h, digitar "15": erro, sem troca silenciosa para 12; teto de 40 min, digitar "0050": erro.
 13. **Valor já fora da faixa ao abrir** (ex.: turno máximo maior que a carga, depois de baixar a carga): abre com o erro à vista; o botão que aproxima da faixa
-    fica aceso, e o que afasta, apagado.
+    fica aceso, e o que afasta, apagado. **Cuidado** (achado da revisão): hoje `formatarDuracaoDigitada` já abre o valor cortado (turno máximo de 6h com carga de 4h
+    abre como 04:00, sem erro). Com faixa, abrir com o valor gravado, sem corte. *Prova* (`SeletorTempoFaixaTest`): turno máximo 6h com carga 4h abre mostrando 06:00
+    e o erro.
 
 **Todos os chamadores de duração** (caminhos a partir de `P/screen/`, salvo indicação):
 
@@ -378,8 +391,11 @@ Hoje o seletor só conhece `maxHoras` e aceita até `maxHoras:59`. Com teto de 3
 | `settings/empregos/ajustes/AjusteSaldoEmpregoScreen.kt:284` e `home/HomeEventosSaldo.kt:94` | 0 a 4h59 | Igual ao limite do seletor: nada é cortado | Botão apagado nas pontas; chamador não muda |
 | `settings/versoes/EditarVersaoSecoesSaldo.kt:177`, `settings/empregos/ciclos/NovoEventoSaldoDialog.kt:181`, `home/HomeEventosSaldo.kt:149` e `settings/backup/importacao/ImportarResolucaoSheet.kt:265` | 0 a 999h59 | Igual ao limite do seletor | Botão apagado nas pontas; chamador não muda |
 
-**Consequência a mostrar ao dono na rodada A:** nos campos com teto **menor que 1 hora** (descanso e tolerância no retorno, e o turno máximo se a carga for menor que
-1 hora), o seletor abre com − e + apagados, porque 1 hora não cabe. A pessoa usa −5 e +5, digita ou toca nos minutos.
+**Consequência a mostrar ao dono ANTES do merge deste PR, com a captura do item 15:** nos campos com teto de **até 1 hora** (descanso, tolerância no retorno,
+acréscimo de dias ponte e tolerância geral, e o turno máximo se a carga for de até 1 hora), o seletor abre com − e + apagados em quase todo valor, porque 1 hora
+não cabe (no de 60 min, o + só acende em 0:00). A pessoa usa −5 e +5, toca nos minutos ou digita os quatro dígitos. Não há pista na tela de que é só tocar nos
+minutos: a pessoa pode achar que travou. O dono foi avisado do efeito em 01/01/2027 e manteve o foco na primeira parte; a captura decide se esses campos ficam
+assim ou abrem com foco no minuto.
 
 14. *Prova* em `SeletorTempoRegrasTest` (JVM), com estes nomes:
     - `hora com foco na hora anda uma hora e apaga nas pontas`; `hora com foco no minuto anda um minuto e apaga em 00 e 59`; `hora sem foco anda um minuto e para
@@ -733,8 +749,8 @@ spec.** A janela de pergunta é nova: skill de desenho e mockup aprovado antes d
 
   São contas feitas à mão: se o código der outro valor, pare e entenda antes de mudar o teste. Conferir também saldo do dia, retido, banco e descanso até a
   jornada seguinte.
-- `T/presentation/screen/home/HomeViewModelDiaSeguinteNaEdicaoTest` (novo): sim, não e fechar; ponto já marcado não pergunta; foto trocada desfaz a correção; conflito
-  de 5 minutos com mudança só de dia não grava nada; o dia é recalculado depois de salvar; e um caso por decisão da lista acima.
+- `T/presentation/screen/home/HomeViewModelDiaSeguinteNaEdicaoTest` (novo): sim, não e fechar; ponto já marcado não pergunta; o dia é recalculado depois de salvar; e um caso por decisão da lista acima. O que acontece com foto trocada
+  e com conflito de 5 minutos quando só o dia muda é a spec que decide: o teste segue a spec.
 - `T/data/repository/PontoRepositoryDiaRealAuditoriaTest` (novo): a troca de dia aparece na auditoria mesmo com a mesma hora.
 - `EdicaoPontoModalCapturaTest`: a pergunta e a janela corrigida.
 
