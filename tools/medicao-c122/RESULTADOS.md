@@ -551,48 +551,55 @@ contínuo e, a cada passo, o `dumpsys` e o banco do WorkManager.
 Spec, revisão 10, §15.1. Rodada em 01/01/2027, da 01h47 às 03h25, com `p18_revista.py`, WorkManager 2.11.1 e `lifecycle-process` 2.9.4 (a
 versão que o build resolve). Uma periódica por cópia do app, morte sempre por SIGKILL.
 
-**Veredito contra o critério da spec, por API:**
+App em `bc9a8729`; o roteiro foi corrigido durante a rodada (último em `56028e67`).
 
-- **API 26:** as seis etapas chegaram ao n. Nenhuma linha da coluna "Volta ao dono se" aconteceu.
-- **API 36:** as seis etapas chegaram ao n. Nenhuma linha da coluna "Volta ao dono se" aconteceu. Parte de (f), (b2) e (d) usou um ajuste
-  temporário do sistema, já desfeito (ver "Ajuste na API 36").
-- **Não é "passou" sem ressalva.** Em (f) apareceu um desfecho que a tabela da spec não prevê: a primeira execução é interrompida, mas o trabalho
-  fica. E **houve perda em (f)**, nas duas APIs, toda ela reparada na abertura seguinte. Pela spec isso não para, mas a frequência vai ao dono
-  antes do PR 3. Quem lê a condição do dono como "qualquer perda" tem aqui 3 perdas em 10 (26) e 2 em 13 (36).
+**Veredito contra o critério da spec, por API. Nenhuma das duas "passou" sem ressalva.**
+
+- **API 26: n completo nas seis etapas, sem ajuste no sistema.** Nenhuma linha da coluna "Volta ao dono se" aconteceu.
+- **API 36: completa só em (a), (b1), (c), (e) e no desfecho da primeira execução de (f).** Nelas, nenhuma linha de "Volta ao dono se" aconteceu. **(b2) e (d)
+  só chegaram ao n com um empurrão no `JobScheduler` que vai além do ajuste da primeira medição**, o único autorizado para esta rodada. Sem aceitar
+  esse empurrão, as duas são "não medidas", e pela spec célula não medida volta ao dono. Decidir se ele vale não cabe a este documento.
+- **Houve perda em (f), a instalação nova: 3 de 10 na 26 e 2 de 13 na 36.** As 5 foram reparadas na abertura seguinte. Pela spec isso não para, mas a
+  frequência vai ao dono antes do PR 3. Pela leitura estrita, "qualquer perda", para.
+- **(f) tem um desfecho que a tabela da spec não prevê:** a primeira execução é interrompida e não é contada, mas o trabalho fica. Somando as
+  perdas, a primeira execução não foi contada em 9 de 10 voltas na 26 e em 8 de 13 na 36.
+- **Limite de (d) e da S25:** toda reabertura foi feita antes do prazo da tarefa, e a tarefa ficou boa depois, numa execução sem tela. Reabrir com o prazo já
+  vencido, provavelmente o caso comum no uso real, não foi medido.
 
 ### Resultado por etapa
 
-| Etapa | O que conta | API 26 | API 36 |
-| --- | --- | --- | --- |
-| a, regra nova | ficou boa, sem `UPDATE` na partida | **20 de 20** | **20 de 20** |
-| a, regra antiga (controle da bancada) | ficou boa / sem trabalho | 3 de 20 / 17 perdas | 5 de 20 / 14 perdas |
-| a, sem agendamento (controle) | ficou boa | 6 de 6 | 5 de 5 |
-| b1, tela pedida entre 2 s antes do prazo e a entrega | perdas | 0 de 10 | 0 de 10 |
-| b2, tela pedida até 3 s depois de o processo nascer | perdas | 0 de 25; 4 interrompidas com trabalho | 0 de 10; nenhuma interrompida |
-| c, com reparo | trabalho voltou e ficou boa | **6 de 6** | **9 de 9** |
-| c, só com `KEEP` (controle) | trabalho voltou ou rodou | 0 de 6 | 0 de 8 |
-| d, perdas de (f) | ficou boa depois de uma abertura | 3 de 3 | 2 de 2 |
-| d, perdas produzidas pelo roteiro | ficou boa depois de uma abertura | 6 de 6 | 6 de 6 |
-| e, abrir / girar / sair e voltar / voltar com estado salvo | `UPDATE` 1 / 0 / 1 / 1 e prazo igual | **10 de 10** | **10 de 10** |
-| f, instalação nova | boa de primeira | 1 de 10 | 5 de 13 |
-| f, instalação nova | interrompida, com trabalho | 6 de 10 | 6 de 13 |
-| f, instalação nova | perda | **3 de 10** | **2 de 13** |
+| Etapa | O que conta | n da spec | API 26 | API 36 |
+| --- | --- | --- | --- | --- |
+| a, regra nova | ficou boa, sem `UPDATE` na partida | 20 | **20 de 20** | **20 de 20** |
+| a, regra antiga (controle da bancada) | ficou boa / sem trabalho | não fixado | 3 de 20 / 17 perdas | 5 de 20 / 14 perdas |
+| a, sem agendamento (controle) | ficou boa | não fixado | 6 de 6 | 5 de 5 |
+| b1, tela pedida entre 2 s antes do prazo e a entrega | perdas | 10 | 0 de 10 | 0 de 10 |
+| b2, tela pedida até 3 s depois de o processo nascer | perdas | 10 | 0 de 25; 4 interrompidas com trabalho | 0 de 10; nenhuma interrompida (com empurrão) |
+| c, com reparo | trabalho voltou e ficou boa | 6 | **6 de 6** | **9 de 9** |
+| c, só com `KEEP` (controle) | trabalho voltou ou rodou | 6 | 0 de 6 | 0 de 8 |
+| d, perdas de (f) | ficou boa depois de uma abertura | 5, somadas | 3 de 3 | 2 de 2 (1 com empurrão) |
+| d, perdas produzidas pelo roteiro | ficou boa depois de uma abertura | 5, somadas | 6 de 6 | 6 de 6 (com empurrão) |
+| e, abrir / girar / sair e voltar / voltar com estado salvo | `UPDATE` 1 / 0 / 1 / 1 e prazo igual | 10 | **10 de 10** | **10 de 10** |
+| f, instalação nova | boa de primeira | 10 | 1 de 10 | 5 de 13 |
+| f, instalação nova | interrompida, com trabalho | 10 | 6 de 10 | 6 de 13 |
+| f, instalação nova | perda | 10 | **3 de 10** | **2 de 13** |
 
 "Boa" é concluir, pelo banco do WorkManager, e ter trabalho no `dumpsys jobscheduler` para o período seguinte. "Perda" é `ENQUEUED`, sem trabalho e
 sem número. "Interrompida, com trabalho" é a execução cortada pelo `UPDATE` que conta uma tentativa e continua agendada.
 
 ### S24: confirmada na amostra
 
-- **Partida sem tela não dispara `ON_START`:** 0 em 98 processos iniciados pelo `SystemJobService` na API 26 e 0 em 76 na 36, somando todas as
+- **Partida iniciada pelo trabalho, sem tela, não dispara `ON_START`:** 0 em 98 processos iniciados pelo `SystemJobService` na API 26 e 0 em 76 na 36, somando todas as
   coletas, inclusive as voltas inválidas. Todos gravaram a linha da partida, então a ausência não é falta de registro. Nenhum fez `UPDATE` pela tela.
 - **Toda tela aberta disparou `ON_START`:** 410 de 410 processos com tela na 26 e 393 de 393 na 36, inclusive com estado salvo.
 - **Girar não repete:** em 10 de 10 ciclos por API a tela foi recriada duas vezes no mesmo processo, com 0 `ON_START` e 0 `UPDATE`.
 
-Vale para o app de medição, com uma tela `ComponentActivity`. O app real não foi medido.
+Vale para o app de medição, com uma tela `ComponentActivity`. O app real não foi medido, nem partida por
+alarme, receptor, mensagem ou widget: aqui, partida sem tela é só a iniciada pelo trabalho.
 
 ### Notas por etapa
 
-- **(a)** 5 voltas por API, cada uma com 4 cópias da regra nova, 4 da antiga e 1 controle. Cada cópia conta como uma volta; as 4 dividem o mesmo
+- **(a)** São 20 cópias em 5 voltas por API (na 26, mais uma volta inválida), cada volta com 4 cópias da regra nova, 4 da antiga e 1 controle. Cada cópia conta como uma volta; as 4 dividem o mesmo
   controle. O prazo não mudou em nenhuma das 160 aberturas por API (80 da regra nova e 80 da antiga). Na 36, uma das 15 voltas ruins da regra antiga
   foi interrompida e manteve o trabalho; as outras 14 foram perdas. A regra antiga perdeu muito mais do que na primeira medição (2 em 10); há mais
   cópias nascendo juntas, e a causa da diferença não foi isolada.
@@ -613,11 +620,23 @@ Vale para o app de medição, com uma tela `ComponentActivity`. O app real não 
 
 ### Ajuste na API 36
 
-- **(a), (b1), (c), (e) e a primeira execução da volta 1 de (f) rodaram sem ajuste nenhum.**
-- Depois da primeira perda de (f), o sistema segurou por cerca de 5 min um trabalho já pronto. Foi usado o mesmo ajuste da primeira medição
-  (`min_ready_cpu_only_jobs_count` e `min_ready_non_active_jobs_count` em 1). Não bastou: na volta 2 de (f) o trabalho ficou pronto e parado.
-- Trocar um dos dois valores a cada poucos segundos faz o sistema reavaliar a fila e soltar o que está pronto (`empurrar_api36.sh`). Nenhum trabalho foi
-  forçado: as condições continuaram valendo. Foi assim do fim da volta 3 de (f) em diante, em (b2) e em (d).
+- **Sem ajuste nenhum:** (a), (b1), (c), (e) e a primeira execução da volta 1 de (f).
+- **Com o ajuste da primeira medição** (`min_ready_cpu_only_jobs_count` e `min_ready_non_active_jobs_count` em 1): o fim do reparo da volta 1 de (f), cujo trabalho
+  estava pronto e parado havia cerca de 5 min, e a volta 2. Na volta 2 ele não bastou: 300 s sem soltar. Foi a única tentativa só com ele.
+- **Com empurrão, novo nesta rodada** (`empurrar_api36.sh`): trocar um dos dois valores entre 1 e 2 a cada 2 s. Dependem dele (b2) inteira, a (d) produzida, o
+  reparo da volta 8 de (f) e os "concluiu sozinha" de (f) a partir da volta 3. (b2) e (d) não foram tentadas sem ele.
+  Ele também estava ligado nas primeiras execuções de (f) da volta 4 em diante; ali o app estava na frente, e não se mediu se ele muda o desfecho.
+- A (c) da 36, que parte do mesmo estado da (d) produzida, ficou boa em 9 de 9 sem ajuste nenhum.
+- Também foi tentado zerar `max_cpu_only_job_batch_delay_ms` e `max_non_active_job_batch_delay_ms`. O sistema recusou a escrita, e não se insistiu.
+- Tudo desfeito no fim, conferido no `dumpsys`: os mínimos voltaram a 3 e 5.
+
+### O que é só leitura
+
+- **O mecanismo da perda em (f):** lido no log de uma perda, a da volta 5 na 26. As outras 4 não foram lidas linha a linha.
+- **Que foi o `UPDATE` que interrompeu as execuções:** pela ordem no log de uma volta interrompida, e porque só com `KEEP` não houve nenhuma interrupção nos preparos.
+- **Que o empurrão só faz o sistema reavaliar a fila, sem forçar trabalho:** inferido do efeito em tentativas manuais e em (b2), (d) e (f). O código do
+  sistema não foi lido.
+- **Por que a regra antiga perdeu mais do que na primeira medição:** hipótese, não isolada.
 
 ### O que não foi medido
 
@@ -632,6 +651,9 @@ Vale para o app de medição, com uma tela `ComponentActivity`. O app real não 
   processo) e `p18r-a-emulator-5580-...-020833-interrompida-espera-curta` (as quatro aberturas não cabiam em 180 s; a 36 passou a 270 s).
 - Na série 1 de (a) da 26, a volta 4 é inválida: o relógio do emulador se afastou do relógio do computador e o roteiro não viu as linhas. As 4 cópias da
   regra nova ficaram boas, mas não contam. O desvio passou a ser medido a cada 20 s, e a série 2 completou as 20.
+- **Não somar logcats entre pastas:** roteiro morto no meio deixou o `adb logcat` gravando na pasta antiga. Aconteceu só em
+  `p18r-a-emulator-5580-...-020833-interrompida-espera-curta`, que vai até 03h22. As contagens da S24 tiram as
+  repetições.
 - Coletas: `p18r-*` em `tools/medicao-c122/coleta/` e em `.superpowers/coleta-c122-2027-01-01/`. Cada pasta tem `linhas.jsonl`, `terminal.txt`, o logcat
   contínuo e, a cada passo, o `dumpsys` inteiro e o banco do WorkManager.
 
