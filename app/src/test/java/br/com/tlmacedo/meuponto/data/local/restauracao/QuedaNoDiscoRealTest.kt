@@ -38,6 +38,12 @@ class QuedaNoDiscoRealTest {
     private val soBanco = PontosExercitados(mover = 7, sincronizar = 19, conferir = 1)
 
     @Test
+    fun `queda antes de cada operacao real, com bancos reais`() = exigir(Falha.CAIR_ANTES, comBancoReal = true)
+
+    @Test
+    fun `falta de memoria no lugar de cada operacao real, com bancos reais`() = exigir(Falha.FALTAR_MEMORIA, comBancoReal = true)
+
+    @Test
     fun `queda depois de cada operacao real, com bancos reais`() = exigir(Falha.CAIR_DEPOIS, comBancoReal = true)
 
     @Test
@@ -45,13 +51,13 @@ class QuedaNoDiscoRealTest {
 
     /** Arquivos pequenos, para caber também o `-journal`, que não convive com um `-wal` de verdade. */
     @Test
-    fun `queda e recusa em cada operacao real, com os tres auxiliares`() {
-        for (falha in listOf(Falha.CAIR_DEPOIS, Falha.RECUSAR)) exigir(falha, comBancoReal = false)
+    fun `qualquer falha em cada operacao real, com os tres auxiliares`() {
+        for (falha in Falha.entries) exigir(falha, comBancoReal = false)
     }
 
     @Test
-    fun `queda e recusa enquanto o pacote e recusado deixam o estado antigo, no disco real`() {
-        for (tipo in TipoPacote.entries) for (falha in listOf(Falha.CAIR_DEPOIS, Falha.RECUSAR)) {
+    fun `qualquer falha enquanto o pacote e recusado deixa o estado antigo, no disco real`() {
+        for (tipo in TipoPacote.entries) for (falha in Falha.entries) {
             assertWithMessage("$tipo $falha").that(matriz.falharEmCadaPontoDaRecusaDoPacote(tipo, falha))
                 .isEqualTo(PontosExercitados(mover = 1, sincronizar = 2))
         }

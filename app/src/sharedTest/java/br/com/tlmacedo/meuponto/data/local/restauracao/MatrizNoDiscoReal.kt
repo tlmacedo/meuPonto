@@ -19,7 +19,7 @@ internal data class PontosExercitados(val mover: Int = 0, val sincronizar: Int =
 }
 
 /**
- * Queda de processo e recusa em cada ponto da aplicação, com `Files.move` e `FileChannel.force` de verdade (C-122, spec
+ * Queda de processo, recusa e falta de memória em cada ponto da aplicação, com `Files.move` e `FileChannel.force` de verdade (C-122, spec
  * §7.3 e §7.5). A mesma matriz roda na JVM e no Android.
  *
  * Não prova nada sobre queda de energia: uma renomeação feita no disco real não volta atrás (spec §4, resíduo R2).
@@ -67,13 +67,16 @@ internal class MatrizNoDiscoReal(
             assertWithMessage(caso).that(disco.operacoes).hasSize(ponto + 1)
             assertWithMessage(caso).that(resultado).isInstanceOf(ResultadoDaPartida.Parada::class.java)
             val parada = resultado as ResultadoDaPartida.Parada
+            // Só a queda "depois" chega a fazer a operação em que a falha entrou.
             val renomeadas = disco.operacoes.count { it.tipo == TipoOperacao.MOVER } -
-                if (falha == Falha.RECUSAR && ultima.tipo == TipoOperacao.MOVER) 1 else 0
+                if (falha != Falha.CAIR_DEPOIS && ultima.tipo == TipoOperacao.MOVER) 1 else 0
             exigirQuadro(c, quadros[renomeadas], conferencia, caso)
             if (falha == Falha.RECUSAR) {
                 assertWithMessage(caso).that(parada.motivo).isEqualTo(motivoDaRecusa(ultima.tipo))
                 assertWithMessage(caso).that(parada.estado?.pasta).isEqualTo(c.estadoNoDisco())
             }
+            // Falta de memória não é recusa do sistema nem banco reprovado, nem mesmo durante a conferência.
+            if (falha == Falha.FALTAR_MEMORIA) assertWithMessage(caso).that(parada.motivo).isEqualTo(MotivoParada.ERRO_INESPERADO)
 
             exigirConcluida(c, quadros.last(), c.partidaNoDiscoDoSistema(conferencia), conferencia, caso)
             exercitados += ultima.tipo

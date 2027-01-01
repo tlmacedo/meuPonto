@@ -71,16 +71,23 @@ class AplicacaoNoAparelhoTest {
     }
 
     @Test
+    fun quedaAntesDeCadaOperacao() = exigirTodosOsPontos(Falha.CAIR_ANTES)
+
+    @Test
     fun quedaDepoisDeCadaOperacao() = exigirTodosOsPontos(Falha.CAIR_DEPOIS)
 
     @Test
     fun recusaNoLugarDeCadaOperacao() = exigirTodosOsPontos(Falha.RECUSAR)
 
     @Test
-    fun quedaERecusaComOPacoteRecusadoDeixamOEstadoAntigo() {
-        for (tipo in TipoPacote.entries) for (falha in listOf(Falha.CAIR_DEPOIS, Falha.RECUSAR)) {
-            assertWithMessage("$tipo $falha").that(matriz.falharEmCadaPontoDaRecusaDoPacote(tipo, falha))
-                .isEqualTo(PontosExercitados(mover = 1, sincronizar = 2))
+    fun faltaDeMemoriaNoLugarDeCadaOperacao() = exigirTodosOsPontos(Falha.FALTAR_MEMORIA)
+
+    @Test
+    fun qualquerFalhaComOPacoteRecusadoDeixaOEstadoAntigo() {
+        for (tipo in TipoPacote.entries) for (falha in Falha.entries) {
+            val pontos = matriz.falharEmCadaPontoDaRecusaDoPacote(tipo, falha)
+            Log.i(TAG, "$falha com o pacote recusado: $tipo $pontos")
+            assertWithMessage("$tipo $falha").that(pontos).isEqualTo(PontosExercitados(mover = 1, sincronizar = 2))
         }
     }
 
