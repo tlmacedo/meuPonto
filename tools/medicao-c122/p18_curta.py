@@ -333,8 +333,9 @@ def etapa_prazo(tipo: str) -> None:
             c.papel_de("curta", base + passo * copias.index(c))
         if ctl:
             ctl.papel_de("controle", base + passo * 5)
-        if tipo == "b2" and r.API == 36 and volta > 1:
-            EMPURRAO.ligar("b2: na volta anterior o sistema não soltou" if not validas else "b2: voltas seguintes, como na volta anterior")
+        if tipo == "b2" and r.API == 36:
+            # Tentado antes sem ele: 5 de 5 não saíram em 32 s (coleta p18c-b2-emulator-5580-...-interrompida-pidof, volta 1).
+            EMPURRAO.ligar("b2: sem empurrão, o sistema não soltou nenhum trabalho em 32 s")
         inicio_ctl, feitos = agora(), []
         for i, c in enumerate(copias):
             prazo, alvo, tela = f0[c.nome]["tarefa"]["prazo"], alvos[(i + volta - 1) % 5], None
@@ -353,7 +354,8 @@ def etapa_prazo(tipo: str) -> None:
                 else:
                     dormir_ate(prazo - 2_500)
                     limite = int((prazo + 32_000) / 1000)
-                    saida = casca(f"while [ -z \"$(pidof {c.pkg})\" ] && [ $(date +%s) -lt {limite} ]; do sleep 0.03; done; [ -z \"$(pidof {c.pkg})\" ] && echo NADA && exit; "
+                    # Logo depois de nascer, o pidof da API 36 às vezes volta a vir vazio: vale a primeira vez que ele apareceu.
+                    saida = casca(f"p=; while [ -z \"$p\" ] && [ $(date +%s) -lt {limite} ]; do p=$(pidof {c.pkg}); sleep 0.03; done; [ -z \"$p\" ] && echo NADA && exit; "
                                   f"sleep {alvo}; echo T $EPOCHREALTIME; cmd activity start-activity -n {c.pkg}/{r.BASE}.TelaMedicao", limite_s=120)
                     if "NADA" in saida:
                         anotar(tipo="não entregue", etapa=tipo, volta=volta, copia=c.nome, empurrao=EMPURRAO.entre(inicio, agora()))
@@ -432,6 +434,12 @@ def perdidas(copias: list, recuo_s: int) -> dict:
         r.perder(c)
         matar([c])
     fotos = fotografar(copias, "sumidas")
+    # A partida que tira o trabalho às vezes lê "parada forçada" (log do WM-ForceStopRunnable) e o devolve logo em seguida: tira de novo, uma vez.
+    for c in [c for c in copias if fotos[c.nome]["trabalhos"]]:
+        diga(f"{c.nome}: o trabalho voltou no preparo; tira de novo")
+        r.perder(c)
+        matar([c])
+        fotos.update(fotografar([c], "sumidas-de-novo"))
     for c in copias:
         if not (r.em_espera_ok(f0[c.nome]) and sumida(fotos[c.nome])):
             diga(f"{c.nome}: preparo inválido, fora")

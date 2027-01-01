@@ -59,13 +59,19 @@ def anotar(**campos) -> dict:
 
 def medir_desvio() -> float:
     """Relógio do aparelho menos o do computador, pela tentativa de ida e volta mais curta."""
-    melhor = None
-    for _ in range(4):
+    melhor, boas = None, 0
+    for _ in range(12):
         antes = time.time()
-        s = float(casca("echo $EPOCHREALTIME").strip())
+        texto = casca("echo $EPOCHREALTIME").strip()
         depois = time.time()
+        if not re.fullmatch(r"\d+\.\d+", texto):  # o adb às vezes devolve vazio: uma leitura perdida não derruba a etapa
+            continue
+        s = float(texto)
         if melhor is None or depois - antes < melhor[0]:
             melhor = (depois - antes, s - (antes + depois) / 2)
+        boas += 1
+        if boas == 4:
+            break
     return round(melhor[1], 3)
 
 
