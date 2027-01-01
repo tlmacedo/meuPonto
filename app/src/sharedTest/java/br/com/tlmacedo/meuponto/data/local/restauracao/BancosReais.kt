@@ -23,6 +23,26 @@ internal object BancosReais {
         return arquivo
     }
 
+    /**
+     * Banco aberto na hora da queda: [noPrincipal] está no arquivo e [soNoWal] só existe no `-wal`. Os três arquivos são
+     * copiados com a conexão aberta; fechar com educação incorporaria o `-wal`.
+     */
+    fun criarComWal(context: Context, arquivo: File, noPrincipal: String, soNoWal: String): File {
+        val original = File(arquivo.parentFile, "original/meuponto.db").apply { parentFile!!.mkdirs() }
+        val banco = construtorDoBanco(context, original.absolutePath).setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).build()
+        try {
+            val db = banco.openHelper.writableDatabase
+            preencher(db, noPrincipal, linhas = 0)
+            db.query("PRAGMA wal_checkpoint(TRUNCATE)").use { it.moveToFirst() }
+            preencher(db, soNoWal, linhas = 0)
+            for (sufixo in listOf("", "-wal", "-shm")) File(original.path + sufixo).copyTo(File(arquivo.path + sufixo))
+        } finally {
+            banco.close()
+        }
+        check(File(arquivo.path + "-wal").length() > 0) { "o -wal deveria ter dados" }
+        return arquivo
+    }
+
     fun preencher(db: SupportSQLiteDatabase, emprego: String, linhas: Int) {
         db.beginTransaction()
         db.execSQL(

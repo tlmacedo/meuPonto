@@ -68,10 +68,12 @@ internal class Energia {
  * Disco real com um ponto de falha em cada chamada ao sistema e na conferência do banco. Depois de uma queda o disco
  * fica "morto": toda chamada seguinte lança sem efeito, porque o processo de verdade já não existiria.
  *
- * A sincronização não chama o sistema (são milhares por teste); quem prova a de verdade é o [OperacoesDiscoTest].
+ * Por padrão a sincronização não chama o sistema (são dezenas de milhares nas varreduras). Com [sincronizaDeVerdade] cada
+ * operação é a do [DiscoDoSistema] inteira, e a falha entra depois de ela voltar (queda) ou no lugar dela (recusa).
  */
 internal class DiscoDeTeste(
     val energia: Energia = Energia(),
+    private val sincronizaDeVerdade: Boolean = false,
     private val aoOperar: (Operacao) -> Unit = {},
     private val falha: (indice: Int, operacao: Operacao) -> Falha? = { _, _ -> null }
 ) : DiscoDoSistema() {
@@ -87,7 +89,8 @@ internal class DiscoDeTeste(
     }
 
     override fun sincronizarPasta(pasta: File) = ponto(Operacao(TipoOperacao.SINCRONIZAR, null, pasta)) {
-        if (!pasta.isDirectory) throw IOException("não é pasta: $pasta")
+        if (sincronizaDeVerdade) super.sincronizarPasta(pasta)
+        else if (!pasta.isDirectory) throw IOException("não é pasta: $pasta")
         energia.sincronizou(pasta)
     }
 
@@ -121,7 +124,8 @@ internal class DiscoDeTeste(
  * do estado pedido.
  *
  * [auxiliaresAntigos] `-wal` de 0 byte e `-shm` é o que o aparelho do dono deixa depois de fechar o banco; os três de uma
- * vez dão o maior número de renomeações.
+ * vez dão o maior número de renomeações. [pastas] separadas servem ao teste no Android, em que os três lugares não têm uma
+ * raiz comum que possa ser do teste.
  */
 internal class CenarioRestauracao(
     val raiz: File,
@@ -129,12 +133,15 @@ internal class CenarioRestauracao(
     private val comPastasAntigas: Boolean = true,
     private val auxiliaresAntigos: Map<String, String> = mapOf("-wal" to "", "-journal" to "journal-antigo", "-shm" to "shm-antigo"),
     private val gravarBancoAntigo: (File) -> Unit = { it.writeText("banco-antigo") },
-    private val gravarBancoNovo: (File) -> Unit = { it.writeText("banco-novo") }
-) {
-    val pastas = PastasRestauracao(
+    private val gravarBancoNovo: (File) -> Unit = { it.writeText("banco-novo") },
+    val pastas: PastasRestauracao = PastasRestauracao(
         banco = File(raiz, "databases/meuponto.db"),
         arquivos = File(raiz, "files"),
         trabalho = File(raiz, "no_backup/restauracao_local")
+    )
+) {
+    private val lugares = mapOf(
+        "databases" to pastas.banco.parentFile!!, "files" to pastas.arquivos, "no_backup" to pastas.trabalho.parentFile!!
     )
     val energia = Energia()
 
@@ -178,7 +185,15 @@ internal class CenarioRestauracao(
         return this
     }
 
-    fun retrato(): Map<String, String> = retratoDe(raiz)
+    /** Os caminhos começam sempre por `databases/`, `files/` ou `no_backup/`, estejam onde estiverem as [pastas]. */
+    fun retrato(): Map<String, String> = lugares.flatMap { (nome, pasta) ->
+        retratoDe(pasta).map { (caminho, conteudo) -> "$nome/$caminho" to conteudo } + (nome to "pasta")
+    }.toMap().toSortedMap()
+
+    /** Apaga só o que este cenário criou. */
+    fun apagar() {
+        (lugares.values + raiz).forEach { it.deleteRecursively() }
+    }
 
     /**
      * A árvore inteira que uma aplicação sem falha deixa, calculada a partir do [retrato] com o pacote em [estado]: o
@@ -212,7 +227,14 @@ internal class CenarioRestauracao(
     ): ResultadoDaPartida = aplicarRestauracaoPendente(pastas, app, versao, disco) { disco.conferindo(conferir) }
 
     fun disco(aoOperar: (Operacao) -> Unit = {}, falha: (Int, Operacao) -> Falha? = { _, _ -> null }) =
-        DiscoDeTeste(energia, aoOperar, falha)
+        DiscoDeTeste(energia, false, aoOperar, falha)
+
+    /** As operações do sistema inteiras, com uma falha injetada no ponto [indice]. */
+    fun discoReal(indice: Int, falha: Falha) = DiscoDeTeste(energia, sincronizaDeVerdade = true) { i, _ -> falha.takeIf { i == indice } }
+
+    /** Uma partida com o [DiscoDoSistema] que o app usa, sem nada do teste no caminho. */
+    fun partidaNoDiscoDoSistema(conferir: () -> ResultadoDaConferencia): ResultadoDaPartida =
+        aplicarRestauracaoPendente(pastas, APP, VERSAO, DiscoDoSistema(), conferir)
 
     /** O estado que está no disco agora, pelo nome. */
     fun estadoNoDisco(): String? = pastas.trabalho.list()?.singleOrNull()
