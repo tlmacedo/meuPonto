@@ -796,7 +796,7 @@ permanentes do app que o perderam são reparadas por essa mesma partida (P18, se
 | --- | --- | --- |
 | 1. `attachBaseContext` | Aplica e confere, se houver o quê. Decide `ABERTO` | Decide `FECHADO(motivo)` |
 | 2. Provedores | Como hoje | Como hoje. Podem recriar `files/datastore` (seção 7.3) |
-| 3. `Application.onCreate` | `super.onCreate()` injeta `workerFactory` e o resto; depois, o código de hoje e a seção 7.6 | Notifica (seção 8.5) e retorna **antes** de `super.onCreate()`: sem injeção, Timber, migrações, tarefas ou assinatura (`AssinaturaRepositoryImpl` grava preferências já no `init`) |
+| 3. `Application.onCreate` | `super.onCreate()` injeta `workerFactory` e o resto; depois, o código de hoje, que inclui `AgendadorTarefasApp.agendar` (o reparo das periódicas, seção 8.6), e a seção 7.6 | Notifica (seção 8.5) e retorna **antes** de `super.onCreate()`: sem injeção, Timber, migrações, tarefas ou assinatura (`AssinaturaRepositoryImpl` grava preferências já no `init`) |
 | 4. Primeiro uso do WorkManager | Lê `workManagerConfiguration`; cada tarefa é criada pela `HiltWorkerFactory` | Lê a mesma configuração; cada tarefa é criada como parada |
 | 5. Componente que motivou a partida | Como hoje | Tabelas 8.3 e 8.4 |
 
@@ -942,7 +942,7 @@ entra estado, pasta, contador nem arquivo de controle.
 | **Garantia** | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas |
 | Resíduo | O trabalho pode sumir de novo. A tarefa fica parada até a partida seguinte; se nada iniciar o processo, até a pessoa abrir o app |
 | Resíduo | Durante a Parada nada é reparado |
-| Resíduo | Fila avulsa perdida no uso normal, sem restauração: nenhuma partida a repara. Ela só roda se o processo viver até o prazo |
+| Resíduo | Fila avulsa perdida sem `restauracao_local/` no disco: nenhuma partida a repara. Vale para o uso normal e para depois de uma partida `AGUARDANDO_DESBLOQUEIO` sem pasta de trabalho, em que as tarefas também respondem `retry`. Ela só roda se o processo viver até o prazo |
 | Resíduo | Fora do reparo: Glance e AdMob, que o app não controla; avulsas sem nome (Home e geofence); login da nuvem e backup manual, que são pedidos de um momento. Um backup manual perdido segura o botão (`KEEP`) até rodar num processo vivo |
 
 **Refazer o agendamento em toda partida adia a tarefa?** Pela leitura, não. O prazo conta da última execução ou tentativa, e não da abertura do app.
@@ -950,7 +950,7 @@ entra estado, pasta, contador nem arquivo de controle.
 | Pergunta | Resposta | Base |
 | --- | --- | --- |
 | `UPDATE` muda o prazo? | Não. Ele copia da tarefa antiga a hora de referência, o contador de tentativas e a contagem de períodos. O prazo é calculado a partir dessa hora. As cinco não têm atraso inicial | Leitura: `WorkerUpdater.updateWorkImpl`, `WorkSpec.calculateNextRunTime` |
-| E a espera acumulada na Parada? | Cada `retry` aumenta a espera, até 5 h. O `UPDATE` não a zera: aberto o app, a tarefa ainda espera o que falta, contado da última tentativa. Quando roda bem, volta ao período normal | Leitura: os mesmos, e `WorkerWrapper.resetPeriodic` |
+| E a espera acumulada na Parada? | Cada `retry` aumenta a espera, até 5 h. O `UPDATE` não a zera: aberto o app, a tarefa ainda espera o que falta, contado da última tentativa. Quando roda bem, volta ao período normal | Leitura: os mesmos, e `WorkerWrapper.reschedule` e `resetPeriodic` |
 | `REPLACE` muda o prazo? | Sim, para mais cedo. A tarefa nova nasce sem espera acumulada e pode rodar assim que houver rede | Leitura: `EnqueueRunnable` |
 | Uma periódica pode nunca rodar por ser reagendada a cada abertura? | Pelo prazo, não: depois de vencido, ela é agendada para já. **O risco está em outro ponto:** quando o processo nasce pelo trabalho da própria periódica, o `UPDATE` pode cancelar esse trabalho antes de a tarefa começar. A execução passa a depender do trabalho recriado | Leitura: `updateWorkImpl` cancela e aumenta a geração; `Processor.startWork` recusa a geração antiga. Qual dos dois chega primeiro não é fixo. Que o trabalho recriado sempre rode é **SUPOSIÇÃO** (S23) |
 
@@ -1119,7 +1119,7 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
 | R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora não há guarda no código. No aparelho, uma volta com migração na abertura levou 5.099 ms até a tela (P17); o teste com lembrete real é do PR 5 |
 | R11 | Backup que já nasceu errado: dado trocado ou `-wal` não incorporado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje. O `-wal` não incorporado na geração do ZIP tem correção própria: C-135. No `.db` solto, a confirmação avisa antes (P15, seção 6.3) |
-| R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Com o portão aberto, toda partida repara as periódicas permanentes, e a que encontrou `restauracao_local/` repara também as duas filas avulsas (P18, seção 8.6; depende da medição da 15.1). Sobra: a perda nova dura até a partida seguinte; fila avulsa perdida sem restauração, tarefas do Glance e do AdMob, avulsas sem nome, login e backup manual não são reparados. A notificação dispensada (P12) também espera uma partida. Os dados não são afetados |
+| R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Com o portão aberto, toda partida repara as periódicas permanentes, e a que encontrou `restauracao_local/` repara também as duas filas avulsas (P18, seção 8.6; depende da medição da 15.1). Sobra: a perda nova dura até a partida seguinte; fila avulsa perdida sem `restauracao_local/` no disco (uso normal ou partida `AGUARDANDO_DESBLOQUEIO`), tarefas do Glance e do AdMob, avulsas sem nome, login e backup manual não são reparados. A notificação dispensada (P12) também espera uma partida. Os dados não são afetados |
 
 ## 14. Telas e textos
 
@@ -1205,6 +1205,7 @@ levou à P18. Uma partida que termina em Parada não enfileira nada, como espera
 
 *Estado de partida dos casos 1 a 3:* tarefa única `ENQUEUED`, sem trabalho no `JobScheduler` e sem número de trabalho no banco do WorkManager; processo
 morto por SIGKILL. Não usar `am kill` nem parada forçada: na API 36 o WorkManager lê isso como parada forçada e reagenda tudo sozinho.
+O banco do WorkManager não pode ter número órfão de outra tarefa: na M9, um deles fez as antigas voltarem. O controle é da mesma rodada.
 
 | # | Caso, com o portão aberto | Esperado | Se não for assim |
 | --- | --- | --- | --- |
@@ -1212,7 +1213,7 @@ morto por SIGKILL. Não usar `am kill` nem parada forçada: na API 36 o WorkMana
 | 2 | O mesmo, com a avulsa e `REPLACE` | Idem | Parar e voltar ao dono |
 | 3 | Controle: as mesmas duas com `KEEP` | O trabalho **não** volta | O estado não foi reproduzido: a medição não vale |
 | 4 | Periódica sadia, várias partidas com `UPDATE` dentro do período, ao lado de um controle sem partidas. Repetir com a tarefa em espera depois de `retry` | Roda na mesma hora que o controle | Parar e voltar ao dono: o `UPDATE` adia a tarefa |
-| 5 | Partida provocada pelo trabalho da própria periódica, com `UPDATE` no `onCreate`, por vários períodos | Roda em todo período e fica com trabalho para o seguinte. Anotar se roda duas vezes | Se deixar de rodar: parar e voltar ao dono |
+| 5 | Partida provocada pelo trabalho da própria periódica, por vários períodos. O `UPDATE` sai de uma corrotina em segundo plano, disparada no `onCreate`, como no app. Registrar o que veio primeiro, o `UPDATE` ou o início da tarefa; cobrir as duas ordens, atrasando o `UPDATE` se preciso | Roda em todo período e fica com trabalho para o seguinte. Anotar se roda duas vezes | Se deixar de rodar: parar e voltar ao dono |
 | 6 | Duas periódicas de prazos juntos, por vários períodos, com `UPDATE` em toda partida | A perda que surgir é reparada na partida seguinte | Parar e voltar ao dono |
 
 Matar o processo só depois de o enfileiramento terminar. O resultado vale por política e por API: uma célula que falhe já para.

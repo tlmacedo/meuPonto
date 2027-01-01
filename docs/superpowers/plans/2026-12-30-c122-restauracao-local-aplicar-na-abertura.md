@@ -139,13 +139,15 @@ spec §15.2 e o que eles acionam na §15.3.
 Falta no emulador:
 
 **Medição da P18, APIs 36 e 26, antes do PR 3.** Roteiro, esperado e critério na spec §15.1. Estado de partida: tarefa única `ENQUEUED`, sem trabalho no
-`JobScheduler` e sem número de trabalho; processo morto por SIGKILL, nunca por `am kill`, que na 36 faz o WorkManager reagendar tudo.
+`JobScheduler` e sem número de trabalho; processo morto por SIGKILL, nunca por `am kill`, que na 36 faz o WorkManager reagendar tudo. Sem número
+órfão no banco do WorkManager, com o controle na mesma rodada.
 
 - [ ] Controle primeiro: a partida reenfileira a mesma tarefa com `KEEP`. O trabalho não deve voltar. Se voltar, o estado não foi reproduzido.
 - [ ] A partida reenfileira a **mesma** periódica com `UPDATE`, e a **mesma** avulsa com `REPLACE`. Matar o processo antes do prazo. Anotar se o trabalho voltou e
   se a tarefa rodou.
 - [ ] `UPDATE` repetido em várias partidas dentro do período, com controle sem partidas: a hora da execução não muda. Repetir com a tarefa em espera depois de `retry`.
-- [ ] Partida provocada pelo trabalho da própria periódica, com `UPDATE` no `onCreate`, por vários períodos: a tarefa roda em todos e fica com trabalho para o seguinte.
+- [ ] Partida provocada pelo trabalho da própria periódica, por vários períodos, com o `UPDATE` numa corrotina em segundo plano, como no app. Registrar a ordem e cobrir as
+  duas: `UPDATE` antes e depois do início da tarefa. Ela roda em todos os períodos e fica com trabalho para o seguinte.
 - [ ] Duas periódicas de prazos juntos, por vários períodos: a perda que surgir é reparada na partida seguinte.
 - [ ] **Critério:** se `UPDATE` ou `REPLACE` não devolver o trabalho, ou se o `UPDATE` repetido adiar ou impedir a tarefa, em qualquer das duas APIs, **parar e voltar ao
   dono**. O PR 3 não começa.
