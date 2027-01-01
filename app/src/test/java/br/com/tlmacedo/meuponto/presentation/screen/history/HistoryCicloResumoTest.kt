@@ -5,6 +5,8 @@ import br.com.tlmacedo.meuponto.domain.usecase.relatorio.GerarResumoPeriodoUseCa
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
+import io.mockk.mockkStatic
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -231,8 +233,17 @@ class HistoryCicloResumoTest {
     fun `ciclo atual com fim futuro e inicio passado nao vira previsao`() {
         val ciclo = h.criarViewModel().uiState.value.periodoResumoVisivel
 
-        assertTrue(ciclo.contemHoje)
-        assertFalse(ciclo.isFuturo)
+        // O período lê LocalDate.now() direto, sem o relógio injetado no ViewModel: os dois precisam do mesmo "hoje".
+        val hoje = h.hoje
+        mockkStatic(LocalDate::class)
+        try {
+            every { LocalDate.now() } returns hoje
+
+            assertTrue(ciclo.contemHoje)
+            assertFalse(ciclo.isFuturo)
+        } finally {
+            unmockkStatic(LocalDate::class)
+        }
         assertEquals(DIA_FECHAMENTO_CICLO, ciclo.diaInicioFechamento)
     }
 
