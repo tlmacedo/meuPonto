@@ -1,22 +1,23 @@
 package br.com.tlmacedo.medicaoc122
 
-import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.ComponentActivity
 import kotlin.concurrent.thread
 
 /** Roda a medição pedida em `--es medicao <nome>` e grava o resultado. Sem extra, só mostra o que já existe. */
-class TelaMedicao : Activity() {
+class TelaMedicao : ComponentActivity() {
 
     private lateinit var texto: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         LinhaDoTempo.marcar("Activity.onCreate")
+        RegraDaTela.telaCriada(this, comEstado = savedInstanceState != null)
         texto = TextView(this).apply {
             textSize = 20f
             setPadding(48, 400, 48, 48)
@@ -25,6 +26,11 @@ class TelaMedicao : Activity() {
         Reinicio.aoAbrirTela(this)
         // Tela recriada pelo sistema depois de o processo morrer traz o intent antigo: não repete a medição.
         if (savedInstanceState == null) executar(intent)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        RegraDaTela.telaParada(this)
     }
 
     override fun onNewIntent(intent: Intent) {

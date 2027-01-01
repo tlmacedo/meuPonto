@@ -48,5 +48,6 @@ class AppMedicao : Application(), Configuration.Provider {
         super.onCreate()
         LinhaDoTempo.marcar("Application.onCreate (depois do super)")
         Reparo.aoPartir(this)
+        RegraDaTela.aoPartir(this)
     }
 }

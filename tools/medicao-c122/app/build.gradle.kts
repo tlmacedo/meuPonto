@@ -34,6 +34,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.startup.runtime)
     implementation(libs.androidx.work.runtime.ktx)
+    // P18 revista: a versão que o build do MeuPonto resolve (o catálogo declara outra, mais antiga).
+    implementation(libs.androidx.lifecycle.process) { version { strictly("2.9.4") } }
     implementation(libs.kotlinx.coroutines.android)
 
     // Hilt: para provar o que acontece quando Application.super.onCreate() não é chamado.
