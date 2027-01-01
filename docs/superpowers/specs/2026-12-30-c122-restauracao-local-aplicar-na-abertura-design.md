@@ -1,12 +1,13 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 11 de 2027-01-01. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
+Data: 2026-12-30, revisão 12 de 2027-01-01. Status: **aprovada pelo dono até a revisão 9**; na 10 e na 11, ele decidiu a regra
 da P18 (duas vezes em 01/01/2027). O mecanismo, o valor da espera e o roteiro que aplicam a regra são proposta da revisão 11. Falta a **medição curta** da
 P18, que prende só o PR 3 (seção 15.1). A P19 está fechada e virou a C-137. As P20 a P22, sobre essa medição, foram respondidas em 01/01/2027, à tarde: não há pergunta aberta (seção 19).
 Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
 mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
 (seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26); a 9 aplica a decisão da P18
-(seção 27), a 10, a medição e a revisão dela (seção 28), e a 11, a segunda medição e o reparo uma vez por processo (seção 29). M1, M2 e M4 foram medidas no
+(seção 27), a 10, a medição e a revisão dela (seção 28), e a 11, a segunda medição e o reparo uma vez por processo (seção 29).
+A 12 traz os mockups de T1 a T6, aprovados pelo dono em 01/01/2027, à tarde, e as 13 respostas dele (seção 30); não mexe na P18. M1, M2 e M4 foram medidas no
 aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
@@ -15,7 +16,7 @@ alternativas está em `2026-12-30-c122-revisao-de-desenho.md`, hoje só na branc
 
 Caminhos de código são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`. O desenho foi conferido por
 leitura; nada dele tinha sido compilado nem testado quando foi escrito. As medições usaram um app à parte, em emulador e no aparelho do dono (seção 15). O que não foi
-verificado está marcado **SUPOSIÇÃO** e listado na seção 16.
+verificado está marcado **SUPOSIÇÃO** e listado na seção 16. Linhas de código citadas pela revisão 12 valem para a `master` em `2483f4da`.
 
 **Vocabulário.** *Restauração local*: a da lista de backups do aparelho, a de um arquivo escolhido ("Importar") e a do
 primeiro uso. *Estado antigo*: banco e pastas de antes. *Pacote*: o backup extraído e conferido. *Itens*: o banco e as
@@ -36,7 +37,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 ## 2. Decisões do dono
 
 As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P18, de 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, as P20 a P22 são desse dia, à tarde, e a P19 é
-desse dia. Todas pela ferramenta de perguntas.
+desse dia. As P23 a P35 são as respostas às 13 perguntas dos mockups, na ordem delas, em 01/01/2027, à tarde. Todas pela ferramenta de perguntas.
 
 | # | Decisão |
 | --- | --- |
@@ -61,8 +62,8 @@ desse dia. Todas pela ferramenta de perguntas.
 | P12 | A notificação de restauração parada que a pessoa dispensou **volta na próxima partida em segundo plano**, sem arquivo de controle (seção 8.5) |
 | P13 | Sobrou uma restauração que não foi adiante (`preparando/`) e o sistema se recusa a confirmar a pasta no disco: o app **não abre** e mostra a tela de parada (seções 7.2 e 7.3). Custo aceito: app bloqueado enquanto a recusa durar, com os dados intactos, mesmo que o preparo só tenha sido interrompido |
 | P14 | M1, M2 e M4 são medidas **no aparelho do dono antes do PR 1**. Nenhum código de produção antes disso (seção 15). **Cumprida em 31/12/2026** |
-| P15 | O `.db` solto continua aceito, mas a confirmação **avisa antes** que esse tipo de arquivo não pode ser conferido por inteiro e pode não ter os últimos registros (seções 6.3 e 14) |
-| P16 | No primeiro uso, que hoje não tem confirmação, aparece a mesma confirmação de "Importar" **só quando o arquivo escolhido é um `.db` solto**, com o aviso da P15. Com ZIP nada muda ali (seções 6.3 e 14) |
+| P15 | O `.db` solto continua aceito, mas a confirmação **avisa antes** que esse tipo de arquivo não pode ser conferido por inteiro e pode não ter os últimos registros (seções 6.3 e 14). **Ampliada pela P32:** o resto do texto também é corrigido |
+| P16 | No primeiro uso, que hoje não tem confirmação, aparece uma confirmação **só quando o arquivo escolhido é um `.db` solto**, com o aviso da P15. Com ZIP nada muda ali (seções 6.3 e 14). **Ajustada pela P33:** o diálogo é o de "Importar", mas só com a pergunta e o aviso |
 | P17 | **Aceitar o tempo medido no aparelho e começar o PR 1.** O caminho normal ficou abaixo de 2 s. Uma volta com migração na abertura, o caso do app atualizado durante uma Parada, levou 5.099 ms até a tela. O dono viu o número e decidiu seguir; o risco fica para o teste com lembrete real do PR 5 (seção 15.3) |
 | P18 | **Revista de novo em 01/01/2027, à tarde: reparar uma vez por processo.** O agendamento das cinco tarefas periódicas permanentes é refeito só na **primeira abertura de tela de cada processo**, com um pequeno atraso, para não colidir com a tarefa que acabou de ser agendada. Voltar ao app com o processo vivo (câmera, seletor de arquivo, login, app bloqueado) não dispara de novo. Nada é gravado em disco. **Condição:** nova medição curta no emulador antes do PR 3 (seção 15.1). **Motivo, medido:** na instalação nova, o reparo sem atraso deixou a tarefa sem trabalho em 3 de 10 voltas (API 26) e 2 de 13 (API 36), todas reparadas na abertura seguinte (seção 15.2). As duas filas avulsas não mudam: `REPLACE` só na partida que encontrou `restauracao_local/` (seção 8.6) |
 | P18, respostas anteriores | 31/12/2026: reparar em toda partida. Caiu porque, na partida iniciada pelo trabalho da própria tarefa, o reparo a deixou sem trabalho em 2 de 10 voltas (API 26) e 2 de 9 (API 36). 01/01/2027, primeira revisão: "reparar só quando a pessoa abre o app". A revisão 10 aplicou isso com um mecanismo próprio dela, o reparo a cada vez que o app vem para a frente, sem espera. Caiu pelo motivo da linha acima |
@@ -71,6 +72,19 @@ desse dia. Todas pela ferramenta de perguntas.
 | P20 | 01/01/2027, à tarde: na instalação nova, a execução **interrompida com trabalho** é **aceitável, só registrar**. A medição conta quantas foram e segue; só perda de trabalho para o PR 3 (seção 15.1). No mesmo dia ele confirmou que isso vale em todas as etapas da medição e na conferência do PR 3 no app real |
 | P21 | 01/01/2027, à tarde: o empurrão da API 36 **pode ser usado na medição curta, anotando onde foi usado**. São as células "com empurrão" (seção 15.1) |
 | P22 | 01/01/2027, à tarde: **medir de propósito** uma entrega da tarefa perto do fim da espera de 10 s, **separada do critério de parada**. A perda nessa colisão provocada fica registrada como resíduo conhecido, não para o PR 3 sozinha, e o número volta ao dono (seção 15.1, etapa i) |
+| P23 | T2: **sem data do backup** |
+| P24 | T1: quando o aparelho não confirma a gravação (P13), **o mesmo texto dos outros motivos** |
+| P25 | T1: **manter** "Anote seus horários para registrar depois." |
+| P26 | T1: quando a nova tentativa falha, **avisar** "Tentamos agora e ainda não deu certo." (seções 9 e 14) |
+| P27 | T1: o diagnóstico vai por **compartilhar, com o e-mail do suporte já preenchido**. Em app de e-mail o destinatário vem pronto; em outros, a pessoa escolhe o contato |
+| P28 | T4: **"Toque para resolver" primeiro** no texto da notificação |
+| P29 | T4: o ícone das notificações, hoje o robô do modelo do Android Studio, é **correção à parte, a C-144**. O PR 4 não espera por ela e usa o ícone de hoje |
+| P30 | T5: a explicação é uma **linha fixa na seção** |
+| P31 | T5: **mostrar o andamento** ao restaurar pela lista do aparelho. Acréscimo ao PR 5 |
+| P32 | T6: **aviso mais texto corrigido** nas confirmações de "Importar" e da lista. O `.db` solto troca só o banco, e o texto de hoje diz que troca imagens e logos |
+| P33 | T6 no primeiro uso: **só a pergunta e o aviso** |
+| P34 | Falhas do preparo: **só a mensagem**, sem o prefixo "Erro ao importar pacote completo: " |
+| P35 | T2 e T3: **mostrar "Concluindo…"** no botão depois do "Entendi" |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -259,7 +273,7 @@ Arquivo de texto, UTF-8, uma informação por linha:
 formato=1
 tipo=COMPLETO                      (ou SO_BANCO)
 app=<versionCode>
-criadoEm=<data do backup>          (se o manifesto ou o arquivo informar; só para o aviso)
+criadoEm=<data do backup>          (opcional; o preparo não grava e nenhuma tela mostra, P23)
 aoConcluir=onboarding_concluido    (só no primeiro uso)
 aoConcluir=limpar_referencias      (só em SO_BANCO)
 aoConcluir=refazer_recalculos      (só em SO_BANCO)
@@ -303,11 +317,16 @@ Quem decide é o **começo do conteúdo**, não o nome. A leitura acontece no pa
 | Pacote ZIP | Fim do arquivo e quantidade de entradas, CRC de cada entrada, manifesto, cabeçalho, versão e esquema do banco, `integrity_check` e o hash do que foi preparado. Prova que o pacote está inteiro, como foi gerado | Que o app que o gerou incorporou o `-wal`: hoje a geração segue mesmo se o checkpoint falhar (leitura de `exportarBackupCompleto`, não testado; R11, C-135). Que o nome de cada entrada é o original: o CRC cobre só o conteúdo (R13) |
 | `.db` solto | Cabeçalho, versão, esquema, `integrity_check` e o hash do que foi preparado | Que o arquivo está completo. Se foi copiado sem o `-wal` dele, os últimos registros faltam e nada acusa (R11) |
 
-**O aviso do `.db` solto (P15).** É uma frase a mais nas duas confirmações que já existem na tela de backup: a de "Importar" e a
-da lista de backups do aparelho. No primeiro uso, que não tem confirmação hoje, a de "Importar" aparece **só para o `.db` solto**
-(P16); com ZIP o preparo começa logo depois da escolha, como hoje. A tela lê o começo do arquivo **antes de mostrar a
-confirmação**, com a mesma função do passo 1. A pessoa ainda pode cancelar, e nada foi criado: no primeiro uso, ela volta à mesma
-tela.
+**O aviso do `.db` solto (P15, P16, P32, P33).** Aparece em três lugares, com os textos da seção 14:
+
+| Lugar | `.db` solto | ZIP |
+| --- | --- | --- |
+| Confirmação de "Importar" e da lista do aparelho | O aviso, e o texto corrigido: só os dados são trocados; imagens, logos e preferências ficam | Como hoje |
+| Primeiro uso, que não tem confirmação hoje | O diálogo de "Importar", só com a pergunta e o aviso | Sem confirmação: o preparo começa logo depois da escolha, como hoje |
+
+A tela lê o começo do arquivo **antes de mostrar a confirmação**, com a mesma função do passo 1 (`reconhecerOrigem`). A pessoa ainda
+pode cancelar, e nada foi criado: no primeiro uso, ela volta à mesma tela. A lista do aparelho também chega aqui: ela aceita arquivos
+`meuponto_backup_*.db` (`BackupRepositoryImpl.kt:892-894`).
 
 ## 7. Aplicação na abertura
 
@@ -755,8 +774,8 @@ recálculo parte dos mesmos pontos, e a cópia das notificações só cria a de 
 emprego, a marca atrasada não muda nada; num backup sem emprego, a navegação se corrige quando ela é gravada.
 
 **Aviso e fim.** A primeira tela, inclusive a do primeiro uso, mostra o diálogo: concluída, se a **partida** encontrou ou produziu
-`aplicado/`; não concluída, se encontrou ou produziu `preparando/`. O resultado fica na memória do processo, como o do portão. A
-data do backup só é lida com `aplicado/`, na partida, e só aparece se a lista ainda existir. O diálogo só fecha no "Entendi", que
+`aplicado/`; não concluída, se encontrou ou produziu `preparando/`. O resultado fica na memória do processo, como o do portão.
+Nenhum dos dois mostra a data do backup (P23). O diálogo só fecha no "Entendi", que
 espera os passos do estado terminarem (1 a 4 com `aplicado/`; só o 4 com `preparando/`), apaga a pasta do estado encontrado e
 remove `restauracao_local/` se ela ficar vazia. Esperar o passo 4 importa: sem a pasta, uma queda antes dele deixaria a partida
 seguinte sem motivo para redesenhar os widgets e avisar o relógio. O custo é o diálogo esperar também os recálculos do passo 3, que em `SO_BANCO` rodam de novo;
@@ -764,6 +783,10 @@ o tempo deles não foi medido. Não apaga se o passo 4 falhou ao enfileirar. Com
 com `antigo/` retida pelo passo 1; com `preparando/` esses dois motivos não existem, e a lista presente não segura a limpeza. Se a
 limpeza cair ou for recusada, o aviso pode aparecer de novo na próxima abertura: repetição inofensiva, que não vale um marcador.
 Limpeza que não termina nunca impede o app de abrir.
+
+**"Concluindo…" (P35).** Do toque no "Entendi" até o diálogo fechar, o botão mostra "Concluindo…" e não aceita outro toque. Acaba quando os
+passos do estado terminaram, com ou sem falha, e a limpeza foi tentada: aí o diálogo fecha, mesmo que a pasta tenha ficado para a próxima
+partida. É estado de tela, na memória.
 
 **Nenhuma limpeza corre junto com um preparo.** A sobra em `preparando/` só é apagada no "Entendi", nunca em segundo plano, e
 um preparo só começa numa tela que está atrás do diálogo. Não é preciso trava. O custo é o espaço do pacote interrompido ficar
@@ -919,6 +942,9 @@ e a `Application`: não depende de banco, DataStore, Hilt nem Timber.
 
 - **Canal próprio**, `meuponto_restauracao`, importância padrão, criado no mesmo ponto. Nome, descrição, título e texto em
   `strings_backup.xml`.
+- **Texto (P28):** a ação vem primeiro, porque a notificação recolhida corta o fim. Usa `BigTextStyle`, como as outras do app, para abrir inteira.
+  Não tem botão.
+- **Ícone (P29):** `R.drawable.ic_launcher_foreground`, o que o app já usa (`SistemaNotificacaoService.kt:84`). A troca é da C-144.
 - **Toque:** abre `RestauracaoParadaActivity`. O toque costuma iniciar um processo novo, que tenta de novo; se der certo,
   a tela vê o portão aberto e segue para a `MainActivity`.
 - **Quando:** qualquer motivo, menos `AGUARDANDO_DESBLOQUEIO`. A partida não sabe se nasceu de uma tela. Por isso notifica
@@ -1126,11 +1152,31 @@ isso deixaria o app vivo gravando num estado que será substituído. Esta frente
 A M5 passou com as duas formas, `exit` e `kill`, em 20 de 20 voltas cada. Reabrir por **alarme** está descartado: no emulador o
 app não voltou.
 
-"Tentar de novo" usa a mesma função. A antiga continua servindo à nuvem, sem mudança.
+**"Tentar de novo"** usa a mesma função. A antiga continua servindo à nuvem, sem mudança.
 
-**O que a pessoa vê:** o indicador de andamento de hoje durante o preparo, com o voltar bloqueado; a mensagem "Backup
+**Quando a nova tentativa falha (P26),** a T1 volta com "Tentamos agora e ainda não deu certo." O botão encerra o processo, então a memória não
+leva essa informação. Quem leva é o próprio pedido de abertura: um **extra booleano no `Intent`** do passo 1, que a `MainActivity` repassa à T1
+quando acha o portão fechado. Nada vai ao disco, não há contagem e nenhuma decisão o lê:
+
+- Só "Tentar de novo" põe o extra. O reinício depois do preparo, o toque na notificação e a abertura pelo ícone não o põem.
+- Com o portão aberto ele é ignorado.
+- Se ele se perder, a tela volta como na primeira vez, sem a frase. A frase é decisão do dono (P26): se a S27 falhar, **volta a ele** antes de o PR 4 ser mesclado.
+- Se o sistema recriar a tela num processo novo com ele, a frase continua certa, porque toda partida tenta de novo antes de a tela existir.
+- SUPOSIÇÃO, por leitura, sem prova: no giro de tela e na volta pelos recentes sem processo novo não há partida, e o `Intent` da tarefa guarda o extra. A frase
+  poderia aparecer sem a pessoa ter tocado no botão. O PR 4 testa os dois casos; se a frase aparecer fora de hora e não houver saída sem estado novo, volta ao dono.
+- SUPOSIÇÃO (S27): o extra chega à T1 depois do encerramento. A M5 mediu a reabertura, não o extra.
+
+**O que a pessoa vê:** o andamento durante o preparo, com o voltar bloqueado; a mensagem "Backup
 conferido. O app vai reabrir para concluir a restauração."; a tela de abertura do sistema enquanto a aplicação roda; o
 app normal; e o aviso de conclusão. Se o app não reabrir sozinho, nada se perde: a aplicação acontece quando ela o abrir.
+
+**O andamento, por entrada.** Hoje ele só existe em duas das três:
+
+| Entrada | Andamento |
+| --- | --- |
+| "Restaurar de um arquivo" | O de hoje, na própria linha (`BackupCorpo.kt`, `operacaoAtual == "importar"`) |
+| Primeiro uso | O de hoje, no botão "Backup" |
+| Lista do aparelho | **Novo (P31):** linha fixa no alto de "Neste aparelho", com a data do backup escolhido. O ViewModel já marca `restaurar_local` (`BackupViewModel.kt:1170`), mas nenhuma tela o lê |
 
 ## 10. Exclusão mútua
 
@@ -1229,51 +1275,122 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 
 ## 14. Telas e textos
 
-**Precisam de mockup aprovado antes do código** (skill de design e modelo mostrado ao dono; claro, escuro, 360dp e
-fonte 2,0×). Vão todos juntos, numa aprovação só:
+**Mockups de T1 a T6 aprovados pelo dono em 01/01/2027**, numa aprovação só. Eles ficam fora do git: os textos desta seção são o registro do
+que foi aprovado. T1 a T4 são código do PR 4; **T5 e T6, do PR 5**. Títulos e botões dos diálogos que esta seção não cita ficam como são hoje (na T6 do primeiro uso: "Importar Backup de Arquivo",
+"Cancelar" e "Importar").
 
-| # | Item | Conteúdo mínimo |
+| # | Item | Conteúdo | PR |
+| --- | --- | --- | --- |
+| T1 | Tela de restauração parada | Textos abaixo; "Tentar de novo" (principal) e "Enviar diagnóstico" (secundário) | 4 |
+| T2 | Diálogo de restauração concluída (P5) | Título, uma frase e "Entendi". Sem data (P23) | 4 |
+| T3 | Diálogo de restauração não concluída | Dados como estavam, repetir a restauração, "Entendi" | 4 |
+| T4 | Notificação de restauração parada (P4, P9) | A ação primeiro; o que está parado. Abre a T1 | 4 |
+| T5 | Restaurar indisponível (P6) e andamento pela lista (P31) | Explicação fixa na seção, ação apagada | 5 |
+| T6 | Aviso do `.db` solto (P15, P16) | Aviso e texto corrigido; no primeiro uso, só a pergunta e o aviso | 5 |
+
+**T1.** É uma `ComponentActivity` sem Hilt, com o tema padrão do app, claro ou escuro conforme o aparelho, porque a preferência de tema está em
+`datastore`. Não mostra dado da pessoa, então não passa pela tela de bloqueio. Aberta com o portão aberto (pela notificação ou recriada
+pelo sistema), segue para a `MainActivity`.
+
+- **Molde:** o de `BloqueioScreen`: miolo que rola e botões presos na base. Ícone `Restaurar`, que some com fonte 2,0×. "Não desinstale…" é o
+  primeiro item do cartão, em destaque, para ficar visível com fonte 2,0× sem rolar.
+- **Um texto só** para os oito motivos de `MotivoParada`, inclusive `SINCRONIZACAO_RECUSADA` (P13, P24). O motivo vai no diagnóstico.
+- **Depois de uma tentativa que falhou (P26, seção 9):** a frase entra entre o texto de abertura e o cartão, como mensagem de apoio, na cor normal
+  de texto, sem cor de erro. É anunciada ao leitor de tela (`liveRegion` educada, como o erro da `BloqueioScreen`). SUPOSIÇÃO (S28): lá o texto surge
+  com a tela já aberta; aqui ele pode nascer junto com ela e não ser anunciado. O TalkBack prova; se falhar, a frase entra logo depois do primeiro desenho.
+  **A mostrar ao dono antes do código do PR 4:** o desenho existe só como alternativa, no Escuro 1 e com fonte normal; faltam Claro e fonte 2,0×.
+- **"Tentar de novo"** reinicia o processo (seção 9).
+- **"Enviar diagnóstico"** compartilha **texto** (`ACTION_SEND`, `text/plain`): motivo, item, etapa, nomes de estado, contagens e tamanhos, espaço
+  livre, versões do app, do banco e do Android. Sem nome de arquivo, emprego, conta ou conteúdo. O destinatário vai em `EXTRA_EMAIL` (P27),
+  fora do texto, com o endereço que o app já usa nos chamados: `SUPORTE_EMAIL`, em `presentation/util/ChamadoShareUtils.kt:9`. A constante é
+  privada e passa a ser visível no módulo; não se cria outra cópia do endereço.
+
+**T2 e T3.** No molde do `DialogoSairSemSalvar`: `ThemedAlertDialog` com `BotaoPrincipal` na largura toda, sem ícone. Não fecham com voltar nem com
+toque fora. Depois do "Entendi", o botão mostra "Concluindo…" (P35, seção 7.6).
+
+**T5.** A linha fixa fica no alto da seção aberta, com a aparência do aviso "Verificando conexão…", e a ação fica apagada, sem aceitar toque:
+
+| Entrada de restaurar | Onde | Indisponível durante |
 | --- | --- | --- |
-| T1 | Tela de restauração parada, com duas ações | O que houve, que nada foi apagado, que lembretes e backup automático estão parados, que não se deve desinstalar nem limpar os dados; "Tentar de novo" e "Enviar diagnóstico" |
-| T2 | Diálogo de restauração concluída (P5) | Data do backup, quando a lista a tiver, e "Entendi" |
-| T3 | Diálogo de restauração não concluída | Dados como estavam, repetir a restauração |
-| T4 | Notificação de restauração parada (P4, P9) | Que o registro automático, os lembretes e o backup automático estão suspensos. Abre a T1 |
-| T5 | Botões de restaurar indisponíveis (P6) | Nuvem durante a local, e locais durante a nuvem, com a explicação à vista |
-| T6 | Aviso do `.db` solto (P15, P16) | Uma frase a mais nas confirmações de "Importar" e da lista. No primeiro uso, a mesma confirmação de "Importar", com a frase, só para `.db` solto. Não é tela nova |
+| Menu ⋮ dos arquivos do Google Drive, Dropbox e OneDrive | `BackupNuvem.kt:185` | Restauração do aparelho |
+| Menu ⋮ em "Neste aparelho" e em "Ver todos" | `BackupLinhas.kt:101`, comum às duas listas | Restauração da nuvem |
+| Botão de "Detalhes do backup" | `BackupDetalhes.kt:369` | Restauração da nuvem |
+| Linha "Restaurar de um arquivo" | `BackupMigracaoManutencao.kt:39` | Restauração da nuvem |
 
-**Sem componente novo:** mensagens nos avisos que já existem e bloqueio do voltar com a mesma aparência.
+"Ver todos" e "Detalhes do backup" são diálogos e cobrem a seção: a linha aparece também dentro deles. Em "Restaurar de um arquivo" a explicação
+troca a descrição da linha e continua legível; só o título e o ícone se apagam.
 
-A T1 é uma `ComponentActivity` sem Hilt, com o tema padrão do app, porque a preferência de tema está em `datastore`. Não
-mostra dado da pessoa, então não passa pela tela de bloqueio. Aberta com o portão aberto (pela notificação ou recriada
-pelo sistema), segue para a `MainActivity`. "Tentar de novo" reinicia o processo. "Enviar
-diagnóstico" compartilha **texto**: motivo, item, etapa, nomes de estado, contagens e tamanhos, espaço livre, versões do
-app, do banco e do Android. Sem nome de arquivo, emprego, conta ou conteúdo.
+**T6.** O aviso vem logo depois da pergunta, na cor normal de texto, em destaque sobre o resto. **Rolagem:** com fonte 2,0× o texto não cabe em 360 × 760, e
+`ThemedAlertDialog` (`ThemedDialogs.kt:63`) repassa o texto ao `AlertDialog` do Material sem rolagem (por leitura; a captura prova). O PR 5 a acrescenta
+**no texto da confirmação**, em `ConfirmacaoImportarBackup.kt` (arquivo a criar no PR 5), usado nos três lugares. Não em `ThemedAlertDialog`: outros diálogos dele já têm lista que
+rola nesse espaço (`BackupLocalLista.kt`, `BackupDetalhes.kt`).
 
-**Textos.** Frases em `res/values/strings*.xml`, nunca fixas no código. Falhas do preparo usam chaves novas em
+**Nenhum componente novo, com quatro acréscimos pequenos a componentes que existem.** Todos têm padrão que mantém as telas de hoje iguais:
+
+| Componente | Acréscimo | Por que não basta o que há | PR |
+| --- | --- | --- | --- |
+| `BotaoPrincipal` (`Botoes.kt:38`) | `ocupado = false`: indicador no lugar do ícone e toque desligado, com a cor do botão esmaecida | Só tem `enabled` e ícone; desabilitado, usa o cinza padrão do Material, e o desenho aprovado mostra a cor do botão esmaecida | 4 |
+| `ItemMenuAcao` (`CartaoComMenu.kt:89`) | `habilitado = true` | Não tem estado desabilitado. Texto e ícone recebem cor fixa: desligar só o toque não os apagaria | 5 |
+| `LinhaAcaoBackup` (`BackupMigracaoManutencao.kt:57`, privada) | `habilitado = true` | Só tem `ocupado`, que troca o ícone por um indicador | 5 |
+| `AvisoVerificando` (`BackupNuvemProvedor.kt:93`, privada) | Visível no módulo, sem mudar a aparência | A linha fixa da T5 e o andamento da lista ficam em outros arquivos | 5 |
+
+O botão de "Detalhes do backup" é um `OutlinedButton` e já aceita `enabled`. O bloqueio do voltar mantém a aparência, e as mensagens usam os avisos que
+já existem.
+
+**Textos.** Frases em `res/values/strings*.xml`, nunca fixas no código. Falhas do preparo usam as chaves de
 `TextoBackupLocal`, com `strings_dom_backup_local.xml`; tela, avisos e notificação usam `strings_backup.xml`. Log e
-diagnóstico ficam em português dentro de `textoTecnico(...)`. Nenhum `.message` de exceção vai para a tela. Redação
-proposta:
+diagnóstico ficam em português dentro de `textoTecnico(...)`. Nenhum `.message` de exceção vai para a tela.
+
+**Textos finais do PR 4**
 
 | Uso | Texto |
 | --- | --- |
-| Antes de reabrir | Backup conferido. O app vai reabrir para concluir a restauração. |
-| Concluída | Backup restaurado. |
-| Não concluída | A restauração não foi concluída. Seus dados estão como antes dela. Para usar o backup, repita a restauração. |
-| Parada, título | A restauração não terminou |
-| Parada, texto | O app não conseguiu concluir a restauração do backup. Nada foi apagado. Até isso se resolver, o registro automático, os lembretes e o backup automático ficam parados. Não desinstale o app nem limpe os dados dele. |
-| Notificação, título | A restauração não terminou |
-| Notificação, texto | O registro automático de ponto, os lembretes e o backup automático estão suspensos. Toque para resolver. |
-| Canal da notificação | Restauração de backup |
-| Nuvem indisponível | Há uma restauração de backup do aparelho em andamento. |
-| Local indisponível | Há uma restauração da nuvem em andamento. |
+| T1, título | A restauração não terminou |
+| T1, abertura | O app não conseguiu concluir a restauração do backup. Nada foi apagado. |
+| T1, depois de tentar | Tentamos agora e ainda não deu certo. |
+| T1, cartão, 1 | Não desinstale o app nem limpe os dados dele. |
+| T1, cartão, 2 | O registro automático, os lembretes e o backup automático ficam parados até isso se resolver. Anote seus horários para registrar depois. |
+| T1, cartão, 3 | Se tentar de novo não resolver, envie o diagnóstico ao suporte. |
+| T1, botões | Tentar de novo / Enviar diagnóstico |
+| T2, título e texto | Backup restaurado / O app está com os dados do backup. |
+| T3, título e texto | A restauração não foi concluída / Seus dados estão como antes dela. Para usar o backup, repita a restauração. |
+| T2 e T3, botão | Entendi; depois do toque, Concluindo… |
+| T4, título | A restauração não terminou |
+| T4, texto | Toque para resolver. O registro automático de ponto, os lembretes e o backup automático estão parados. |
+| T4, canal e descrição | Restauração de backup / Avisa quando uma restauração de backup não termina. |
+| Relógio (PR 3) | Abra o Meu Ponto no celular para concluir a restauração. |
+
+**Textos finais do PR 5**
+
+| Uso | Texto |
+| --- | --- |
+| Antes de reabrir, nos três caminhos locais | Backup conferido. O app vai reabrir para concluir a restauração. |
+| T5, na nuvem | Restaurar está indisponível: há uma restauração de backup do aparelho em andamento. |
+| T5, no aparelho | Restaurar está indisponível: há uma restauração da nuvem em andamento. |
+| T5, "Restaurar de um arquivo" | Indisponível: há uma restauração da nuvem em andamento. |
+| T5, andamento pela lista | Conferindo o backup de %1$s. O app vai reabrir quando terminar. |
+| T6, pergunta em "Importar" e no primeiro uso | Deseja importar este arquivo de backup? |
+| T6, pergunta na lista | Deseja restaurar o backup de %1$s? |
+| T6, aviso, nos três lugares | Este tipo de arquivo não pode ser conferido por inteiro. Ele pode não ter os últimos registros. |
+| T6, efeito, em "Importar" e na lista | Isso substituirá os dados do aplicativo, como empregos e registros. Imagens, logos e preferências continuam como estão. |
+| T6, fim, em "Importar" e na lista | Esta ação NÃO pode ser desfeita. |
+
+**Falhas do preparo, com o app aberto** (seção 6). As chaves já estão na `master`, do PR 2; o PR 5 as mostra **sem prefixo** (P34), nos dois caminhos da tela
+de backup: "Importar" e lista, que hoje usa "Erro na restauração: ". A resposta do dono nomeia só o prefixo de "Importar"; tirar também o da lista é leitura
+desta spec, com base no mesmo motivo.
+
+| Uso | Texto |
+| --- | --- |
 | Sem espaço | Não há espaço para restaurar este backup. Libere cerca de %1$s e tente de novo. Nada foi alterado. |
 | Já em andamento | Já existe uma restauração em andamento. |
-| Aparelho que não confirma a gravação (passo 1, seção 6) | O aparelho não confirmou a gravação dos arquivos, e sem isso não é seguro restaurar. Nada foi alterado. |
+| Aparelho que não confirma a gravação (passo 1). **É do preparo, não da T1** | O aparelho não confirmou a gravação dos arquivos, e sem isso não é seguro restaurar. Nada foi alterado. |
 | Preparo recusado pelo sistema | Não foi possível preparar este backup. Nada foi alterado. |
 | Pacote cortado | O arquivo de backup está incompleto. Nada foi alterado. |
-| Confirmação de `.db` solto (P15), inclusive no primeiro uso (P16) | Este tipo de arquivo não pode ser conferido por inteiro. Ele pode não ter os últimos registros. |
 | Banco não migrou | Este backup não pôde ser convertido para a versão atual do app. Nada foi alterado. |
-| Relógio | Abra o Meu Ponto no celular para concluir a restauração. |
+
+**A nuvem não muda (decisão 5).** Ela usa "Backup restaurado com sucesso. Reabrindo o app..." e "Erro na restauração: ", das mesmas chaves que o local usa hoje.
+O PR 5 cria chaves novas para o local e não edita essas duas. A T3 também precisa de chave própria: `backup_restauracao_nao_concluida` já existe, com outro
+texto, da nuvem. O aviso do `.db` solto já tem a dele, `backup_restauracao_db_solto_aviso`.
 
 ## 15. Medições antes de codar
 
@@ -1570,6 +1687,8 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S24 | O `ON_START` do `ProcessLifecycleOwner` nunca sai em partida sem tela, sai quando a tela abre, inclusive com estado salvo, e não repete na rotação. Lido no bytecode de `lifecycle-process` 2.9.4 | **Confirmada na amostra** do app de medição, com partida sem tela só pelo trabalho (seção 15.2). Partida por alarme, receptor, mensagem ou widget e o app real: testes e conferência do PR 3 |
 | S25 | Uma perda causada pela própria abertura é reparada na primeira abertura do processo seguinte | **Confirmada na amostra só com a tela reaberta antes do prazo:** 5 de 5 perdas de (f) e 12 de 12 produzidas, parte com empurrão na API 36. Com o prazo já vencido: medição curta, etapa g, com controle só de `KEEP`. A perda por colisão no fim da espera: etapas i e d |
 | S26 | Uma espera de 10 s entre a primeira tela do processo e o `UPDATE` basta para a primeira execução da tarefa recém-agendada terminar sem ser interrompida | Medição curta, etapa f (seção 15.1). Execução interrompida com trabalho não para o PR 3 (P20), mas desmente esta suposição. Não cobre a entrega que cai perto do fim da espera (etapa i). O valor é proposta: a base é a tarefa vazia do app de medição, que terminou em até 714 ms depois do pedido. Com as tarefas reais: conferência do PR 3 |
+| S27 | O extra do `Intent` posto por "Tentar de novo" chega à T1 depois de o processo ser encerrado, passando pela `MainActivity` (P26, seção 9) | Emulador, no PR 4, inclusive giro de tela e volta pelos recentes. Se falhar, a tela fica sem a frase e a P26 volta ao dono antes do merge do PR 4 |
+| S28 | A frase da nova tentativa é anunciada pelo leitor de tela mesmo nascendo com a T1 (seção 14) | TalkBack, no PR 4. Se falhar, a frase entra depois do primeiro desenho |
 
 **Depois das medições** (emuladores API 36 e 26; no aparelho, API 37, só M1 a M4):
 
@@ -1620,13 +1739,19 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
   comum pede nova tentativa; a de geofence é descartada; com o portão aberto, a `HiltWorkerFactory` é usada.
 - Portão: nenhuma entrada da tabela 8.3 abre banco ou cria arquivo em `files/` com o portão fechado.
 - Exclusão de conta com `preparando/` e com `aplicado/` presentes.
+- T1: a frase da nova tentativa só aparece com o extra e o portão fechado; só "Tentar de novo" o põe. O texto é o mesmo nos oito motivos.
+- Diagnóstico: o destinatário está em `EXTRA_EMAIL` e não no texto, que não traz nome de arquivo, emprego nem conta.
+- T2 e T3: sem data; "Concluindo…" do toque até fechar, um toque só; fecha mesmo com passo ou limpeza que falhou.
+- T5: cada entrada fica indisponível só com a outra restauração em andamento, com a explicação à vista; o andamento pela lista aparece e some na falha.
+- T6: os textos dos três lugares com `.db` solto; com ZIP, os de hoje. Falha do preparo sem prefixo; na nuvem, mensagens iguais às de hoje.
+- Capturas Roborazzi de T1, T2, T3, T5 e T6: claro, escuro e 360dp com fonte 2,0×, com o fim do texto da T6 alcançável ao rolar.
 
 **Só o aparelho ou o emulador prova**
 
 - As medições M1 a M12.
 - Restauração completa real, com `adb shell am force-stop` durante o preparo e durante a aplicação.
 - Partida por lembrete com `pronto/` no disco.
-- T1 a 360dp com fonte 2,0×, TalkBack, notificação, widget e relógio com o app parado.
+- T1 a 360dp com fonte 2,0×, TalkBack (com a frase da nova tentativa, S28), o extra depois do reinício (S27), notificação, widget e relógio com o app parado.
 
 Queda de energia não é testada em aparelho; fica coberta pela ordem das operações, M1 e R2.
 
@@ -1655,10 +1780,12 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
     que fica de fora está no R12. Durante a Parada nada é prometido sobre tarefas.
 16. Condição ainda **não cumprida**: a medição curta da P18 (seção 15.1) tem de passar nas APIs 36 e 26, com os resultados escritos na seção 15. As duas
     medições anteriores foram feitas e não passaram. Até lá o PR 3 não começa, e os itens 15 e 16 não valem como fato.
+17. As telas mostram os textos finais da seção 14, cabem em 360dp com fonte 2,0× (rolando quando preciso) e a restauração da nuvem mantém as mensagens de hoje.
 
 ## 19. Perguntas em aberto para o dono
 
 P1 a P12 foram respondidas em 30/12/2026 e P13 a P18 em 31/12/2026; a P18 foi revista duas vezes em 01/01/2027, e as P19 a P22 foram respondidas nesse dia (seção 2).
+As P23 a P35, dos mockups, também, à tarde.
 **Não há pergunta aberta nesta spec.**
 
 **P19, fechada em 01/01/2027.** Os quatro backups automáticos e a consulta de chamados passam ao mesmo reparo, em PR próprio, fora da C-122: é a **C-137** do
@@ -1888,3 +2015,34 @@ processo e uma espera de 10 s. A seção 8.6 diz por que são o mínimo. Onde a 
 | O número da etapa (i), ou a falta dele, vai ao dono antes do PR 3; perda de (i) fora da janela provocada conta como perda de (f) | 15.1 | Leitura desta spec |
 | A troca que a C-137 traz para os backups fica para o planejamento dela | 2, 19 | Dono, 01/01/2027, à tarde |
 | Correções de texto: a resposta do dono na revisão 10 foi "reparar só quando a pessoa abre o app"; o 5 de 5 do R12 é da instalação nova, sem espera; as 10 voltas de (b2) na API 36 foram com empurrão | 2, 8.6, 15.3, R12 | Revisão do Sonnet |
+
+## 30. O que a revisão 12 mudou
+
+**Não entrou estado de restauração, pasta, contador nem arquivo de controle, e nada novo vai ao disco.** Entraram três dados passageiros, que nenhuma decisão
+da restauração lê: o extra do `Intent` que diz "esta abertura veio de Tentar de novo" (P26), o "Concluindo…" do botão (P35) e a data mostrada no andamento
+pela lista (P31). O primeiro não cabe na memória porque o processo termina; sem ele só faltaria a frase. Os outros dois são estado de tela. A P18 não mudou.
+
+| Mudança | Onde | Origem |
+| --- | --- | --- |
+| Mockups de T1 a T6 aprovados; textos finais no lugar da redação proposta | 14 | Dono, 01/01/2027, à tarde |
+| P23 a P35 | 2 | Respostas do dono às 13 perguntas dos mockups |
+| P15 e P16 ajustadas | 2, 6.3, 14 | P32 e P33 |
+| A T1 avisa quando a nova tentativa falhou, e como ela sabe | 9, 14, 16 (S27, S28) | P26 |
+| "Concluindo…" e quando ele acaba | 7.6, 14 | P35 |
+| Notificação com a ação primeiro e ícone de hoje | 8.5, 14 | P28, P29 |
+| `BigTextStyle` e descrição do canal na notificação | 8.5, 14 | Mockup aprovado |
+| Prefixo "Erro na restauração: " da lista também sai | 14 | Leitura desta spec |
+| Testes e critério das telas | 17, 18 | Consequência |
+
+**As oito divergências do inventário dos mockups**
+
+| # | Divergência | O que a spec passa a dizer |
+| --- | --- | --- |
+| 1 | A data do backup era pedida "quando a lista a tiver", e a lista nunca a tem | A T2 e a T3 não mostram a data (P23). A lista de backups continua mostrando a do arquivo, como hoje. `criadoEm` fica opcional no formato, porque o leitor já o aceita, e ninguém o grava (6.2, 7.6, 14) |
+| 2 | Só com "uma frase a mais", o diálogo diria que o `.db` solto troca imagens e logos | O texto de "Importar" e da lista é corrigido para `.db` solto; com ZIP não muda (6.3, 14) |
+| 3 | "O indicador de andamento de hoje" não existe na lista | A seção 9 diz onde ele existe, e a lista ganha o dela no PR 5 |
+| 4 | "Sem componente novo", mas faltavam estados | Nenhum componente novo e quatro acréscimos declarados (14). A conferência achou dois além dos do inventário: `BotaoPrincipal` e `AvisoVerificando` |
+| 5 | "O aparelho não confirmou a gravação…" parecia ser da tela parada | É do preparo, com o app aberto, e está na tabela dele. A T1 usa o texto geral também na P13 (14) |
+| 6 | P17 citada como se fosse a confirmação da gravação | Não havia erro aqui: nesta spec e no plano, P17 é o tempo de abertura e P13, a recusa de gravação. A T1 cita a P13 |
+| 7 | Não se dizia a quem vai o diagnóstico | Ao suporte, com o destinatário preenchido, a partir da constante que o app já tem (14) |
+| 8 | T5 e T6 estão na mesma aprovação, mas são de outro PR | A seção 14 traz o PR de cada tela: T1 a T4 no 4, T5 e T6 no 5 |
