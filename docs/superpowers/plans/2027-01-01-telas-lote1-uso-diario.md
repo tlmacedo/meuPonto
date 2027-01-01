@@ -76,11 +76,12 @@ Tamanho atual e teto (limite de 500 linhas por arquivo de `presentation/`):
 
 ## 3. Teste no aparelho (Haiku)
 
-Três rodadas: depois do PR 5 (ou do 4, se o 5 estiver parado), do PR 7 e do PR 10. Aparelho indisponível não segura o merge de PR visual: registre
-a pendência com data. **Os PRs 7, 9 e 10 gravam dados e só são mesclados depois do teste**, salvo decisão do dono.
+Três rodadas: depois do PR 5, ou do 4 se o 5 estiver parado (cobre os PRs 1 a 5); do PR 7 (cobre o 6, inclusive zoom e giro, e o 7); e do PR 10
+(cobre o 8, o 9 e o 10). No PR 2, conferir a localização com e sem endereço e abrir o mapa. Aparelho indisponível não segura o merge de PR visual: registre
+a pendência com data. **Os PRs 7, 9 e 10 gravam dados e só são mesclados depois do teste**, salvo decisão do dono: teste o APK da branch de cada um antes do merge.
 
 1. `adb devices`; `force-stop`; backup com `adb exec-out run-as br.com.tlmacedo.meuponto.debug tar -cf - databases files`, e hash do arquivo.
-2. Instalar por cima (`adb install -r`), nunca desinstalar. Conferir `PRAGMA user_version` = 80.
+2. Instalar por cima (`adb install -r`), nunca desinstalar. Olhar o `adb logcat` na abertura e conferir `PRAGMA user_version` = 80.
 3. Testar o roteiro do PR com fonte normal e a 360dp com fonte 2,0×, com o teclado aberto onde houver campo. Devolver o `font_scale` original.
 4. Restaurar o backup e conferir os hashes de `meuponto.db` e `-wal`.
 
@@ -219,8 +220,8 @@ reverter o PR 4; a divisão do PR 3 fica.
 4. Caixas com `shapes.small`, borda de 1dp, e de 2dp com foco ou erro. Largura por peso: com 92 + 78dp fixos, três dígitos não cabem com folga a
    360dp. *Prova:* captura com `125:30` a 2,0×.
 5. Rodapé: Cancelar em texto e Confirmar cheio, à direita, numa linha só.
-6. **Foco ao abrir:** hoje o seletor abre sem foco e sem teclado, e − e + andam 1 minuto. O mockup mostra a hora com foco. Manter a abertura sem
-   foco; o desenho com foco vale depois do toque. *Prova:* abrir e tocar + em 08:05 dá 08:06.
+6. **Foco ao abrir:** hoje o seletor abre sem foco e sem teclado, e − e + andam 1 minuto. O mockup mostra a hora com foco. **Até a resposta da P4**,
+   manter a abertura sem foco; o desenho com foco vale depois do toque. *Prova:* abrir e tocar + em 08:05 dá 08:06.
 7. Capturas: hora, duração de 3 dígitos, min:seg, com foco e com erro. O erro entra por parâmetro do conteúdo: pelo código, digitar fora da faixa é
    ajustado ao limite (`normalizarSegmentoCompleto`), e a mensagem de erro dificilmente aparece. Não mudar isso aqui.
 8. Regravar as capturas que mostrem o seletor, se houver. As dos campos fechados não podem mudar.
@@ -326,7 +327,8 @@ funcionando. **Aparelho:** hora em 23:57 e +5; hora em 00:00 e −; TalkBack no 
    (`EdicaoPontoModal.kt:327-334`), para não mostrar foto antiga depois de girar. Os dois cartões ficam onde estão: já são visíveis no módulo.
 4. Folha com cabeçalho fixo (`IconeEmCirculo(Editar)`, "Editar entrada" ou "Editar saída", data com o ano **sempre**, X) e rodapé com "Salvar".
    `diaPorExtenso` (`OutroDia.kt:44`) omite o ano corrente: criar variação. *Prova:* teste com ano corrente e passado.
-5. Hora: − e +, −5 e +5 e toque para digitar. Reaproveitar `aplicarAjuste`. "Agora" só quando a data **real** do ponto é hoje. *Prova:* teste com
+5. Hora: − e +, −5 e +5 e toque para digitar. Reaproveitar `aplicarAjuste`. "Agora" só quando a data **real** do ponto é hoje, até a
+   resposta da P5 (o mockup mostra o botão ativo num dia antigo). *Prova:* teste com
    ponto de ontem e ponto depois da meia-noite.
 6. `CampoNumero` ou `CampoTexto` no NSR conforme `tipoNsr`; `CampoTexto` em Observação e Detalhes; `CampoSelecao` no Motivo, no fim. O que mudou
    mostra `valorAnterior`. O aviso "requer detalhamento" do menu antigo sai: o campo aparece ao escolher.
@@ -369,8 +371,9 @@ funcionando. **Aparelho:** hora em 23:57 e +5; hora em 00:00 e −; TalkBack no 
 5. Campo escondido nunca apaga dado: o texto existente segue no salvar. *Prova:* teste.
 
 **Não entra:** limpar observações antigas em massa; elas se ajustam na próxima edição do ponto.
-**Riscos:** apagar texto da pessoa. É o foco da revisão adversária. **Catracas:** textos de `HomeModaisPonto.kt` de 1 para 0; no arquivo novo, a
-marca fica em `textoTecnico("…")`. **Aparelho:** editar duas vezes, ver a observação e a Auditoria; desligar o campo no emprego e repetir.
+**Riscos:** apagar texto da pessoa. É o foco da revisão adversária. **Catracas:** textos de `HomeModaisPonto.kt` continua em 1: o começo
+da marca (`[Editado: `) fica onde está e vai por parâmetro à função pura. Não usar `textoTecnico`, porque a pessoa lê a marca.
+**Aparelho:** editar duas vezes, ver a observação e a Auditoria; desligar o campo no emprego e repetir.
 
 ## PR 10. Editar ponto: a leitura da foto preenche hora e NSR (C-139)
 
@@ -417,6 +420,12 @@ dia, Auditoria e a marca de leitura; repetir com fonte 2,0×.
 - **P3 (PR 9). Ponto que só tem "[Editado: …]" conta como "já tem observação"?**
   - Não (Recomendada): com o campo desligado no emprego, ele some também nos pontos já editados.
   - Sim: o campo reaparece em todo ponto que já foi editado uma vez.
+- **P4 (PR 4). O mockup do seletor mostra a hora já com foco. Hoje ele abre sem foco e sem teclado. Como abrir?**
+  - Sem foco, como hoje (Recomendada): − e + andam 1 minuto logo ao abrir, e o teclado não cobre a tela.
+  - Com foco na hora, como no desenho: dá para digitar direto, mas o teclado abre sempre, e − e + passam a andar 1 hora.
+- **P5 (PR 8). O mockup de Editar ponto mostra "Agora" ativo num ponto de dia antigo. Manter assim?**
+  - Só em ponto de hoje (Recomendada): igual ao registro; evita pôr a hora atual num dia passado.
+  - Sempre ativo: segue o desenho, com risco de trocar a hora certa por engano.
 
 ## 5. Achados fora do lote
 
