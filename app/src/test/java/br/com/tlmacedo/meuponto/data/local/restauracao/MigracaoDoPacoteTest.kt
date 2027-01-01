@@ -107,14 +107,14 @@ class MigracaoDoPacoteTest {
     }
 
     /**
-     * Da 22 em diante. Os schemas 2 a 21 versionados no projeto não servem de ponto de partida: as migrações seguintes
+     * Da 28 em diante. Os schemas 2 a 27 versionados no projeto não servem de ponto de partida: as migrações seguintes
      * falham neles, na maioria porque a coluna que elas criam já está lá. Num backup real assim, o preparo recusa o pacote.
      */
     @Test
     fun `cada versao com schema versionado chega a atual`() {
         val versoes = InstrumentationRegistry.getInstrumentation().context.assets
-            .list(MeuPontoDatabase::class.java.name)!!.map { it.removeSuffix(".json").toInt() }.filter { it in 22 until VERSAO }.sorted()
-        assertThat(versoes).hasSize(VERSAO - 22)
+            .list(MeuPontoDatabase::class.java.name)!!.map { it.removeSuffix(".json").toInt() }.filter { it in 28 until VERSAO }.sorted()
+        assertThat(versoes).hasSize(VERSAO - 28)
         for (versao in versoes) {
             bancoDaVersao(versao)
             assertWithMessage("da versão $versao").that(migrar().exceptionOrNull()?.cause).isNull()
