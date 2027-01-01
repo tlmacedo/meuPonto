@@ -7,8 +7,8 @@ nada e sem abrir os dados.
 para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContext` troca item a item, abre e confere o
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 11), citada como
-"spec §n"; decisões como P1 a P22, medições como M1 a M12, suposições como S1 a S26 (S16
+**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 12), citada como
+"spec §n"; decisões como P1 a P35, medições como M1 a M12, suposições como S1 a S28 (S16
 retirada), resíduos como R1 a R13.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
@@ -17,7 +17,8 @@ continua valendo; os PRs 2 a 4 dele não serão feitos.
 **A condição do PR 1 está atendida desde 31/12/2026:** spec aprovada pelo dono; M1, M2 e M4 medidas no aparelho dele (P14); e a decisão de seguir
 com o tempo medido (P17). As outras medições no aparelho são exigidas antes do PR 5, que é o que liga. P11 e P13 estão na Tarefa 1.3,
 P12 na Tarefa 4.3, P14 na Tarefa 0.2, P15 nas Tarefas 2.2, 4.0 e 5.3, P16 (confirmação do `.db` solto no primeiro uso) nas
-Tarefas 4.0 e 5.3 e P17 na Tarefa 5.4: o mockup sai antes do PR 4 e o código da P15 e da P16 nasce no PR 5.
+Tarefas 4.0 e 5.3 e P17 na Tarefa 5.4: o código da P15 e da P16 nasce no PR 5. Os mockups foram aprovados em 01/01/2027, à tarde, com 13 respostas:
+P23, P35 e a parte de T2 e T3 na Tarefa 4.1; P24 a P27 na 4.2; P28 e P29 na 4.3; P30 a P34 na 5.3. O ícone das notificações (P29) é a C-144, fora da C-122.
 
 **Decisão de produto tomada, validação técnica pendente.** As duas medições da P18 atingiram o critério de parada, e em 01/01/2027 o dono trocou a regra duas vezes. Vale a última:
 **reparar uma vez por processo, na primeira abertura de tela, com um pequeno atraso** (spec §2 e §8.6). O reparo das cinco periódicas entra no PR 3 (Tarefa 3.3) e a troca das
@@ -37,7 +38,7 @@ O que só o emulador mostrou é **evidência preliminar** e não libera o PR 5.
 | PR 3 | Primeira medição da P18, APIs 36 e 26 (Tarefa 0.1) | Feita. `UPDATE` e `REPLACE` devolvem o trabalho, 6 de 6 por API. **Critério de parada atingido:** `UPDATE` na partida da própria tarefa a perdeu em 2 de 10 voltas (26) e 2 de 9 (36) |
 | PR 3 | Segunda medição da P18, reparo sempre que o app vem para a frente, sem espera (Tarefa 0.1) | Feita em 01/01/2027. Partida sem tela: 20 de 20 por API. **Critério de parada atingido na instalação nova:** perda em 3 de 10 (26) e 2 de 13 (36), reparadas na abertura seguinte |
 | PR 3 | **Medição curta** da P18, uma vez por processo e com espera, APIs 36 e 26 (Tarefa 0.1) | **Falta.** Se atingir o critério de parada, a P18 volta ao dono |
-| PR 4 | PR 3 mesclado, com a medição curta da P18; M12 no emulador; mockup aprovado | M12: medida, API 36 e 26. Mockup: **falta** |
+| PR 4 | PR 3 mesclado, com a medição curta da P18; M12 no emulador; mockup aprovado | M12: medida, API 36 e 26. Mockup: **aprovado** em 01/01/2027 |
 | PR 5 | Todas no aparelho, inclusive a M7 | **Falta** a rodada B |
 | Merge do PR 5 | Partida real por lembrete sem ANR (S13) | **Falta** (Tarefa 5.4) |
 
@@ -584,19 +585,20 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 ### Tarefa 4.0: mockup (antes de qualquer código deste PR)
 
-- [ ] Skill `/taste-skill:design-taste-frontend` e modelos de T1 a T6 (spec §14), **todos juntos**: tela de parada com duas
-  ações, diálogo de conclusão, diálogo de não concluída, notificação, botão da nuvem indisponível e a confirmação de hoje com a frase do
-  `.db` solto (P15), em três lugares: "Importar", lista e primeiro uso, este só para `.db` solto (P16). Claro, escuro, 360dp com
-  fonte 2,0×. Junto, a lista de textos da spec §14, inclusive os dois criados no PR 2 (aparelho que não confirma a gravação e aviso do `.db` solto) e as frases da
-  T1 e da T4 que dizem que lembretes e backup automático ficam parados. Mostrar ao
-  dono, com a pergunta de aprovação. Vale a redação aprovada, não a proposta da spec.
+- [x] T1 a T6 desenhadas juntas e **aprovadas pelo dono em 01/01/2027**, com as respostas P23 a P35. Valem os textos finais da spec §14. Este PR traz
+  T1 a T4; T5 e T6 são do PR 5.
+- [ ] **Antes do código da T1**, mostrar ao dono (mockup) a T1 com "Tentamos agora e ainda não deu certo.", em claro, escuro e fonte 2,0×: o desenho só existe no
+  Escuro 1, com fonte normal.
 
 **Criar:** `data/local/restauracao/ConclusaoDaRestauracao.kt`, `DiagnosticoRestauracao.kt`, `NotificacaoDeParada.kt`;
 `presentation/restauracao/RestauracaoParadaActivity.kt`, `RestauracaoParadaConteudo.kt`, `AvisoRestauracao.kt`.
 **Alterar:** `MeuPontoApplication.kt`, `domain/service/MigracaoManager.kt` (desmarcar), `AndroidManifest.xml`,
 `presentation/MainActivity.kt`, `presentation/bloqueio/BloqueioActivity.kt`, `presentation/widget/WidgetConfigActivity.kt`,
 `presentation/util/AppRestartHelper.kt` (função nova; a atual não muda), `worker/ChamadoSyncScheduler.kt` e
-`worker/CloudImageSyncScheduler.kt` (troca com `REPLACE`, P18), `res/values/strings_backup.xml`.
+`worker/CloudImageSyncScheduler.kt` (troca com `REPLACE`, P18), `res/values/strings_backup.xml`,
+`presentation/components/botoes/Botoes.kt` (`BotaoPrincipal` com `ocupado`), `presentation/util/ChamadoShareUtils.kt` (`SUPORTE_EMAIL` visível no módulo).
+
+Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_concluida` já existe e é da nuvem. "Entendi" reaproveita `backup_entendi`.
 
 ### Tarefa 4.1: depois de aplicar
 
@@ -628,14 +630,23 @@ Branch `feat/c122-telas`. Ligado e inerte.
 - [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e o
   "Entendi" espera os passos do estado (só o 4 com `preparando/`; 1 a 4 com `aplicado/`). Apaga só a pasta do estado encontrado.
   Queda antes de enfileirar: a pasta ainda existe e a partida seguinte enfileira.
-- [ ] Aviso: decidido na partida; concluída só com `aplicado/`, não concluída só com `preparando/` e sem data do backup, nenhum
+- [ ] Aviso: decidido na partida; concluída só com `aplicado/`, não concluída só com `preparando/`, as duas sem data do backup (P23), nenhum
   com a pasta vazia; mostrado na primeira tela mesmo se a aplicação foi em segundo plano; some com "Entendi"; preparo em curso não
   o dispara; queda durante a limpeza final pode repeti-lo, sem outro efeito.
+- [ ] `BotaoPrincipal` ganha `ocupado = false` (spec §14). Testes: ocupado não aceita toque e mostra o indicador; sem o parâmetro, as capturas de hoje não mudam.
+- [ ] **"Concluindo…" (P35).** Testes, em T2 e T3: aparece no toque e fica até os passos terminarem; o segundo toque não faz nada; passo ou limpeza que
+  falha também fecha o diálogo, e a pasta fica para a próxima partida.
+- [ ] Capturas Roborazzi de T2 e T3, antes e depois do toque: claro, escuro e 360dp com fonte 2,0×.
 - [ ] Implementar → commit.
 
 ### Tarefa 4.2: tela de parada
 
-- [ ] T1 com "Tentar de novo" e "Enviar diagnóstico", com capturas Roborazzi (claro, escuro, 360dp a 2,0×) e TalkBack.
+- [ ] T1 com "Tentar de novo" e "Enviar diagnóstico", no molde de `BloqueioScreen`, com capturas Roborazzi (claro, escuro, 360dp a 2,0×) e TalkBack.
+- [ ] Teste: o texto é o mesmo nos oito motivos de `MotivoParada` (P24) e traz "Anote seus horários para registrar depois." (P25).
+- [ ] **Nova tentativa que falhou (P26, spec §9).** Testes: "Tentar de novo" põe o extra no `Intent`, e o reinício depois do preparo não; a `MainActivity` com o
+  portão fechado o repassa; com ele a T1 mostra a frase, sem ele não; com o portão aberto é ignorado; nada é gravado em disco; **giro de tela e volta pelos recentes sem processo novo** não mostram a frase fora de hora (spec §9: se mostrarem e não houver saída sem estado novo, volta ao dono). Capturas: claro, escuro e 2,0×.
+- [ ] No **emulador**, com uma Parada forçada: tocar em "Tentar de novo" e ver a frase depois do reinício (S27; se não chegar, a P26 volta ao dono antes do merge), e ouvi-la no TalkBack (S28). Se não for anunciada,
+  fazê-la entrar depois do primeiro desenho.
 - [ ] "Tentar de novo" reinicia por `reiniciarParaAplicar()` (spec §9); não chama a aplicação no processo atual. Encerramento
   injetável no teste; é chamado mesmo se abrir a tela lançar.
 - [ ] Abrir, tentar e enviar diagnóstico não apagam nem movem nada: retrato por hash de `antigo/` e do pacote.
@@ -646,11 +657,13 @@ Branch `feat/c122-telas`. Ligado e inerte.
   `AGUARDANDO_DESBLOQUEIO`, reiniciam o processo. S8: criá-las não
   cria arquivo nem abre o banco. Se criar, achar o `init` responsável e injetá-lo com `Lazy`.
 - [ ] `MainActivity` ignora o estado salvo quando a partida encontrou ou produziu `aplicado/`. Com `preparando/`, usa-o como hoje.
-- [ ] Diagnóstico: teste que falha se aparecer nome de arquivo, emprego, e-mail ou caminho de foto → commit.
+- [ ] Diagnóstico (P27): `ACTION_SEND` de texto, com `SUPORTE_EMAIL` em `EXTRA_EMAIL`, sem nova cópia do endereço. Testes: o destinatário está preenchido; o
+  **texto** falha se trouxer nome de arquivo, emprego, e-mail ou caminho de foto → commit.
 
 ### Tarefa 4.3: notificação (P4, P9)
 
-- [ ] Testes com a `Application` sem `super.onCreate()`: canal criado, texto dos recursos (registro automático, lembretes e backup automático suspensos),
+- [ ] Testes com a `Application` sem `super.onCreate()`: canal criado, descrição do canal e texto dos recursos (spec §14), com "Toque para resolver."
+  no começo (P28) e `BigTextStyle`; ícone `R.drawable.ic_launcher_foreground`, o de hoje (P29: a troca é da C-144);
   toque para a T1; nada com `AGUARDANDO_DESBLOQUEIO`; segunda partida atualiza a mesma notificação, sem outra, e a mostra de
   novo se foi dispensada (P12); sem permissão não lança; a T1 e a partida com o portão aberto a cancelam.
 - [ ] Implementar → commit. Catracas, suíte completa → PR.
@@ -668,9 +681,10 @@ Branch `feat/c122-liga-restauracao`.
 (importar, restaurar da lista e a trava em `restaurarDaNuvem`), `BackupScreen.kt`, `BackupTopo.kt`, `BackupEfeitos.kt`,
 `BackupDialogosTela.kt`,
 `presentation/screen/onboarding/OnboardingViewModel.kt:664-710`, `OnboardingScreen.kt`,
-`data/repository/AuthRepositoryImpl.kt`.
+`data/repository/AuthRepositoryImpl.kt`. Para a T5: `BackupCorpo.kt`, `BackupNuvem.kt`, `BackupNuvemProvedor.kt`, `BackupLocal.kt`, `BackupLocalLista.kt`,
+`BackupLinhas.kt`, `BackupDetalhes.kt`, `BackupMigracaoManutencao.kt` e `presentation/components/CartaoComMenu.kt`. Textos: `res/values/strings_backup.xml`.
 **Criar:** `presentation/screen/settings/backup/RestauracaoLocalFluxo.kt`, para os ViewModels não crescerem, e
-`ConfirmacaoImportarBackup.kt`, no mesmo pacote, com a confirmação usada também no primeiro uso (P16).
+`ConfirmacaoImportarBackup.kt`, no mesmo pacote, com a confirmação usada em "Importar", na lista e no primeiro uso (P15, P16).
 **Alterar (teste):** `BackupDocumentosFeriasTest`, `BackupSimulacaoVersaoTest`, `BackupJustificativasDiaTest`,
 `RestauracaoLocalJanelaTest`, `RestaurarBackupComIntegridadeUseCaseTest`, `AuthRepositoryImplTest`.
 
@@ -689,7 +703,9 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Testes: mensagem e espera **antes** da renomeação; recusa ao renomear não reinicia e diz que nada mudou; depois de
   `pronto/` o encerramento é chamado mesmo se abrir a tela lançar ou não houver tela inicial; escopo cancelado depois da
   renomeação ainda encerra.
-- [ ] Usar `reiniciarParaAplicar()`, do PR 4 → commit.
+- [ ] A mensagem é "Backup conferido. O app vai reabrir para concluir a restauração.", em **chave nova**, nos três caminhos locais; no primeiro uso a frase de
+  hoje é fixa no código (`OnboardingViewModel.kt:686`) e sai. `backup_backup_restaurado_com_sucesso_reabrindo` continua, sem edição, para a nuvem.
+- [ ] Usar `reiniciarParaAplicar()`, do PR 4, sem o extra de nova tentativa → commit.
 
 ### Tarefa 5.3: três chamadores, trava e voltar
 
@@ -698,14 +714,23 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Voltar (seta e gesto) bloqueado durante a restauração local, com a mesma aparência. Na nuvem **não** muda: C-132 (P7).
 - [ ] Trava no chamador da nuvem (P6), nos dois sentidos, e em `AuthRepositoryImpl.executarExclusao`. Conferir se há outro
   chamador além de `restaurarDaNuvem`. A nuvem só solta se falhar com o banco ainda aberto.
-- [ ] T6 (P15): a tela lê o começo do arquivo antes de abrir a confirmação de "Importar" e a da lista, e mostra a frase só para `.db`
-  solto. ZIP: confirmação igual à de hoje. Cancelar não cria nada. Capturas.
-- [ ] T6 no primeiro uso (P16): depois da escolha do arquivo, a mesma leitura do começo. `.db` solto abre a confirmação de
-  "Importar" com a frase, e só o "Importar" dela inicia o preparo; cancelar volta à mesma tela, sem criar nada. ZIP começa direto,
-  sem confirmação, como hoje. Arquivo inválido é recusado sem confirmação. A confirmação, hoje dentro de `BackupDialogosTela.kt`,
-  sai para um componente comum, com a mesma aparência: `OnboardingScreen.kt` está no teto da catraca (2.900 linhas) e não pode
-  crescer. Capturas.
-- [ ] T5: botões indisponíveis com a explicação, observando a trava; toque simultâneo nos dois inicia só um. Capturas.
+- [ ] **Falhas do preparo (P34):** só a mensagem, em "Importar" e na lista (a lista é leitura da spec §14; o dono nomeou só "Importar"). Testes: sem "Erro ao importar pacote completo: " nem "Erro na restauração: " nos
+  caminhos locais; as mensagens da nuvem iguais às de hoje. Apagar a chave que ficar sem uso; não editar a que a nuvem usa.
+- [ ] **T6, confirmação comum:** a de "Importar" e a da lista, hoje em `BackupDialogosTela.kt:170` e `:195`, saem para `ConfirmacaoImportarBackup.kt`, com a
+  mesma aparência e **rolagem no texto**. `ThemedAlertDialog` não muda (spec §14).
+- [ ] **T6 em "Importar" e na lista (P15, P32):** a tela lê o começo do arquivo antes de abrir a confirmação. `.db` solto: pergunta, aviso
+  (`backup_restauracao_db_solto_aviso`, que já existe), efeito corrigido e "NÃO pode ser desfeita". ZIP: textos de hoje. Cancelar não cria nada. Teste de cada caso.
+- [ ] **T6 no primeiro uso (P16, P33):** a mesma leitura depois da escolha. `.db` solto abre a confirmação só com a pergunta e o aviso, e só o "Importar" dela
+  inicia o preparo; cancelar volta à mesma tela, sem criar nada. ZIP começa direto, sem confirmação, como hoje. Arquivo inválido é recusado sem
+  confirmação. `OnboardingScreen.kt` está no teto da catraca (2.900 linhas) e não pode crescer.
+- [ ] **T5, acréscimos (spec §14):** `habilitado` em `ItemMenuAcao` e em `LinhaAcaoBackup`; `AvisoVerificando` visível no módulo. Testes: desabilitado não aceita
+  toque, o leitor de tela o diz indisponível, e texto e ícone se apagam; com o valor padrão, as capturas de hoje não mudam.
+- [ ] **T5, indisponível (P6, P30):** as entradas da tabela da spec §14 observam a trava, com a linha fixa na seção e dentro de "Ver todos" e de "Detalhes do
+  backup". Testes: cada entrada nos três estados da trava; toque simultâneo nos dois lados inicia só um.
+- [ ] **T5, andamento pela lista (P31):** com `restaurar_local` em curso, a linha fixa em "Neste aparelho" mostra a data do backup escolhido. A data é estado de
+  tela, em `RestauracaoLocalFluxo.kt`. Testes: aparece ao confirmar, some na falha, não aparece em "Importar" nem na nuvem.
+- [ ] Capturas Roborazzi de T5 (nuvem, aparelho, "Ver todos", "Detalhes do backup", andamento) e de T6 (três lugares): claro, escuro e 360dp com fonte 2,0×. Na T6
+  a 2,0×, uma captura rolada até o fim prova que o texto inteiro é alcançável.
 - [ ] Catracas, suíte completa → commit.
 
 ### Tarefa 5.4: aparelho (obrigatória antes do merge)
