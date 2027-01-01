@@ -557,7 +557,9 @@ Medição em andamento, 01/01/2027. Roteiro `p18_revista.py`.
 | a, regra antiga | 3 de 20 boas, 17 perdas | 5 de 20 boas |
 | a, controle | 6 de 6 | 5 de 5 |
 | b1, tela aberta antes da entrega | 0 perdas em 10 | em curso |
-| b2, d, f | em curso | em curso |
+| b2, tela aberta logo depois de a tarefa iniciar o processo | 0 perdas em 13; 2 interrompidas que mantiveram o trabalho | em curso |
+| f, instalação nova | 3 perdas em 10, as 3 reparadas em (d); 6 interrompidas que concluíram sozinhas; 1 boa de primeira | em curso |
+| d | em curso | em curso |
 
 ## M10: Room por caminho absoluto (linhas 113 e 114)
 
