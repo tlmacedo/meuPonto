@@ -1,7 +1,7 @@
 # Telas de uso diário, lote 1: editar ponto, seletor de hora, localização, comprovante e excluir ponto
 
 **Objetivo:** passar cinco superfícies de uso diário para o padrão visual do app e corrigir os defeitos já confirmados nelas, em PRs pequenos,
-cada um deixando a master funcionando. São 11 PRs: o 11 nasceu das respostas de 01/01/2027 (tarde).
+cada um deixando a master funcionando. São 11 PRs: o 11 é uma proposta de separação, explicada nele.
 
 **Base:** código lido na master `edff5df7` em 01/01/2027. Nada foi compilado nem executado para escrever este plano. As linhas citadas são
 dessa versão: confira o trecho antes de editar.
@@ -30,7 +30,8 @@ Caminhos curtos: `P/` = `app/src/main/java/br/com/tlmacedo/meuponto/presentation
 | 11 | Editar ponto: oferecer "do dia seguinte" quando a foto é do dia seguinte | Comportamento, muda o dia real e o saldo | 10; spec curta e mockup da janela | Adversária |
 
 A ordem vai do menor risco ao maior e não mudou com as respostas de 01/01/2027 (tarde); o PR 11 entrou no fim. O PR 5 está
-**liberado para começar**, e o merge dele espera a N3 (seção 4).
+**liberado para começar**, e o merge dele espera a N3 (seção 4). Como o 8 usa as frases
+do 5, os PRs 8 a 11 também esperam; 1 a 4, 6 e 7 seguem livres.
 
 **Onde cada decisão do dono entra:** 1, 2 e 3 no PR 8; 4 e 5 no PR 9; 6 no PR 10; 7 no PR 1; 8 no PR 5; 9 e 10 no PR 4; 11 nos PRs 2, 6 e 8;
 12 no PR 2; 13 e 14 no PR 7; 15 em todos.
@@ -48,7 +49,7 @@ A ordem vai do menor risco ao maior e não mudou com as respostas de 01/01/2027 
 | N1 | No registro de ponto de outro dia, esconder "Agora" também no seletor de hora. O cartão do registro fica como está, com a frase que ensina a marcar "Do dia seguinte" | 8 |
 | N2 | Na edição, foto com hora lida e data ilegível: preencher hora e NSR e pedir para conferir, avisando que a data não foi lida. A recomendada era não preencher. A trava de 5 minutos e o "antes X" continuam | 10 |
 | Madrugada, ponto marcado | A foto é comparada com o dia real da batida: ponto "do dia seguinte" com foto desse dia preenche | 10 |
-| Madrugada, ponto sem a marca | Foto do dia seguinte ao dia real do ponto: a janela avisa e pergunta se ele é "do dia seguinte". Com o sim, corrige o dia real, mantém o dia da jornada e preenche hora e NSR. Com o não, não preenche e avisa | 11 |
+| Madrugada, ponto sem a marca | Foto do dia seguinte ao dia real do ponto: a janela avisa e pergunta se ele é "do dia seguinte". Com o sim, corrige o dia real, mantém o dia da jornada e preenche hora e NSR. Com o não, não preenche e avisa. O dono pediu no PR 10; proposta de separar no 11, pelo motivo escrito nele | 11 (proposto) |
 
 **Banco de dados: sem migração.** As colunas usadas já existem: `observacao`, `endereco`, `fotoOrigem`, `nsrAutoFilled` e `horaAutoFilled` em
 `PontoEntity.kt:83-98`, e `motivo` em `AuditLogEntity.kt:41`. Se um PR precisar mudar entidade, pare e volte ao planejamento.
@@ -530,6 +531,7 @@ da marca (`[Editado: `) fica onde está e vai por parâmetro à função pura. N
      *Prova:* teste dos dois lados.
    - Estado próprio para o motivo (outra data, vários registros), separado de `ocrFalhou`. Frases em `strings`: "A foto é de outra data (dd/mm/aaaa). Hora
      e NSR não foram preenchidos." e "A foto tem mais de um registro. Hora e NSR não foram preenchidos."
+   - Data futura usa a frase de outra data.
    - Data ilegível (N2): "Não deu para ler a data da foto. Confira se ela é deste ponto antes de salvar." A frase não diz que os dois campos foram
      preenchidos, porque a foto pode trazer só um. Aqui há marca de leitura em hora e NSR, e `dataAutoFilled` fica falso.
    - Cor de aviso, não de erro, e região viva. Sem "Dados extraídos com sucesso!" em nenhum deles; sem marcas de leitura nos que não preenchem.
@@ -568,8 +570,8 @@ dia, Auditoria e a marca de leitura; ponto "do dia seguinte" com a foto dele; re
 **Arquivos:** `HomeModaisState.kt`, `LeituraNaEdicao.kt`, `HomeFotoOcrModais.kt`, `HomeModaisPonto.kt`, `HomeDialogs.kt`, `HomeAction.kt`,
 `HomeDespachanteDeAcoes.kt`, `HomeViewModel.kt`, `AvisoRegistro.kt`, `AvisoRegistroDialog.kt`, `EdicaoPontoModal.kt`, `PontoRepositoryImpl.kt`; testes.
 
-1. Testes de regra primeiro, com repositório em memória e os cálculos reais. Dia fictício: 08:00, 12:00, 13:10 e 00:30, intervalo mínimo de 60 minutos e
-   tolerância de volta de 15.
+1. Testes de regra primeiro, com repositório em memória e os cálculos reais. Dia fictício: 08:00, 12:00, 13:10 e 00:30, intervalo mínimo de 60 minutos,
+   tolerância de volta de 15 e saída ideal para o almoço às 12:00. Base: `RecalcularPontosDiaViradaMeiaNoiteTest`.
 
    | | Sem a marca (antes) | Corrigido (depois) |
    | --- | --- | --- |
