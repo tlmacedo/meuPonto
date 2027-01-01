@@ -546,7 +546,7 @@ internal class FabricaConformePortao(
   `KEEP` embutido: recebe a política, com `KEEP` como padrão, e o KDoc passa a explicar as duas. Nomes, períodos e condições não mudam.
 - [ ] Chamada em `MeuPontoApplication.acompanharSegundoPlano`, no `onStart` do observador que já existe (esboço na spec §8.6): um booleano em memória, marcado no primeiro `onStart`; depois, no
   `applicationScope` (fora da thread principal), a espera de 10 s, a guarda e o pedido. **`marcadorExclusao.existe()` é lido depois da espera**, logo antes do pedido: a exclusão cancela as tarefas e as
-  recoloca no fim. Nada em `MainActivity`, nada em disco. O valor da espera é o que a medição curta confirmar (S26).
+  recoloca no fim. Nada em `MainActivity`, nada em disco. O valor da espera é 10 s: a medição curta o confirmou só na amostra dela, com tarefa vazia (S26).
 - [ ] O comentário do código diz por que a espera existe. O KDoc da classe registra a retirada de um `delay(1000)` na 12.0.0, por outro motivo: sem a explicação, ela parece sobra.
 - [ ] A espera é só a constante privada `ESPERA_DO_REPARO`, sem campo para teste. O `applicationScope` é `private val`, criado na própria classe com `Dispatchers.IO`, sem injeção: o relógio virtual não o alcança sozinho.
   O teste o troca por reflexão, depois de criar a aplicação e antes de abrir a tela, por um escopo com `StandardTestDispatcher`, e avança 10 s. Nada muda no código do app. **Não experimentado no Robolectric.** Os testes Robolectric que não trocam a `application` já criam a `MeuPontoApplication` real, e várias a trocam (14 classes em 01/01/2027, 5 delas citando a C-116)
