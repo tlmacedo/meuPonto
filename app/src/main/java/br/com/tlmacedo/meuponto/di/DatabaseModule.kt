@@ -2,7 +2,6 @@
 package br.com.tlmacedo.meuponto.di
 
 import android.content.Context
-import androidx.room.Room
 import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSalarialDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.AjusteSaldoDao
@@ -34,6 +33,7 @@ import br.com.tlmacedo.meuponto.data.local.database.dao.MarcadorDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.PontoDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.UsuarioDao
 import br.com.tlmacedo.meuponto.data.local.database.dao.VersaoJornadaDao
+import br.com.tlmacedo.meuponto.data.local.restauracao.construtorDoBanco
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -48,12 +48,7 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): MeuPontoDatabase {
-        return Room.databaseBuilder(
-            context,
-            MeuPontoDatabase::class.java,
-            "meuponto.db"
-        )
-            .addMigrations(*MeuPontoDatabase.MIGRATIONS)
+        return construtorDoBanco(context, MeuPontoDatabase.DATABASE_NAME)
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
     }
