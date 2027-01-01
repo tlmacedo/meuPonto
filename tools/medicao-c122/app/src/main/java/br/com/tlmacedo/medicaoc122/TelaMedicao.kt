@@ -53,9 +53,11 @@ class TelaMedicao : Activity() {
                     "m8" -> Aplicacao.medirPreparo(this)
                     "m9-agendar" -> {
                         if (intent.getBooleanExtra("real_repete", false)) Controle.gravar(this, "real_repete", "sim") else Controle.apagar(this, "real_repete")
-                        Agenda.agendar(this, intent.getIntExtra("espera_s", 20).toLong(), intent.getIntExtra("recuo_s", 10).toLong())
+                        val recuo = intent.getIntExtra("recuo_s", 10)
+                        Agenda.agendar(this, intent.getIntExtra("espera_s", 20).toLong(), recuo.toLong(), intent.getIntExtra("recuo_periodica_s", recuo).toLong())
                     }
                     "m9-perder" -> Agenda.perderTrabalhos(this, intent.getBooleanExtra("manter_numero", false))
+                    "m9-podar" -> Agenda.podar(this)
                     "m9-nova" -> Agenda.enfileirarNova(this)
                     "m9-so-iniciar" -> Agenda.soIniciar(this)
                     "m9-estado" -> Agenda.gravarEstado(this)

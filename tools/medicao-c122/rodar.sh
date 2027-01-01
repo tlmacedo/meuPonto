@@ -182,7 +182,7 @@ print(json.dumps({"medicao": "M9-corrida-sumido", "grupo": sys.argv[1], "volta":
 }
 
 # M9, nenhum trabalho sobrevive. Produz o estado com o portão fechado, resolve a Parada, mata o processo e observa uma partida.
-# Casos: nova (enfileira uma, processo na frente), nova-morre (idem, processo morto antes do prazo das antigas), so-inicia (só
+# Casos: nova (enfileira uma, processo na frente), nova-separadas (idem, prazos das antigas 20 s distantes), nova-morre (idem, processo morto antes do prazo das antigas), so-inicia (só
 # getInstance), fechado (partida que termina em Parada), so-inicia-amkill (morte por "am kill") e so-cancelado (o número fica no banco).
 # Nada de force-stop, instalação ou "m9-estado" entre produzir e observar: cada um deles reagenda ou inicia o WorkManager.
 etapa_sem-trabalho() {
@@ -197,12 +197,13 @@ etapa_sem-trabalho() {
     printf '{"medicao":"M9-sem-trabalho","serial":"%s","caso":"%s","volta":%s,"momento":"%s","hora_s":%s,"pid":"%s","retrato":%s}\n' \
       "$SERIAL" "$caso" "$volta" "$1" "$t" "$(pid)" "$(python3 -I "$AQUI/retrato.py" tarefas "$pasta" "$r")" | tee -a "$pasta/linhas.jsonl"
   }
-  for caso in ${CASOS:-nova nova-morre so-inicia fechado so-inicia-amkill}; do for volta in ${RODADAS:-1 2 3}; do
+  for caso in ${CASOS:-nova nova-separadas nova-morre so-inicia fechado so-inicia-amkill}; do for volta in ${RODADAS:-1 2 3}; do
     echo "-- $caso, volta $volta ($(date +%H:%M:%S))"
     local FORMA_MORTE=sinal antes
     medir abrir-portao 30
     medir m9-cancelar 30
-    medir m9-agendar 30 --ei espera_s 8 --ei recuo_s $recuo
+    medir m9-podar 30
+    medir m9-agendar 30 --ei espera_s 8 --ei recuo_s $recuo $([ $caso = nova-separadas ] && echo "--ei recuo_periodica_s $((recuo + 20))")
     medir fechar-portao 30 --es estado aplicando
     antes=$(contar M9)
     # "am kill" aqui, como na corrida: na API 36 é o que produz a perda natural de um dos dois trabalhos.
@@ -219,7 +220,7 @@ etapa_sem-trabalho() {
     a shell dumpsys activity exit-info $PKG 2>/dev/null | tr -d '\r' | head -60 > "$pasta/$caso-$volta-mortes.txt"
     a logcat -c
     case $caso in
-      nova|nova-morre) medir m9-nova 30 ;;
+      nova*) medir m9-nova 30 ;;
       fechado) a shell am start -W -n $PKG/.TelaParada >/dev/null ;;
       *) medir m9-so-iniciar 30 ;;
     esac

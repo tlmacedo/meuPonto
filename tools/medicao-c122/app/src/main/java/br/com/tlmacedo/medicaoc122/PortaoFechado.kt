@@ -111,7 +111,7 @@ private fun registrarTarefa(context: Context, resposta: String, tarefa: Listenab
 
 object Agenda {
 
-    fun agendar(context: Context, esperaS: Long, recuoS: Long): Unit = runBlocking {
+    fun agendar(context: Context, esperaS: Long, recuoS: Long, recuoPeriodicaS: Long): Unit = runBlocking {
         val wm = WorkManager.getInstance(context)
         wm.enqueueUniqueWork(
             "avulsa", ExistingWorkPolicy.REPLACE,
@@ -123,7 +123,7 @@ object Agenda {
             "periodica", ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
             PeriodicWorkRequestBuilder<TarefaReal>(15, TimeUnit.MINUTES).addTag("periodica")
                 .setInitialDelay(esperaS, TimeUnit.SECONDS)
-                .setBackoffCriteria(BackoffPolicy.LINEAR, recuoS, TimeUnit.SECONDS).build(),
+                .setBackoffCriteria(BackoffPolicy.LINEAR, recuoPeriodicaS, TimeUnit.SECONDS).build(),
         ).await()
     }
 
@@ -144,6 +144,9 @@ object Agenda {
         }
         Registro.gravar(context, "M9-perder", mapOf("tarefas_com_trabalho_antes" to ids, "manter_numero" to manterNumero))
     }
+
+    /** Apaga as tarefas terminadas. O número de trabalho que sobra numa delas faz a partida seguinte achar que há o que reagendar. */
+    fun podar(context: Context): Unit = runBlocking { WorkManager.getInstance(context).pruneWork().await() }
 
     /** Equivalente ao `scheduleNow` da spec (7.6): uma tarefa única, sem espera, com REPLACE. */
     fun enfileirarNova(context: Context): Unit = runBlocking {
