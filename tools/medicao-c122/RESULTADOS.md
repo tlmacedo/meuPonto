@@ -646,7 +646,7 @@ alarme, receptor, mensagem ou widget: aqui, partida sem tela é só a iniciada p
 
 - O app real, com as cinco periódicas juntas e a partida mais lenta (conferência do PR 3).
 - O `REPLACE` das filas avulsas na partida iniciada por elas (conferência do PR 4), e os backups e a consulta de chamados (P19).
-- Reabrir o app depois de uma perda com o prazo já vencido.
+- Reabrir o app depois de uma perda com o prazo já vencido. *Medido depois, na medição curta, etapa (g), com perda produzida pelo roteiro.*
 - O período real de 15 min de ponta a ponta: o pedido é o real, mas cada volta acompanha uma execução só.
 
 ### Coletas descartadas e coletas válidas
@@ -663,7 +663,8 @@ alarme, receptor, mensagem ou widget: aqui, partida sem tela é só a iniciada p
 
 ## P18, medição curta (reparo uma vez por processo, com espera)
 
-Spec, revisão 11, §15.1. Rodada em 01/01/2027, das 16h24 às 18h55, com `p18_curta.py`, app em `7aef47f5`, as duas APIs ao mesmo tempo. `KEEP` em
+Spec, revisão 11, §15.1. Rodada em 01/01/2027, das 16h24 às 18h55, com `p18_curta.py`, as duas APIs ao mesmo tempo. App em `7aef47f5`; o roteiro foi
+corrigido durante a rodada (último em `ea16cc64`). `KEEP` em
 `Application.onCreate`; `UPDATE` só no primeiro `ON_START` do processo, 10 s depois. Uma periódica por cópia, morte por SIGKILL 15 s depois do pedido.
 
 **Veredito contra o critério da spec: critério de parada NÃO atingido, em nenhuma das duas APIs.** (f), (b), (e), (g) e (h) chegaram ao n, todas em "Passa se".
@@ -686,7 +687,7 @@ Não houve perda em (b), nem em (f), nem em nenhuma outra etapa com a regra nova
 | b1, tela até 2 s antes do prazo | 26 | 10 | 10, de 15 feitas | **10** (e as 5 fora) | 0 | **0** | sem caso | não |
 | b1, o mesmo | 36 | 10 | 12, de 20 feitas | **12** (e as 8 fora) | 0 | **0** | sem caso | não |
 | b2, tela até 3 s depois de o processo nascer | 26 | 10 | 10 | **10** | 0 | **0** | sem caso | não |
-| b2, o mesmo | 36 | 10 | 10 | **10** | 0 | **0** | sem caso | **sim, na entrega** |
+| b2, o mesmo | 36 | 10 | 10 | **10** | 0 | **0** | sem caso | **sim, a volta inteira** |
 | g, prazo vencido, regra nova | 26 | 10 | 10 | **10** | 0 | 0 | sem caso | não |
 | g, o mesmo | 36 | 10 | 10 | **10** | 0 | 0 | sem caso | não |
 | h, espera cortada, regra nova | 26 | 3 | 6 | **6** | 0 | 0 | sem caso | não |
@@ -708,10 +709,12 @@ O pedido saiu de 10.001 a 10.030 ms depois do `ON_START` em todas as voltas cont
 - **(f)** Nas 40 voltas da regra nova, a primeira execução terminou antes do pedido: de 147 a 338 ms depois do `ON_START` na 26 e de 175 a 481 ms na 36. **S26 confirmada na
   amostra**, só para a tarefa vazia deste app. O controle perdeu, então a bancada reproduz a perda. As perdas e interrompidas do controle não foram reabertas nem acompanhadas.
 - **(b)** Nas voltas contadas, a tarefa já tinha terminado quando o pedido saiu: 20 de 20 na 26 e 22 de 22 na 36. As 13 de b1 fora da conta (5 e 8) têm a entrega a
-  mais de 4 s do `ON_START`: **o prazo venceu com a tela já aberta, o sistema segurou o trabalho, e ele só saiu logo depois do `UPDATE`.** Todas ficaram boas.
+  mais de 4 s do `ON_START`: **o prazo venceu com a tela já aberta, o sistema não entregou o trabalho nos segundos seguintes, e a tarefa só rodou de 19 a 74 ms depois do pedido,
+  executada pelo próprio `UPDATE`** (geração 1 nas 13; nas contadas, 0). Todas ficaram boas.
   Em três voltas de b1 (uma contada) o log tem um `onStopJob`. Ele vem depois do `SUCCESS`, quando o próprio WorkManager agenda o período seguinte: não é interrupção.
 - **(g)** O prazo tinha vencido havia mais de 2 min nas cópias com reparo e mais de 1 min no controle. Nenhuma rodou antes do pedido; todas rodaram com a tela na frente, sem interrupção.
 - **(h)** O processo morreu de 3,4 a 6,6 s depois do `ON_START`, sem nenhum `UPDATE`. A segunda abertura devolveu o trabalho, com o mesmo prazo, e a tarefa rodou em processo novo, sem tela.
+  Nenhuma abertura medida foi lida como parada forçada pelo WorkManager.
   Na 26 foram 6, porque um preparo do controle falhou e a volta foi repetida com todas as cópias.
 - **(e)** Sair e voltar deu `ON_START` e nenhum `UPDATE`, como a regra pede.
 
@@ -719,18 +722,20 @@ O pedido saiu de 10.001 a 10.030 ms depois do `ON_START` em todas as voltas cont
 
 | | API 26 | API 36 |
 | --- | --- | --- |
-| Pedido saiu primeiro, a entrega ou o início veio depois | 20 de 20 | 18 de 20 |
-| Entrega primeiro | 0 | 2, cerca de 1 s antes do pedido, já terminadas quando ele saiu |
+| Prazo já vencido e trabalho não entregue: o `UPDATE` executou a tarefa | 10 | 7 |
+| Pedido antes do prazo: o `UPDATE` reagendou e ela rodou no prazo | 10 | 11 |
+| Entrega antes do pedido | 0 | 2, cerca de 1 s antes do pedido, já terminadas quando ele saiu |
 | Distância entre a entrega ou o início e o pedido | 27 a 1.012 ms depois | de 1.156 ms antes a 1.195 ms depois |
 | Execução em andamento quando o pedido saiu | **nenhuma** | **nenhuma** |
 
 - As 40 voltas cumprem a regra da spec (entrega ou início a no máximo 2 s do pedido). **Mas em nenhuma o `UPDATE` pegou uma entrega em curso**, a sequência das perdas antigas.
-- Com o alvo em 9 e 9,5 s, a entrega deveria vir antes do pedido. Quase sempre o sistema segurou o trabalho com a tela aberta e só o soltou depois do `UPDATE`. A causa não foi isolada.
+- Com o alvo em 9 e 9,5 s, a entrega deveria vir antes do pedido. Veio em 2 das 16 voltas. Nas outras o sistema não entregou o
+  trabalho com a tela aberta, e quem executou a tarefa foi o `UPDATE` (geração 1). Por que o sistema não entregou não foi isolado.
 - O que dá para dizer: nesta bancada, a colisão no fim da espera é difícil de acontecer com a tela aberta. Não dá para dizer com que frequência ela perde quando acontece.
 
 ### Empurrão na API 36
 
-- **(b2):** tentada antes sem ele, 5 de 5 trabalhos não saíram em 32 s depois do prazo. Nas 10 contadas, ele ficou ligado do preparo até o fim do controle da volta.
+- **(b2):** tentada antes sem ele, 5 de 5 trabalhos não saíram nos 32 s que o roteiro esperava; saíram sozinhos de 34 a 82 s depois do prazo. Não é impossível sem ele: é tarde demais para a janela da etapa. Nas 10 contadas, ele ficou ligado do preparo até o fim do controle da volta.
 - **(h):** ligado 60 s depois do prazo, só para a conclusão. As duas aberturas e a volta do trabalho ao sistema foram sem ele.
 - **(f), (b1), (e), (g) e (i):** nunca ligado.
 - Antes da rodada não havia ajuste sobrando no `jobscheduler`. Depois de cada uso, e no fim, a lista voltou vazia.
@@ -922,8 +927,8 @@ Sem impacto no desenho:
   execução e a cortou. O coordenador a leu direto do arquivo do app no aparelho, antes de desinstalar: `FileChannel.force` ok em
   3.732 µs e `Os.fsync` ok em 499 µs. **Roteiro corrigido em 31/12:** o `exec-out` devolvia o erro do `cat` como se fosse uma linha do
   arquivo. Em app recém-instalado, a coleta trazia 105 de 106 linhas; agora traz 106 de 106 (36: `...-223341` e `...-223413`; 26: `...-223433`).
-- **P18 revista:** critério de parada atingido em (f) nas duas APIs. Levar ao dono a perda e a interrupção na instalação nova, e o empurrão
-  da API 36, antes do PR 3.
+- **P18 revista:** critério de parada atingido em (f). O dono trocou a regra (revisão 11), e a medição curta a testou.
+- **P18 curta:** critério não atingido. Falta levar ao dono o número de (i), com a ressalva, antes do PR 3, e escrever o resultado na spec (§15.2, §16, §8.6, R12 e §18).
 - **M7:** quem grava em `files/datastore`, no app real.
 - **M9:** a frequência da perda com tarefas reais.
 - **M9:** tarefa de biblioteca e o descarte do `GeofenceWorker` (P9).
