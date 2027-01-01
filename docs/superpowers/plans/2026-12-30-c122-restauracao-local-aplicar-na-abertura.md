@@ -152,16 +152,16 @@ Falta no emulador:
 
 | Etapa | O que mede | n por API | Vale o critério de parada? | Empurrão na API 36 (P21) |
 | --- | --- | --- | --- | --- |
-| f | Instalação nova, com a espera | 20, e 20 do controle sem espera | Sim: qualquer perda | Só depois da primeira execução, para a conclusão |
+| f | Instalação nova, com a espera | 20, e 20 do controle sem espera | Sim: qualquer perda | Só depois da primeira execução, para a conclusão, salvo se ela não sair sem ele |
 | b | Entrega logo depois de o processo nascer pela tela (b1) e pouco antes de abrir a tela (b2) | 10 de b1 e 10 de b2 | Sim: qualquer perda | b2 precisou dele na segunda medição; b1 não |
 | e | Uma vez por processo | 10 | Sim: prazo que muda | Não precisou |
 | g | Reabrir com o prazo já vencido | 10, e 10 do controle só com `KEEP` | Sim: a que não fica boa | Se o sistema não soltar |
 | h | Processo morto durante a espera | 3, e 3 do controle só com `KEEP` | Sim: a segunda abertura não repara | Se o sistema não soltar |
 | d | Toda perda de (f), (b), (g) e (i), reaberta uma vez | Todas | Sim: a que não é reparada | Se o sistema não soltar |
-| i | Colisão provocada perto do fim dos 10 s (P22) | 20 | **Não.** Resíduo registrado; o número volta ao dono | Só depois da primeira execução |
+| i | Colisão provocada perto do fim dos 10 s (P22) | 20 | **Não**, salvo perda que (d) não repara. Resíduo registrado; o número volta ao dono **antes do PR 3** | Só depois da primeira execução, salvo se ela não sair sem ele |
 
 - [ ] App de medição: `KEEP` em `Application.onCreate`; `UPDATE` só no primeiro `ON_START` do processo, 10 s depois (S26). Gravar a hora do `ON_START`, a do pedido, a da entrega e a do início e do fim da tarefa.
-  Duas cópias de controle: a regra anterior, sem espera, para (f); e só com `KEEP`, sem reparo, para (g) e (h).
+  Cópias de controle: a regra anterior, sem espera, para (f); só com `KEEP`, sem reparo, para (g) e (h); e a cópia sem agendamento de (b), como na spec §15.1.
 - [ ] Roteiro: `p18_revista.py` mata 8 s depois do pedido e conta 1, 0, 1 e 1 em (e). Passa a matar 15 s depois de o pedido da tela estar gravado e a contar 1, 0, 0 e 1.
 - [ ] (e) primeiro, por ser barata: uma vez por processo, não na rotação nem ao sair e voltar, e de novo num processo novo. Errou: rever o ponto do código antes do resto.
 - [ ] (f) Alternada com o controle, que tem de perder ao menos uma vez.
@@ -170,7 +170,7 @@ Falta no emulador:
 - [ ] (i) Por último, à parte. Só conta a volta com a entrega ou o início a no máximo 2 s do pedido.
 - [ ] (d) Toda perda: reparada em uma abertura.
 - [ ] API 36: primeiro sem empurrão; se o sistema não soltar, usar e anotar, por volta, em que momento estava ligado. Célula que não chega ao n nem assim é "não medida".
-- [ ] **Critério (spec §15.1):** perda que (d) não repara, (g) ou (h) que não fica boa, prazo que muda ou célula "não medida", fora a (i): **parar e voltar ao dono**. O PR 3 não começa. **Qualquer perda em (b) ou (f),
+- [ ] **Critério (spec §15.1):** perda que (d) não repara, (g) ou (h) que não fica boa, prazo que muda ou célula "não medida": **parar e voltar ao dono**. Em (i), só a perda reparada fica fora do critério: perda de (i) que (d) não repara também para, e o número de (i), ou a falta dele, vai ao dono antes do PR 3. O PR 3 não começa. **Qualquer perda em (b) ou (f),
   mesmo reparada, também volta ao dono.** A única exceção é a colisão provocada de (i), por decisão dele (P22). Execução interrompida com trabalho só se conta (P20). Não aumentar a espera por conta própria.
 - [ ] Escrever o resultado em `RESULTADOS.md` e na spec §15.2, §16 (S25 e S26), §8.6, R12 e §18, e levar ao dono o número de (i).
 
@@ -545,8 +545,8 @@ internal class FabricaConformePortao(
   recoloca no fim. Nada em `MainActivity`, nada em disco. O valor da espera é o que a medição curta confirmar (S26).
 - [ ] O comentário do código diz por que a espera existe. O KDoc da classe registra a retirada de um `delay(1000)` na 12.0.0, por outro motivo: sem a explicação, ela parece sobra.
 - [ ] A espera é só a constante privada `ESPERA_DO_REPARO`, sem campo para teste. O `applicationScope` é `private val`, criado na própria classe com `Dispatchers.IO`, sem injeção: o relógio virtual não o alcança sozinho.
-  O teste o troca por reflexão, depois de criar a aplicação e antes de abrir a tela, por um escopo com `StandardTestDispatcher`, e avança 10 s. Nada muda no código do app. **Não experimentado no Robolectric:** nenhum teste de hoje
-  cria a `MeuPontoApplication` real. Se não funcionar, voltar à spec §8.6 antes de acrescentar campo ou injeção.
+  O teste o troca por reflexão, depois de criar a aplicação e antes de abrir a tela, por um escopo com `StandardTestDispatcher`, e avança 10 s. Nada muda no código do app. **Não experimentado no Robolectric.** Os testes Robolectric que não trocam a `application` já criam a `MeuPontoApplication` real, e três a trocam
+  por uma vazia porque a real abre o Room em segundo plano (C-116, por exemplo `BackupSimulacaoVersaoTest`): o teste novo precisa isolar isso. Se não funcionar, voltar à spec §8.6 antes de acrescentar campo ou injeção.
 - [ ] Teste de **partida sem tela:** a `MeuPontoApplication` criada no Robolectric, sem Activity, chama `agendar` uma vez e `repararPeriodicas` nenhuma. O mesmo na partida que
   vem de uma Parada resolvida em segundo plano.
 - [ ] Teste de **abertura:** a primeira tela do processo chama `repararPeriodicas` uma vez, e só depois da espera. **Não repetem:** recriar a tela (rotação), outra tela do app por cima, e sair e voltar com o
@@ -556,7 +556,7 @@ internal class FabricaConformePortao(
 - [ ] As filas de chamados e de fotos continuam em `KEEP` neste PR. A troca delas é do PR 4, passo 4.
 - [ ] Que o trabalho volte de verdade ao `JobScheduler` é matéria das medições da Tarefa 0.1, por amostra. **Conferência deste PR, no emulador (APIs 36 e 26), com o
   app de verdade:** depois de abrir uma tela com o portão aberto e de passar a espera, `dumpsys jobscheduler` mostra trabalho para cada uma das cinco periódicas (spec §8.6). **Incluir a instalação nova**,
-  com as cinco juntas: a medição usou uma tarefa só, vazia, e a espera pode ser curta para as de verdade. Se alguma se perder: parar e levar ao dono. Interrompida com trabalho: registrar quantas (P20). Fica
+  com as cinco juntas: a medição usou uma tarefa só, vazia, e a espera pode ser curta para as de verdade. Se alguma se perder: parar e levar ao dono. Interrompida com trabalho: registrar quantas (P20; o dono confirmou em 01/01/2027, à tarde, que vale também aqui, no app real). Fica
   registrada no PR; não é teste automatizado.
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
