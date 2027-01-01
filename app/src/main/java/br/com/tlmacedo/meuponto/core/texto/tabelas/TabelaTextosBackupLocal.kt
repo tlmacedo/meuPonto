@@ -44,6 +44,14 @@ object TabelaTextosBackupLocal : TabelaTextos<TextoBackupLocal>(TextoBackupLocal
         TextoBackupLocal.ERRO_DESCONHECIDO -> R.string.dom_backup_local_erro_desconhecido
         TextoBackupLocal.NENHUM_BACKUP_ESPECIFICADO -> R.string.dom_backup_local_nenhum_backup_especificado
         TextoBackupLocal.RESTAURACAO_FALHA_CRITICA -> R.string.dom_backup_local_restauracao_falha_critica
+        TextoBackupLocal.PACOTE_CORTADO -> R.string.dom_backup_local_pacote_cortado
+        // A mesma frase que a restauração já mostra.
+        TextoBackupLocal.BANCO_DE_VERSAO_MAIS_NOVA -> R.string.backup_restauracao_versao_mais_nova
+        TextoBackupLocal.BANCO_NAO_MIGROU -> R.string.dom_backup_local_banco_nao_migrou
+        TextoBackupLocal.RESTAURACAO_EM_ANDAMENTO -> R.string.dom_backup_local_restauracao_em_andamento
+        TextoBackupLocal.GRAVACAO_NAO_CONFIRMADA -> R.string.dom_backup_local_gravacao_nao_confirmada
+        TextoBackupLocal.PREPARO_RECUSADO -> R.string.dom_backup_local_preparo_recusado
+        TextoBackupLocal.SEM_ESPACO -> R.string.dom_backup_local_sem_espaco
         TextoBackupLocal.ERRO_COM_MENSAGEM -> R.string.dom_backup_local_erro_com_mensagem
     }
 }

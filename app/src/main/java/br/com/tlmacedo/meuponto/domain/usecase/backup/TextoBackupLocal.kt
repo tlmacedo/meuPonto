@@ -63,6 +63,17 @@ enum class TextoBackupLocal : ChaveTexto {
     NENHUM_BACKUP_ESPECIFICADO,
     RESTAURACAO_FALHA_CRITICA,
 
+    // Preparo da restauração local (C-122): em todas, nada foi alterado.
+    PACOTE_CORTADO,
+    BANCO_DE_VERSAO_MAIS_NOVA,
+    BANCO_NAO_MIGROU,
+    RESTAURACAO_EM_ANDAMENTO,
+    GRAVACAO_NAO_CONFIRMADA,
+    PREPARO_RECUSADO,
+
+    /** Argumento: quanto falta liberar, já formatado. */
+    SEM_ESPACO,
+
     /** Mensagem crua de uma exceção inesperada, mostrada sem frase em volta (como antes). Argumento: a mensagem. */
     ERRO_COM_MENSAGEM,
 }

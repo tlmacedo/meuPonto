@@ -247,6 +247,25 @@ class TextosBackupLocalFidelidadeTest {
     @Test
     fun `toda chave do backup local tem recurso`() {
         TextoBackupLocal.entries.forEach { TabelaTextosBackupLocal.recurso(it) }
-        assertEquals(33, TextoBackupLocal.entries.size)
+        assertEquals(40, TextoBackupLocal.entries.size)
+    }
+
+    /** Textos novos do preparo (C-122, spec §14). */
+    @Test
+    fun `frases do preparo da restauracao local`() {
+        val frases = mapOf(
+            TextoBackupLocal.PACOTE_CORTADO.texto() to "O arquivo de backup está incompleto. Nada foi alterado.",
+            TextoBackupLocal.BANCO_DE_VERSAO_MAIS_NOVA.texto() to "Este backup foi feito em uma versão mais nova do app. " +
+                "Nada foi alterado nos seus dados. Atualize o app e repita a restauração.",
+            TextoBackupLocal.BANCO_NAO_MIGROU.texto() to
+                "Este backup não pôde ser convertido para a versão atual do app. Nada foi alterado.",
+            TextoBackupLocal.RESTAURACAO_EM_ANDAMENTO.texto() to "Já existe uma restauração em andamento.",
+            TextoBackupLocal.GRAVACAO_NAO_CONFIRMADA.texto() to "O aparelho não confirmou a gravação dos arquivos, e sem isso " +
+                "não é seguro restaurar. Nada foi alterado.",
+            TextoBackupLocal.PREPARO_RECUSADO.texto() to "Não foi possível preparar este backup. Nada foi alterado.",
+            TextoBackupLocal.SEM_ESPACO.texto("120 MB") to
+                "Não há espaço para restaurar este backup. Libere cerca de 120 MB e tente de novo. Nada foi alterado."
+        )
+        frases.forEach { (texto, frase) -> assertEquals(frase, textos.de(texto)) }
     }
 }

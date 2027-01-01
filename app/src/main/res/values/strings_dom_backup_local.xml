@@ -34,6 +34,13 @@
     <string name="dom_backup_local_erro_desconhecido">Erro desconhecido</string>
     <string name="dom_backup_local_nenhum_backup_especificado">Nenhum backup especificado</string>
     <string name="dom_backup_local_restauracao_falha_critica">Falha crítica na restauração</string>
+    <!-- Preparo da restauração local (C-122). -->
+    <string name="dom_backup_local_pacote_cortado">O arquivo de backup está incompleto. Nada foi alterado.</string>
+    <string name="dom_backup_local_banco_nao_migrou">Este backup não pôde ser convertido para a versão atual do app. Nada foi alterado.</string>
+    <string name="dom_backup_local_restauracao_em_andamento">Já existe uma restauração em andamento.</string>
+    <string name="dom_backup_local_gravacao_nao_confirmada">O aparelho não confirmou a gravação dos arquivos, e sem isso não é seguro restaurar. Nada foi alterado.</string>
+    <string name="dom_backup_local_preparo_recusado">Não foi possível preparar este backup. Nada foi alterado.</string>
+    <string name="dom_backup_local_sem_espaco">Não há espaço para restaurar este backup. Libere cerca de %1$s e tente de novo. Nada foi alterado.</string>
     <!-- Mensagem crua de uma exceção inesperada, mostrada sem frase em volta (igual a antes da C-88). -->
     <string name="dom_backup_local_erro_com_mensagem" translatable="false">%1$s</string>
 </resources>
