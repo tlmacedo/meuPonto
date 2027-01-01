@@ -31,16 +31,15 @@ ALVO = int(sys.argv[3]) if len(sys.argv) > 3 else {"a": 20, "b1": 10, "b2": 10, 
 if not re.fullmatch(r"emulator-\d+", SERIAL):
     sys.exit("Só emulador.")
 PASTA = AQUI / "coleta" / f"p18r-{ETAPA}-{SERIAL}-{datetime.now():%Y-%m-%d-%H%M%S}"
-LANCADOR = "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER"
 
 
-def adb(*args: str, binario: bool = False):
-    r = subprocess.run([ADB, "-s", SERIAL, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=120)
+def adb(*args: str, binario: bool = False, limite_s: int = 120):
+    r = subprocess.run([ADB, "-s", SERIAL, *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=limite_s)
     return r.stdout if binario else r.stdout.decode("utf-8", "replace").replace("\r", "")
 
 
-def casca(comando: str) -> str:
-    return adb("shell", comando)
+def casca(comando: str, limite_s: int = 120) -> str:
+    return adb("shell", comando, limite_s=limite_s)
 
 
 def diga(texto: str) -> None:
@@ -548,7 +547,7 @@ def etapa_b(tipo: str) -> None:
                 dormir_ate(prazo - 3_000)
                 voltas = limite_entrega() // 50
                 saida = casca(f"i=0; while [ $i -lt {voltas} ]; do [ -n \"$(pidof {c.pkg})\" ] && break; i=$((i+1)); sleep 0.03; done; sleep {espera}; "
-                              f"echo T $EPOCHREALTIME; cmd activity start-activity -n {c.pkg}/{BASE}.TelaMedicao")
+                              f"echo T $EPOCHREALTIME; cmd activity start-activity -n {c.pkg}/{BASE}.TelaMedicao", limite_s=900)
                 tela = int(float(re.search(r"T (\d+\.\d+)", saida)[1]) * 1000)
             try:
                 esperar(lambda: pedidos(c.linhas(inicio), "tela"), 15, "UPDATE da tela")

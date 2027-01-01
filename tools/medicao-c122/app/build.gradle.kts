@@ -20,6 +20,12 @@ android {
         versionName = "1.0"
     }
 
+    // P18 revista: -Pcopias=9 gera p1 a p9 numa chamada só do Gradle, todas com o mesmo código.
+    providers.gradleProperty("copias").orNull?.toInt()?.let { total ->
+        flavorDimensions += "copia"
+        productFlavors { for (i in 1..total) create("p$i") { applicationIdSuffix = ".p$i" } }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
