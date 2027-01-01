@@ -13,7 +13,9 @@ if [ "$(a shell getprop ro.kernel.qemu | tr -d '\r')" != "1" ] && [ "${APARELHO_
   exit 1
 fi
 
-resultado() { a exec-out run-as $PKG cat files/medicao/resultado.jsonl 2>/dev/null; }
+# O erro é descartado dentro do aparelho: o exec-out devolve a saída de erro misturada à saída padrão. Em app recém-instalado, o
+# "cat: ... No such file" contava como uma linha já existente, e a primeira linha da medição era cortada da coleta.
+resultado() { a exec-out "run-as $PKG sh -c 'cat files/medicao/resultado.jsonl 2>/dev/null'"; }
 contar_fim() { resultado | grep -a -c "\"medicao\":\"FIM\".*\"de\":\"$1\""; }
 
 # medir <nome> [limite_s] [extras do am start]: roda uma medição e espera ela gravar o FIM.
