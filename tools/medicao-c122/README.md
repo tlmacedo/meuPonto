@@ -50,9 +50,9 @@ O aparelho tem dados reais. O app de medição não alcança os dados do Meu Pon
 2. **Backup antes**, com o Meu Ponto parado (`<pacote>` é o do dia a dia, por exemplo `br.com.tlmacedo.meuponto.debug`):
    ```bash
    adb -s <serial> shell am force-stop <pacote>
-   adb -s <serial> exec-out run-as <pacote> tar -cf - databases files no_backup > backup.tar
+   adb -s <serial> exec-out run-as <pacote> tar -cf - databases files no_backup > ~/backup-meuponto.tar
    ```
-   Confira se o tar abre e anote os hashes de `meuponto.db` e `meuponto.db-wal`.
+   O arquivo tem dados reais: grave fora do repositório, como acima. Confira se o tar abre e anote os hashes de `meuponto.db` e `meuponto.db-wal`.
 3. Rode. O roteiro recusa aparelho físico sem a variável:
    ```bash
    APARELHO_FISICO=sim tools/medicao-c122/rodar.sh <serial>

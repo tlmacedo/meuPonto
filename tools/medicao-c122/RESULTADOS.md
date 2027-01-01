@@ -43,8 +43,8 @@
 | P-36, P-26 | `parada-emulator-*-191117` e `*-202205`, arquivo `linhas.jsonl` | S7-S8 no disco |
 | V-36 | `resultado-emulator-5580-2026-12-31-191034.jsonl` | S15, versão 99 |
 | V-26 | `resultado-emulator-5582-2026-12-31-202117.jsonl` | S15, versão 99 |
-| Ap-Q | `resultado-RXGL20862QW-2026-12-31-195030.jsonl` e o `terminal-*` de mesmo nome | aparelho, quente |
-| Ap-F | `resultado-RXGL20862QW-2026-12-31-195617.jsonl` e o `terminal-*` de mesmo nome | aparelho, fria |
+| Ap-Q | `resultado-<serial>-2026-12-31-195030.jsonl` e o `terminal-*` de mesmo nome | aparelho, quente |
+| Ap-F | `resultado-<serial>-2026-12-31-195617.jsonl` e o `terminal-*` de mesmo nome | aparelho, fria |
 
 - **"Linha N"** sem prefixo é o arquivo principal da API 36 (o da manhã). "26: linha N" é o arquivo da API 26 da manhã.
   Referências à tarde sempre levam o apelido ("36-A: linha N").
@@ -63,7 +63,7 @@
 | M8 | Quanto dura o preparo? | medido, n=5 por modo | não medido (a spec não pede) | falta |
 | M9 | WorkManager com portão fechado? | parcial (falta tarefa de biblioteca) | parcial (mesma falta) | falta |
 | P18 | Refazer o agendamento repara sem atrapalhar? | parcial (faltam os casos 5 e 6) | medido, com período encurtado | não se aplica |
-| P18 revista | E só quando a tela abre? | medido, etapas a a f | medido, etapas a a f | não se aplica |
+| P18 revista | E só quando a tela abre? | medido em a, b1, c, e, f; b2 e d só com um empurrão além do autorizado | medido, etapas a a f | não se aplica |
 | M10 | Room migra por caminho absoluto? | medido, n=1 por caso | medido, n=1 por caso | falta |
 | M11 | Room abre em `attachBaseContext`? | medido, n=79 | medido, n=20 | falta |
 | M12 | Notifica e abre a tela? | medido, n=2 toques | medido, n=1 toque (a spec não pede) | falta |
@@ -82,7 +82,7 @@
 | M8 | Pior caso com `fsync` por arquivo: 4.937 ms (36). | Muito abaixo dos 60 s. |
 | M9 | Responde `retry` e roda depois. Sem nenhum trabalho, enfileirar ou inicializar não o devolve. | Contraria o "Esperado" do plano. Vai ao dono antes do PR 3. |
 | P18 | `UPDATE` e `REPLACE` devolvem o trabalho, 6 de 6 por API. `UPDATE` na partida da própria periódica a interrompeu e a deixou sem trabalho em 2 de 10 voltas (26) e 2 de 9 (36). | **Critério de parada atingido. Volta ao dono antes do PR 3.** |
-| P18 revista | Partida sem tela: 20 de 20 boas por API, sem `UPDATE`. Tela aberta devolve o trabalho (6 de 6 e 9 de 9). Instalação nova: 3 perdas em 10 (26) e 2 em 13 (36), todas reparadas na abertura seguinte. | Nenhum critério de volta ao dono da §15.1. A frequência de (f) vai a ele antes do PR 3. |
+| P18 revista | Partida sem tela: 20 de 20 boas por API, sem `UPDATE`. Tela aberta devolve o trabalho (6 de 6 e 9 de 9). Instalação nova: 3 perdas em 10 (26) e 2 em 13 (36), todas reparadas na abertura seguinte. | **Critério de parada atingido nas duas APIs: houve perda em (f). Volta ao dono antes do PR 3.** |
 | M10 | Migrou 20.000 linhas, sem tocar em `databases/`. | Não precisa do plano B. |
 | M11 | Abriu sempre, com contexto da aplicação nulo. | Funciona; o tempo soma na M4. |
 | M12 | Nas duas APIs, a partida por alarme notificou e o toque abriu a tela. | Não precisa notificar em cada entrada da §8.3. |
@@ -555,12 +555,14 @@ App em `bc9a8729`; o roteiro foi corrigido durante a rodada (último em `56028e6
 
 **Veredito contra o critério da spec, por API. Nenhuma das duas "passou" sem ressalva.**
 
-- **API 26: n completo nas seis etapas, sem ajuste no sistema.** Nenhuma linha da coluna "Volta ao dono se" aconteceu.
-- **API 36: completa só em (a), (b1), (c), (e) e no desfecho da primeira execução de (f).** Nelas, nenhuma linha de "Volta ao dono se" aconteceu. **(b2) e (d)
+- **API 26: n completo nas seis etapas, sem ajuste no sistema.** Em (a) a (e), nenhuma linha da coluna "Volta ao dono se" aconteceu. Em (f) aconteceu: houve perda.
+- **API 36: completa só em (a), (b1), (c), (e) e no desfecho da primeira execução de (f).** Em (a), (b1), (c) e (e), nenhuma linha de "Volta ao dono se" aconteceu. Em (f) aconteceu: houve perda. **(b2) e (d)
   só chegaram ao n com um empurrão no `JobScheduler` que vai além do ajuste da primeira medição**, o único autorizado para esta rodada. Sem aceitar
   esse empurrão, as duas são "não medidas", e pela spec célula não medida volta ao dono. Decidir se ele vale não cabe a este documento.
-- **Houve perda em (f), a instalação nova: 3 de 10 na 26 e 2 de 13 na 36.** As 5 foram reparadas na abertura seguinte. Pela spec isso não para, mas a
-  frequência vai ao dono antes do PR 3. Pela leitura estrita, "qualquer perda", para.
+- **Houve perda em (f), a instalação nova: 3 de 10 na 26 e 2 de 13 na 36.** As 5 foram reparadas na abertura seguinte. **Critério de parada
+  atingido nas duas APIs:** a §15.1 manda voltar ao dono com qualquer perda em (b) ou em (f), mesmo reparada em (d). O PR 3 não começa antes da
+  decisão dele. Na 36 foram 13 voltas, 3 além das 10 pedidas; nas 10 primeiras: 3 boas, 5 interrompidas
+  com trabalho e 2 perdas.
 - **(f) tem um desfecho que a tabela da spec não prevê:** a primeira execução é interrompida e não é contada, mas o trabalho fica. Somando as
   perdas, a primeira execução não foi contada em 9 de 10 voltas na 26 e em 8 de 13 na 36.
 - **Limite de (d) e da S25:** toda reabertura foi feita antes do prazo da tarefa, e a tarefa ficou boa depois, numa execução sem tela. Reabrir com o prazo já
@@ -825,7 +827,8 @@ Sem impacto no desenho:
   execução e a cortou. O coordenador a leu direto do arquivo do app no aparelho, antes de desinstalar: `FileChannel.force` ok em
   3.732 µs e `Os.fsync` ok em 499 µs. **Roteiro corrigido em 31/12:** o `exec-out` devolvia o erro do `cat` como se fosse uma linha do
   arquivo. Em app recém-instalado, a coleta trazia 105 de 106 linhas; agora traz 106 de 106 (36: `...-223341` e `...-223413`; 26: `...-223433`).
-- **P18 revista:** informar ao dono a frequência de perda e de interrupção na instalação nova (etapa f) antes do PR 3.
+- **P18 revista:** critério de parada atingido em (f) nas duas APIs. Levar ao dono a perda e a interrupção na instalação nova, e o empurrão
+  da API 36, antes do PR 3.
 - **M7:** quem grava em `files/datastore`, no app real.
 - **M9:** a frequência da perda com tarefas reais.
 - **M9:** tarefa de biblioteca e o descarte do `GeofenceWorker` (P9).

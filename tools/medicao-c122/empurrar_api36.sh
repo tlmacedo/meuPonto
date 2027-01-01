@@ -8,7 +8,7 @@ desfazer() {
   for k in min_ready_cpu_only_jobs_count min_ready_non_active_jobs_count; do $A shell device_config delete jobscheduler $k; done
   exit 0
 }
-trap desfazer INT TERM
+trap desfazer INT TERM HUP
 $A shell device_config put jobscheduler min_ready_non_active_jobs_count 1
 while :; do
   for v in 2 1; do $A shell device_config put jobscheduler min_ready_cpu_only_jobs_count $v; sleep 2 & wait $!; done
