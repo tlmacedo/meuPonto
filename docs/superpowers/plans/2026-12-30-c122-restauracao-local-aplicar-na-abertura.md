@@ -7,31 +7,38 @@ nada e sem abrir os dados.
 para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContext` troca item a item, abre e confere o
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 7), citada como
-"spec §n"; decisões como P1 a P16, medições como M1 a M12, suposições como S1 a S21 (S16
+**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 9), citada como
+"spec §n"; decisões como P1 a P18, medições como M1 a M12, suposições como S1 a S23 (S16
 retirada), resíduos como R1 a R12.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
 continua valendo; os PRs 2 a 4 dele não serão feitos.
 
-**Nenhum código de produção antes de:** (a) o dono aprovar a spec; (b) M1, M2 e M4 medidas **no aparelho do dono** (P14). As
-outras medições no aparelho são exigidas antes do PR 5, que é o que liga. P1 a P16 estão decididas: P11 e P13 estão na Tarefa 1.3,
-P12 na Tarefa 4.3, P14 na Tarefa 0.2, P15 nas Tarefas 2.2, 4.0 e 5.3 e P16 (confirmação do `.db` solto no primeiro uso) nas
-Tarefas 4.0 e 5.3: o mockup sai antes do PR 4 e o código nasce no PR 5. Não há pergunta aberta.
+**A condição do PR 1 está atendida desde 31/12/2026:** spec aprovada pelo dono; M1, M2 e M4 medidas no aparelho dele (P14); e a decisão de seguir
+com o tempo medido (P17). As outras medições no aparelho são exigidas antes do PR 5, que é o que liga. P11 e P13 estão na Tarefa 1.3,
+P12 na Tarefa 4.3, P14 na Tarefa 0.2, P15 nas Tarefas 2.2, 4.0 e 5.3, P16 (confirmação do `.db` solto no primeiro uso) nas
+Tarefas 4.0 e 5.3 e P17 na Tarefa 5.4: o mockup sai antes do PR 4 e o código da P15 e da P16 nasce no PR 5.
 
-O que o emulador mostrou é **evidência preliminar**: não derrubou nada do que mediu e não libera nenhum PR sozinho.
+**Decisão de produto tomada, validação técnica pendente.** O dono decidiu a P18 em 31/12/2026: **reparar em toda abertura** (spec §8.6). A medição
+da Tarefa 0.1 ainda não foi feita e bloqueia o PR 3; se falhar, a P18 volta ao dono. Toda partida com o portão aberto refaz o
+agendamento das tarefas permanentes. As cinco periódicas entram no PR 3 (Tarefa 3.3) e as duas filas avulsas no PR 4 (Tarefa 4.1). Antes do PR 3 falta a
+medição da Tarefa 0.1. Os PRs 1 e 2 não dependem dela.
+
+O que só o emulador mostrou é **evidência preliminar** e não libera o PR 5.
 
 | Antes de | O que precisa estar pronto | Estado em 31/12/2026 |
 | --- | --- | --- |
-| PR 1 | Spec aprovada pelo dono | **Falta** |
-| PR 1 | M1, M2 e M4 no aparelho, com a troca fria até 5 s (P14) | **Falta.** Evidência preliminar no emulador, API 36 e 26; pior caso frio 4.944 ms, na 36 |
-| PR 1 | M3, M6, M10, M11 e S15 no emulador | Evidência preliminar, API 36 e 26. O aparelho fica para antes do PR 5 |
-| PR 3 | M9 no emulador, com o caso em que nenhum trabalho sobrevive | **Falta esse caso** (Tarefa 0.1). Portão e `corrida`: evidência preliminar, API 36 e 26 |
-| PR 4 | M12 no emulador; mockup aprovado | M12: evidência preliminar, API 36 e 26. Mockup: **falta** |
-| PR 5 | Todas no aparelho, inclusive a M7 | **Falta** |
+| PR 1 | Spec aprovada pelo dono | **Atendida** |
+| PR 1 | M1, M2 e M4 no aparelho (P14) e decisão do dono sobre o tempo (P17) | **Atendida.** API 37. Troca fria sem migração: até 1.004 ms por dentro e 1.810 ms até a tela. Com migração na abertura: até 4.283 ms por dentro e **5.099 ms até a tela**, n = 2. Acima de 5 s, voltou ao dono, que decidiu seguir |
+| PR 1 | M3, M6, M10, M11 e S15 no emulador | Medidas, API 36 e 26; a M3 também no aparelho. As outras no aparelho ficam para antes do PR 5 |
+| PR 3 | M9 no emulador, com o caso em que nenhum trabalho sobrevive | Medida, API 36 e 26. **Contrariou o esperado:** enfileirar outra tarefa não devolve o trabalho das antigas |
+| PR 3 | Resposta do dono à P18 | **Atendida:** reparar em toda abertura |
+| PR 3 | Medição da P18 nas APIs 36 e 26 (Tarefa 0.1): `UPDATE` e `REPLACE` devolvem o trabalho, e `UPDATE` repetido não adia a tarefa | **Falta.** Se falhar, a P18 volta ao dono |
+| PR 4 | PR 3 mesclado, com a medição da P18 (vale também para o `REPLACE` do passo 4); M12 no emulador; mockup aprovado | M12: medida, API 36 e 26. Mockup: **falta** |
+| PR 5 | Todas no aparelho, inclusive a M7 | **Falta** a rodada B |
 | Merge do PR 5 | Partida real por lembrete sem ANR (S13) | **Falta** (Tarefa 5.4) |
 
-**Hoje nenhum PR de código pode começar.**
+**Hoje:** o PR 1 está liberado e em revisão (#331). O PR 2 depende só do PR 1. O PR 3 espera só a medição da P18.
 
 Caminhos de produção são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`; os de teste, a
 `app/src/test/java/br/com/tlmacedo/meuponto/`. Linhas citadas valem para `3efdd2f2`; cada tarefa confere o trecho antes
@@ -63,17 +70,18 @@ de editar e, se divergir, para e relata.
 | PR | Conteúdo | Ligado ao app? | Adversária | Mockup | Aparelho | Depende de |
 | --- | --- | --- | --- | --- | --- | --- |
 | Docs | Spec e este plano (#329) | — | — | — | — | — |
-| 0 | Medições M1 a M12; resultado escrito na spec | Sem código de produção | — | — | Emulador já; **aparelho: M1, M2 e M4 antes do PR 1**, o resto antes do PR 5 | — |
-| 1 | Aplicação na abertura: estados, lista, etapas do banco e das pastas, conferência do banco novo | Não | **Sim** | Não | Não | 0 (M1, M2 e M4 no aparelho) |
+| 0 | Medições M1 a M12; resultado escrito na spec | Sem código de produção | — | — | Rodada A feita (M1 a M4, 31/12/2026); rodada B antes do PR 5 | — |
+| 1 | Aplicação na abertura: estados, lista, etapas do banco e das pastas, conferência do banco novo | Não | **Sim** | Não | Não | 0, rodada A (feita) |
 | 2 | Preparo: extração, conferência, migração na cópia, `pronto/`; trava; limpeza na exclusão de conta | Só a limpeza na exclusão | **Sim** | Não | Não | 1 |
-| 3 | Partida, portão, WorkManager, receptores, serviço do relógio e widgets | Ligado e **inerte**: nada cria `pronto/` | **Sim** | Não | Sim, uso normal | 1 |
+| 3 | Partida, portão, WorkManager, reparo das periódicas (P18), receptores, serviço do relógio e widgets | Portão ligado e **inerte**: nada cria `pronto/`. **O reparo muda o uso normal** | **Sim** | Não | Sim, uso normal | 1 e a **medição da P18** |
 | 4 | Tela de parada, notificação, avisos, fim da restauração | Ligado e inerte | **Sim** | **Sim, antes do código** (T1 a T6) | Sim, uso normal | 3 e mockup |
 | 5 | Restauração local passa a usar o preparo; reinício; trava com a nuvem; voltar bloqueado | **Sim** | **Sim** | T5 e T6 aprovados junto com o 4 | **Sim, roteiro completo** | 2 e 4 |
 
 **Cinco PRs de código.** Eram seis: o PR do "Voltar ao estado antigo" saiu com a decisão do dono de 30/12/2026 (P2). Não há
 flag: até o PR 5, nenhum código de produção cria `pronto/`.
 
-Ordem de mesclagem: 0, 1, depois 2 e 3 em paralelo, 4, 5. O PR 0 fecha em duas partes: a primeira libera o PR 1, a segunda o PR 5.
+Ordem de mesclagem: 0, 1, depois 2 e 3 em paralelo, 4, 5. O PR 0 fecha em duas partes: a primeira liberou o PR 1, a segunda libera o PR 5. Se a medição da
+P18 demorar, o PR 2 segue sozinho.
 
 ---
 
@@ -109,7 +117,7 @@ resumo vai para o `PLANEJAMENTO.md` e os quatro documentos são apagados.
 
 ## PR 0 — Medições
 
-Decisões P8 e P14: emulador já; aparelho com M1, M2 e M4 antes do PR 1 e o resto antes do PR 5. A rodada do
+Decisões P8 e P14: emulador já; aparelho com M1, M2 e M4 antes do PR 1 (feito) e o resto antes do PR 5. A rodada do
 emulador é feita em branch e worktree próprios, com o app de medição
 em `tools/medicao-c122/`, fora do build do app. O diretório é apagado no fechamento (Tarefa 5.5).
 
@@ -122,39 +130,63 @@ spec §15.2 e o que eles acionam na §15.3.
 - [x] API 26: M1, M2, M3, M6, M10 e M12; M4 e M11 com troca fria e quente. Na M6, com os provedores das bibliotecas.
 - [x] M9: portão nas duas APIs (2 rodadas limpas na 36, 1 ciclo por estado na 26) e `corrida` nas duas.
 - [x] S15 com o embrulho completo da spec §7.4: 20 casos, nas duas APIs.
+- [x] S15, banco de versão 99: com a opção de rebaixamento, é esvaziado mesmo com o embrulho completo; sem ela, a abertura falha e o arquivo
+  fica intacto. Nas duas APIs.
+- [x] S7 e S8, com telas do app de medição: a tela de parada não cria arquivo do app nem abre banco. As telas reais são da Tarefa 4.2.
+- [x] M9, nenhum trabalho sobrevive, nas duas APIs. **O esperado não se confirmou:** com o portão aberto e uma tarefa nova enfileirada, nenhuma
+  das antigas voltou a ter trabalho no `JobScheduler`; elas só rodaram com o processo vivo até o prazo. Uma partida que termina em Parada não
+  enfileira nada, como esperado. Levado ao dono como P18, já decidida (spec §8.2 e §8.6).
 
 Falta no emulador:
 
-- [ ] **M9, antes do PR 3: nenhum trabalho sobrevive.** Tarefas `ENQUEUED` sem trabalho no `JobScheduler` e sem número de trabalho no
-  banco do WorkManager, como na perda medida, depois de uma Parada; Parada resolvida; processo morto; partida com o portão aberto e
-  uma tarefa nova enfileirada. Esperado: todas voltam a ter trabalho no `JobScheduler` e a rodar (spec §8.2, R12). Medir também o
-  complementar: partida que termina em Parada não enfileira nada, e as tarefas seguem sem trabalho. Isso é o esperado, não falha. A medição é observação, não garantia: a
-  spec não promete que voltem (R12). Se não voltarem, parar e levar ao dono antes do PR 3, com as saídas possíveis. Tarefa de biblioteca e descarte do
-  `GeofenceWorker` não estão na M9: ficam na Tarefa 3.3.
+**Medição da P18, APIs 36 e 26, antes do PR 3.** Roteiro, esperado e critério na spec §15.1. Estado de partida: tarefa única `ENQUEUED`, sem trabalho no
+`JobScheduler` e sem número de trabalho; processo morto por SIGKILL, nunca por `am kill`, que na 36 faz o WorkManager reagendar tudo. Sem número
+órfão no banco do WorkManager, com o controle na mesma rodada.
+
+- [ ] Controle primeiro: a partida reenfileira a mesma tarefa com `KEEP`. O trabalho não deve voltar. Se voltar, o estado não foi reproduzido.
+- [ ] A partida reenfileira a **mesma** periódica com `UPDATE`, e a **mesma** avulsa com `REPLACE`. Matar o processo antes do prazo. Anotar se o trabalho voltou e
+  se a tarefa rodou.
+- [ ] `UPDATE` repetido em várias partidas dentro do período, com controle sem partidas: a hora da execução não muda. Repetir com a tarefa em espera depois de `retry`.
+- [ ] Partida provocada pelo trabalho da própria periódica, por vários períodos, com o `UPDATE` numa corrotina em segundo plano, como no app. Registrar a ordem e cobrir as
+  duas: `UPDATE` antes e depois do início da tarefa. Ela roda em todos os períodos e fica com trabalho para o seguinte.
+- [ ] Duas periódicas de prazos juntos, por vários períodos: a perda que surgir é reparada na partida seguinte.
+- [ ] **Critério:** se `UPDATE` ou `REPLACE` não devolver o trabalho, ou se o `UPDATE` repetido adiar ou impedir a tarefa, em qualquer das duas APIs, **parar e voltar ao
+  dono**. O PR 3 não começa.
+- [ ] Escrever o resultado em `RESULTADOS.md` e na spec §15.2, §16 (S22 e S23) e §8.6.
+
+Tarefa de biblioteca e descarte do `GeofenceWorker` não estão na M9: ficam na Tarefa 3.3.
 
 ### Tarefa 0.2: aparelho do dono
 
-Duas rodadas, com o mesmo cuidado. **Rodada A, antes do PR 1 (P14): M1, M2 e M4.** Rodada B, antes do PR 5: as outras, inclusive a M7.
-O app de medição não toca nos dados do Meu Ponto.
+Duas rodadas, com o mesmo cuidado. **Rodada A, antes do PR 1 (P14): M1, M2 e M4. Feita em 31/12/2026**, com a M3, no SM-S948B (API 37). **Rodada B,
+antes do PR 5: as outras, inclusive a M7.** O app de medição não toca nos dados do Meu Ponto.
+
+Rodada A:
+
+- [x] Backup antes, app de medição instalado e depois desinstalado, só ele.
+- [x] M1, M2 e M3: como no emulador. M4: quente até 598 ms; fria na tabela da spec §15.3, com 2 voltas por caso (a spec pedia 5).
+- [x] Uma volta passou de 5 s até a tela: levado ao dono, que decidiu seguir (P17).
+- [x] `meuponto.db` e `-wal` do Meu Ponto com os mesmos hashes de antes; o backup não precisou ser restaurado.
+
+Rodada B, antes do PR 5:
 
 - [ ] `adb devices`; confirmar com o dono; espaço livre de pelo menos 2 GB.
 - [ ] Backup, com o app parado: `adb shell am force-stop <pacote>` e depois
   `adb exec-out run-as <pacote> tar -cf - databases files no_backup > <arquivo>`; conferir o tar e anotar os hashes de
   `meuponto.db` e `-wal`. `<pacote>` é o da instalação do dia a dia (debug: `br.com.tlmacedo.meuponto.debug`).
-- [ ] **Rodada A.** M1, M2 e M4, com a M4 fria (depois de reiniciar o aparelho): é o número que decide. Acima de 5 s, **parar** e
-  levar ao dono. Sincronização recusada nas pastas (M1) ou `EXDEV` (M2): **parar** também.
-- [ ] Rodada B. As outras medições.
-- [ ] Rodada B. M7, só leitura. Forçar parada e abrir o app muda arquivos dele por uso normal; anotar.
-- [ ] Instalar o app de medição, rodar, trazer o resultado e desinstalar **só ele**.
+- [ ] Instalar o app de medição, rodar as medições que faltam, trazer o resultado e desinstalar **só ele**.
+- [ ] M7, só leitura. Forçar parada e abrir o app muda arquivos dele por uso normal; anotar. Já visto na rodada A: depois de reiniciar o
+  aparelho, o app subiu sozinho e mexeu em `files/datastore`, em arquivos do Firebase e no `-shm`.
 - [ ] Conferir que o Meu Ponto abre, com o mesmo `user_version`. Restaurar só se algo mudou fora do uso normal.
 
 ### Tarefa 0.3: resultado
 
 - [ ] Ler o manifesto mesclado de **release** e comparar provedores e componentes com a spec §7.1 e §8.4 (S5).
 - [x] Preencher a spec §15.2 e atualizar a §16 com o emulador (revisões 4 e 5).
-- [ ] Escrever a rodada A na spec §15.2 e só então liberar o PR 1.
-- [ ] Completar as duas com o que falta no emulador e com a rodada B. Copiar a revisão de desenho para a master.
-- [ ] M1, M2, M4, M6, M9, M10 ou M11 derrubadas: **parar** e levar ao dono com a mudança prevista na spec §15.1.
+- [x] Escrever a rodada A na spec §15.2 e §15.3 (revisão 8). O PR 1 está liberado.
+- [ ] Completar as duas com a medição da P18 e com a rodada B. Copiar a revisão de desenho para a master.
+- [ ] M1, M2, M4, M6, M9, M10 ou M11 derrubadas: **parar** e levar ao dono com a mudança prevista na spec §15.1. Já aconteceu com a M4 (P17) e com
+  a M9 (P18).
 
 ---
 
@@ -302,6 +334,10 @@ internal sealed interface EtapaDoBanco {
 - [ ] Repetir no código do app o que a medição mostrou no app à parte: folha de tabela e folha de índice danificadas, com o esquema
   bom (abre, o `quick_check` acusa, arquivo intacto); `onCreate` que lança num banco sem versão, com e sem dados;
   `allowDataLossOnRecovery` falso.
+- [ ] **Banco de versão maior pela montagem real** (spec §7.4, S15): um banco com linhas e versão 99, aberto pela abertura conservadora feita com
+  a função comum. A abertura falha, as linhas continuam lá e o arquivo é o mesmo por hash. Controle: o mesmo banco, com
+  `fallbackToDestructiveMigrationOnDowngrade`, é esvaziado mesmo com o embrulho. A opção só pode aparecer em `DatabaseModule`, nunca na
+  função comum: é ela, e não o embrulho, que decide.
 - [ ] Banco ausente ou de 0 byte é recusado **antes** de abrir: nenhum arquivo nasce. Um arquivo de 12.288 bytes sem versão, posto no
   lugar oficial em `conferindo/`, é Parada em duas partidas seguidas e não muda (spec §7.4).
 - [ ] Os quatro bancos errados da spec §7.4: em `pronto/` e em B3, texto trocado, índice incoerente e `-wal` ao lado são recusados
@@ -372,6 +408,8 @@ a tabela de textos do assunto, `res/values/strings_dom_backup_local.xml` e `res/
   que está aberto pelo Room do app. Remove o `.lck` que a biblioteca cria em `cache/`.
 - [ ] Testes: banco de versões antigas com schema versionado chega à 80; migração que falha é falha do preparo; depois de
   fechar não há auxiliar com dados; instância do pacote e instância do app abertas juntas não se misturam.
+- [ ] **Não confiar no fechamento** (spec §6, passo 7): com um `-wal` de 0 byte e um `-shm` postos ao lado do banco do pacote depois de fechar, como
+  ficou no aparelho, o preparo remove os dois e `pronto/` passa na conferência. `-wal` ou `-journal` com dados é falha do preparo.
 - [ ] Falha de migração: hashes oficiais iguais, `preparando/` apagada, trava solta, app em uso, mensagem própria.
 - [ ] App atualizado depois de `pronto/`: pacote recusado, estado antigo idêntico. App atualizado com `aplicando/`: o banco é
   trocado e migrado em `conferindo/`; se falhar, Parada com `antigo/` inteira (cenário com o PR 1) → commit.
@@ -417,13 +455,16 @@ class PreparoRestauracao @Inject constructor(...) {
 
 ## PR 3 — Partida, portão e entradas em segundo plano
 
-Branch `feat/c122-portao`. Ligado e inerte. Sem tela: enquanto nada cria `pronto/`, o portão nunca fecha em uso real.
+Branch `feat/c122-portao`. O portão fica ligado e inerte: enquanto nada cria `pronto/`, ele nunca fecha em uso real. Sem tela.
+**O reparo da P18 vale já no uso normal:** cinco tarefas periódicas trocam de política.
+
+**Não começa sem a medição da P18** (Tarefa 0.1) feita e dentro do critério.
 
 **Criar:** `data/local/restauracao/PortaoDaPartida.kt`, `PortaoDoBanco.kt`, `FabricaConformePortao.kt`.
 **Alterar:** `MeuPontoApplication.kt`, `di/DatabaseModule.kt:50-58`, `presentation/widget/MeuPontoWidget.kt` (os 8
 receptores), `presentation/widget/WidgetRegistrarPontoActionCallback.kt`, `data/service/wear/WearSyncListenerService.kt`,
 `data/receiver/GeofenceBroadcastReceiver.kt`, `receiver/LembreteAlarmReceiver.kt`, `receiver/ReagendarLembretesReceiver.kt`,
-os dois receptores de debug. `data/service/MeuPontoFirebaseMessagingService.kt` ganha só um teste que fixa que não muda.
+os dois receptores de debug, `worker/AgendadorTarefasApp.kt` e `worker/TrashCleanupWorker.kt` (P18). `data/service/MeuPontoFirebaseMessagingService.kt` ganha só um teste que fixa que não muda.
 
 ### Tarefa 3.1: portão
 
@@ -471,13 +512,18 @@ internal class FabricaConformePortao(
 - [ ] Fábrica: portão fechado, classe do app ou de biblioteca → `retry`; `GeofenceWorker` → `failure`, sem ponto criado
   depois (P9); aberto e sem injeção → `retry`; aberto e injetado → `HiltWorkerFactory`, inclusive quando ela devolve nulo.
   Uma configuração lida antes da injeção serve depois dela.
-- [ ] **Parada resolvida:** partida com o portão aberto chama `scheduleNow`. É só isso que o teste exige e o que a C-122 garante.
-  A chamada no passo 4 da spec §7.6 só entra no PR 4: aqui o teste a faz direto.
-- [ ] **Partida que termina em Parada:** o app não enfileira nada. É o esperado, e o teste o fixa. `scheduleNow` não é solução
-  para esse caso (R5, R12).
-- [ ] **Fora do critério de aceite:** as tarefas sem trabalho no `JobScheduler` voltarem a ter trabalho depois do `scheduleNow`.
-  A spec não garante isso (§8.2, R12): é comportamento do WorkManager, observado na medição da Tarefa 0.1 e no roteiro do
-  aparelho, e anotado no PR. Nenhum teste deste PR falha por causa disso.
+- [ ] **Parada resolvida:** partida com o portão aberto chama `scheduleNow`, que redesenha os widgets e avisa o relógio. **Ele não resgata as outras
+  tarefas** (medido, spec §8.2); quem as repara é o item da P18, abaixo. A chamada no passo 4 da spec §7.6 só entra no PR 4: aqui o teste a faz direto.
+- [ ] **Partida que termina em Parada:** o app não enfileira nada. É o esperado, e o teste o fixa (R5, R12).
+- [ ] **Reparo das periódicas (P18, spec §8.6), em commit próprio.** Primeiro o teste, que falha hoje: em `AgendadorTarefasAppTest`, `verificarPeriodicos` aceita
+  qualquer política; passa a exigir `UPDATE` nas cinco, com e sem `dadosPreservados`.
+- [ ] Trocar `KEEP` por `UPDATE` em `AgendadorTarefasApp.periodico` e em `TrashCleanupWorker.schedule`, com o KDoc dele, que hoje explica o `KEEP`. Nomes, períodos
+  e condições não mudam.
+- [ ] Teste: com o portão aberto, a partida chama `agendar` uma vez; com o portão fechado, nenhuma. Chamar duas vezes não cria outra tarefa.
+- [ ] As filas de chamados e de fotos continuam em `KEEP` neste PR. A troca delas é do PR 4, passo 4.
+- [ ] Que o trabalho volte de verdade ao `JobScheduler` é provado por amostra na medição da Tarefa 0.1. **Conferência deste PR, no emulador (APIs 36 e 26), com o
+  app de verdade:** depois de uma partida com o portão aberto, `dumpsys jobscheduler` mostra trabalho para cada uma das cinco periódicas (spec §8.6). Fica
+  registrada no PR; não é teste automatizado.
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
 
@@ -493,7 +539,8 @@ internal class FabricaConformePortao(
 - [ ] Suíte completa → PR.
 
 **Aparelho (PR 3):** backup; instalar por cima; o app abre normal; widget, relógio, lembrete e uma tarefa em segundo plano
-com o app fechado (`cmd jobscheduler run`) funcionam. Restaurar e conferir hashes.
+com o app fechado (`cmd jobscheduler run`) funcionam. Abrir o app várias vezes: as cinco periódicas têm trabalho no
+`JobScheduler` (`dumpsys jobscheduler`) e o alerta de jornada roda no prazo (P18). Restaurar e conferir hashes.
 
 ---
 
@@ -514,7 +561,8 @@ Branch `feat/c122-telas`. Ligado e inerte.
 `presentation/restauracao/RestauracaoParadaActivity.kt`, `RestauracaoParadaConteudo.kt`, `AvisoRestauracao.kt`.
 **Alterar:** `MeuPontoApplication.kt`, `domain/service/MigracaoManager.kt` (desmarcar), `AndroidManifest.xml`,
 `presentation/MainActivity.kt`, `presentation/bloqueio/BloqueioActivity.kt`, `presentation/widget/WidgetConfigActivity.kt`,
-`presentation/util/AppRestartHelper.kt` (função nova; a atual não muda), `res/values/strings_backup.xml`.
+`presentation/util/AppRestartHelper.kt` (função nova; a atual não muda), `worker/ChamadoSyncScheduler.kt` e
+`worker/CloudImageSyncScheduler.kt` (troca com `REPLACE`, P18), `res/values/strings_backup.xml`.
 
 ### Tarefa 4.1: depois de aplicar
 
@@ -532,6 +580,14 @@ Branch `feat/c122-telas`. Ligado e inerte.
   mesmo resultado; `pacote.lista` só some com todas feitas; `conferindo/` sem a lista conclui; `scheduleNow` roda também com
   `preparando/`, com a pasta de trabalho vazia (que é removida depois) e quando um passo anterior falha; não roda com o portão
   fechado; falha numa ação a repete na próxima partida; sem a lista, nada é refeito (S20).
+- [ ] **Passo 4, filas avulsas (P18).** Testes primeiro: a partida que encontrou `restauracao_local/` troca chamados imediato e fila de fotos com `REPLACE`, uma vez
+  cada; sem a pasta, nenhuma troca; com chamados desabilitados, backup desligado ou exclusão de conta pendente, a fila correspondente não é trocada.
+- [ ] A troca é uma chamada à parte, usada só no passo 4. `agendarSyncImediato` e `enqueue` continuam em `KEEP`, com teste que o fixa: o `REPLACE` no uso normal cortaria
+  envios em andamento. O resultado é o mesmo se `AgendadorTarefasApp.agendar` rodar antes ou depois do passo 4.
+- [ ] **Conferência no emulador, com o app de verdade (spec §8.6):** depois de uma restauração, `dumpsys jobscheduler` mostra trabalho para as duas filas que
+  tinham item a enviar. Registrada no PR; não é teste automatizado.
+- [ ] O "Entendi" também espera essa troca. Se ela falhar ao enfileirar, a pasta fica e a partida seguinte repete. As periódicas não entram aqui: já são
+  reparadas em toda partida (PR 3).
 - [ ] `antigo/` só sai em `aplicado/`, depois de `restauracao_local/` ser sincronizada; se o sistema recusar, fica para a
   próxima partida e o app abre; limpeza que falha não impede a abertura.
 - [ ] `preparando/` encontrada na partida só é apagada no "Entendi"; o diálogo não fecha de outro jeito (voltar, toque fora), e o
@@ -625,11 +681,13 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Restaurar um backup real da lista e um por "Importar": conferir contagens, fotos, logo, preferências e aviso.
 - [ ] `am force-stop` durante o preparo: dados antigos e aviso.
 - [ ] `am force-stop` logo depois da confirmação e, se possível, durante a aplicação: conclui ao abrir.
-- [ ] Partida por lembrete com `pronto/` no disco: medir o tempo, procurar ANR no logcat, aviso na tela seguinte (S13).
-- [ ] Medições do aparelho (Tarefa 0.2, rodadas A e B) já feitas antes deste roteiro.
+- [ ] Partida por lembrete com `pronto/` no disco: medir o tempo, procurar ANR no logcat, aviso na tela seguinte (S13). É o teste que
+  cobre o risco aceito na P17: repetir com o banco em versão anterior em `aplicando/`, o caso que levou 5.099 ms até a tela.
+- [ ] Rodada B das medições do aparelho (Tarefa 0.2) já feita antes deste roteiro.
 - [ ] Backup antigo que exige migração; `.db` solto avisa antes e preserva fotos; um arquivo qualquer é recusado e nada muda.
 - [ ] Widget, relógio e backup automático depois de restaurar. Depois de uma Parada **resolvida**, com várias tarefas adiadas, abrir o app e anotar
-  se as tarefas periódicas voltam a rodar (observação, não critério de aceite: R12). Repetir uma restauração da nuvem, sem mudança.
+  se as cinco periódicas e as duas filas avulsas, com as condições atendidas, têm trabalho no `JobScheduler` ou já rodaram (P18; exceções no R12). Uma periódica
+  pode ainda esperar até 5 h para rodar, contadas da última tentativa: é o esperado. Repetir uma restauração da nuvem, sem mudança.
 - [ ] `no_backup/restauracao_local/` ausente no fim. **Devolver o backup do aparelho** com o app parado, removendo antes
   essa pasta se existir, e conferir hashes.
 
@@ -665,8 +723,11 @@ Branch `feat/c122-liga-restauracao`.
 | F20 | Sincronização recusada, ou queda antes dela, esquecida na partida seguinte | O disco já mostra a renomeação feita | 1.3, 1.7 |
 | F21 | Destino existente substituído em silêncio | O nome `ATOMIC_MOVE` sugere que o sistema recusa | 1.1 |
 | F22 | `antigo/` apagada com o nome `aplicado/` ainda sem confirmação | O app já abriu e parece tudo pronto | 2.4, 4.1 |
-| F23 | Partida que abre depois de uma Parada e não enfileira nada | As tarefas seguem na lista do WorkManager e parecem vivas | 0.1, 3.3, 4.1, 4.2 |
+| F23 | `scheduleNow` tomado por resgate das outras tarefas | Elas seguem na lista do WorkManager e parecem vivas, mas não têm trabalho no sistema | 0.1, 3.3, 4.1, 4.2 |
 | F24 | `.db` solto tratado como se tivesse a mesma prova do ZIP | Passa em todas as conferências | 2.2, 5.3 |
 | F25 | Ações da `pacote.lista` executadas com `preparando/`, ou a lista presente segurando a limpeza dele | A lista está completa e parece aprovada | 4.1 |
+| F26 | Opção de rebaixamento posta na função comum da montagem do banco | O embrulho parece proteger de tudo, e a conferência passa com o banco vazio | 1.6 |
+| F27 | `UPDATE` em toda partida cancela o trabalho que acabou de acordar o processo | A tarefa segue `ENQUEUED`, e abrir o app à mão não mostra o caso | 0.1, aparelho do PR 3 |
+| F28 | `REPLACE` das filas avulsas posto nas chamadas do uso normal | Parece o mesmo reparo, e corta o envio em andamento a cada volta ao app | 3.3, 4.1 |
 
 F15 e F16 saíram na revisão 3, com a volta e o contador de quedas.
