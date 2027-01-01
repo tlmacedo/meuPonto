@@ -934,11 +934,14 @@ entra estado, pasta, contador nem arquivo de controle.
 - **O que a troca respeita.** As condições de hoje: chamados habilitados, backup ligado, nenhuma exclusão de conta pendente. As filas ficam
   guardadas no banco do app: trocar a tarefa não perde item. Um envio interrompido recomeça.
 
-**O que é garantia e o que continua resíduo.** A garantia depende da medição da seção 15.1.
+**O que é garantia e o que continua resíduo.** Nada abaixo é garantia antes de a medição da seção 15.1 passar. E ela vale só para o que a medição
+cobre: trabalho que sumiu do agendador do sistema com o registro da tarefa ainda no banco do WorkManager 2.11.1, nas APIs 36 e 26. A medição usa
+uma periódica e uma avulsa como amostra; que as outras se comportem igual é suposição (o mecanismo é do WorkManager, não de cada tarefa), e não
+medição. Outra origem de perda, ou outra versão do WorkManager, fica fora da garantia até ser medida.
 
 | | O quê |
 | --- | --- |
-| **Garantia** | Toda partida com o portão aberto devolve o trabalho às periódicas permanentes que o perderam, seja qual for a origem da perda |
+| **Garantia** | Toda partida com o portão aberto devolve o trabalho às periódicas permanentes que o perderam, na perda que a medição cobre |
 | **Garantia** | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas |
 | Resíduo | O trabalho pode sumir de novo. A tarefa fica parada até a partida seguinte; se nada iniciar o processo, até a pessoa abrir o app |
 | Resíduo | Durante a Parada nada é reparado |
@@ -1399,7 +1402,8 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
 15. Resolvida uma Parada, a partida com o portão aberto passa pelo passo 4 da seção 7.6 e devolve o trabalho às periódicas permanentes e às duas filas
     avulsas (P18). Em toda partida normal, as periódicas são reparadas. O que fica de fora está no R12. Durante a Parada nada é prometido sobre
     tarefas.
-16. A medição da P18 passou nas APIs 36 e 26, inclusive a de que o `UPDATE` repetido não adia a tarefa (seção 15.1).
+16. Condição ainda **não cumprida**: a medição da P18 (seção 15.1) tem de passar nas APIs 36 e 26, inclusive a de que o `UPDATE` repetido não adia a
+    tarefa, com os resultados escritos na seção 15. Até lá o PR 3 não começa, e os itens 15 e 16 não valem como fato.
 
 ## 19. Perguntas em aberto para o dono
 
