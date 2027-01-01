@@ -1,6 +1,6 @@
 # Resultados das medições da C-122 (desenho D)
 
-- **Datas da coleta:** 30/12/2026 e 31/12/2026.
+- **Datas da coleta:** 30/12/2026, 31/12/2026 e, só a P18, também 01/01/2027.
 - **API 36:** `emulator-5580`, imagem `meuponto_phone` (android-36.1, x86_64, com contorno do kernel).
 - **API 26:** `emulator-5582`, `medicao_c122_api26` (Android 8.0.0, x86_64, sem contorno).
 - **Aparelho do dono:** SM-S948B, API 37, 31/12, das 19:50 às 20:04. Só M1, M2, M3 e M4. Nenhum resultado abaixo fecha
@@ -62,6 +62,7 @@
 | M7 | Quem grava em `files/datastore`? | falta (só no aparelho) | falta (só no aparelho) | falta |
 | M8 | Quanto dura o preparo? | medido, n=5 por modo | não medido (a spec não pede) | falta |
 | M9 | WorkManager com portão fechado? | parcial (falta tarefa de biblioteca) | parcial (mesma falta) | falta |
+| P18 | Refazer o agendamento repara sem atrapalhar? | parcial (faltam os casos 5 e 6) | medido, com período encurtado | não se aplica |
 | M10 | Room migra por caminho absoluto? | medido, n=1 por caso | medido, n=1 por caso | falta |
 | M11 | Room abre em `attachBaseContext`? | medido, n=79 | medido, n=20 | falta |
 | M12 | Notifica e abre a tela? | medido, n=2 toques | medido, n=1 toque (a spec não pede) | falta |
@@ -79,6 +80,7 @@
 | M7 | Só existe no aparelho. Há uma observação preliminar (ver M7). | Sem resposta para a linha "recriada" (§7.3). |
 | M8 | Pior caso com `fsync` por arquivo: 4.937 ms (36). | Muito abaixo dos 60 s. |
 | M9 | Responde `retry` e roda depois. Sem nenhum trabalho, enfileirar ou inicializar não o devolve. | Contraria o "Esperado" do plano. Vai ao dono antes do PR 3. |
+| P18 | `UPDATE` e `REPLACE` devolvem o trabalho, 6 de 6 por API. `UPDATE` na partida da própria periódica a interrompeu e a deixou sem trabalho em 2 de 10 voltas (26) e 2 de 9 (36). | **Critério de parada atingido. Volta ao dono antes do PR 3.** |
 | M10 | Migrou 20.000 linhas, sem tocar em `databases/`. | Não precisa do plano B. |
 | M11 | Abriu sempre, com contexto da aplicação nulo. | Funciona; o tempo soma na M4. |
 | M12 | Nas duas APIs, a partida por alarme notificou e o toque abriu a tela. | Não precisa notificar em cada entrada da §8.3. |
@@ -458,6 +460,90 @@ ST-36 é a rodada com número órfão (ver "Achados"); ST-36L é a rodada limpa.
   anterior o apaga em seguida.
 - SUPOSIÇÃO: no app real, com recuos de horas, o processo quase sempre morreria antes do prazo (caso "processo morto").
 
+## P18: refazer o agendamento devolve o trabalho e não impede a tarefa? (spec §15.1)
+
+**Veredito: critério de parada atingido nas duas APIs. A P18 volta ao dono antes do PR 3.**
+
+- `UPDATE` e `REPLACE` **devolvem** o trabalho perdido, nas duas APIs (6 de 6 cada). `KEEP` não devolve (0 de 12 tarefas por API).
+- `UPDATE` repetido **não muda o prazo**. Mas, quando o próprio trabalho da periódica inicia o processo, o `UPDATE` dessa partida **pode
+  interromper a execução e deixar a tarefa sem trabalho no sistema**: 2 de 10 voltas na 26 e 2 de 9 na 36. Sem `UPDATE`, nenhuma.
+- Numa dessas voltas, na 26, a tarefa nem começou.
+
+Nenhum contorno foi tentado. Rodado em 31/12/2026 e 01/01/2027 com `p18.py`, WorkManager 2.11.1, processo sempre morto por SIGKILL.
+
+### Casos 1 a 3: trabalho sumido, processo morto, mesma tarefa reenfileirada
+
+Uma política por volta, 6 voltas por política e API (1 do piloto e 5 da série), todas válidas. Cada volta só vale se, antes da partida, as duas
+tarefas estão `ENQUEUED`, sem trabalho no `dumpsys jobscheduler`, sem número no banco do WorkManager e sem processo, e se não houve "parada forçada".
+"Voltou" é o trabalho no `dumpsys` já com o processo morto de novo. "Rodou" é a execução num processo novo, iniciado depois dessa morte.
+
+| Caso | API | Política | Tarefa | n | Trabalho voltou | Rodou | Atraso sobre o prazo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 26 | `UPDATE` | periódica | 6 | 6 de 6 | 6 de 6 | 0,2 a 14,9 s |
+| 1 | 36 | `UPDATE` | periódica | 6 | 6 de 6 | 6 de 6 | 8,1 a 51,5 s |
+| 2 | 26 | `REPLACE` | avulsa | 6 | 6 de 6 | 6 de 6 | 0,1 a 0,2 s |
+| 2 | 36 | `REPLACE` | avulsa | 6 | 6 de 6 | 6 de 6 | 34,1 a 34,6 s |
+| 3 | 26 | `KEEP` | as duas | 12 | 0 de 12 | 0 de 12 | não se aplica |
+| 3 | 36 | `KEEP` | as duas | 12 | 0 de 12 | 0 de 12 | não se aplica |
+
+- A tarefa não reenfileirada da mesma volta nunca teve o trabalho de volta (0 de 12 por API). Às vezes rodou, de carona no processo iniciado pela outra.
+- O atraso da 36 aparece também no controle sem `UPDATE` (abaixo). O `JobScheduler` da 36 agrupa trabalhos prontos e pode segurá-los por até
+  31 min (`max_non_active_job_batch_delay_ms=1860000`). Atribuir a ele o atraso é leitura do `dumpsys`, não medição isolada.
+
+### Caso 4, tarefa em espera depois de `retry`
+
+Espera de 120 s, 4 partidas pela tela com `UPDATE` dentro dela, cada uma seguida de SIGKILL. O controle é uma cópia do app ao lado, sem partidas
+e sem `UPDATE`. A execução nasce do próprio trabalho, e essa partida também faz `UPDATE`, como faria o app.
+
+| API | Grupo | n | Começou | Concluiu para o WorkManager | Ficou com trabalho para o período seguinte |
+| --- | --- | --- | --- | --- | --- |
+| 26 | `UPDATE` | 10 | 9 de 10 | **8 de 10** | **8 de 10** |
+| 26 | controle | 10 | 10 de 10 | 10 de 10 | 10 de 10 |
+| 36 | `UPDATE` | 9 | 9 de 9 | **7 de 9** | **7 de 9** |
+| 36 | controle | 9 | 9 de 9 | 9 de 9 | 9 de 9 |
+
+- **O prazo não mudou** em nenhuma partida pela tela (diferença de 0 ms), e o trabalho estava lá depois de todas.
+- Ficou fora 1 volta da 36 (série 1, volta 5): em 90 s o sistema não soltou o trabalho nem do controle. A espera passou a 240 s na série 2.
+- As perdas: 26, série 1, voltas 1 e 3; 36, série 1, volta 3, e série 2, volta 4. A série 2 da 26 não teve nenhuma.
+- **O que o log mostra nas quatro:** o sistema entrega o trabalho; o `UPDATE` o cancela e cria outro; a entrega do novo também é cancelada e a
+  execução é interrompida (`WorkerStoppedException`); o WorkManager conta mais uma tentativa, agenda outro trabalho e o apaga logo em seguida
+  ("Scheduling work ID" e, de 6 a 30 ms depois, "Cancelling work ID"). Fim: `ENQUEUED`, 2 tentativas, sem trabalho e sem número.
+- Nas quatro o processo ainda estava vivo nesse momento: a morte pelo roteiro veio segundos depois e não é a causa.
+- "Concluiu" se lê no banco: tentativas zeradas e período somado. Em 3 das 4 perdas o código da tarefa começou, mas a execução não foi contada.
+
+### Casos 4, 5 e 6 por vários períodos, API 26
+
+**Período encurtado para 120 s** (o mínimo real é 15 min; só o valor foi trocado no pedido). Sete cópias do app, cada uma com o seu processo.
+8 períodos cada, sem contar a primeira execução.
+
+| Caso | Quando o `UPDATE` da partida sai | Rodou | Começou 2 vezes | Sem trabalho para o seguinte | Atraso: mín., mediana, máx. |
+| --- | --- | --- | --- | --- | --- |
+| 4, controle | não há | 8 de 8 | 0 | 0 | 0,1 / 0,1 / 2,2 s |
+| 4, sadia, 33 partidas a mais | ordem natural | 8 de 8 | 1 | 0 | 0,1 / 5,8 / 9,7 s |
+| 5 | ordem natural (antes, 8 de 8) | 8 de 8 | 2 | 0 | 0,1 / 1,0 / 8,8 s |
+| 5 | antes, com `onCreate` segurado 1,5 s | 8 de 8 | 0 | 0 | 1,5 / 6,6 / 9,7 s |
+| 5 | com a tarefa rodando (atraso de 2 s) | 8 de 8 | 0 | 0 | 0,1 / 0,1 / 4,8 s |
+| 5 | depois de a tarefa terminar (atraso de 4 s) | 8 de 8 | 0 | 0 | 0,1 / 0,6 / 7,8 s |
+| 6, duas de prazos juntos | ordem natural | 8 de 8 cada | 2 (uma delas) | 2 (uma delas) | 0,0 / 0,2 / 7,6 s |
+
+- **Caso 4 sadio:** o prazo gravado não mudou em 33 de 33 partidas. O atraso mediano foi maior que o do controle; a causa não foi isolada.
+- **Caso 5:** nenhuma perda em 32 períodos. **Isto não desfaz o caso 4 em espera:** a mesma partida perdeu o trabalho lá. É uma corrida; n=8 por
+  ordem é pouco para dizer que não acontece. Quem começou 2 vezes terminou 1: a primeira execução foi interrompida.
+- **Caso 6:** 3 perdas contando a primeira execução, as 3 reparadas na partida seguinte. Na 36, 2 perdas na primeira execução, as 2 reparadas.
+
+### O que não foi medido
+
+- **Casos 4 (sadia), 5 e 6 na API 36:** tentados duas vezes, sem resultado. O sistema quase não soltou os trabalhos, nem os do controle: 0 períodos
+  na primeira rodada; na segunda, com `min_ready_*_jobs_count=1`, 1 período em 4 das 7 cópias e 0 nas outras 3. As duas ordens da S23 na 36
+  só têm a evidência do caso 4 em espera.
+- **Período real de 15 min:** não rodado, porque o critério de parada já tinha sido atingido.
+- **Frequência no app real**, com as cinco periódicas e partida mais lenta: não medida.
+- **Se a partida seguinte repara a perda do caso 4 em espera:** não medido ali; só no caso 6.
+- **Descartadas:** as pastas `...-invalida-morte-precoce`. O vigia do roteiro matava processos recém-nascidos. Corrigido antes das rodadas acima.
+
+**Coletas:** `p18-perda-*`, `p18-espera-*` e `p18-periodos-*`, em `coleta/` e em `.superpowers/coleta-c122-2026-12-31/`. Cada pasta tem `linhas.jsonl`, o logcat
+contínuo e, a cada passo, o `dumpsys` e o banco do WorkManager.
+
 ## M10: Room por caminho absoluto (linhas 113 e 114)
 
 - Migração 1 para 2 ok, 20.000 linhas, 137 ms. Com o banco aberto havia `.db`, `-shm` e `-wal`.
@@ -624,7 +710,9 @@ Sem impacto no desenho:
   aparelho, mas não foi dada como medida.
 - **Aparelho, M1:** a linha de `no_backup` não ficou no arquivo da coleta. O roteiro contou 1 linha como já existente na primeira
   execução e a cortou. O coordenador a leu direto do arquivo do app no aparelho, antes de desinstalar: `FileChannel.force` ok em
-  3.732 µs e `Os.fsync` ok em 499 µs. Falta corrigir o roteiro para não cortar a primeira linha em app recém-instalado.
+  3.732 µs e `Os.fsync` ok em 499 µs. **Roteiro corrigido em 31/12:** o `exec-out` devolvia o erro do `cat` como se fosse uma linha do
+  arquivo. Em app recém-instalado, a coleta trazia 105 de 106 linhas; agora traz 106 de 106 (36: `...-223341` e `...-223413`; 26: `...-223433`).
+- **P18:** levar o resultado ao dono. Faltam os casos 5 e 6 na API 36 e o período real de 15 min.
 - **M7:** quem grava em `files/datastore`, no app real.
 - **M9:** a frequência da perda com tarefas reais.
 - **M9:** tarefa de biblioteca e o descarte do `GeofenceWorker` (P9).

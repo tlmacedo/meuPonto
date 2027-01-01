@@ -17,6 +17,18 @@ tools/medicao-c122/rodar.sh emulator-5580 disco troca     # só algumas (a troca
 Os dados brutos ficam em `tools/medicao-c122/coleta/` (fora do git). Cada execução cria arquivos com serial, data e hora:
 `resultado-*.jsonl` (só as linhas novas), `terminal-*.txt` e, na `corrida`, `corrida-*.jsonl`. Nada é regravado.
 
+## Medição da P18
+
+`p18.py` recusa aparelho físico. Precisa de oito cópias do app em `app/build/p18/`: `base.apk` (sem sufixo) e uma por sufixo `ctl`, `c4`, `c5n`,
+`c5a`, `c5m`, `c5d` e `c6`, compiladas com `-Psufixo=<sufixo>` e copiadas de `app/build/outputs/apk/debug/app-debug.apk`.
+
+```bash
+python3 -I tools/medicao-c122/p18.py emulator-5582 perda 5          # casos 1 a 3
+python3 -I tools/medicao-c122/p18.py emulator-5582 espera 5         # caso 4, em espera depois de retry
+python3 -I tools/medicao-c122/p18.py emulator-5582 periodos 8 120   # casos 4 a 6, período de 120 s (900 = real)
+python3 -I tools/medicao-c122/p18.py emulator-5582 restos           # desinstala as cópias
+```
+
 ## Rodar no aparelho do dono
 
 O aparelho tem dados reais. O app de medição não alcança os dados do Meu Ponto, mas siga a ordem:

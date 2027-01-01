@@ -317,7 +317,7 @@ def etapa_espera() -> None:
             f = partida_e_morte(sujeito, f"volta{volta}-partida{len(partidas) + 1}")
             partidas.append({"prazo_mudou_ms": f["tarefas"][0]["prazo"] - prazos["c4"], "geracao": f["tarefas"][0]["geracao"],
                              "tem_trabalho": f["tarefas"][0]["tem_trabalho"], "antes_do_prazo": agora_ms() < prazos["c4"]})
-        while agora_ms() < max(prazos.values()) + 90_000:
+        while agora_ms() < max(prazos.values()) + 240_000:
             time.sleep(3)
             if all(rodadas(p.linhas(), "periodica", desde[p.sufixo]) for p in (sujeito, controle)):
                 time.sleep(6)
@@ -392,7 +392,11 @@ def vigiar(pacotes: dict, estado: dict, periodo: int, alvo: int, so: set | None 
             e["vistas"], e["ultimo"] = len(linhas), time.time()
             e.setdefault("do_processo", []).extend(novas)
         vivo = p.pid()
-        if vivo and time.time() - e["ultimo"] > 8:
+        # Ociosidade conta do nascimento do processo ou da última linha, o que for mais recente: pela última linha só, o vigia matava
+        # processos que tinham acabado de nascer.
+        if vivo != e.get("pid"):
+            e["pid"], e["nasceu"] = vivo, time.time()
+        if vivo and time.time() - max(e["ultimo"], e["nasceu"]) > 10:
             p.matar(inicio=e.pop("tela", False))
             f = p.foto("apos-execucao")
             conferir(p, e, f, periodo)
@@ -432,14 +436,14 @@ def conferir(p: Pacote, e: dict, f: dict, periodo: int) -> None:
         ini = [x for x in linhas if x["medicao"] == "M9-inicio" and nome in x["tarefa"]]
         fim = [x for x in linhas if x["medicao"] == "M9" and nome in x["tarefa"]]
         up = [x for x in linhas if x["medicao"] == "P18-reenfileirou" and x["tarefa"] == nome]
-        ordem = None
+        ordem = "UPDATE, e a tarefa não começou" if up and not ini else None
         if ini and up:
             i, g = ini[0], up[0]
             ordem = ("UPDATE antes" if g["hora"] <= i["hora"] else "UPDATE durante" if fim and g["inicio"] < fim[0]["hora"] else "UPDATE depois")
             if g["inicio"] <= i["hora"] < g["hora"]:
                 ordem = "ao mesmo tempo"
         r["tarefas"][nome] = {
-            "rodou": len(ini), "processos": len({x["pid"] for x in ini}), "ordem": ordem,
+            "rodou": len(ini), "terminou": len(fim), "processos": len({x["pid"] for x in ini}), "ordem": ordem,
             "atraso_s": round((ini[0]["hora"] - e["prazo"][nome]) / 1000, 1) if ini and nome in e["prazo"] else None,
             "trabalho_para_o_seguinte": t["tem_trabalho"], "geracao": t["geracao"], "estado": t["estado"], "periodos_no_banco": t["periodos"]}
     anotar(**r)
