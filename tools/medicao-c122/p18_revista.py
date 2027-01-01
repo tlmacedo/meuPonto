@@ -230,9 +230,9 @@ def em_espera(copias: list, recuo_s: int, passo_s: float = 2.0) -> dict:
     for c in copias:
         t = time.time()
         c.abrir(nova=True)
-        time.sleep(max(0, passo_s - (time.time() - t)))
-    for c in copias:
+        # Uma tela por vez: aberta em cima da outra, a API 26 descarta a primeira sem criar o processo.
         esperar(lambda: any(x["medicao"] == "M9" and x["resposta"].startswith("retry") for x in c.linhas(desde)), 40, f"retry de {c.nome}")
+        time.sleep(max(0, passo_s - (time.time() - t)))
     time.sleep(2)
     matar(copias)
     for c in copias:
@@ -277,6 +277,9 @@ def limite_entrega() -> int:
 
 # ---- (a) partida sem tela ----
 
+# A API 36 leva mais tempo para abrir as oito telas; as quatro aberturas têm de caber na espera.
+RECUO_A = 180 if adb("shell", "getprop ro.build.version.sdk").strip() == "26" else 270
+
 def etapa_a() -> None:
     novas, antigas, ctl = [Copia(i) for i in (1, 2, 3, 4)], [Copia(i) for i in (5, 6, 7, 8)], Copia(9)
     todas = novas + antigas + [ctl]
@@ -288,30 +291,27 @@ def etapa_a() -> None:
             break
         diga(f"-- a, volta {volta}")
         try:
-            f0 = em_espera(todas, 150)
+            f0 = em_espera(todas, RECUO_A)
         except RuntimeError as e:
             diga(f"ERRO no preparo: {e}")
             continue
         for c in todas:
-            c.papel_de("nova" if c in novas else "antiga" if c in antigas else "controle", 150)
+            c.papel_de("nova" if c in novas else "antiga" if c in antigas else "controle", RECUO_A)
         prazos = {c.nome: f0[c.nome]["tarefa"]["prazo"] for c in todas}
         vale = {c.nome: em_espera_ok(f0[c.nome]) for c in todas}
         primeiro, t0 = min(prazos.values()), agora()
         aberturas = {c.nome: 0 for c in todas}
         mudou = {c.nome: [] for c in todas}
-        duracao = 20_000
+        duracao = 24_000
         for k in range(4):
             dormir_ate(t0 + k * (primeiro - 12_000 - duracao - t0) / 3)
             inicio = agora()
             if inicio + duracao > primeiro - 3_000:
                 diga(f"sem tempo para a abertura {k + 1}")
                 break
-            abertas = {}
-            for c in novas + antigas:
-                abertas[c.nome] = c.abrir()
             for c in novas + antigas:
                 try:
-                    esperar_pedidos(c, abertas[c.nome])
+                    esperar_pedidos(c, c.abrir())
                 except RuntimeError as e:
                     vale[c.nome] = False
                     diga(f"AVISO {e}")
@@ -444,7 +444,7 @@ def reparar(copias: list, origem: str, recuo_s: int) -> dict:
     desde, saida = {}, {}
     for c in copias:
         desde[c.nome] = c.abrir(nova=True)
-        esperar_pedidos(c, desde[c.nome])
+        esperar_pedidos(c, desde[c.nome])  # uma tela por vez
     time.sleep(8)
     matar(copias)
     meio = fotografar(copias, "d-depois-da-abertura", origem=origem)

@@ -544,6 +544,17 @@ e sem `UPDATE`. A execução nasce do próprio trabalho, e essa partida também 
 **Coletas:** `p18-perda-*`, `p18-espera-*` e `p18-periodos-*`, em `coleta/` e em `.superpowers/coleta-c122-2026-12-31/`. Cada pasta tem `linhas.jsonl`, o logcat
 contínuo e, a cada passo, o `dumpsys` e o banco do WorkManager.
 
+## P18 revista (reparo ao abrir a tela) (spec, revisão 10, §15.1)
+
+Medição em andamento, 01/01/2027. Roteiro `p18_revista.py`.
+
+| Etapa | API 26 | API 36 |
+| --- | --- | --- |
+| e, uma vez por abertura | 10 de 10 ciclos com `UPDATE` 1, 0, 1, 1; prazo igual em 40 de 40 passos | 10 de 10; 40 de 40 |
+| c, com reparo | trabalho voltou e a tarefa ficou boa em 6 de 6 | 9 de 9 (3 com tela nova, 6 com estado salvo) |
+| c, controle só com `KEEP` | 0 de 6 | 0 de 8 (1 volta inválida: a tela voltou sem estado salvo) |
+| a, b, d, f | em curso | em curso |
+
 ## M10: Room por caminho absoluto (linhas 113 e 114)
 
 - Migração 1 para 2 ok, 20.000 linhas, 137 ms. Com o banco aberto havia `.db`, `-shm` e `-wal`.
