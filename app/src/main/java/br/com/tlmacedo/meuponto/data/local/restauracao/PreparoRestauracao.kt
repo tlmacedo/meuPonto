@@ -385,10 +385,6 @@ class PreparoRestauracao internal constructor(
         disco.sincronizarPasta(pastas.trabalho)
         disco.sincronizarPasta(pastas.trabalho.absoluteFile.parentFile!!)
     }
-
-    private companion object {
-        val VERSAO_DO_BANCO = MeuPontoDatabase.MIGRATIONS.maxOf { it.endVersion }
-    }
 }
 
 /** Nenhuma exceção crua sai do preparo: quem mostra o erro só resolve a chave. */

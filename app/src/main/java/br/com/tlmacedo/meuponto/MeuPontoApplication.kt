@@ -1,6 +1,7 @@
 // Arquivo: app/src/main/java/br/com/tlmacedo/meuponto/MeuPontoApplication.kt
 package br.com.tlmacedo.meuponto
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Application
 import android.content.BroadcastReceiver
@@ -8,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.os.UserManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -15,9 +18,19 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
+import br.com.tlmacedo.meuponto.data.local.restauracao.DiscoDoSistema
+import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoParada
+import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
+import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
+import br.com.tlmacedo.meuponto.data.local.restauracao.ResultadoDaPartida
+import br.com.tlmacedo.meuponto.data.local.restauracao.VERSAO_DO_BANCO
+import br.com.tlmacedo.meuponto.data.local.restauracao.aplicarRestauracaoPendente
+import br.com.tlmacedo.meuponto.data.local.restauracao.conferirBancoNovo
+import br.com.tlmacedo.meuponto.data.local.restauracao.descrever
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
 import br.com.tlmacedo.meuponto.domain.service.AssinaturaSyncManager
 import br.com.tlmacedo.meuponto.domain.service.MigracaoManager
+import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import br.com.tlmacedo.meuponto.presentation.bloqueio.ControleDeBloqueio
 import br.com.tlmacedo.meuponto.util.logging.AppFileLoggingTree
 import br.com.tlmacedo.meuponto.util.logging.CrashlyticsTree
@@ -122,7 +135,40 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
             .crossfade(true)
             .build()
 
+    /**
+     * Aplica a restauração local pendente e decide o portão antes de qualquer outra coisa (C-122, spec §7.1). Não pode ser
+     * em [onCreate]: os provedores das bibliotecas rodam antes dele e já gravam em `files/datastore`.
+     *
+     * Aqui não há Hilt, Timber nem `applicationContext`.
+     */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        try {
+            if (base.getSystemService(UserManager::class.java).isUserUnlocked) {
+                PortaoDaPartida.decidir(aplicarRestauracao(base))
+            } else {
+                PortaoDaPartida.aguardarDesbloqueio()
+            }
+        } catch (e: Throwable) {
+            // Sem saber o que há no disco não se abre os dados, e derrubar o processo impediria a próxima tentativa.
+            PortaoDaPartida.decidir(ResultadoDaPartida.Parada(MotivoParada.ERRO_INESPERADO, null, null, descrever(e)))
+        }
+        // O motivo fica na memória do processo e no log do sistema; nenhum arquivo de registro.
+        if (!PortaoDaPartida.aberto) Log.w(TAG, textoTecnico("partida com o portão fechado: ${PortaoDaPartida.estado}"))
+    }
+
+    private fun aplicarRestauracao(base: Context): ResultadoDaPartida = aplicarRestauracaoPendente(
+        PastasRestauracao.de(base), BuildConfig.VERSION_CODE, VERSAO_DO_BANCO, DiscoDoSistema()
+    ) { conferirBancoNovo(base, VERSAO_DO_BANCO) }
+
+    /**
+     * Com o portão fechado volta antes de `super.onCreate()`, que é onde o Hilt injeta: montar o grafo já grava
+     * preferências, e nada do app pode rodar sobre dados pela metade (C-122, spec §8.2). O método da classe base do
+     * Android é vazio.
+     */
+    @SuppressLint("MissingSuperCall")
     override fun onCreate() {
+        if (!PortaoDaPartida.aberto) return
         super.onCreate()
         inicializarLogging()
         acompanharSegundoPlano()
@@ -263,5 +309,9 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
         // Com exclusão de conta pendente, não agenda backup nem sync: a retomada repõe o que couber.
         val dadosPreservados = !marcadorExclusao.existe()
         applicationScope.launch { agendadorTarefas.agendar(dadosPreservados = dadosPreservados) }
+    }
+
+    private companion object {
+        const val TAG = "MeuPontoPartida"
     }
 }

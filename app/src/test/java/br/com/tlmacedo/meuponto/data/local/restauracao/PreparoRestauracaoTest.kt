@@ -64,6 +64,9 @@ import kotlin.random.Random
 class PreparoRestauracaoTest {
 
     @get:Rule
+    val portao = PortaoAbertoRule()
+
+    @get:Rule
     val temporaria = TemporaryFolder()
 
     @get:Rule
