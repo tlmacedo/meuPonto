@@ -1,0 +1,8 @@
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+# Resultados brutos colhidos do aparelho ou do emulador (o resumo fica no RESULTADOS.md).
+coleta/
+__pycache__/
