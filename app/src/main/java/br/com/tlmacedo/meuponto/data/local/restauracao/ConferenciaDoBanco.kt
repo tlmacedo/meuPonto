@@ -12,7 +12,7 @@ internal sealed interface ResultadoDaConferencia {
     data class NaoPassou(val detalhe: String) : ResultadoDaConferencia
 }
 
-private val CABECALHO_SQLITE = "SQLite format 3\u0000".toByteArray(Charsets.US_ASCII)
+private val CABECALHO_SQLITE = textoTecnico("SQLite format 3\u0000").toByteArray(Charsets.US_ASCII)
 private const val LIMITE_DO_DETALHE = 200
 
 /**
