@@ -1,17 +1,17 @@
 # Restauração local segura: preparar com o app aberto, aplicar na abertura (C-122)
 
-Data: 2026-12-30, revisão 7 de 2026-12-31. Status: **em revisão**. Decisões do dono incorporadas (seção 2); revisões adversárias
-do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou mais do que acrescentou (seção 21); as revisões 4 e 5
-aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5 (seção 24) e a 7, à rodada 6
-(seção 25). Não há pergunta aberta (seção 19). Nenhum código antes da aprovação e da
-medição de M1, M2 e M4 no aparelho (P14, seção 15). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
+Data: 2026-12-30, revisão 8 de 2026-12-31. Status: **aprovada pelo dono; uma pergunta aberta, a P18 (seção 19)**, que prende só o PR 3.
+Decisões do dono incorporadas (seção 2); revisões adversárias do Codex, rodadas 1 a 6, incorporadas (seção 20). A revisão 3 cortou
+mais do que acrescentou (seção 21); as revisões 4 e 5 aplicam as medições no emulador (seções 22 e 23); a 6 responde à rodada 5
+(seção 24) e a 7, à rodada 6 (seção 25); a 8 traz o aparelho e as últimas medições do emulador (seção 26). M1, M2 e M4 foram medidas no
+aparelho (P14) e o dono liberou o PR 1 (P17). Base de código: `master` em `3efdd2f2`, banco Room na versão 80,
 `minSdk` 26, `targetSdk` 36. Substitui
 `2026-12-29-c122-restauracao-local-segura-design.md` (desenho com guarda, diário e desfazer). A comparação entre
 alternativas está em `2026-12-30-c122-revisao-de-desenho.md`, hoje só na branch `feat/c122-pr2-pecas-troca-segura`. Plano:
 `docs/superpowers/plans/2026-12-30-c122-restauracao-local-aplicar-na-abertura.md`.
 
 Caminhos de código são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`. O desenho foi conferido por
-leitura; nada dele foi compilado nem testado. As medições usaram um app à parte, só em emulador (seção 15). O que não foi
+leitura; nada dele tinha sido compilado nem testado quando foi escrito. As medições usaram um app à parte, em emulador e no aparelho do dono (seção 15). O que não foi
 verificado está marcado **SUPOSIÇÃO** e listado na seção 16.
 
 **Vocabulário.** *Restauração local*: a da lista de backups do aparelho, a de um arquivo escolhido ("Importar") e a do
@@ -32,7 +32,7 @@ quatro pastas `comprovantes`, `logos`, `chamados` e `datastore`. *Auxiliares*: `
 
 ## 2. Decisões do dono
 
-As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P16, de 31/12/2026. Todas pela ferramenta de perguntas.
+As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P17, de 31/12/2026. Todas pela ferramenta de perguntas.
 
 | # | Decisão |
 | --- | --- |
@@ -56,9 +56,10 @@ As de 1 a 7 e P1 a P12 são de 30/12/2026; P13 a P16, de 31/12/2026. Todas pela 
 | P11 | Se o app foi atualizado entre o preparo e a abertura, o pacote é **recusado**: o app abre com os dados de antes e pede para repetir a restauração (seções 7.2 e 12) |
 | P12 | A notificação de restauração parada que a pessoa dispensou **volta na próxima partida em segundo plano**, sem arquivo de controle (seção 8.5) |
 | P13 | Sobrou uma restauração que não foi adiante (`preparando/`) e o sistema se recusa a confirmar a pasta no disco: o app **não abre** e mostra a tela de parada (seções 7.2 e 7.3). Custo aceito: app bloqueado enquanto a recusa durar, com os dados intactos, mesmo que o preparo só tenha sido interrompido |
-| P14 | M1, M2 e M4 são medidas **no aparelho do dono antes do PR 1**. Nenhum código de produção antes disso (seção 15) |
+| P14 | M1, M2 e M4 são medidas **no aparelho do dono antes do PR 1**. Nenhum código de produção antes disso (seção 15). **Cumprida em 31/12/2026** |
 | P15 | O `.db` solto continua aceito, mas a confirmação **avisa antes** que esse tipo de arquivo não pode ser conferido por inteiro e pode não ter os últimos registros (seções 6.3 e 14) |
 | P16 | No primeiro uso, que hoje não tem confirmação, aparece a mesma confirmação de "Importar" **só quando o arquivo escolhido é um `.db` solto**, com o aviso da P15. Com ZIP nada muda ali (seções 6.3 e 14) |
+| P17 | **Aceitar o tempo medido no aparelho e começar o PR 1.** O caminho normal ficou abaixo de 2 s. Uma volta com migração na abertura, o caso do app atualizado durante uma Parada, levou 5.099 ms até a tela. O dono viu o número e decidiu seguir; o risco fica para o teste com lembrete real do PR 5 (seção 15.3) |
 
 Da spec anterior continuam: bloquear o voltar durante a restauração **local**, sem mudar o visual, e pacote só com o banco
 preserva as quatro pastas.
@@ -217,6 +218,11 @@ app continua aberto e a mensagem diz que nada mudou.
 **O que o passo 5 já barra.** `validarBancoSQLite` roda `integrity_check(1)`, mais severo que o `quick_check`: acusa também índice
 que não combina com a tabela. Roda com o app aberto, fora do tempo da abertura. Recusa ainda banco ausente, de 0 byte ou de
 versão 0. O pacote não traz auxiliares: a extração só aceita o nome `meuponto.db` para o banco.
+
+**O passo 7 não confia no fechamento.** No aparelho (API 37), depois de `wal_checkpoint(TRUNCATE)` e `close()` sobraram ao lado do banco um
+`-wal` de 0 byte e um `-shm`; nos emuladores (API 36 e 26), só o `.db`. Por isso o passo confere e remove os auxiliares ele mesmo, em vez
+de supor que fechar os apaga. Sem isso, `pronto/` seria recusado por ter auxiliar ao lado (seção 7.2). O PR 2 testa com os dois
+arquivos postos ali.
 
 **Sincronização recusada no preparo.** Aqui o app está em uso e não existe Parada. Nos passos 1 a 9 é falha do preparo, como
 qualquer outra: nada mudou. No passo 10, com a renomeação já feita, `pronto/` existe: o processo é encerrado do mesmo jeito. A
@@ -553,7 +559,8 @@ Ainda em `attachBaseContext`, com `conferindo/` no disco e o portão fechado:
 2. Abre pelo Room, no caminho oficial, com a **abertura conservadora**. Se a versão for menor que a do app
    (só com o app atualizado durante uma Parada, seção 12), migra aqui.
 3. `PRAGMA quick_check(1)` devolve `ok`, `user_version` é a do app e uma leitura de `empregos` responde.
-4. `wal_checkpoint(TRUNCATE)` e fecha. O checkpoint não concluído não é falha: o `-wal` é do banco novo e fica com ele.
+4. `wal_checkpoint(TRUNCATE)` e fecha. O checkpoint não concluído não é falha: o `-wal` é do banco novo e fica com ele. Também aqui o
+   fechamento pode deixar `-wal` vazio e `-shm` (visto no aparelho, API 37): são normais em `conferindo/`, e nada exige que sumam.
 5. Renomeia `conferindo/` para `aplicado/`. **Só aqui o portão abre.** Se a renomeação ou a sincronização dela
    falhar, Parada. No segundo caso o nome no disco já é `aplicado/`, mas o portão desta partida fica fechado. "Tentar de novo"
    abre o app mesmo que a recusa continue: a partida que renomeia não segue sem a confirmação, mas a seguinte encontra o banco
@@ -566,22 +573,30 @@ uma função comum a `DatabaseModule`, com quatro diferenças:
 
 | Diferença | Por quê |
 | --- | --- |
-| Sem `fallbackToDestructiveMigrationOnDowngrade` | Versão maior vira erro, não tabelas apagadas |
+| Sem `fallbackToDestructiveMigrationOnDowngrade`. **Regra normativa: nem aqui nem na função comum** | Versão maior vira erro, não tabelas apagadas. Com a opção, o banco é esvaziado **mesmo com as outras três diferenças** (S15, abaixo) |
 | `onCorruption` não apaga | O padrão do `SupportSQLiteOpenHelper.Callback` **apaga o arquivo do banco** quando o SQLite acusa corrupção, e o Room não o substitui (bytecode de `sqlite` 2.5.0 e `room-runtime` 2.7.0). **Na mesma abertura** nasce um banco vazio, com o esquema criado, e ela responde "ok" (S15, API 26 e 36: 5.000 linhas viraram 0, com `quick_check` "ok"). O estado antigo seria apagado em seguida |
 | `allowDataLossOnRecovery` sempre falso | É o segundo lugar em que a biblioteca apaga o banco quando a abertura falha (bytecode de `sqlite-framework` 2.5.0) |
 | `onCreate` lança | Só é chamado para banco sem versão. Aqui isso nunca é legítimo |
 
-As três últimas são um embrulho na fábrica do `openHelper`.
+As três últimas são um embrulho na fábrica do `openHelper`. A primeira não é: o embrulho não a substitui. A opção fica só em
+`DatabaseModule`, acrescentada depois da função comum.
+
+**Medido com um banco de versão 99** (emuladores API 36 e 26, 3 voltas por caso, resultado igual nas duas):
+
+| Embrulho | Com a opção | Sem a opção |
+| --- | --- | --- |
+| Nenhum, só `onCorruption` ou completo | Esvaziado na abertura, de 5.000 para 0 linhas, e **a conferência passa** | A abertura falha, arquivo intacto |
 
 **Versão do Room.** O catálogo (`gradle/libs.versions.toml`) declara 2.6.1, mas em execução o app usa `room-runtime` 2.7.0 e
 `sqlite-framework` 2.5.0 (relatório das medições; o `work-runtime` 2.11.1 já pede o Room 2.7.0). Toda citação de versão nesta
 spec é a de execução. Se ela mudar, os testes da abertura conservadora precisam continuar passando.
 
-**O embrulho é a única barreira contra o banco esvaziado.** Um banco assim passa em todo o passo 3: `quick_check`, versão e
-leitura de `empregos`. Não há segunda abertura que perceba o dano, então o embrulho vale desde a **primeira** abertura, no
-preparo e aqui.
+**A abertura conservadora é a única barreira contra o banco esvaziado.** São duas partes: o embrulho, contra o banco danificado, e a falta da
+opção acima, contra a versão maior. Um banco esvaziado passa em todo o passo 3: `quick_check`, versão e leitura de `empregos`. Não
+há segunda abertura que perceba o dano, então as duas partes valem desde a **primeira** abertura, no preparo e aqui. Versão maior também é
+recusada antes de abrir (passo 5 do preparo e `pronto/`), mas um app trocado por versão mais antiga com `aplicando/` no disco chega até aqui (seção 12).
 
-**Medido com o embrulho completo** (S15, API 26 e 36, 20 danos ou erros provocados em cada):
+**Medido com o embrulho completo e sem a opção** (S15, emuladores API 26 e 36, 20 danos ou erros provocados em cada):
 
 - Nenhum caso apagou nem esvaziou o arquivo, e nenhum banco vazio passou.
 - Folha danificada, de tabela ou de índice: o banco abre e o `quick_check` acusa. É Parada, com o arquivo intacto.
@@ -634,8 +649,8 @@ uma queda que se repetisse a cada abertura sem nunca mostrar a tela. O contador 
 - A exceção é a migração que só roda aqui: app atualizado **durante uma Parada**. Se ela derrubar o processo sempre, o app
   não abre, como em qualquer atualização com migração defeituosa. Nada se perde e uma versão corrigida retoma do mesmo ponto
   (R10).
-- Encerramento por demora depende do tempo, não do ponto: a M4 e a M11, no aparelho, têm de mostrar que a abertura cabe no
-  limite. No emulador coube, com pouca folga (seção 15.3).
+- Encerramento por demora depende do tempo, não do ponto. No aparelho, o caminho normal ficou abaixo de 2 s até a tela; com migração na
+  abertura, uma volta passou de 5 s até a tela, e o dono decidiu seguir (P17, seção 15.3). O teste com lembrete real é do PR 5.
 - O contador só trocaria isso por uma tela que oferece repetir a mesma tentativa, e era ele mesmo uma gravação que podia
   falhar: foi o apontamento A da rodada 2.
 
@@ -703,14 +718,14 @@ encontrou ou produziu e que está no disco quando o portão abre. A bifurcação
    `pacote.lista`: lista presente é ação pendente, sem marcador à parte. Isto não espera a sincronização do passo 1: se uma
    queda de energia trouxer `conferindo/` de volta sem a lista, a conferência da seção 7.4 não a usa, e as ações já foram feitas.
 3. `executarMigracoesPendentes()`, que hoje é disparada à parte em toda partida, passa a esperar o passo 2 quando há `aplicado/`.
-4. **Widgets, relógio e tarefas adiadas:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio. O
-   esperado é que enfileirar devolva ao agendador as tarefas adiadas numa Parada (seção 8.2, ainda a medir). Roda mesmo que os
-   passos 1 a 3 falhem, fiquem para depois ou não se apliquem ao estado, e em toda partida com o portão aberto que encontrou
-   `restauracao_local/`: com `aplicado/`, com `preparando/` ou vazia. Se ela estava vazia, é removida depois deste passo, com uma
-   remoção que só aceita pasta vazia: nunca atinge um preparo que começou.
+4. **Widgets e relógio:** `WidgetUpdateScheduler.scheduleNow`, cujo worker também envia o estado ao relógio. **Ele só devolve a si mesmo:
+   não resgata as outras tarefas que ficaram sem trabalho no sistema** (M9, seção 8.2). O que fazer com elas é a P18, aberta
+   (seções 8.6 e 19). O passo roda mesmo que os passos 1 a 3 falhem, fiquem para depois ou não se apliquem ao estado, e em toda partida
+   com o portão aberto que encontrou `restauracao_local/`: com `aplicado/`, com `preparando/` ou vazia. Se ela estava vazia, é removida
+   depois deste passo, com uma remoção que só aceita pasta vazia: nunca atinge um preparo que começou.
 
-**Este passo não socorre uma Parada.** Com o portão fechado, `onCreate` volta antes daqui e o app não enfileira nada. As tarefas só
-são devolvidas quando a Parada se resolve e uma partida passa pelo portão aberto.
+**Este passo não socorre uma Parada.** Com o portão fechado, `onCreate` volta antes daqui e o app não enfileira nada. Qualquer
+reenfileiramento só acontece quando a Parada se resolve e uma partida passa pelo portão aberto.
 
 **"Tentar de novo" que dá certo passa por aqui.** O botão reinicia o processo (seção 9), e a partida nova refaz tudo desde
 `attachBaseContext`. Se o portão abrir, ela encontrou ou produziu `aplicado/` ou `preparando/`, ou achou vazia uma pasta que antes não
@@ -731,7 +746,7 @@ emprego, a marca atrasada não muda nada; num backup sem emprego, a navegação 
 data do backup só é lida com `aplicado/`, na partida, e só aparece se a lista ainda existir. O diálogo só fecha no "Entendi", que
 espera os passos do estado terminarem (1 a 4 com `aplicado/`; só o 4 com `preparando/`), apaga a pasta do estado encontrado e
 remove `restauracao_local/` se ela ficar vazia. Esperar o passo 4 importa: sem a pasta, uma queda antes dele deixaria a partida
-seguinte sem motivo para enfileirar. O custo é o diálogo esperar também os recálculos do passo 3, que em `SO_BANCO` rodam de novo;
+seguinte sem motivo para redesenhar os widgets e avisar o relógio. O custo é o diálogo esperar também os recálculos do passo 3, que em `SO_BANCO` rodam de novo;
 o tempo deles não foi medido. Não apaga se o passo 4 falhou ao enfileirar. Com `aplicado/`, também não apaga com ação pendente ou
 com `antigo/` retida pelo passo 1; com `preparando/` esses dois motivos não existem, e a lista presente não segura a limpeza. Se a
 limpeza cair ou for recusada, o aviso pode aparecer de novo na próxima abertura: repetição inofensiva, que não vale um marcador.
@@ -754,9 +769,9 @@ nome já estava lá no começo da partida, vale a tabela da seção 7.3. Só abr
 trabalho ausente ou vazia, ou num único estado não ativo, o que inclui **o banco novo já aberto e conferido**.
 
 **O que para enquanto durar a Parada.** Backup automático, lembretes, avisos, sincronizações e registro automático não rodam. O app não
-promete que voltem sozinhos: a Parada pode não ter saída (R5). Eles voltam quando ela se resolve e uma partida abre o portão. Os
-lembretes por alarme são reagendados por `AgendadorTarefasApp.agendar`, que já roda em toda partida normal; as tarefas do WorkManager,
-pelo passo 4 da seção 7.6, o que ainda falta medir (R12).
+promete que voltem sozinhos: a Parada pode não ter saída (R5). Resolvida a Parada, uma partida com o portão aberto reagenda os lembretes por
+alarme (`AgendadorTarefasApp.agendar`, em toda partida normal). As tarefas do WorkManager que ainda têm trabalho no sistema voltam a rodar; as
+que o perderam dependem da resposta à P18 (seções 8.2 e 8.6, R12).
 
 ### 8.1 Barreira do banco
 
@@ -805,21 +820,32 @@ configuração:
   tentativas sobe. `LocalBackupWorker`, os três de nuvem e `WidgetUpdateWorker` desistem da rodada quando falham com o
   contador alto. Nenhuma tarefa sai do banco do WorkManager; uma avulsa pode desistir se falhar logo na primeira vez depois da parada.
 - **Um trabalho do sistema pode sumir.** Quando duas tarefas respondem `retry` quase juntas, uma delas pode ficar sem trabalho no
-  `JobScheduler`: segue `ENQUEUED` no banco do WorkManager, sem número de trabalho. Foi medido com o portão fechado (API 26: 5 de
-  14; API 36: 5 de 5) **e aberto** (2 de 14 e 5 de 5). Parece comportamento do WorkManager 2.11.1, não deste desenho, mas a Parada
-  o torna mais frequente: toda partida em segundo plano responde `retry`. Nas 15 voltas acompanhadas, as duas tarefas voltaram a
-  rodar.
+  `JobScheduler`: segue `ENQUEUED` no banco do WorkManager, sem número de trabalho. Foi medido no emulador com o portão fechado (API 26: 5 de
+  14; API 36: 5 de 5) **e aberto** (2 de 14 e 5 de 5). É comportamento do WorkManager 2.11.1, não deste desenho, mas a Parada o torna mais
+  frequente: toda partida em segundo plano responde `retry`.
+- **Não é só com `retry`.** Uma periódica que **terminou bem** também ficou sem trabalho para o período seguinte quando os prazos das duas
+  tarefas estavam juntos (4 de 4 na API 36, 1 de 3 na 26); com prazos separados, não (6 de 6 com trabalho). No log, o
+  trabalho novo é criado e o cancelamento da execução anterior o apaga em seguida. Visto em tarefas que já estavam sem trabalho e rodaram
+  no processo vivo; numa execução comum, iniciada pelo sistema, não foi medido.
 - **O desenho não depende disso para proteger dados**: a aplicação roda em qualquer partida, não numa tarefa. O que depende é o
   uso normal depois (backup, lembretes, avisos).
-- **Quem as traz de volta.** Não é a inicialização do WorkManager: ela só procura tarefas que ainda têm número de trabalho. Enfileirar
-  **qualquer** tarefa entrega todas as pendentes ao agendador do próprio processo, que as roda na hora delas se o processo estiver
-  vivo (bytecode de 2.11.1; não executado com o app). **Só acontece com o portão aberto**, depois de a restauração ser concluída ou
-  recusada: o passo 4 da seção 7.6 usa `scheduleNow`, que troca a tarefa anterior e sempre enfileira. Nas partidas comuns,
-  `AgendadorTarefasApp.agendar` só enfileira quando falta tarefa ou há o que atualizar.
-- **Durante a Parada ninguém as traz de volta.** O app não enfileira nada, e as tarefas que ainda têm trabalho só respondem `retry`. Se
-  nenhuma tiver, elas não provocam mais partidas, e a Parada só é tentada de novo quando algo iniciar o processo: a pessoa, um alarme
-  ou uma mensagem. É consequência da Parada, aceita no R5. Não há mecanismo próprio para isso.
-- O caso em que **nenhum** trabalho sobrevive e a Parada se resolve ainda não foi medido (R12, seção 15.1).
+- **Enfileirar outra tarefa não traz as perdidas de volta.** Medido no emulador, APIs 36 e 26, 3 voltas e 6 tarefas por caso. A perda foi
+  produzida pelo app de medição e se comportou como a natural:
+
+| Partida com o portão aberto | Ganharam trabalho no sistema | Rodaram |
+| --- | --- | --- |
+| Enfileira uma tarefa nova, processo vivo até o prazo | 0 de 6 | 6 de 6, no prazo delas |
+| Enfileira uma tarefa nova, processo morto antes do prazo | 0 de 6 | 0 de 6 |
+| Só inicializa o WorkManager | 0 de 6 | 0 de 6 |
+| Só inicializa, depois de `am kill` | API 36: 6 de 6; API 26: 0 de 6 | API 36: 6 de 6; API 26: 0 de 6 |
+
+- **O que recria o trabalho.** Uma parada forçada que o WorkManager perceba reagenda tudo: na API 36 ele leu o `am kill` assim. Se só o
+  `JobScheduler` for esvaziado e o número continuar no banco do WorkManager, a inicialização recria o trabalho (n = 1 por API).
+- **Consequência.** O `scheduleNow` do passo 4 da seção 7.6 **não resgata** as outras tarefas. No app real a espera pode chegar a 5
+  horas, e o processo quase sempre morre antes (suposição). As saídas estão na seção 8.6.
+- **Durante a Parada ninguém as traz de volta.** O app não enfileira nada, e as tarefas que ainda têm trabalho só respondem `retry`. Medido: uma
+  partida que termina com o portão fechado deixa 0 de 6 com trabalho, nas duas APIs. Se nenhuma tiver, elas não provocam mais partidas, e a
+  Parada só é tentada de novo quando algo iniciar o processo: a pessoa, um alarme ou uma mensagem. É consequência da Parada, aceita no R5.
 - O banco do WorkManager fica em `no_backup/`, fora do que é trocado.
 
 ### 8.3 Entradas do app com o portão fechado
@@ -887,6 +913,80 @@ e a `Application`: não depende de banco, DataStore, Hilt nem Timber.
   mais um arquivo de controle sem nenhuma promessa atrás dele.
 - Sem permissão de notificações, nada sai; a tela aparece ao abrir o app.
 - Cancelada também na primeira partida com o portão aberto.
+
+### 8.6 Tarefas do app no WorkManager e as saídas da P18
+
+**O que existe hoje.** Lido no código em `fa82d48f`. "Trabalho" é o trabalho no `JobScheduler`.
+
+| Tarefa | Onde é enfileirada | Tipo e política | Em toda partida normal? |
+| --- | --- | --- | --- |
+| Widgets, a cada 15 min | `worker/AgendadorTarefasApp.kt:64-69` e `:96-97` | Periódica, `KEEP` | Sim |
+| Alerta de jornada e saldo, 15 min | `worker/AgendadorTarefasApp.kt:70-75` e `:96-97` | Periódica, `KEEP` | Sim |
+| Versão nova do app, 12 h | `worker/AgendadorTarefasApp.kt:76-82` e `:96-97` | Periódica, `KEEP` | Sim |
+| Catálogo de mensagens, 24 h | `worker/AgendadorTarefasApp.kt:83-89` e `:96-97` | Periódica, `KEEP` | Sim |
+| Limpeza da lixeira, 24 h | `worker/TrashCleanupWorker.kt:73-77` | Periódica, `KEEP` | Sim |
+| Backup local | `worker/BackupScheduler.kt:72-74` | Periódica, `UPDATE` | Sim, se ligado |
+| Backup no Drive, no Dropbox e no OneDrive | `worker/BackupScheduler.kt:102-104`, `:132-134`, `:162-164` | Periódica, `UPDATE` | Sim, os ligados |
+| Chamados, consulta a cada 8 h | `worker/ChamadoSyncScheduler.kt:74-78` | Periódica, `UPDATE` | Sim, se há pendência ou chamado aberto |
+| Chamados, envio imediato | `worker/ChamadoSyncScheduler.kt:50-51` | Avulsa única, `KEEP` | Sim |
+| Fila de fotos para a nuvem | `worker/CloudImageSyncScheduler.kt:40-41`; `worker/CloudSyncQueueWorker.kt:216-217` | Avulsa única, `KEEP` | Sim, se há backup ligado |
+| Widgets, agora | `presentation/widget/WidgetUpdateScheduler.kt:20-24`; `WidgetUpdateWorker.kt:450`; `MeuPontoWidget.kt:2012` | Avulsa única, `REPLACE` | Não |
+| Widgets, próximo minuto | `presentation/widget/WidgetUpdateScheduler.kt:40-44` | Avulsa única, `REPLACE` | Não; o próprio worker a renova |
+| Widgets, pela Home | `presentation/screen/home/HomeCargaDoDia.kt:284` | Avulsa sem nome | Não |
+| Chegada ou saída do local | `data/receiver/GeofenceBroadcastReceiver.kt:36` | Avulsa sem nome | Não; descartada na Parada (P9) |
+| Login da nuvem | `presentation/screen/settings/backup/BackupViewModel.kt:671` | Avulsa única, `REPLACE` | Não |
+| Backup manual no Drive, no Dropbox e no OneDrive | `presentation/screen/settings/backup/BackupViewModel.kt:886`, `:1024`, `:1098` | Avulsa única, `KEEP` | Não |
+
+Os quatro workers de lembrete são antigos: o app só os cancela (`data/service/LembreteWorkCancellerImpl.kt:18-25`). Os lembretes de hoje
+são alarmes e não dependem disto.
+
+**Há um ponto único para as permanentes:** `AgendadorTarefasApp.agendar`, chamado em `MeuPontoApplication.kt:265` em toda partida normal e em
+`AuthRepositoryImpl.kt:393` depois da exclusão de conta. As avulsas não passam todas por ele.
+
+**O que cada política faz com uma tarefa perdida.** Lido no bytecode de `work-runtime` 2.11.1, **não medido**:
+
+| Política | Efeito |
+| --- | --- |
+| `KEEP` | Vê que a tarefa existe e volta sem agendar nada. A perdida continua perdida |
+| `UPDATE` | Se a tarefa não está rodando no processo, apaga a marca de "já agendada" e agenda de novo: recria o trabalho. Mantém o prazo, o período e o contador de tentativas |
+| `REPLACE`, só em avulsa | Apaga a tarefa e cria outra, com trabalho próprio e contador zerado |
+
+Por essa leitura, o backup automático e a consulta de chamados **já se recuperam sozinhos** em qualquer partida normal. Ficam perdidas as cinco
+periódicas com `KEEP` e as avulsas com `KEEP`.
+
+**Até quando a perda dura, se nada for feito** (leitura da 2.11.1 e do manifesto mesclado de release gerado no worktree das medições; **não medido**):
+
+| Acontecimento | Recupera? |
+| --- | --- |
+| Abrir o app | Só enquanto o processo viver até o prazo da tarefa (medido) |
+| Parada forçada percebida pelo WorkManager | Sim, na partida seguinte (medido na API 36, com `am kill`) |
+| Reiniciar o aparelho, API 26 a 29 | Deve recuperar: o alarme de controle do WorkManager some, e ele lê isso como parada forçada |
+| Reiniciar o aparelho, API 30 em diante | **Não**, pela leitura. O trabalho não é gravado para sobreviver ao reinício (`setPersisted(false)`), o receptor de reinício do WorkManager vem desligado, e a inicialização só recria o que ainda tem número. A perdida não tem |
+| Atualizar o app | Não determinado |
+
+**Saídas possíveis.** Nenhuma cria estado, pasta, contador nem arquivo de controle.
+
+| # | Saída | Garante | Custa | Falta medir |
+| --- | --- | --- | --- | --- |
+| 1, **recomendada** | **Reparar em toda partida normal.** As cinco periódicas passam de `KEEP` para `UPDATE`, como o backup já faz. No passo 4 da 7.6, as duas filas avulsas (chamados e fotos) são trocadas com `REPLACE` | Trabalho recriado em toda partida com o portão aberto, seja qual for a origem da perda, inclusive a que já acontece hoje sem restauração. Não garante que o trabalho nunca suma de novo: a partida seguinte repara | Muda o uso normal: cinco tarefas regravadas a cada partida. O contador de tentativas continua, então a espera que cresceu na Parada, até 5 h, ainda vale uma vez | `UPDATE` e `REPLACE` sobre tarefa perdida; partida provocada pelo trabalho da própria tarefa |
+| 2 | **Reparar só depois de restaurar.** O mesmo, mas só no passo 4 da 7.6. O gatilho já existe: a partida encontrou `restauracao_local/` | Trabalho recriado uma vez, na partida que encerra a restauração ou a Parada | Não muda o uso normal. Se o trabalho sumir de novo no ciclo seguinte, ninguém repara: as duas periódicas de 15 min têm prazos próximos, que é o quadro em que a perda foi medida. Não cobre a partida `AGUARDANDO_DESBLOQUEIO` sem pasta de trabalho | O mesmo da 1 |
+| 3 | **Aceitar e avisar.** Fica como R12; T1 e T2 ganham uma frase pedindo para abrir o app | Nada. Abrir o app só ajuda enquanto o processo viver | Alerta de jornada, aviso de versão nova, mensagens e limpeza da lixeira podem parar sem aviso, até uma parada forçada ou, da API 26 à 29, um reinício. O backup automático, pela leitura, volta | Se o `UPDATE` do backup o recupera mesmo |
+| 4 | **Responder `failure` na Parada**, em vez de `retry`, e reenfileirar na abertura | Menos tarefas na disputa durante a Parada | Não fecha o problema: para uma periódica, falhar só a leva ao período seguinte, e uma periódica que terminou bem também perdeu o trabalho. Avulsa com `failure` acaba de vez: o backup manual e as de biblioteca se perdem | Se `failure` evita a perda; efeito nas bibliotecas |
+
+- **Avulsas pendentes, na 1 e na 2.** As filas de chamados e de fotos ficam guardadas no banco do app: trocar a tarefa não perde item. `REPLACE` no
+  passo 4 pode interromper um envio em andamento, que recomeça. Ele respeita as mesmas condições de hoje (chamados habilitados, backup ligado,
+  exclusão de conta). Login, backup manual e a avulsa da Home não são refeitos: são pedidos de um momento, e a pessoa os repete. Um
+  backup manual perdido segura o botão (`KEEP`) até rodar num processo vivo: resíduo.
+- **Bibliotecas.** O Glance e o AdMob usam o WorkManager (dependências declaradas; só o Glance foi aberto: a tarefa principal dele usa
+  `REPLACE`). O app não controla as tarefas deles, e nenhuma saída as repara. O Firebase envia dados por serviço próprio no
+  `JobScheduler`, fora do WorkManager.
+
+**Por que a 1.** A perda também acontece com o portão aberto, e foi vista numa execução que terminou bem. Depois de um reparo único, uma perda nova
+fica sem conserto; com o de toda partida, ela dura até a partida seguinte. E é a política que o app já usa no backup. **Ela depende da medição:** se o `UPDATE` não
+recriar o trabalho, a 1 e a 2 caem e a pergunta volta ao dono.
+
+**Onde cada uma entra no código.** 1: a troca de política no PR 3 e as duas filas no PR 4, passo 4. 2: PR 4, passo 4. 3: PR 4, nos textos do
+mockup. 4: PR 3, na fábrica e no agendador.
 
 ## 9. Reinício
 
@@ -995,9 +1095,9 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 | R7 | Backup traz estado de widgets e de bibliotecas em `datastore/` | Já é assim hoje; o worker de widgets redesenha |
 | R8 | Marcação automática por local, lembretes e registro pelo relógio durante a Parada | Não acontecem e não são recuperados. É o motivo da notificação |
 | R9 | Banco que se corrompe **em uso normal**, depois de a restauração terminar | O Room apaga o arquivo e cria outro vazio, como já faz hoje. Fora desta frente: C-133 (P10) |
-| R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora, a única guarda são os limites da M4 e da M11 |
+| R10 | Processo morto sempre no mesmo ponto da abertura: migração de app atualizado durante uma Parada, aparelho sem memória, ou encerramento pelo sistema por demora | O app não abre **nem mostra a tela de parada**. O disco continua retomável e nada se perde (seção 7.4). Contra a demora não há guarda no código. No aparelho, uma volta com migração na abertura levou 5.099 ms até a tela (P17); o teste com lembrete real é do PR 5 |
 | R11 | Backup que já nasceu errado: dado trocado ou `-wal` não incorporado antes de o backup ser gerado, ou `.db` solto alterado ou copiado sem o `-wal` dele | É restaurado como veio. Nenhuma conferência sabe o que a pessoa esperava. É assim hoje. O `-wal` não incorporado na geração do ZIP tem correção própria: C-135. No `.db` solto, a confirmação avisa antes (P15, seção 6.3) |
-| R12 | Todas as tarefas perdem o trabalho do sistema no mesmo `retry`. Não foi visto nem medido | Durante a Parada elas ficam sem trabalho no sistema, e **nada no app as devolve** enquanto ela durar. Resolvida a Parada, a partida com o portão aberto enfileira (seção 7.6, passo 4); que isso baste ainda será medido. A notificação dispensada (P12) também espera uma partida. Os dados não são afetados. Também pode acontecer hoje, com o portão aberto, e depois de uma partida `AGUARDANDO_DESBLOQUEIO` sem pasta de trabalho: nesses casos o passo 4 não roda, e vale o agendamento normal |
+| R12 | Tarefas que ficam sem trabalho no sistema. A perda de uma entre duas foi medida; a de todas só foi produzida no app de medição | Durante a Parada, **nada no app as devolve**. Resolvida a Parada, **enfileirar outra tarefa não as resgata**: elas só rodam se o processo viver até o prazo (medido, emuladores API 36 e 26). Quais são, até quando e o que fazer: seção 8.6 e P18. O tamanho deste resíduo depende da resposta. A notificação dispensada (P12) também espera uma partida. Os dados não são afetados. Também acontece hoje, com o portão aberto e sem restauração |
 
 ## 14. Telas e textos
 
@@ -1051,7 +1151,7 @@ proposta:
 
 ### 15.1 O que medir
 
-P8 e P14: **no emulador já; no aparelho do dono, M1, M2 e M4 antes do PR 1 e as outras antes do PR 5.** As
+P8 e P14: **no emulador já; no aparelho do dono, M1, M2 e M4 antes do PR 1 (feito em 31/12/2026, com a M3) e as outras antes do PR 5.** As
 medições usam um **app de medição à parte**, com pacote próprio, que
 cria os mesmos diretórios na área dele e não alcança os dados do Meu Ponto. No aparelho, mesmo assim: backup antes, com o
 app parado (`adb shell am force-stop <pacote>` e então `adb exec-out run-as <pacote> tar -cf - databases files no_backup`),
@@ -1062,7 +1162,7 @@ conferência de hashes depois e restauração se algo mudou. Nada é desinstalad
 | M1 | Sincronizar uma pasta | No app de medição, em `no_backup/`, `files/` e `databases/`: `FileChannel.open(pasta, READ).force(true)` e `Os.fsync` | As chamadas não lançam nos três lugares. **Não prova durabilidade**, só que o sistema aceita o pedido | Se só uma funciona, usa-se ela. Se nenhuma, a restauração seria recusada sempre (seção 6, passo 1): volta ao dono antes de codar |
 | M2 | Renomear entre os três lugares | `Os.stat(...).st_dev` de cada um; depois `Files.move(ATOMIC_MOVE)` de pasta com 2.000 arquivos e de arquivo de 50 MB, de `no_backup/` para `files/` e `databases/` e de volta. Não usar `mv` do shell, que copia quando não consegue renomear | Mesmo `st_dev`, nenhuma exceção, tempo de uma pasta grande igual ao de uma pequena | Recusa (`EXDEV`) derruba o desenho: não há plano B de cópia. Volta ao dono |
 | M3 | Renomear sobre destino existente | Pasta sobre pasta vazia e sobre pasta com arquivos; arquivo sobre arquivo | Sobre pasta com arquivos lança e nada muda | Substituir sem erro obriga a conferir o destino antes de mover (seção 7.3) |
-| M4 | Duração da troca | Estado antigo e novo de 400 MB (2.000 arquivos de 200 KB) e banco de 50 MB: listar, conferir, hash, renomear, sincronizar. 5 repetições, depois de reiniciar o aparelho | Pior caso até 2 s | De 2 a 5 s: aceito, com a tela de abertura do sistema cobrindo. Acima de 5 s: volta ao dono. A partida não sabe se nasceu de uma tela, então adiar para quando uma abrir exige mudar o desenho |
+| M4 | Duração da troca | Estado antigo e novo de 400 MB (2.000 arquivos de 200 KB) e banco de 50 MB: listar, conferir, hash, renomear, sincronizar. 5 repetições, depois de reiniciar o aparelho | Pior caso até 2 s | De 2 a 5 s: aceito, com a tela de abertura do sistema cobrindo. Acima de 5 s: volta ao dono. A partida não sabe se nasceu de uma tela, então adiar para quando uma abrir exige mudar o desenho. **Aconteceu no aparelho:** o tempo interno ficou em até 4.283 ms, mas uma volta levou 5.099 ms até a tela. Voltou ao dono, que decidiu seguir (P17) |
 | M5 | Reinício | No app de medição, a sequência da seção 9, 20 vezes, com registro de `pid` e hora | O processo antigo sempre termina; o novo nasce com outro `pid`, sem sobreposição | Se não reabrir, nada muda: aplica na próxima abertura. Se houver sobreposição, volta ao desenho |
 | M6 | Ordem da partida | No app de medição, um `ContentProvider` com `initOrder` alto e registro em `attachBaseContext`, provedor e `onCreate` | `attachBaseContext` primeiro | Derruba a seção 7.1 |
 | M7 | Bibliotecas em `files/datastore` | Só leitura no app real: `adb shell run-as <pacote> ls -laR files/datastore` antes e depois de forçar parada e abrir | Mostra `firebaseSessions/` e outros arquivos de terceiros. É a base da linha "recriada" | Arquivo inesperado de terceiros em outra das quatro pastas: a linha "recriada" teria de valer também para ela (seção 7.3) |
@@ -1075,36 +1175,60 @@ conferência de hashes depois e restauração se algo mudou. Nada é desinstalad
 Emulador API 26: repetir M1, M2, M3, M6, M9, M10 e M11, para cobrir a versão mínima. As revisões 3 a 5 não dispensaram nenhuma:
 todas sustentam partes que ficaram.
 
-**Medição a fazer, complemento da M9 (emulador, antes do PR 3):** tarefas pendentes sem nenhum trabalho no sistema e sem número de
-trabalho no banco do WorkManager, depois de uma Parada; Parada resolvida; processo morto; partida com o portão aberto e uma tarefa nova
-enfileirada. Confirma se todas voltam a ter trabalho e a rodar. Se não voltarem, a seção 8.2 é revista antes do PR 3. Complemento, no
-mesmo ponto de partida: uma partida que termina em Parada não enfileira nada e as tarefas continuam sem trabalho. É o esperado.
+**Complemento da M9, feito em 31/12/2026 (emuladores API 36 e 26).** Tarefas sem trabalho no sistema e sem número no banco do WorkManager,
+portão aberto, uma tarefa nova enfileirada: **nenhuma volta a ter trabalho** (seção 8.2). O resultado contraria o que o plano esperava e
+abriu a P18. Uma partida que termina em Parada não enfileira nada, como esperado.
+
+**Medição a fazer, para a P18 (emulador, APIs 36 e 26, antes do PR 3).** Sobre tarefas perdidas do mesmo jeito, portão aberto:
+
+1. `enqueueUniquePeriodicWork` com `UPDATE` na periódica e `enqueueUniqueWork` com `REPLACE` na avulsa. Ganham trabalho? Rodam com o
+   processo morto antes do prazo? `KEEP` como controle.
+2. Partida provocada pelo trabalho da própria periódica, com `UPDATE` no `onCreate`: roda uma vez, sem repetir nem se perder?
+3. Duas periódicas de prazos juntos, por vários períodos, com `UPDATE` em toda partida: a perda que surgir é reparada na partida seguinte?
 
 ### 15.2 Resultados das medições
 
-Rodadas de 30 e 31/12/2026, **só em emulador**: é evidência preliminar. Falta o aparelho em todas (P8), inclusive a M7 inteira,
-então nenhuma está fechada. M1, M2 e M4 no aparelho vêm antes do PR 1 (P14). A fonte dos números é
-`tools/medicao-c122/RESULTADOS.md`, no PR #330 (commits `57964826` e `fdb356ce`).
+Rodadas de 30 e 31/12/2026, em emulador (API 36 e 26) e, para M1 a M4, no aparelho do dono (SM-S948B, API 37, 31/12/2026). Com isso a P14
+está cumprida. As outras faltam no aparelho e vêm antes do PR 5, inclusive a M7 inteira. A fonte dos números é
+`tools/medicao-c122/RESULTADOS.md`, no PR #330.
 
 | # | Onde e n | Resultado | Estado |
 | --- | --- | --- | --- |
-| M1 | API 36 e 26, 4 pastas em cada | `FileChannel.force` e `Os.fsync` aceitos em `no_backup/`, `files/`, `databases/` e `cache/`; não prova durabilidade | medido no emulador (API 36 e 26) |
-| M2 | API 36 e 26, 72 renomeações e 8 séries de tempo em cada | Todas atômicas, sem `EXDEV`; o tempo não cresce com o tamanho | medido no emulador (API 36 e 26) |
-| M3 | API 36 e 26, 15 casos em cada | Pasta com arquivos recusa; arquivo sobre arquivo e pasta sobre pasta vazia substituem sem erro | medido no emulador (API 36 e 26) |
-| M4 | API 36, 39 frias e 40 quentes; API 26, 10 frias e 10 quentes | Pior caso frio: 4.944 ms na 36; na 26, 984 ms sem migração e 1.929 ms com. Pior quente: 1.997 ms na 36 e 1.472 ms na 26 | medido no emulador (API 36 e 26) |
+| M1 | API 36, 26 e 37, 4 pastas em cada | `FileChannel.force` e `Os.fsync` aceitos em `no_backup/`, `files/`, `databases/` e `cache/`; no aparelho, de 0,5 a 3,7 ms. Não prova durabilidade | medido no emulador (API 36 e 26) e no aparelho (API 37) |
+| M2 | API 36, 26 e 37, 72 renomeações em cada; no emulador, mais 8 séries de tempo | Todas atômicas, sem `EXDEV`; o tempo não cresce com o tamanho. No aparelho, o mesmo `st_dev` nas quatro pastas e até 45 µs por renomeação | medido no emulador (API 36 e 26) e no aparelho (API 37) |
+| M3 | API 36, 26 e 37, 15 casos em cada | Pasta com arquivos recusa; arquivo sobre arquivo e pasta sobre pasta vazia substituem sem erro. Igual nas três | medido no emulador (API 36 e 26) e no aparelho (API 37) |
+| M4 | Emulador: API 36, 39 frias e 40 quentes; API 26, 10 frias e 10 quentes | Pior caso frio: 4.944 ms na 36; na 26, 984 ms sem migração e 1.929 ms com. Pior quente: 1.997 ms na 36 e 1.472 ms na 26 | medido no emulador (API 36 e 26) |
+| M4, aparelho | API 37: 10 quentes (5 com migração) e 4 frias (2 com migração), com 105.000 linhas | Quente: até 598 ms. Fria sem migração: 1.004 e 610 ms por dentro, 1.810 e 1.107 ms até a tela. Fria com migração: 1.816 e 4.283 ms por dentro, 2.497 e **5.099 ms** até a tela | medido no aparelho (API 37); n = 2 por caso frio, abaixo das 5 repetições pedidas |
 | M5 | API 36, 20 por forma | `exit` e `kill` depois de abrir a tela: 40 de 40 reabriram, sem sobreposição; por alarme não reabriu | medido só na API 36 |
 | M6 | API 36 e 26, 3 partidas em cada | `attachBaseContext` antes de todos os provedores: na 26, observado direto com MobileAds, Firebase, ML Kit, `FileProvider` e `startup`. A ordem entre provedores de mesmo `initOrder` muda de uma API para a outra: não contar com ela | medido no emulador (API 36 e 26) |
-| M7 | Só existe no aparelho | Sem dado | falta |
+| M7 | Só existe no aparelho | Não feita. Anotado na rodada A: depois de reiniciar, o Meu Ponto subiu sozinho e mexeu em `files/datastore`, em arquivos do Firebase e no `-shm` | falta |
 | M8 | API 36, 5 por modo | Pior caso com `fsync` por arquivo: 4.937 ms, contra o limite de 60 s | medido só na API 36 |
-| M9 | Portão: API 36, 2 rodadas limpas; API 26, 1 ciclo por estado. `corrida`: 10 voltas na 36 e 28 na 26 | Portão fechado responde `retry`; reaberto, a tarefa roda. Na `corrida`, um dos dois trabalhos some do `JobScheduler`, com o portão fechado ou aberto (seção 8.2) | medido no emulador (API 36 e 26); não medido o caso em que nenhum trabalho sobrevive |
+| M9 | Portão: API 36, 2 rodadas limpas; API 26, 1 ciclo por estado. `corrida`: 10 voltas na 36, mais 5 com o processo morto por sinal, e 28 na 26. Nenhum trabalho sobrevive: 3 voltas e 6 tarefas por caso, nas duas | Portão fechado responde `retry`; reaberto, a tarefa roda. Na `corrida`, um dos dois trabalhos some do `JobScheduler`, com o portão fechado ou aberto. **Sem trabalho nenhum, enfileirar outra tarefa não devolve o das antigas** (seção 8.2) | medido no emulador (API 36 e 26) |
 | M10 | API 36 e 26, 1 por caso | Migrou por caminho absoluto sem tocar em `databases/`; migração que falha preserva a cópia | medido no emulador (API 36 e 26) |
 | M11 | API 36, 79 aberturas; API 26, 20 | O Room abriu sempre, com contexto da aplicação nulo; o tempo está dentro do total da M4 | medido no emulador (API 36 e 26) |
 | M12 | API 36 e 26, 1 toque em cada na etapa `aviso` repetida | A partida por alarme notifica e o toque abre a tela, em processo novo | medido no emulador (API 36 e 26) |
+| S7 e S8 | API 36 e 26, 3 voltas por combinação | Com o portão fechado, a tela de parada e uma tela do Hilt com o Room montado não abriram banco nem criaram arquivo do app. Na 36, com as pastas limpas, nasceu só `files/profileInstalled`, de biblioteca | medido no emulador (API 36 e 26), com telas do app de medição; as do Meu Ponto são do PR 4 |
+| S15, versão 99 | API 36 e 26, 3 voltas por caso | Com a opção de rebaixamento, o banco é esvaziado mesmo com o embrulho completo, e a conferência passa. Sem ela, a abertura falha e o arquivo fica intacto (seção 7.4) | medido no emulador (API 36 e 26) |
 
 ### 15.3 O que os resultados acionam
 
-**Tempo da troca (M4): faixa "de 2 a 5 s", aceita pela 15.1.** Na API 36, 8 das 39 voltas frias passaram de 2 s. A pior, 4.944 ms,
-fica a 56 ms do limite que devolve a decisão ao dono. Na API 26, nenhuma das 10 frias passou de 2 s.
+**Tempo da troca no aparelho (M4): uma volta passou de 5 s até a tela, e o dono decidiu seguir (P17).**
+
+| Troca fria, aparelho, API 37 | Por dentro (troca, abertura e conferência) | Até a tela (`am start -W`) |
+| --- | --- | --- |
+| Caminho normal, sem migração na abertura | 1.004 e 610 ms | 1.810 e 1.107 ms |
+| Com migração na abertura | 1.816 e 4.283 ms | 2.497 e **5.099 ms** |
+
+- **São duas medidas.** O tempo interno é o da aplicação: ficou na faixa "de 2 a 5 s". O tempo até a tela soma a partida do processo e a
+  primeira tela: **passou dos 5 s** numa das duas voltas com migração. Por isso o número foi levado ao dono.
+- **O que o dono decidiu (P17):** aceitar e começar o PR 1. O caminho normal ficou abaixo de 2 s nas duas medidas. O caso lento só existe com
+  o app atualizado durante uma Parada. O risco fica para o teste com lembrete real do PR 5.
+- **É "pior visto", não limite.** São 2 voltas por caso, e a causa não foi isolada: migração de 105.000 linhas (3.379 ms) com o aparelho
+  ligado havia 66 s.
+- **Quente**, o pior foi 598 ms, com migração, e 212 ms sem.
+
+**No emulador, a M4 ficou na faixa "de 2 a 5 s".** Na API 36, 8 das 39 voltas frias passaram de 2 s, com pior caso de 4.944 ms de
+tempo interno. Na API 26, nenhuma das 10 frias passou de 2 s.
 
 - **O pior caso não se repetiu.** Na série fria extra da 36, o pior foi 1.551 ms sem migração e 2.490 ms com. Os 4.944 ms continuam
   sendo o pior já visto e não são descartados.
@@ -1115,9 +1239,15 @@ fica a 56 ms do limite que devolve a decisão ao dono. Na API 26, nenhuma das 10
   2.123 ms na de 3.294 ms. Renomear ficou em até 0,16 s.
 - **A causa não foi isolada.** O computador estava sobrecarregado (suposição). Reiniciar o emulador também não esvazia o cache do
   computador: não é disco frio de verdade.
-- **O número que decide é o do aparelho, medido antes do PR 1 (P14).** Se passar de 5 s, volta ao dono.
+- **O número que decide é o do aparelho (P14).** Está na tabela acima.
 - **A tela de abertura só cobre a partida que nasce de uma tela.** Numa partida por lembrete ou tarefa, 2 a 5 s não aparecem
   para a pessoa, e o risco de encerramento pelo sistema não foi medido (S13, R10): é o teste com lembrete real do PR 5.
+
+**O fechamento do banco não limpa os auxiliares em todo aparelho.** Na API 37 sobraram `-wal` de 0 byte e `-shm`. O passo 7 do preparo já os
+confere e remove (seção 6), e a conferência os aceita (seção 7.4). Nada muda no desenho; entra um teste no PR 2.
+
+**Tarefas sem trabalho no sistema (M9).** Enfileirar outra tarefa não as resgata. O plano esperava o contrário. As saídas estão na seção 8.6 e
+a escolha é do dono (P18). Prende o PR 3, não os PRs 1 e 2.
 
 **O caso com migração é mais lento que o caminho normal.** No app de medição, a volta "v1" põe em `pronto/` um banco da versão
 anterior e o migra na abertura. No desenho, a migração roda no preparo (P3) e `pronto/` só é aceito na versão do app: a abertura
@@ -1142,26 +1272,29 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S6 | Room 2.7.0 abre e migra por caminho absoluto, da API 26 à 36, com o banco oficial aberto | M10; teste JVM no PR 2; aparelho no PR 5 |
 | S7 | `Application.onCreate` pode retornar antes de `super.onCreate()` | M9; Robolectric no PR 3 |
 | S8 | Injetar `MainActivity`, `WidgetConfigActivity` e `BloqueioActivity` sem `Application.onCreate` funciona, não cria arquivo nem abre o banco | Robolectric no PR 4 |
-| S9 | O WorkManager aceita a fábrica conforme o portão, inclusive para tarefas de biblioteca, e não tira tarefas do banco dele. O trabalho do sistema pode sumir (seção 8.2) | M9; a fábrica é testada direto no PR 3 (o projeto não tem `work-testing`) |
+| S9 | O WorkManager aceita a fábrica conforme o portão, inclusive para tarefas de biblioteca, e não tira tarefas do banco dele. O trabalho do sistema pode sumir, e enfileirar outra tarefa não o devolve (seção 8.2) | M9; a fábrica é testada direto no PR 3 (o projeto não tem `work-testing`) |
 | S10 | `ZipInputStream` não percebe corte entre entradas | Primeiro teste do PR 2 |
 | S11 | `exit(0)` sempre encerra o processo | M5 |
 | S12 | O processo quase nunca nasce antes do desbloqueio | Log no aparelho; o caso é tratado mesmo assim |
-| S13 | Aplicação e conferência de até 5 s não causam ANR em partida por receptor. **Continua suposição**: o emulador só mediu o tempo. Até a revisão 3 o texto dizia 2 s; no emulador, a troca fria passou disso | M4 e M11; um lembrete real no PR 5 |
+| S13 | Aplicação e conferência de até 5 s não causam ANR em partida por receptor. **Continua suposição**: emulador e aparelho só mediram o tempo, e no aparelho uma volta com migração chegou a 5.099 ms até a tela (P17). Até a revisão 3 o texto dizia 2 s; no emulador, a troca fria passou disso | M4 e M11; um lembrete real no PR 5 |
 | S14 | O Room abre em `attachBaseContext`, com `getApplicationContext()` nulo | M11 (no bytecode do construtor do banco não há uso; a abertura completa não foi lida) |
-| S15 | O embrulho da seção 7.4 basta para o Room não apagar nem esvaziar banco danificado | Medido no emulador com o embrulho completo, 20 casos, API 36 e 26, inclusive dano que só o `quick_check` percebe e `onCreate` que lança. Os testes do PR 1 repetem no código do app |
+| S15 | A abertura conservadora da seção 7.4, com o embrulho **e sem a opção de rebaixamento**, basta para o Room não apagar nem esvaziar banco danificado ou de versão maior | Medido no emulador com o embrulho completo, 20 casos, API 36 e 26, inclusive dano que só o `quick_check` percebe e `onCreate` que lança. Versão 99: 3 voltas por caso, nas duas; o embrulho sozinho não basta. Os testes do PR 1 repetem no código do app |
 | S16 | *Retirada na revisão 3: era da volta* | — |
 | S17 | Notificar antes de `super.onCreate()`, com o app fechado, funciona da API 26 à 36 | M12 |
 | S18 | Com o portão fechado, só bibliotecas gravam em `files/datastore`, e em nenhuma das outras três pastas | M7; os testes das entradas no PR 3 |
 | S19 | No preparo, `databases/meuponto.db` sempre existe, inclusive no primeiro uso (lido, não executado). Se não existir, a restauração é recusada | Robolectric no PR 2; primeiro uso real no PR 5 |
 | S20 | Repetir as ações da lista não muda dados nem dispara mais que um backup a mais (lido no código) | Teste no PR 4 |
 | S21 | O que o desenho espera de "o sistema respeita a gravação forçada" (seção 4), escrito por extenso: sincronização **aceita** grava o conteúdo atual da pasta, inclusive uma renomeação cuja sincronização anterior foi recusada; e a renomeação entre duas pastas, numa queda de energia, volta inteira ou não volta | Não é suposição à parte: é a própria confiança do modelo de falhas. Não dá para provar em aparelho. O sistema que não a cumpre é o R2 |
+| S22 | Enfileirar com `UPDATE` (periódica) ou `REPLACE` (avulsa) recria o trabalho de uma tarefa perdida. Lido no bytecode de `work-runtime` 2.11.1 | Medição da P18 (seção 15.1), antes do PR 3 |
 
-**Depois das medições no emulador** (falta o aparelho em todas):
+**Depois das medições** (emuladores API 36 e 26; no aparelho, API 37, só M1 a M4):
 
-- Não foram derrubadas em nenhuma das duas APIs: S1, S2, S6 e S14. A S3 não se manifestou.
+- Não foram derrubadas em nenhuma das duas APIs do emulador: S1, S2, S6 e S14. S1 e S2 também não, no aparelho. A S3 não se manifestou.
 - S4: não derrubada em nenhuma das duas, com os provedores das bibliotecas observados direto. As versões do meio não foram medidas.
-- S7: `onCreate` voltou antes de `super` sem queda, nas duas. S8: só com uma tela simples; as três telas reais são do PR 4.
-- S9: parcial. Faltam o caso em que nenhum trabalho sobrevive, tarefa de biblioteca e o descarte do geofence. S11: só na API 36.
+- S7: `onCreate` voltou antes de `super` sem queda, nas duas. S8: as telas do app de medição não criaram arquivo do app nem abriram banco, nas
+  duas; as três telas reais são do PR 4.
+- S9: parcial. Faltam tarefa de biblioteca e o descarte do geofence. O caso em que nenhum trabalho sobrevive foi medido, e as tarefas
+  não voltam (seção 8.2). S11: só na API 36. S22: a medir.
 - S15 e S17: não derrubadas em nenhuma das duas.
 - S5, S10, S12, S13, S18, S19 e S20 continuam como estavam. A S21 não é medível.
 
@@ -1190,7 +1323,11 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
   ação rodou, o banco oficial é byte a byte o mesmo e o `scheduleNow` rodou (seção 7.6). O "Entendi" apaga `preparando/`, mesmo
   com a lista presente.
 - `datastore` recriada com zero, uma e várias já guardadas, em cada linha da tabela da seção 7.3.
-- Parada resolvida: a partida seguinte passa pelo passo 4 da seção 7.6. Partida que termina em Parada não enfileira nada.
+- Preparo: `-wal` de 0 byte e `-shm` que sobram depois de fechar são removidos, e `pronto/` passa na conferência. `-wal` com dados é falha.
+- Banco de versão 99 pela abertura conservadora, montada com a função comum real: a abertura falha e as linhas e o arquivo continuam os mesmos.
+  Controle: com a opção de rebaixamento, o mesmo banco é esvaziado.
+- Parada resolvida: a partida seguinte passa pelo passo 4 da seção 7.6. Partida que termina em Parada não enfileira nada. O que mais se
+  testa depende da P18.
 - Partida pelo WorkManager com `pronto/` e com `aplicando/` impossível de concluir: ler a configuração não lança; a tarefa
   comum pede nova tentativa; a de geofence é descartada; com o portão aberto, a `HiltWorkerFactory` é usada.
 - Portão: nenhuma entrada da tabela 8.3 abre banco ou cria arquivo em `files/` com o portão fechado.
@@ -1224,12 +1361,27 @@ Queda de energia não é testada em aparelho; fica coberta pela ordem das opera�
     confirmação avisa antes (P15), também no primeiro uso (P16).
 13. Arquivo que não é ZIP nem banco é recusado sem criar `preparando/`.
 14. Com `preparando/`, nada da `pacote.lista` é lido nem executado, e o app abre com os dados de antes (seção 7.6).
-15. Resolvida uma Parada, a partida com o portão aberto enfileira (seção 7.6, passo 4). Durante a Parada nada é prometido sobre
-  tarefas.
+15. Resolvida uma Parada, a partida com o portão aberto passa pelo passo 4 da seção 7.6. O que se promete sobre as tarefas que perderam o
+    trabalho depende da P18. Durante a Parada nada é prometido sobre tarefas.
 
 ## 19. Perguntas em aberto para o dono
 
-Nenhuma. P1 a P12 foram respondidas em 30/12/2026 e P13 a P16 em 31/12/2026 (seção 2).
+Uma, a P18. P1 a P12 foram respondidas em 30/12/2026 e P13 a P17 em 31/12/2026 (seção 2). A P18 prende o PR 3; os PRs 1 e 2 não.
+
+**P18. Depois de uma restauração que parou e foi resolvida, algumas tarefas automáticas do app podem ficar sem rodar. O que fazemos?**
+
+O agendamento de uma tarefa pode se perder quando duas acabam, ou pedem nova tentativa, quase juntas. Isso já pode acontecer hoje, e a restauração parada
+aumenta a chance. Podem parar: o alerta de jornada, o aviso de versão nova, as mensagens do app e a limpeza da lixeira. Nenhum ponto se
+perde. Os lembretes não dependem disso. O backup automático, pela leitura do código, volta sozinho. Detalhes na seção 8.6.
+
+| Opção | O que acontece |
+| --- | --- |
+| **1. Reparar em toda abertura (Recomendada)** | Sempre que o app inicia, ele refaz o agendamento dessas tarefas, como já faz com o backup. Conserta também a perda que pode acontecer hoje sem restauração. É uma mudança pequena, mas mexe no uso normal, e precisa de uma medição no emulador antes do PR 3 |
+| **2. Reparar só depois de restaurar** | O mesmo conserto, uma vez só, quando a restauração termina. Não mexe no uso normal. Se o agendamento se perder de novo depois, ninguém conserta. Precisa da mesma medição |
+| **3. Aceitar e avisar** | Nada muda no código das tarefas; a tela pede para abrir o app. Abrir nem sempre resolve: num Android recente, essas tarefas podem ficar paradas por tempo indefinido, mesmo depois de reiniciar o aparelho |
+| **4. Encerrar as tarefas durante a parada** | Em vez de tentar de novo, cada tarefa termina e é refeita depois. Diminui a chance, mas não resolve, e um backup manual pendente se perde |
+
+Se a medição mostrar que refazer o agendamento não funciona, as opções 1 e 2 caem e a pergunta volta.
 
 ## 20. Registro de revisão
 
@@ -1377,3 +1529,18 @@ Não entrou estado, pasta, contador nem arquivo de controle.
 | A `MainActivity` ignora o estado salvo também quando a partida **produziu** `aplicado/`, que é o caso comum | 7.6 | Idem |
 | P16 virou decisão: confirmação no primeiro uso só para `.db` solto | 2, 6.3, 14, 18, 19 | Dono |
 | O backup gerado sem os últimos registros ganhou correção própria, a C-135 | 6.3, R11 | Dono |
+
+## 26. O que a revisão 8 mudou
+
+Não entrou estado, pasta, contador nem arquivo de controle. As seções 20 a 25 são histórico: onde dizem que enfileirar traz as tarefas de
+volta, vale o que está aqui.
+
+| Mudança | Onde | Origem |
+| --- | --- | --- |
+| M1 a M4 no aparelho; a P14 está cumprida | 2, 15.1, 15.2, 15.3, 16 | Aparelho do dono, API 37 |
+| P17: uma volta levou 5.099 ms até a tela, e o dono decidiu seguir | 2, 7.4, 15.1, 15.3, R10, S13 | Dono |
+| O fechamento do banco pode deixar `-wal` vazio e `-shm`: o preparo não confia nele | 6, 7.4, 15.3, 17 | Aparelho do dono |
+| Não usar a opção de rebaixamento virou regra normativa: o embrulho sozinho não barra versão maior | 7.4, S15, 17 | S15, versão 99 |
+| A tela de parada não toca no disco, medido com telas do app de medição | 15.2, S8 | S7 e S8 |
+| O `scheduleNow` não resgata as outras tarefas. Saiu tudo o que dizia ou sugeria isso | 7.6, 8, 8.2, 15, 17, 18, R12, S9 | M9 |
+| Tarefas do app no WorkManager, saídas possíveis e a P18, aberta | 8.6, 19, S22 | M9 e leitura do código |
