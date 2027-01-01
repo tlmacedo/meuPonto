@@ -139,6 +139,11 @@ android {
     sourceSets {
         getByName("androidTest") {
             assets.srcDirs(files("$projectDir/schemas"))
+            java.srcDir("src/sharedTest/java")
+        }
+        // Apoio usado pelos testes da JVM e pelos instrumentados (C-122): um não enxerga a pasta do outro.
+        getByName("test") {
+            java.srcDir("src/sharedTest/java")
         }
         // O AGP não mescla os assets do source set "test" no teste unitário; o Robolectric lê os do variant
         // debug. Efeito colateral: os JSON de schema entram só no APK de debug (nunca no release).
