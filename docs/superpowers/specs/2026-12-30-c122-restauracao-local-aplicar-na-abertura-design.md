@@ -946,7 +946,7 @@ estado, pasta, contador nem arquivo de controle.
 - **Nenhuma marca nossa.** Quem conta as telas é a própria biblioteca, na memória do processo. Essa contagem morre com ele, não é lida por nenhuma
   decisão da restauração e não é estado do desenho.
 - **Exclusão de conta pendente.** A exclusão começa cancelando as tarefas, e voltar ao app no meio dela as traria de volta. No fim, ela mesma chama `agendar`, que as
-  cria de novo. A guarda é a que `MeuPontoApplication` já usa para os chamados, `marcadorExclusao.existe()`.
+  cria de novo. A guarda é a que `MeuPontoApplication` já usa para os chamados, `marcadorExclusao.existe()`, e vale a partir do marcador: a exclusão cancela as tarefas antes de marcar o início, e voltar ao app nesse intervalo ainda repara, sem dano, porque `agendar` as recria no fim.
 - **Ordem na mesma partida.** O `KEEP` de `onCreate` e o `UPDATE` da tela saem de corrotinas diferentes. Pela leitura, a ordem não importa: depois do
   `UPDATE`, o `KEEP` não faz nada.
 
@@ -978,7 +978,7 @@ fica fora.
 | **A provar antes do PR 3** | Sem `UPDATE` na partida sem tela, essa perda não aparece; o reparo pelo `ON_START` devolve o trabalho; uma perda é reparada na abertura seguinte (seção 15.1) |
 | Esperado, conferido no PR 3 | O mesmo para cada uma das cinco: depois de abrir o app de verdade no emulador, todas têm trabalho no agendador do sistema |
 | Esperado, conferido no PR 4 | A partida que encontrou `restauracao_local/` devolve também o das duas filas avulsas |
-| Resíduo | **A corrida não some, só tende a ficar mais rara:** a pessoa pode abrir a tela bem na hora em que o trabalho em espera é entregue, e o `UPDATE` pode cancelá-lo do mesmo jeito. Na instalação nova, a primeira execução coincide com a primeira abertura. Frequência a medir |
+| Resíduo | **A corrida não some; espera-se que fique mais rara, e isso não foi medido:** a pessoa pode abrir a tela bem na hora em que o trabalho em espera é entregue, e o `UPDATE` pode cancelá-lo do mesmo jeito. Na instalação nova, a primeira execução coincide com a primeira abertura. Frequência a medir |
 | Resíduo | Tarefa que perde o trabalho fica parada **até a pessoa abrir o app**. Quem só usa widget, relógio ou notificação sem abrir a tela não dispara o reparo |
 | Resíduo | O trabalho também some sem `UPDATE` nenhum, quando duas tarefas respondem juntas (seção 8.2). O reparo não evita isso; espera-se que conserte na abertura seguinte |
 | Resíduo | Durante a Parada nada é reparado |
@@ -1276,17 +1276,17 @@ primeira não mediu dos casos 5 e 6 deixa de ser pedido, porque era `UPDATE` em 
 
 | # | Etapa | n por API | Passa se | Volta ao dono se |
 | --- | --- | --- | --- | --- |
-| a | **Partida sem tela.** Repetir o caso 4 em espera: `retry`, 4 aberturas da tela dentro da espera, cada uma seguida de SIGKILL, e depois o próprio trabalho inicia o processo, sem tela. Ao lado, além do controle, uma cópia com a regra antiga (`UPDATE` em toda partida) | 20 | Nenhum `UPDATE` na partida sem tela, e a tarefa ficou boa em 20 de 20. A cópia com a regra antiga perdeu ao menos uma vez: sem isso a bancada não reproduz a perda, e a etapa não vale | Qualquer perda |
-| b | **A corrida que sobra.** Tarefa em espera, com a tela aberta na hora da entrega. Em b1, processo morto e tela aberta entre 2 s antes do prazo e a entrega; em b2, processo recém-nascido pelo trabalho e tela aberta em até 3 s. Registrar o que veio primeiro: `UPDATE`, entrega ou início da tarefa | 10 de b1 e 10 de b2 | Não há número que passe sozinho: a etapa mede a **frequência** da perda. Cada perda segue para (d) | Perda que (d) não repare |
+| a | **Partida sem tela.** Repetir o caso 4 em espera: `retry`, 4 aberturas da tela dentro da espera, cada uma seguida de SIGKILL, e depois o próprio trabalho inicia o processo, sem tela. Ao lado, além do controle, uma cópia com a regra antiga (`UPDATE` em toda partida) | 20 | Nenhum `UPDATE` na partida sem tela, e a tarefa ficou boa em 20 de 20. A cópia com a regra antiga perdeu ao menos uma vez: sem isso a bancada não reproduz a perda, e a etapa não vale | Qualquer perda na cópia com a regra nova |
+| b | **A corrida que sobra.** Tarefa em espera, com a tela aberta na hora da entrega. Em b1, processo morto e tela aberta entre 2 s antes do prazo e a entrega; em b2, processo recém-nascido pelo trabalho e tela aberta em até 3 s. Registrar o que veio primeiro: `UPDATE`, entrega ou início da tarefa | 10 de b1 e 10 de b2 | Não há número que passe sozinho: a etapa mede a **frequência** da perda. Cada perda segue para (d) | Qualquer perda: reparada em (d), volta com a frequência; não reparada, volta como falha |
 | c | **Trabalho sumido, processo morto, tela aberta.** Repetir os casos 1 e 3 pelo caminho novo: o pedido sai do `ON_START`. O caso 2 não se repete: o `REPLACE` da avulsa não muda de lugar, continua saindo da partida, como foi medido. Três aberturas com a tela nova e três com estado salvo. Controle: cópia sem o reparo, só com o `KEEP` da partida | 6 com reparo e 6 de controle | O trabalho voltou e a tarefa rodou em processo novo, 6 de 6. No controle, 0 de 6: se voltar, o estado não foi reproduzido e a etapa não vale | Alguma não voltou |
 | d | **Perda seguida de nova abertura.** Toda perda de (b) e de (f): SIGKILL e a tela aberta de novo. Se forem menos de 5, completar com o mesmo estado final produzido pelo roteiro (`ENQUEUED`, com tentativa contada, sem trabalho e sem número), anotado à parte | 5 ou mais | Todas ficaram boas depois de **uma** abertura | Qualquer uma que não |
 | e | **Uma vez por abertura.** Tarefa sadia: abrir; girar a tela; sair por mais de 1 s e voltar; voltar com estado salvo, em processo novo | 10 | `UPDATE` contado: 1, 0, 1 e 1. O prazo gravado não muda em nenhuma | O prazo mudou. Contagem errada não é do dono: o ponto do código é revisto e (a) a (f) recomeçam |
-| f | **Instalação nova.** Primeira abertura, com o primeiro `KEEP` e o `UPDATE` na mesma partida. Na primeira medição houve perda na primeira execução, com duas tarefas juntas | 10 | A primeira execução terminou e a tarefa ficou boa, ou a perda foi reparada em (d) | Perda que (d) não repare |
+| f | **Instalação nova.** Primeira abertura, com o primeiro `KEEP` e o `UPDATE` na mesma partida. Na primeira medição houve perda na primeira execução, com duas tarefas juntas | 10 | A primeira execução terminou e a tarefa ficou boa, sem perda | Qualquer perda, com o resultado de (d) |
 
 *Critério de parada.* **Passou** só com as seis etapas completas nas duas APIs, todas na coluna "Passa se". **Volta ao dono**, e o PR 3 não começa: qualquer
-linha da última coluna, ou célula "não medida". Perda em (b) ou (f) reparada em (d) não para: é o resíduo da seção 8.6, e a frequência é
-informada ao dono antes de o PR 3 começar. A condição dele, "se a perda ainda aparecer, volta ao dono", é lida assim: a perda da partida sem tela, que a
-regra nova promete evitar, ou uma perda que a abertura seguinte não conserta.
+linha da última coluna, célula "não medida" (etapa que "não vale" conta como não medida), **ou qualquer perda em (b) ou em (f), mesmo reparada em (d)**.
+A condição do dono foi "se a perda ainda aparecer, volta ao dono", e vale ao pé da letra: a perda reparada em (d) também volta a ele, com a frequência
+medida e o resultado de (d), e é ele quem decide se ela fica como o resíduo da seção 8.6.
 
 *Por que 20 em (a).* A perda medida foi de 2 em 10. Nessa taxa, 10 voltas sem perda sairiam por acaso em cerca de 11% das vezes; 20 voltas, em cerca de 1%.
 Mesmo 20 de 20 não prova que a perda é impossível. O mesmo vale para (b): nenhuma perda em 20 não quer dizer que ela não acontece.
@@ -1340,7 +1340,7 @@ está cumprida. As outras faltam no aparelho e vêm antes do PR 5, inclusive a M
 - **Não medido:** casos 4 sadio, 5 e 6 na API 36 (o sistema quase não soltou os trabalhos; no 6 há só 2 perdas na primeira execução, as 2 reparadas); o
   período real de 15 min; a frequência no app real; e se a perda do caso 4 é reparada na partida seguinte.
 - **O que estes números não provam para a regra revista:** o `UPDATE` saía de `Application.onCreate`, não do `ON_START`; o controle do caso 4 não fazia
-  nem `KEEP`; e os reparos do caso 6 vieram de partidas que faziam `UPDATE` sem tela. Por isso a nova medição.
+  nem `KEEP`; e os reparos do caso 6 vieram de partidas pela tela, com o `UPDATE` em `Application.onCreate`, e não no `ON_START`. Por isso a nova medição.
 
 ### 15.3 O que os resultados acionam
 
@@ -1516,7 +1516,7 @@ de parada for atingido, a P18 volta ao dono antes do PR 3.
 
 **P19, aberta. Não bloqueia nenhum PR.** Os quatro backups automáticos e a consulta de chamados já usam `UPDATE` em toda partida, **hoje**, na versão em
 uso, inclusive na que nasce do próprio trabalho. É o padrão em que a medição viu a perda, com a tarefa em espera depois de `retry`; com a tarefa sadia não houve nenhuma em 32
-períodos (API 26). Com essas cinco tarefas nada foi medido. Pela leitura, a partida
+períodos (API 26). Com duas tarefas sadias de prazos juntos houve perdas (3 na API 26, 2 na 36), todas reparadas na partida seguinte; a causa não foi isolada. Com essas cinco tarefas nada foi medido. Pela leitura, a partida
 seguinte as repara, com ou sem tela. Manter como está, ou levar também essas cinco para o reparo ao abrir a tela? Até a resposta, nada muda nelas.
 
 ## 20. Registro de revisão

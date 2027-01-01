@@ -153,7 +153,7 @@ Falta no emulador:
 - [ ] (b) Tela aberta na hora da entrega, e (f) instalação nova: frequência da perda.
 - [ ] (d) Toda perda de (b) e (f), mais as produzidas até completar 5: reparada em uma abertura.
 - [ ] **Critério (spec §15.1):** qualquer perda em (a), trabalho que não volta em (c), perda que (d) não repara, prazo que muda ou célula "não medida": **parar e voltar ao
-  dono**. O PR 3 não começa. Perda em (b) ou (f) reparada em (d) não para, mas a frequência é informada ao dono antes do PR 3.
+  dono**. O PR 3 não começa. **Qualquer perda em (b) ou (f), mesmo reparada em (d), também volta ao dono**, com a frequência e o resultado de (d): a condição dele vale ao pé da letra.
 - [ ] Escrever o resultado em `RESULTADOS.md` e na spec §15.2, §16 (S22 a S25), §8.6, R12, §18 e §19.
 
 Tarefa de biblioteca e descarte do `GeofenceWorker` não estão na M9: ficam na Tarefa 3.3.
