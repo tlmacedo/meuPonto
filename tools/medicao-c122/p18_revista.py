@@ -580,19 +580,16 @@ def etapa_b(tipo: str) -> None:
                 janela = h["nasceu_por"] == "service" and bool(ups) and 0 <= tela - h["nasceu"] <= 3_000
             valida = ctl_ok and janela and bool(ups)
             # Trabalho ainda no sistema, sem ter sido entregue: não é perda nem conclusão.
-            desfecho = "boa" if boa(x) else "perda" if not x["trabalhos"] else "ainda com trabalho"
+            desfecho = ("boa" if boa(x) else "perda" if not x["trabalhos"] else "interrompida, com trabalho" if entrega or ini else "não entregue")
+            valida = valida and desfecho != "não entregue"
             marcos = sorted([(t, n) for t, n in ((tela, "tela pedida"), (ups[0] if ups else None, "UPDATE começou"), (ups_fim[0] if ups_fim else None, "UPDATE terminou"),
                                                  (entrega, "entrega"), (ini[0] if ini else None, "tarefa começou")) if t])
             anotar(tipo=tipo, volta=volta, copia=c.nome, valida=valida, desfecho=desfecho, ordem=[[n, t - prazo] for t, n in marcos], log=h,
                    comecou=len(ini), tarefa=x["tarefa"])
             diga(f"{tipo} v{volta} {c.nome}: valida={valida} {desfecho} por={h['nasceu_por']} " + ", ".join(f"{n} {t - prazo:+d}" for t, n in marcos) + f"; começou {len(ini)}x")
-            if desfecho == "ainda com trabalho":
-                perdidas.append((c, desfecho))
-            elif valida:
-                validas += 1
-                perdas += desfecho == "perda"
-            if desfecho == "perda":
-                perdidas.append((c, desfecho))
+            validas += valida
+            perdas += valida and desfecho == "perda"
+            perdidas.append((c, desfecho))
         diga(f"SOMA {tipo}: {perdas} perdas em {validas} válidas; controle bom nesta volta: {ctl_ok}")
         reparo = [c for c, d in perdidas if d == "perda"]
         if reparo:
@@ -600,6 +597,15 @@ def etapa_b(tipo: str) -> None:
                 reparar(reparo, tipo, 150)
             except RuntimeError as e:
                 diga(f"ERRO em (d): {e}")
+        sozinhas = [c for c, d in perdidas if d.startswith("interrompida")]
+        if sozinhas:
+            # Interrompida, mas com trabalho: conclui sem ninguém abrir o app?
+            morte = agora()
+            esperar_execucoes(sozinhas, morte, max(fim[c.nome]["tarefa"]["prazo"] for c in sozinhas) + limite_entrega())
+            depois = fotografar(sozinhas, f"{tipo}-sozinhas", volta=volta)
+            for c in sozinhas:
+                anotar(tipo="b-depois", etapa=tipo, volta=volta, copia=c.nome, boa=boa(depois[c.nome]), partida=sobre_a_partida(c, morte))
+                diga(f"{tipo} v{volta} {c.nome}: depois, sozinha, boa={boa(depois[c.nome])}")
         for c in copias + [ctl]:
             c.guardar()
 
