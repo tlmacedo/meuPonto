@@ -587,7 +587,7 @@ Branch `feat/c122-telas`. Ligado e inerte.
 
 - [x] T1 a T6 desenhadas juntas e **aprovadas pelo dono em 01/01/2027**, com as respostas P23 a P35. Valem os textos finais da spec §14. Este PR traz
   T1 a T4; T5 e T6 são do PR 5.
-- [ ] No antes × depois do PR, mostrar ao dono a T1 com "Tentamos agora e ainda não deu certo.", em claro, escuro e fonte 2,0×: o desenho só existe no
+- [ ] **Antes do código da T1**, mostrar ao dono (mockup) a T1 com "Tentamos agora e ainda não deu certo.", em claro, escuro e fonte 2,0×: o desenho só existe no
   Escuro 1, com fonte normal.
 
 **Criar:** `data/local/restauracao/ConclusaoDaRestauracao.kt`, `DiagnosticoRestauracao.kt`, `NotificacaoDeParada.kt`;
@@ -644,8 +644,8 @@ Textos só em `strings_backup.xml`, com chaves novas: `backup_restauracao_nao_co
 - [ ] T1 com "Tentar de novo" e "Enviar diagnóstico", no molde de `BloqueioScreen`, com capturas Roborazzi (claro, escuro, 360dp a 2,0×) e TalkBack.
 - [ ] Teste: o texto é o mesmo nos oito motivos de `MotivoParada` (P24) e traz "Anote seus horários para registrar depois." (P25).
 - [ ] **Nova tentativa que falhou (P26, spec §9).** Testes: "Tentar de novo" põe o extra no `Intent`, e o reinício depois do preparo não; a `MainActivity` com o
-  portão fechado o repassa; com ele a T1 mostra a frase, sem ele não; com o portão aberto é ignorado; nada é gravado em disco. Capturas: claro, escuro e 2,0×.
-- [ ] No **emulador**, com uma Parada forçada: tocar em "Tentar de novo" e ver a frase depois do reinício (S27), e ouvi-la no TalkBack (S28). Se não for anunciada,
+  portão fechado o repassa; com ele a T1 mostra a frase, sem ele não; com o portão aberto é ignorado; nada é gravado em disco; **giro de tela e volta pelos recentes sem processo novo** não mostram a frase fora de hora (spec §9: se mostrarem e não houver saída sem estado novo, volta ao dono). Capturas: claro, escuro e 2,0×.
+- [ ] No **emulador**, com uma Parada forçada: tocar em "Tentar de novo" e ver a frase depois do reinício (S27; se não chegar, a P26 volta ao dono antes do merge), e ouvi-la no TalkBack (S28). Se não for anunciada,
   fazê-la entrar depois do primeiro desenho.
 - [ ] "Tentar de novo" reinicia por `reiniciarParaAplicar()` (spec §9); não chama a aplicação no processo atual. Encerramento
   injetável no teste; é chamado mesmo se abrir a tela lançar.
@@ -714,7 +714,7 @@ Branch `feat/c122-liga-restauracao`.
 - [ ] Voltar (seta e gesto) bloqueado durante a restauração local, com a mesma aparência. Na nuvem **não** muda: C-132 (P7).
 - [ ] Trava no chamador da nuvem (P6), nos dois sentidos, e em `AuthRepositoryImpl.executarExclusao`. Conferir se há outro
   chamador além de `restaurarDaNuvem`. A nuvem só solta se falhar com o banco ainda aberto.
-- [ ] **Falhas do preparo (P34):** só a mensagem, em "Importar" e na lista. Testes: sem "Erro ao importar pacote completo: " nem "Erro na restauração: " nos
+- [ ] **Falhas do preparo (P34):** só a mensagem, em "Importar" e na lista (a lista é leitura da spec §14; o dono nomeou só "Importar"). Testes: sem "Erro ao importar pacote completo: " nem "Erro na restauração: " nos
   caminhos locais; as mensagens da nuvem iguais às de hoje. Apagar a chave que ficar sem uso; não editar a que a nuvem usa.
 - [ ] **T6, confirmação comum:** a de "Importar" e a da lista, hoje em `BackupDialogosTela.kt:170` e `:195`, saem para `ConfirmacaoImportarBackup.kt`, com a
   mesma aparência e **rolagem no texto**. `ThemedAlertDialog` não muda (spec §14).

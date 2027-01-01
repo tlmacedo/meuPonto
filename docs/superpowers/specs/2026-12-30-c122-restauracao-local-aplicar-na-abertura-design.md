@@ -1160,8 +1160,10 @@ quando acha o portão fechado. Nada vai ao disco, não há contagem e nenhuma de
 
 - Só "Tentar de novo" põe o extra. O reinício depois do preparo, o toque na notificação e a abertura pelo ícone não o põem.
 - Com o portão aberto ele é ignorado.
-- Se ele se perder, falta só a frase: a tela volta como na primeira vez. Se o sistema recriar a tela com ele, a frase continua certa,
-  porque toda partida tenta de novo antes de a tela existir.
+- Se ele se perder, a tela volta como na primeira vez, sem a frase. A frase é decisão do dono (P26): se a S27 falhar, **volta a ele** antes de o PR 4 ser mesclado.
+- Se o sistema recriar a tela num processo novo com ele, a frase continua certa, porque toda partida tenta de novo antes de a tela existir.
+- SUPOSIÇÃO, por leitura, sem prova: no giro de tela e na volta pelos recentes sem processo novo não há partida, e o `Intent` da tarefa guarda o extra. A frase
+  poderia aparecer sem a pessoa ter tocado no botão. O PR 4 testa os dois casos; se a frase aparecer fora de hora e não houver saída sem estado novo, volta ao dono.
 - SUPOSIÇÃO (S27): o extra chega à T1 depois do encerramento. A M5 mediu a reabertura, não o extra.
 
 **O que a pessoa vê:** o andamento durante o preparo, com o voltar bloqueado; a mensagem "Backup
@@ -1274,7 +1276,8 @@ gravaria o apelido do aparelho por cima do que veio no backup.
 ## 14. Telas e textos
 
 **Mockups de T1 a T6 aprovados pelo dono em 01/01/2027**, numa aprovação só. Eles ficam fora do git: os textos desta seção são o registro do
-que foi aprovado. T1 a T4 são código do PR 4; **T5 e T6, do PR 5**.
+que foi aprovado. T1 a T4 são código do PR 4; **T5 e T6, do PR 5**. Títulos e botões dos diálogos que esta seção não cita ficam como são hoje (na T6 do primeiro uso: "Importar Backup de Arquivo",
+"Cancelar" e "Importar").
 
 | # | Item | Conteúdo | PR |
 | --- | --- | --- | --- |
@@ -1295,7 +1298,7 @@ pelo sistema), segue para a `MainActivity`.
 - **Depois de uma tentativa que falhou (P26, seção 9):** a frase entra entre o texto de abertura e o cartão, como mensagem de apoio, na cor normal
   de texto, sem cor de erro. É anunciada ao leitor de tela (`liveRegion` educada, como o erro da `BloqueioScreen`). SUPOSIÇÃO (S28): lá o texto surge
   com a tela já aberta; aqui ele pode nascer junto com ela e não ser anunciado. O TalkBack prova; se falhar, a frase entra logo depois do primeiro desenho.
-  **A mostrar ao dono no antes × depois:** o desenho existe só como alternativa, no Escuro 1 e com fonte normal; faltam Claro e fonte 2,0×.
+  **A mostrar ao dono antes do código do PR 4:** o desenho existe só como alternativa, no Escuro 1 e com fonte normal; faltam Claro e fonte 2,0×.
 - **"Tentar de novo"** reinicia o processo (seção 9).
 - **"Enviar diagnóstico"** compartilha **texto** (`ACTION_SEND`, `text/plain`): motivo, item, etapa, nomes de estado, contagens e tamanhos, espaço
   livre, versões do app, do banco e do Android. Sem nome de arquivo, emprego, conta ou conteúdo. O destinatário vai em `EXTRA_EMAIL` (P27),
@@ -1319,7 +1322,7 @@ troca a descrição da linha e continua legível; só o título e o ícone se ap
 
 **T6.** O aviso vem logo depois da pergunta, na cor normal de texto, em destaque sobre o resto. **Rolagem:** com fonte 2,0× o texto não cabe em 360 × 760, e
 `ThemedAlertDialog` (`ThemedDialogs.kt:63`) repassa o texto ao `AlertDialog` do Material sem rolagem (por leitura; a captura prova). O PR 5 a acrescenta
-**no texto da confirmação**, em `ConfirmacaoImportarBackup.kt`, usado nos três lugares. Não em `ThemedAlertDialog`: outros diálogos dele já têm lista que
+**no texto da confirmação**, em `ConfirmacaoImportarBackup.kt` (arquivo a criar no PR 5), usado nos três lugares. Não em `ThemedAlertDialog`: outros diálogos dele já têm lista que
 rola nesse espaço (`BackupLocalLista.kt`, `BackupDetalhes.kt`).
 
 **Nenhum componente novo, com quatro acréscimos pequenos a componentes que existem.** Todos têm padrão que mantém as telas de hoje iguais:
@@ -1373,7 +1376,8 @@ diagnóstico ficam em português dentro de `textoTecnico(...)`. Nenhum `.message
 | T6, fim, em "Importar" e na lista | Esta ação NÃO pode ser desfeita. |
 
 **Falhas do preparo, com o app aberto** (seção 6). As chaves já estão na `master`, do PR 2; o PR 5 as mostra **sem prefixo** (P34), nos dois caminhos da tela
-de backup: "Importar" e lista, que hoje usa "Erro na restauração: ".
+de backup: "Importar" e lista, que hoje usa "Erro na restauração: ". A resposta do dono nomeia só o prefixo de "Importar"; tirar também o da lista é leitura
+desta spec, com base no mesmo motivo.
 
 | Uso | Texto |
 | --- | --- |
@@ -1683,7 +1687,7 @@ a partida que começa em `conferindo/`, sem a troca: logo depois da troca, o ban
 | S24 | O `ON_START` do `ProcessLifecycleOwner` nunca sai em partida sem tela, sai quando a tela abre, inclusive com estado salvo, e não repete na rotação. Lido no bytecode de `lifecycle-process` 2.9.4 | **Confirmada na amostra** do app de medição, com partida sem tela só pelo trabalho (seção 15.2). Partida por alarme, receptor, mensagem ou widget e o app real: testes e conferência do PR 3 |
 | S25 | Uma perda causada pela própria abertura é reparada na primeira abertura do processo seguinte | **Confirmada na amostra só com a tela reaberta antes do prazo:** 5 de 5 perdas de (f) e 12 de 12 produzidas, parte com empurrão na API 36. Com o prazo já vencido: medição curta, etapa g, com controle só de `KEEP`. A perda por colisão no fim da espera: etapas i e d |
 | S26 | Uma espera de 10 s entre a primeira tela do processo e o `UPDATE` basta para a primeira execução da tarefa recém-agendada terminar sem ser interrompida | Medição curta, etapa f (seção 15.1). Execução interrompida com trabalho não para o PR 3 (P20), mas desmente esta suposição. Não cobre a entrega que cai perto do fim da espera (etapa i). O valor é proposta: a base é a tarefa vazia do app de medição, que terminou em até 714 ms depois do pedido. Com as tarefas reais: conferência do PR 3 |
-| S27 | O extra do `Intent` posto por "Tentar de novo" chega à T1 depois de o processo ser encerrado, passando pela `MainActivity` (P26, seção 9) | Emulador, no PR 4. Se falhar, falta só a frase |
+| S27 | O extra do `Intent` posto por "Tentar de novo" chega à T1 depois de o processo ser encerrado, passando pela `MainActivity` (P26, seção 9) | Emulador, no PR 4, inclusive giro de tela e volta pelos recentes. Se falhar, a tela fica sem a frase e a P26 volta ao dono antes do merge do PR 4 |
 | S28 | A frase da nova tentativa é anunciada pelo leitor de tela mesmo nascendo com a T1 (seção 14) | TalkBack, no PR 4. Se falhar, a frase entra depois do primeiro desenho |
 
 **Depois das medições** (emuladores API 36 e 26; no aparelho, API 37, só M1 a M4):
@@ -2025,14 +2029,16 @@ pela lista (P31). O primeiro não cabe na memória porque o processo termina; se
 | P15 e P16 ajustadas | 2, 6.3, 14 | P32 e P33 |
 | A T1 avisa quando a nova tentativa falhou, e como ela sabe | 9, 14, 16 (S27, S28) | P26 |
 | "Concluindo…" e quando ele acaba | 7.6, 14 | P35 |
-| Notificação com a ação primeiro, `BigTextStyle`, descrição do canal e ícone de hoje | 8.5, 14 | P28, P29 |
+| Notificação com a ação primeiro e ícone de hoje | 8.5, 14 | P28, P29 |
+| `BigTextStyle` e descrição do canal na notificação | 8.5, 14 | Mockup aprovado |
+| Prefixo "Erro na restauração: " da lista também sai | 14 | Leitura desta spec |
 | Testes e critério das telas | 17, 18 | Consequência |
 
 **As oito divergências do inventário dos mockups**
 
 | # | Divergência | O que a spec passa a dizer |
 | --- | --- | --- |
-| 1 | A data do backup era pedida "quando a lista a tiver", e a lista nunca a tem | Nenhuma tela mostra a data. `criadoEm` fica opcional no formato, porque o leitor já o aceita, e ninguém o grava (6.2, 7.6, 14) |
+| 1 | A data do backup era pedida "quando a lista a tiver", e a lista nunca a tem | A T2 e a T3 não mostram a data (P23). A lista de backups continua mostrando a do arquivo, como hoje. `criadoEm` fica opcional no formato, porque o leitor já o aceita, e ninguém o grava (6.2, 7.6, 14) |
 | 2 | Só com "uma frase a mais", o diálogo diria que o `.db` solto troca imagens e logos | O texto de "Importar" e da lista é corrigido para `.db` solto; com ZIP não muda (6.3, 14) |
 | 3 | "O indicador de andamento de hoje" não existe na lista | A seção 9 diz onde ele existe, e a lista ganha o dela no PR 5 |
 | 4 | "Sem componente novo", mas faltavam estados | Nenhum componente novo e quatro acréscimos declarados (14). A conferência achou dois além dos do inventário: `BotaoPrincipal` e `AvisoVerificando` |
