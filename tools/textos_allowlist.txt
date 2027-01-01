@@ -77,7 +77,7 @@ presentation/screen/history/HistoryJanela.kt:1
 presentation/screen/history/HistoryPeriodo.kt:2
 presentation/screen/history/HistoryPreferenciasObservador.kt:3
 presentation/screen/history/HistoryUiState.kt:1
-presentation/screen/home/HomeDialogs.kt:2
+presentation/screen/home/HomeDialogs.kt:1
 presentation/screen/home/HomeFotoComprovante.kt:4
 presentation/screen/home/HomeModaisPonto.kt:1
 presentation/screen/onboarding/OnboardingScreen.kt:246
