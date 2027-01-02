@@ -19,6 +19,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
 import br.com.tlmacedo.meuponto.data.local.restauracao.DiscoDoSistema
+import br.com.tlmacedo.meuponto.data.local.restauracao.FabricaConformePortao
 import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
@@ -105,13 +106,17 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     /**
      * Configuração do WorkManager com suporte a injeção de dependências via Hilt.
      *
-     * Esta propriedade é acessada pelo WorkManager antes do [onCreate],
-     * garantindo que [HiltWorkerFactory] esteja disponível quando qualquer
-     * Worker for instanciado.
+     * O WorkManager lê esta propriedade uma vez por processo, às vezes antes da injeção, e com o portão fechado ela nunca
+     * acontece. Por isso não lê [workerFactory]: a [FabricaConformePortao] decide ao criar cada tarefa (C-122).
      */
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(
+                FabricaConformePortao(
+                    portao = { PortaoDaPartida.estado },
+                    fabricaDoHilt = { if (::workerFactory.isInitialized) workerFactory else null }
+                )
+            )
             .setMinimumLoggingLevel(
                 if (BuildConfig.DEBUG) android.util.Log.DEBUG
                 else android.util.Log.INFO
