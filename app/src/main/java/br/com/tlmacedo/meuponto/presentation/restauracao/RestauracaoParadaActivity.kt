@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import br.com.tlmacedo.meuponto.R
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoDoPortao
 import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoDoPortao
+import br.com.tlmacedo.meuponto.data.local.restauracao.NotificacaoDeParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.data.local.restauracao.TAG_DA_PARTIDA
 import br.com.tlmacedo.meuponto.data.local.restauracao.diagnosticoDaRestauracao
@@ -44,7 +45,7 @@ class RestauracaoParadaActivity : ComponentActivity() {
                 return
             }
             MotivoDoPortao.AguardandoDesbloqueio -> return reiniciarParaAplicar(encerrar = encerrar)
-            else -> Unit
+            else -> NotificacaoDeParada.cancelar(this)
         }
         enableEdgeToEdge()
         setContent {

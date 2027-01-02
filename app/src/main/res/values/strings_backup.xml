@@ -542,4 +542,9 @@
     <string name="backup_parada_suporte">Se tentar de novo não resolver, envie o diagnóstico ao suporte.</string>
     <string name="backup_parada_tentar_de_novo">Tentar de novo</string>
     <string name="backup_parada_enviar_diagnostico">Enviar diagnóstico</string>
+
+    <!-- Notificação de restauração parada (C-122). O título é o da tela -->
+    <string name="backup_notificacao_canal">Restauração de backup</string>
+    <string name="backup_notificacao_canal_descricao">Avisa quando uma restauração de backup não termina.</string>
+    <string name="backup_notificacao_texto">Toque para resolver. O registro automático de ponto, os lembretes e o backup automático estão parados.</string>
 </resources>

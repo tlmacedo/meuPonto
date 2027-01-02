@@ -21,6 +21,7 @@ import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataS
 import br.com.tlmacedo.meuponto.data.local.restauracao.ConclusaoDaRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.DiscoDoSistema
 import br.com.tlmacedo.meuponto.data.local.restauracao.FabricaConformePortao
+import br.com.tlmacedo.meuponto.data.local.restauracao.NotificacaoDeParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.data.local.restauracao.ResultadoDaPartida
@@ -186,9 +187,13 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
      */
     @SuppressLint("MissingSuperCall")
     override fun onCreate() {
-        if (!PortaoDaPartida.aberto) return
+        if (!PortaoDaPartida.aberto) {
+            NotificacaoDeParada.mostrar(this)
+            return
+        }
         super.onCreate()
         inicializarLogging()
+        NotificacaoDeParada.cancelar(this)
         acompanharSegundoPlano()
         acompanharTelaApagada()
         inicializarAdMob()

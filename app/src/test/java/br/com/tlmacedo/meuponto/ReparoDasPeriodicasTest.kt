@@ -2,6 +2,8 @@ package br.com.tlmacedo.meuponto
 
 import android.app.Activity
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.Context
 import android.os.Bundle
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -10,6 +12,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.impl.WorkManagerImpl
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao
+import br.com.tlmacedo.meuponto.data.local.restauracao.NotificacaoDeParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.data.service.MarcadorExclusaoConta
@@ -42,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
@@ -149,6 +153,15 @@ class ReparoDasPeriodicasTest {
         processo.avancar(UM_DIA)
         coVerify(exactly = 1) { processo.agendador.agendar(dadosPreservados = true) }
         processo.exigirReparos(0)
+    }
+
+    /** C-122: a restauração que estava parada terminou nesta partida, mesmo sem ninguém abrir o app. */
+    @Test
+    fun `a partida com o portao aberto cancela o aviso de restauracao parada`() {
+        val gerenciador = context.getSystemService(NotificationManager::class.java)
+        gerenciador.notify(NotificacaoDeParada.ID, Notification())
+        Processo()
+        assertThat(shadowOf(gerenciador).allNotifications).isEmpty()
     }
 
     @Test
