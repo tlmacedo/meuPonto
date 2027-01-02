@@ -65,7 +65,10 @@ internal class PastasRestauracao(val banco: File, val arquivos: File, val trabal
         fun de(context: Context): PastasRestauracao = PastasRestauracao(
             banco = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME),
             arquivos = context.filesDir,
-            trabalho = File(context.noBackupFilesDir, NOME_TRABALHO)
+            trabalho = trabalhoEm(context.noBackupFilesDir)
         )
+
+        /** Só monta o caminho: na partida, consultar os outros lugares pode ter sido o que falhou (spec §7.1). */
+        fun trabalhoEm(noBackup: File): File = File(noBackup, NOME_TRABALHO)
     }
 }

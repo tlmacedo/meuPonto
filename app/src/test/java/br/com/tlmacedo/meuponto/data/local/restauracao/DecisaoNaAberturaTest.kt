@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.data.local.restauracao
 
+import android.util.Log
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICADO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICANDO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.CONFERINDO
@@ -12,6 +13,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
 
 /** Decisão pelo nome da pasta (C-122, spec §7.2, plano Tarefa 1.3). */
@@ -315,12 +317,37 @@ class DecisaoNaAberturaTest {
         exigirParada(decidirErroInesperado(erro) { c.pastas.trabalho }, MotivoParada.ERRO_INESPERADO, "pronto")
     }
 
+    /** Em teste JVM puro o `Log` do Android lança, e é essa a falha ao registrar. */
+    @Test
+    fun `falha ao registrar o erro nao muda a decisao de abrir`() {
+        assertThat(runCatching { Log.w("teste", "teste") }.isFailure).isTrue()
+        val ausente = cenario().pastas.trabalho
+        for (erro in inesperados) {
+            assertWithMessage("$erro").that(decidirErroInesperado(erro) { ausente }).isEqualTo(ResultadoDaPartida.NadaAFazer)
+        }
+    }
+
+    /** Com um arquivo comum no lugar do pai, o sistema não confirma nem que a pasta existe nem que não existe. */
+    @Test
+    fun `erro inesperado e parada quando nao ha prova de que a pasta nao existe`() {
+        val trabalho = File(temporaria.newFile(), "restauracao_local")
+        assertThat(Files.exists(trabalho.toPath(), LinkOption.NOFOLLOW_LINKS)).isFalse()
+        assertThat(Files.notExists(trabalho.toPath(), LinkOption.NOFOLLOW_LINKS)).isFalse()
+        exigirParada(decidirErroInesperado(IllegalStateException("de teste")) { trabalho }, MotivoParada.ERRO_INESPERADO)
+    }
+
     @Test
     fun `erro inesperado e parada quando a consulta da pasta ou a montagem do caminho falha`() {
         val ausente = cenario().pastas.trabalho
         for (falha in inesperados) {
             exigirParada(decidirErroInesperado(Error("x")) { falhando(ausente, falha) }, MotivoParada.ERRO_INESPERADO, "consulta: $falha")
-            exigirParada(decidirErroInesperado(Error("x")) { throw falha }, MotivoParada.ERRO_INESPERADO, "caminho: $falha")
+            val resultado = decidirErroInesperado(Error("x")) { throw falha }
+            exigirParada(resultado, MotivoParada.ERRO_INESPERADO, "caminho: $falha")
+            // As duas causas, só pelo tipo: a mensagem pode trazer caminho de arquivo.
+            val detalhe = (resultado as ResultadoDaPartida.Parada).detalhe
+            assertThat(detalhe).startsWith("Error; ")
+            assertThat(detalhe).endsWith(falha.javaClass.simpleName)
+            assertThat(detalhe).doesNotContain("de teste")
         }
     }
 

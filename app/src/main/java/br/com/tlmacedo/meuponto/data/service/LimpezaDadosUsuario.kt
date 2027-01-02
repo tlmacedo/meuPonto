@@ -120,7 +120,7 @@ class LimpezaDadosUsuario @Inject constructor(
         // Um backup em preparo ou o estado antigo de uma restauração seriam cópias dos dados (C-122). Só esta pasta: ao lado
         // dela, em `no_backup/`, está o marcador da própria exclusão.
         passo("pasta:${PastasRestauracao.NOME_TRABALHO}", falhas) {
-            apagar(File(context.noBackupFilesDir, PastasRestauracao.NOME_TRABALHO))
+            apagar(PastasRestauracao.trabalhoEm(context.noBackupFilesDir))
         }
         // Fotos da câmera, cópias de comprovantes, CSV e zips do banco.
         passo("cache", falhas) {

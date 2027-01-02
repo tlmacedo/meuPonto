@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.data.local.restauracao
 
+import android.util.Log
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICADO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICANDO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.CONFERINDO
@@ -12,6 +13,9 @@ import br.com.tlmacedo.meuponto.domain.texto.textoTecnico
 import java.io.File
 import java.io.IOException
 import java.nio.file.FileSystemException
+
+/** No log do sistema: na partida ainda não há Timber (spec §7.1). */
+internal const val TAG_DA_PARTIDA = "MeuPontoPartida"
 
 /** Por que a aplicação não pôde continuar. Em todos, nada foi apagado e a partida seguinte tenta de novo. */
 internal enum class MotivoParada {
@@ -78,16 +82,35 @@ internal fun aplicarRestauracaoPendente(
  * Erro inesperado sem estado identificado (spec §7.1). Sem a pasta [trabalho] não há restauração, e quem nunca restaurou
  * não pode ficar sem abrir o app por um erro passageiro. Com ela no disco, mesmo vazia, os dados podem estar pela metade.
  *
- * O erro pode ser falta de memória: é uma consulta só, e se ela ou a montagem do caminho falhar, é Parada.
+ * O erro pode ser falta de memória: é uma consulta só, e se ela ou a montagem do caminho falhar, é Parada, com as duas
+ * causas no detalhe. Quando o app abre, o erro fica só no log: sem ele, ninguém saberia que a partida falhou.
  */
 internal fun decidirErroInesperado(erro: Throwable, trabalho: () -> File): ResultadoDaPartida {
+    var falhaDaConsulta: Throwable? = null
     val semPasta = try {
         comprovadamenteAusente(trabalho())
-    } catch (_: Throwable) {
+    } catch (e: Throwable) {
+        falhaDaConsulta = e
         false
     }
-    return if (semPasta) ResultadoDaPartida.NadaAFazer
-    else ResultadoDaPartida.Parada(MotivoParada.ERRO_INESPERADO, null, null, descrever(erro))
+    if (semPasta) {
+        registrarAberturaApesarDoErro(erro)
+        return ResultadoDaPartida.NadaAFazer
+    }
+    val consulta = falhaDaConsulta?.let { textoTecnico("; a consulta da pasta de trabalho também falhou: ${descrever(it)}") }.orEmpty()
+    return ResultadoDaPartida.Parada(MotivoParada.ERRO_INESPERADO, null, null, descrever(erro) + consulta)
+}
+
+/** Nunca lança: a decisão já foi tomada, e uma falha ao registrar (inclusive falta de memória) não pode mudá-la. */
+private fun registrarAberturaApesarDoErro(erro: Throwable) {
+    try {
+        Log.w(
+            TAG_DA_PARTIDA,
+            textoTecnico("partida: esperado decidir a restauração; recebido ${descrever(erro)}; sem pasta de trabalho, app aberto")
+        )
+    } catch (_: Throwable) {
+        // Não há outro lugar para registrar: o Timber ainda não existe.
+    }
 }
 
 /** Interrompe a aplicação num ponto em que ela não pode decidir ou o sistema recusou. */

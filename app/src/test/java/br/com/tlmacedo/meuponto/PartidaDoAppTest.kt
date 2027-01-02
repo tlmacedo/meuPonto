@@ -2,6 +2,7 @@ package br.com.tlmacedo.meuponto
 
 import android.app.Application
 import android.os.UserManager
+import android.util.Log
 import androidx.test.core.app.ApplicationProvider
 import br.com.tlmacedo.meuponto.data.local.restauracao.BancosReais
 import br.com.tlmacedo.meuponto.data.local.restauracao.CenarioRestauracao
@@ -16,6 +17,7 @@ import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoDoPortao
 import br.com.tlmacedo.meuponto.data.local.restauracao.MotivoParada
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
+import br.com.tlmacedo.meuponto.data.local.restauracao.TAG_DA_PARTIDA
 import br.com.tlmacedo.meuponto.data.local.restauracao.retratoDe
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -28,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import java.io.File
 
 /** A partida com a [MeuPontoApplication] de verdade e arquivos reais (C-122, spec §7.1, §8 e §8.2, plano Tarefa 3.2). */
@@ -135,10 +138,16 @@ class PartidaDoAppTest {
     @Test
     fun `erro inesperado sem a pasta de trabalho abre o app`() {
         // `getDatabasePath` falha antes de qualquer decisão; o caminho da pasta de trabalho não depende dele.
-        for (erro in listOf(IllegalStateException("x"), OutOfMemoryError("x"))) {
+        for (erro in listOf(IllegalStateException("mensagem"), OutOfMemoryError("mensagem"))) {
+            ShadowLog.clear()
             PartidaSimulada(context, aoConsultarBanco = { throw erro }).anexar()
             assertWithMessage("$erro").that(PortaoDaPartida.estado).isEqualTo(EstadoDoPortao.Aberto)
             assertWithMessage("$erro").that(pastas.trabalho.exists()).isFalse()
+            // O app abre, mas o erro não some: fica no log, pelo tipo e sem a mensagem dele.
+            val registro = ShadowLog.getLogsForTag(TAG_DA_PARTIDA).single()
+            assertThat(registro.type).isEqualTo(Log.WARN)
+            assertThat(registro.msg).contains(erro.javaClass.simpleName)
+            assertThat(registro.msg).doesNotContain("mensagem")
         }
     }
 

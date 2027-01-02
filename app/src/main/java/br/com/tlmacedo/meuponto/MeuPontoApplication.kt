@@ -23,6 +23,7 @@ import br.com.tlmacedo.meuponto.data.local.restauracao.FabricaConformePortao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PastasRestauracao
 import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.data.local.restauracao.ResultadoDaPartida
+import br.com.tlmacedo.meuponto.data.local.restauracao.TAG_DA_PARTIDA
 import br.com.tlmacedo.meuponto.data.local.restauracao.VERSAO_DO_BANCO
 import br.com.tlmacedo.meuponto.data.local.restauracao.aplicarRestauracaoPendente
 import br.com.tlmacedo.meuponto.data.local.restauracao.conferirBancoNovo
@@ -162,7 +163,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
             PortaoDaPartida.decidir(decidirErroInesperado(e) { pastaDeTrabalho(base) })
         }
         // O motivo fica na memória do processo e no log do sistema; nenhum arquivo de registro.
-        if (!PortaoDaPartida.aberto) Log.w(TAG, textoTecnico("partida com o portão fechado: ${PortaoDaPartida.estado}"))
+        if (!PortaoDaPartida.aberto) Log.w(TAG_DA_PARTIDA, textoTecnico("partida com o portão fechado: ${PortaoDaPartida.estado}"))
     }
 
     /**
@@ -171,7 +172,7 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
      */
     private fun pastaDeTrabalho(base: Context): File {
         check(base.getSystemService(UserManager::class.java).isUserUnlocked)
-        return File(base.noBackupFilesDir, PastasRestauracao.NOME_TRABALHO)
+        return PastasRestauracao.trabalhoEm(base.noBackupFilesDir)
     }
 
     private fun aplicarRestauracao(base: Context): ResultadoDaPartida = aplicarRestauracaoPendente(
@@ -346,8 +347,6 @@ class MeuPontoApplication : Application(), Configuration.Provider, ImageLoaderFa
     }
 
     private companion object {
-        const val TAG = "MeuPontoPartida"
-
         /** Da primeira tela do processo ao reparo das periódicas, em ms. Ver [acompanharSegundoPlano]. */
         const val ESPERA_DO_REPARO = 10_000L
     }
