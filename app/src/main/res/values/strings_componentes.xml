@@ -169,8 +169,13 @@
     <string name="comp_ver_observacao">Ver observação</string>
 
     <!-- LocalizacaoModal.kt -->
-    <string name="comp_localizacao">Localização - %1$s</string>
-    <string name="comp_coordenadas">Coordenadas</string>
+    <string name="comp_localizacao_da_entrada">Localização da entrada</string>
+    <string name="comp_localizacao_da_saida">Localização da saída</string>
+    <string name="comp_endereco">Endereço</string>
+    <string name="comp_rotulo_latitude">Latitude</string>
+    <string name="comp_rotulo_longitude">Longitude</string>
+    <!-- Nome do marcador dentro do aplicativo de mapas. -->
+    <string name="comp_rotulo_no_mapa">Ponto</string>
     <string name="comp_abrir_no_google_maps">Abrir no Google Maps</string>
     <string name="comp_localizacao_nao_disponivel">Localização não disponível</string>
     <string name="comp_este_registro_nao_possui_dados_de">Este registro não possui dados de localização.</string>
@@ -448,6 +453,4 @@
     <string name="comp_campo_abrir_opcoes">Abrir opções</string>
 
     <!-- LocalizacaoModal.kt -->
-    <string name="comp_latitude">Lat: %1$s</string>
-    <string name="comp_longitude">Lng: %1$s</string>
 </resources>
