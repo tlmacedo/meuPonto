@@ -1,10 +1,14 @@
 package br.com.tlmacedo.meuponto.worker
 
 import android.content.Context
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequest
 import androidx.work.impl.WorkManagerImpl
 import br.com.tlmacedo.meuponto.domain.usecase.notificacao.AgendarLembretesUseCase
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -16,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
@@ -39,16 +44,23 @@ class AgendadorTarefasAppTest {
     @After
     fun encerrar() = unmockkStatic(WorkManagerImpl::class)
 
-    private fun verificarPeriodicos() {
-        listOf(
-            TrashCleanupWorker.WORK_NAME,
-            "widget_update_periodic",
-            AlertaJornadaESaldoWorker.WORK_NAME,
-            CheckAppUpdateWorker.WORK_NAME,
-            SincronizarMensagensWorker.WORK_NAME
-        ).forEach { nome ->
-            verify { workManager.enqueueUniquePeriodicWork(nome, any(), any()) }
+    private val periodicas = listOf(
+        TrashCleanupWorker.WORK_NAME,
+        "widget_update_periodic",
+        AlertaJornadaESaldoWorker.WORK_NAME,
+        CheckAppUpdateWorker.WORK_NAME,
+        SincronizarMensagensWorker.WORK_NAME
+    )
+
+    /**
+     * Nas cinco, uma vez cada, e nenhuma com outra política. `KEEP` em [AgendadorTarefasApp.agendar] é o que impede o reparo
+     * de voltar à partida do processo, onde ele perdia a própria tarefa (F27).
+     */
+    private fun verificarPeriodicos(politica: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP) {
+        periodicas.forEach { nome ->
+            verify(exactly = 1) { workManager.enqueueUniquePeriodicWork(nome, politica, any()) }
         }
+        verify(exactly = periodicas.size) { workManager.enqueueUniquePeriodicWork(any(), any(), any()) }
     }
 
     @Test
@@ -82,6 +94,47 @@ class AgendadorTarefasAppTest {
 
         verificarPeriodicos()
         coVerify { backups.reagendarTodosAtivos() }
+    }
+
+    @Test
+    fun `reparar enfileira as mesmas cinco com UPDATE, e nada alem delas`() {
+        agendador.repararPeriodicas()
+
+        verificarPeriodicos(ExistingPeriodicWorkPolicy.UPDATE)
+        confirmVerified(workManager, lembretes, chamados, backups, fotos)
+    }
+
+    @Test
+    fun `falha ao reparar uma nao impede as outras`() {
+        for (ruim in periodicas) {
+            clearMocks(workManager)
+            every { workManager.enqueueUniquePeriodicWork(ruim, any(), any()) } throws IllegalStateException("x")
+            agendador.repararPeriodicas()
+            verificarPeriodicos(ExistingPeriodicWorkPolicy.UPDATE)
+        }
+    }
+
+    /** Uma tarefa de cada nome em qualquer ordem: o WorkManager só guarda uma por nome único, e nome, período e condições são os mesmos. */
+    @Test
+    fun `agendar e reparar fazem os mesmos pedidos, em qualquer ordem`() = runTest {
+        for (ordem in listOf<List<suspend () -> Unit>>(
+            listOf({ agendador.agendar() }, { agendador.repararPeriodicas() }),
+            listOf({ agendador.repararPeriodicas() }, { agendador.agendar() })
+        )) {
+            clearMocks(workManager)
+            val pedidos = mutableListOf<Pair<String, PeriodicWorkRequest>>()
+            every { workManager.enqueueUniquePeriodicWork(any(), any(), any()) } answers {
+                pedidos += firstArg<String>() to thirdArg()
+                mockk()
+            }
+            ordem.forEach { it() }
+
+            assertEquals(periodicas.toSet(), pedidos.map { it.first }.toSet())
+            for ((nome, doNome) in pedidos.groupBy({ it.first }, { it.second.workSpec })) {
+                assertEquals(nome, 2, doNome.size)
+                assertEquals(nome, 1, doNome.map { listOf(it.workerClassName, it.intervalDuration, it.constraints) }.toSet().size)
+            }
+        }
     }
 
     @Test

@@ -5,22 +5,32 @@ import android.content.Context
 import android.content.Intent
 import br.com.tlmacedo.meuponto.BuildConfig
 import br.com.tlmacedo.meuponto.data.local.datastore.AssinaturaTestOverrideDataSource
+import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.domain.model.assinatura.PlanoAssinatura
-import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import javax.inject.Inject
 
-@AndroidEntryPoint
+/**
+ * O grafo do Hilt só pode ser montado depois de conferir o portão, e `@AndroidEntryPoint` o montaria antes de qualquer
+ * código nosso (C-122, spec §8.3).
+ */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface AssinaturaTestOverrideEntryPoint {
+    fun testOverrideDataSource(): AssinaturaTestOverrideDataSource
+}
+
 class AssinaturaTestOverrideReceiver : BroadcastReceiver() {
 
-    @Inject
-    lateinit var testOverrideDataSource: AssinaturaTestOverrideDataSource
-
     override fun onReceive(context: Context, intent: Intent) {
+        if (!PortaoDaPartida.aberto) return
         if (!BuildConfig.ASSINATURA_TEST_OVERRIDE_ENABLED) {
             Timber.w("Override de assinatura ignorado: build sem suporte de teste.")
             return
@@ -28,6 +38,9 @@ class AssinaturaTestOverrideReceiver : BroadcastReceiver() {
 
         if (intent.action != ACTION_DEBUG_ASSINATURA) return
 
+        val testOverrideDataSource = EntryPointAccessors
+            .fromApplication(context.applicationContext, AssinaturaTestOverrideEntryPoint::class.java)
+            .testOverrideDataSource()
         val pendingResult = goAsync()
         val plano = intent.getStringExtra(EXTRA_PLANO)?.trim()?.uppercase()
 

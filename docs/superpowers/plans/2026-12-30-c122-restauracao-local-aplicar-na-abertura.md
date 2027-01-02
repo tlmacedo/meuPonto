@@ -7,9 +7,9 @@ nada e sem abrir os dados.
 para `pronto/` decide; o processo termina; `MeuPontoApplication.attachBaseContext` troca item a item, abre e confere o
 banco novo e só então libera o app; um portão impede qualquer leitura enquanto houver aplicação parada.
 
-**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 14), citada como
-"spec §n"; decisões como P1 a P36, medições como M1 a M12, suposições como S1 a S28 (S16
-retirada), resíduos como R1 a R13.
+**Spec:** `docs/superpowers/specs/2026-12-30-c122-restauracao-local-aplicar-na-abertura-design.md` (revisão 15), citada como
+"spec §n"; decisões como P1 a P41, medições como M1 a M12, suposições como S1 a S28 (S16
+retirada), resíduos como R1 a R15.
 
 **Substitui** `2026-12-29-c122-restauracao-local-segura.md`. O PR 1 daquele plano (caracterização) já está na master e
 continua valendo; os PRs 2 a 4 dele não serão feitos.
@@ -19,6 +19,7 @@ com o tempo medido (P17). As outras medições no aparelho são exigidas antes d
 P12 na Tarefa 4.3, P14 na Tarefa 0.2, P15 nas Tarefas 2.2, 4.0 e 5.3, P16 (confirmação do `.db` solto no primeiro uso) nas
 Tarefas 4.0 e 5.3 e P17 na Tarefa 5.4: o código da P15 e da P16 nasce no PR 5. Os mockups foram aprovados em 01/01/2027, à tarde, com 13 respostas:
 P23, P35 e a parte de T2 e T3 na Tarefa 4.1; P24 a P27 na 4.2, com a P36 (fonte 2,0×, respondida à noite); P28 e P29 na 4.3; P30 a P34 na 5.3. O ícone das notificações (P29) é a C-144, fora da C-122.
+Da revisão do PR 3, em 01/01/2027: P37 (relógio) na Tarefa 3.4, com a cor na C-152, fora da C-122; P38 (publicação) no Mapa dos PRs; P39 (processo antes do desbloqueio) no PR 3; P40 (falta antes do reparo) na Tarefa 3.3; P41 (erro inesperado) na Tarefa 3.2.
 
 **Decisão de produto tomada, medição curta feita.** As duas primeiras medições da P18 atingiram o critério de parada, e em 01/01/2027 o dono trocou a regra duas vezes. Vale a última:
 **reparar uma vez por processo, na primeira abertura de tela, com um pequeno atraso** (spec §2 e §8.6). O reparo das cinco periódicas entra no PR 3 (Tarefa 3.3) e a troca das
@@ -39,10 +40,11 @@ O que só o emulador mostrou é **evidência preliminar** e não libera o PR 5.
 | PR 3 | Segunda medição da P18, reparo sempre que o app vem para a frente, sem espera (Tarefa 0.1) | Feita em 01/01/2027. Partida sem tela: 20 de 20 por API. **Critério de parada atingido na instalação nova:** perda em 3 de 10 (26) e 2 de 13 (36), reparadas na abertura seguinte |
 | PR 3 | **Medição curta** da P18, uma vez por processo e com espera, APIs 36 e 26 (Tarefa 0.1) | **Feita em 01/01/2027 (PR #340). Critério de parada não atingido:** 0 perdas em (f) e (b) nas duas APIs; o controle de (f) perdeu 8 de 20 (26) e 9 de 20 (36). Colisão de (i) não reproduzida, frequência de perda não medida. O dono decidiu começar o PR 3 |
 | PR 4 | PR 3 mesclado, com a medição curta da P18; M12 no emulador; mockup aprovado | M12: medida, API 36 e 26. Mockup: **aprovado** em 01/01/2027 |
+| **Publicar qualquer versão a partir da master**, depois de mesclado o PR 3 | PR 4 mesclado (P38) | **Falta** |
 | PR 5 | Todas no aparelho, inclusive a M7 | **Falta** a rodada B |
 | Merge do PR 5 | Partida real por lembrete sem ANR (S13) | **Falta** (Tarefa 5.4) |
 
-**Hoje:** o PR 1 está mesclado (#331). O PR 2 está mesclado (#333). O PR 3 está liberado: a medição curta da P18 foi feita (#340) e o dono decidiu começá-lo.
+**Hoje:** o PR 1 está mesclado (#331). O PR 2 está mesclado (#333). O PR 3 está implementado na branch `feat/c122-pr3` e em revisão, com a conferência das cinco periódicas no app real feita (Tarefa 3.3). Depois dele, **nada é publicado até o PR 4** (P38).
 
 Caminhos de produção são relativos a `app/src/main/java/br/com/tlmacedo/meuponto/`; os de teste, a
 `app/src/test/java/br/com/tlmacedo/meuponto/`. Linhas citadas valem para `3efdd2f2`; cada tarefa confere o trecho antes
@@ -77,7 +79,7 @@ de editar e, se divergir, para e relata.
 | 0 | Medições M1 a M12; resultado escrito na spec | Sem código de produção | — | — | Rodada A feita (M1 a M4, 31/12/2026); rodada B antes do PR 5 | — |
 | 1 | Aplicação na abertura: estados, lista, etapas do banco e das pastas, conferência do banco novo | Não | **Sim** | Não | Não | 0, rodada A (feita) |
 | 2 | Preparo: extração, conferência, migração na cópia, `pronto/`; trava; limpeza na exclusão de conta | Só a limpeza na exclusão | **Sim** | Não | Não | 1 |
-| 3 | Partida, portão, WorkManager, reparo das periódicas (P18), receptores, serviço do relógio e widgets | Portão ligado e **inerte**: nada cria `pronto/`. **O reparo muda o uso normal**, na primeira abertura de tela de cada processo | **Sim** | Não | Sim, uso normal | 1 e a **medição curta da P18** (feita, #340) |
+| 3 | Partida, portão, WorkManager, reparo das periódicas (P18), receptores, serviço do relógio e widgets | Portão ligado e **inerte** quanto à restauração: nada cria `pronto/`. Pode fechar sem ela em dois ramos (P38, abaixo). **O reparo muda o uso normal**, na primeira abertura de tela de cada processo | **Sim** | Não | Sim, uso normal | 1 e a **medição curta da P18** (feita, #340) |
 | 4 | Tela de parada, notificação, avisos, fim da restauração | Ligado e inerte | **Sim** | **Sim, antes do código** (T1 a T6) | Sim, uso normal | 3 e mockup |
 | 5 | Restauração local passa a usar o preparo; reinício; trava com a nuvem; voltar bloqueado | **Sim** | **Sim** | T5 e T6 aprovados junto com o 4 | **Sim, roteiro completo** | 2 e 4 |
 
@@ -86,6 +88,11 @@ flag: até o PR 5, nenhum código de produção cria `pronto/`.
 
 Ordem de mesclagem: 0, 1, depois 2 e 3 em paralelo, 4, 5. O PR 0 fecha em duas partes: a primeira liberou o PR 1, a segunda libera o PR 5. A medição curta da
 P18 está feita (#340), e o PR 3 pode começar.
+
+**Nenhuma versão vai para a loja a partir da master entre o PR 3 e o PR 4 (P38).** As duas revisões do PR 3 apontaram que o portão pode fechar sem haver restauração, em dois ramos de
+`MeuPontoApplication.attachBaseContext`: aparelho ainda não desbloqueado e `catch (Throwable)` ou pasta ilegível. Depois da P41, o erro inesperado sem a pasta de trabalho abre o app; continuam
+fechando o aparelho não desbloqueado e a pasta que existe mas não pode ser lida, ou que não dá para saber se existe (spec §7.1). A decisão abaixo continua valendo. Sem a tela de parada e o reinício do PR 4, a `MainActivity` seguiria, e o primeiro
+acesso ao banco lançaria `BancoBloqueadoException` (leitura de código, não executado). Resposta do dono, em 01/01/2027: "Mesclar o PR 3 e não publicar até o PR 4" (spec §8.3).
 
 ---
 
@@ -304,7 +311,8 @@ internal fun aplicarRestauracaoPendente(
   banco maior **ou menor** que a do app, ou `app` da lista diferente do instalado, mesmo com a mesma versão do banco (P11).
   Todos: `preparando/`, estado antigo idêntico.
 - [ ] Recusa ao renomear `pronto/` para `preparando/` é **Parada**, não abertura. Pasta de trabalho que não pode ser listada
-  também. `OutOfMemoryError` numa operação é Parada na mesma chamada.
+  também. `OutOfMemoryError` numa operação é Parada na mesma chamada. Ressalva (P41, spec §7.1): antes de identificar o estado e sem a pasta
+  de trabalho, o app abre, com o erro no log.
 - [ ] A partida sincroniza `restauracao_local/` antes de agir com `preparando/`, `pronto/`, `aplicando/` e `conferindo/`; em
   `aplicando/`, também as seis pastas das renomeações (spec §7.3). Recusa: Parada, nada movido. Vale também para
   `preparando/`, com as pastas oficiais intactas (P13). Em `aplicado/` a recusa não fecha o portão.
@@ -479,10 +487,15 @@ class PreparoRestauracao @Inject constructor(...) {
 
 ## PR 3 — Partida, portão e entradas em segundo plano
 
-Branch `feat/c122-portao`. O portão fica ligado e inerte: enquanto nada cria `pronto/`, ele nunca fecha em uso real. Sem tela.
+Branch `feat/c122-portao`. O portão fica ligado e inerte: enquanto nada cria `pronto/`, ele não fecha por restauração. Pode fechar sem ela em dois ramos da partida, e por isso
+**nada é publicado entre este PR e o PR 4** (P38, Mapa dos PRs). Sem tela.
 **O reparo da P18 vale já no uso normal:** na primeira abertura de tela de cada processo, 10 s depois, as cinco periódicas são reenfileiradas com `UPDATE`.
 
 **Não começa sem a medição curta da P18** (Tarefa 0.1) feita e dentro do critério. **Cumprido em 01/01/2027 (PR #340); o dono decidiu começar este PR.**
+
+**Processo que nasce antes do desbloqueio (P39): não reproduzido.** O dono pediu para reproduzir no emulador antes de decidir. Na API 36 o processo não nasceu com o aparelho bloqueado, e o `BOOT_COMPLETED`
+criou um processo novo, com o portão aberto. Não foram tentados root nem push real de FCM. Fica o risco R14, sem mudança de código; a correção preventiva sugerida pela revisão não foi adotada nem
+decidida (spec §7.1).
 
 **Criar:** `data/local/restauracao/PortaoDaPartida.kt`, `PortaoDoBanco.kt`, `FabricaConformePortao.kt`.
 **Alterar:** `MeuPontoApplication.kt`, `di/DatabaseModule.kt:50-58`, `presentation/widget/MeuPontoWidget.kt` (os 8
@@ -514,7 +527,8 @@ internal class FabricaComPortao(private val real: SupportSQLiteOpenHelper.Factor
 - [ ] Testes com a `MeuPontoApplication` real no Robolectric: `pronto/` montado antes de criar a aplicação termina
   `aplicado/`, com o portão aberto **só depois** da conferência; banco novo que não abre fecha o portão e mantém `antigo/`;
   `aplicando/` impossível fecha; com o portão fechado, `super.onCreate()` não roda (S7) e `files/` não ganha arquivo;
-  aparelho bloqueado fecha com `AGUARDANDO_DESBLOQUEIO`; exceção inesperada não derruba o processo.
+  aparelho bloqueado fecha com `AGUARDANDO_DESBLOQUEIO`; exceção inesperada não derruba o processo: sem a pasta de trabalho o app abre; com ela, ou
+  sem dar para saber, fecha com `ERRO_INESPERADO` (P41, spec §7.1).
 - [ ] `attachBaseContext`: desbloqueio → `aplicarRestauracaoPendente` → `PortaoDaPartida.decidir`. `onCreate`: portão
   fechado retorna, com `@SuppressLint("MissingSuperCall")` e o motivo em comentário.
 - [ ] Motivo da Parada em memória e em `android.util.Log`; nenhum arquivo de registro → commit.
@@ -558,10 +572,14 @@ internal class FabricaConformePortao(
 - [ ] Teste da **guarda depois da espera:** exclusão de conta pendente já na abertura, e exclusão marcada durante a espera: nenhuma chamada nos dois casos.
 - [ ] Teste: `agendar` e `repararPeriodicas`, em qualquer ordem, deixam uma tarefa de cada nome.
 - [ ] As filas de chamados e de fotos continuam em `KEEP` neste PR. A troca delas é do PR 4, passo 4.
-- [ ] Que o trabalho volte de verdade ao `JobScheduler` é matéria das medições da Tarefa 0.1, por amostra. **Conferência deste PR, no emulador (APIs 36 e 26), com o
+- [x] Que o trabalho volte de verdade ao `JobScheduler` é matéria das medições da Tarefa 0.1, por amostra. **Conferência deste PR, no emulador (APIs 36 e 26), com o
   app de verdade:** depois de abrir uma tela com o portão aberto e de passar a espera, `dumpsys jobscheduler` mostra trabalho para cada uma das cinco periódicas (spec §8.6). **Incluir a instalação nova**,
   com as cinco juntas: a medição usou uma tarefa só, vazia, e a espera pode ser curta para as de verdade. Se alguma se perder: parar e levar ao dono. Interrompida com trabalho: registrar quantas (P20; o dono confirmou em 01/01/2027, à tarde, que vale também aqui, no app real). Fica
   registrada no PR; não é teste automatizado.
+  **Feita em 01/01/2027, APK do commit `1be7a909`** (números e limites na spec §15.2). Emulador, instalação nova, 5 voltas por API: aos 30 s as cinco tinham trabalho em 5 de 5, nas duas APIs; reparo uma vez por
+  processo; nenhum `FATAL EXCEPTION`. **Antes do reparo faltava trabalho** em periódicas `ENQUEUED`: aos ~4 s, em 1 de 4 voltas legíveis (API 36) e em 4 de 5 (API 26); em mais 5 voltas na API 26, com retrato
+  logo antes do reparo, nas 5. Não foi observado se voltariam sem ele. Este registro não traz quantas execuções foram interrompidas com trabalho (P20).
+  **Levado ao dono em 01/01/2027 (P40):** "Não conta; seguir".
 - [ ] O projeto não tem `work-testing`: testar as tarefas direto e deixar a repetição real para a M9 e o aparelho (S9).
 - [ ] Implementar → commit.
 
@@ -574,17 +592,22 @@ internal class FabricaConformePortao(
 - [ ] Os 8 receptores de widget conferem em `onReceive`, antes de `super`, numa classe base comum: `onUpdate` sozinho não
   cobre remoção nem mudança de tamanho.
 - [ ] `GeofenceBroadcastReceiver` não enfileira. O relógio recebe a resposta sem passar pelo caso de uso que lê o banco.
+  A resposta leva `--:--` (`VALOR_SEM_DADO`) em `trabalhado`, `saldo_dia` e `saldo_atual`, e `em_expediente` fica ausente (P37, spec §8.3). Os saldos saem em vermelho no relógio até a **C-152**, que exige versão nova do app dele.
 - [ ] Suíte completa → PR.
 
 **Aparelho (PR 3):** backup; instalar por cima; o app abre normal; widget, relógio, lembrete e uma tarefa em segundo plano
 com o app fechado (`cmd jobscheduler run`) funcionam. Abrir o app, esperar mais de 10 s e conferir; repetir com o processo morto e com o processo vivo: as cinco periódicas têm trabalho no
 `JobScheduler` (`dumpsys jobscheduler`) (P18). Com o app fechado, o alerta de jornada roda e continua com trabalho para o período seguinte. Restaurar e conferir hashes.
 
+**Feito no aparelho em 01/01/2027, em parte** (APK do commit `1be7a909`): backup, instalação por cima e restauração com hashes iguais; o app abriu normal, com o portão aberto; as cinco periódicas `ENQUEUED`,
+com `generation` 1 e um trabalho no sistema cada; sair e voltar no mesmo processo não repetiu o reparo; nenhuma queda. **Acompanhamento, pendente desde 01/01/2027:** widget, lembrete com o app fechado,
+reinício e relógio.
+
 ---
 
 ## PR 4 — Tela de parada, notificação e avisos
 
-Branch `feat/c122-telas`. Ligado e inerte.
+Branch `feat/c122-telas`. Ligado e inerte quanto à restauração. **É este PR que libera a publicação** (P38): traz a tela de parada e o reinício que faltam nos dois ramos em que o portão fecha sem restauração.
 
 ### Tarefa 4.0: mockup (antes de qualquer código deste PR)
 
@@ -696,6 +719,9 @@ Branch `feat/c122-liga-restauracao`.
 
 ### Tarefa 5.1: repositório
 
+- [ ] Rever o R15 (spec §13): o preparo cancelado ou com falha apaga só `preparando/` e deixa `restauracao_local/` vazia, e com ela um erro passageiro na
+  partida vira Parada. A partir do PR 4, a partida seguinte com o portão aberto a remove depois do passo 4 (spec §7.6); a janela do risco vai da falha ou do
+  cancelamento do preparo até essa remoção. Apontado na rodada 3 da revisão do PR 3; levar ao dono, como pergunta, se e como tratar.
 - [ ] Inverter primeiro os testes de `RestauracaoLocalJanelaTest`: durante o preparo, o caminho oficial tem banco, o DAO
   responde e uma queda deixa tudo igual. Falham com o código atual.
 - [ ] Os outros três testes passam a fazer preparo, confirmação, aplicação e **só então** abrir o Room. Extrair um

@@ -1,5 +1,6 @@
 package br.com.tlmacedo.meuponto.data.local.restauracao
 
+import android.util.Log
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICADO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICANDO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.CONFERINDO
@@ -12,6 +13,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
 
 /** Decisão pelo nome da pasta (C-122, spec §7.2, plano Tarefa 1.3). */
 class DecisaoNaAberturaTest {
@@ -291,5 +294,96 @@ class DecisaoNaAberturaTest {
         assertThat(c.retrato()).isEqualTo(antes)
         assertThat(c.partida()).isEqualTo(ResultadoDaPartida.Aplicada)
         assertThat(c.estadoNoDisco()).isEqualTo("aplicado")
+    }
+
+    /** Um caminho cuja consulta falha nas primeiras [vezes]. */
+    private fun falhando(pasta: File, erro: Throwable, vezes: Int = Int.MAX_VALUE) = object : File(pasta.path) {
+        private var consultas = 0
+        override fun toPath(): Path = if (consultas++ < vezes) throw erro else super.toPath()
+    }
+
+    private val inesperados = listOf(IllegalStateException("de teste"), SecurityException("de teste"), OutOfMemoryError("de teste"))
+
+    @Test
+    fun `erro inesperado so libera o app com a pasta comprovadamente ausente`() {
+        val erro = IllegalStateException("de teste")
+        val c = cenario()
+        assertThat(decidirErroInesperado(erro) { c.pastas.trabalho }).isEqualTo(ResultadoDaPartida.NadaAFazer)
+        assertThat(c.pastas.trabalho.exists()).isFalse()
+
+        c.pastas.trabalho.mkdirs()
+        exigirParada(decidirErroInesperado(erro) { c.pastas.trabalho }, MotivoParada.ERRO_INESPERADO, "vazia")
+        c.montar(PRONTO)
+        exigirParada(decidirErroInesperado(erro) { c.pastas.trabalho }, MotivoParada.ERRO_INESPERADO, "pronto")
+    }
+
+    /** Em teste JVM puro o `Log` do Android lança, e é essa a falha ao registrar. */
+    @Test
+    fun `falha ao registrar o erro nao muda a decisao de abrir`() {
+        assertThat(runCatching { Log.w("teste", "teste") }.isFailure).isTrue()
+        val ausente = cenario().pastas.trabalho
+        for (erro in inesperados) {
+            assertWithMessage("$erro").that(decidirErroInesperado(erro) { ausente }).isEqualTo(ResultadoDaPartida.NadaAFazer)
+        }
+    }
+
+    /** Com um arquivo comum no lugar do pai, o sistema não confirma nem que a pasta existe nem que não existe. */
+    @Test
+    fun `erro inesperado e parada quando nao ha prova de que a pasta nao existe`() {
+        val trabalho = File(temporaria.newFile(), "restauracao_local")
+        assertThat(Files.exists(trabalho.toPath(), LinkOption.NOFOLLOW_LINKS)).isFalse()
+        assertThat(Files.notExists(trabalho.toPath(), LinkOption.NOFOLLOW_LINKS)).isFalse()
+        exigirParada(decidirErroInesperado(IllegalStateException("de teste")) { trabalho }, MotivoParada.ERRO_INESPERADO)
+    }
+
+    @Test
+    fun `erro inesperado e parada quando a consulta da pasta ou a montagem do caminho falha`() {
+        val ausente = cenario().pastas.trabalho
+        for (falha in inesperados) {
+            val casos = mapOf<String, () -> File>(
+                "consulta" to { falhando(ausente, falha) },
+                "caminho" to { throw falha }
+            )
+            for ((caso, trabalho) in casos) {
+                val resultado = decidirErroInesperado(Error("x"), trabalho)
+                exigirParada(resultado, MotivoParada.ERRO_INESPERADO, "$caso: $falha")
+                // As duas causas, só pelo tipo: a mensagem pode trazer caminho de arquivo.
+                val detalhe = (resultado as ResultadoDaPartida.Parada).detalhe
+                assertWithMessage("$caso: $falha").that(detalhe).startsWith("Error; ")
+                assertWithMessage("$caso: $falha").that(detalhe).endsWith(falha.javaClass.simpleName)
+                assertWithMessage("$caso: $falha").that(detalhe).doesNotContain("de teste")
+            }
+        }
+    }
+
+    @Test
+    fun `na aplicacao, erro inesperado antes de identificar o estado depende de a pasta existir`() {
+        for (falha in inesperados) {
+            val c = cenario()
+            fun partida() = aplicarRestauracaoPendente(
+                PastasRestauracao(c.pastas.banco, c.pastas.arquivos, falhando(c.pastas.trabalho, falha, vezes = 1)),
+                CenarioRestauracao.APP, CenarioRestauracao.VERSAO, c.disco()
+            ) { throw AssertionError("não há banco para conferir") }
+
+            assertWithMessage("$falha").that(partida()).isEqualTo(ResultadoDaPartida.NadaAFazer)
+            c.pastas.trabalho.mkdirs()
+            exigirParada(partida(), MotivoParada.ERRO_INESPERADO, "vazia, $falha")
+            c.montar(PRONTO)
+            val antes = c.retrato()
+            exigirParada(partida(), MotivoParada.ERRO_INESPERADO, "pronto, $falha")
+            assertWithMessage("$falha").that(c.retrato()).isEqualTo(antes)
+        }
+    }
+
+    /** A pasta some durante a falha: se ela fosse consultada de novo, o resultado seria abrir. */
+    @Test
+    fun `com o estado ja identificado, erro inesperado e parada sem consultar a pasta`() {
+        val c = cenario().montar(CONFERINDO)
+        val resultado = c.partida(conferir = {
+            check(c.pastas.trabalho.deleteRecursively())
+            throw OutOfMemoryError("de teste")
+        })
+        exigirParada(resultado, MotivoParada.ERRO_INESPERADO)
+        assertThat((resultado as ResultadoDaPartida.Parada).estado).isEqualTo(CONFERINDO)
     }
 }

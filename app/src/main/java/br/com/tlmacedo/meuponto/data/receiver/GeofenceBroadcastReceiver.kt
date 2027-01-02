@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.worker.GeofenceWorker
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
@@ -17,6 +18,8 @@ import timber.log.Timber
 class GeofenceBroadcastReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        // Não enfileira com a restauração parada: o ponto sairia com a hora em que a tarefa rodasse, e não a da chegada (P9).
+        if (!PortaoDaPartida.aberto) return
         val geofencingEvent = GeofencingEvent.fromIntent(intent) ?: return
 
         if (geofencingEvent.hasError()) {

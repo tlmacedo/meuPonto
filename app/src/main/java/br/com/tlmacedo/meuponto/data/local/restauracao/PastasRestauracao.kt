@@ -5,7 +5,8 @@ import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import java.io.File
 
 /*
- * Restauração local aplicada na abertura (C-122). Nada deste pacote é chamado pelo app ainda.
+ * Restauração local aplicada na abertura (C-122). A partida já chama a aplicação, mas nada
+ * no app cria `pronto/` ainda: a ligação do preparo é do PR 5.
  *
  * O código roda em `Application.attachBaseContext`: sem Hilt, Timber nem DataStore, e sem
  * `applicationContext`, que ali é nulo (spec §7.1).
@@ -64,7 +65,10 @@ internal class PastasRestauracao(val banco: File, val arquivos: File, val trabal
         fun de(context: Context): PastasRestauracao = PastasRestauracao(
             banco = context.getDatabasePath(MeuPontoDatabase.DATABASE_NAME),
             arquivos = context.filesDir,
-            trabalho = File(context.noBackupFilesDir, NOME_TRABALHO)
+            trabalho = trabalhoEm(context.noBackupFilesDir)
         )
+
+        /** Só monta o caminho: na partida, consultar os outros lugares pode ter sido o que falhou (spec §7.1). */
+        fun trabalhoEm(noBackup: File): File = File(noBackup, NOME_TRABALHO)
     }
 }

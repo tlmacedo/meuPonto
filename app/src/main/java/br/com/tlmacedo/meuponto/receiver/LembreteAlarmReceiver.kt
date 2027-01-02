@@ -3,6 +3,7 @@ package br.com.tlmacedo.meuponto.receiver
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import br.com.tlmacedo.meuponto.data.local.restauracao.PortaoDaPartida
 import br.com.tlmacedo.meuponto.domain.model.notificacao.AcaoNotificacao
 import br.com.tlmacedo.meuponto.domain.model.notificacao.MensagemNotificacaoRenderizada
 import br.com.tlmacedo.meuponto.domain.model.notificacao.SeveridadeNotificacao
@@ -16,33 +17,45 @@ import br.com.tlmacedo.meuponto.domain.repository.PreferenciasRepository
 import br.com.tlmacedo.meuponto.domain.service.LembreteAlarmScheduler
 import br.com.tlmacedo.meuponto.domain.service.LembreteNotificacaoService
 import br.com.tlmacedo.meuponto.domain.usecase.ponto.ObterResumoDiaCompletoUseCase
-import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.time.LocalDate
 import java.time.LocalDateTime
-import javax.inject.Inject
 
-@AndroidEntryPoint
+/**
+ * O grafo do Hilt só pode ser montado depois de conferir o portão, e `@AndroidEntryPoint` o montaria antes de qualquer
+ * código nosso (C-122, spec §8.3).
+ */
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface LembreteAlarmEntryPoint {
+    fun preferenciasRepository(): PreferenciasRepository
+    fun empregoRepository(): EmpregoRepository
+    fun pontoRepository(): PontoRepository
+    fun notificacaoDiaRepository(): NotificacaoDiaRepository
+    fun lembreteService(): LembreteNotificacaoService
+    fun obterResumoDiaCompleto(): ObterResumoDiaCompletoUseCase
+}
+
 class LembreteAlarmReceiver : BroadcastReceiver() {
 
-    @Inject
-    lateinit var preferenciasRepository: PreferenciasRepository
-    @Inject
-    lateinit var empregoRepository: EmpregoRepository
-    @Inject
-    lateinit var pontoRepository: PontoRepository
-    @Inject
-    lateinit var notificacaoDiaRepository: NotificacaoDiaRepository
-    @Inject
-    lateinit var lembreteService: LembreteNotificacaoService
-
-    @Inject
-    lateinit var obterResumoDiaCompleto: ObterResumoDiaCompletoUseCase
+    private lateinit var preferenciasRepository: PreferenciasRepository
+    private lateinit var empregoRepository: EmpregoRepository
+    private lateinit var pontoRepository: PontoRepository
+    private lateinit var notificacaoDiaRepository: NotificacaoDiaRepository
+    private lateinit var lembreteService: LembreteNotificacaoService
+    private lateinit var obterResumoDiaCompleto: ObterResumoDiaCompletoUseCase
 
     override fun onReceive(context: Context, intent: Intent) {
+        // O lembrete deste horário não sai com a restauração parada: dependeria de dados que não podem ser abertos.
+        if (!PortaoDaPartida.aberto) return
+        buscarDependencias(context)
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -51,6 +64,16 @@ class LembreteAlarmReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }
+    }
+
+    private fun buscarDependencias(context: Context) {
+        val grafo = EntryPointAccessors.fromApplication(context.applicationContext, LembreteAlarmEntryPoint::class.java)
+        preferenciasRepository = grafo.preferenciasRepository()
+        empregoRepository = grafo.empregoRepository()
+        pontoRepository = grafo.pontoRepository()
+        notificacaoDiaRepository = grafo.notificacaoDiaRepository()
+        lembreteService = grafo.lembreteService()
+        obterResumoDiaCompleto = grafo.obterResumoDiaCompleto()
     }
 
     private suspend fun handle(intent: Intent) {

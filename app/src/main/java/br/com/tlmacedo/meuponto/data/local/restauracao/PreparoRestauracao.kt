@@ -3,7 +3,6 @@ package br.com.tlmacedo.meuponto.data.local.restauracao
 import android.content.Context
 import android.text.format.Formatter
 import br.com.tlmacedo.meuponto.BuildConfig
-import br.com.tlmacedo.meuponto.data.local.database.MeuPontoDatabase
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.APLICADO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.PREPARANDO
 import br.com.tlmacedo.meuponto.data.local.restauracao.EstadoRestauracao.PRONTO
@@ -384,10 +383,6 @@ class PreparoRestauracao internal constructor(
         }
         disco.sincronizarPasta(pastas.trabalho)
         disco.sincronizarPasta(pastas.trabalho.absoluteFile.parentFile!!)
-    }
-
-    private companion object {
-        val VERSAO_DO_BANCO = MeuPontoDatabase.MIGRATIONS.maxOf { it.endVersion }
     }
 }
 

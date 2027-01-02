@@ -5,6 +5,9 @@
     <!-- Resultado que o relógio nunca deveria receber (pergunta de registro rápido) -->
     <string name="wear_bloqueio_complete_pelo_celular">Complete o registro pelo celular</string>
 
+    <!-- Registro pedido no relógio com a restauração de backup parada (C-122) -->
+    <string name="wear_bloqueio_restauracao_parada">Abra o Meu Ponto no celular para concluir a restauração.</string>
+
     <!-- Um por RegistrarPontoSemUiUseCase.Motivo -->
     <string name="wear_bloqueio_sem_emprego_ativo">Nenhum emprego ativo selecionado no celular</string>
     <string name="wear_bloqueio_localizacao_indisponivel">Não foi possível obter a localização obrigatória</string>
